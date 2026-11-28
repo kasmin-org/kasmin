@@ -18,15 +18,15 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Reports of the accounting (E1), as on the page Accounting → Reports: balance sheet, income statement, cost centres,
- * statement of funds, ledger of an account and open items. Scope: finance:read.
+ * budget and actual per account, statement of funds, ledger of an account and open items. Scope: finance:read.
  */
 class AccountingReportsController extends AccountingController
 {
     /**
      * One report as a table (title, headers, rows; amounts as text in the currency of the installation), or with
      * format csv, xlsx or pdf as the file of Export on the page (logged). report: balance (date), income (period,
-     * cost_center), cost_centers (period), funds (period), ledger (account, from, to), open_items (date). The date is
-     * today and the period the current one unless given.
+     * cost_center), cost_centers (period), budget (period, cost_center), funds (period), ledger (account, from, to),
+     * open_items (date). The date is today and the period the current one unless given.
      */
     public function show(Request $request, string $report): JsonResponse|Response
     {
@@ -63,6 +63,7 @@ class AccountingReportsController extends AccountingController
             'balance' => $reports->balanceSheet($day),
             'income' => $reports->incomeStatement($period(), $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')),
             'cost_centers' => $reports->costCenters($period()),
+            'budget' => $reports->budget($period(), $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')),
             'funds' => $reports->funds($period()),
             'ledger' => $reports->ledger($this->find(Account::class, $data['account'], 'account'),
                 Carbon::parse($data['from'] ?? $this->currentPeriod()->starts_on ?? now()->startOfYear()), Carbon::parse($data['to'] ?? now())),

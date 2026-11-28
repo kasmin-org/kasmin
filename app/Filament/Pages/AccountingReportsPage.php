@@ -19,8 +19,8 @@ use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, statement of funds,
- * ledger of an account, open items – shown and exported as Excel, CSV or PDF.
+ * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, budget and actual per
+ * account (R41), statement of funds, ledger of an account, open items – shown and exported as Excel, CSV or PDF.
  */
 class AccountingReportsPage extends Page
 {
@@ -93,6 +93,7 @@ class AccountingReportsPage extends Page
             'balance' => $reports->balanceSheet(Carbon::parse($this->day ?? now())),
             'income' => $period !== null ? $reports->incomeStatement($period, CostCenter::query()->find($this->costCenter)) : null,
             'cost_centers' => $period !== null ? $reports->costCenters($period) : null,
+            'budget' => $period !== null ? $reports->budget($period, Accounting::costCenters() ? CostCenter::query()->find($this->costCenter) : null) : null,
             'funds' => $period !== null ? $reports->funds($period) : null,
             'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? now()), Carbon::parse($this->to ?? now())) : null,
             'open_items' => $reports->openItems(Carbon::parse($this->day ?? now())),

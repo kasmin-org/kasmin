@@ -134,12 +134,27 @@ class Invoice extends Model
     /**
      * Whether the invoice shows its discounts in a column of the line, as invoices did before discounts were their
      * own position (B10): every invoice made before the update, with or without a discount – issued invoices never
-     * change their look.
+     * change their look. A credit note of such an invoice looks like it (R5).
      */
     public function showsDiscountsInLine(): bool
     {
-        return $this->lines->contains(fn (InvoiceLine $line) => $line->discount_cents > 0 && $line->discount_label === null)
+        return $this->lines->contains(fn (InvoiceLine $line) => $line->discount_cents !== 0 && $line->discount_label === null)
             || $this->id < Settings::int('invoice_discount_lines_from');
+    }
+
+    /**
+     * A credit note that mirrors the invoice it cancels (R5): it names that invoice and says that it cancels it, without
+     * the "paid" stamp of an invoice. Credit notes made before the update keep their look.
+     */
+    public function isMirroringCreditNote(): bool
+    {
+        return $this->type === 'credit_note' && $this->id >= Settings::int('credit_note_mirror_from');
+    }
+
+    /** @return BelongsTo<Invoice, $this> the invoice a credit note cancels */
+    public function corrects(): BelongsTo
+    {
+        return $this->belongsTo(Invoice::class, 'corrects_id');
     }
 
     /** What the invoice is for, as it is shown: the name of the instalment, or the membership fee of a year. */

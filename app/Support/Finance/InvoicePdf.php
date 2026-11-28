@@ -26,7 +26,8 @@ class InvoicePdf
         try {
             return Pdf::loadView('pdf.invoice', [
                 'invoice' => $invoice,
-                'paid' => $paid || $invoice->status === 'paid',
+                // A credit note is not paid: it cancels its invoice (R5); those made before keep the stamp they had.
+                'paid' => ! $invoice->isMirroringCreditNote() && ($paid || $invoice->status === 'paid'),
                 'qr' => $paid ? null : $this->qr($invoice),
                 'org' => self::organisation(),
                 'locale' => $locale,

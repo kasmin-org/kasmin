@@ -334,7 +334,7 @@ class AccountingApiTest extends TestCase
         Settings::set('use_funds', '1');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->book($token, '2027-05-01', [['account' => 'Bank', 'debit' => 80], ['account' => 'Membership fees', 'credit' => 80]])->assertCreated();
-        foreach (['balance' => 'Balance sheet', 'income' => 'Income statement', 'cost_centers' => 'Cost centres', 'funds' => 'Statement of funds', 'open_items' => 'Open items'] as $report => $title) {
+        foreach (['balance' => 'Balance sheet', 'income' => 'Income statement', 'cost_centers' => 'Cost centres', 'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items'] as $report => $title) {
             $answer = $this->withToken($token)->getJson($this->url("/reports/$report?period=2027&date=2027-12-31"))->assertOk()->assertJsonPath('data.report', $report);
             $this->assertStringStartsWith($title, (string) $answer->json('data.title'));
             $this->assertNotSame([], $answer->json('data.headers'));
@@ -343,7 +343,7 @@ class AccountingApiTest extends TestCase
         $this->withToken($token)->getJson($this->url('/reports/ledger'))->assertJsonValidationErrors('account');
         $ledger = $this->withToken($token)->getJson($this->url('/reports/ledger?account=Bank&from=2027-01-01&to=2027-12-31'))->assertOk();
         $this->assertCount(2, (array) $ledger->json('data.rows'), 'opening and one line');
-        $this->withToken($token)->getJson($this->url('/reports/budget'))->assertNotFound();
+        $this->withToken($token)->getJson($this->url('/reports/forecast'))->assertNotFound();
         $this->withToken($token)->getJson($this->url('/reports/balance?format=docx'))->assertJsonValidationErrors('format');
         foreach (['csv' => 'text/csv; charset=UTF-8', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'pdf' => 'application/pdf'] as $format => $type) {
             $this->withToken($token)->get($this->url("/reports/ledger?account=Bank&format=$format"))->assertOk()->assertHeader('Content-Type', $type);

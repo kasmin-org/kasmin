@@ -219,8 +219,8 @@ class DocumentBookings
     {
         $installment = $invoice->event !== null ? $invoice->installmentAmong($invoice->event->installments) : null;
         $types = MembershipType::query()->whereIn('id', $invoice->lines->pluck('membership_type_id')->filter()->unique()->all())->get()->keyBy('id');
-        // A reminder fee belongs to the event of the invoice it is for.
-        $feeFor = $invoice->fee_for_id !== null ? Invoice::query()->with('event.series')->find($invoice->fee_for_id) : null;
+        // A reminder fee belongs to the event of the invoice it is for – of a single invoice, to the cost centre of its first line.
+        $feeFor = $invoice->fee_for_id !== null ? Invoice::query()->with('event.series', 'lines')->find($invoice->fee_for_id) : null;
         $discounts = Account::system('discounts');
         $rows = [$this->side(Account::system('receivables'), $invoice->total_cents) + ['person_id' => $invoice->payer_id, 'text' => $invoice->payer_name]];
         foreach ($invoice->lines as $line) {
@@ -235,8 +235,8 @@ class DocumentBookings
     }
 
     /**
-     * Income account and cost centre of an invoice line. The cost centre may be null: then the account's own or the
-     * standard cost centre (E1e.5).
+     * Income account and cost centre of an invoice line: a line of a single invoice names both itself (R20). The cost
+     * centre may be null: then the account's own or the standard cost centre (E1e.5).
      *
      * @return array{0: Account, 1: int|null}
      */
@@ -244,9 +244,10 @@ class DocumentBookings
     {
         $event = $invoice->event ?? $feeFor?->event;
         // Membership fees can belong to a project, e.g. as a fixed part of the costs of the camp (E1a, E1d.5).
-        $center = $installment->cost_center_id ?? $type->cost_center_id ?? $event->cost_center_id ?? $event?->series?->cost_center_id;
-        $configured = $installment->revenue_account_id ?? $type?->revenue_account_id;
-        $configured = $configured !== null ? Account::query()->find($configured) : null;
+        $center = $line->cost_center_id ?? $installment->cost_center_id ?? $type->cost_center_id ?? $event->cost_center_id ?? $event->series->cost_center_id
+            ?? $feeFor?->lines->first()?->cost_center_id;
+        $configured = $line->revenue_account_id ?? $installment->revenue_account_id ?? $type?->revenue_account_id;
+        $configured = $configured !== null ? Account::query()->find($configured) : null; // an account deleted since: by the rules below
         $account = match (true) {
             $invoice->fee_for_id !== null => Account::system('reminder_fees'),
             $line->kind === 'cancellation_fee' => Account::system('cancellation_fees'),

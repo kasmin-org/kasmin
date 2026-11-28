@@ -87,6 +87,71 @@ a **structured creditor reference** (RF reference, ISO 11649, e.g. `RF32R2`) and
 The PDF contains an **EPC QR code** ("GiroCode"/"Scan to pay") for euro invoices: banking apps fill in recipient,
 IBAN, amount and reference automatically.
 
+### Single invoices
+
+For anything that is not an instalment of an event – a camp T-shirt, a lost key, tents lent to another group –
+*Accounting → Invoices → Single invoice* writes a **draft** for one person: the recipient and any number of lines, each
+with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same through REST
+(`POST /invoices`) and MCP (`create_invoice`).
+
+Every line also says **what it is booked on** in the accounting (section 7):
+
+| Field | Suggested | Meaning |
+|---|---|---|
+| **Income account** | *Other income* | the income account of the line: every active income account except *Discounts given* (e.g. *Donations*, or an own account *Sales*) |
+| **Cost centre** – only while *Use cost centres* is on | the standard cost centre of the income account, else the standard cost centre | what the line is booked for |
+
+A field left empty means the suggestion.
+
+The suggested cost centre **follows the income account** as long as you have not chosen another one: choose an income
+account that has a standard cost centre of its own, and that cost centre is suggested; a cost centre you chose stays when
+you change the account. The draft shows below every line what it is booked on (*Booked on Sales · Summer camp*); the PDF
+for the payer does not.
+
+```text
+Line of a single invoice
+  income account:  chosen ──────────────────────────────► that account
+                   empty ───────────────────────────────► Other income
+  cost centre:     chosen ──────────────────────────────► that cost centre
+                   empty ──► standard cost centre of the income account
+                                  └── it has none ──────► the standard cost centre
+```
+
+Example (invented numbers): Alex Ash buys a camp T-shirt and pays for a lost key. *Sales* is an own income account
+whose standard cost centre is *Summer camp*.
+
+| Line | Amount | Income account | Cost centre |
+|---|---|---|---|
+| Camp T-shirt | 15.00 | Sales | Summer camp (the one of the account) |
+| Replacement for a lost key | 20.00 | Other income (suggested) | General (the standard cost centre) |
+
+Issued, the invoice is booked:
+
+| Account | Debit | Credit | Cost centre |
+|---|---|---|---|
+| Receivables (Alex Ash) | 35.00 | | |
+| Sales | | 15.00 | Summer camp |
+| Other income | | 20.00 | General |
+
+Cancelled with the reason *Ordered twice*, the credit note books the same lines the other way round, so *Sales* and
+*Summer camp* are back where they were. This also holds when the invoice was issued before the accounting started: the
+credit note then takes the accounts from the lines of the invoice.
+
+Good to know:
+
+- **Why:** up to 0.32 every single invoice was booked on *Other income* with the standard cost centre, so the income
+  statement and the report *Cost centres* could not show that the T-shirts belong to the summer camp. Now the income goes
+  where it belongs, without a booking typed in by hand.
+- Lines of single invoices written before 0.33 have no account of their own and are booked as before: on *Other income*,
+  with its standard cost centre or the standard cost centre.
+- Invoices of events and membership fees are booked by the rules of section 7 (instalment, membership type, event, event
+  series); their lines have no account of their own.
+- When a cost centre is deleted, the lines of single invoices move with its bookings to the cost centre you choose there
+  (without one: the rule above). An own income account can only be deleted while it has no bookings; a draft line on it
+  is then booked on *Other income*.
+- **Limitation:** a draft cannot be edited – delete it and write it again. The step *Create invoice draft* of an own
+  automation uses the suggestions (*Other income*, standard cost centre).
+
 ## 4. Payments and bank import
 
 - **Record payment** on an invoice for cash or single transfers (partial payments possible).
@@ -119,10 +184,61 @@ IBAN, amount and reference automatically.
   reminder.
 - **Extend deadline** changes the due date of a single invoice.
 - **Cancel (credit note)** creates a credit note with its own number and the negative amount; the invoice stays for
-  traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal.
+  traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal. The credit note
+  mirrors the invoice line by line, see below.
 - **Corrections**: issued invoices never change. When a cancellation, a sibling or a price changes the amount, drafts are
   recalculated at once and the automation *Correct invoices* proposes a credit note and a new invoice. Payments move to
   the new invoice, only the difference is proposed as a refund. The family sees the old and the new document.
+
+### Credit notes
+
+A credit note **mirrors the invoice it cancels**: every line with its amount *before* the discount and the reason in
+brackets, below it its discount as its own position with the opposite sign. It reads like the invoice, line by line,
+and its total is the total of the invoice, negative.
+
+Example (invented numbers): price 450.00, deposit 100.00, so the balance is 350.00 for each of two children, with a
+sibling discount of 25.00 for the second one. The balance invoice is cancelled with the reason *Camp cancelled*:
+
+```text
+Invoice R516                                   Credit note R517 · cancels invoice R516
+Balance – Ann Example              350.00      Balance – Ann Example (Camp cancelled)    -350.00
+Balance – Ben Example              350.00      Balance – Ben Example (Camp cancelled)    -350.00
+  sibling discount (child no. 2)   −25.00        sibling discount (child no. 2)           +25.00
+Total                              675.00      Total                                     -675.00
+```
+
+Up to 0.32 the credit note had *Balance – Ben Example (Camp cancelled) -325.00* in one line: the same total, but nobody
+could see where the 325.00 came from.
+
+```text
+Cancel invoice R516 with a reason
+   ├── credit note R517: the lines of R516 with the opposite sign, each discount as its own position again
+   ├── R516 gets the status "cancelled" (or "corrected", when a correction writes a new invoice)
+   ├── what was paid on R516 becomes a credit of the family, with a refund proposal
+   └── booking (section 7): the booking of R516 the other way round
+```
+
+The PDF of the credit note names the invoice it cancels (*Cancels invoice R516* with its date) and says that it cancels
+it and that amounts already paid are refunded or offset. It has no "paid" stamp and no payment reference: nobody pays a
+credit note.
+
+Good to know:
+
+- **Issued documents never change their look:** credit notes issued before the update to 0.33 keep theirs (amount after the
+  discount in one line, "paid" stamp). A credit note of an invoice from before 0.31 – the discount in a column of the line –
+  looks like that invoice: with the discount column, here *+25.00*.
+- **Booking:** the credit note books the accounts of its invoice the other way round – income with the amount before the
+  discount, *Discounts given* with the discount. Its own lines carry the same amounts and the same accounts, so the
+  document and its booking always agree, also for an invoice that was issued before the accounting started.
+- **Statistics:** *Costs and income* of an event count the valid invoices only: a cancelled or corrected invoice no longer,
+  and its credit note not a second time (up to 0.32 the credit note took the amount off once more). Discounts are counted on
+  the valid invoices as well.
+- The confirmation of participation counts paid invoices, never credit notes.
+- REST and MCP give the lines of a credit note with the opposite sign: `amount` (after the discount), `gross` and `discount`
+  negative, with the `discount_kind` and `discount_label` of the invoice.
+- There are no partial credit notes: a correction cancels the whole invoice and writes a new one (*Corrections* above).
+- Two people who cancel the same invoice at the same moment make one credit note; the second one is told that the invoice
+  is cancelled already.
 
 ## 6. Portal
 
@@ -145,15 +261,17 @@ changed: what changes later is a booking of its own.
 | Invoice cancelled after a payment | *Receivables* | *Credits of families* | date of the credit note |
 | Refund paid back | *Credits of families* | *Bank* | day of the refund |
 
-**Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. Otherwise
-the income account of the instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set;
-membership fees – an instalment of the kind *Membership fee* or the yearly membership fee invoice – go to the account of
-the membership type (*People → Membership types*), otherwise *Membership fees*; other lines of an event to *Income from
-events*; invoices without an event to *Other income*.
+**Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. A line of a
+single invoice goes to its own income account (section 3, *Single invoices*). Otherwise the income account of the
+instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set; membership fees – an instalment
+of the kind *Membership fee* or the yearly membership fee invoice – go to the account of the membership type (*People →
+Membership types*), otherwise *Membership fees*; other lines of an event to *Income from events*; other invoices without
+an event to *Other income*.
 
-**Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of the instalment, for membership
-fees the one of the membership type (e.g. the camp, if the fee is a fixed part of its costs), the one of the event, the
-one of the event series; without any of these the standard cost centre of the account, else the standard cost centre.
+**Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of a line of a single invoice, the
+one of the instalment, for membership fees the one of the membership type (e.g. the camp, if the fee is a fixed part of
+its costs), the one of the event, the one of the event series; without any of these the standard cost centre of the
+account, else the standard cost centre.
 
 Good to know:
 

@@ -4,7 +4,6 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\AllocationRule;
-use App\Models\Budget;
 use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalEntry;
@@ -99,15 +98,12 @@ class CostCenters
         DB::transaction(function () use ($center, $target, $info) {
             if ($target !== null) {
                 JournalLine::query()->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
-                foreach (['events', 'event_series', 'event_installments', 'membership_types'] as $table) {
+                // Lines of single invoices too (R20): the cost centre is not printed, an issued invoice looks the same.
+                foreach (['events', 'event_series', 'event_installments', 'membership_types', 'invoice_lines'] as $table) {
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
                 }
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => $target->id]);
-                foreach (Budget::query()->where('cost_center_id', $center->id)->get() as $budget) {
-                    $existing = Budget::query()->where(['period_id' => $budget->period_id, 'cost_center_id' => $target->id, 'account_id' => $budget->account_id])->first();
-                    $existing !== null ? $existing->increment('amount_cents', $budget->amount_cents) : $budget->update(['cost_center_id' => $target->id]);
-                    $existing?->exists && $budget->delete();
-                }
+                app(Budgets::class)->moveTo($center, $target); // planned per account or as a result (R41)
                 foreach ($center->periods()->pluck('periods.id') as $periodId) {
                     $target->periods()->syncWithoutDetaching([$periodId]);
                 }
@@ -117,7 +113,7 @@ class CostCenters
                         $e->lines()->delete();
                         $e->delete();
                     });
-                foreach (['events', 'event_series', 'event_installments', 'membership_types'] as $table) {
+                foreach (['events', 'event_series', 'event_installments', 'membership_types', 'invoice_lines'] as $table) {
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => null]);
                 }
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => null]);

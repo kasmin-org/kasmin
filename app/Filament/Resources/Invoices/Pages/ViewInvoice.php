@@ -74,7 +74,19 @@ class ViewInvoice extends ViewRecord
                 ->requiresConfirmation()->modalDescription(__('admin.finance.cancel_hint'))
                 ->schema([TextInput::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(120)])
                 ->action(function (array $data) {
-                    $credit = app(Invoices::class)->cancel($this->invoice(), (string) $data['reason']);
+                    try {
+                        $credit = app(Invoices::class)->cancel($this->invoice(), (string) $data['reason']);
+                    } catch (\RuntimeException $e) {
+                        // Someone else cancelled it in the meantime: there is one credit note. Any other failure (the
+                        // database, a lock that timed out) is not hidden behind that message.
+                        if (in_array(Invoice::query()->whereKey($this->invoice()->id)->value('status'), ['issued', 'partially_paid', 'paid'], true)) {
+                            throw $e;
+                        }
+                        Notification::make()->title(__('finance.not_cancellable'))->danger()->send();
+                        $this->refreshFormData(['status']);
+
+                        return;
+                    }
                     $this->redirect(InvoiceResource::getUrl('view', ['record' => $credit]));
                 }),
             Action::make('delete')->label(__('admin.finance.delete_draft'))->icon('heroicon-o-trash')->color('danger')

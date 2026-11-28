@@ -10,6 +10,7 @@ return [
     'invoice' => 'Invoice',
     'invoices' => 'Invoices',
     'credit_note' => 'Credit note',
+    'cancels_invoice' => 'Cancels invoice', 'not_cancellable' => 'This invoice can no longer be cancelled: it is cancelled already.',
     'paid' => 'Paid',
     'line' => ':installment – :name',
     'discount_sibling' => 'sibling discount (child no. :position)',

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('save_budgets')]
-#[Description('Sets the planned result of cost centres in a period (income minus costs, negative for planned costs); amount 0 removes it. Cost centres that are not listed keep their budget. A budget books nothing, so closed periods can be planned too.')]
+#[Description('Sets budgets of a period: per cost centre either its planned result (income minus costs, negative for a planned loss) or a budget per account (planned income or planned costs of an income or expense account as the income statement shows them, usually positive) - then the planned result is their sum and a different one is refused. Amount 0 removes one; what is not listed stays. A budget books nothing, so closed periods can be planned too.')]
 class SaveBudgets extends ApiTool
 {
     public const ENDPOINT = ['PUT', '/accounting/periods/{period}/budgets'];
@@ -28,7 +28,7 @@ class SaveBudgets extends ApiTool
     {
         return [
             'period' => $schema->string()->description('the period: id or exact name')->required(),
-            'budgets' => $schema->array()->items($schema->object())->description('objects with cost_center (id or exact name) and amount (planned result, negative for costs; 0 removes)')->required(),
+            'budgets' => $schema->array()->items($schema->object())->description('objects with cost_center (id or exact name), amount and optionally account (id, exact name or account number of an income or expense account): without account the amount is the planned result (negative for a planned loss), with account the planned amount of the account (costs positive); 0 removes')->required(),
         ];
     }
 }

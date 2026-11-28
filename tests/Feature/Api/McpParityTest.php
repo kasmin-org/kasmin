@@ -86,7 +86,7 @@ class McpParityTest extends TestCase
         'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_place', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
             'delete_event_template', 'save_registration_rounds', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit'],
         'finance:read' => ['list_event_costs', 'list_payments', 'list_refunds', 'list_archived_invoices'],
-        'finance:write' => ['add_event_cost', 'update_event_cost', 'delete_event_cost', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'mark_refund_done', 'keep_refund_as_credit'],
+        'finance:write' => ['add_event_cost', 'update_event_cost', 'delete_event_cost', 'create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'mark_refund_done', 'keep_refund_as_credit'],
         'automations:read' => ['get_automation_run'],
         'automations:write' => ['create_automation', 'delete_automation'],
         'import:write' => ['suggest_import_families'],
@@ -318,8 +318,8 @@ class McpParityTest extends TestCase
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(88, $new);
-        $this->assertCount(181, $names);
+        $this->assertCount(89, $new);
+        $this->assertCount(182, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

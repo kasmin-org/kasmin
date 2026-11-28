@@ -7,9 +7,12 @@ use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\Invoices\Tables\InvoicesTable;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
+use App\Models\Account;
+use App\Models\CostCenter;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Payment;
+use App\Support\Accounting\Accounting;
 use BackedEnum;
 use Filament\Infolists\Components\RepeatableEntry;
 use Filament\Infolists\Components\TextEntry;
@@ -85,11 +88,12 @@ class InvoiceResource extends Resource
             Section::make(__('admin.finance.lines'))->columnSpanFull()->schema([
                 RepeatableEntry::make('lines')->hiddenLabel()->columns(3)->schema([
                     TextEntry::make('description')->hiddenLabel()->columnSpan(2)
-                        ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasOwnDiscountLine() ? new HtmlString(e((string) $state).'<br><span class="text-gray-500">'.e((string) $record->discount_label).'</span>') : $state),
+                        ->formatStateUsing(fn (InvoiceLine $record, $state) => self::lineText($record, (string) $state)),
+                    // A credit note mirrors its invoice: the amount before the discount, the discount with the opposite sign (R5).
                     TextEntry::make('amount_cents')->hiddenLabel()->alignEnd()
                         ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasOwnDiscountLine()
-                            ? new HtmlString(e(Invoice::money($record->grossCents())).'<br><span class="text-gray-500">−'.e(Invoice::money($record->discount_cents)).'</span>')
-                            : Invoice::money((int) $state).($record->discount_cents > 0 ? ' ('.__('finance.discount').' '.Invoice::money($record->discount_cents).')' : '')),
+                            ? new HtmlString(e(Invoice::money($record->grossCents())).'<br><span class="text-gray-500">'.e($record->discountText()).'</span>')
+                            : Invoice::money((int) $state).($record->discount_cents !== 0 ? ' ('.__('finance.discount').' '.$record->discountText().')' : '')),
                 ]),
             ]),
             Section::make(__('admin.finance.payments'))->columnSpanFull()->schema([
@@ -101,6 +105,25 @@ class InvoiceResource extends Resource
                 ]),
             ]),
         ]);
+    }
+
+    /**
+     * The text of a line: its discount as its own position below it (B10) and, for a single invoice, what the line is
+     * booked on (R20) – only here, not on the PDF.
+     */
+    private static function lineText(InvoiceLine $record, string $description): HtmlString|string
+    {
+        $below = [];
+        if ($record->hasOwnDiscountLine()) {
+            $below[] = e((string) $record->discount_label);
+        }
+        if ($record->revenue_account_id !== null) {
+            $account = Account::query()->whereKey($record->revenue_account_id)->first()?->label();
+            $center = Accounting::costCenters() && $record->cost_center_id !== null ? CostCenter::query()->whereKey($record->cost_center_id)->value('name') : null;
+            $below[] = '<span class="text-xs">'.e((string) __('admin.finance.booked_on', ['what' => implode(' · ', array_filter([$account, $center]))])).'</span>';
+        }
+
+        return $below === [] ? $description : new HtmlString(e($description).'<br><span class="text-gray-500">'.implode('<br>', $below).'</span>');
     }
 
     public static function getPages(): array

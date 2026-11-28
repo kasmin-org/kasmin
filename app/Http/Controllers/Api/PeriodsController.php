@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Account;
 use App\Models\AllocationRule;
 use App\Models\CostCenter;
 use App\Models\JournalEntry;
@@ -153,7 +154,11 @@ class PeriodsController extends AccountingController
         return response()->json(['data' => ['booked' => $made, 'failures' => $bookings->failures]]);
     }
 
-    /** The budget of a period: the planned result per cost centre (income minus costs, negative for planned costs). */
+    /**
+     * The budget of a period, per cost centre: amount is the planned result (income minus costs, negative for a planned
+     * loss); per_account says whether it is the sum of the budgets per account, which accounts lists with the planned
+     * amount of each account as the income statement shows it (income and costs positive).
+     */
     public function budgets(string $period): JsonResponse
     {
         $this->scope('finance:read');
@@ -162,38 +167,59 @@ class PeriodsController extends AccountingController
     }
 
     /**
-     * Sets the planned result of the listed cost centres; amount 0 removes it, cost centres that are not listed keep
-     * theirs. A budget books nothing, so closed periods can be planned too.
+     * Sets budgets of a period: an item with cost_center and amount sets the planned result of the cost centre; an item
+     * with cost_center, account (an income or expense account) and amount sets the budget of the account – the planned
+     * income or the planned costs as the income statement shows them, usually positive. Amount 0 removes one; what is not
+     * listed stays. A cost centre with account budgets has their sum as its planned result: a planned result typed in
+     * before is removed, and a different one is refused (422). A budget books nothing, so closed periods can be planned too.
      */
     public function saveBudgets(Request $request, string $period): JsonResponse
     {
         $this->scope('finance:write');
         $model = $this->find(Period::class, $period, 'period', true);
         $data = $request->validate([
-            'budgets' => ['required', 'array', 'max:500'], 'budgets.*.cost_center' => ['required'],
+            'budgets' => ['required', 'array', 'max:500'], 'budgets.*.cost_center' => ['required'], 'budgets.*.account' => ['sometimes', 'nullable'],
             'budgets.*.amount' => ['required', 'numeric', 'min:-1000000', 'max:1000000'],
         ]);
-        $amounts = [];
+        $results = [];
+        $accounts = [];
         foreach (array_values($data['budgets']) as $i => $item) {
             $center = $this->find(CostCenter::class, $item['cost_center'], "budgets.{$i}.cost_center");
             if (! $model->costCenters()->whereKey($center->getKey())->exists()) {
                 // As in the admin interface: only cost centres active in the period have a budget there.
                 throw ValidationException::withMessages(["budgets.{$i}.cost_center" => ["The cost centre {$center->getAttribute('name')} is not active in the period {$model->name}."]]);
             }
-            $amounts[(int) $center->getKey()] = $this->cents($item['amount']);
+            $account = $this->findOptional(Account::class, $item['account'] ?? null, "budgets.{$i}.account");
+            $cents = $this->cents($item['amount']);
+            if ($account === null) {
+                $results[(int) $center->getKey()] = $cents;
+            } elseif (! $account->isResult() && $cents !== 0) { // 0 removes a row, also of an account that changed its type
+                throw ValidationException::withMessages(["budgets.{$i}.account" => [(string) __('accounting.errors.budget_account')]]);
+            } else {
+                $accounts[(int) $center->getKey()][$account->id] = $cents;
+            }
         }
-        app(Budgets::class)->save($model, $amounts);
+        app(Budgets::class)->save($model, $results, $accounts);
 
         return response()->json(['data' => $this->budgetList($model)]);
     }
 
-    /** @return list<array{cost_center: array{id: int, name: string}|null, amount: float|int}> */
+    /** @return list<array{cost_center: array{id: int, name: string}|null, amount: float|int, per_account: bool, accounts: list<array<string, mixed>>}> */
     private function budgetList(Period $period): array
     {
-        $budgets = app(Budgets::class)->of($period);
+        $budgets = app(Budgets::class);
+        $planned = $budgets->of($period);
+        $perAccount = $budgets->accounts($period);
+        $names = Account::query()->whereIn('id', array_merge([], ...array_map('array_keys', array_values($perAccount))))->orderBy('sort')->orderBy('name')->get();
         $list = [];
-        foreach (CostCenter::query()->whereIn('id', array_keys($budgets))->orderBy('sort')->orderBy('name')->get() as $center) {
-            $list[] = ['cost_center' => AccountingPresenter::ref($center), 'amount' => AccountingPresenter::amount($budgets[$center->id])];
+        foreach (CostCenter::query()->whereIn('id', array_keys($planned))->orderBy('sort')->orderBy('name')->get() as $center) {
+            $accounts = [];
+            foreach ($names as $account) {
+                if (isset($perAccount[$center->id][$account->id])) {
+                    $accounts[] = ['account' => AccountingPresenter::ref($account), 'type' => $account->type, 'amount' => AccountingPresenter::amount($perAccount[$center->id][$account->id])];
+                }
+            }
+            $list[] = ['cost_center' => AccountingPresenter::ref($center), 'amount' => AccountingPresenter::amount($planned[$center->id]), 'per_account' => $accounts !== [], 'accounts' => $accounts];
         }
 
         return $list;

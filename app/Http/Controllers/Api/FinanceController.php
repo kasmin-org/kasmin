@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Account;
 use App\Models\ArchivedInvoice;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -11,10 +12,12 @@ use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -42,6 +45,38 @@ class FinanceController extends ApiController
         $this->scope('finance:read');
 
         return response()->json(['data' => Presenter::invoice(Invoice::query()->with('event', 'lines', 'payments')->findOrFail($invoice), true)]);
+    }
+
+    /**
+     * A single invoice (AD24, R20), as "Single invoice" in the admin interface: a draft for one person (payer = public
+     * id), independent of events. Every line has a description, an amount and what it is booked on: revenue_account (id
+     * or exact name of an income account; default "Other income") and cost_center (id or exact name; default the
+     * standard cost centre of the account, else the standard cost centre). Check it, then POST /invoices/{id}/issue.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'payer' => ['required', 'string', 'max:40'], 'lines' => ['required', 'array', 'min:1', 'max:50'],
+            'lines.*.description' => ['required', 'string', 'max:250'], 'lines.*.amount' => ['required', 'numeric', 'min:0.01', 'max:1000000'],
+            'lines.*.revenue_account' => ['sometimes', 'nullable'], 'lines.*.cost_center' => ['sometimes', 'nullable'],
+        ]);
+        $payer = $this->person((string) $data['payer']);
+        $lines = [];
+        foreach (array_values($data['lines']) as $i => $line) {
+            $account = $this->revenueAccountRef($line['revenue_account'] ?? null, "lines.{$i}.revenue_account");
+            if ($account !== null && ! Account::query()->whereKey($account)->value('active')) {
+                // As in the form: an account that is switched off is not offered for new documents.
+                throw ValidationException::withMessages(["lines.{$i}.revenue_account" => 'This income account is switched off.']);
+            }
+            $lines[] = [
+                'description' => (string) $line['description'], 'amount_cents' => (int) round(((float) $line['amount']) * 100),
+                'revenue_account_id' => $account, 'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
+            ];
+        }
+        $invoice = app(Invoices::class)->single($payer, $lines);
+
+        return response()->json(['data' => Presenter::invoice($invoice->refresh()->load('event', 'lines', 'payments'), true)], 201);
     }
 
     /** The invoice as PDF. */
@@ -110,6 +145,8 @@ class FinanceController extends ApiController
         $data = $request->validate(['reason' => ['required', 'string', 'max:120']]);
         try {
             $credit = app(Invoices::class)->cancel($model, $data['reason']);
+        } catch (QueryException $e) {
+            throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

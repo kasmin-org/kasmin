@@ -49,6 +49,8 @@ return [
         'already_closed' => 'The period is already closed.',
         'close_in_order' => 'Close the earlier periods first.',
         'chain' => ':name is itself allocated – allocations go only to cost centres that carry their result.',
+        'budget_account' => 'A budget per account is only for income and expense accounts.',
+        'budget_per_account' => 'The cost centre :name is planned per account: its planned result is the sum of the accounts. Change the accounts – or remove them (amount 0) to type in the planned result.',
         'sepa_debtor' => 'For a SEPA file the bank account needs a valid IBAN: enter it at the account or in the invoice settings.',
         'expense_person' => 'This person has been anonymised.',
         'expense_date' => 'The date of the receipt cannot be in the future.',
@@ -136,6 +138,9 @@ return [
         'book_documents' => 'Book missing documents', 'book_documents_hint' => 'Books every invoice, credit note, payment and refund from the start of the first period on that has no booking yet – e.g. after a booking failed. Bookings that exist stay as they are.',
         'booked' => '{0} Nothing was missing.|{1} One booking made.|[2,*] :count bookings made.', 'booking_failures' => 'Not booked: :list',
         'budget' => 'Budget', 'budget_saved' => 'Budget saved.',
+        'budget_accounts_hint' => 'Plan every cost centre in one of two ways: its planned result (income minus costs, a planned loss negative, e.g. administration −300.00), or a budget per account – the planned income and the planned costs of each account as the income statement shows them (e.g. food 2,000.00, participation fees 9,000.00); the planned result is then their sum. The reports “Budget” and “Cost centres” compare the plan with what was booked. A budget books nothing; empty means no budget.',
+        'budget_per_account' => 'Budget per account', 'budget_add_account' => 'Add account', 'planned_amount' => 'Planned amount', 'planned_result' => 'Planned result',
+        'budget_sum' => 'Planned result: :amount (planned income minus planned costs of the accounts)',
         'budget_hint' => 'The planned result per cost centre: income minus costs, so planned costs are negative (e.g. administration −300.00). The report “Cost centres” compares it with the result. A budget books nothing; empty means no budget.',
     ],
     'switch' => [
@@ -147,11 +152,12 @@ return [
         'cost_centers_first' => 'Funds need cost centres – switch them on first.',
     ],
     'reports' => [
-        'title' => 'Reports', 'report' => 'Report', 'kinds' => ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cost_centers' => 'Cost centres', 'funds' => 'Statement of funds', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items'],
+        'title' => 'Reports', 'report' => 'Report', 'kinds' => ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cost_centers' => 'Cost centres', 'funds' => 'Statement of funds', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items', 'budget' => 'Budget (plan and actual)'],
         'all' => 'All', 'on_day' => 'On', 'choose' => 'Choose a period or an account.', 'empty' => 'Nothing to show.',
         'balance_sheet' => 'Balance sheet on :date', 'income_statement' => 'Income statement :period', 'cost_centers' => 'Cost centres :period', 'funds' => 'Statement of funds :period',
         'ledger' => 'Ledger :account', 'open_items' => 'Open items on :date', 'total' => 'Total :what', 'check' => 'Check (must be 0)', 'open_result' => 'Result not yet closed',
         'result' => 'Result', 'budget' => 'Budget', 'difference' => 'Difference', 'provisional' => 'provisional, not closed',
+        'budget_report' => 'Budget :period', 'plan' => 'Plan', 'actual' => 'Actual',
         'opening' => 'Opening', 'transfers' => 'Transfers', 'end' => 'End', 'balance' => 'Balance', 'person' => 'Person',
     ],
     'bookings' => [
@@ -176,6 +182,8 @@ return [
         'series_cost_center_hint' => 'Invoices of events of this series are booked on this cost centre, unless the event has its own.',
         'type_revenue_hint' => 'The account membership fees of this type are booked on. Empty: membership fees.',
         'type_cost_center_hint' => 'What membership fees of this type are booked for, also when they are an instalment of an event – e.g. the camp, if the fee is a fixed part of its costs. Empty: the cost centre of the event, otherwise the standard cost centre.',
+        'line_revenue_hint' => 'The income account this line is booked on, e.g. Donations or an own account for the sale of T-shirts. Suggested and when empty: Other income.',
+        'line_cost_center_hint' => 'What this line is booked for. Suggested and when empty: the standard cost centre of the income account, otherwise the standard cost centre.',
     ],
     'expenses' => [
         'singular' => 'Expense claim', 'plural' => 'Expense claims', 'advance' => 'Advance', 'advances' => 'Advances',

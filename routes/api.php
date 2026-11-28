@@ -122,6 +122,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show'])->where('key', '[a-z_]+');
 
     Route::get('/invoices', [FinanceController::class, 'index']);
+    Route::post('/invoices', [FinanceController::class, 'store']);
     Route::get('/invoices/{invoice}', [FinanceController::class, 'show'])->whereNumber('invoice');
     Route::get('/invoices/{invoice}/pdf', [FinanceController::class, 'pdf'])->whereNumber('invoice');
     Route::post('/invoices/{invoice}/payments', [FinanceController::class, 'pay'])->whereNumber('invoice');

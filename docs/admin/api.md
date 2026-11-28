@@ -14,7 +14,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, families, contact data, legal guardians, memberships, groups and membership types; read roles; list / merge duplicates; read / decide public submissions |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan), series, templates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances and the costs of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports) / issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out and settle advances, change the costs of an event; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances and the costs of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports) / write single invoices, issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out and settle advances, change the costs of an event; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses and sender profiles / change and restore templates, create, prepare and release mailings |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. Via MCP, changes to an approval also need `approvals:decide` |
@@ -229,7 +229,14 @@ Scopes `finance:read` / `finance:write`.
 
 - `GET /invoices` (`status`, `event`), `GET /invoices/{number}`, `GET /invoices/{number}/pdf`. `installment` is the
   id of the instalment of the payment plan (`null` for single invoices and membership fees), `installment_name`
-  what it is for.
+  what it is for. Every line has `revenue_account` and `cost_center` (name and `…_id`) – what a line of a single
+  invoice is booked on; `null` for lines that are booked by the rules of events and membership fees. The lines of a
+  credit note mirror its invoice: `amount`, `gross` and `discount` with the opposite sign.
+- `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person)
+  and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
+  account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
+  else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
+  `create_invoice`.
 - `POST /invoices/{number}/issue` issues a draft (number, reference, due date) and sends it to the payer, as
   *Issue and send* does; with `send` `false` it is only issued. `POST /invoices/{number}/send` sends an issued
   invoice again. Only drafts can be issued, and drafts cannot be sent.
@@ -245,9 +252,11 @@ Scopes `finance:read` / `finance:write`.
   the bank transfer, not in the future), `POST /refunds/{number}/keep` when the family keeps the credit.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.
 - Interface only: the bank import from a file, splitting one payment over several invoices, using a credit for
-  another invoice, the reduced price of a place and single invoices.
+  another invoice and the reduced price of a place.
 
-Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`.
+Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`. A single invoice: `POST /invoices` with
+`{"payer": "<public id>", "lines": [{"description": "Camp T-shirt", "amount": 15, "revenue_account": "Sales"},
+{"description": "Replacement for a lost key", "amount": 20}]}`.
 
 ### Accounting
 
@@ -280,9 +289,13 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   many bookings now belong to another period, with `dry_run` `true` nothing is saved.
 - **Missing documents:** `POST /accounting/book-documents` books every invoice, credit note, payment and refund from the start of
   the first period on that has no booking yet; the answer has `booked` (how many) and `failures`. MCP: `book_documents`.
-- **Budget:** `GET /accounting/periods/{id}/budgets` (the planned result per cost centre) and `PUT /accounting/periods/{id}/budgets`
-  with `budgets` (`cost_center` = id or exact name, `amount` = planned result, negative for costs; `0` removes it). Cost centres that
-  are not listed keep their budget; closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
+- **Budget:** `GET /accounting/periods/{id}/budgets` – per cost centre `amount` (the planned result), `per_account` and `accounts`
+  (`account`, `type`, `amount`: the budget per account, as the income statement shows it – income and costs positive).
+  `PUT /accounting/periods/{id}/budgets` with `budgets`: `cost_center` (id or exact name) and `amount` sets the planned result
+  (negative for a planned loss); with `account` (id, exact name or account number of an income or expense account) it sets the
+  budget of that account, e.g. `{"cost_center": "Summer camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
+  listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
+  one is refused with `422`. Closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
 - **Allocation keys:** `GET /accounting/periods/{id}/allocation-keys` (one per allocated cost centre),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` with `rules` (`target`, `kind` = `fixed`, `percent`, `rest` or
   `share`, `amount` for `fixed`, `percent` for `percent`) replaces the key of one allocated cost centre in an open period, with the
@@ -298,7 +311,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `POST /accounting/bookings/{id}/reverse` (`text`, `date`; only typed-in bookings, fund transfers and opening bookings – a booking of
   a document is corrected through the document, allocations and closings by reopening).
 - **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cost_centers`
-  (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`) or `open_items` (`date`); the date is today and the period
+  (`period`), `budget` (`period`, `cost_center`: plan, actual and difference per account), `funds` (`period`), `ledger` (`account`, `from`, `to`) or `open_items` (`date`); the date is today and the period
   the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf`
   it is the file of *Export* (logged).
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
@@ -464,7 +477,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
-| Invoices | `list_invoices`, `get_invoice` / `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
+| Invoices | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
@@ -627,7 +640,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Forms: answers of a person | yes | yes | yes (confidential answers only with "All data") | – |
 | Public forms and their submissions | yes | part (read, accept, reject) | part (as REST) | REST and MCP: creating and changing a public form |
 | Invoices: list, read, PDF, record payment | yes | yes | yes (no PDF) | n/a for MCP: files |
-| Invoices: issue, send, cancel/credit note, reduced place | yes | part (issue, send, cancel) | part (as REST) | REST and MCP: reduced place, single invoice |
+| Invoices: issue, send, cancel/credit note, single invoice, reduced place | yes | part (single invoice, issue, send, cancel) | part (as REST) | REST and MCP: reduced place |
 | Payments: list, bank import, assign | yes | part (list, assign) | part (as REST) | REST and MCP: bank import, split, use a credit |
 | Refunds, credits | yes | yes | yes | – |
 | Invoice archive | yes | yes (read; import in the interface) | yes (read) | – |

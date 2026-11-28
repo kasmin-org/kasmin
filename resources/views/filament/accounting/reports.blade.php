@@ -3,11 +3,11 @@
     <div class="flex flex-wrap items-end gap-3 text-sm" data-reports>
         <label class="grid gap-1">{{ __('accounting.reports.report') }}
             <select wire:model.live="report" style="{{ $field }}">@foreach ($this->reports() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>
-        @if (in_array($report, ['income', 'cost_centers', 'funds'], true))
+        @if (in_array($report, ['income', 'cost_centers', 'budget', 'funds'], true))
             <label class="grid gap-1">{{ __('accounting.period') }}
                 <select wire:model.live="period" style="{{ $field }}">@foreach ($periods as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
         @endif
-        @if ($report === 'income' && $centers !== [])
+        @if (in_array($report, ['income', 'budget'], true) && $centers !== [])
             <label class="grid gap-1">{{ __('accounting.cost_center') }}
                 <select wire:model.live="costCenter" style="{{ $field }}"><option value="">{{ __('accounting.reports.all') }}</option>@foreach ($centers as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
         @endif
@@ -36,7 +36,12 @@
                 <thead><tr>@foreach ($table->headers as $i => $header)<th class="py-1" style="text-align:{{ $i === 0 ? 'start' : 'end' }}">{{ $header }}</th>@endforeach</tr></thead>
                 <tbody>
                 @forelse ($table->rows as $row)
-                    <tr class="border-t border-gray-200 dark:border-white/10">@foreach ($row as $i => $cell)<td class="py-1 {{ $i === 0 ? '' : 'text-end' }} {{ str_starts_with((string) $cell, '  ') ? 'ps-4' : (count($row) === 2 && $row[1] === '' ? 'font-semibold' : '') }}" style="white-space:pre-wrap">{{ trim((string) $cell) }}</td>@endforeach</tr>
+                    {{-- Two spaces in front of the first cell are one step in; a row with nothing but its first cell is a heading. --}}
+                    @php($first = (string) ($row[0] ?? ''))
+                    @php($level = intdiv(strlen($first) - strlen(ltrim($first, ' ')), 2))
+                    @php($heading = count($row) > 1 && array_filter(array_slice($row, 1), fn ($cell) => (string) $cell !== '') === [])
+                    {{-- Columns right-aligned like their headings (inline: the class text-end is not in the compiled styles); an amount is never broken. --}}
+                    <tr class="border-t border-gray-200 dark:border-white/10">@foreach ($row as $i => $cell)<td class="py-1 {{ $heading ? 'font-semibold' : '' }}" style="text-align:{{ $i === 0 ? 'start' : 'end' }};white-space:{{ $i > 0 && preg_match('/^[-−+]?\d[\d.,]*(\s\S{1,4})?$/u', trim((string) $cell)) === 1 ? 'nowrap;padding-inline-start:.75rem' : 'pre-wrap' }}{{ $i === 0 && $level > 0 ? ';padding-inline-start:'.$level.'rem' : '' }}">{{ trim((string) $cell) }}</td>@endforeach</tr>
                 @empty
                     <tr><td class="py-2 text-gray-500" colspan="{{ count($table->headers) }}">{{ __('accounting.reports.empty') }}</td></tr>
                 @endforelse

@@ -6,6 +6,46 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Single invoices: income account and cost centre per line.** Every line of a single invoice says what it is booked on –
+  suggested *Other income* and the standard cost centre of the account, else the standard cost centre; the cost centre
+  field only while cost centres are used. The draft shows it below each line, the booking and the credit note use it
+  (R20). REST `POST /invoices` and the MCP tool `create_invoice` write single invoices with `revenue_account` and
+  `cost_center` per line; every invoice line in the API has them.
+- **Budget per account** (R41): *Periods → Budget* plans a cost centre either with its planned result or per income and
+  expense account (e.g. food 2,000.00, participation fees 9,000.00, as the income statement shows them); the planned result
+  is then their sum – planned income minus planned costs. The new report *Budget (plan and actual)* shows plan, actual and
+  difference per account, the totals and the result per cost centre (difference positive = better than planned); the
+  report *Cost centres* compares the same planned result. REST `PUT /accounting/periods/{id}/budgets` takes `account`,
+  `GET` answers with `per_account` and `accounts`; the report `budget` in `GET /accounting/reports/{report}` and the MCP
+  tools `save_budgets`, `get_budgets` and `get_report`.
+
+### Changed
+
+- **Standard invoice runs of older installations:** the update turns the setting *Instalment* of the standard automations
+  *Deposit invoices* and *Balance invoices* from the old key `deposit` / `balance` (installations from before 0.31) into
+  *1st instalment* / *Last instalment*, so they find the instalments of new payment plans again. Only where the setting is
+  still that default; a setting chosen by hand and own automations stay (R13).
+- **Credit notes mirror the invoice** (R5): every line with its amount before the discount and the reason, below it the
+  discount as its own position with the opposite sign (e.g. *sibling discount (child no. 2) +25.00*); the total stays the
+  same. The PDF names the cancelled invoice and says that it cancels it, without the "paid" stamp and without a payment
+  reference. Credit notes issued before keep their look; one of an invoice from before 0.31 looks like that invoice. In
+  REST and MCP the lines of a credit note have `amount`, `gross` and `discount` with the opposite sign.
+
+### Fixed
+
+- **Statistics:** *Costs and income* of an event subtracted a cancelled or corrected invoice twice – the invoice was left
+  out and its credit note counted as well. Only valid invoices count now, for income and discounts.
+- Two people cancelling the same invoice at the same moment could make two credit notes and two refund proposals; the
+  invoice is now locked and checked again, the second one gets a message.
+- Accounting reports: the amounts were left-aligned under right-aligned headings and broke before the currency on a phone;
+  they are right-aligned now and stay on one line.
+- Cancelling an invoice whose line has a long text with a long reason failed on MariaDB/MySQL (more than 255 characters);
+  the text is shortened, the reason stays. A failure of the database while cancelling is no longer reported as "already
+  cancelled" (admin interface) or with its SQL message (REST).
+- The reminder fee of a single invoice is booked on the cost centre of the invoice's line instead of the standard one.
+
 ## [0.32.2] - 2026-11-28
 
 ### Changed

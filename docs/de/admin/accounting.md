@@ -130,10 +130,98 @@ Tests von Kasmin.
 
 ## Budget
 
-*Buchungsperioden → Budget* nimmt das geplante Ergebnis jeder Kostenstelle auf, die in der Periode aktiv ist: Erträge minus Kosten,
-geplante Kosten also mit Minus. Beispiel: Das Sommerlager plant 1.500,00 Überschuss, die Verwaltung −300,00. Der Bericht *Kostenstellen*
-zeigt das Budget neben dem Ergebnis nach der Umlage und die Differenz (Ergebnis − Budget; positiv = besser als geplant). Ein Budget bucht
-nichts, darum lässt es sich jederzeit ändern, auch in einer abgeschlossenen Periode. Ein leeres Feld heißt: kein Budget.
+Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts, darum lässt es sich jederzeit
+ändern, auch in einer abgeschlossenen Periode. *Buchungsperioden → Budget* plant jede Kostenstelle, die in der Periode aktiv ist, auf
+**eine von zwei Arten**:
+
+1. **Geplantes Ergebnis** – ein Betrag: Erträge minus Kosten, ein geplanter Verlust also mit Minus. Beispiel: Die Verwaltung plant
+   −300,00.
+2. **Budget je Konto** (*Konto hinzufügen*) – der geplante Betrag jedes Ertrags- und Aufwandskontos, so wie die Erfolgsrechnung ihn
+   zeigt: geplante Erträge und geplante Kosten sind beide positiv (Verpflegung 2.000,00, nicht −2.000,00). Das geplante Ergebnis der
+   Kostenstelle ist dann **ihre Summe: geplante Erträge minus geplante Kosten**. Der Dialog zeigt es unter den Konten; zusätzlich
+   eintippen lässt es sich nicht.
+
+```text
+Sommerlager 2027, Budget je Konto
+  Einnahmen aus Veranstaltungen   9.000,00  (Ertrag)   ┐
+  Verpflegung                     2.000,00  (Kosten)   ├──► geplantes Ergebnis = 9.000,00 − 2.000,00 − 1.800,00 = 5.200,00
+  Fahrtkosten                     1.800,00  (Kosten)   ┘
+```
+
+**Warum zwei Arten:** Eine kleine Kostenstelle braucht eine Zahl; ein Projekt wie das Sommerlager plant man besser je Konto – der
+Vorstand sieht früh, wo es vom Plan abweicht (Verpflegung teurer als geplant), und der Plan des nächsten Jahres kann bei echten Zahlen
+beginnen.
+
+Regeln:
+
+- **Eine Art je Kostenstelle und Periode.** Bekommt eine Kostenstelle mit geplantem Ergebnis Konten, ersetzt deren Summe das Ergebnis.
+  Nimmt man alle Konten heraus (oder setzt sie auf 0), lässt sich wieder ein geplantes Ergebnis eintippen. Über REST und MCP wird ein
+  geplantes Ergebnis neben Budgets je Konto abgelehnt, außer es ist genau ihre Summe.
+- Ein Budget haben nur **Ertrags- und Aufwandskonten**. In einer Kostenstelle, die je Konto geplant ist, gilt ein Konto ohne Budget als
+  mit 0 geplant: alles, was darauf gebucht ist, ist eine Differenz.
+- *Gewährte Ermäßigungen* ist ein Ertragskonto, das die Erträge senkt: Planen Sie es negativ (z. B. −150,00), so wie die Erfolgsrechnung
+  es zeigt.
+- **Umlagen** werden beim Abschluss auf das Aufwandskonto *Interne Umlagen* gebucht. Um sie zu vergleichen, planen Sie sie dort: Das
+  Sommerlager, das die Kosten der Verwaltung trägt, plant *Interne Umlagen* 300,00; die Verwaltung plant ihre Kosten (z. B. Porto 300,00)
+  und *Interne Umlagen* −300,00 – ihr geplantes Ergebnis ist 0,00, wie ihr Ergebnis nach jedem Abschluss.
+- Ein Budget gehört zu einer Periode. Eine neue Periode beginnt ohne.
+- **Wird eine Kostenstelle gelöscht,** wandert ihr Budget mit ihren Buchungen zu der Kostenstelle, die Sie wählen: Konto für Konto,
+  wo beide gleich geplant sind, als ein geplantes Ergebnis – die Summe beider –, wo eine je Konto und die andere mit einem geplanten
+  Ergebnis geplant ist. Das geplante Ergebnis beider zusammen bleibt gleich.
+- Ein Konto ohne Buchungen kann seine Art noch ändern; als Vermögens- oder Schuldenkonto zählt sein Budget nicht mehr.
+
+### Plan und Ist
+
+Der Bericht **Kostenstellen** zeigt das geplante Ergebnis jeder Kostenstelle neben ihrem Ergebnis nach der Umlage und die Differenz
+(Ergebnis − Plan; positiv = besser als geplant).
+
+Der Bericht **Budget (Plan und Ist)** zeigt je Kostenstelle – oder für die gewählte – jedes Ertrags- und Aufwandskonto, das ein Budget
+oder Buchungen in der Periode hat, mit Plan, Ist und Differenz, die Summen der Erträge und Aufwände und das Ergebnis. Die Beträge stehen
+wie in der Erfolgsrechnung (Erträge und Kosten positiv); die **Differenz ist positiv, wo es besser ist als geplant**: mehr Erträge,
+weniger Kosten. Umlagen zählen, sobald sie gebucht sind (beim Abschluss), die Abschlussbuchungen nicht. Eine Kostenstelle mit nur einem
+geplanten Ergebnis zeigt ihre Konten ohne Plan und vergleicht das Ergebnis.
+
+Beispiel (erfundene Zahlen): Das Sommerlager ist wie oben geplant. Gebucht wurden 2027: Teilnahmebeiträge 9.350,00 mit 150,00
+Ermäßigungen, Verpflegung 2.140,00 und Fahrtkosten 1.800,00.
+
+| Konto | Plan | Ist | Differenz |
+|---|---|---|---|
+| **Sommerlager** | | | |
+| *Erträge* | | | |
+| Einnahmen aus Veranstaltungen | 9.000,00 | 9.350,00 | 350,00 |
+| Gewährte Ermäßigungen | 0,00 | −150,00 | −150,00 |
+| Summe Erträge | 9.000,00 | 9.200,00 | 200,00 |
+| *Aufwände* | | | |
+| Verpflegung | 2.000,00 | 2.140,00 | −140,00 |
+| Fahrtkosten | 1.800,00 | 1.800,00 | 0,00 |
+| Summe Aufwände | 3.800,00 | 3.940,00 | −140,00 |
+| **Ergebnis** | 5.200,00 | 5.260,00 | 60,00 |
+
+Gelesen: Das Lager hat 200,00 mehr eingenommen als geplant (mehr Teilnehmende, abzüglich Ermäßigungen, die niemand geplant hat) und
+140,00 mehr für Verpflegung ausgegeben – insgesamt 60,00 besser als geplant. Der Bericht *Kostenstellen* sagt dasselbe in einer Zeile:
+Ergebnis 5.260,00, Budget 5.200,00, Differenz 60,00.
+
+Dasselbe mit der Umlage: Das Sommerlager plant zusätzlich *Interne Umlagen* 300,00 (geplantes Ergebnis 4.900,00), die Verwaltung plant
+Porto 300,00 und *Interne Umlagen* −300,00 (geplantes Ergebnis 0,00). Die Verwaltung gibt 280,00 für Porto aus; der Abschluss legt sie
+auf das Lager um (Schlüssel: der Rest an das Sommerlager):
+
+| Kostenstelle | Konto | Plan | Ist | Differenz |
+|---|---|---|---|---|
+| Sommerlager | Interne Umlagen | 300,00 | 280,00 | 20,00 |
+| Sommerlager | Ergebnis | 4.900,00 | 4.980,00 | 80,00 |
+| Verwaltung | Porto | 300,00 | 280,00 | 20,00 |
+| Verwaltung | Interne Umlagen | −300,00 | −280,00 | −20,00 |
+| Verwaltung | Ergebnis | 0,00 | 0,00 | 0,00 |
+
+Gut zu wissen:
+
+- **Grenzen:** Ein Budget gilt je Kostenstelle und Periode – nicht je Veranstaltung und nicht über mehrere Perioden; es wird nicht in die
+  nächste Periode übernommen. Ohne Kostenstellen gibt es ein Budget, das der Standard-Kostenstelle.
+- **Vorteile:** Nichts doppelt tippen – das Ist kommt aus den Buchungen; der Plan lässt sich jederzeit ändern, ohne Spuren in den Büchern;
+  der Bericht lässt sich als Excel, CSV oder PDF für den Vorstand oder die Generalversammlung exportieren.
+- REST und MCP: siehe [API](api.md) (`get_budgets`, `save_budgets`, `get_report` mit `budget`).
+
+Diese Beispiele sind Tests von Kasmin.
 
 ## Abschluss
 
@@ -151,5 +239,6 @@ sehen Sie die Fonds, die dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Ze
 ## Berichte
 
 *Buchhaltung → Berichte*: Bilanz an einem Tag, Erfolgsrechnung einer Periode (auf Wunsch einer Kostenstelle), Kostenstellen (Erträge,
-Aufwände, Umlage, Ergebnis, Budget und Differenz), Fondsspiegel (Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode
-offen ist), Kontoblatt eines Kontos und offene Posten je Person. Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen.
+Aufwände, Umlage, Ergebnis, Budget und Differenz), Budget (Plan, Ist und Differenz je Konto, auf Wunsch einer Kostenstelle; siehe
+*Budget*), Fondsspiegel (Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode offen ist), Kontoblatt eines Kontos und
+offene Posten je Person. Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen.

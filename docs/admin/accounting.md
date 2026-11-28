@@ -128,10 +128,93 @@ tests of Kasmin.
 
 ## Budget
 
-*Periods → Budget* takes the planned result of every cost centre that is active in the period: income minus costs, so planned costs
-are negative. Example: the summer camp plans 1,500.00 surplus, the administration −300.00. The report *Cost centres* shows the budget
-next to the result after the allocation and the difference (result − budget; positive = better than planned). A budget books nothing,
-so it can be changed at any time, also in a closed period. An empty field means no budget.
+A budget is the plan of a period: what each cost centre should earn and spend. It books nothing, so it can be changed at any time,
+also in a closed period. *Periods → Budget* plans every cost centre that is active in the period in **one of two ways**:
+
+1. **Planned result** – one amount: income minus costs, so a planned loss is negative. Example: the administration plans −300.00.
+2. **Budget per account** (*Add account*) – the planned amount of each income and expense account, as the income statement shows
+   it: planned income and planned costs are both positive (food 2,000.00, not −2,000.00). The planned result of the cost centre is
+   then **their sum: planned income minus planned costs**. The dialog shows it below the accounts; it cannot be typed in as well.
+
+```text
+Summer camp 2027, budget per account
+  Income from events   9,000.00  (income)   ┐
+  Food                 2,000.00  (costs)    ├──► planned result = 9,000.00 − 2,000.00 − 1,800.00 = 5,200.00
+  Travel               1,800.00  (costs)    ┘
+```
+
+**Why two ways:** a small cost centre needs one number; a project like the summer camp is better planned per account – the board sees
+early where it goes off plan (food more expensive than planned), and the plan of the next year can start from real figures.
+
+Rules:
+
+- **One way per cost centre and period.** Adding accounts to a cost centre with a planned result replaces it by the sum of the
+  accounts. Taking all accounts out (or setting them to 0) lets you type in a planned result again. Through REST and MCP a planned
+  result next to account budgets is refused, unless it is exactly their sum.
+- Only **income and expense accounts** have a budget. In a cost centre planned per account, an account without a budget counts as
+  planned with 0: everything booked on it is a difference.
+- *Discounts given* is an income account that lowers the income: plan it negative (e.g. −150.00), as the income statement shows it.
+- **Allocations** are booked at the closing on the expense account *Internal allocations*. To compare them, plan them there: the
+  summer camp that bears the costs of the administration plans *Internal allocations* 300.00; the administration plans its costs
+  (e.g. postage 300.00) and *Internal allocations* −300.00 – its planned result is 0.00, as its result is after every closing.
+- A budget belongs to one period. A new period starts without one.
+- **Deleting a cost centre** moves its budget with its bookings to the cost centre you choose: account by account where both
+  are planned the same way, as one planned result – the sum of both – where one is planned per account and the other with a
+  planned result. The planned result of the two together stays the same.
+- An account without bookings can still change its type; as an asset or liability account its budget no longer counts.
+
+### Plan and actual
+
+The report **Cost centres** shows the planned result of every cost centre next to its result after the allocation and the
+difference (result − plan; positive = better than planned).
+
+The report **Budget (plan and actual)** shows per cost centre – or for the one chosen – every income and expense account that has a
+budget or bookings in the period, with plan, actual and difference, the totals of income and expenses and the result. Amounts are
+shown as in the income statement (income and costs positive); the **difference is positive where it is better than planned**: more
+income, fewer costs. Allocations count once they are booked (at the closing), the closing bookings do not. A cost centre with only a
+planned result shows its accounts without a plan and compares the result.
+
+Example (invented numbers): the summer camp is planned as above. Booked in 2027: participation fees 9,350.00 with 150.00 discounts,
+food 2,140.00 and travel 1,800.00.
+
+| Account | Plan | Actual | Difference |
+|---|---|---|---|
+| **Summer camp** | | | |
+| *Income* | | | |
+| Income from events | 9,000.00 | 9,350.00 | 350.00 |
+| Discounts given | 0.00 | −150.00 | −150.00 |
+| Total Income | 9,000.00 | 9,200.00 | 200.00 |
+| *Expenses* | | | |
+| Food | 2,000.00 | 2,140.00 | −140.00 |
+| Travel | 1,800.00 | 1,800.00 | 0.00 |
+| Total Expenses | 3,800.00 | 3,940.00 | −140.00 |
+| **Result** | 5,200.00 | 5,260.00 | 60.00 |
+
+Read: the camp took in 200.00 more than planned (more participants, minus discounts nobody planned) and spent 140.00 more on food –
+all in all 60.00 better than planned. The report *Cost centres* says the same in one line: result 5,260.00, budget 5,200.00,
+difference 60.00.
+
+The same with the allocation: the summer camp also plans *Internal allocations* 300.00 (planned result 4,900.00), the administration
+plans postage 300.00 and *Internal allocations* −300.00 (planned result 0.00). The administration spends 280.00 on postage; the
+closing allocates them to the camp (key: the rest to the summer camp):
+
+| Cost centre | Account | Plan | Actual | Difference |
+|---|---|---|---|---|
+| Summer camp | Internal allocations | 300.00 | 280.00 | 20.00 |
+| Summer camp | Result | 4,900.00 | 4,980.00 | 80.00 |
+| Administration | Postage | 300.00 | 280.00 | 20.00 |
+| Administration | Internal allocations | −300.00 | −280.00 | −20.00 |
+| Administration | Result | 0.00 | 0.00 | 0.00 |
+
+Good to know:
+
+- **Limitations:** a budget is per cost centre and period – not per event and not over several periods; it is not copied into the next
+  period. Without cost centres there is one budget, the one of the standard cost centre.
+- **Advantages:** nothing to type twice – the actual figures come from the bookings; the plan can be changed at any time without a
+  trace in the books; the report can be exported as Excel, CSV or PDF for the board or the general assembly.
+- REST and MCP: see [API](api.md) (`get_budgets`, `save_budgets`, `get_report` with `budget`).
+
+These examples are tests of Kasmin.
 
 ## Closing
 
@@ -149,5 +232,6 @@ and see the funds assigned to the account. *Ledger* opens all lines of the accou
 ## Reports
 
 *Accounting → Reports*: balance sheet on a day, income statement of a period (optionally of one cost centre), cost centres (income,
-expenses, allocation, result, budget and difference), statement of funds (opening, result, transfers, end – provisional while the
-period is open), ledger of an account and open items per person. Every report can be downloaded as Excel, CSV or PDF.
+expenses, allocation, result, budget and difference), budget (plan, actual and difference per account, optionally of one cost centre;
+see *Budget*), statement of funds (opening, result, transfers, end – provisional while the period is open), ledger of an account and
+open items per person. Every report can be downloaded as Excel, CSV or PDF.

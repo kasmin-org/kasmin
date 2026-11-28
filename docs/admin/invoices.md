@@ -282,9 +282,11 @@ Good to know:
 - A bank account of the chart of accounts with the IBAN or the name that the bank import names gets its payments; all
   other transfers go to *Bank*.
 - If a booking fails – e.g. because its period is closed –, the invoice or payment is saved anyway, and administrators
-  get a system notification. Remove the cause, then book what is missing with `php artisan kasmin:book-documents`. The
-  same command books the documents of the first period that were made before the accounting started. It books every
-  document only once, so it can run at any time.
+  get a system notification. Remove the cause (e.g. reopen the period), then book what is missing with **Book missing
+  documents** in *Accounting → Settings → Periods* (REST `POST /accounting/book-documents`, MCP `book_documents`); Kasmin
+  also tries again every night. The same button books the documents of the first period that were made before the
+  accounting started. It books every document only once, so it can be used at any time. With a command line,
+  `php artisan kasmin:book-documents` does the same – an alternative only.
 
 Example (invented numbers): two siblings, price 450.00 each, deposit 100.00 already invoiced, sibling discount 20.00
 for the second child; the event is on the cost centre *Camp*. The balance invoice is 350.00 + 330.00 = 680.00:

@@ -6,6 +6,14 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Single invoices: income account and cost centre per line.** Every line of a single invoice says what it is booked on –
+  suggested *Other income* and the standard cost centre of the account, else the standard cost centre; the cost centre
+  field only while cost centres are used. The draft shows it below each line, the booking and the credit note use it
+  (R20). REST `POST /invoices` and the MCP tool `create_invoice` write single invoices with `revenue_account` and
+  `cost_center` per line; every invoice line in the API has them.
+
 ### Changed
 
 - **Standard invoice runs of older installations:** the update turns the setting *Instalment* of the standard automations

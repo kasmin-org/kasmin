@@ -3,8 +3,10 @@
 namespace App\Filament\Resources\Invoices\Pages;
 
 use App\Filament\Resources\Invoices\InvoiceResource;
+use App\Filament\Support\AccountingFields;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money;
+use App\Models\Account;
 use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\Person;
@@ -32,13 +34,25 @@ class ListInvoices extends ListRecords
                     Select::make('payer_id')->label(__('finance.recipient'))->searchable()->required()
                         ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
                         ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
-                    Repeater::make('lines')->label(__('finance.description'))->minItems(1)->columns(2)->schema([
+                    Repeater::make('lines')->label(__('admin.finance.lines'))->minItems(1)->columns(['md' => 2])->addActionLabel(__('admin.finance.add_line'))->schema([
                         TextInput::make('description')->label(__('finance.description'))->required()->maxLength(250),
                         TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix('€')->required(),
+                        // What the line is booked on (R20); the cost centre follows the account until another one is chosen.
+                        AccountingFields::revenueAccount(__('accounting.fields.line_revenue_hint'))->required()->live()
+                            ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id'))
+                            ->afterStateUpdated(function ($state, $old, $get, $set) {
+                                if (blank($get('cost_center_id')) || (int) $get('cost_center_id') === Invoices::defaultCostCenter(filled($old) ? (int) $old : null)) {
+                                    $set('cost_center_id', Invoices::defaultCostCenter(filled($state) ? (int) $state : null));
+                                }
+                            }),
+                        AccountingFields::costCenter(__('accounting.fields.line_cost_center_hint'))->required()
+                            ->default(fn () => Invoices::defaultCostCenter(null)),
                     ]),
                 ])
                 ->action(function (array $data) {
-                    $lines = array_map(fn (array $l) => ['description' => (string) $l['description'], 'amount_cents' => Money::toCents($l['amount'])], array_values((array) $data['lines']));
+                    $lines = array_map(fn (array $l) => ['description' => (string) $l['description'], 'amount_cents' => Money::toCents($l['amount']),
+                        'revenue_account_id' => filled($l['revenue_account_id'] ?? null) ? (int) $l['revenue_account_id'] : null,
+                        'cost_center_id' => filled($l['cost_center_id'] ?? null) ? (int) $l['cost_center_id'] : null], array_values((array) $data['lines']));
                     $invoice = app(Invoices::class)->single(Person::query()->whereNull('anonymised_at')->findOrFail((int) $data['payer_id']), $lines);
                     $this->redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
                 }),

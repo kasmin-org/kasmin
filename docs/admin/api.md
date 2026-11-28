@@ -14,7 +14,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, families, contact data, legal guardians, memberships, groups and membership types; read roles; list / merge duplicates; read / decide public submissions |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan), series, templates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances and the costs of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports) / issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out and settle advances, change the costs of an event; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances and the costs of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports) / write single invoices, issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out and settle advances, change the costs of an event; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses and sender profiles / change and restore templates, create, prepare and release mailings |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. Via MCP, changes to an approval also need `approvals:decide` |
@@ -229,7 +229,13 @@ Scopes `finance:read` / `finance:write`.
 
 - `GET /invoices` (`status`, `event`), `GET /invoices/{number}`, `GET /invoices/{number}/pdf`. `installment` is the
   id of the instalment of the payment plan (`null` for single invoices and membership fees), `installment_name`
-  what it is for.
+  what it is for. Every line has `revenue_account` and `cost_center` (name and `…_id`) – what a line of a single
+  invoice is booked on; `null` for lines that are booked by the rules of events and membership fees.
+- `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person)
+  and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
+  account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
+  else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
+  `create_invoice`.
 - `POST /invoices/{number}/issue` issues a draft (number, reference, due date) and sends it to the payer, as
   *Issue and send* does; with `send` `false` it is only issued. `POST /invoices/{number}/send` sends an issued
   invoice again. Only drafts can be issued, and drafts cannot be sent.
@@ -245,9 +251,11 @@ Scopes `finance:read` / `finance:write`.
   the bank transfer, not in the future), `POST /refunds/{number}/keep` when the family keeps the credit.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.
 - Interface only: the bank import from a file, splitting one payment over several invoices, using a credit for
-  another invoice, the reduced price of a place and single invoices.
+  another invoice and the reduced price of a place.
 
-Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`.
+Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`. A single invoice: `POST /invoices` with
+`{"payer": "<public id>", "lines": [{"description": "Camp T-shirt", "amount": 15, "revenue_account": "Sales"},
+{"description": "Replacement for a lost key", "amount": 20}]}`.
 
 ### Accounting
 
@@ -627,7 +635,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Forms: answers of a person | yes | yes | yes (confidential answers only with "All data") | – |
 | Public forms and their submissions | yes | part (read, accept, reject) | part (as REST) | REST and MCP: creating and changing a public form |
 | Invoices: list, read, PDF, record payment | yes | yes | yes (no PDF) | n/a for MCP: files |
-| Invoices: issue, send, cancel/credit note, reduced place | yes | part (issue, send, cancel) | part (as REST) | REST and MCP: reduced place, single invoice |
+| Invoices: issue, send, cancel/credit note, single invoice, reduced place | yes | part (single invoice, issue, send, cancel) | part (as REST) | REST and MCP: reduced place |
 | Payments: list, bank import, assign | yes | part (list, assign) | part (as REST) | REST and MCP: bank import, split, use a credit |
 | Refunds, credits | yes | yes | yes | – |
 | Invoice archive | yes | yes (read; import in the interface) | yes (read) | – |

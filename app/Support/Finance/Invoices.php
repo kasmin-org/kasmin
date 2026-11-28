@@ -2,6 +2,8 @@
 
 namespace App\Support\Finance;
 
+use App\Models\Account;
+use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\Household;
@@ -95,13 +97,15 @@ class Invoices
     }
 
     /**
-     * A draft for one person, independent of events (AD24).
+     * A draft for one person, independent of events (AD24). Every line is booked on its own income account and cost
+     * centre (R20).
      *
-     * @param  list<array{description: string, amount_cents: int}>  $lines
+     * @param  list<array{description: string, amount_cents: int, person_id?: int|null, revenue_account_id?: int|null, cost_center_id?: int|null}>  $lines
      */
     public function single(Person $payer, array $lines): Invoice
     {
         $household = $payer->households()->wherePivot('role', 'guardian')->first();
+        $lines = array_map(fn (array $line) => self::accountsOf($line), $lines);
 
         return DB::transaction(function () use ($payer, $household, $lines) {
             $invoice = Invoice::query()->create([
@@ -114,6 +118,38 @@ class Invoices
 
             return $invoice;
         });
+    }
+
+    /**
+     * The income account and the cost centre a line of a single invoice is booked on (R20): the ones given, by default
+     * "Other income" and the standard cost centre of that account, else the standard cost centre.
+     *
+     * @param  array{description: string, amount_cents: int, person_id?: int|null, revenue_account_id?: int|null, cost_center_id?: int|null}  $line
+     * @return array{description: string, amount_cents: int, person_id?: int|null, revenue_account_id: int, cost_center_id: int}
+     */
+    public static function accountsOf(array $line): array
+    {
+        $accountId = $line['revenue_account_id'] ?? null;
+        $account = $accountId !== null ? Account::query()->find((int) $accountId) : Account::system('other_income');
+        if ($account === null || $account->type !== 'income' || $account->system_key === 'discounts') {
+            throw new RuntimeException('The income account of a line must be an income account.');
+        }
+        $centerId = $line['cost_center_id'] ?? null;
+        if ($centerId !== null && ! CostCenter::query()->whereKey((int) $centerId)->exists()) {
+            throw new RuntimeException('Unknown cost centre.');
+        }
+        $line['revenue_account_id'] = $account->id;
+        $line['cost_center_id'] = $centerId !== null ? (int) $centerId : self::defaultCostCenter($account->id);
+
+        return $line;
+    }
+
+    /** The cost centre of a line of a single invoice that names none: the standard one of the account, else the standard cost centre. */
+    public static function defaultCostCenter(?int $accountId): int
+    {
+        $account = $accountId !== null ? Account::query()->find($accountId) : Account::query()->where('system_key', 'other_income')->first();
+
+        return $account->default_cost_center_id ?? CostCenter::default()->id;
     }
 
     /** Assigns number, reference, dates; status issued. */
@@ -167,7 +203,9 @@ class Invoices
             $credit = $invoice->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents']);
             $credit->fill(['type' => 'credit_note', 'status' => 'draft', 'total_cents' => -$invoice->total_cents, 'corrects_id' => $invoice->id])->save();
             foreach ($invoice->lines as $line) {
-                $credit->lines()->create(['person_id' => $line->person_id, 'participation_id' => $line->participation_id, 'description' => $line->description.' ('.$reason.')', 'amount_cents' => -$line->amount_cents, 'sort' => $line->getAttribute('sort')]);
+                // With what the line is booked on, so that the credit note's own lines book the mirror of the invoice.
+                $credit->lines()->create(['person_id' => $line->person_id, 'participation_id' => $line->participation_id, 'description' => $line->description.' ('.$reason.')', 'amount_cents' => -$line->amount_cents, 'sort' => $line->getAttribute('sort'),
+                    'kind' => $line->kind, 'membership_type_id' => $line->membership_type_id, 'period' => $line->period, 'revenue_account_id' => $line->revenue_account_id, 'cost_center_id' => $line->cost_center_id]);
             }
             $this->issue($credit);
             $invoice->forceFill(['status' => $status])->save();

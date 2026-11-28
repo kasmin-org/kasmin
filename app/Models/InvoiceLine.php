@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $membership_type_id
  * @property int|null $period
  * @property string|null $kind null for what is charged, cancellation_fee
+ * @property int|null $revenue_account_id income account of a line of a single invoice (R20); null: by the rules
+ * @property int|null $cost_center_id cost centre of a line of a single invoice (R20); null: by the rules
  */
 class InvoiceLine extends Model
 {
@@ -51,6 +53,18 @@ class InvoiceLine extends Model
     public function invoice(): BelongsTo
     {
         return $this->belongsTo(Invoice::class);
+    }
+
+    /** @return BelongsTo<Account, $this> */
+    public function revenueAccount(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'revenue_account_id');
+    }
+
+    /** @return BelongsTo<CostCenter, $this> */
+    public function costCenter(): BelongsTo
+    {
+        return $this->belongsTo(CostCenter::class);
     }
 
     /** @return BelongsTo<Participation, $this> */

@@ -176,6 +176,8 @@ return [
         'series_cost_center_hint' => 'Invoices of events of this series are booked on this cost centre, unless the event has its own.',
         'type_revenue_hint' => 'The account membership fees of this type are booked on. Empty: membership fees.',
         'type_cost_center_hint' => 'What membership fees of this type are booked for, also when they are an instalment of an event – e.g. the camp, if the fee is a fixed part of its costs. Empty: the cost centre of the event, otherwise the standard cost centre.',
+        'line_revenue_hint' => 'The income account this line is booked on, e.g. Donations or an own account for the sale of T-shirts. Suggested: Other income.',
+        'line_cost_center_hint' => 'What this line is booked for. Suggested: the standard cost centre of the income account, otherwise the standard cost centre.',
     ],
     'expenses' => [
         'singular' => 'Expense claim', 'plural' => 'Expense claims', 'advance' => 'Advance', 'advances' => 'Advances',

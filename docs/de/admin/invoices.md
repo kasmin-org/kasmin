@@ -87,6 +87,68 @@ eine **strukturierte Zahlungsreferenz** (RF-Referenz, ISO 11649, z. B. `RF32R2`)
 Das PDF enthält bei Rechnungen in Euro einen **EPC-QR-Code** („GiroCode“/„Zahlen mit Code“): Banking-Apps füllen Empfänger,
 IBAN, Betrag und Referenz automatisch aus.
 
+### Einzelrechnungen
+
+Für alles, was keine Rate einer Veranstaltung ist – ein Lager-T-Shirt, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
+ausborgt –, schreibt *Buchhaltung → Rechnungen → Einzelrechnung* einen **Entwurf** für eine Person: die Empfängerin bzw. den Empfänger
+und beliebig viele Positionen mit Beschreibung und Betrag. Prüfen Sie ihn und verwenden Sie dann *Ausstellen und senden* wie bei jeder
+anderen Rechnung. Dasselbe geht über REST (`POST /invoices`) und MCP (`create_invoice`).
+
+Jede Position sagt außerdem, **worauf sie gebucht wird** (Abschnitt 7):
+
+| Feld | Vorgeschlagen | Bedeutung |
+|---|---|---|
+| **Ertragskonto** | *Sonstige Einnahmen* | das Ertragskonto der Position: jedes aktive Ertragskonto außer *Gewährte Ermäßigungen* (z. B. *Spenden* oder ein eigenes Konto *Verkauf*) |
+| **Kostenstelle** – nur solange *Kostenstellen verwenden* eingeschaltet ist | die Standard-Kostenstelle des Ertragskontos, sonst die Standard-Kostenstelle | wofür die Position gebucht wird |
+
+Die vorgeschlagene Kostenstelle **folgt dem Ertragskonto**, solange Sie keine andere gewählt haben: Wählen Sie ein Ertragskonto mit
+eigener Standard-Kostenstelle, wird diese vorgeschlagen; eine selbst gewählte Kostenstelle bleibt, wenn Sie das Konto ändern. Der
+Entwurf zeigt unter jeder Position, worauf sie gebucht wird (*Gebucht auf Verkauf · Sommerlager*); das PDF für die zahlende Person nicht.
+
+```text
+Position einer Einzelrechnung
+  Ertragskonto:  gewählt ───────────────────────────────► dieses Konto
+                 nicht gewählt (REST/MCP) ──────────────► Sonstige Einnahmen
+  Kostenstelle:  gewählt ───────────────────────────────► diese Kostenstelle
+                 nicht gewählt ──► Standard-Kostenstelle des Ertragskontos
+                                   └── es hat keine ────► die Standard-Kostenstelle
+```
+
+Beispiel (erfundene Zahlen): Alex Ash kauft ein Lager-T-Shirt und bezahlt einen verlorenen Schlüssel. *Verkauf* ist ein eigenes
+Ertragskonto mit der Standard-Kostenstelle *Sommerlager*.
+
+| Position | Betrag | Ertragskonto | Kostenstelle |
+|---|---|---|---|
+| Lager-T-Shirt | 15,00 | Verkauf | Sommerlager (die des Kontos) |
+| Ersatz für einen verlorenen Schlüssel | 20,00 | Sonstige Einnahmen (vorgeschlagen) | Allgemein (die Standard-Kostenstelle) |
+
+Ausgestellt wird die Rechnung so gebucht:
+
+| Konto | Soll | Haben | Kostenstelle |
+|---|---|---|---|
+| Forderungen (Alex Ash) | 35,00 | | |
+| Verkauf | | 15,00 | Sommerlager |
+| Sonstige Einnahmen | | 20,00 | Allgemein |
+
+Mit dem Grund *Doppelt bestellt* storniert, bucht die Gutschrift dieselben Zeilen umgekehrt – *Verkauf* und *Sommerlager* stehen
+wieder, wo sie waren. Das gilt auch, wenn die Rechnung vor dem Start der Buchhaltung ausgestellt wurde: Die Gutschrift nimmt die
+Konten dann aus den Positionen der Rechnung.
+
+Gut zu wissen:
+
+- **Warum:** Bis 0.32 wurde jede Einzelrechnung auf *Sonstige Einnahmen* mit der Standard-Kostenstelle gebucht; die Erfolgsrechnung
+  und der Bericht *Kostenstellen* konnten nicht zeigen, dass die T-Shirts zum Sommerlager gehören. Jetzt landet der Ertrag dort, wo er
+  hingehört, ohne händische Umbuchung.
+- Positionen von Einzelrechnungen von vor 0.33 haben kein eigenes Konto und werden wie bisher gebucht: auf *Sonstige Einnahmen*, mit
+  dessen Standard-Kostenstelle oder der Standard-Kostenstelle.
+- Rechnungen von Veranstaltungen und Mitgliedsbeiträgen werden nach den Regeln in Abschnitt 7 gebucht (Rate, Mitgliedsart,
+  Veranstaltung, Veranstaltungsreihe); ihre Positionen haben kein eigenes Konto.
+- Wird eine Kostenstelle gelöscht, wandern die Positionen von Einzelrechnungen mit ihren Buchungen zu der Kostenstelle, die Sie dort
+  wählen (ohne eine: die Regel oben). Ein eigenes Ertragskonto lässt sich nur löschen, solange es keine Buchungen hat; eine Position
+  eines Entwurfs darauf wird dann auf *Sonstige Einnahmen* gebucht.
+- **Grenze:** Einen Entwurf kann man nicht bearbeiten – löschen und neu schreiben. Der Schritt *Rechnungsentwurf erstellen* einer
+  eigenen Automation verwendet die Vorschläge (*Sonstige Einnahmen*, Standard-Kostenstelle).
+
 ## 4. Zahlungen und Bankimport
 
 - **Zahlung erfassen** bei einer Rechnung für Barzahlungen oder einzelne Überweisungen (Teilzahlungen sind möglich).
@@ -145,15 +207,16 @@ geändert: Was sich später ändert, ist eine eigene Buchung.
 | Rechnung nach einer Zahlung storniert | *Forderungen* | *Guthaben von Familien* | Datum der Gutschrift |
 | Rückzahlung überwiesen | *Guthaben von Familien* | *Bank* | Tag der Rückzahlung |
 
-**Ertragskonto einer Zeile**: Mahnspesen gehen auf *Mahngebühren*, Stornogebühren auf *Stornogebühren*. Sonst das
-Ertragskonto der Rate (*Veranstaltungen → bearbeiten → Preise, Ratenplan und Geschwisterermäßigung*), wenn eines
-eingestellt ist; Mitgliedsbeiträge – eine Rate der Art *Mitgliedsbeitrag* oder die jährliche Rechnung über den
-Mitgliedsbeitrag – auf das Konto der Mitgliedsart (*Personen → Mitgliedsarten*), sonst *Mitgliedsbeiträge*; andere Zeilen
-einer Veranstaltung auf *Einnahmen aus Veranstaltungen*; Rechnungen ohne Veranstaltung auf *Sonstige Einnahmen*.
+**Ertragskonto einer Zeile**: Mahnspesen gehen auf *Mahngebühren*, Stornogebühren auf *Stornogebühren*. Eine Position einer
+Einzelrechnung geht auf ihr eigenes Ertragskonto (Abschnitt 3, *Einzelrechnungen*). Sonst das Ertragskonto der Rate
+(*Veranstaltungen → bearbeiten → Preise, Ratenplan und Geschwisterermäßigung*), wenn eines eingestellt ist; Mitgliedsbeiträge – eine
+Rate der Art *Mitgliedsbeitrag* oder die jährliche Rechnung über den Mitgliedsbeitrag – auf das Konto der Mitgliedsart (*Personen →
+Mitgliedsarten*), sonst *Mitgliedsbeiträge*; andere Zeilen einer Veranstaltung auf *Einnahmen aus Veranstaltungen*; andere Rechnungen
+ohne Veranstaltung auf *Sonstige Einnahmen*.
 
-**Kostenstelle einer Zeile** (das Feld erscheint, solange *Kostenstellen verwenden* eingeschaltet ist): die der Rate,
-bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Lager, wenn der Beitrag ein fixer Teil seiner Kosten ist), die
-der Veranstaltung, die der Veranstaltungsreihe; ohne all das die Standard-Kostenstelle des Kontos, sonst die
+**Kostenstelle einer Zeile** (das Feld erscheint, solange *Kostenstellen verwenden* eingeschaltet ist): die einer Position einer
+Einzelrechnung, die der Rate, bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Lager, wenn der Beitrag ein fixer Teil seiner
+Kosten ist), die der Veranstaltung, die der Veranstaltungsreihe; ohne all das die Standard-Kostenstelle des Kontos, sonst die
 Standard-Kostenstelle.
 
 Gut zu wissen:

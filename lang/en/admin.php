@@ -4,6 +4,7 @@ return [
     'nav' => ['people_care' => 'Maintenance', 'event_templates' => 'Templates', 'finance_settings' => 'Settings', 'people' => 'People', 'events' => 'Events', 'forms' => 'Forms', 'finance' => 'Finance', 'settings' => 'Settings', 'automations' => 'Automations', 'privacy' => 'Data protection', 'reports' => 'Reports', 'communication' => 'Communication', 'system' => 'System'],
     'finance' => [
         'single_invoice' => 'Single invoice',
+        'add_line' => 'Add line', 'booked_on' => 'Booked on :what',
         'proposed_on' => 'Proposed on',
         'cancellation_fee' => 'Cancellation fee', 'cancellation_fee_hint' => 'Charged once when an instalment is refunded after a cancellation.', 'cancellation_text' => 'Cancellation conditions',
         'prices' => 'Prices by age or registration date', 'add_price' => 'Add price', 'prices_hint' => 'The first line that fits counts; without a fitting line the price of the role.', 'from_date' => 'Registered from', 'until_date' => 'Registered until',

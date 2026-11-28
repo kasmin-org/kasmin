@@ -44,6 +44,34 @@ class FinanceController extends ApiController
         return response()->json(['data' => Presenter::invoice(Invoice::query()->with('event', 'lines', 'payments')->findOrFail($invoice), true)]);
     }
 
+    /**
+     * A single invoice (AD24, R20), as "Single invoice" in the admin interface: a draft for one person (payer = public
+     * id), independent of events. Every line has a description, an amount and what it is booked on: revenue_account (id
+     * or exact name of an income account; default "Other income") and cost_center (id or exact name; default the
+     * standard cost centre of the account, else the standard cost centre). Check it, then POST /invoices/{id}/issue.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'payer' => ['required', 'string', 'max:40'], 'lines' => ['required', 'array', 'min:1', 'max:50'],
+            'lines.*.description' => ['required', 'string', 'max:250'], 'lines.*.amount' => ['required', 'numeric', 'min:0.01', 'max:1000000'],
+            'lines.*.revenue_account' => ['sometimes', 'nullable'], 'lines.*.cost_center' => ['sometimes', 'nullable'],
+        ]);
+        $payer = $this->person((string) $data['payer']);
+        $lines = [];
+        foreach (array_values($data['lines']) as $i => $line) {
+            $lines[] = [
+                'description' => (string) $line['description'], 'amount_cents' => (int) round(((float) $line['amount']) * 100),
+                'revenue_account_id' => $this->revenueAccountRef($line['revenue_account'] ?? null, "lines.{$i}.revenue_account"),
+                'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
+            ];
+        }
+        $invoice = app(Invoices::class)->single($payer, $lines);
+
+        return response()->json(['data' => Presenter::invoice($invoice->refresh()->load('event', 'lines', 'payments'), true)], 201);
+    }
+
     /** The invoice as PDF. */
     public function pdf(int $invoice): Response
     {

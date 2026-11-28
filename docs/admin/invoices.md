@@ -87,6 +87,69 @@ a **structured creditor reference** (RF reference, ISO 11649, e.g. `RF32R2`) and
 The PDF contains an **EPC QR code** ("GiroCode"/"Scan to pay") for euro invoices: banking apps fill in recipient,
 IBAN, amount and reference automatically.
 
+### Single invoices
+
+For anything that is not an instalment of an event – a camp T-shirt, a lost key, tents lent to another group –
+*Accounting → Invoices → Single invoice* writes a **draft** for one person: the recipient and any number of lines, each
+with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same through REST
+(`POST /invoices`) and MCP (`create_invoice`).
+
+Every line also says **what it is booked on** in the accounting (section 7):
+
+| Field | Suggested | Meaning |
+|---|---|---|
+| **Income account** | *Other income* | the income account of the line: every active income account except *Discounts given* (e.g. *Donations*, or an own account *Sales*) |
+| **Cost centre** – only while *Use cost centres* is on | the standard cost centre of the income account, else the standard cost centre | what the line is booked for |
+
+The suggested cost centre **follows the income account** as long as you have not chosen another one: choose an income
+account that has a standard cost centre of its own, and that cost centre is suggested; a cost centre you chose stays when
+you change the account. The draft shows below every line what it is booked on (*Booked on Sales · Summer camp*); the PDF
+for the payer does not.
+
+```text
+Line of a single invoice
+  income account:  chosen ──────────────────────────────► that account
+                   not chosen (REST/MCP) ───────────────► Other income
+  cost centre:     chosen ──────────────────────────────► that cost centre
+                   not chosen ──► standard cost centre of the income account
+                                  └── it has none ──────► the standard cost centre
+```
+
+Example (invented numbers): Alex Ash buys a camp T-shirt and pays for a lost key. *Sales* is an own income account
+whose standard cost centre is *Summer camp*.
+
+| Line | Amount | Income account | Cost centre |
+|---|---|---|---|
+| Camp T-shirt | 15.00 | Sales | Summer camp (the one of the account) |
+| Replacement for a lost key | 20.00 | Other income (suggested) | General (the standard cost centre) |
+
+Issued, the invoice is booked:
+
+| Account | Debit | Credit | Cost centre |
+|---|---|---|---|
+| Receivables (Alex Ash) | 35.00 | | |
+| Sales | | 15.00 | Summer camp |
+| Other income | | 20.00 | General |
+
+Cancelled with the reason *Ordered twice*, the credit note books the same lines the other way round, so *Sales* and
+*Summer camp* are back where they were. This also holds when the invoice was issued before the accounting started: the
+credit note then takes the accounts from the lines of the invoice.
+
+Good to know:
+
+- **Why:** up to 0.32 every single invoice was booked on *Other income* with the standard cost centre, so the income
+  statement and the report *Cost centres* could not show that the T-shirts belong to the summer camp. Now the income goes
+  where it belongs, without a booking typed in by hand.
+- Lines of single invoices written before 0.33 have no account of their own and are booked as before: on *Other income*,
+  with its standard cost centre or the standard cost centre.
+- Invoices of events and membership fees are booked by the rules of section 7 (instalment, membership type, event, event
+  series); their lines have no account of their own.
+- When a cost centre is deleted, the lines of single invoices move with its bookings to the cost centre you choose there
+  (without one: the rule above). An own income account can only be deleted while it has no bookings; a draft line on it
+  is then booked on *Other income*.
+- **Limitation:** a draft cannot be edited – delete it and write it again. The step *Create invoice draft* of an own
+  automation uses the suggestions (*Other income*, standard cost centre).
+
 ## 4. Payments and bank import
 
 - **Record payment** on an invoice for cash or single transfers (partial payments possible).
@@ -145,15 +208,17 @@ changed: what changes later is a booking of its own.
 | Invoice cancelled after a payment | *Receivables* | *Credits of families* | date of the credit note |
 | Refund paid back | *Credits of families* | *Bank* | day of the refund |
 
-**Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. Otherwise
-the income account of the instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set;
-membership fees – an instalment of the kind *Membership fee* or the yearly membership fee invoice – go to the account of
-the membership type (*People → Membership types*), otherwise *Membership fees*; other lines of an event to *Income from
-events*; invoices without an event to *Other income*.
+**Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. A line of a
+single invoice goes to its own income account (section 3, *Single invoices*). Otherwise the income account of the
+instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set; membership fees – an instalment
+of the kind *Membership fee* or the yearly membership fee invoice – go to the account of the membership type (*People →
+Membership types*), otherwise *Membership fees*; other lines of an event to *Income from events*; other invoices without
+an event to *Other income*.
 
-**Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of the instalment, for membership
-fees the one of the membership type (e.g. the camp, if the fee is a fixed part of its costs), the one of the event, the
-one of the event series; without any of these the standard cost centre of the account, else the standard cost centre.
+**Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of a line of a single invoice, the
+one of the instalment, for membership fees the one of the membership type (e.g. the camp, if the fee is a fixed part of
+its costs), the one of the event, the one of the event series; without any of these the standard cost centre of the
+account, else the standard cost centre.
 
 Good to know:
 

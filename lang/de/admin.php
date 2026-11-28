@@ -4,6 +4,7 @@ return [
     'nav' => ['people_care' => 'Pflege', 'event_templates' => 'Vorlagen', 'finance_settings' => 'Einstellungen', 'people' => 'Personen', 'events' => 'Veranstaltungen', 'forms' => 'Formulare', 'finance' => 'Finanzen', 'settings' => 'Einstellungen', 'automations' => 'Automatisierungen', 'privacy' => 'Datenschutz', 'reports' => 'Auswertungen', 'communication' => 'Kommunikation', 'system' => 'System'],
     'finance' => [
         'single_invoice' => 'Einzelrechnung',
+        'add_line' => 'Position hinzufügen', 'booked_on' => 'Gebucht auf :what',
         'proposed_on' => 'Vorgeschlagen am',
         'cancellation_fee' => 'Stornogebühr', 'cancellation_fee_hint' => 'Wird einmal verrechnet, wenn nach einer Stornierung eine Rate erstattet wird.', 'cancellation_text' => 'Stornobedingungen',
         'prices' => 'Preise nach Alter oder Anmeldedatum', 'add_price' => 'Preis hinzufügen', 'prices_hint' => 'Die erste passende Zeile zählt; sonst der Preis der Rolle.', 'from_date' => 'Angemeldet ab', 'until_date' => 'Angemeldet bis',

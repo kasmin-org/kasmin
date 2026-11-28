@@ -16,6 +16,7 @@ use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Budgets;
 use App\Support\Accounting\Closing;
+use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
@@ -167,6 +168,51 @@ class AccountBudgetsTest extends TestCase
         $this->assertContains(['    Postage', $f(30000), $f(28000), $f(2000)], $rows);
         $this->assertContains(['    Internal allocations', $f(-30000), $f(-28000), $f(-2000)], $rows);
         $this->assertContains(['  Result', $f(0), $f(0), $f(0)], $rows, 'an allocated cost centre ends at 0');
+    }
+
+    /** Deleting a cost centre: its budget goes with its bookings, and the planned result of both together stays. */
+    public function test_a_deleted_cost_centre_takes_its_budget_along(): void
+    {
+        $weekend = CostCenter::query()->create(['name' => 'Weekend', 'carries' => true]);
+        $tours = CostCenter::query()->create(['name' => 'Tours', 'carries' => true]);
+        $this->period->costCenters()->syncWithoutDetaching([$weekend->id, $tours->id]);
+        $this->plan($this->camp, ['Income from events' => 900000, 'Food' => 200000, 'Travel' => 180000]);
+        $this->plan($tours, ['Food' => 50000]);
+        app(Budgets::class)->save($this->period, [$weekend->id => -30000]);
+
+        // Planned the same way: account by account.
+        app(CostCenters::class)->delete($tours, $this->camp);
+        $this->assertSame([$this->account('Income from events')->id => 900000, $this->account('Food')->id => 250000, $this->account('Travel')->id => 180000],
+            app(Budgets::class)->accounts($this->period)[$this->camp->id]);
+        // Planned differently: one planned result, the sum of both (4,700 − 300).
+        app(CostCenters::class)->delete($weekend, $this->camp);
+        $this->assertSame([$this->camp->id => 440000], app(Budgets::class)->of($this->period));
+        $this->assertSame([], app(Budgets::class)->accounts($this->period));
+    }
+
+    /** An account without bookings may change its type: its budget no longer counts and can still be removed. */
+    public function test_a_budget_of_an_account_that_changed_its_type_does_not_get_stuck(): void
+    {
+        $token = ApiToken::issue($this->user, 'test', ['finance:read', 'finance:write'])['plain'];
+        $tents = Account::query()->create(['name' => 'Tent rental', 'type' => 'income', 'sort' => 126]);
+        $this->plan($this->camp, ['Income from events' => 900000, 'Tent rental' => 40000]);
+        $tents->update(['type' => 'asset']);
+        $this->assertSame([$this->camp->id => 900000], app(Budgets::class)->of($this->period));
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Summer camp', 'account' => 'Tent rental', 'amount' => 0]]])->assertOk();
+        $this->assertNull(Budget::query()->where('account_id', $tents->id)->first());
+        $this->withToken($token)->putJson('/api/v1/accounting/periods/2027/budgets', ['budgets' => [['cost_center' => 'Summer camp', 'account' => 'Tent rental', 'amount' => 10]]])
+            ->assertUnprocessable()->assertJsonValidationErrors('budgets.0.account');
+    }
+
+    /** A dialog opened before a budget was saved elsewhere does not remove that budget. */
+    public function test_the_dialog_removes_only_what_it_showed(): void
+    {
+        $this->actingAs($this->user)->withSession(['two_factor_passed' => true]);
+        $this->plan($this->camp, ['Income from events' => 900000]);
+        $page = Livewire::test(ManagePeriods::class)->mountTableAction('budget', $this->period);
+        $this->plan($this->camp, ['Food' => 200000]); // meanwhile through REST, MCP or another person
+        $page->fillForm(['a'.$this->camp->id => [['account' => $this->account('Income from events')->id, 'amount' => '9500']]])->callMountedTableAction()->assertHasNoTableActionErrors();
+        $this->assertSame([$this->account('Income from events')->id => 950000, $this->account('Food')->id => 200000], app(Budgets::class)->accounts($this->period)[$this->camp->id]);
     }
 
     public function test_the_budget_dialog_of_the_period_and_the_report_page(): void

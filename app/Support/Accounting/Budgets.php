@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Budget;
 use App\Models\CostCenter;
 use App\Models\Period;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -28,7 +29,7 @@ final class Budgets
     {
         $typed = [];
         $perAccount = [];
-        foreach (Budget::query()->where('period_id', $period->id)->get() as $budget) {
+        foreach ($this->rows($period->id)->get() as $budget) {
             $center = (int) $budget->cost_center_id;
             if ($budget->account_id === null) {
                 $typed[$center] = (int) $budget->amount_cents;
@@ -51,7 +52,7 @@ final class Budgets
     public function accounts(Period $period): array
     {
         $result = [];
-        foreach (Budget::query()->where('period_id', $period->id)->whereNotNull('account_id')->with('account')->get() as $budget) {
+        foreach ($this->rows($period->id)->whereNotNull('account_id')->with('account')->get() as $budget) {
             if ($budget->account !== null) {
                 $result[(int) $budget->cost_center_id][(int) $budget->account_id] = self::shown($budget->account, (int) $budget->amount_cents);
             }
@@ -63,8 +64,41 @@ final class Budgets
     /** Whether the planned result of the cost centre is the sum of its account budgets. */
     public function perAccount(Period $period, CostCenter|int $center): bool
     {
-        return Budget::query()->where('period_id', $period->id)->where('cost_center_id', $center instanceof CostCenter ? $center->id : $center)
-            ->whereNotNull('account_id')->exists();
+        return $this->rows($period->id)->where('cost_center_id', $center instanceof CostCenter ? $center->id : $center)->whereNotNull('account_id')->exists();
+    }
+
+    /**
+     * The budgets of a cost centre that is deleted go with its bookings to another one: account by account where both are
+     * planned the same way (or the other has no budget), as one planned result – the sum of both – where one is planned per
+     * account and the other with a planned result typed in. The planned result of the two together stays the same.
+     */
+    public function moveTo(CostCenter $from, CostCenter $to): void
+    {
+        foreach (Budget::query()->where('cost_center_id', $from->id)->distinct()->pluck('period_id') as $periodId) {
+            $period = Period::query()->find((int) $periodId);
+            if ($period === null) {
+                continue;
+            }
+            $planned = $this->of($period);
+            if (array_key_exists($to->id, $planned) && $this->perAccount($period, $from) !== $this->perAccount($period, $to)) {
+                $sum = ($planned[$from->id] ?? 0) + $planned[$to->id];
+                Budget::query()->where('period_id', $period->id)->whereIn('cost_center_id', [$from->id, $to->id])->delete();
+                $this->put($period->id, $to->id, null, $sum);
+
+                continue;
+            }
+            foreach (Budget::query()->where('period_id', $period->id)->where('cost_center_id', $from->id)->get() as $budget) {
+                $existing = Budget::query()->where('period_id', $period->id)->where('cost_center_id', $to->id)
+                    ->when($budget->account_id === null, fn ($query) => $query->whereNull('account_id'), fn ($query) => $query->where('account_id', $budget->account_id))->first();
+                if ($existing === null) {
+                    $budget->update(['cost_center_id' => $to->id]);
+
+                    continue;
+                }
+                $budget->delete();
+                $this->put($period->id, $to->id, $existing->account_id, (int) $existing->amount_cents + (int) $budget->amount_cents);
+            }
+        }
     }
 
     /** A planned amount as the income statement shows it (costs positive) from what is stored (costs negative), and back. */
@@ -89,6 +123,11 @@ final class Budgets
             Period::query()->whereKey($period->id)->lockForUpdate()->value('id'); // two saves at once give one row per cost centre and account
             foreach ($accounts as $center => $amounts) {
                 foreach ($amounts as $accountId => $cents) {
+                    if ($cents === 0) {
+                        $this->put($period->id, $center, $accountId, 0); // removing works for every row, also of an account that changed its type
+
+                        continue;
+                    }
                     $account = Account::query()->find($accountId);
                     if ($account === null || ! $account->isResult()) {
                         throw AccountingException::because('budget_account');
@@ -110,6 +149,18 @@ final class Budgets
                 }
             }
         });
+    }
+
+    /**
+     * The rows of a period that count: planned results typed in and budgets of income and expense accounts – a budget of
+     * an account that has become another kind since (possible while it has no bookings) is left out.
+     *
+     * @return Builder<Budget>
+     */
+    private function rows(int $period): Builder
+    {
+        return Budget::query()->where('period_id', $period)
+            ->where(fn (Builder $query) => $query->whereNull('account_id')->orWhereHas('account', fn (Builder $account) => $account->whereIn('type', ['income', 'expense'])));
     }
 
     /** One row of the budget: 0 removes it. */

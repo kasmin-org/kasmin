@@ -21,6 +21,7 @@ use App\Support\Accounting\Periods;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
+use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
@@ -171,9 +172,11 @@ class PeriodResource extends Resource
             ->fillForm(function (Period $record) {
                 $budgets = app(Budgets::class);
                 $data = [];
+                $shown = [];
                 foreach ($budgets->accounts($record) as $center => $amounts) {
                     foreach ($amounts as $account => $cents) {
                         $data['a'.$center][] = ['account' => $account, 'amount' => $cents];
+                        $shown[] = $center.':'.$account;
                     }
                 }
                 foreach ($budgets->of($record) as $center => $cents) {
@@ -181,10 +184,13 @@ class PeriodResource extends Resource
                         $data['c'.$center] = $cents;
                     }
                 }
+                // What the dialog showed: only these rows are removed when taken out – a budget saved meanwhile elsewhere stays.
+                $data['shown'] = implode(',', $shown);
 
                 return $data;
             })
             ->schema(fn (Period $record) => [
+                Hidden::make('shown'),
                 Text::make(__('accounting.periods.budget_accounts_hint')),
                 ...$centers($record)->map(fn (CostCenter $center) => Section::make(Accounting::costCenters() ? $center->name : null)->compact()->schema([
                     Repeater::make('a'.$center->id)->label(__('accounting.periods.budget_per_account'))->addActionLabel(__('accounting.periods.budget_add_account'))
@@ -200,12 +206,16 @@ class PeriodResource extends Resource
             ])
             ->action(function (Period $record, array $data) use ($centers) {
                 $budgets = app(Budgets::class);
-                $existing = $budgets->accounts($record);
+                $shown = [];
+                foreach (array_filter(explode(',', (string) ($data['shown'] ?? ''))) as $pair) {
+                    [$center, $account] = array_map('intval', explode(':', $pair, 2) + [1 => 0]);
+                    $shown[$center][] = $account;
+                }
                 $results = [];
                 $accounts = [];
                 foreach ($centers($record) as $center) {
-                    // The rows replace the account budgets of the cost centre: a row taken out is 0, so it is removed.
-                    $amounts = array_fill_keys(array_keys($existing[$center->id] ?? []), 0);
+                    // A row the dialog showed and that was taken out is 0, so it is removed.
+                    $amounts = array_fill_keys($shown[$center->id] ?? [], 0);
                     foreach (array_values((array) ($data['a'.$center->id] ?? [])) as $row) {
                         if (filled($row['account'] ?? null)) {
                             $amounts[(int) $row['account']] = (int) ($row['amount'] ?? 0);

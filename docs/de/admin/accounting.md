@@ -165,6 +165,10 @@ Regeln:
   Sommerlager, das die Kosten der Verwaltung trägt, plant *Interne Umlagen* 300,00; die Verwaltung plant ihre Kosten (z. B. Porto 300,00)
   und *Interne Umlagen* −300,00 – ihr geplantes Ergebnis ist 0,00, wie ihr Ergebnis nach jedem Abschluss.
 - Ein Budget gehört zu einer Periode. Eine neue Periode beginnt ohne.
+- **Wird eine Kostenstelle gelöscht,** wandert ihr Budget mit ihren Buchungen zu der Kostenstelle, die Sie wählen: Konto für Konto,
+  wo beide gleich geplant sind, als ein geplantes Ergebnis – die Summe beider –, wo eine je Konto und die andere mit einem geplanten
+  Ergebnis geplant ist. Das geplante Ergebnis beider zusammen bleibt gleich.
+- Ein Konto ohne Buchungen kann seine Art noch ändern; als Vermögens- oder Schuldenkonto zählt sein Budget nicht mehr.
 
 ### Plan und Ist
 

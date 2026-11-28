@@ -4,7 +4,6 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\AllocationRule;
-use App\Models\Budget;
 use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalEntry;
@@ -104,11 +103,7 @@ class CostCenters
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
                 }
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => $target->id]);
-                foreach (Budget::query()->where('cost_center_id', $center->id)->get() as $budget) {
-                    $existing = Budget::query()->where(['period_id' => $budget->period_id, 'cost_center_id' => $target->id, 'account_id' => $budget->account_id])->first();
-                    $existing !== null ? $existing->increment('amount_cents', $budget->amount_cents) : $budget->update(['cost_center_id' => $target->id]);
-                    $existing?->exists && $budget->delete();
-                }
+                app(Budgets::class)->moveTo($center, $target); // planned per account or as a result (R41)
                 foreach ($center->periods()->pluck('periods.id') as $periodId) {
                     $target->periods()->syncWithoutDetaching([$periodId]);
                 }

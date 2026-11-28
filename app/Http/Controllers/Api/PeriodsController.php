@@ -190,12 +190,13 @@ class PeriodsController extends AccountingController
                 throw ValidationException::withMessages(["budgets.{$i}.cost_center" => ["The cost centre {$center->getAttribute('name')} is not active in the period {$model->name}."]]);
             }
             $account = $this->findOptional(Account::class, $item['account'] ?? null, "budgets.{$i}.account");
+            $cents = $this->cents($item['amount']);
             if ($account === null) {
-                $results[(int) $center->getKey()] = $this->cents($item['amount']);
-            } elseif (! $account->isResult()) {
+                $results[(int) $center->getKey()] = $cents;
+            } elseif (! $account->isResult() && $cents !== 0) { // 0 removes a row, also of an account that changed its type
                 throw ValidationException::withMessages(["budgets.{$i}.account" => [(string) __('accounting.errors.budget_account')]]);
             } else {
-                $accounts[(int) $center->getKey()][$account->id] = $this->cents($item['amount']);
+                $accounts[(int) $center->getKey()][$account->id] = $cents;
             }
         }
         app(Budgets::class)->save($model, $results, $accounts);

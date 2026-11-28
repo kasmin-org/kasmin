@@ -158,6 +158,10 @@ Rules:
   summer camp that bears the costs of the administration plans *Internal allocations* 300.00; the administration plans its costs
   (e.g. postage 300.00) and *Internal allocations* −300.00 – its planned result is 0.00, as its result is after every closing.
 - A budget belongs to one period. A new period starts without one.
+- **Deleting a cost centre** moves its budget with its bookings to the cost centre you choose: account by account where both
+  are planned the same way, as one planned result – the sum of both – where one is planned per account and the other with a
+  planned result. The planned result of the two together stays the same.
+- An account without bookings can still change its type; as an asset or liability account its budget no longer counts.
 
 ### Plan and actual
 

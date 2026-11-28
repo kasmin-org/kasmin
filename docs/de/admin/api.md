@@ -14,7 +14,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 |---|---|
 | `people:read` / `people:write` | Personen, Familien, Kontaktdaten, Erziehungsberechtigte, Mitgliedschaften, Gruppen und Mitgliedsarten lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Runden, Dokumente, Vorlagen, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan), Reihen, Vorlagen, Runden und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
-| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse und die Kosten einer Veranstaltung lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Buchungen, Berichte) / Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben und abrechnen, die Kosten einer Veranstaltung ändern; buchen und stornieren, Perioden abschließen und wiedereröffnen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern |
+| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Kosten und die Pauschalen einer Veranstaltung lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Buchungen, Berichte) / Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Kosten und die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen; buchen und stornieren, Perioden abschließen und wiedereröffnen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern |
 | `mail:read` / `mail:write` | Mailvorlagen und ihre Versionen, Aussendungen, das Mailprotokoll, unzustellbare Adressen und Absenderprofile lesen / Vorlagen ändern und wiederherstellen, Aussendungen anlegen, vorbereiten und freigeben |
 | `automations:read` | Automatisierungen und Läufe lesen, Probeläufe |
 | `automations:write` | Automatisierungen ändern: aktiv, Modus, Auslöser, Einstellungen, Freigebende. Damit lässt sich eine Freigabe abschalten – geben Sie den Scope nur Tokens, über die ein Mensch bestimmt. Über MCP brauchen Änderungen an einer Freigabe zusätzlich `approvals:decide` |
@@ -327,8 +327,18 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 
 - `GET /expense-claims` (`status` = `submitted`, `approved`, `rejected`, `paid`, `donated`, `settled`; `person`).
 - `POST /expense-claims` trägt eine Auslage für eine Person ein, wie *Auslage eintragen*: `person`, `date`, `amount` und
-  `purpose`, oder `flat_rate` (Name aus den Einstellungen) mit `quantity`; optional `account`, `cost_center`, `event`,
-  `advance`, `waived` und `iban` (wird für die Erstattungen der Person gespeichert). Belegdateien nur in der Verwaltung.
+  `purpose`; optional `account`, `cost_center`, `event`, `advance`, `waived` und `iban` (wird für die Erstattungen der
+  Person gespeichert). Belegdateien nur in der Verwaltung. Pauschalen werden stattdessen bei der Veranstaltung zugewiesen
+  (unten); `flat_rate` und `quantity` werden hier abgelehnt.
+- **Pauschalen einer Veranstaltung:** `GET /events/{id}/flat-rates` – die Pauschalen (`name`, `amount` je Einheit, `unit`,
+  `rate` als Text, `account`, `cost_center`) mit den Auslagen, die daraus entstanden sind (`assignments`: Person, Menge,
+  Betrag, Status). `PUT /events/{id}/flat-rates` mit `rates` ersetzt die Liste in der gesendeten Reihenfolge: `id` für eine
+  bestehende Pauschale, `name` (eindeutig in der Veranstaltung), `amount` in Euro je Einheit, `unit` = `km`, `day`, `night`,
+  `hour`, `piece` oder `once`, `account` und `cost_center` per ID oder genauem Namen (ohne Angabe *Sonstige Ausgaben* und die
+  Kostenstelle der Veranstaltung); eine Pauschale, die jemand hat, darf nicht fehlen. `POST /events/{id}/flat-rates/copy`
+  übernimmt die Pauschalen der letzten Veranstaltung derselben Reihe (`copied`, `from`). `POST /flat-rates/{id}/assign`
+  (`person`, `quantity`, optional `note` und `date`) weist einer Person eine Pauschale einmal zu und antwortet mit der
+  Auslage – sofort freigegeben, wenn die Person, der das Token gehört, freigeben darf.
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center`), `POST /expense-claims/{id}/reject` mit
   `reason` (geht per Mail an die Person), `POST /expense-claims/{id}/donate` (die Person verzichtet auf die Erstattung).
 - `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date` und `per_person`: bucht die
@@ -490,6 +500,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Buchhaltung: Perioden, Schlüssel, Abschluss | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
+| Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Automatisierungen | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Importe | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Formulare | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (vertrauliche Antworten: `health:read`, `health:write`) |

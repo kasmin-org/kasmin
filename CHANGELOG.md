@@ -24,9 +24,21 @@ All notable changes to Kasmin are documented in this file. The format is based o
   (`retention_receipt_years`, `retention_iban_days` in `PATCH /settings`) `confirm: true`. The deletion runs every night
   (`kasmin:accounting:retention`, with `--dry-run`) and is in the audit log. **Existing installations:** with the defaults,
   IBAN copies of claims paid before this update are deleted in the first night after it.
+- **Flat rates belong to the event.** Every event has its own list of flat rates (tab *Flat rates*: name, amount per unit,
+  unit – per km, day, night, hour, piece or once –, expense account and cost centre), copied from the latest event of the
+  same series if wanted and with every copy of the event. Only the administration – who may edit the event, and the
+  finance roles – assigns a rate to a person, once per rate, with a quantity; that makes an expense claim of rate ×
+  quantity without a receipt, approved and booked at once when the person who assigns may approve it (never with the
+  four-eyes principle on), and paid out or donated like every other. REST `GET|PUT /events/{id}/flat-rates`,
+  `POST /events/{id}/flat-rates/copy`, `POST /flat-rates/{id}/assign`; MCP tools `list_event_flat_rates`,
+  `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate`.
 
 ### Changed
 
+- **BREAKING – no flat rates in the portal and no global list any more.** People no longer choose flat rates when they
+  submit a claim; the list *Flat rates* of the invoice settings is gone, and `POST /expense-claims` (MCP
+  `create_expense_claim`) refuses `flat_rate` and `quantity`. Existing installations that had such a list get a system
+  notification with its lines, to enter them at the events; claims made with it keep their amounts.
 - **Expense claims: approval by a second person needs two people who can approve.** The switch moved to the new page
   *Accounting → Settings → Accounting settings* (for the roles that may edit *Finance*) and can be switched on only while
   at least two people can approve expense claims – administrators and roles with *Finance – Edit*; otherwise the page says

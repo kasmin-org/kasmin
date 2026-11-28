@@ -3,7 +3,8 @@
 Somebody of the team pays for the organisation – craft material, train tickets, the shopping for the camp – and gets
 the money back. Kasmin takes the receipt (a photo from the phone or a PDF), lets the treasurer approve it, pays it out
 by bank transfer or in cash and books every step in the [accounting](accounting.md). Somebody who waives the refund
-makes a donation. An **advance** is money handed out before; it is settled with the receipts.
+makes a donation. A **flat rate** (e.g. mileage per km) belongs to an event and is assigned by the administration, with a
+quantity, instead of a receipt. An **advance** is money handed out before; it is settled with the receipts.
 
 Who can use it: in the portal every person with a role in the team (e.g. *Counsellor*) and everybody who already has a
 claim or an advance – each person sees only their own. In the admin interface *Accounting → Expense claims* and
@@ -15,7 +16,8 @@ accounting needs a first period (*Accounting → Settings → Periods*).
 | Setting | Where | Meaning |
 |---|---|---|
 | Approval by a second person | *Accounting → Settings → Accounting settings → Expense claims* | four-eyes principle: nobody approves a claim they entered or that is their own (see below) |
-| Flat rates | *Accounting → Settings → Invoice settings → Expense claims* | one per line as `name: amount`, e.g. `Travel allowance per event: 90` or `Mileage: 0.42`. A flat rate needs no receipt and is claimed once per person and event; with a quantity (e.g. kilometres) the amount is rate × quantity. Empty by default |
+| Retention of receipts and IBAN copies | *Accounting → Settings → Accounting settings* | see [Accounting](accounting.md#retention-of-receipts-and-iban-copies) |
+| Flat rates | at each event | see [section 4](#4-flat-rates-of-an-event) |
 
 The *Accounting settings* are a page of their own in the area *Accounting*, for the roles that may edit *Finance*
 (*Administrator*, *Board*, *Treasurer*). The finance roles get a mail about new claims under *My notifications →
@@ -78,7 +80,8 @@ claims that were approved before.
 
 In the portal the link **Expenses and advances** opens the page of the person:
 
-1. **Date of the receipt**, **amount** and **what for** – or a flat rate and the quantity.
+1. **Date of the receipt**, **amount** and **what for**. Flat rates (e.g. mileage) are not submitted here: the
+   administration assigns them at the event (section 4), and the claim appears in the list below.
 2. Optional: the **event** (its cost centre is used), the **category** (expense account, default *Other expenses*),
    the cost centre (when cost centres are switched on) and the open **advance** the receipt settles.
 3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB. Once the claim is done,
@@ -94,10 +97,86 @@ submitted or approved can still be turned into a donation (*Waive the refund*).
 ## 3. Entering centrally
 
 For somebody who does not use the portal: *Accounting → Expense claims → Enter expense claim* with person, date, amount
-and purpose (or flat rate), account, event, cost centre, advance and optionally the receipt and the IBAN of the person.
+and purpose, account, event, cost centre, advance and optionally the receipt and the IBAN of the person.
 From there it is the same as a claim from the portal; the list marks it *entered centrally*.
 
-## 4. Approving and rejecting
+## 4. Flat rates of an event
+
+Some costs are paid back as a fixed amount instead of a receipt: mileage per kilometre, an extra night, meals per day, a
+travel allowance. These **flat rates belong to the event** – every event has its own list – and **only the administration
+assigns them**; nobody chooses a flat rate in the portal.
+
+**The list.** *Events → (the event) → Flat rates → Add flat rate*: the name (e.g. *Mileage*), the amount per unit, the unit
+(*per km*, *per day*, *per night*, *per hour*, *per piece*, or *once* – a fixed amount), the expense account (default *Other
+expenses*) and, with cost centres, a cost centre (empty: the cost centre of the event or of its series). An event can have
+any number of flat rates; a name is used once per event. **Copy from …** takes over the list of the latest event of the same
+series – only the names that are missing –, and then you adapt it. Copying an event (also from a template or for a new
+season) copies its flat rates as well, but never who has one.
+
+**Who.** The people who may edit the event (e.g. its camp leader) and the finance roles that may edit set up the list and
+assign; everybody else who may open the event (e.g. auditors) sees it.
+
+**Assigning.** *Assign* in the row of a rate asks for the person (the team of the event is suggested; anybody else can be
+searched), the **quantity** (e.g. 230 km; not for a rate *once*), the day (default: the last day of the event, at most
+today) and an optional note. Kasmin makes an **expense claim** of rate × quantity without a receipt, on the account and cost
+centre of the rate, with a purpose like *Mileage: 230 km × 0,42 € – to the camp and back*. A person gets **each rate once**:
+a second time is refused. A rejected claim does not count – a wrong quantity is corrected by rejecting the claim and
+assigning the rate again.
+
+**Approved at once – or not.** The claim is approved (and booked) at once when the person who assigns may approve it: a
+role with *Finance – Edit*, and only while the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) is
+off. With the principle on, the one who assigns – who entered the claim – never approves it, so a second person approves it
+under *Expense claims*. Assigned by somebody without finance rights (e.g. the camp leader), it waits for the approval like a
+claim from the portal, and the finance roles get the notification *Expense claims*. After that it is paid out or waived as
+a donation like every other claim, and the person sees it in the portal with its status.
+
+```text
+Event → Flat rates: the list (copied from the latest event of the series, then adapted)
+        │
+        ▼
+Assign: person + quantity ──► expense claim of rate × quantity, without a receipt
+        │
+        ├── the one who assigns may approve (Finance – Edit, four-eyes off) ──► approved and booked
+        └── otherwise ──► submitted; a finance role approves it
+                                   │
+                                   ▼
+              paid out (SEPA file, payment code, cash) or waived as a donation
+```
+
+**Why.** Rates differ from event to event (another place, another year), and the administration knows who drove or stayed
+longer. Assigned centrally, with the quantity, nobody has to fill in a form for a flat rate, nothing is claimed twice, and
+every flat rate lands on the right account and cost centre.
+
+**Example** – *Summer camp 2027*, 24 to 31 July 2027, cost centre *Summer camp* through its series:
+
+| Flat rate | Rate | Account |
+|---|---|---|
+| Mileage | 0.42 per km | Travel |
+| Extra night | 25.00 per night | Accommodation |
+| Meals | 15.00 per day | Food |
+
+On 2 August 2027 Toni (*Treasurer*, four-eyes principle off) assigns:
+
+| Person | Flat rate | Quantity | Claim | Purpose | Status |
+|---|---|---|---|---|---|
+| Kim | Mileage | 230 | 96.60 | *Mileage: 230 km × 0,42 € – to the camp and back* | approved |
+| Kim | Extra night | 3 | 75.00 | *Extra night: 3 nights × 25,00 €* | approved |
+| Kim | Meals | 7 | 105.00 | *Meals: 7 days × 15,00 €* | approved |
+
+Each approval books on the day of the claim, 31 July 2027, e.g. *Travel (Summer camp)* to *Expenses to pay back (Kim)*
+96.60. Paid out with *One transfer per person*, Kim gets one transfer of 276.60. A second *Mileage* for Kim is refused. Had
+Lou, the camp leader of this event, assigned the extra nights, the claim would wait for Toni's approval; with the four-eyes
+principle on, Toni's own assignments wait for a second person (e.g. Bo of the board). These examples are tests of Kasmin.
+
+**Limits.** A change of a rate (amount, account) counts for the next assignments only; claims keep their amount. A rate
+somebody has cannot be deleted – reject the claims first, or keep it. Once per rate means once per person: for two trips,
+add both distances into one quantity or a second rate (e.g. *Mileage, second trip*).
+
+**Existing installations.** Until 0.32 there was one list of flat rates in the invoice settings, chosen by the people in the
+portal. It is no longer used: after the update the administrators see a system notification with its lines, so that they can
+enter them at the events. Claims made with it keep their amounts.
+
+## 5. Approving and rejecting
 
 The list shows the open claims (submitted and approved) first; the filter shows the others. *Receipt* opens the photo or
 PDF. **Approve** can still correct the expense account and the cost centre and books:
@@ -110,7 +189,7 @@ account, else the standard cost centre. The booking gets the date of the receipt
 **Reject** needs a reason; it goes to the person by mail. The person gets a mail at the approval and at the payout as
 well.
 
-## 5. Paying out
+## 6. Paying out
 
 - **Pay out** a single claim or select several and **Pay out selected**: choose the bank or cash account and the day.
   The claims are booked (*Expenses to pay back* to the bank or cash account) and marked as paid.
@@ -122,13 +201,13 @@ well.
 - **Payment code**: for one claim a QR code for banking apps (IBAN, amount and text filled in); then *Pay out* to book.
 - From a **cash account** no IBAN is needed.
 
-## 6. Waiving as a donation
+## 7. Waiving as a donation
 
 *Waived (donation)* on an approved claim – or *Waive the refund* by the person in the portal – books the amount from
 *Expenses to pay back* to **Donations** in the cost centre of the expense. Expense and donation even out there; the
 donation stays visible with the person (for a donation confirmation later).
 
-## 7. Advances
+## 8. Advances
 
 *Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day and purpose. The person submits
 the receipts against the advance (portal or centrally); every approved receipt lowers what is **open**:
@@ -174,7 +253,7 @@ the person forever. Afterwards *Advances* is 0 for the person, so the open items
 money turns up later, book it as a typed booking (*Cash* to *Other income*, or to the expense account of the write-off, in
 the same cost centre). The person gets no mail about returns or the settlement; the portal shows the state.
 
-## 8. Bookings, step by step
+## 9. Bookings, step by step
 
 An example with invented numbers: Kim buys craft material for the summer camp, Robin waives the postage, Sam gets
 300.00 in cash for the shopping of the camp.

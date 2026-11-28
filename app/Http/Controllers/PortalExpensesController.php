@@ -24,7 +24,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Expense claims in the portal (E1d.3): team members submit their receipts (photo or PDF from the phone), see the
  * status of their own claims and advances and keep the IBAN for refunds. Nobody sees the claims of others, and not
- * in the preview of somebody else's portal either.
+ * in the preview of somebody else's portal either. Flat rates are not chosen here: the administration assigns them at
+ * the event (R39), and the claims appear in the list.
  */
 class PortalExpensesController extends Controller
 {
@@ -49,7 +50,6 @@ class PortalExpensesController extends Controller
             'openAdvances' => Advance::query()->where('person_id', $person->id)->whereNull('settled_on')->orderBy('paid_on')->get(),
             'accounts' => ExpenseClaims::expenseAccounts(),
             'defaultAccount' => ExpenseClaims::defaultAccount()?->id,
-            'flatRates' => ExpenseClaims::flatRates(),
             'events' => self::events(),
             'costCenters' => Accounting::costCenters() ? CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id') : collect(),
         ]);
@@ -58,26 +58,23 @@ class PortalExpensesController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $flat = $request->input('kind') !== null && $request->input('kind') !== 'receipt';
         $data = $request->validate([
-            'kind' => ['nullable', 'string', 'max:80'],
             'date' => ['required', 'date', 'before_or_equal:today'],
-            'amount' => [$flat ? 'nullable' : 'required', 'numeric', 'min:0.01', 'max:100000'],
-            'quantity' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
-            'purpose' => [$flat ? 'nullable' : 'required', 'string', 'max:250'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'],
+            'purpose' => ['required', 'string', 'max:250'],
             'account_id' => ['nullable', 'integer'],
             'event_id' => ['nullable', 'integer', Rule::in(self::events()->keys()->all())],
             'cost_center_id' => ['nullable', 'integer'],
             'advance_id' => ['nullable', 'integer'],
             'waived' => ['nullable', 'boolean'],
-            'receipt' => [$flat ? 'nullable' : 'required', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
+            'receipt' => ['required', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
         ], ['receipt.required' => __('accounting.expenses.portal.receipt_needed')]);
         /** @var User $user */
         $user = $request->user();
         try {
             $this->claims->submit($person, [
-                'date' => (string) $data['date'], 'amount_cents' => $flat ? null : (int) round(((float) $data['amount']) * 100), 'purpose' => $data['purpose'] ?? null,
-                'flat_rate' => $flat ? (string) $data['kind'] : null, 'quantity' => $data['quantity'] ?? null, 'account_id' => $data['account_id'] ?? null,
+                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => $data['purpose'],
+                'account_id' => $data['account_id'] ?? null,
                 'event_id' => $data['event_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null, 'advance_id' => $data['advance_id'] ?? null,
                 'waived' => (bool) ($data['waived'] ?? false), 'receipt' => $request->file('receipt'),
             ], $user);

@@ -13,22 +13,11 @@
         <h2 id="submit" class="mb-3 text-lg font-semibold">{{ __('accounting.expenses.portal.submit') }}</h2>
         <form method="post" action="{{ route('portal.expenses.store') }}" enctype="multipart/form-data" class="space-y-3" data-expense-form>
             @csrf
-            @if ($flatRates !== [])
-                <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.kind') }}</span>
-                    <select name="kind" class="{{ $input }}" data-kind>
-                        <option value="receipt">{{ __('accounting.expenses.portal.kind_receipt') }}</option>
-                        @foreach ($flatRates as $rate)<option value="{{ $rate['name'] }}" @selected(old('kind') === $rate['name'])>{{ $rate['name'] }} ({{ \App\Support\Accounting\Money::format($rate['cents']) }})</option>@endforeach
-                    </select></label>
-            @endif
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.date') }}</span>
                     <input type="date" name="date" required max="{{ now()->toDateString() }}" value="{{ old('date', now()->toDateString()) }}" class="{{ $input }}"></label>
-                <label class="block" data-receipt-only><span class="{{ $label }}">{{ __('accounting.expenses.portal.amount') }}</span>
+                <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.amount') }}</span>
                     <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" value="{{ old('amount') }}" class="{{ $input }}" required></label>
-                @if ($flatRates !== [])
-                    <label class="block" data-flat-only hidden><span class="{{ $label }}">{{ __('accounting.expenses.portal.quantity') }}</span>
-                        <input type="number" name="quantity" step="0.01" min="0.01" inputmode="decimal" value="{{ old('quantity', '1') }}" class="{{ $input }}"></label>
-                @endif
             </div>
             <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.purpose') }}</span>
                 <input name="purpose" maxlength="250" value="{{ old('purpose') }}" class="{{ $input }}" required></label>
@@ -59,7 +48,7 @@
                         </select></label>
                 @endif
             </div>
-            <label class="block" data-receipt-only><span class="{{ $label }}">{{ __('accounting.expenses.portal.receipt') }}</span>
+            <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.receipt') }}</span>
                 {{-- No "capture": phones then offer the camera and the files. --}}
                 <input type="file" name="receipt" accept="image/*,application/pdf" required class="block w-full rounded-lg border border-kasmin-200 bg-white px-3 py-3 text-sm">
                 <span class="mt-1 block text-xs text-kasmin-700">{{ __('accounting.expenses.portal.receipt_hint') }}</span></label>
@@ -127,22 +116,4 @@
         </form>
     </section>
 
-    @if ($flatRates !== [])
-        <script>
-            // A flat rate needs no amount and no receipt, but a quantity; the purpose becomes a note.
-            (() => {
-                const form = document.querySelector('[data-expense-form]');
-                const kind = form?.querySelector('[data-kind]');
-                if (!form || !kind) return;
-                const update = () => {
-                    const flat = kind.value !== 'receipt';
-                    form.querySelectorAll('[data-receipt-only]').forEach((el) => { el.hidden = flat; el.querySelectorAll('input').forEach((i) => { i.required = !flat; i.disabled = flat; }); });
-                    form.querySelectorAll('[data-flat-only]').forEach((el) => { el.hidden = !flat; });
-                    form.querySelector('[name=purpose]').required = !flat;
-                };
-                kind.addEventListener('change', update);
-                update();
-            })();
-        </script>
-    @endif
 @endsection

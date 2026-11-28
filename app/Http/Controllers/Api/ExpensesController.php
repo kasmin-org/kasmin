@@ -15,7 +15,6 @@ use App\Support\Finance\Iban;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
-use Illuminate\Validation\ValidationException;
 
 /**
  * Expense claims and advances (E1d.3). Scopes: finance:read, finance:write. IBANs are shown masked; the SEPA file of a
@@ -37,19 +36,21 @@ class ExpensesController extends ApiController
     }
 
     /**
-     * Enters a claim for a person, as the treasurer does in the admin interface: amount and purpose, or a flat rate
-     * (with quantity). Without a receipt file. An IBAN given is stored for the refunds of the person.
+     * Enters a claim for a person, as the treasurer does in the admin interface: amount and purpose. Without a receipt
+     * file. An IBAN given is stored for the refunds of the person. Flat rates are assigned at the event instead
+     * (POST /flat-rates/{rate}/assign, R39).
      */
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
         $data = $request->validate([
             'person' => ['required', 'string', 'max:40'], 'date' => ['required', 'date', 'before_or_equal:today'],
-            'amount' => ['required_without:flat_rate', 'nullable', 'numeric', 'min:0.01', 'max:100000'], 'purpose' => ['required_without:flat_rate', 'nullable', 'string', 'max:250'],
-            'flat_rate' => ['nullable', 'string', 'max:80'], 'quantity' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'purpose' => ['required', 'string', 'max:250'],
+            'flat_rate' => ['prohibited'], 'quantity' => ['prohibited'],
             'account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer'], 'event' => ['nullable', 'string', 'max:40'], 'advance' => ['nullable', 'integer'],
             'waived' => ['sometimes', 'boolean'], 'iban' => ['nullable', 'string', 'max:42'],
-        ]);
+        ], ['flat_rate.prohibited' => 'Flat rates belong to the event: assign them with POST /flat-rates/{rate}/assign (see GET /events/{event}/flat-rates).',
+            'quantity.prohibited' => 'Flat rates belong to the event: assign them with POST /flat-rates/{rate}/assign.']);
         $person = $this->person((string) $data['person']);
         $event = isset($data['event']) ? $this->event((string) $data['event']) : null;
         $claims = app(ExpenseClaims::class);
@@ -58,8 +59,7 @@ class ExpensesController extends ApiController
                 $claims->setIban($person, (string) $data['iban']);
             }
             $claim = $claims->submit($person, [
-                'date' => (string) $data['date'], 'amount_cents' => isset($data['amount']) ? (int) round(((float) $data['amount']) * 100) : null,
-                'purpose' => $data['purpose'] ?? null, 'flat_rate' => $data['flat_rate'] ?? null, 'quantity' => $data['quantity'] ?? null,
+                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => (string) $data['purpose'],
                 'account_id' => $data['account'] ?? null, 'cost_center_id' => $data['cost_center'] ?? null, 'event_id' => $event?->id,
                 'advance_id' => $data['advance'] ?? null, 'waived' => (bool) ($data['waived'] ?? false),
             ], $this->user());
@@ -205,26 +205,6 @@ class ExpensesController extends ApiController
         return response()->json(['data' => self::advance($model->refresh())]);
     }
 
-    /**
-     * An expense account a claim or a write-off can be booked on, by id or exact name; null or "" for the default.
-     *
-     * @throws ValidationException for an unknown one
-     */
-    private function expenseAccountRef(mixed $value, string $field): ?int
-    {
-        if ($value === null || $value === '') {
-            return null;
-        }
-        $accounts = ExpenseClaims::expenseAccounts();
-        $account = (is_int($value) || (is_string($value) && ctype_digit($value)) ? $accounts->firstWhere('id', (int) $value) : null)
-            ?? (is_string($value) ? $accounts->first(fn (Account $a) => $a->name === trim($value)) : null);
-        if ($account === null) {
-            throw ValidationException::withMessages([$field => 'Unknown expense account: give the id or the exact name of an active expense account.']);
-        }
-
-        return $account->id;
-    }
-
     private function attempt(callable $change): JsonResponse
     {
         try {
@@ -256,7 +236,8 @@ class ExpensesController extends ApiController
     {
         return [
             'id' => $c->id, 'person' => $c->person->public_id, 'name' => $c->person->fullName(), 'date' => $c->date->toDateString(), 'amount' => $c->amount_cents / 100,
-            'purpose' => $c->purpose, 'status' => $c->status, 'flat_rate' => $c->flat_rate, 'account' => $c->account_id, 'account_name' => $c->account?->name,
+            'purpose' => $c->purpose, 'status' => $c->status, 'flat_rate' => $c->flat_rate, 'flat_rate_id' => $c->event_flat_rate_id,
+            'quantity' => $c->quantity !== null ? (float) $c->quantity : null, 'account' => $c->account_id, 'account_name' => $c->account?->name,
             'cost_center' => $c->cost_center_id, 'cost_center_name' => $c->costCenter?->name, 'event' => $c->event?->public_id, 'advance' => $c->advance_id,
             'waived' => $c->waived, 'receipt' => $c->receipt_path !== null, 'receipt_deleted_at' => $c->receipt_deleted_at?->toIso8601String(),
             'entered_centrally' => $c->enteredCentrally(), 'reason' => $c->reason,

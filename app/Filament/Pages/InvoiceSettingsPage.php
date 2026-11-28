@@ -5,12 +5,10 @@ namespace App\Filament\Pages;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
 use App\Models\User;
-use App\Support\Accounting\ExpenseClaims;
 use App\Support\Auth\Permissions;
 use App\Support\Finance\Iban;
 use App\Support\Settings;
 use BackedEnum;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
@@ -48,7 +46,7 @@ class InvoiceSettingsPage extends SettingsPage
     protected static function keys(): array
     {
         return ['organisation_iban', 'organisation_bic', 'organisation_bank', 'invoice_number_format', 'invoice_next_number', 'invoice_due_days',
-            'invoice_reminder_days_before', 'invoice_overdue_days', 'invoice_overdue_fees', 'expense_flat_rates'];
+            'invoice_reminder_days_before', 'invoice_overdue_days', 'invoice_overdue_fees'];
     }
 
     protected static function switches(): array
@@ -90,18 +88,6 @@ class InvoiceSettingsPage extends SettingsPage
                 TextInput::make('invoice_overdue_days')->label(__('admin.settings.overdue_days'))->regex('/^\s*\d+(\s*,\s*\d+)*\s*$/')->hintIcon(...$hint('overdue_days')),
                 TextInput::make('invoice_overdue_fees')->label(__('admin.settings.overdue_fees'))->regex('/^\s*\d+([.,]\d{1,2})?(\s*;\s*\d+([.,]\d{1,2})?)*\s*$/')->placeholder('0')->hintIcon(...$hint('overdue_fees')),
                 Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid'))->inline(false),
-            ]),
-            // Expense claims (E1d.3): the flat rates. The four-eyes principle is in the accounting settings (R34).
-            Section::make(__('accounting.expenses.settings.section'))->schema([
-                Textarea::make('expense_flat_rates')->label(__('accounting.expenses.settings.flat_rates'))->rows(3)->maxLength(2000)
-                    ->hintIcon('heroicon-m-question-mark-circle', __('accounting.expenses.settings.flat_rates_hint'))
-                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
-                        foreach (preg_split('/\R/', (string) $value) ?: [] as $line) {
-                            if (trim($line) !== '' && preg_match(ExpenseClaims::FLAT_RATE_LINE, $line) !== 1) {
-                                $fail(__('accounting.expenses.settings.flat_rates_invalid'));
-                            }
-                        }
-                    }),
             ]),
         ];
     }

@@ -343,20 +343,6 @@ class ExpenseClaimsTest extends TestCase
         $this->assertSame(-10000 - 2500, $this->balance('bank') + $this->balance('cash'));
     }
 
-    public function test_flat_rates_from_the_setting_need_no_receipt_and_are_claimed_once_per_event(): void
-    {
-        Settings::set('expense_flat_rates', "Travel allowance per event: 90\nMileage: 0,42");
-        $this->assertSame([['name' => 'Travel allowance per event', 'cents' => 9000], ['name' => 'Mileage', 'cents' => 42]], ExpenseClaims::flatRates());
-        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->subDays(20), 'ends_at' => now()->subDays(13), 'status' => 'open']);
-        $claim = $this->claim(['flat_rate' => 'Travel allowance per event', 'amount_cents' => null, 'purpose' => '', 'event_id' => $event->id]);
-        $this->assertSame([9000, 'Travel allowance per event', true], [$claim->amount_cents, $claim->purpose, $claim->flat]);
-        $miles = $this->claim(['flat_rate' => 'Mileage', 'quantity' => '120', 'purpose' => 'Vienna – camp', 'event_id' => $event->id]);
-        $this->assertSame(5040, $miles->amount_cents);
-        $this->assertSame('Mileage (120 × 0,42 €): Vienna – camp', $miles->purpose);
-        $this->expectException(AccountingException::class);
-        $this->claim(['flat_rate' => 'Travel allowance per event', 'event_id' => $event->id]);
-    }
-
     /** The table "Bookings, step by step" of docs/admin/expenses.md. */
     public function test_the_walkthrough_of_the_documentation(): void
     {

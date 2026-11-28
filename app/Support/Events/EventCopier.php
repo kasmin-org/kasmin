@@ -4,6 +4,7 @@ namespace App\Support\Events;
 
 use App\Models\Event;
 use App\Models\EventDocument;
+use App\Models\EventFlatRate;
 use App\Models\EventInstallment;
 use App\Models\EventPrice;
 use App\Models\EventRole;
@@ -14,8 +15,8 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Copies an event with everything that is configured (EE06, ET01): all dates move by the same number of days. People,
- * invoices and costs are not copied.
+ * Copies an event with everything that is configured (EE06, ET01), the flat rates too (R39): all dates move by the same
+ * number of days. People, invoices, costs and expense claims are not copied.
  */
 class EventCopier
 {
@@ -41,6 +42,7 @@ class EventCopier
             $source->installments()->get()->each(fn (EventInstallment $i) => $this->row($i, $event, ['due_date' => $i->due_date?->copy()->addDays($days)]));
             $source->rounds()->get()->each(fn (RegistrationRound $r) => $this->row($r, $event, ['opens_at' => $r->opens_at?->copy()->addDays($days), 'closes_at' => $r->closes_at?->copy()->addDays($days)]));
             $source->documents()->get()->each(fn (EventDocument $d) => $this->row($d, $event, []));
+            $source->flatRates()->get()->each(fn (EventFlatRate $r) => $this->row($r, $event, [])); // the list, not who has a rate (R39)
             Audit::record('event.copied', $event, null, ['from' => $source->id, 'days' => $days]);
 
             return $event;

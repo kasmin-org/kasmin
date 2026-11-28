@@ -14,7 +14,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, families, contact data, legal guardians, memberships, groups and membership types; read roles; list / merge duplicates; read / decide public submissions |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan), series, templates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances and the costs of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports) / issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out and settle advances, change the costs of an event; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the costs and the flat rates of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports) / issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the costs and the flat rates of an event and assign flat rates; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses and sender profiles / change and restore templates, create, prepare and release mailings |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. Via MCP, changes to an approval also need `approvals:decide` |
@@ -321,8 +321,17 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 
 - `GET /expense-claims` (`status` = `submitted`, `approved`, `rejected`, `paid`, `donated`, `settled`; `person`).
 - `POST /expense-claims` enters a claim for a person, as *Enter expense claim* does: `person`, `date`, `amount` and
-  `purpose`, or `flat_rate` (name from the settings) with `quantity`; optional `account`, `cost_center`, `event`,
-  `advance`, `waived` and `iban` (stored for the refunds of the person). Receipt files only in the interface.
+  `purpose`; optional `account`, `cost_center`, `event`, `advance`, `waived` and `iban` (stored for the refunds of the
+  person). Receipt files only in the interface. Flat rates are assigned at the event instead (below); `flat_rate` and
+  `quantity` are refused here.
+- **Flat rates of an event:** `GET /events/{id}/flat-rates` – the rates (`name`, `amount` per unit, `unit`, `rate` as text,
+  `account`, `cost_center`) with the claims made from each (`assignments`: person, quantity, amount, status).
+  `PUT /events/{id}/flat-rates` with `rates` replaces the list in the order sent: `id` for an existing rate, `name` (unique in
+  the event), `amount` in euro per unit, `unit` = `km`, `day`, `night`, `hour`, `piece` or `once`, `account` and
+  `cost_center` by id or exact name (default: *Other expenses* and the cost centre of the event); a rate somebody has cannot
+  be left out. `POST /events/{id}/flat-rates/copy` copies the rates of the latest event of the same series (`copied`,
+  `from`). `POST /flat-rates/{id}/assign` (`person`, `quantity`, optional `note` and `date`) assigns a rate to a person once
+  and answers with the expense claim – approved at once when the owner of the token may approve it.
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center`), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
 - `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date` and `per_person`: books
@@ -482,6 +491,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
+| Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Forms | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (confidential answers: `health:read`, `health:write`) |

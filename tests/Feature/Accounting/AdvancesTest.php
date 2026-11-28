@@ -26,7 +26,7 @@ use Tests\TestCase;
 
 /**
  * Advances (R37): the rest comes back in parts, the settlement takes less than the rest, and what does not come back is
- * written off as an expense with a reason. The numbers are those of section 7 of docs/admin/expenses.md.
+ * written off as an expense with a reason. The numbers are those of section 8 of docs/admin/expenses.md.
  */
 class AdvancesTest extends TestCase
 {

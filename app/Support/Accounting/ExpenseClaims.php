@@ -37,27 +37,7 @@ class ExpenseClaims
 
     public const RECEIPT_MAX_KB = 10240;
 
-    /** A line of the setting of the flat rates: "name: amount". */
-    public const FLAT_RATE_LINE = '/^\s*(.+?)\s*:\s*(\d+(?:[.,]\d{1,2})?)\s*(?:€|EUR)?\s*$/u';
-
     public function __construct(private readonly Journal $journal) {}
-
-    /**
-     * Flat rates from the setting, one per line as "name: amount" (e.g. "Travel per event: 90"). Empty by default.
-     *
-     * @return list<array{name: string, cents: int}>
-     */
-    public static function flatRates(): array
-    {
-        $rates = [];
-        foreach (preg_split('/\R/', (string) Settings::get('expense_flat_rates')) ?: [] as $line) {
-            if (preg_match(self::FLAT_RATE_LINE, $line, $m) === 1) {
-                $rates[] = ['name' => mb_substr($m[1], 0, 80), 'cents' => (int) round(((float) str_replace(',', '.', $m[2])) * 100)];
-            }
-        }
-
-        return $rates;
-    }
 
     /** @return Collection<int, Account> expense accounts a claim can be booked on (no internal ones) */
     public static function expenseAccounts(): Collection
@@ -81,30 +61,27 @@ class ExpenseClaims
     }
 
     /**
-     * A new claim, by the person in the portal or entered centrally for them ($by is then the treasurer). A flat rate
-     * gives the amount (rate × quantity) and needs no receipt.
+     * A new claim, by the person in the portal or entered centrally for them ($by is then the treasurer). Flat rates are
+     * not submitted: the administration assigns them at the event (FlatRates, R39).
      *
-     * @param  array{date: \DateTimeInterface|string, amount_cents?: int|null, purpose?: string|null, account_id?: int|null, cost_center_id?: int|null, event_id?: int|null, flat_rate?: string|null, quantity?: float|int|string|null, advance_id?: int|null, waived?: bool|null, receipt?: UploadedFile|string|null}  $data  receipt: an upload, or the path of a file already stored in the receipts folder
+     * @param  array{date: \DateTimeInterface|string, amount_cents?: int|null, purpose?: string|null, account_id?: int|null, cost_center_id?: int|null, event_id?: int|null, advance_id?: int|null, waived?: bool|null, receipt?: UploadedFile|string|null}  $data  receipt: an upload, or the path of a file already stored in the receipts folder
      */
     public function submit(Person $person, array $data, ?User $by = null): ExpenseClaim
     {
         if ($person->getAttribute('anonymised_at') !== null) {
             throw AccountingException::because('expense_person');
         }
-        [$cents, $purpose, $rate] = $this->amountAndPurpose($data);
+        [$cents, $purpose] = $this->amountAndPurpose($data);
         $date = Carbon::parse($data['date'])->startOfDay();
         if ($date->isAfter(today())) {
             throw AccountingException::because('expense_date');
         }
         $event = isset($data['event_id']) ? Event::query()->find((int) $data['event_id']) : null;
-        if ($rate !== null && $event !== null && ExpenseClaim::query()->where('person_id', $person->id)->where('event_id', $event->id)->where('flat_rate', $rate['name'])->whereNot('status', 'rejected')->exists()) {
-            throw AccountingException::because('flat_twice', ['name' => $rate['name'], 'event' => $event->title]);
-        }
         $account = $this->account($data['account_id'] ?? null);
         $advance = $this->openAdvance($person, $data['advance_id'] ?? null);
         $path = $this->storeReceipt($data['receipt'] ?? null);
 
-        $claim = DB::transaction(function () use ($person, $by, $date, $cents, $purpose, $account, $event, $data, $path, $rate, $advance) {
+        $claim = DB::transaction(function () use ($person, $by, $date, $cents, $purpose, $account, $event, $data, $path, $advance) {
             // A receipt against an advance: the advance is locked, so it cannot be settled at the same moment.
             if ($advance !== null && Advance::query()->whereKey($advance->id)->lockForUpdate()->value('settled_on') !== null) {
                 throw AccountingException::because('advance_closed');
@@ -113,7 +90,7 @@ class ExpenseClaims
             return ExpenseClaim::query()->create([
                 'person_id' => $person->id, 'submitted_by_id' => $by?->id, 'date' => $date->toDateString(), 'amount_cents' => $cents,
                 'purpose' => $purpose, 'account_id' => $account?->id, 'cost_center_id' => $this->costCenterFor($event, $data['cost_center_id'] ?? null, $account),
-                'event_id' => $event?->id, 'receipt_path' => $path, 'flat' => $rate !== null, 'flat_rate' => $rate['name'] ?? null,
+                'event_id' => $event?->id, 'receipt_path' => $path, 'flat' => false,
                 'advance_id' => $advance?->id, 'waived' => $advance === null && (bool) ($data['waived'] ?? false), 'status' => 'submitted',
             ]);
         });
@@ -136,28 +113,17 @@ class ExpenseClaims
 
     /**
      * @param  array<string, mixed>  $data
-     * @return array{0: int, 1: string, 2: array{name: string, cents: int}|null}
+     * @return array{0: int, 1: string}
      */
     private function amountAndPurpose(array $data): array
     {
         $purpose = trim((string) ($data['purpose'] ?? ''));
-        $name = trim((string) ($data['flat_rate'] ?? ''));
-        if ($name === '') {
-            $cents = (int) ($data['amount_cents'] ?? 0);
-            if ($cents <= 0 || $purpose === '') {
-                throw AccountingException::because($cents <= 0 ? 'expense_amount' : 'expense_purpose');
-            }
-
-            return [$cents, mb_substr($purpose, 0, 250), null];
+        $cents = (int) ($data['amount_cents'] ?? 0);
+        if ($cents <= 0 || $purpose === '') {
+            throw AccountingException::because($cents <= 0 ? 'expense_amount' : 'expense_purpose');
         }
-        $rate = collect(self::flatRates())->firstWhere('name', $name) ?? throw AccountingException::because('flat_rate');
-        $quantity = round((float) str_replace(',', '.', (string) ($data['quantity'] ?? 1)), 2);
-        if ($quantity <= 0 || $quantity > 100000) {
-            throw AccountingException::because('expense_amount');
-        }
-        $label = $quantity === 1.0 ? $rate['name'] : $rate['name'].' ('.rtrim(rtrim(number_format($quantity, 2, ',', ''), '0'), ',').' × '.Money::format($rate['cents']).')';
 
-        return [(int) round($rate['cents'] * $quantity), mb_substr($purpose === '' ? $label : $label.': '.$purpose, 0, 250), $rate];
+        return [$cents, mb_substr($purpose, 0, 250)];
     }
 
     private function account(mixed $id): ?Account

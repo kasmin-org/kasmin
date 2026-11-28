@@ -97,6 +97,7 @@ class EventResource extends Resource
         return [
             RelationManagers\ParticipationsRelationManager::class,
             RelationManagers\WaitlistRelationManager::class,
+            RelationManagers\FlatRatesRelationManager::class,
         ];
     }
 

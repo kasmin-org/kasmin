@@ -40,7 +40,7 @@
                 <tbody>
                 @forelse ($table->rows as $row)
                     @php($heading = count($row) <= 3 && array_filter(array_slice($row, 1), fn ($c) => $c !== '') === [])
-                    <tr class="border-t border-gray-200 dark:border-white/10">@foreach ($row as $i => $cell)<td class="py-1 {{ $i === 0 ? '' : 'text-end' }} {{ str_starts_with((string) $cell, '  ') ? 'ps-4' : ($heading ? 'font-semibold' : '') }}" style="white-space:pre-wrap">{{ trim((string) $cell) }}</td>@endforeach</tr>
+                    <tr class="border-t border-gray-200 dark:border-white/10">@foreach ($row as $i => $cell)<td class="py-1 {{ str_starts_with((string) $cell, '  ') ? 'ps-4' : ($heading ? 'font-semibold' : '') }}" style="white-space:pre-wrap;text-align:{{ $i === 0 ? 'start' : 'end' }}">{{ trim((string) $cell) }}</td>@endforeach</tr>
                 @empty
                     <tr><td class="py-2 text-gray-500" colspan="{{ count($table->headers) }}">{{ __('accounting.reports.empty') }}</td></tr>
                 @endforelse

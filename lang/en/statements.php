@@ -65,7 +65,7 @@ return [
     ],
     'period' => [
         'details' => 'Details', 'status' => 'Status', 'closed_at' => 'Closed on', 'closed_by' => 'Closed by', 'reopened' => 'Reason of the last reopening',
-        'active' => 'Active cost centres', 'keys' => 'Allocation keys', 'no_keys' => 'No allocation key.', 'preview' => 'If it were closed now',
+        'active' => 'Active cost centres', 'keys' => 'Allocation keys', 'preview' => 'If it were closed now',
         'rule' => ':target: :what',
     ],
 ];

@@ -312,7 +312,7 @@ class AnnualReportsTest extends TestCase
         $this->book('2027-02-02', ['Insurance' => 5000, 'bank' => -5000]);
 
         $table = $this->cash($period, $camp);
-        $this->assertSame('Income and expenditure account 2027 – Summer camp', $table->title);
+        $this->assertSame('Income and expenditure account 2027 – Summer camp (provisional, not closed)', $table->title);
         $this->assertSame(['Income' => null, 'Income from events' => 40000, 'Total income' => 40000, 'Expenditure' => null, 'Food' => 10000, 'Total expenditure' => 10000,
             'Surplus (+) or deficit (−)' => 30000], $this->rows($table));
         $this->assertSame(25000, $this->rows($this->cash($period))['Surplus (+) or deficit (−)'], 'all cost centres: 400 − 100 − 50');
@@ -386,7 +386,7 @@ class AnnualReportsTest extends TestCase
             ->assertSee('Statement of assets on 31/12/2027 (compared with 01/01/2027)')->assertSee('Net assets (assets − debts)');
         Livewire::test(AccountingReportsPage::class)->set('report', 'journal')->set('period', $period->id)->assertSee('Journal 2027')->assertSee('Donations')
             ->call('export', 'pdf')->assertFileDownloaded();
-        $this->assertSame(['report' => 'journal', 'format' => 'pdf'], AuditEvent::query()->where('action', 'accounting.report_exported')->latest('id')->firstOrFail()->meta);
+        $this->assertEqualsCanonicalizing(['report' => 'journal', 'format' => 'pdf'], AuditEvent::query()->where('action', 'accounting.report_exported')->latest('id')->firstOrFail()->meta);
 
         $token = ApiToken::issue($user, 'test', ['finance:read'], true)['plain'];
         $answer = $this->withToken($token)->getJson('/api/v1/accounting/reports/cash?period=2027')->assertOk()->assertJsonPath('data.report', 'cash');

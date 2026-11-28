@@ -80,7 +80,7 @@ class ReportPackTest extends TestCase
         $this->assertStringNotContainsString('The period is not closed', $html);
         $pdf = app(ReportPack::class)->pdf($period);
         $this->assertStringStartsWith('%PDF', $pdf);
-        $this->assertSame(['period' => '2027', 'format' => 'pdf'], AuditEvent::query()->where('action', 'accounting.report_pack_created')->sole()->meta);
+        $this->assertEqualsCanonicalizing(['period' => '2027', 'format' => 'pdf'], AuditEvent::query()->where('action', 'accounting.report_pack_created')->sole()->meta);
     }
 
     public function test_the_pack_from_the_page_rest_and_mcp(): void

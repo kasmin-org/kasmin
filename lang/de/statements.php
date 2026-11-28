@@ -65,7 +65,7 @@ return [
     ],
     'period' => [
         'details' => 'Details', 'status' => 'Stand', 'closed_at' => 'Abgeschlossen am', 'closed_by' => 'Abgeschlossen von', 'reopened' => 'Grund der letzten Wiedereröffnung',
-        'active' => 'Aktive Kostenstellen', 'keys' => 'Umlageschlüssel', 'no_keys' => 'Kein Umlageschlüssel.', 'preview' => 'Wenn jetzt abgeschlossen würde',
+        'active' => 'Aktive Kostenstellen', 'keys' => 'Umlageschlüssel', 'preview' => 'Wenn jetzt abgeschlossen würde',
         'rule' => ':target: :what',
     ],
 ];

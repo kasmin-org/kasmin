@@ -131,8 +131,8 @@ class JournalExportTest extends TestCase
         $this->assertStringStartsWith('Umsatz;Soll/Haben-Kennzeichen;"WKZ Umsatz";Konto;', $software);
         $this->assertStringContainsString("Caf\xE9", $software, 'Windows-1252');
         $this->assertStringContainsString("\r\n", $software);
-        $this->assertSame([['layout' => 'kasmin', 'names' => false, 'rows' => 8], ['layout' => 'bmd_datev', 'names' => true, 'rows' => 5]],
-            AuditEvent::query()->where('action', 'accounting.journal_exported')->orderBy('id')->get()->map(fn (AuditEvent $e) => array_intersect_key((array) $e->meta, array_flip(['layout', 'names', 'rows'])))->all());
+        $this->assertSame([['kasmin', false, 8], ['bmd_datev', true, 5]], AuditEvent::query()->where('action', 'accounting.journal_exported')->orderBy('id')->get()
+            ->map(fn (AuditEvent $e) => [$e->meta['layout'] ?? null, $e->meta['names'] ?? null, $e->meta['rows'] ?? null])->all(), 'layout, names, rows');
         $this->assertSame(1, $export->withoutNumber($this->period->starts_on, $this->period->ends_on), 'Material has no number');
     }
 

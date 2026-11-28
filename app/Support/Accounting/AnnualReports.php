@@ -47,9 +47,10 @@ class AnnualReports
         }
         $surplus = $sums['income'] - $sums['expense'];
         $rows[] = [(string) __('statements.cash.surplus'), Money::format($surplus)];
-        $title = (string) __('statements.cash.title', ['period' => $period->name]);
+        $title = (string) __('statements.cash.title', ['period' => $period->name]).($center !== null ? ' – '.$center->name : '')
+            .($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')');
         if ($center !== null) {
-            return new ListTable($title.' – '.$center->name, $this->headers(), $rows);
+            return new ListTable($title, $this->headers(), $rows);
         }
 
         $other = 0;
@@ -73,7 +74,7 @@ class AnnualReports
         $end = $this->money($rows, $accounts->filter(fn (Account $a) => $a->money !== null)->all(), $data['end'], 'end', $period->ends_on);
         $rows[] = [(string) __('statements.cash.check'), Money::format($start + $surplus + $other - $end)];
 
-        return new ListTable($title.($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')'), $this->headers(), $rows);
+        return new ListTable($title, $this->headers(), $rows);
     }
 
     /**

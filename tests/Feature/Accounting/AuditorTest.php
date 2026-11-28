@@ -198,7 +198,7 @@ class AuditorTest extends TestCase
         // Changed by an administrator: stays.
         $role->update(['permissions' => ['finance' => 'view', 'audit' => 'view']]);
         $migration->up();
-        $this->assertSame(['finance' => 'view', 'audit' => 'view'], $role->refresh()->permissions);
+        $this->assertEqualsCanonicalizing(['finance' => 'view', 'audit' => 'view'], $role->refresh()->permissions, 'MySQL reorders the keys of JSON');
         // Missing: created in the language of the installation.
         $role->delete();
         Settings::set('default_locale', 'de');

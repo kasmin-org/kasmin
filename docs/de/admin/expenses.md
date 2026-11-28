@@ -63,6 +63,13 @@ Daten (siehe [Buchhaltung → Zu welcher Periode ein Datum gehört](accounting.m
 die Periode nie selbst an. **Ablehnen** braucht einen Grund; er geht per Mail an die Person. Auch bei der Freigabe und bei der
 Auszahlung bekommt die Person eine Mail.
 
+**Belege von vor dem Start der Buchhaltung** (dem ersten Tag der ersten Periode), die am Starttag noch offen sind, gehören zur
+Eröffnung: *Offene Auslagen* der Person gegen den Allgemeinen Fonds (siehe
+[Buchhaltung → Start der Buchhaltung](accounting.md#start-der-buchhaltung-die-eröffnung)). Ihr Aufwand gehört zur Zeit davor, darum bucht
+die Freigabe nichts – das Formular sagt das, statt nach *Gebucht am* zu fragen –, die Auszahlung nur die Zahlung, der Verzicht nur die
+Spende, und eine Ablehnung nimmt sie wieder aus der Eröffnung (*Offene Auslagen* an *Allgemeiner Fonds*). Ein Beleg von vor dem Start,
+der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag der Freigabe.
+
 ## 5. Auszahlen
 
 - **Auszahlen** für eine Auslage oder mehrere auswählen und **Ausgewählte auszahlen**: Bank- oder Kassakonto und Tag

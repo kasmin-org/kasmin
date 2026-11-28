@@ -134,7 +134,9 @@ class Reports
             $lines = JournalLine::query()->where('account_id', $funds->id)->where('fund_id', $fund->id)
                 ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()]))->with('entry')->get();
             $result = (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind === 'closing')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
-            $transfers = (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind !== 'closing')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
+            // The opening of the accounting (and what is added to it) belongs to the opening of the fund, not to its transfers.
+            $opening += (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind === 'opening')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
+            $transfers = (int) $lines->filter(fn (JournalLine $l) => ! in_array($l->entry?->kind, ['closing', 'opening'], true))->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
             if ($preview !== null) {
                 // Not closed yet: the result as it would be closed now.
                 $result = (int) ($preview->first(fn (array $row) => $row['fund']->is($fund))['result'] ?? 0);

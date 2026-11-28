@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Models\Period;
+use App\Support\Accounting\Opening;
 use App\Support\Accounting\Periods;
 use Closure;
 use Filament\Forms\Components\DatePicker;
@@ -18,10 +19,13 @@ use Throwable;
  *
  * The date of a document (a payment, a refund) is never refused: the document is saved anyway and its booking waits for
  * the period (DocumentBookings). For such a date the field shows the same reason as a warning instead.
+ *
+ * $beforeStart: a day before the start of the accounting is allowed – for the payout of expense claims from before the
+ * start, which are part of the opening and get no booking then (R36); the field says so.
  */
 final class BookingDate
 {
-    public static function make(string $name, string $label, bool $document = false): DatePicker
+    public static function make(string $name, string $label, bool $document = false, bool $beforeStart = false): DatePicker
     {
         return DatePicker::make($name)->label($label)->live()
             ->afterStateUpdated(function (DatePicker $component) use ($document): void {
@@ -30,9 +34,9 @@ final class BookingDate
                     $component->getLivewire()->validateOnly($component->getStatePath());
                 }
             })
-            ->belowContent(fn (mixed $state) => self::hint($state, $document))
-            ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) use ($document): void {
-                $reason = $document ? null : self::refusal($value);
+            ->belowContent(fn (mixed $state) => self::hint($state, $document, $beforeStart))
+            ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) use ($document, $beforeStart): void {
+                $reason = $document || ($beforeStart && self::beforeStart($value)) ? null : self::refusal($value);
                 if ($reason !== null) {
                     $fail($reason);
                 }
@@ -48,11 +52,14 @@ final class BookingDate
     }
 
     /** The period of the day (name and dates); for a document whose day cannot be booked yet, why it waits. */
-    public static function hint(mixed $state, bool $document = false): ?Text
+    public static function hint(mixed $state, bool $document = false, bool $beforeStart = false): ?Text
     {
         $day = self::day($state);
         if ($day === null) {
             return null;
+        }
+        if ($beforeStart && self::beforeStart($day)) {
+            return Text::make((string) __('accounting.periods.before_start_payout'))->color('warning')->icon('heroicon-m-exclamation-triangle');
         }
         $reason = app(Periods::class)->refusal($day);
         $period = Period::of($day);
@@ -62,6 +69,13 @@ final class BookingDate
 
         // A refused day shows the error of the field; a document is saved anyway and waits.
         return $document && $reason !== null ? Text::make((string) __('accounting.periods.waits', ['reason' => $reason]))->color('warning')->icon('heroicon-m-exclamation-triangle') : null;
+    }
+
+    private static function beforeStart(mixed $value): bool
+    {
+        $day = self::day($value);
+
+        return $day !== null && app(Opening::class)->before($day);
     }
 
     private static function day(mixed $value): ?Carbon

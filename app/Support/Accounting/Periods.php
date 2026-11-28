@@ -20,6 +20,10 @@ use Illuminate\Support\Facades\DB;
  * Kasmin never creates a period by itself (R12): every booking needs an open period on its day. A document (invoice,
  * payment, refund) whose day lies in no open period is saved anyway and waits, with a system notification; creating the
  * period, or moving one so that it covers the day, books what waits.
+ *
+ * The first day of the first period is the start of the accounting: what is open of the documents from before it is the
+ * opening (Opening, R21). When the start moves – an earlier period is added, or the first one starts on another day –
+ * the opening is made anew for the new start.
  */
 class Periods
 {
@@ -84,7 +88,10 @@ class Periods
             throw AccountingException::because('before_closed', ['period' => $first->name]);
         }
 
-        $period = DB::transaction(function () use ($name, $start, $end, $last) {
+        $period = DB::transaction(function () use ($name, $start, $end, $last, $first, $earliest) {
+            if ($first !== null && $earliest) {
+                app(Opening::class)->forget(); // the accounting starts earlier: the opening is made anew for the new start
+            }
             $period = Period::query()->create(['name' => trim($name), 'starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString(), 'status' => 'open']);
             $previous = $last !== null && $start->greaterThan($last->ends_on) ? $last : null;
             // The active cost centres and the keys of the period before (as they were set, not as cut at the closing).
@@ -97,9 +104,9 @@ class Periods
 
             return $period;
         });
-        // The documents that waited for these days are booked now: the first period starts the accounting (an earlier one
-        // makes it start earlier), a next one takes the documents after the last. After the commit, never inside a
-        // caller's transaction, so the many bookings do not hold locks for long or roll back with it.
+        // The documents that waited for these days are booked now: the first period starts the accounting with the opening
+        // (an earlier one makes it start earlier), a next one takes the documents after the last. After the commit, never
+        // inside a caller's transaction, so the many bookings do not hold locks for long or roll back with it.
         DB::afterCommit(fn () => app(DocumentBookings::class)->backfill($start));
 
         return $period;
@@ -126,20 +133,28 @@ class Periods
             throw AccountingException::because('closed_period', self::describe($closed));
         }
         // The first period cannot start later, nor the last one end earlier, than a booking in it: it would be in no period.
-        $orphans = ($before === null && $start->gt($period->starts_on) && JournalEntry::query()->whereDate('date', '>=', $period->starts_on->toDateString())->whereDate('date', '<', $start->toDateString())->exists())
+        // The opening and what Kasmin booked from the start states do not count: they are made anew for the new start.
+        $opening = app(Opening::class);
+        $orphans = ($before === null && $start->gt($period->starts_on) && JournalEntry::query()->whereDate('date', '>=', $period->starts_on->toDateString())->whereDate('date', '<', $start->toDateString())
+            ->whereNot(fn ($query) => $opening->derived($query))->exists())
             || ($after === null && $end->lt($period->ends_on) && JournalEntry::query()->whereDate('date', '>', $end->toDateString())->whereDate('date', '<=', $period->ends_on->toDateString())->exists());
         if ($orphans) {
             throw AccountingException::because('period_orphans');
         }
         $moved = $this->movingEntries($period, $start, $end)->count();
-        // Days that no period covered before: from them on, the documents that waited are booked.
+        // Days that no period covered before: from them on, the documents that waited are booked. A new start of the first
+        // period makes the opening anew (only while nothing is closed – the first period is open, so all are).
+        $restart = $before === null && $start->notEqualTo($period->starts_on);
         $newDays = match (true) {
-            $before === null && $start->lt($period->starts_on) => $start->copy(),
+            $restart => $start->copy(),
             $after === null && $end->gt($period->ends_on) => $period->ends_on->copy()->addDay(),
             default => null,
         };
 
-        DB::transaction(function () use ($period, $start, $end, $before, $after) {
+        DB::transaction(function () use ($period, $start, $end, $before, $after, $restart, $opening) {
+            if ($restart) {
+                $opening->forget();
+            }
             $old = [$period->starts_on->toDateString(), $period->ends_on->toDateString()];
             // Free the unique dates first, then set them in an order that never overlaps.
             $period->forceFill(['starts_on' => '1000-01-01', 'ends_on' => '1000-01-02'])->save();

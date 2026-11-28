@@ -38,6 +38,8 @@ return [
         'before_first' => 'Der :date liegt vor der ersten Periode „:period“ (:from – :to). Wählen Sie einen Tag ab dem :from oder legen Sie zuerst eine frühere Periode an (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode).',
         'after_last' => 'Der :date liegt nach der letzten Periode „:period“ (:from – :to). Legen Sie zuerst die nächste Periode an (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode); Kasmin legt keine Periode von selbst an.',
         'suspense_typed' => 'Auf „:account“ wird nichts eingegeben: Kasmin führt es aus den Zahlungen, die noch nicht zugeordnet sind. Ordnen Sie die Zahlung zu, machen Sie ein Guthaben daraus oder buchen Sie sie auf ein anderes Konto (Zahlungen).',
+        'opening_closed' => 'Der Start der Buchhaltung lässt sich nicht verschieben, solange eine Periode abgeschlossen ist: Öffnen Sie zuerst die erste Periode wieder.',
+        'opening_not_reversible' => 'Diese Eröffnung legt Kasmin aus den Belegen von vor dem Start der Buchhaltung an: Sie wird über diese korrigiert (z. B. mit einer Gutschrift, einer Rückzahlung, dem Zuordnen einer Zahlung), nie hier storniert.',
         'closed_period' => 'Die Periode „:period“ (:from – :to) ist abgeschlossen. Öffnen Sie sie zuerst wieder, um darin zu buchen.',
         'closed' => 'Die Periode :period ist abgeschlossen. Öffnen Sie sie zuerst wieder, um darin etwas zu ändern.',
         'unbalanced' => 'Soll (:debit) und Haben (:credit) müssen gleich und größer als 0 sein.',
@@ -144,6 +146,7 @@ return [
         'reason' => 'Begründung',
         'book_documents' => 'Fehlende Belege buchen', 'book_documents_hint' => 'Bucht jede Rechnung, Gutschrift, Zahlung und Rückzahlung ab dem Beginn der ersten Periode, die noch keine Buchung hat – z. B. nachdem eine Buchung fehlgeschlagen ist. Bestehende Buchungen bleiben, wie sie sind.',
         'booked' => '{0} Es fehlte nichts.|{1} Eine Buchung gemacht.|[2,*] :count Buchungen gemacht.', 'booking_failures' => 'Nicht gebucht: :list',
+        'before_start_payout' => 'Dieser Tag liegt vor dem Start der Buchhaltung: An ihm lassen sich nur Auslagen von vor dem Start auszahlen – sie gehören zur Eröffnung, für sie wird nichts gebucht.',
         'in_period' => 'Periode „:period“: :from – :to',
         'waits' => ':reason Es wird trotzdem gespeichert: Kasmin bucht es, sobald der Tag in einer offenen Periode liegt.',
         'budget' => 'Budget', 'budget_saved' => 'Budget gespeichert.',
@@ -178,8 +181,20 @@ return [
         'failed_title' => 'Eine Buchung ist fehlgeschlagen',
         'not_booked' => 'Kasmin konnte :document nicht in der Buchhaltung buchen: :error Der Beleg selbst ist gespeichert und wartet. Fehlt die Periode seines Datums, legen Sie sie an (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode): Kasmin bucht die wartenden Belege ihrer Tage dann sofort. Ist die Periode abgeschlossen und gehört der Beleg hinein, öffnen Sie sie wieder und verwenden Sie „Fehlende Belege buchen“ auf derselben Seite. Kasmin versucht es außerdem jede Nacht.',
         'document' => [
+            'opening' => 'die Eröffnung der offenen Posten', 'expense_claim' => 'die Auslage „:purpose“ von :name',
             'invoice' => 'die Rechnung :number', 'credit_note' => 'die Gutschrift :number', 'payment' => 'die Zahlung vom :date (:payer)', 'refund' => 'die Rückzahlung vom :date (:payer)',
         ],
+    ],
+    'opening' => [
+        'text' => 'Eröffnung der offenen Posten zum :date: Belege von vor dem Start der Buchhaltung',
+        'added' => 'Eröffnung: :document ergänzt (von vor dem Start, später erfasst)',
+        'removed' => 'Eröffnung: :document entfernt (keine Zahlung dieses Kontos)',
+        'claim_rejected' => 'Eröffnung: Auslage von :name abgelehnt – nicht mehr offen (:purpose)',
+        'label' => [
+            'invoice' => 'Rechnung :number', 'credit_note' => 'Gutschrift :number', 'payment' => 'Zahlung :date :payer', 'refund' => 'Rückzahlung :date :payer',
+            'expense_claim' => 'Auslage :id: :purpose', 'period' => 'Start der Buchhaltung',
+        ],
+        'approve_hint' => 'Dieser Beleg ist von vor dem Start der Buchhaltung: Er gehört zur Eröffnung (offene Auslagen der Person), sein Aufwand zur Zeit davor. Die Freigabe bucht nichts; die Auszahlung bucht nur die Zahlung.',
     ],
     'fields' => [
         'revenue_account' => 'Ertragskonto',

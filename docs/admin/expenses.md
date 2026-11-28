@@ -58,6 +58,14 @@ of the day; a day without an open period is refused at once with the period in t
 itself. **Reject** needs a reason; it goes to the person by mail. The person gets a mail at the approval and at the payout as
 well.
 
+**Receipts from before the start of the accounting** (the first day of the first period) that are still owed on the start day
+are part of the opening: *Expenses to pay back* of the person against the general fund (see
+[Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening)). Their expense belongs to the time
+before, so approving them books nothing – the form says so instead of asking for *Booked on* –, paying them out books only the
+payment, waiving only the donation, and rejecting them takes them out of the opening again (*Expenses to pay back* to *General
+fund*). A receipt from before the start that is submitted only after the opening was made is booked as usual, on the day of the
+approval.
+
 ## 5. Paying out
 
 - **Pay out** a single claim or select several and **Pay out selected**: choose the bank or cash account and the day

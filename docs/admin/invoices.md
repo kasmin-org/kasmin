@@ -215,8 +215,9 @@ Good to know:
 - Payments of the bank import that are **not assigned yet** are booked on *Unclear payments* on the day of payment (see
   *Unclear payments* above); assigning them books them on to the receivables on the day of the assignment. Assign them
   before you close a period.
-- Documents dated **before the first period** are not booked; what is open then (invoices, credits) belongs into the
-  opening booking.
+- Documents dated **before the first period** are not booked one by one: what is open of them on the start day (invoices,
+  credits, unclear payments) is the opening booking Kasmin makes by itself, and later changes of them – a cancellation, a
+  refund, an assignment – are booked from there. See [Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening).
 - A bank account of the chart of accounts with the IBAN or the name that the bank import names gets its payments; all
   other transfers go to *Bank*.
 - If a booking fails – e.g. because no period covers its day yet, or its period is closed –, the invoice or payment is

@@ -97,14 +97,115 @@ Every booking needs an **open period on its day**. What happens when there is no
 Limitation: as long as a period is missing, the documents of its days are in no report – create the period in time.
 
 When the first period is created – or its start is moved earlier – Kasmin books every invoice, credit note, payment and refund
-dated from its start on. *Book missing documents* on the same page does this again at any time (e.g. after a booking failed
-because its period was closed); Kasmin also tries every night. Documents from **before the start** are not booked: what is open
-at the start (receivables and credits per family, expenses to pay back) goes into an **opening booking** typed in with the person
-on each line. Payments made before the start that move later (e.g. to a credit after a cancellation) are not booked either –
-check open items after such a change and correct them with a typed booking for the person.
+dated from its start on, and makes the **opening of the open items** for what is older (next section).
 
 The first period cannot start after its first booking, nor the last one end before its last booking: no booking may be left
 without a period. A period before a closed one can only be added after reopening it.
+
+## Start of the accounting: the opening
+
+The first day of the first period is the **start of the accounting**. Documents from before it – invoices, credit notes,
+payments, refunds, expense claims – belong to the time before (the bookkeeping used until then) and are not booked one by
+one. What is still **open** of them on the start day, Kasmin books by itself as one **opening booking**, dated on the start day,
+made by the system (no person), of the kind *Opening*:
+
+| Open item on the start day | From | Account, per person |
+|---|---|---|
+| what is still to be paid of invoices issued before the start | invoices and credit notes, less their payments from before the start | *Receivables* of the payer |
+| credits not used yet | overpayments, payments of cancelled invoices, less refunds from before the start | *Credits of families* of the person |
+| payments not assigned yet | bank import before the start | *Unclear payments* |
+| expenses still to pay back | expense claims with a receipt before the start that are submitted or approved, and not paid out (or waived) before the start | *Expenses to pay back* of the person |
+
+The counter line is the **General fund** (the free equity). Each line names the documents it comes from, e.g. *Invoice R12,
+Payment 15.09.2026 Alex Ash*. Not in the opening: the balances of bank and cash accounts, the funds and anything else Kasmin has
+no documents for – type them in yourself as a booking on the start day (e.g. *Bank* 6,000.00 to *Funds (equity)* 6,000.00).
+
+**When:** right when the first period is created, if its start day has come; for a first period that starts in the future, on
+the start day (by the nightly run, *Book missing documents* or the next booking). The opening is corrected through the documents,
+never reversed in the journal.
+
+### Later changes are booked from the start state
+
+For every document from before the start Kasmin records how it stood when the opening was made – its **start state** – and
+treats it as already booked. A later change books only the difference, on the day it happens. So the open items stay right, and
+the bank and the result of the new period too:
+
+```
+ time before                     │ start (19.10.)      │ the new period
+ ────────────────────────────────┼─────────────────────┼────────────────────────────────────────────────
+ 10.09. invoice R12 300.00       │                     │ 10.11. cancelled: credit note R31
+ 15.09. paid 300.00              │ open items: none    │        Income 300.00 to Receivables 300.00
+                                 │ (start state:       │        the payment becomes a credit:
+                                 │  payment on R12)    │        Receivables 300.00 to Credits 300.00
+                                 │                     │ 05.12. paid back: Credits 300.00 to Bank 300.00
+```
+
+| After the start … | Kasmin books |
+|---|---|
+| an invoice open at the start is paid | *Bank* to *Receivables* (day of payment), as every payment |
+| an invoice from before the start is cancelled | the credit note: *Income* to *Receivables* on its day – it reduces the income of the new period |
+| a payment from before the start becomes a credit (cancellation, correction) | *Receivables* to *Credits of families* (day of the change) |
+| a credit from before the start is paid back / used for an invoice | *Credits* to *Bank* / *Credits* to *Receivables* |
+| a payment from before the start that was not assigned is assigned / booked on another account | *Unclear payments* to *Receivables* / to that account |
+| an expense claim from before the start is approved | nothing: the expense belongs to the time before |
+| … paid out / waived | only the payment: *Expenses to pay back* to *Bank* or *Cash* / to *Donations* (from the start on) |
+| … rejected | *Expenses to pay back* to *General fund* (day of the rejection): it was in the opening, it is no longer owed |
+| a payment or refund dated before the start is recorded only after the opening was made (e.g. an old statement imported later) | it is **added** to the opening: its open item against the *General fund*, on the start day while the first period is open, else today |
+| an expense claim with a receipt from before the start is submitted only after the opening was made | as usual: the expense on the day of the approval |
+
+**The example of the decision** (invented numbers; it is a test of Kasmin): invoice R12 of 300.00 to Alex Ash on 10.09.2026,
+paid on 15.09.2026; the accounting starts on 19.10.2026; on 10.11.2026 the invoice is cancelled, on 05.12.2026 the money is paid
+back.
+
+| Day | Booking | Debit | Credit |
+|---|---|---|---|
+| 19.10. | opening: nothing is open (paid in full) | – | – |
+| 10.11. | credit note of R12 | *Other income* 300.00 | *Receivables* (Alex Ash) 300.00 |
+| 10.11. | the payment of 15.09. becomes a credit | *Receivables* (Alex Ash) 300.00 | *Credits of families* (Alex Ash) 300.00 |
+| 05.12. | refund | *Credits of families* (Alex Ash) 300.00 | *Bank* 300.00 |
+
+Result: the bank −300.00, the income of the period −300.00 (the cancellation), and Alex Ash has open items of 0 – receivables
+0.00 and credits 0.00. (Before 0.33 the move of the old payment was not booked, and the open items showed −300.00 receivables and
+−300.00 credits.)
+
+More examples (also tests):
+
+- **An invoice open at the start, paid later:** invoice of 250.00 in September, unpaid. Opening: *Receivables* (payer) 250.00 to
+  *General fund* 250.00. Paid on 05.11.: *Bank* 250.00 to *Receivables* 250.00 – receivables 0.00, the general fund holds the
+  250.00 that came in.
+- **A credit at the start, used later:** invoice of 100.00 paid with 130.00 in September. Opening: *General fund* 30.00 to
+  *Credits of families* (payer) 30.00. On 02.11. a new invoice of 80.00 is issued and the credit is used: *Credits* 30.00 to
+  *Receivables* 30.00 – 50.00 are still open, the credit is 0.00, the bank does not move.
+- **An expense claim approved before the start, paid later:** the first period was created in advance; Kim's receipt of 03.10.
+  over 42.00 is approved on 10.10. – nothing is booked. On the start day the opening has *General fund* 42.00 to *Expenses to pay
+  back* (Kim) 42.00. Paid out in cash on 05.11.: *Expenses to pay back* 42.00 to *Cash* 42.00. No expense is booked in the new
+  period.
+
+### Moving the start
+
+The start can move only while the first period is open (then all periods are open). Kasmin then **makes the opening anew**: the
+opening, what was added to it and what was booked from the start states are removed, and the opening is made again for the new
+start – as if the first period had been created with it today.
+
+- **Earlier** (*Change name and dates*, or a new period before the first one): the documents of the days that are now inside are
+  booked on their days – a payment from before the old start with its current state in one booking, an expense claim of the old
+  opening with its expense (and its payout) –, and what is older than the new start is the new opening.
+- **Later**: only while no document of the days in between is booked (the opening itself does not count); its documents then
+  belong to the opening.
+
+### Limits and advantages
+
+- The opening takes the documents **as they are when it is made**, not as they were on the start day: whether a payment is
+  assigned, a credit or unclear has no date in Kasmin. If such a payment moved between the start day and the day the opening was
+  made (e.g. an invoice from before the start was cancelled in that time), the opening already has the new state – the receivable
+  of the cancelled invoice and the credit both appear on the start day, until the credit note is booked on its day. The final
+  balances are right; create the first period on or before its start day to keep the start day exact.
+- The expenses and income from before the start are not in Kasmin's results; only the open items and what you type in for the
+  start are.
+- An installation that started its accounting before 0.33 gets the opening on the next night (or with *Book missing documents*)
+  – unless its first period is closed. If you typed in an opening of the open items by hand, reverse it first.
+- Advantages: no opening of open items has to be typed in, and every later change of an old document is booked by itself – the
+  open items per person, the bank and the result of the new period stay right without corrections by hand.
 
 The dates of an **open** period can be changed later (*Change name and dates*): bookings belong to a period by their date, so they
 move along, and the neighbouring period moves with it. Kasmin shows beforehand how many bookings will belong to another

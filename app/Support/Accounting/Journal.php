@@ -29,10 +29,13 @@ class Journal
     /** Accounts kept per person (open items): receivables, credits, expenses to pay back, advances. */
     public const PERSONAL = ['receivables', 'credits', 'open_expenses', 'advances'];
 
-    /** Whether the booking can be reversed in the journal now. */
+    /**
+     * Whether the booking can be reversed in the journal now. The opening of the open items and the bookings Kasmin adds to
+     * it come from documents (a source): they are corrected through the documents, never reversed here.
+     */
     public static function reversible(JournalEntry $entry): bool
     {
-        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->reverses_id === null && ! $entry->reversal()->exists();
+        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->source_type === null && $entry->reverses_id === null && ! $entry->reversal()->exists();
     }
 
     public function __construct(private readonly Periods $periods) {}
@@ -79,7 +82,8 @@ class Journal
                 'number' => $number, 'date' => $date->toDateString(), 'text' => mb_substr(trim($entry['text']), 0, 250),
                 'receipt' => $entry['receipt'] ?? null, 'receipt_path' => $entry['receipt_path'] ?? null, 'kind' => $kind,
                 'source_type' => $source?->getMorphClass(), 'source_id' => $source?->getKey(),
-                'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => $entry['created_by_id'] ?? auth()->id(),
+                // Made by the system (e.g. the opening) when created_by_id is given as null.
+                'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => array_key_exists('created_by_id', $entry) ? $entry['created_by_id'] : auth()->id(),
             ]);
             foreach ($rows as $row) {
                 $model->lines()->create($row);
@@ -95,8 +99,8 @@ class Journal
     /** A counter-entry with the opposite sides; dated on the original date while its period is open, else today. */
     public function reverse(JournalEntry $entry, ?string $text = null, \DateTimeInterface|string|null $date = null): JournalEntry
     {
-        if (! in_array($entry->kind, self::REVERSIBLE, true)) {
-            throw AccountingException::because('not_reversible');
+        if (! in_array($entry->kind, self::REVERSIBLE, true) || $entry->source_type !== null) {
+            throw AccountingException::because($entry->kind === 'opening' ? 'opening_not_reversible' : 'not_reversible');
         }
         $original = Period::of($entry->date);
         // On the day of the booking while its period is open, else today; that day needs an open period as well.

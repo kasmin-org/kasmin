@@ -216,8 +216,10 @@ Gut zu wissen:
 - Zahlungen aus dem Bankimport, die **noch nicht zugeordnet sind**, bucht Kasmin am Zahlungstag auf *Ungeklärte Zahlungen*
   (siehe *Ungeklärte Zahlungen* oben); beim Zuordnen gehen sie am Tag der Zuordnung weiter auf die Forderungen. Ordnen Sie sie zu,
   bevor Sie eine Periode abschließen.
-- Belege mit einem Datum **vor der ersten Periode** werden nicht gebucht; was dann offen ist (Rechnungen, Guthaben),
-  gehört in die Eröffnungsbuchung.
+- Belege mit einem Datum **vor der ersten Periode** werden nicht einzeln gebucht: Was von ihnen am Starttag offen ist (Rechnungen,
+  Guthaben, ungeklärte Zahlungen), ist die Eröffnungsbuchung, die Kasmin selbst anlegt, und spätere Änderungen – eine Stornierung, eine
+  Rückzahlung, eine Zuordnung – werden von dort aus gebucht. Siehe
+  [Buchhaltung → Start der Buchhaltung](accounting.md#start-der-buchhaltung-die-eröffnung).
 - Ein Bankkonto im Kontenplan mit der IBAN oder dem Namen, die der Bankimport nennt, bekommt dessen Zahlungen; alle
   anderen Überweisungen gehen auf *Bank*.
 - Schlägt eine Buchung fehl – z. B. weil noch keine Periode ihren Tag abdeckt oder ihre Periode abgeschlossen ist –, wird

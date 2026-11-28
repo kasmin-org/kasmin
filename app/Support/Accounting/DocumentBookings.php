@@ -6,11 +6,13 @@ use App\Models\Account;
 use App\Models\BankImport;
 use App\Models\CostCenter;
 use App\Models\EventInstallment;
+use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\MembershipType;
+use App\Models\OpeningItem;
 use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Refund;
@@ -34,8 +36,10 @@ use Throwable;
  *   (R18), so the bank always matches the statement; when it moves later (assigned, credit used, invoice cancelled), the
  *   move is booked as its own entry on the day it happens;
  * - a refund: the credit is paid back.
- * A document is booked once and from the first period on; bookings are never changed. A failure of the accounting never
- * stops the finance part: it is logged and shown to the administrators, and the backfill books what is missing.
+ * A document is booked once and from the first period on; bookings are never changed. A document from before the start
+ * of the accounting is part of the opening (Opening): its start state counts as booked, and a later change of it is
+ * booked from there. A failure of the accounting never stops the finance part: it is logged and shown to the
+ * administrators, and the backfill books what is missing.
  *
  * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, text?: string|null}
  */
@@ -79,7 +83,8 @@ class DocumentBookings
         if ($first === null) {
             return 0;
         }
-        $start = Carbon::parse((string) $first)->startOfDay();
+        $begin = Carbon::parse((string) $first)->startOfDay();
+        $start = $begin->copy();
         if ($from !== null && $from->copy()->startOfDay()->gt($start)) {
             $start = $from->copy()->startOfDay();
         }
@@ -87,6 +92,15 @@ class DocumentBookings
         $count = function (?JournalEntry $entry) use (&$made): void {
             $made += $entry !== null && $entry->wasRecentlyCreated ? 1 : 0;
         };
+        // The opening of the open items first: once the start day has come (R21).
+        $opening = app(Opening::class);
+        $before = JournalEntry::query()->count();
+        $this->safely(['opening', []], function () use ($opening) {
+            $opening->ensure();
+
+            return null;
+        });
+        $made += JournalEntry::query()->count() - $before;
         // Invoices before payments, and an invoice before the credit note that cancels it.
         Invoice::query()->where('status', '!=', 'draft')->whereDate('issued_on', '>=', $start->toDateString())->orderBy('issued_on')->orderBy('id')
             ->lazy(200)->each(fn (Invoice $i) => $count($this->safely($this->describe($i), fn () => $this->bookInvoice($i))));
@@ -94,6 +108,24 @@ class DocumentBookings
             ->lazy(200)->each(fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
         Refund::query()->where('status', 'done')->whereDate('done_on', '>=', $start->toDateString())->orderBy('done_on')->orderBy('id')
             ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
+        if ($opening->made()) {
+            // Payments and refunds from before the start that were recorded after the opening was made: added to it.
+            $items = fn (string $type) => OpeningItem::query()->where('source_type', $type)->select('source_id');
+            Payment::query()->whereNull('parent_id')->whereDate('paid_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Payment)->getMorphClass()))->orderBy('id')
+                ->lazy(200)->each(fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
+            Refund::query()->where('status', 'done')->whereDate('done_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Refund)->getMorphClass()))->orderBy('id')
+                ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
+        }
+        // Expense claims are booked when they are approved and paid; this books what is missing of claims that were part of
+        // the opening and now lie inside the first period (its start moved earlier).
+        ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])->whereNull('advance_id')->whereDate('date', '>=', $start->toDateString())->orderBy('id')
+            ->lazy(200)->each(function (ExpenseClaim $c) use (&$made) {
+                $this->safely($this->describe($c), function () use ($c, &$made) {
+                    $made += app(ExpenseClaims::class)->bookMissing($c);
+
+                    return null;
+                });
+            });
         if (! $this->hasFailures()) {
             app(SystemNotifications::class)->resolve(self::NOTIFICATION);
         }
@@ -138,10 +170,23 @@ class DocumentBookings
             Payment::query()->whereKey($rootId)->lockForUpdate()->value('id');
             $rows = Payment::query()->where(fn ($q) => $q->whereKey($rootId)->orWhere('parent_id', $rootId))->with('invoice')->get();
             $root = $rows->firstWhere('id', $rootId);
-            if (! $root instanceof Payment || ! $this->started($root->paid_on)) {
+            if (! $root instanceof Payment) {
                 return null;
             }
-            $booked = $this->paymentLines($root);
+            $startState = collect();
+            if (! $this->started($root->paid_on)) {
+                // From before the start: part of the opening once it is made; its start state counts as booked (R47).
+                $opening = app(Opening::class);
+                if (! $opening->ensure()) {
+                    return null;
+                }
+                $opening->lock();
+                $startState = $opening->lines($root);
+                if ($startState->isEmpty()) {
+                    return $opening->include($root); // recorded after the opening was made
+                }
+            }
+            $booked = $this->paymentLines($root)->concat($startState);
             $money = $this->bookedMoney($booked) ?? $this->moneyAccount($root);
             $delta = $this->subtract($this->wanted($rows, $money), $this->balances($booked));
             if ($delta === []) {
@@ -204,6 +249,13 @@ class DocumentBookings
      */
     public function removePayment(Payment $payment): void
     {
+        $opening = app(Opening::class);
+        if (! $this->started($payment->paid_on) && $opening->has($payment)) {
+            // Part of the opening: what it left on the open items goes back against the general fund.
+            $opening->remove($payment, $this->linesOf($payment));
+
+            return;
+        }
         $lines = $this->paymentLines($payment);
         $net = [];
         foreach ($lines as $line) {
@@ -230,8 +282,14 @@ class DocumentBookings
     public function bookRefund(Refund $refund): ?JournalEntry
     {
         $refund = Refund::query()->with('payment')->find($refund->id);
-        if ($refund === null || $refund->status !== 'done' || $refund->done_on === null || ! $this->started($refund->done_on) || $refund->amount_cents <= 0) {
+        if ($refund === null || $refund->status !== 'done' || $refund->done_on === null || $refund->amount_cents <= 0) {
             return null;
+        }
+        if (! $this->started($refund->done_on)) {
+            // Paid back before the start: part of the opening; recorded after it was made, it is added to it.
+            $opening = app(Opening::class);
+
+            return $opening->ensure() && ! $opening->has($refund) ? $opening->include($refund) : null;
         }
         if (($booked = $this->booked($refund, 'refund')) !== null) {
             return $booked;
@@ -241,7 +299,7 @@ class DocumentBookings
         if ($payment !== null) {
             $this->bookPayment($payment); // the credit is booked before it is paid back
             $root = Payment::query()->find($payment->parent_id ?? $payment->id);
-            $lines = $root !== null ? $this->paymentLines($root) : collect();
+            $lines = $root !== null ? $this->linesOf($root) : collect();
         }
         // Refunds are bank transfers: from the bank account of the payment, else the standard bank.
         $money = $this->bookedMoney($lines);
@@ -444,7 +502,43 @@ class DocumentBookings
     {
         $root = $payment->parent_id !== null ? (Payment::query()->find($payment->parent_id) ?? $payment) : $payment;
 
-        return $this->bookedMoney($this->paymentLines($root)) ?? $this->moneyAccount($root);
+        return $this->bookedMoney($this->linesOf($root)) ?? $this->moneyAccount($root);
+    }
+
+    /**
+     * How a payment with its parts would be booked as it is now – the start state of a payment from before the start of
+     * the accounting (Opening): the money on its account and where it belongs.
+     *
+     * @return list<array{account_id: int, person_id: int|null, cost_center_id: int|null, cents: int}>
+     */
+    public function wouldBe(Payment $root): array
+    {
+        $rows = Payment::query()->where(fn ($q) => $q->whereKey($root->id)->orWhere('parent_id', $root->id))->with('invoice')->get();
+        $person = $this->creditPerson(collect(), $rows);
+        $lines = [];
+        foreach ($this->wanted($rows, $this->moneyAccount($root)) as $key => $cents) {
+            if ($cents === 0) {
+                continue;
+            }
+            [$account, $who, $center] = array_pad(explode(':', $key, 3), 3, '');
+            $lines[] = ['account_id' => (int) $account, 'person_id' => match (true) {
+                $who === 'c' => $person, $who !== '' => (int) $who, default => null,
+            }, 'cost_center_id' => $center !== '' ? (int) $center : null, 'cents' => $cents];
+        }
+
+        return $lines;
+    }
+
+    /**
+     * What is booked for a payment: its bookings, and for a payment from before the start its start state.
+     *
+     * @return Collection<int, JournalLine>
+     */
+    private function linesOf(Payment $root): Collection
+    {
+        $lines = $this->paymentLines($root);
+
+        return $this->started($root->paid_on) ? $lines : $lines->concat(app(Opening::class)->lines($root));
     }
 
     /**
@@ -593,11 +687,12 @@ class DocumentBookings
     }
 
     /** @return array{0: string, 1: array<string, string>} */
-    private function describe(Invoice|Payment|Refund $document): array
+    private function describe(Invoice|Payment|Refund|ExpenseClaim $document): array
     {
         return match (true) {
             $document instanceof Invoice => [$document->type === 'credit_note' ? 'credit_note' : 'invoice', ['number' => (string) ($document->number ?? $document->id)]],
             $document instanceof Payment => ['payment', ['date' => $document->paid_on->isoFormat('L'), 'payer' => (string) ($document->payer_name ?? '–')]],
+            $document instanceof ExpenseClaim => ['expense_claim', ['purpose' => $document->purpose, 'name' => $document->person->fullName()]],
             default => ['refund', ['date' => $document->done_on?->isoFormat('L') ?? '', 'payer' => (string) ($document->payer_name ?? '–')]],
         };
     }

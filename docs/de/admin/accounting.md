@@ -98,15 +98,116 @@ Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es
 Grenze: Solange eine Periode fehlt, stehen die Belege ihrer Tage in keinem Bericht – legen Sie die Periode rechtzeitig an.
 
 Wird die erste Periode angelegt – oder ihr Beginn nach vorne verschoben –, bucht Kasmin jede Rechnung, Gutschrift, Zahlung und
-Rückzahlung ab ihrem Beginn. *Fehlende Belege buchen* auf derselben Seite macht das jederzeit noch einmal (z. B. nachdem eine Buchung
-fehlgeschlagen ist, weil ihre Periode abgeschlossen war); Kasmin versucht es außerdem jede Nacht. Belege von **vor dem Start** werden
-nicht gebucht: Was zum Start offen ist (Forderungen und Guthaben je Familie, noch zu erstattende Auslagen), kommt in eine
-**Eröffnungsbuchung**, eingegeben mit der Person in jeder Zeile. Auch Zahlungen von vor dem Start, die später umgebucht werden (z. B. auf
-ein Guthaben nach einer Stornierung), werden nicht gebucht – prüfen Sie danach die offenen Posten und korrigieren Sie sie mit einer
-eingegebenen Buchung für die Person.
+Rückzahlung ab ihrem Beginn und legt für das Ältere die **Eröffnung der offenen Posten** an (nächster Abschnitt).
 
 Die erste Periode kann nicht nach ihrer ersten Buchung beginnen und die letzte nicht vor ihrer letzten Buchung enden: Keine Buchung
 darf ohne Periode bleiben. Eine Periode vor einer abgeschlossenen lässt sich erst nach deren Wiedereröffnung anlegen.
+
+## Start der Buchhaltung: die Eröffnung
+
+Der erste Tag der ersten Periode ist der **Start der Buchhaltung**. Belege von davor – Rechnungen, Gutschriften, Zahlungen,
+Rückzahlungen, Auslagen – gehören zur Zeit davor (zur bisherigen Buchhaltung) und werden nicht einzeln gebucht. Was von ihnen am
+Starttag noch **offen** ist, bucht Kasmin selbst als eine **Eröffnungsbuchung**, mit dem Datum des Starttags, vom System angelegt
+(ohne Person), von der Art *Eröffnung*:
+
+| Offener Posten am Starttag | Aus | Konto, je Person |
+|---|---|---|
+| was von Rechnungen von vor dem Start noch zu zahlen ist | Rechnungen und Gutschriften, abzüglich ihrer Zahlungen von vor dem Start | *Forderungen* der zahlenden Person |
+| noch nicht verwendete Guthaben | Überzahlungen, Zahlungen stornierter Rechnungen, abzüglich Rückzahlungen von vor dem Start | *Guthaben von Familien* der Person |
+| noch nicht zugeordnete Zahlungen | Bankimport von vor dem Start | *Ungeklärte Zahlungen* |
+| noch zu erstattende Auslagen | Auslagen mit einem Beleg von vor dem Start, eingereicht oder freigegeben und nicht vor dem Start ausbezahlt (oder gespendet) | *Offene Auslagen* der Person |
+
+Die Gegenzeile ist der **Allgemeine Fonds** (das freie Eigenkapital). Jede Zeile nennt die Belege, aus denen sie kommt, z. B.
+*Rechnung R12, Zahlung 15.09.2026 Alex Ash*. Nicht in der Eröffnung: die Stände der Bank- und Kassakonten, die Fonds und alles, wofür
+Kasmin keine Belege hat – geben Sie sie selbst als Buchung am Starttag ein (z. B. *Bank* 6.000,00 an *Fonds (Eigenkapital)* 6.000,00).
+
+**Wann:** gleich beim Anlegen der ersten Periode, wenn ihr Starttag gekommen ist; bei einer ersten Periode, die in der Zukunft
+beginnt, am Starttag (durch den Nachtlauf, *Fehlende Belege buchen* oder die nächste Buchung). Die Eröffnung wird über die Belege
+korrigiert, nie in der Buchungsliste storniert.
+
+### Spätere Änderungen werden vom Startstand aus gebucht
+
+Für jeden Beleg von vor dem Start merkt sich Kasmin, wie er stand, als die Eröffnung angelegt wurde – seinen **Startstand** –, und
+behandelt ihn als schon gebucht. Eine spätere Änderung bucht nur noch den Unterschied, an dem Tag, an dem sie passiert. So stimmen die
+offenen Posten, und auch die Bank und das Ergebnis der neuen Periode:
+
+```
+ Zeit davor                      │ Start (19.10.)      │ die neue Periode
+ ────────────────────────────────┼─────────────────────┼────────────────────────────────────────────────
+ 10.09. Rechnung R12 300,00      │                     │ 10.11. storniert: Gutschrift R31
+ 15.09. bezahlt 300,00           │ offene Posten:      │        Ertrag 300,00 an Forderungen 300,00
+                                 │ keine (Startstand:  │        die Zahlung wird ein Guthaben:
+                                 │  Zahlung auf R12)   │        Forderungen 300,00 an Guthaben 300,00
+                                 │                     │ 05.12. zurückgezahlt: Guthaben 300,00 an Bank 300,00
+```
+
+| Nach dem Start … | Kasmin bucht |
+|---|---|
+| eine zum Start offene Rechnung wird bezahlt | *Bank* an *Forderungen* (Zahlungstag), wie jede Zahlung |
+| eine Rechnung von vor dem Start wird storniert | die Gutschrift: *Ertrag* an *Forderungen* an ihrem Tag – sie mindert den Ertrag der neuen Periode |
+| eine Zahlung von vor dem Start wird ein Guthaben (Stornierung, Korrektur) | *Forderungen* an *Guthaben von Familien* (Tag der Änderung) |
+| ein Guthaben von vor dem Start wird zurückgezahlt / für eine Rechnung verwendet | *Guthaben* an *Bank* / *Guthaben* an *Forderungen* |
+| eine nicht zugeordnete Zahlung von vor dem Start wird zugeordnet / auf ein anderes Konto gebucht | *Ungeklärte Zahlungen* an *Forderungen* / an dieses Konto |
+| eine Auslage von vor dem Start wird freigegeben | nichts: der Aufwand gehört zur Zeit davor |
+| … ausbezahlt / gespendet | nur die Zahlung: *Offene Auslagen* an *Bank* oder *Kasse* / an *Spenden* (ab dem Start) |
+| … abgelehnt | *Offene Auslagen* an *Allgemeiner Fonds* (Tag der Ablehnung): sie war in der Eröffnung und ist nicht mehr offen |
+| eine Zahlung oder Rückzahlung mit Datum vor dem Start wird erst nach der Eröffnung erfasst (z. B. ein alter Auszug später importiert) | sie wird zur Eröffnung **ergänzt**: ihr offener Posten gegen den *Allgemeinen Fonds*, am Starttag, solange die erste Periode offen ist, sonst heute |
+| eine Auslage mit einem Beleg von vor dem Start wird erst nach der Eröffnung eingereicht | wie üblich: der Aufwand am Tag der Freigabe |
+
+**Das Beispiel der Entscheidung** (erfundene Zahlen; es ist ein Test von Kasmin): Rechnung R12 über 300,00 an Alex Ash am 10.09.2026,
+bezahlt am 15.09.2026; die Buchhaltung startet am 19.10.2026; am 10.11.2026 wird die Rechnung storniert, am 05.12.2026 das Geld
+zurückgezahlt.
+
+| Tag | Buchung | Soll | Haben |
+|---|---|---|---|
+| 19.10. | Eröffnung: nichts ist offen (voll bezahlt) | – | – |
+| 10.11. | Gutschrift zu R12 | *Sonstige Einnahmen* 300,00 | *Forderungen* (Alex Ash) 300,00 |
+| 10.11. | die Zahlung vom 15.09. wird ein Guthaben | *Forderungen* (Alex Ash) 300,00 | *Guthaben von Familien* (Alex Ash) 300,00 |
+| 05.12. | Rückzahlung | *Guthaben von Familien* (Alex Ash) 300,00 | *Bank* 300,00 |
+
+Ergebnis: die Bank −300,00, der Ertrag der Periode −300,00 (die Stornierung), und Alex Ash hat offene Posten von 0 – Forderungen 0,00
+und Guthaben 0,00. (Vor 0.33 wurde das Umbuchen der alten Zahlung nicht gebucht, und die offenen Posten zeigten −300,00 Forderung und
+−300,00 Guthaben.)
+
+Weitere Beispiele (ebenfalls Tests):
+
+- **Eine zum Start offene Rechnung, später bezahlt:** Rechnung über 250,00 im September, unbezahlt. Eröffnung: *Forderungen* (zahlende
+  Person) 250,00 an *Allgemeiner Fonds* 250,00. Bezahlt am 05.11.: *Bank* 250,00 an *Forderungen* 250,00 – Forderungen 0,00, der
+  Allgemeine Fonds hält die 250,00, die eingegangen sind.
+- **Ein Guthaben zum Start, später verwendet:** Rechnung über 100,00, im September mit 130,00 bezahlt. Eröffnung: *Allgemeiner Fonds*
+  30,00 an *Guthaben von Familien* (zahlende Person) 30,00. Am 02.11. wird eine neue Rechnung über 80,00 ausgestellt und das Guthaben
+  verwendet: *Guthaben* 30,00 an *Forderungen* 30,00 – 50,00 sind noch offen, das Guthaben ist 0,00, die Bank bewegt sich nicht.
+- **Eine Auslage, vor dem Start freigegeben und später ausbezahlt:** Die erste Periode wurde im Voraus angelegt; Kims Beleg vom
+  03.10. über 42,00 wird am 10.10. freigegeben – gebucht wird nichts. Am Starttag hat die Eröffnung *Allgemeiner Fonds* 42,00 an
+  *Offene Auslagen* (Kim) 42,00. Bar ausbezahlt am 05.11.: *Offene Auslagen* 42,00 an *Kasse* 42,00. In der neuen Periode wird kein
+  Aufwand gebucht.
+
+### Den Start verschieben
+
+Der Start lässt sich nur verschieben, solange die erste Periode offen ist (dann sind alle Perioden offen). Kasmin **legt die Eröffnung
+dann neu an**: Die Eröffnung, was zu ihr ergänzt und was vom Startstand aus gebucht wurde, wird entfernt, und die Eröffnung wird für den
+neuen Start neu angelegt – so, als wäre die erste Periode heute mit ihm angelegt worden.
+
+- **Früher** (*Name und Daten ändern* oder eine neue Periode vor der ersten): Die Belege der Tage, die jetzt dazugehören, werden an
+  ihren Tagen gebucht – eine Zahlung von vor dem alten Start mit ihrem jetzigen Stand in einer Buchung, eine Auslage der alten
+  Eröffnung mit ihrem Aufwand (und ihrer Auszahlung) –, und was älter ist als der neue Start, ist die neue Eröffnung.
+- **Später:** nur, solange kein Beleg der Tage dazwischen gebucht ist (die Eröffnung selbst zählt nicht); deren Belege gehören dann zur
+  Eröffnung.
+
+### Grenzen und Vorteile
+
+- Die Eröffnung nimmt die Belege **so, wie sie beim Anlegen sind**, nicht wie am Starttag: Ob eine Zahlung zugeordnet, ein Guthaben oder
+  ungeklärt ist, hat in Kasmin kein Datum. Hat sich so eine Zahlung zwischen Starttag und Anlegen der Eröffnung geändert (z. B. eine
+  Rechnung von vor dem Start wurde in dieser Zeit storniert), hat die Eröffnung schon den neuen Stand – die Forderung der stornierten
+  Rechnung und das Guthaben stehen beide am Starttag, bis die Gutschrift an ihrem Tag gebucht ist. Die Endstände stimmen; legen Sie die
+  erste Periode am oder vor ihrem Starttag an, dann stimmt auch der Starttag genau.
+- Aufwände und Erträge von vor dem Start stehen nicht in den Ergebnissen von Kasmin; nur die offenen Posten und was Sie für den Start
+  selbst eingeben.
+- Eine Installation, deren Buchhaltung vor 0.33 begonnen hat, bekommt die Eröffnung in der nächsten Nacht (oder mit *Fehlende Belege
+  buchen*) – außer ihre erste Periode ist abgeschlossen. Haben Sie eine Eröffnung der offenen Posten von Hand eingegeben, stornieren Sie
+  sie vorher.
+- Vorteile: Keine Eröffnung der offenen Posten muss eingegeben werden, und jede spätere Änderung eines alten Belegs wird von selbst
+  gebucht – die offenen Posten je Person, die Bank und das Ergebnis der neuen Periode stimmen ohne Korrektur von Hand.
 
 Die Daten einer **offenen** Periode lassen sich nachträglich ändern (*Name und Daten ändern*): Buchungen gehören über ihr Datum zu
 einer Periode, also wandern sie mit, und die Nachbarperiode zieht mit. Kasmin zeigt vorher, wie viele Buchungen danach zu einer

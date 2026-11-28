@@ -36,6 +36,21 @@ All notable changes to Kasmin are documented in this file. The format is based o
   yet*. Nothing is typed in on the account by hand. Existing installations get the account in their language; their
   payments that are not assigned yet are booked by the next *Book missing documents* (every night).
 
+- **Accounting: the opening of the open items is made by Kasmin** (R21, R47, R36). When the first period starts, what is
+  still open of the documents from before it is one opening booking on the start day against the general fund: the open
+  amounts of invoices (receivables per payer), unused credits (per person), payments not assigned yet (unclear payments)
+  and expense claims with a receipt from before the start that are still owed (expenses to pay back per person). Kasmin
+  records the start state of every such document, so later changes are booked from there on the day they happen: a payment
+  that becomes a credit after a cancellation, a refund, a credit used for an invoice, the assignment of an unclear payment,
+  the payout of an old expense claim (only the payment; approving it books nothing, rejecting it takes it out of the
+  opening). Documents from before the start that are recorded only later are added to the opening. A first period that
+  starts in the future gets its opening on the start day; moving the start of the first period (while it is open) makes the
+  opening anew. The opening is corrected through the documents, not reversed in the journal; in the statement of funds it
+  counts as the opening. See *Accounting → Start of the accounting: the opening*.
+- **BREAKING:** an installation whose accounting started with 0.32 gets this opening automatically with the next run of
+  *Book missing documents* (every night), unless its first period is closed. If an opening of the open items was typed in
+  by hand, reverse it before.
+
 ### Fixed
 
 - *Record payment* on an invoice that was no longer open (e.g. paid in another window at the same moment) left the payment

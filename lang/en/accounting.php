@@ -38,6 +38,8 @@ return [
         'before_first' => ':date is before the first period “:period” (:from – :to). Choose a day from :from on, or create an earlier period first (Accounting → Settings → Periods → New period).',
         'after_last' => ':date is after the last period “:period” (:from – :to). Create the next period first (Accounting → Settings → Periods → New period); Kasmin never creates one by itself.',
         'suspense_typed' => 'Nothing is typed in on “:account”: Kasmin keeps it from the payments that are not assigned yet. Assign the payment, make it a credit or book it on another account (Payments).',
+        'opening_closed' => 'The start of the accounting cannot move while a period is closed: reopen the first period first.',
+        'opening_not_reversible' => 'Kasmin makes this opening from the documents from before the start of the accounting: it is corrected through them (e.g. a credit note, a refund, assigning a payment), never reversed here.',
         'closed_period' => 'The period “:period” (:from – :to) is closed. Reopen it first to book anything in it.',
         'closed' => 'The period :period is closed. Reopen it first to change anything in it.',
         'unbalanced' => 'Debit (:debit) and credit (:credit) must be equal and more than 0.',
@@ -144,6 +146,7 @@ return [
         'reason' => 'Reason',
         'book_documents' => 'Book missing documents', 'book_documents_hint' => 'Books every invoice, credit note, payment and refund from the start of the first period on that has no booking yet – e.g. after a booking failed. Bookings that exist stay as they are.',
         'booked' => '{0} Nothing was missing.|{1} One booking made.|[2,*] :count bookings made.', 'booking_failures' => 'Not booked: :list',
+        'before_start_payout' => 'This day is before the start of the accounting: only expense claims from before the start can be paid out on it – they are part of the opening, nothing is booked for them.',
         'in_period' => 'Period “:period”: :from – :to',
         'waits' => ':reason It is saved anyway: Kasmin books it as soon as the day lies in an open period.',
         'budget' => 'Budget', 'budget_saved' => 'Budget saved.',
@@ -178,8 +181,20 @@ return [
         'failed_title' => 'A booking failed',
         'not_booked' => 'Kasmin could not book :document in the accounting: :error The document itself is saved and waits. If the period of its date is missing, create it (Accounting → Settings → Periods → New period): Kasmin then books the waiting documents of its days at once. If the period is closed and the document belongs into it, reopen it and use “Book missing documents” on the same page. Kasmin also tries again every night.',
         'document' => [
+            'opening' => 'the opening of the open items', 'expense_claim' => 'the expense claim “:purpose” of :name',
             'invoice' => 'the invoice :number', 'credit_note' => 'the credit note :number', 'payment' => 'the payment of :date (:payer)', 'refund' => 'the refund of :date (:payer)',
         ],
+    ],
+    'opening' => [
+        'text' => 'Opening of the open items on :date: documents from before the start of the accounting',
+        'added' => 'Opening: :document added (from before the start, recorded later)',
+        'removed' => 'Opening: :document removed (no payment of this account)',
+        'claim_rejected' => 'Opening: expense claim of :name rejected – no longer owed (:purpose)',
+        'label' => [
+            'invoice' => 'Invoice :number', 'credit_note' => 'Credit note :number', 'payment' => 'Payment :date :payer', 'refund' => 'Refund :date :payer',
+            'expense_claim' => 'Expense claim :id: :purpose', 'period' => 'Start of the accounting',
+        ],
+        'approve_hint' => 'This receipt is from before the start of the accounting: it is part of the opening (expenses to pay back of the person), its expense belongs to the time before. Approving books nothing; paying it out books only the payment.',
     ],
     'fields' => [
         'revenue_account' => 'Income account',

@@ -25,6 +25,8 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
+use App\Support\Accounting\SupplierInvoices;
+use App\Support\Accounting\Suppliers;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
@@ -414,6 +416,28 @@ class AnnualReportsTest extends TestCase
         $this->assertSame([-120000, 0, 0], [$cash['Tents'], $cash['Total expenditure'], $cash['Check (must be 0)']]);
         $assets = $this->rows(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31')));
         $this->assertSame([96000, 80000, 176000], [$assets['Tents'], $assets['Total money'], $assets['Net assets (assets − debts)']]);
+    }
+
+    /**
+     * Supplier invoices (payables package): the expense counts when it is paid, in the part that is paid – the open rest
+     * of the invoice is no money and shows only in the statement of assets, as a debt.
+     */
+    public function test_a_supplier_invoice_is_expenditure_when_it_is_paid(): void
+    {
+        $period = $this->year();
+        $this->book('2027-01-01', ['bank' => 200000, 'funds' => -200000], 'opening');
+        $this->on('2027-03-01');
+        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $house = app(SupplierInvoices::class)->enter($lodge, ['number' => '2027-118', 'issued_on' => '2027-03-01', 'amount_cents' => 50000, 'text' => 'Food for the camp',
+            'account_id' => Account::query()->where('name', 'Food')->value('id')]);
+        $this->on('2027-03-10');
+        app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-03-10', false, false, null, 30000);
+
+        $cash = $this->rows($this->cash($period));
+        $this->assertSame([30000, 30000, 0], [$cash['Food'], $cash['Total expenditure'], $cash['Check (must be 0)']]);
+        $this->assertArrayNotHasKey('Payables to suppliers', $cash, 'the open rest moved no money');
+        $assets = $this->rows(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31')));
+        $this->assertSame([20000, 150000], [$assets['Payables to suppliers'], $assets['Net assets (assets − debts)']]);
     }
 
     /** The statement of assets has the same totals as the balance sheet, also on a second day to compare. */

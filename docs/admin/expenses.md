@@ -63,7 +63,8 @@ are part of the opening: *Expenses to pay back* of the person against the genera
 [Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening)). Their expense belongs to the time
 before, so approving them books nothing – the form says so instead of asking for *Booked on* –, paying them out books only the
 payment, waiving only the donation, and rejecting them takes them out of the opening again (*Expenses to pay back* to *General
-fund*). A receipt from before the start that is submitted only after the opening was made is booked as usual, on the day of the
+fund*). The payout form also takes a day before the start for them: such a payout belongs to the time before and is not booked
+(if the opening already lists the claim as owed, Kasmin takes it out again). A receipt from before the start that is submitted only after the opening was made is booked as usual, on the day of the
 approval.
 
 ## 5. Paying out

@@ -146,7 +146,7 @@ return [
         'reason' => 'Begründung',
         'book_documents' => 'Fehlende Belege buchen', 'book_documents_hint' => 'Bucht jede Rechnung, Gutschrift, Zahlung und Rückzahlung ab dem Beginn der ersten Periode, die noch keine Buchung hat – z. B. nachdem eine Buchung fehlgeschlagen ist. Bestehende Buchungen bleiben, wie sie sind.',
         'booked' => '{0} Es fehlte nichts.|{1} Eine Buchung gemacht.|[2,*] :count Buchungen gemacht.', 'booking_failures' => 'Nicht gebucht: :list',
-        'before_start_payout' => 'Dieser Tag liegt vor dem Start der Buchhaltung: An ihm lassen sich nur Auslagen von vor dem Start auszahlen – sie gehören zur Eröffnung, für sie wird nichts gebucht.',
+        'before_start_payout' => 'Dieser Tag liegt vor dem Start der Buchhaltung: An ihm lassen sich nur Auslagen von vor dem Start auszahlen. Ihre Auszahlung gehört zur Zeit davor und wird nicht gebucht; führt die Eröffnung sie schon als offen, nimmt Kasmin sie daraus wieder heraus.',
         'in_period' => 'Periode „:period“: :from – :to',
         'waits' => ':reason Es wird trotzdem gespeichert: Kasmin bucht es, sobald der Tag in einer offenen Periode liegt.',
         'budget' => 'Budget', 'budget_saved' => 'Budget gespeichert.',
@@ -190,6 +190,7 @@ return [
         'added' => 'Eröffnung: :document ergänzt (von vor dem Start, später erfasst)',
         'removed' => 'Eröffnung: :document entfernt (keine Zahlung dieses Kontos)',
         'claim_rejected' => 'Eröffnung: Auslage von :name abgelehnt – nicht mehr offen (:purpose)',
+        'claim_paid_before' => 'Eröffnung: Auslage von :name vor dem Start ausbezahlt – am Starttag nicht offen (:purpose)',
         'label' => [
             'invoice' => 'Rechnung :number', 'credit_note' => 'Gutschrift :number', 'payment' => 'Zahlung :date :payer', 'refund' => 'Rückzahlung :date :payer',
             'expense_claim' => 'Auslage :id: :purpose', 'period' => 'Start der Buchhaltung',

@@ -33,6 +33,7 @@ use App\Support\Install\Defaults;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -86,6 +87,7 @@ class OpeningTest extends TestCase
         return $day->isoFormat('L');
     }
 
+    /** @phpstan-impure the balance changes with every booking */
     private function balance(string $key, ?Person $person = null): int
     {
         $q = JournalLine::query()->where('account_id', Account::system($key)->id)->when($person !== null, fn ($q) => $q->where('person_id', $person?->id));
@@ -266,6 +268,63 @@ class OpeningTest extends TestCase
         app(DocumentBookings::class)->backfill();
         $this->assertSame(-900, $this->balance('open_expenses', $kim), 'only the claim still owed on the start day is in the opening');
         $this->assertSame(0, $this->balance('cash'));
+    }
+
+    /** Found by the review: a claim whose expense is booked already is in the books, never in an opening made later. */
+    public function test_a_claim_that_is_booked_already_is_not_added_to_a_later_opening(): void
+    {
+        $this->on('2026-10-19');
+        $period = $this->start();
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $this->on('2026-11-10');
+        $late = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-02', 'amount_cents' => 1990, 'purpose' => 'Train']);
+        app(ExpenseClaims::class)->approve($late, $this->treasurer); // after the opening: booked as usual
+        $this->assertSame(-1990, $this->balance('open_expenses', $kim));
+        // The start moves a day later: the opening is made anew, without the claim that is booked.
+        app(Periods::class)->move($period, '2026-10-20', '2027-10-18');
+        $this->assertSame(-1990, $this->balance('open_expenses', $kim));
+        $this->assertSame(0, OpeningItem::query()->count());
+
+        // As an accounting of 0.32 left it: approved after the start with the expense booked, then the opening comes.
+        OpeningItem::query()->delete();
+        DB::table('system_meta')->where('key', 'accounting_opening_on')->delete();
+        app(Opening::class)->ensure();
+        $this->assertSame(-1990, $this->balance('open_expenses', $kim), 'not twice');
+    }
+
+    /** Found by the review: a payout dated before the start that is recorded after the opening was made. */
+    public function test_a_payout_before_the_start_recorded_after_the_opening_takes_the_claim_out_of_it(): void
+    {
+        $this->on('2026-10-10');
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 4200, 'purpose' => 'Paint']);
+        $this->on('2026-10-19');
+        $this->start();
+        app(ExpenseClaims::class)->approve($claim, $this->treasurer);
+        $this->assertSame(-4200, $this->balance('open_expenses', $kim));
+        $this->on('2026-11-05');
+        app(ExpenseClaims::class)->pay([$claim->refresh()], Account::system('cash'), '2026-10-15'); // paid in cash before the start
+        $this->assertSame([0, 0, 0], [$this->balance('open_expenses', $kim), $this->balance('cash'), app(Balances::class)->fund(Fund::default(), '2027-10-18')]);
+        $this->assertSame(['opening 2026-10-19', 'opening 2026-10-19'], $this->journal());
+    }
+
+    /** Found by the review: a payout made while nothing was booked, inside the first period once its start moves earlier. */
+    public function test_moving_the_start_earlier_books_a_payout_that_now_lies_inside(): void
+    {
+        $this->on('2026-10-01');
+        $period = $this->start(); // starts on 19 October
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $this->on('2026-10-04');
+        $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 2500, 'purpose' => 'Paint']);
+        app(ExpenseClaims::class)->approve($claim, $this->treasurer);
+        $this->on('2026-10-10');
+        app(ExpenseClaims::class)->pay([$claim->refresh()], Account::system('cash'), '2026-10-10');
+        $this->assertSame([], $this->journal());
+
+        $this->on('2026-10-12');
+        app(Periods::class)->move($period, '2026-10-05', '2027-10-18');
+        $this->assertSame(['opening 2026-10-05', 'expense_payout 2026-10-10'], $this->journal(), 'owed on the new start day, paid out after it');
+        $this->assertSame([0, -2500], [$this->balance('open_expenses', $kim), $this->balance('cash')]);
     }
 
     public function test_moving_the_start_earlier_makes_the_opening_anew(): void

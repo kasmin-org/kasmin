@@ -150,9 +150,10 @@ offenen Posten, und auch die Bank und das Ergebnis der neuen Periode:
 | eine nicht zugeordnete Zahlung von vor dem Start wird zugeordnet / auf ein anderes Konto gebucht | *Ungeklärte Zahlungen* an *Forderungen* / an dieses Konto |
 | eine Auslage von vor dem Start wird freigegeben | nichts: der Aufwand gehört zur Zeit davor |
 | … ausbezahlt / gespendet | nur die Zahlung: *Offene Auslagen* an *Bank* oder *Kasse* / an *Spenden* (ab dem Start) |
+| … mit einem Tag vor dem Start ausbezahlt (erst nach der Eröffnung erfasst) | die Auszahlung gehört zur Zeit davor und wird nicht gebucht; die Auslage war am Starttag also doch nicht offen: *Offene Auslagen* an *Allgemeiner Fonds*, am Starttag, solange die erste Periode offen ist, sonst heute |
 | … abgelehnt | *Offene Auslagen* an *Allgemeiner Fonds* (Tag der Ablehnung): sie war in der Eröffnung und ist nicht mehr offen |
 | eine Zahlung oder Rückzahlung mit Datum vor dem Start wird erst nach der Eröffnung erfasst (z. B. ein alter Auszug später importiert) | sie wird zur Eröffnung **ergänzt**: ihr offener Posten gegen den *Allgemeinen Fonds*, am Starttag, solange die erste Periode offen ist, sonst heute |
-| eine Auslage mit einem Beleg von vor dem Start wird erst nach der Eröffnung eingereicht | wie üblich: der Aufwand am Tag der Freigabe |
+| eine Auslage mit einem Beleg von vor dem Start wird erst nach der Eröffnung eingereicht | wie üblich: der Aufwand am Tag der Freigabe – und sie bleibt aus jeder später angelegten Eröffnung draußen, weil sie gebucht ist |
 
 **Das Beispiel der Entscheidung** (erfundene Zahlen; es ist ein Test von Kasmin): Rechnung R12 über 300,00 an Alex Ash am 10.09.2026,
 bezahlt am 15.09.2026; die Buchhaltung startet am 19.10.2026; am 10.11.2026 wird die Rechnung storniert, am 05.12.2026 das Geld
@@ -190,7 +191,9 @@ neuen Start neu angelegt – so, als wäre die erste Periode heute mit ihm angel
 
 - **Früher** (*Name und Daten ändern* oder eine neue Periode vor der ersten): Die Belege der Tage, die jetzt dazugehören, werden an
   ihren Tagen gebucht – eine Zahlung von vor dem alten Start mit ihrem jetzigen Stand in einer Buchung, eine Auslage der alten
-  Eröffnung mit ihrem Aufwand (und ihrer Auszahlung) –, und was älter ist als der neue Start, ist die neue Eröffnung.
+  Eröffnung mit ihrem Aufwand (und ihrer Auszahlung) –, und was älter ist als der neue Start, ist die neue Eröffnung. Eine Auszahlung
+  oder ein Verzicht ab dem neuen Start bei einer Auslage, die weiter zur Eröffnung gehört, wird ebenfalls gebucht (sie geschah, als noch
+  nichts gebucht wurde).
 - **Später:** nur, solange kein Beleg der Tage dazwischen gebucht ist (die Eröffnung selbst zählt nicht); deren Belege gehören dann zur
   Eröffnung.
 

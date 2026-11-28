@@ -117,20 +117,25 @@ class Opening
         DB::table('system_meta')->where('key', self::MARKER)->lockForUpdate()->value('value');
     }
 
-    /** Whether the document has a start state (it is part of the opening). */
-    public function has(Model $document): bool
+    /**
+     * Whether the document has a start state (it is part of the opening). $fresh: a locking read, which sees what was
+     * committed last also inside a transaction that started before (MariaDB/MySQL read from a snapshot otherwise).
+     */
+    public function has(Model $document, bool $fresh = false): bool
     {
-        return OpeningItem::query()->where('source_type', $document->getMorphClass())->where('source_id', $document->getKey())->exists();
+        return OpeningItem::query()->where('source_type', $document->getMorphClass())->where('source_id', $document->getKey())
+            ->when($fresh, fn ($q) => $q->sharedLock())->exists();
     }
 
     /**
-     * The start state of a document as journal lines (not saved): what counts as already booked for it.
+     * The start state of a document as journal lines (not saved): what counts as already booked for it. $fresh as in has().
      *
      * @return Collection<int, JournalLine>
      */
-    public function lines(Model $document): Collection
+    public function lines(Model $document, bool $fresh = false): Collection
     {
-        return OpeningItem::query()->where('source_type', $document->getMorphClass())->where('source_id', $document->getKey())->orderBy('id')->get()
+        return OpeningItem::query()->where('source_type', $document->getMorphClass())->where('source_id', $document->getKey())
+            ->when($fresh, fn ($q) => $q->sharedLock())->orderBy('id')->get()
             ->map(fn (OpeningItem $i) => new JournalLine(['account_id' => $i->account_id, 'person_id' => $i->person_id, 'cost_center_id' => $i->cost_center_id,
                 'debit_cents' => max(0, $i->cents), 'credit_cents' => max(0, -$i->cents), 'text' => $i->text]))->values()->toBase();
     }
@@ -142,8 +147,10 @@ class Opening
     public function include(Payment|Refund $document): ?JournalEntry
     {
         return DB::transaction(function () use ($document) {
+            // Every change of the start states holds the marker: one at a time, and the check below sees the latest.
+            $this->lock();
             $document->newQuery()->whereKey($document->getKey())->lockForUpdate()->first();
-            if ($this->has($document)) {
+            if ($this->has($document, true)) {
                 return null;
             }
             $items = $document instanceof Payment ? $this->paymentItems($document) : $this->refundItems($document);
@@ -163,6 +170,7 @@ class Opening
      */
     public function remove(Model $document, Collection $lines): ?JournalEntry
     {
+        $this->lock();
         $net = [];
         foreach ($lines as $line) {
             $key = $line->account_id.':'.($line->person_id ?? '');
@@ -190,6 +198,19 @@ class Opening
     }
 
     /**
+     * A claim of the opening is paid out (or waived) with a day before the start, after the opening was made: it was not
+     * owed on the start day after all. Expenses to pay back of the person back against the general fund, on the start day
+     * while the first period is open, else today.
+     */
+    public function paidBefore(ExpenseClaim $claim): ?JournalEntry
+    {
+        $start = $this->start() ?? today();
+
+        return $this->correct($claim, [['account_id' => Account::system('open_expenses')->id, 'person_id' => $claim->person_id, 'cost_center_id' => null, 'cents' => $claim->amount_cents, 'text' => $claim->purpose]],
+            'claim_paid_before', Period::of($start)?->isClosed() === false ? $start : today(), ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]);
+    }
+
+    /**
      * Removes the opening, the bookings Kasmin made from the start states and the start states themselves – when the start
      * of the accounting moves (only while no period is closed). ensure() makes it anew for the new start.
      */
@@ -198,7 +219,8 @@ class Opening
         if (Period::query()->where('status', 'closed')->exists()) {
             throw AccountingException::because('opening_closed');
         }
-        JournalEntry::query()->where(fn (Builder $q) => $this->derived($q))->get()->each(function (JournalEntry $e) {
+        $this->lock(); // not while an opening is being made or something is added to it
+        JournalEntry::query()->where(fn (Builder $q) => $this->derived($q))->lockForUpdate()->get()->each(function (JournalEntry $e) {
             $e->lines()->delete();
             $e->delete();
         });
@@ -230,10 +252,14 @@ class Opening
             ->orderBy('id')->lazy(500)->each(fn (Invoice $i) => $this->store($i, [$this->item('receivables', $i->payer_id, $i->total_cents, $this->label($i))]));
         Payment::query()->whereNull('parent_id')->whereDate('paid_on', '<', $day)->orderBy('id')->lazy(500)->each(fn (Payment $p) => $this->store($p, $this->paymentItems($p)));
         Refund::query()->where('status', 'done')->whereNotNull('done_on')->whereDate('done_on', '<', $day)->orderBy('id')->lazy(500)->each(fn (Refund $r) => $this->store($r, $this->refundItems($r)));
-        ExpenseClaim::query()->whereDate('date', '<', $day)->whereNull('advance_id')->orderBy('id')->lazy(500)->each(function (ExpenseClaim $c) use ($start) {
+        // A claim whose expense is booked already (approved after an earlier opening, or before 0.33) is in the books, not in
+        // the opening.
+        $booked = JournalEntry::query()->where('kind', 'expense')->where('source_type', (new ExpenseClaim)->getMorphClass())->whereDoesntHave('reversal')
+            ->pluck('source_id')->flip();
+        ExpenseClaim::query()->whereDate('date', '<', $day)->whereNull('advance_id')->orderBy('id')->lazy(500)->each(function (ExpenseClaim $c) use ($start, $booked) {
             // Still owed on the start day: submitted or approved, or paid out (or waived) only from the start on.
             $owed = in_array($c->status, ['submitted', 'approved'], true) || (in_array($c->status, ['paid', 'donated'], true) && $c->paid_on !== null && $c->paid_on->gte($start));
-            if ($owed) {
+            if ($owed && ! $booked->has($c->id)) {
                 $this->store($c, [$this->item('open_expenses', $c->person_id, -$c->amount_cents, $this->label($c))]);
             }
         });

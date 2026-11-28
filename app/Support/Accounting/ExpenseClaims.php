@@ -325,6 +325,9 @@ class ExpenseClaims
                     'iban' => $bank ? Iban::normalise((string) $claim->person->payout_iban) : null, 'account_holder' => $bank ? mb_substr($claim->person->fullName(), 0, 120) : null])->save();
                 if (! $before) {
                     $this->postPayout($claim, $from, $date, $by);
+                } elseif ($opening->made() && $opening->has($claim, true)) {
+                    // Recorded after the opening was made: it was not owed on the start day after all.
+                    $opening->paidBefore($claim);
                 }
             }
 
@@ -442,20 +445,31 @@ class ExpenseClaims
     }
 
     /**
-     * Books what is missing of a claim that was part of the opening and now lies inside the first period (its start moved
-     * earlier): the expense on its day, the payout or the donation. Returns how many bookings were made.
+     * Books what is missing after the start of the accounting moved earlier: of a claim that was part of the opening and
+     * now lies inside the first period, the expense on its day and the payout or the donation; of a claim that is still
+     * part of the opening, a payout or donation from the start on (it was made while nothing was booked). Returns how many
+     * bookings were made.
      */
     public function bookMissing(ExpenseClaim $claim): int
     {
-        if ($claim->advance_id !== null || ! in_array($claim->status, ['approved', 'paid', 'donated'], true) || $this->fromBeforeStart($claim)) {
+        if ($claim->advance_id !== null || ! in_array($claim->status, ['approved', 'paid', 'donated'], true)) {
             return 0;
         }
+        $opening = app(Opening::class);
+        if ($opening->before($claim->date)) {
+            // From before the start: the expense belongs to the time before. Only a claim of the opening can miss its
+            // payout or donation, and only one from the start on (one before the start belongs to the time before too).
+            $paid = in_array($claim->status, ['paid', 'donated'], true) && $claim->paid_on !== null && ! $opening->before($claim->paid_on);
+            if (! $paid || ! $opening->made() || ! $opening->has($claim)) {
+                return 0;
+            }
+        }
 
-        return DB::transaction(function () use ($claim) {
+        return DB::transaction(function () use ($claim, $opening) {
             $this->lockAndExpect($claim, ['approved', 'paid', 'donated']);
             $by = $claim->decided_by_id !== null ? User::query()->find($claim->decided_by_id) : null;
             $made = 0;
-            if (! $this->has($claim, 'expense')) {
+            if (! $opening->before($claim->date) && ! $this->has($claim, 'expense')) {
                 $this->postExpense($claim, $this->bookingDay($claim), $by);
                 $made++;
             }

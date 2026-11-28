@@ -107,7 +107,8 @@ class Periods
         // The documents that waited for these days are booked now: the first period starts the accounting with the opening
         // (an earlier one makes it start earlier), a next one takes the documents after the last. After the commit, never
         // inside a caller's transaction, so the many bookings do not hold locks for long or roll back with it.
-        DB::afterCommit(fn () => app(DocumentBookings::class)->backfill($start));
+        // All that waits, from the first period on: also a move of an older payment dated on a day that had no period.
+        DB::afterCommit(fn () => app(DocumentBookings::class)->backfill());
 
         return $period;
     }
@@ -168,7 +169,7 @@ class Periods
             Audit::record('period.moved', $period, null, ['from' => $old, 'to' => [$start->toDateString(), $end->toDateString()]]);
         });
         if ($newDays !== null) {
-            DB::afterCommit(fn () => app(DocumentBookings::class)->backfill($newDays));
+            DB::afterCommit(fn () => app(DocumentBookings::class)->backfill()); // everything that waits, also before $newDays
         }
 
         return ['moved' => $moved];

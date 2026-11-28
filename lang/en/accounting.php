@@ -146,7 +146,7 @@ return [
         'reason' => 'Reason',
         'book_documents' => 'Book missing documents', 'book_documents_hint' => 'Books every invoice, credit note, payment and refund from the start of the first period on that has no booking yet – e.g. after a booking failed. Bookings that exist stay as they are.',
         'booked' => '{0} Nothing was missing.|{1} One booking made.|[2,*] :count bookings made.', 'booking_failures' => 'Not booked: :list',
-        'before_start_payout' => 'This day is before the start of the accounting: only expense claims from before the start can be paid out on it – they are part of the opening, nothing is booked for them.',
+        'before_start_payout' => 'This day is before the start of the accounting: only expense claims from before the start can be paid out on it. Their payout belongs to the time before, so it is not booked; if the opening already lists them as owed, Kasmin takes them out of it.',
         'in_period' => 'Period “:period”: :from – :to',
         'waits' => ':reason It is saved anyway: Kasmin books it as soon as the day lies in an open period.',
         'budget' => 'Budget', 'budget_saved' => 'Budget saved.',
@@ -190,6 +190,7 @@ return [
         'added' => 'Opening: :document added (from before the start, recorded later)',
         'removed' => 'Opening: :document removed (no payment of this account)',
         'claim_rejected' => 'Opening: expense claim of :name rejected – no longer owed (:purpose)',
+        'claim_paid_before' => 'Opening: expense claim of :name paid out before the start – not owed on the start day (:purpose)',
         'label' => [
             'invoice' => 'Invoice :number', 'credit_note' => 'Credit note :number', 'payment' => 'Payment :date :payer', 'refund' => 'Refund :date :payer',
             'expense_claim' => 'Expense claim :id: :purpose', 'period' => 'Start of the accounting',

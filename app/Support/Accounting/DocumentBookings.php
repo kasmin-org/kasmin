@@ -116,9 +116,10 @@ class DocumentBookings
             Refund::query()->where('status', 'done')->whereDate('done_on', '<', $begin->toDateString())->whereNotIn('id', $items((new Refund)->getMorphClass()))->orderBy('id')
                 ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
         }
-        // Expense claims are booked when they are approved and paid; this books what is missing of claims that were part of
-        // the opening and now lie inside the first period (its start moved earlier).
-        ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])->whereNull('advance_id')->whereDate('date', '>=', $start->toDateString())->orderBy('id')
+        // Expense claims are booked when they are approved and paid; this books what is missing after the start moved
+        // earlier: of claims that were part of the opening, the expense, payout or donation that now lies inside a period.
+        ExpenseClaim::query()->whereIn('status', ['approved', 'paid', 'donated'])->whereNull('advance_id')
+            ->where(fn ($query) => $query->whereDate('date', '>=', $start->toDateString())->orWhereDate('paid_on', '>=', $start->toDateString()))->orderBy('id')
             ->lazy(200)->each(function (ExpenseClaim $c) use (&$made) {
                 $this->safely($this->describe($c), function () use ($c, &$made) {
                     $made += app(ExpenseClaims::class)->bookMissing($c);
@@ -181,7 +182,7 @@ class DocumentBookings
                     return null;
                 }
                 $opening->lock();
-                $startState = $opening->lines($root);
+                $startState = $opening->lines($root, true);
                 if ($startState->isEmpty()) {
                     return $opening->include($root); // recorded after the opening was made
                 }

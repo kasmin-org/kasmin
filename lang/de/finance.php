@@ -4,6 +4,7 @@ return [
     'reminder_fee' => 'Mahnspesen zur Rechnung :number',
     'cancellation_fee' => 'Stornogebühr – :name', 'membership_line' => 'Mitgliedsbeitrag :year – :name', 'membership_fee' => 'Mitgliedsbeitrag :year',
     'notify_refund' => 'Rückzahlung vorgeschlagen: :amount', 'refund_outdated' => 'Diese Rückzahlung passt nicht mehr zum Guthaben.', 'not_a_credit' => 'Das ist kein freies Guthaben.',
+    'elsewhere_before_paid' => 'Die Zahlung ist am :date eingegangen: Vor diesem Tag lässt sie sich nicht auf ein anderes Konto buchen.',
     'not_unclear' => 'Nur eine Zahlung, die noch nicht zugeordnet ist, lässt sich auf ein anderes Konto buchen oder ignorieren.', 'elsewhere_account' => 'Auf dieses Konto lässt sich keine Zahlung buchen: Wählen Sie ein Ertrags-, Aufwands-, Verbindlichkeits- oder sonstiges Vermögenskonto oder ein anderes eigenes Bank- oder Kassakonto.',
     'not_open' => 'Nur offene Rechnungen können bezahlt werden.', 'overpaid' => 'Überzahlte Rechnung :number', 'split_invalid' => 'Die Teile sind mehr als die Zahlung.',
     'correction_reason' => 'Korrigiert wegen geänderter Anmeldungen oder Preise', 'refunds' => 'Rückzahlungen', 'refund' => 'Rückzahlung',

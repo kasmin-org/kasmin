@@ -82,6 +82,12 @@ class CostCenters
             throw new AccountingException(implode(' ', $reasons));
         }
         $info = $this->deletable($center);
+        // A payment booked elsewhere on it, or the start state of a document from before the start, keeps the cost centre:
+        // they need a cost centre to move to, like bookings.
+        $kept = DB::table('payments')->where('booked_cost_center_id', $center->id)->exists() || DB::table('opening_items')->where('cost_center_id', $center->id)->exists();
+        if ($target === null && $kept) {
+            throw AccountingException::because('cost_center_bookings');
+        }
         if ($target === null && $info['count'] > 0) {
             if (! $deleteBookings || ! $info['manual_only']) {
                 throw AccountingException::because('cost_center_bookings');
@@ -99,9 +105,10 @@ class CostCenters
         DB::transaction(function () use ($center, $target, $info) {
             if ($target !== null) {
                 JournalLine::query()->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
-                foreach (['events', 'event_series', 'event_installments', 'membership_types'] as $table) {
+                foreach (['events', 'event_series', 'event_installments', 'membership_types', 'opening_items'] as $table) {
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
                 }
+                DB::table('payments')->where('booked_cost_center_id', $center->id)->update(['booked_cost_center_id' => $target->id]);
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => $target->id]);
                 foreach (Budget::query()->where('cost_center_id', $center->id)->get() as $budget) {
                     $existing = Budget::query()->where(['period_id' => $budget->period_id, 'cost_center_id' => $target->id, 'account_id' => $budget->account_id])->first();

@@ -149,9 +149,10 @@ the bank and the result of the new period too:
 | a payment from before the start that was not assigned is assigned / booked on another account | *Unclear payments* to *Receivables* / to that account |
 | an expense claim from before the start is approved | nothing: the expense belongs to the time before |
 | … paid out / waived | only the payment: *Expenses to pay back* to *Bank* or *Cash* / to *Donations* (from the start on) |
+| … paid out with a day before the start (recorded only after the opening was made) | the payout belongs to the time before and is not booked; the claim was not owed on the start day after all: *Expenses to pay back* to *General fund*, on the start day while the first period is open, else today |
 | … rejected | *Expenses to pay back* to *General fund* (day of the rejection): it was in the opening, it is no longer owed |
 | a payment or refund dated before the start is recorded only after the opening was made (e.g. an old statement imported later) | it is **added** to the opening: its open item against the *General fund*, on the start day while the first period is open, else today |
-| an expense claim with a receipt from before the start is submitted only after the opening was made | as usual: the expense on the day of the approval |
+| an expense claim with a receipt from before the start is submitted only after the opening was made | as usual: the expense on the day of the approval – and it stays out of every opening made later, because it is booked |
 
 **The example of the decision** (invented numbers; it is a test of Kasmin): invoice R12 of 300.00 to Alex Ash on 10.09.2026,
 paid on 15.09.2026; the accounting starts on 19.10.2026; on 10.11.2026 the invoice is cancelled, on 05.12.2026 the money is paid
@@ -189,7 +190,8 @@ start – as if the first period had been created with it today.
 
 - **Earlier** (*Change name and dates*, or a new period before the first one): the documents of the days that are now inside are
   booked on their days – a payment from before the old start with its current state in one booking, an expense claim of the old
-  opening with its expense (and its payout) –, and what is older than the new start is the new opening.
+  opening with its expense (and its payout) –, and what is older than the new start is the new opening. A payout or waiver from
+  the new start on of a claim that is still part of the opening is booked as well (it was made while nothing was booked).
 - **Later**: only while no document of the days in between is booked (the opening itself does not count); its documents then
   belong to the opening.
 

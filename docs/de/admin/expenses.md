@@ -67,7 +67,9 @@ Auszahlung bekommt die Person eine Mail.
 Eröffnung: *Offene Auslagen* der Person gegen den Allgemeinen Fonds (siehe
 [Buchhaltung → Start der Buchhaltung](accounting.md#start-der-buchhaltung-die-eröffnung)). Ihr Aufwand gehört zur Zeit davor, darum bucht
 die Freigabe nichts – das Formular sagt das, statt nach *Gebucht am* zu fragen –, die Auszahlung nur die Zahlung, der Verzicht nur die
-Spende, und eine Ablehnung nimmt sie wieder aus der Eröffnung (*Offene Auslagen* an *Allgemeiner Fonds*). Ein Beleg von vor dem Start,
+Spende, und eine Ablehnung nimmt sie wieder aus der Eröffnung (*Offene Auslagen* an *Allgemeiner Fonds*). Das Auszahlen nimmt für sie
+auch einen Tag vor dem Start: So eine Auszahlung gehört zur Zeit davor und wird nicht gebucht (führt die Eröffnung die Auslage schon als
+offen, nimmt Kasmin sie wieder heraus). Ein Beleg von vor dem Start,
 der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag der Freigabe.
 
 ## 5. Auszahlen

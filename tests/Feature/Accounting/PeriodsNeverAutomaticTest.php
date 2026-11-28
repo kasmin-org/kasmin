@@ -8,6 +8,7 @@ use App\Models\ApiToken;
 use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
+use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
@@ -17,6 +18,7 @@ use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
+use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
@@ -90,6 +92,21 @@ class PeriodsNeverAutomaticTest extends TestCase
         $this->assertSame('2028-01-03', $entry->date->toDateString());
         $this->assertSame([0, 30000], [$this->balance('receivables'), $this->balance('bank')]);
         $this->assertNotNull($notice->refresh()->resolved_at);
+    }
+
+    /** Found by the review: a move of an older payment on a day without a period is booked when that period comes. */
+    public function test_a_new_period_also_books_what_waits_from_earlier_days(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $invoice = $this->invoice();
+        $old = Payment::query()->create(['amount_cents' => 30000, 'paid_on' => '2027-12-22', 'method' => 'bank', 'match' => 'unmatched', 'payer_name' => 'Alex Ash']);
+        app(DocumentBookings::class)->bookPayment($old); // unclear in December
+        $this->travelTo(Carbon::parse('2028-01-05 09:00'));
+        app(Payments::class)->assign($old, $invoice);
+        $this->assertSame(30000, $this->balance('receivables'), 'the assignment waits: no period on 05.01.2028');
+        app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $this->assertSame([0, 0], [$this->balance('receivables'), $this->balance('suspense')]);
+        $this->assertNull(SystemNotification::query()->where('key', 'accounting_booking')->whereNull('resolved_at')->first());
     }
 
     public function test_a_period_that_covers_more_days_books_the_documents_of_these_days(): void

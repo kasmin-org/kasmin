@@ -237,8 +237,10 @@ class UnclearPaymentsTest extends TestCase
         $other = Account::query()->create(['name' => 'Savings account', 'type' => 'asset', 'money' => 'bank']);
         $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
         $this->withToken($token)->postJson("/api/v1/payments/{$savings->id}/book-elsewhere", ['account' => 'Bank'])->assertUnprocessable();
-        $this->withToken($token)->postJson("/api/v1/payments/{$savings->id}/book-elsewhere", ['account' => 'Savings account', 'date' => '2026-12-31'])->assertUnprocessable()
-            ->assertJsonPath('message', fn (string $m) => str_contains($m, 'before the first period'));
+        $this->withToken($token)->postJson("/api/v1/payments/{$savings->id}/book-elsewhere", ['account' => 'Savings account', 'date' => '2028-02-01'])->assertUnprocessable()
+            ->assertJsonPath('message', fn (string $m) => str_contains($m, 'after the last period'));
+        $this->withToken($token)->postJson("/api/v1/payments/{$savings->id}/book-elsewhere", ['account' => 'Savings account', 'date' => '2027-03-01'])->assertUnprocessable()
+            ->assertJsonPath('message', fn (string $m) => str_contains($m, 'before that day'));
         $this->withToken($token)->postJson("/api/v1/payments/{$savings->id}/book-elsewhere", ['account' => 'Savings account', 'text' => 'From the savings'])->assertOk()
             ->assertJsonPath('data.match', 'other')->assertJsonPath('data.booked_elsewhere.account.name', 'Savings account')->assertJsonPath('data.unclear', false);
         $this->assertSame([18000, -6000, 0], [$this->balance('bank'), app(Balances::class)->account($other, '2027-12-31'), $this->balance('suspense')]);
@@ -256,6 +258,28 @@ class UnclearPaymentsTest extends TestCase
             ->assertOk()->json('result.content.0.text'), true);
         $this->assertSame('Donations', $answer['data']['booked_elsewhere']['account']['name'] ?? null);
         $this->assertSame(0, $this->balance('suspense'));
+    }
+
+    /** Found by the review: what is booked elsewhere keeps its cost centre when a standard changes later. */
+    public function test_a_payment_booked_elsewhere_keeps_its_cost_centre(): void
+    {
+        Settings::set('use_cost_centers', '1');
+        $this->import([['06.03.2027', '50,00', 'Gift', 'Jo']]);
+        $gift = Payment::query()->sole();
+        try {
+            app(Payments::class)->bookElsewhere($gift, Account::system('donations'), null, null, '2027-03-05');
+            $this->fail('before the payment came in');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('cannot be booked on another account before that day', $e->getMessage());
+        }
+        app(Payments::class)->bookElsewhere($gift, Account::system('donations'));
+        $this->assertSame(CostCenter::default()->id, $gift->refresh()->booked_cost_center_id, 'the cost centre of that day is kept');
+        $other = CostCenter::query()->create(['name' => 'Office']);
+        CostCenter::query()->whereKey(CostCenter::default()->id)->update(['is_default' => false]);
+        $other->update(['is_default' => true]);
+        $before = JournalEntry::query()->count();
+        app(DocumentBookings::class)->backfill();
+        $this->assertSame($before, JournalEntry::query()->count(), 'nothing moves between cost centres');
     }
 
     public function test_an_existing_installation_gets_the_account_in_its_language(): void

@@ -227,7 +227,9 @@ e.g. one shop receipt for food and material paid in cash:
 
 Income and expenses always get a cost centre; without one, the standard cost centre of the account or the standard cost
 centre is taken. Numbers run over all years. A booking is never changed or deleted: **Reverse** books the same amounts on the
-opposite sides, so everything stays traceable.
+opposite sides, so everything stays traceable – on the day in the field *Date*, by default the day of the booking while its
+period is open, else today (it needs an open period, like every booking). Typed-in bookings, fund transfers and typed-in
+openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents.
 
 ## Cost centres
 

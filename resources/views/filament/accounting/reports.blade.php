@@ -40,7 +40,8 @@
                     @php($first = (string) ($row[0] ?? ''))
                     @php($level = intdiv(strlen($first) - strlen(ltrim($first, ' ')), 2))
                     @php($heading = count($row) > 1 && array_filter(array_slice($row, 1), fn ($cell) => (string) $cell !== '') === [])
-                    <tr class="border-t border-gray-200 dark:border-white/10">@foreach ($row as $i => $cell)<td class="py-1 {{ $i === 0 ? '' : 'text-end' }} {{ $heading ? 'font-semibold' : '' }}" style="white-space:pre-wrap{{ $i === 0 && $level > 0 ? ';padding-inline-start:'.$level.'rem' : '' }}">{{ trim((string) $cell) }}</td>@endforeach</tr>
+                    {{-- Columns right-aligned like their headings (inline: the class text-end is not in the compiled styles); an amount is never broken. --}}
+                    <tr class="border-t border-gray-200 dark:border-white/10">@foreach ($row as $i => $cell)<td class="py-1 {{ $heading ? 'font-semibold' : '' }}" style="text-align:{{ $i === 0 ? 'start' : 'end' }};white-space:{{ $i > 0 && preg_match('/^[-−+]?\d[\d.,]*(\s\S{1,4})?$/u', trim((string) $cell)) === 1 ? 'nowrap;padding-inline-start:.75rem' : 'pre-wrap' }}{{ $i === 0 && $level > 0 ? ';padding-inline-start:'.$level.'rem' : '' }}">{{ trim((string) $cell) }}</td>@endforeach</tr>
                 @empty
                     <tr><td class="py-2 text-gray-500" colspan="{{ count($table->headers) }}">{{ __('accounting.reports.empty') }}</td></tr>
                 @endforelse

@@ -19,8 +19,8 @@ use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, statement of funds,
- * ledger of an account, open items – shown and exported as Excel, CSV or PDF.
+ * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, budget and actual per
+ * account (R41), statement of funds, ledger of an account, open items – shown and exported as Excel, CSV or PDF.
  */
 class AccountingReportsPage extends Page
 {

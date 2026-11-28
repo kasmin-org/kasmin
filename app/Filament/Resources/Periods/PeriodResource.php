@@ -188,7 +188,7 @@ class PeriodResource extends Resource
                 Text::make(__('accounting.periods.budget_accounts_hint')),
                 ...$centers($record)->map(fn (CostCenter $center) => Section::make(Accounting::costCenters() ? $center->name : null)->compact()->schema([
                     Repeater::make('a'.$center->id)->label(__('accounting.periods.budget_per_account'))->addActionLabel(__('accounting.periods.budget_add_account'))
-                        ->defaultItems(0)->columns(['md' => 2])->live()->schema([
+                        ->defaultItems(0)->reorderable(false)->columns(['md' => 2])->live()->schema([
                             Select::make('account')->label(__('accounting.account'))->required()->searchable()->distinct()->live()->options(fn () => self::budgetAccounts()),
                             MoneyInput::input('amount', __('accounting.periods.planned_amount'))->required()->minValue(-1000000)->maxValue(1000000)->live(onBlur: true),
                         ]),

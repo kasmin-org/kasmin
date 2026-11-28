@@ -37,6 +37,26 @@ class PeriodsController extends AccountingController
     }
 
     /**
+     * Which period a day belongs to and whether it can be booked on, as the date fields of the admin interface show it:
+     * bookable, the period (the one of the day, else the first or last one in the way) and the message that a booking on
+     * the day would get (null when it can be booked). Kasmin never creates a period by itself.
+     */
+    public function bookingDate(Request $request): JsonResponse
+    {
+        $this->scope('finance:read');
+        $day = Carbon::parse((string) $request->validate(['date' => ['required', 'date']])['date'])->startOfDay();
+        $periods = app(Periods::class);
+        $message = $periods->refusal($day);
+        $first = Period::query()->orderBy('starts_on')->first();
+        $period = Period::of($day) ?? ($first !== null && $day->lt($first->starts_on) ? $first : Period::query()->orderByDesc('ends_on')->first());
+
+        return response()->json(['data' => [
+            'date' => $day->toDateString(), 'bookable' => $message === null,
+            'period' => $period !== null ? AccountingPresenter::period($period) : null, 'message' => $message,
+        ]]);
+    }
+
+    /**
      * Creates a period. The first one starts the accounting; every further one follows the last without a gap
      * (starts_on may be left out then) and takes over its active cost centres and allocation keys.
      */

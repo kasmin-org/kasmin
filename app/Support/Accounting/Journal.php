@@ -19,7 +19,10 @@ use Illuminate\Support\Facades\DB;
  */
 class Journal
 {
-    /** Kinds that people type in: they need an existing period (a typing error must not create periods). */
+    /**
+     * Kinds that people type in or the closing makes – no document behind them. Every booking needs an open period now
+     * (R12); the list says which bookings keep a receipt file of their own (retention of receipt files, R38).
+     */
     public const TYPED = ['manual', 'fund_transfer', 'opening', 'allocation', 'closing'];
 
     /**
@@ -32,10 +35,13 @@ class Journal
     /** Accounts kept per person (open items): receivables, credits, expenses to pay back, advances. */
     public const PERSONAL = ['receivables', 'credits', 'open_expenses', 'advances'];
 
-    /** Whether the booking can be reversed in the journal now. */
+    /**
+     * Whether the booking can be reversed in the journal now. The opening of the open items and the bookings Kasmin adds to
+     * it come from documents (a source): they are corrected through the documents, never reversed here.
+     */
     public static function reversible(JournalEntry $entry): bool
     {
-        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->reverses_id === null && ! $entry->reversal()->exists();
+        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->source_type === null && $entry->reverses_id === null && ! $entry->reversal()->exists();
     }
 
     public function __construct(private readonly Periods $periods) {}
@@ -60,13 +66,11 @@ class Journal
                     return $existing; // already booked (documents are booked once)
                 }
             }
-            // Documents may open the next period by themselves; what people type in (bookings, fund transfers) needs one.
-            $period = in_array($kind, self::TYPED, true) ? Period::of($date) : $this->periods->ensureFor($date);
-            if ($period === null) {
-                throw AccountingException::because('no_period', ['date' => $date->isoFormat('L')]);
-            }
-            if ($period->isClosed() && ! $closing) {
-                throw AccountingException::because('closed', ['period' => $period->name]);
+            // Every booking needs an open period on its day; Kasmin never creates one by itself (R12). The refusal names the
+            // period in the way with its dates, so the documents wait and people see what to do.
+            $period = Period::of($date);
+            if ($period === null || ($period->isClosed() && ! $closing)) {
+                throw new AccountingException((string) $this->periods->refusal($date));
             }
             $rows = $this->lines($lines, $period, $kind === 'manual' && ! ($entry['reversal'] ?? false));
             $debit = array_sum(array_column($rows, 'debit_cents'));
@@ -84,7 +88,8 @@ class Journal
                 'number' => $number, 'date' => $date->toDateString(), 'text' => mb_substr(trim($entry['text']), 0, 250),
                 'receipt' => $entry['receipt'] ?? null, 'receipt_path' => $entry['receipt_path'] ?? null, 'kind' => $kind,
                 'source_type' => $source?->getMorphClass(), 'source_id' => $source?->getKey(),
-                'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => $entry['created_by_id'] ?? auth()->id(),
+                // Made by the system (e.g. the opening) when created_by_id is given as null.
+                'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => array_key_exists('created_by_id', $entry) ? $entry['created_by_id'] : auth()->id(),
             ]);
             foreach ($rows as $row) {
                 $model->lines()->create($row);
@@ -100,12 +105,13 @@ class Journal
     /** A counter-entry with the opposite sides; dated on the original date while its period is open, else today. */
     public function reverse(JournalEntry $entry, ?string $text = null, \DateTimeInterface|string|null $date = null): JournalEntry
     {
-        if (! in_array($entry->kind, self::REVERSIBLE, true)) {
-            throw AccountingException::because('not_reversible');
+        if (! in_array($entry->kind, self::REVERSIBLE, true) || $entry->source_type !== null) {
+            throw AccountingException::because($entry->kind === 'opening' ? 'opening_not_reversible' : 'not_reversible');
         }
         $original = Period::of($entry->date);
+        // On the day of the booking while its period is open, else today; that day needs an open period as well.
         $date ??= $original !== null && ! $original->isClosed() ? $entry->date : now();
-        $this->periods->ensureFor($date); // a reversal of a closed year is booked today, also if today's period is still missing
+        $this->periods->open($date);
         $lines = [];
         foreach ($entry->lines as $l) {
             $lines[] = ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
@@ -140,6 +146,10 @@ class Journal
                 ? Account::query()->find((int) $line['account']) : Account::query()->where('system_key', $line['account'])->first());
             if ($account === null || ($manual && ! $account->active)) {
                 throw AccountingException::because('account');
+            }
+            if ($manual && $account->system_key === 'suspense') {
+                // Kept by Kasmin from the payments, so it always is what is not assigned yet (R18).
+                throw AccountingException::because('suspense_typed', ['account' => $account->name]);
             }
             $debit = max(0, (int) ($line['debit'] ?? 0));
             $credit = max(0, (int) ($line['credit'] ?? 0));

@@ -54,13 +54,13 @@ class KasminServer extends Server
         Tools\ListEventLists::class, Tools\GetEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
         // Finance
         Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\CreateInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,
-        Tools\ListPayments::class, Tools\AssignPayment::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
+        Tools\ListPayments::class, Tools\AssignPayment::class, Tools\BookPaymentElsewhere::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
         // Accounting
         Tools\ListAccounts::class, Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\DeleteAccount::class,
         Tools\ListCostCenters::class, Tools\CreateCostCenter::class, Tools\UpdateCostCenter::class, Tools\ChangeCostCenterKind::class, Tools\SetCostCenterActive::class,
         Tools\MakeDefaultCostCenter::class, Tools\DeleteCostCenter::class,
         Tools\ListFunds::class, Tools\CreateFund::class, Tools\UpdateFund::class, Tools\TransferBetweenFunds::class, Tools\DeleteFund::class,
-        Tools\ListPeriods::class, Tools\CreatePeriod::class, Tools\UpdatePeriod::class, Tools\GetAllocationKeys::class, Tools\SaveAllocationKey::class, Tools\GetBudgets::class, Tools\SaveBudgets::class, Tools\BookDocuments::class,
+        Tools\ListPeriods::class, Tools\CheckBookingDate::class, Tools\CreatePeriod::class, Tools\UpdatePeriod::class, Tools\GetAllocationKeys::class, Tools\SaveAllocationKey::class, Tools\GetBudgets::class, Tools\SaveBudgets::class, Tools\BookDocuments::class,
         Tools\ClosePeriodPreview::class, Tools\ClosePeriod::class, Tools\ReopenPeriod::class,
         Tools\ListBookings::class, Tools\GetBooking::class, Tools\CreateBooking::class, Tools\ReverseBooking::class, Tools\GetReport::class, Tools\GetReportPack::class, Tools\ExportJournal::class,
         Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class,

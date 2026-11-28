@@ -16,9 +16,60 @@ use Illuminate\Support\Facades\DB;
  * active cost centres and the allocation keys of the one before. The dates of open periods can change; bookings move
  * with them because they belong to a period by their date. Closed periods are changed only after reopening, and
  * reopening also reopens all later ones.
+ *
+ * Kasmin never creates a period by itself (R12): every booking needs an open period on its day. A document (invoice,
+ * payment, refund) whose day lies in no open period is saved anyway and waits, with a system notification; creating the
+ * period, or moving one so that it covers the day, books what waits.
+ *
+ * The first day of the first period is the start of the accounting: what is open of the documents from before it is the
+ * opening (Opening, R21). When the start moves – an earlier period is added, or the first one starts on another day –
+ * the opening is made anew for the new start.
  */
 class Periods
 {
+    /**
+     * Why nothing can be booked on the day, or null when the day lies in an open period. The reason names the period
+     * in the way with its dates: the closed one, or the first or the last one when the day is before or after all.
+     */
+    public function refusal(\DateTimeInterface|string $date): ?string
+    {
+        $day = Carbon::parse($date)->startOfDay();
+        $period = Period::of($day);
+        if ($period !== null) {
+            return $period->isClosed() ? (string) __('accounting.errors.closed_period', self::describe($period)) : null;
+        }
+        $first = Period::query()->orderBy('starts_on')->first();
+        $last = Period::query()->orderByDesc('ends_on')->first();
+        if ($first === null || $last === null) {
+            return (string) __('accounting.errors.no_periods', ['date' => $day->isoFormat('L')]);
+        }
+
+        return $day->lt($first->starts_on)
+            ? (string) __('accounting.errors.before_first', ['date' => $day->isoFormat('L')] + self::describe($first))
+            : (string) __('accounting.errors.after_last', ['date' => $day->isoFormat('L')] + self::describe($last));
+    }
+
+    /** The open period of the day; otherwise refused with the reason of refusal(). */
+    public function open(\DateTimeInterface|string $date): Period
+    {
+        $period = Period::of($date);
+        if ($period === null || $period->isClosed()) {
+            throw new AccountingException((string) $this->refusal($date));
+        }
+
+        return $period;
+    }
+
+    /**
+     * Name and dates of a period for the texts, e.g. “2027” (01.01.2027 – 31.12.2027).
+     *
+     * @return array{period: string, from: string, to: string}
+     */
+    public static function describe(Period $period): array
+    {
+        return ['period' => $period->name, 'from' => $period->starts_on->isoFormat('L'), 'to' => $period->ends_on->isoFormat('L')];
+    }
+
     public function create(string $name, \DateTimeInterface|string $startsOn, \DateTimeInterface|string $endsOn): Period
     {
         $start = Carbon::parse($startsOn)->startOfDay();
@@ -37,7 +88,10 @@ class Periods
             throw AccountingException::because('before_closed', ['period' => $first->name]);
         }
 
-        $period = DB::transaction(function () use ($name, $start, $end, $last) {
+        $period = DB::transaction(function () use ($name, $start, $end, $last, $first, $earliest) {
+            if ($first !== null && $earliest) {
+                app(Opening::class)->forget(); // the accounting starts earlier: the opening is made anew for the new start
+            }
             $period = Period::query()->create(['name' => trim($name), 'starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString(), 'status' => 'open']);
             $previous = $last !== null && $start->greaterThan($last->ends_on) ? $last : null;
             // The active cost centres and the keys of the period before (as they were set, not as cut at the closing).
@@ -50,43 +104,18 @@ class Periods
 
             return $period;
         });
-        if ($earliest) {
-            // The accounting starts (earlier): documents from then on are booked – after the commit, never inside a caller's
-            // transaction, so the many bookings do not hold locks for long or roll back with it.
-            DB::afterCommit(fn () => app(DocumentBookings::class)->backfill($start));
-        }
+        // The documents that waited for these days are booked now: the first period starts the accounting with the opening
+        // (an earlier one makes it start earlier), a next one takes the documents after the last. After the commit, never
+        // inside a caller's transaction, so the many bookings do not hold locks for long or roll back with it.
+        // All that waits, from the first period on: also a move of an older payment dated on a day that had no period.
+        DB::afterCommit(fn () => app(DocumentBookings::class)->backfill());
 
         return $period;
     }
 
     /**
-     * The period for an automatic booking: after the last period the next ones are made with the same length. Null
-     * before the first period (the accounting has not started then).
-     */
-    public function ensureFor(\DateTimeInterface|string $date): ?Period
-    {
-        $day = Carbon::parse($date)->startOfDay();
-        $period = Period::of($day);
-        if ($period !== null) {
-            return $period;
-        }
-        $last = Period::query()->orderByDesc('ends_on')->first();
-        // Not before the first period, and not more than two years ahead (a typing error would make many periods).
-        if ($last === null || $day->lt($last->starts_on) || $day->gt($last->ends_on->copy()->addYears(2))) {
-            return null;
-        }
-        while ($last->ends_on->lt($day)) {
-            $start = $last->ends_on->copy()->addDay();
-            $yearly = $last->starts_on->diffInDays($last->ends_on) >= 360;
-            $end = $yearly ? $start->copy()->addYear()->subDay() : $start->copy()->addDays((int) $last->starts_on->diffInDays($last->ends_on));
-            $last = $this->create($this->nextName($last, $start, $end), $start, $end);
-        }
-
-        return $last;
-    }
-
-    /**
-     * Changes the dates of an open period; the neighbour moves along, so there are no gaps. Both must be open.
+     * Changes the dates of an open period; the neighbour moves along, so there are no gaps. Both must be open. When the
+     * first period starts earlier or the last one ends later, the documents of the days they cover now are booked.
      *
      * @return array{moved: int} bookings that now belong to another period
      */
@@ -100,19 +129,33 @@ class Periods
         if ($end->lt($start) || ($before !== null && $start->lte($before->starts_on)) || ($after !== null && $end->gte($after->ends_on))) {
             throw AccountingException::because('period_dates');
         }
-        if ($affected->contains(fn (Period $p) => $p->isClosed())) {
-            throw AccountingException::because('closed', ['period' => $affected->first(fn (Period $p) => $p->isClosed())?->name]);
+        $closed = $affected->first(fn (Period $p) => $p->isClosed());
+        if ($closed instanceof Period) {
+            throw AccountingException::because('closed_period', self::describe($closed));
         }
         // The first period cannot start later, nor the last one end earlier, than a booking in it: it would be in no period.
-        $orphans = ($before === null && $start->gt($period->starts_on) && JournalEntry::query()->whereDate('date', '>=', $period->starts_on->toDateString())->whereDate('date', '<', $start->toDateString())->exists())
+        // The opening and what Kasmin booked from the start states do not count: they are made anew for the new start.
+        $opening = app(Opening::class);
+        $orphans = ($before === null && $start->gt($period->starts_on) && JournalEntry::query()->whereDate('date', '>=', $period->starts_on->toDateString())->whereDate('date', '<', $start->toDateString())
+            ->whereNot(fn ($query) => $opening->derived($query))->exists())
             || ($after === null && $end->lt($period->ends_on) && JournalEntry::query()->whereDate('date', '>', $end->toDateString())->whereDate('date', '<=', $period->ends_on->toDateString())->exists());
         if ($orphans) {
             throw AccountingException::because('period_orphans');
         }
         $moved = $this->movingEntries($period, $start, $end)->count();
-        $earlier = $before === null && $start->lt($period->starts_on);
+        // Days that no period covered before: from them on, the documents that waited are booked. A new start of the first
+        // period makes the opening anew (only while nothing is closed – the first period is open, so all are).
+        $restart = $before === null && $start->notEqualTo($period->starts_on);
+        $newDays = match (true) {
+            $restart => $start->copy(),
+            $after === null && $end->gt($period->ends_on) => $period->ends_on->copy()->addDay(),
+            default => null,
+        };
 
-        DB::transaction(function () use ($period, $start, $end, $before, $after) {
+        DB::transaction(function () use ($period, $start, $end, $before, $after, $restart, $opening) {
+            if ($restart) {
+                $opening->forget();
+            }
             $old = [$period->starts_on->toDateString(), $period->ends_on->toDateString()];
             // Free the unique dates first, then set them in an order that never overlaps.
             $period->forceFill(['starts_on' => '1000-01-01', 'ends_on' => '1000-01-02'])->save();
@@ -125,8 +168,8 @@ class Periods
             $period->forceFill(['starts_on' => $start->toDateString(), 'ends_on' => $end->toDateString()])->save();
             Audit::record('period.moved', $period, null, ['from' => $old, 'to' => [$start->toDateString(), $end->toDateString()]]);
         });
-        if ($earlier) {
-            DB::afterCommit(fn () => app(DocumentBookings::class)->backfill($start)); // the accounting starts earlier now
+        if ($newDays !== null) {
+            DB::afterCommit(fn () => app(DocumentBookings::class)->backfill()); // everything that waits, also before $newDays
         }
 
         return ['moved' => $moved];
@@ -168,15 +211,5 @@ class Periods
         });
 
         return $periods;
-    }
-
-    private function nextName(Period $last, Carbon $start, Carbon $end): string
-    {
-        // "2027" becomes "2028"; otherwise the years of the dates.
-        if (preg_match('/^(.*?)(\d{4})(\D*)$/', $last->name, $m) === 1) {
-            return $m[1].((int) $m[2] + 1).$m[3];
-        }
-
-        return $start->year === $end->year ? (string) $start->year : $start->year.'/'.$end->year;
     }
 }

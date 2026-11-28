@@ -244,10 +244,17 @@ Scopes `finance:read` / `finance:write`.
   invoice with a credit note. Payments of the invoice become a credit of the family with a refund proposal. The
   answer is the credit note.
 - `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`, `note`) records a payment.
-- `GET /payments` (`match` = `auto`, `manual`, `suggested`, `unmatched`, `credit`, `refunded`).
-  `POST /payments/{number}/assign` assigns a payment that is not assigned yet to an open invoice (`invoice` = its
-  number; without it the suggested invoice is confirmed). What is paid too much becomes a credit with a refund
-  proposal.
+- `GET /payments` (`match` = `auto`, `manual`, `suggested`, `unmatched`, `credit`, `refunded`, `other`). `unclear` `true`
+  marks a payment that is not assigned yet: it is booked on the account *Unclear payments* until it is assigned.
+  `POST /payments/{number}/assign` assigns a payment that is not assigned yet (or was booked on another account) to an
+  open invoice (`invoice` = its number; without it the suggested invoice is confirmed); the accounting books it from
+  *Unclear payments* to the receivables on the day of the assignment. What is paid too much becomes a credit with a
+  refund proposal.
+- `POST /payments/{number}/book-elsewhere` books a payment that is no invoice payment – a donation, a grant, a transfer
+  from an own account – on another account: `account` (id, exact name or account number; income, expense, liability,
+  other asset or another own bank or cash account), `cost_center` (for income and expenses), `text` and `date` (default
+  the day of the payment, or today when its period is closed; it needs an open period). The answer has
+  `booked_elsewhere`. MCP: `book_payment_elsewhere`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` with `date` (the day of
   the bank transfer, not in the future), `POST /refunds/{number}/keep` when the family keeps the credit.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.
@@ -286,7 +293,11 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   cost centre uses can be deleted, never the general fund. Creating cost centres and funds needs the switches below.
 - **Periods:** `GET|POST /accounting/periods` (`name`, `starts_on` – only for the first period, later the day after the last –,
   `ends_on`). `PATCH /accounting/periods/{id}` changes `name`, `starts_on` and `ends_on` of an open period; `moved` says how
-  many bookings now belong to another period, with `dry_run` `true` nothing is saved.
+  many bookings now belong to another period, with `dry_run` `true` nothing is saved. Kasmin never creates a period by itself.
+- **Booking date:** `GET /accounting/booking-date?date=2028-01-03` says whether something can be booked on the day, as the date
+  fields of the admin interface show it: `bookable`, the `period` (the one of the day, else the first or last one in the way) and
+  the `message` a booking on that day gets (`null` when it can be booked). Every endpoint that books on a day without an open
+  period answers `422` with this message. MCP: `check_booking_date`.
 - **Missing documents:** `POST /accounting/book-documents` books every invoice, credit note, payment and refund from the start of
   the first period on that has no booking yet; the answer has `booked` (how many) and `failures`. MCP: `book_documents`.
 - **Budget:** `GET /accounting/periods/{id}/budgets` – per cost centre `amount` (the planned result), `per_account` and `accounts`
@@ -308,8 +319,10 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   the lines), `GET /accounting/bookings/{id}` (the `id`, not the booking `number`), `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` with `account`, `debit` or `credit`, `cost_center`, `fund`, `person` = public id, for receivables,
   credits, expenses to pay back and advances, `text`),
-  `POST /accounting/bookings/{id}/reverse` (`text`, `date`; only typed-in bookings, fund transfers and opening bookings – a booking of
-  a document is corrected through the document, allocations and closings by reopening).
+  `POST /accounting/bookings/{id}/reverse` (`text`, `date` in an open period; only typed-in bookings, fund transfers and opening
+  bookings typed in – a booking of a document, and the opening of the open items Kasmin makes, is corrected through the documents,
+  allocations and closings by reopening). The opening of the open items is a booking of the kind `opening` with `automatic`
+  `true`, dated on the start day (see [Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening)).
 - **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cash` (the income and
   expenditure account, `period`, `cost_center`), `assets` (the statement of assets, `date`, `compare` = a second day),
   `cost_centers` (`period`), `budget` (`period`, `cost_center`: plan, actual and difference per account), `funds` (`period`),
@@ -356,7 +369,8 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   be left out. `POST /events/{id}/flat-rates/copy` copies the rates of the latest event of the same series (`copied`,
   `from`). `POST /flat-rates/{id}/assign` (`person`, `quantity`, optional `note` and `date`) assigns a rate to a person once
   and answers with the expense claim – approved at once when the owner of the token may approve it.
-- `POST /expense-claims/{id}/approve` (optional `account`, `cost_center`), `POST /expense-claims/{id}/reject` with
+- `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` and `date` – the day of the booking, by default the date
+  of the receipt or today when its period is closed), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
 - `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date` and `per_person`: books
   the payout and mails the people. From a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).

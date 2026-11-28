@@ -35,6 +35,7 @@ use App\Http\Controllers\Api\PublicFormsController;
 use App\Http\Controllers\Api\ReportsController;
 use App\Http\Controllers\Api\RolesController;
 use App\Http\Controllers\Api\SettingsController;
+use App\Http\Controllers\Api\UnclearPaymentsController;
 use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\Idempotency;
@@ -136,6 +137,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/invoices/{invoice}/cancel', [FinanceController::class, 'cancel'])->whereNumber('invoice');
     Route::get('/payments', [FinanceController::class, 'payments']);
     Route::post('/payments/{payment}/assign', [FinanceController::class, 'assignPayment'])->whereNumber('payment');
+    Route::post('/payments/{payment}/book-elsewhere', [UnclearPaymentsController::class, 'bookElsewhere'])->whereNumber('payment');
     Route::get('/refunds', [FinanceController::class, 'refunds']);
     Route::post('/refunds/{refund}/done', [FinanceController::class, 'refundDone'])->whereNumber('refund');
     Route::post('/refunds/{refund}/keep', [FinanceController::class, 'refundKeep'])->whereNumber('refund');
@@ -170,6 +172,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/funds/{fund}/transfers', [FundsController::class, 'transfer']);
         Route::delete('/funds/{fund}', [FundsController::class, 'destroy']);
         Route::get('/periods', [PeriodsController::class, 'index']);
+        Route::get('/booking-date', [PeriodsController::class, 'bookingDate']);
         Route::post('/periods', [PeriodsController::class, 'store']);
         Route::patch('/periods/{period}', [PeriodsController::class, 'update']);
         Route::get('/periods/{period}/allocation-keys', [PeriodsController::class, 'keys']);

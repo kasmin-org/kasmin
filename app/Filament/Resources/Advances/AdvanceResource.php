@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Advances;
 use App\Filament\Resources\Advances\Pages\ManageAdvances;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -18,7 +19,6 @@ use App\Support\Accounting\Money;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Notifications\Notification;
@@ -104,7 +104,7 @@ class AdvanceResource extends Resource
             ->schema([
                 MoneyInput::input('amount', __('accounting.expenses.admin.returned_now'))->required()->minValue(0.01),
                 Select::make('account_id')->label(__('accounting.expenses.admin.into'))->required()->options(fn () => self::moneyAccounts()),
-                DatePicker::make('date')->label(__('accounting.date'))->required()->default(now()),
+                BookingDate::make('date', __('accounting.date'))->required()->default(now()),
             ])
             ->action(function (Advance $record, array $data) {
                 $into = Account::query()->find((int) ($data['account_id'] ?? 0));
@@ -132,7 +132,7 @@ class AdvanceResource extends Resource
                 MoneyInput::input('returned', __('accounting.expenses.admin.returned_now'))->required()->live(onBlur: true),
                 Select::make('account_id')->label(__('accounting.expenses.admin.into'))->options(fn () => self::moneyAccounts())
                     ->required(fn (Get $get) => MoneyInput::toCents($get('returned') ?? 0) > 0),
-                DatePicker::make('date')->label(__('accounting.date'))->required()->default(now()),
+                BookingDate::make('date', __('accounting.date'))->required()->default(now()),
                 Section::make(__('accounting.expenses.admin.write_off'))->compact()
                     ->description(fn (Advance $record, Get $get) => __('accounting.expenses.admin.write_off_hint', ['amount' => Money::format(max(0, $rest($record, $get)))]))
                     ->visible(fn (Advance $record, Get $get) => $rest($record, $get) > 0)->schema([

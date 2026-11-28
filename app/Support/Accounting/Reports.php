@@ -200,7 +200,9 @@ class Reports
             $lines = JournalLine::query()->where('account_id', $funds->id)->where('fund_id', $fund->id)
                 ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$period->starts_on->toDateString(), $period->ends_on->toDateString()]))->with('entry')->get();
             $result = (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind === 'closing')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
-            $transfers = (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind !== 'closing')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
+            // The opening of the accounting (and what is added to it) belongs to the opening of the fund, not to its transfers.
+            $opening += (int) $lines->filter(fn (JournalLine $l) => $l->entry?->kind === 'opening')->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
+            $transfers = (int) $lines->filter(fn (JournalLine $l) => ! in_array($l->entry?->kind, ['closing', 'opening'], true))->sum(fn (JournalLine $l) => $l->credit_cents - $l->debit_cents);
             if ($preview !== null) {
                 // Not closed yet: the result as it would be closed now.
                 $result = (int) ($preview->first(fn (array $row) => $row['fund']->is($fund))['result'] ?? 0);
@@ -233,11 +235,14 @@ class Reports
         return new ListTable((string) __('accounting.reports.ledger', ['account' => $account->label()]), array_map('strval', [__('accounting.number_short'), __('accounting.date'), __('accounting.text'), __('accounting.debit'), __('accounting.credit'), __('accounting.reports.balance')]), $rows);
     }
 
-    /** What families owe (receivables) and what the organisation owes people (open expenses, credits), per person. */
+    /**
+     * What families owe (receivables) and what the organisation owes people (open expenses, credits), per person; and the
+     * payments that came in but are not assigned yet (unclear payments, R18), which belong to nobody yet.
+     */
     public function openItems(Carbon $day): ListTable
     {
         $rows = [];
-        foreach (['receivables' => 1, 'open_expenses' => -1, 'credits' => -1, 'advances' => 1] as $key => $sign) {
+        foreach (['receivables' => 1, 'open_expenses' => -1, 'credits' => -1, 'advances' => 1, 'suspense' => -1] as $key => $sign) {
             $account = Account::query()->where('system_key', $key)->first();
             if ($account === null) {
                 continue;
@@ -247,7 +252,7 @@ class Reports
             foreach ($perPerson as $row) {
                 $balance = (int) $row->getAttribute('balance') * $sign;
                 if ($balance !== 0) {
-                    $rows[] = [$account->name, $row->person?->fullName() ?? '–', Money::format($balance)];
+                    $rows[] = [$account->name, $key === 'suspense' ? (string) __('accounting.reports.not_assigned') : ($row->person?->fullName() ?? '–'), Money::format($balance)];
                 }
             }
         }

@@ -118,7 +118,7 @@ class BookingsController extends AccountingController
 
     /**
      * Reverses a booking: a counter-booking with the same amounts on the opposite sides, dated on the original date
-     * while its period is open, else today (or date). Only typed-in bookings, fund transfers and opening bookings are
+     * while its period is open, else today (or date, which must lie in an open period). Only typed-in bookings, fund transfers and typed-in opening bookings are
      * reversed; a booking of a document is corrected through the document, allocations and closings by reopening the
      * period. The answer is the reversal.
      */

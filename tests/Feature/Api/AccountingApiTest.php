@@ -20,6 +20,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -78,7 +79,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(35, $routes);
+        $this->assertCount(36, $routes);
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {
@@ -266,7 +267,7 @@ class AccountingApiTest extends TestCase
         $this->assertCount(1, (array) $closed->json('data.bookings'));
         $this->assertSame(5750, app(Balances::class)->fund(Fund::default(), '2027-12-31'));
         $this->withToken($token)->postJson($this->url("/periods/$first/close"))->assertUnprocessable();
-        $this->book($token, '2027-07-01', [['account' => 'Bank', 'debit' => 1], ['account' => 'Donations', 'credit' => 1]])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.closed', ['period' => 'Year 2027']));
+        $this->book($token, '2027-07-01', [['account' => 'Bank', 'debit' => 1], ['account' => 'Donations', 'credit' => 1]])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.closed_period', ['period' => 'Year 2027', 'from' => Carbon::parse('2027-01-01')->isoFormat('L'), 'to' => Carbon::parse('2027-12-31')->isoFormat('L')]));
         $this->withToken($token)->patchJson($this->url("/periods/$first"), ['name' => 'Locked'])->assertUnprocessable();
         $closing = JournalEntry::query()->where('kind', 'closing')->sole();
         $this->withToken($token)->postJson($this->url("/bookings/{$closing->id}/reverse"))->assertUnprocessable();

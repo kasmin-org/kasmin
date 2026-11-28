@@ -82,6 +82,12 @@ class CostCenters
             throw new AccountingException(implode(' ', $reasons));
         }
         $info = $this->deletable($center);
+        // A payment booked elsewhere on it, or the start state of a document from before the start, keeps the cost centre:
+        // they need a cost centre to move to, like bookings.
+        $kept = DB::table('payments')->where('booked_cost_center_id', $center->id)->exists() || DB::table('opening_items')->where('cost_center_id', $center->id)->exists();
+        if ($target === null && $kept) {
+            throw AccountingException::because('cost_center_bookings');
+        }
         if ($target === null && $info['count'] > 0) {
             if (! $deleteBookings || ! $info['manual_only']) {
                 throw AccountingException::because('cost_center_bookings');
@@ -99,10 +105,12 @@ class CostCenters
         DB::transaction(function () use ($center, $target, $info) {
             if ($target !== null) {
                 JournalLine::query()->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
-                // Lines of single invoices too (R20): the cost centre is not printed, an issued invoice looks the same.
-                foreach (['events', 'event_series', 'event_installments', 'membership_types', 'invoice_lines'] as $table) {
+                // Lines of single invoices (R20) and the start states of documents from before the start move too; the cost
+                // centre of an invoice line is not printed, an issued invoice looks the same.
+                foreach (['events', 'event_series', 'event_installments', 'membership_types', 'invoice_lines', 'opening_items'] as $table) {
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
                 }
+                DB::table('payments')->where('booked_cost_center_id', $center->id)->update(['booked_cost_center_id' => $target->id]);
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => $target->id]);
                 app(Budgets::class)->moveTo($center, $target); // planned per account or as a result (R41)
                 foreach ($center->periods()->pluck('periods.id') as $periodId) {

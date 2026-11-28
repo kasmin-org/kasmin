@@ -162,7 +162,9 @@ Gut zu wissen:
     höher als der offene Betrag;
   - **Vorschlag** – derselbe Betrag wie eine offene Rechnung, und der Nachname der zahlenden Person kommt im Namen vor; bestätigen Sie mit einem
     Klick (oder wählen Sie mehrere aus und *Vorschläge bestätigen*);
-  - **Nicht zugeordnet** – von Hand zuordnen oder *Ignorieren* (z. B. andere Einnahmen).
+  - **Nicht zugeordnet** – von Hand *Zuordnen*, *Auf ein anderes Konto buchen* (Geld, das keine Rechnungszahlung ist: eine
+    Spende, eine Förderung, eine Überweisung vom eigenen Sparkonto), *Rückzahlung vorschlagen* (doppelt oder irrtümlich bezahlt)
+    oder *Ignorieren* (eine Zeile, die gar keine Zahlung dieses Kontos ist, z. B. aus dem Auszug eines anderen Kontos).
 - **Mehrere Rechnungen in einer Überweisung**: werden automatisch gebucht, wenn alle Referenzen im Text stehen und die Summe passt;
   sonst verwenden Sie *Aufteilen*. Der Rest bleibt nicht zugeordnet.
 - **Zu viel bezahlt**: Der Rest wird ein **Guthaben** der Familie mit einem Vorschlag zur Rückzahlung. Verwenden Sie es für eine andere
@@ -171,6 +173,55 @@ Gut zu wissen:
   *Zurückgezahlt* – oder *Als Guthaben behalten*. Kasmin überweist nie selbst Geld.
 - Ist eine Rechnung vollständig bezahlt, bekommt die zahlende Person die **Zahlungsbestätigung** (Vorlage *Zahlungsbestätigung*,
   auf Wunsch mit der bezahlten Rechnung im Anhang), und wer das Benachrichtigungsthema *Zahlungen* abonniert hat, wird informiert.
+
+### Ungeklärte Zahlungen
+
+Sobald die Buchhaltung begonnen hat, bucht Kasmin jede importierte Zahlung **am Tag der Zahlung**, auch wenn noch niemand weiß,
+wofür sie ist. Bis sie zugeordnet ist, steht ihr Geld auf dem Systemkonto **Ungeklärte Zahlungen** (eine Verbindlichkeit: Das Geld
+ist auf der Bank, aber wem es gehört, ist noch offen). So ist der Stand der Bank in Kasmin immer der Stand des Kontoauszugs, und das
+Konto zeigt jederzeit, wie viel noch ungeklärt ist.
+
+```
+ Bankimport ──► automatisch zugeordnet ─────────────────────────► Bank an Forderungen         (Zahlungstag)
+      │
+      └──────► Vorschlag / nicht zugeordnet ──► Bank an Ungeklärte Zahlungen                     (Zahlungstag)
+                                                    │
+                  Zuordnen / Vorschlag bestätigen ──┼──► Ungeklärte Zahlungen an Forderungen      (Tag der Zuordnung)
+                  Aufteilen ────────────────────────┼──► … an die Forderungen jeder Rechnung, der Rest bleibt ungeklärt
+                  Rückzahlung vorschlagen ──────────┼──► Ungeklärte Zahlungen an Guthaben von Familien (Rückzahlung: Guthaben an Bank)
+                  Auf ein anderes Konto buchen ─────┼──► Ungeklärte Zahlungen an z. B. Spenden    (der gewählte Tag)
+                  Ignorieren ───────────────────────┴──► zurückgebucht: Ungeklärte Zahlungen an Bank (keine Zahlung dieses Kontos)
+```
+
+Was mit einer ungeklärten Zahlung zu tun ist:
+
+| Aktion | Wann | Buchung |
+|---|---|---|
+| *Vorschlag bestätigen* / *Zuordnen* | sie bezahlt eine Rechnung | *Ungeklärte Zahlungen* an *Forderungen* der zahlenden Person, am Tag der Zuordnung |
+| *Aufteilen* | sie bezahlt mehrere Rechnungen | an die Forderungen jeder Rechnung; ein Rest bleibt auf *Ungeklärte Zahlungen* |
+| *Rückzahlung vorschlagen* | doppelt oder irrtümlich bezahlt | an *Guthaben von Familien*; die Rückzahlung nimmt es aus der Bank |
+| *Auf ein anderes Konto buchen* | Geld, das keine Rechnungszahlung ist: eine Spende, eine Förderung, Zinsen, eine Überweisung vom eigenen Sparkonto | *Ungeklärte Zahlungen* an das gewählte Konto (ein Ertrags- oder Aufwandskonto mit seiner Kostenstelle, eine Verbindlichkeit, ein anderes eigenes Bank- oder Kassakonto), am gewählten Tag – ohne Änderung der Zahlungstag, nie davor; die Kostenstelle dieses Tages bleibt |
+| *Ignorieren* | eine Zeile, die keine Zahlung dieses Kontos ist (z. B. aus dem falschen Auszug importiert) | die Zahlung wird entfernt; ihre Buchung wird an ihrem Tag zurückgebucht (heute, wenn diese Periode abgeschlossen ist), damit die Bank wieder zum Auszug passt |
+
+Eine auf ein anderes Konto gebuchte Zahlung lässt sich später noch einer Rechnung zuordnen: Kasmin bucht sie von diesem Konto
+zurück (*Spenden* an *Forderungen*, am Tag der Zuordnung). Auf *Ungeklärte Zahlungen* gibt niemand Buchungen von Hand ein – Kasmin
+führt das Konto aus den Zahlungen, es ist also immer genau das, was noch nicht zugeordnet ist. Die Seite *Buchhaltung → Bank- und
+Kassakonten* zeigt den offenen Betrag und wie viele Zahlungen warten; der Bericht *Offene Posten* führt es als *noch nicht
+zugeordnet*, die Bilanz unter den Verbindlichkeiten. Ordnen oder buchen Sie sie, bevor Sie eine Periode abschließen, damit das Jahr
+mit den richtigen Forderungen und Erträgen schließt.
+
+Beispiel (erfundene Zahlen) – ein Kontoauszug mit drei Eingängen:
+
+| Tag | Zahlung | Kasmin | Bank | Ungeklärte Zahlungen |
+|---|---|---|---|---|
+| 05.03. | 300,00, Verwendungszweck *R12* (Rechnung von Alex Ash) | automatisch zugeordnet: *Bank* an *Forderungen* | 300,00 | 0,00 |
+| 06.03. | 120,00 von der Pfarre, „Danke“ | nicht zugeordnet: *Bank* an *Ungeklärte Zahlungen* | 420,00 | 120,00 |
+| 07.03. | 80,00 von Bo Birch, „Lager Robin“ | Vorschlag: *Bank* an *Ungeklärte Zahlungen* | 500,00 | 200,00 |
+| 15.03. | der Vorschlag wird bestätigt | *Ungeklärte Zahlungen* an *Forderungen* (Bo Birch) | 500,00 | 120,00 |
+| 15.03. | die 120,00 werden auf *Spenden* gebucht (Tag 06.03.) | *Ungeklärte Zahlungen* an *Spenden* | 500,00 | 0,00 |
+
+Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich heraus, dass die 120,00 doch eine Rechnung bezahlen, bucht
+*Zuordnen* an diesem Tag *Spenden* 120,00 an *Forderungen* 120,00. Dieses Beispiel ist ein Test von Kasmin.
 
 ## 5. Erinnerungen, Fristen, Gutschriften
 
@@ -255,6 +306,10 @@ geändert: Was sich später ändert, ist eine eigene Buchung.
 | Rechnung ausgestellt | *Forderungen* der zahlenden Person: der Gesamtbetrag; *Gewährte Ermäßigungen*: jede Ermäßigung | das Ertragskonto jeder Zeile: der Betrag vor der Ermäßigung | Rechnungsdatum |
 | Gutschrift (Stornierung, Korrektur) | die Konten der Rechnung, umgekehrt | | Datum der Gutschrift |
 | Zahlung einer Rechnung zugeordnet | *Bank* (Barzahlungen: *Kasse*) | *Forderungen* der zahlenden Person | Zahlungstag |
+| Zahlung noch nicht zugeordnet (Bankimport) | *Bank* | *Ungeklärte Zahlungen* | Zahlungstag |
+| ungeklärte Zahlung später zugeordnet | *Ungeklärte Zahlungen* | *Forderungen* der zahlenden Person | Tag der Zuordnung |
+| ungeklärte Zahlung auf ein anderes Konto gebucht | *Ungeklärte Zahlungen* | das gewählte Konto (mit seiner Kostenstelle) | der gewählte Tag |
+| ungeklärte Zahlung ignoriert | *Ungeklärte Zahlungen* | *Bank* | Zahlungstag (heute, wenn diese Periode abgeschlossen ist) |
 | Mehr bezahlt als offen | *Bank* | *Forderungen*, der Rest *Guthaben von Familien* | Zahlungstag |
 | Guthaben für eine Rechnung verwendet | *Guthaben von Familien* | *Forderungen* | Tag der Verwendung |
 | Rechnung nach einer Zahlung storniert | *Forderungen* | *Guthaben von Familien* | Datum der Gutschrift |
@@ -274,19 +329,24 @@ Standard-Kostenstelle.
 
 Gut zu wissen:
 
-- Zahlungen aus dem Bankimport, die **noch nicht zugeordnet sind, werden nicht gebucht**. Sie werden gebucht, sobald Sie
-  sie zuordnen, mit dem Zahlungstag. Ordnen Sie sie zu, bevor Sie eine Periode abschließen.
-- Belege mit einem Datum **vor der ersten Periode** werden nicht gebucht; was dann offen ist (Rechnungen, Guthaben),
-  gehört in die Eröffnungsbuchung.
+- Zahlungen aus dem Bankimport, die **noch nicht zugeordnet sind**, bucht Kasmin am Zahlungstag auf *Ungeklärte Zahlungen*
+  (siehe *Ungeklärte Zahlungen* oben); beim Zuordnen gehen sie am Tag der Zuordnung weiter auf die Forderungen. Ordnen Sie sie zu,
+  bevor Sie eine Periode abschließen.
+- Belege mit einem Datum **vor der ersten Periode** werden nicht einzeln gebucht: Was von ihnen am Starttag offen ist (Rechnungen,
+  Guthaben, ungeklärte Zahlungen), ist die Eröffnungsbuchung, die Kasmin selbst anlegt, und spätere Änderungen – eine Stornierung, eine
+  Rückzahlung, eine Zuordnung – werden von dort aus gebucht. Siehe
+  [Buchhaltung → Start der Buchhaltung](accounting.md#start-der-buchhaltung-die-eröffnung).
 - Ein Bankkonto im Kontenplan mit der IBAN oder dem Namen, die der Bankimport nennt, bekommt dessen Zahlungen; alle
   anderen Überweisungen gehen auf *Bank*.
-- Schlägt eine Buchung fehl – z. B. weil ihre Periode abgeschlossen ist –, wird die Rechnung oder Zahlung trotzdem
-  gespeichert, und die Administration bekommt eine Systemmeldung. Beheben Sie die Ursache (z. B. die Periode wieder
-  öffnen) und buchen Sie dann mit **Fehlende Belege buchen** unter *Buchhaltung → Einstellungen → Buchungsperioden* nach,
-  was fehlt (REST `POST /accounting/book-documents`, MCP `book_documents`); Kasmin versucht es außerdem jede Nacht.
-  Derselbe Knopf bucht die Belege der ersten Periode, die entstanden sind, bevor die Buchhaltung begonnen hat. Er bucht
-  jeden Beleg nur einmal und lässt sich daher jederzeit verwenden. Mit Kommandozeile macht `php artisan kasmin:book-documents`
-  dasselbe – nur als Alternative.
+- Schlägt eine Buchung fehl – z. B. weil noch keine Periode ihren Tag abdeckt oder ihre Periode abgeschlossen ist –, wird
+  die Rechnung oder Zahlung trotzdem gespeichert, und ihre Buchung wartet; die Administration bekommt die Systemmeldung
+  *Eine Buchung ist fehlgeschlagen*, die die betroffene Periode nennt und auf die Buchungsperioden verlinkt. Kasmin legt nie
+  selbst eine Periode an: Legen Sie die fehlende Periode an (*Buchhaltung → Einstellungen → Buchungsperioden → Neue
+  Periode*) – das bucht die wartenden Belege ihrer Tage sofort – oder öffnen Sie die abgeschlossene wieder und verwenden Sie
+  **Fehlende Belege buchen** auf derselben Seite (auch REST `POST /accounting/book-documents`, MCP `book_documents`). Kasmin
+  versucht es außerdem jede Nacht. Jeder Beleg wird nur einmal gebucht, all das kann also jederzeit laufen. Mit
+  Kommandozeile macht `php artisan kasmin:book-documents` dasselbe – nur als Alternative. Siehe
+  [Buchhaltung → Belege warten auf ihre Periode](accounting.md#belege-warten-auf-ihre-periode).
 
 Beispiel (erfundene Zahlen): zwei Geschwister, Preis je 450,00, Anzahlung 100,00 schon verrechnet, Geschwisterermäßigung
 20,00 für das zweite Kind; die Veranstaltung hat die Kostenstelle *Lager*. Die Restzahlung ist 350,00 + 330,00 = 680,00:

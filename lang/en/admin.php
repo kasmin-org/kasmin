@@ -29,6 +29,8 @@ return [
         'run_done' => ':count draft invoices created', 'resend' => 'Send again', 'queued' => 'E-mail queued', 'record_payment' => 'Record payment',
         'paid_on' => 'Paid on', 'method' => 'Method', 'methods' => ['bank' => 'Bank transfer', 'cash' => 'Cash', 'other' => 'Other'], 'note' => 'Note',
         'extend' => 'Extend deadline', 'cancel' => 'Cancel (credit note)', 'cancel_hint' => 'A credit note with its own number is created; the invoice is kept for traceability.',
+        'elsewhere' => 'Book on another account', 'elsewhere_hint' => 'For money that is no invoice payment, e.g. a donation, a grant or a transfer from an own savings account: Kasmin books it from “Unclear payments” to this account on the day below. Assigning it to an invoice later books it back.', 'elsewhere_done' => 'Booked on :account.',
+        'ignore_hint' => 'Only for a row that is no payment of this account, e.g. from the statement of another account: the payment is removed, and if it was booked, Kasmin books it back out of the bank. Money that did come in is booked on another account instead.',
         'reason' => 'Reason', 'delete_draft' => 'Delete draft', 'match' => 'Match', 'confirm_match' => 'Confirm suggestion', 'assign' => 'Assign', 'ignore' => 'Ignore',
         'confirm_suggestions' => 'Confirm suggestions', 'bank_import' => 'Bank import', 'bank_import_hint' => 'CSV or Excel export of the bank account. Only incoming payments are imported; duplicate rows are detected. The file is deleted afterwards.',
         'file' => 'File', 'mapping' => 'Columns (number, 1 = first column)', 'column_date' => 'Date', 'column_amount' => 'Amount', 'column_reference' => 'Reference',

@@ -16,6 +16,7 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /** The core of the accounting (E1): periods as date ranges, balanced bookings, closing into the funds. */
@@ -76,11 +77,15 @@ class JournalTest extends TestCase
     {
         $this->periods->create('2027', '2027-01-01', '2027-12-31');
         $first = $this->book('2027-12-30', ['bank' => 500, 'donations' => -500]);
-        // Typed-in bookings need an existing period; documents make the next one (but not years ahead).
+        // Kasmin never makes a period by itself (R12): a day after the last period is refused with its dates.
+        try {
+            $this->book('2028-01-02', ['bank' => 700, 'donations' => -700]);
+            $this->fail('no period');
+        } catch (AccountingException $e) {
+            $this->assertSame(__('accounting.errors.after_last', ['date' => Carbon::parse('2028-01-02')->isoFormat('L'), 'period' => '2027', 'from' => Carbon::parse('2027-01-01')->isoFormat('L'), 'to' => Carbon::parse('2027-12-31')->isoFormat('L')]), $e->getMessage());
+        }
         $this->assertNull(Period::of('2028-01-02'));
-        $this->assertNotNull($this->periods->ensureFor('2028-01-02'));
-        $this->assertSame('2028', Period::query()->whereDate('starts_on', '2028-01-01')->value('name'));
-        $this->assertNull($this->periods->ensureFor('2035-01-01'));
+        $this->periods->create('2028', '2028-01-01', '2028-12-31');
         $second = $this->book('2028-01-02', ['bank' => 700, 'donations' => -700]);
         $this->assertSame([1, 2], [$first->number, $second->number]);
         $reversal = $this->journal->reverse($first);

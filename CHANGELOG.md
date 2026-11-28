@@ -65,6 +65,37 @@ All notable changes to Kasmin are documented in this file. The format is based o
   four-eyes principle on), and paid out or donated like every other. REST `GET|PUT /events/{id}/flat-rates`,
   `POST /events/{id}/flat-rates/copy`, `POST /flat-rates/{id}/assign`; MCP tools `list_event_flat_rates`,
   `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate`.
+- **Accounting: the period next to every booked date.** Wherever a date that is booked is typed in – new booking, fund
+  transfer, reversal, approving and paying out expense claims, handing out and settling advances – the field shows the
+  period of the day (name and dates) while you type, and a day before the first period, after the last one or in a closed
+  one is an error at once that names the period in the way with its start and end; saving checks the same. For the day of
+  a payment or a refund, which is saved anyway, it is a warning. Approving an expense claim and reversing a booking now
+  have a date field (*Booked on*, default as before). REST `GET /accounting/booking-date` and MCP `check_booking_date` say
+  whether a day can be booked; `POST /expense-claims/{id}/approve` and MCP `approve_expense_claim` take `date`.
+- **Accounting: unclear payments** (R18). A payment that is not assigned to an invoice yet – from the bank import, or the
+  rest of a split – is booked from the bank to the new system account *Unclear payments* (*Ungeklärte Zahlungen*, a
+  liability) on the day it was paid, so the bank in the books always matches the statement. Assigning it books it on to
+  the receivables on the day of the assignment; a split, a credit and a refund follow the same idea. New on the payments
+  page: **Book on another account** for money that is no invoice payment (a donation, a grant, a transfer from an own
+  account), on the day chosen; also REST `POST /payments/{id}/book-elsewhere` and MCP `book_payment_elsewhere`, and the
+  payments have `unclear` and `booked_elsewhere`. *Ignore* now books an already booked row back before it removes it. The
+  bank and cash accounts page shows the open amount and how many payments wait; the open items list them as *not assigned
+  yet*. Nothing is typed in on the account by hand. Existing installations get the account in their language; their
+  payments that are not assigned yet are booked by the next *Book missing documents* (every night).
+- **Accounting: the opening of the open items is made by Kasmin** (R21, R47, R36). When the first period starts, what is
+  still open of the documents from before it is one opening booking on the start day against the general fund: the open
+  amounts of invoices (receivables per payer), unused credits (per person), payments not assigned yet (unclear payments)
+  and expense claims with a receipt from before the start that are still owed (expenses to pay back per person). Kasmin
+  records the start state of every such document, so later changes are booked from there on the day they happen: a payment
+  that becomes a credit after a cancellation, a refund, a credit used for an invoice, the assignment of an unclear payment,
+  the payout of an old expense claim (only the payment; approving it books nothing, rejecting it takes it out of the
+  opening). Documents from before the start that are recorded only later are added to the opening. A first period that
+  starts in the future gets its opening on the start day; moving the start of the first period (while it is open) makes the
+  opening anew. The opening is corrected through the documents, not reversed in the journal; in the statement of funds it
+  counts as the opening. See *Accounting → Start of the accounting: the opening*.
+- **BREAKING:** an installation whose accounting started with 0.32 gets this opening automatically with the next run of
+  *Book missing documents* (every night), unless its first period is closed. If an opening of the open items was typed in
+  by hand, reverse it before.
 
 ### Changed
 
@@ -91,6 +122,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
   why. When later fewer remain (a role ends or is removed, a login is removed), the administrators get a system
   notification until two can approve again or the switch is off. REST and MCP: `expense_four_eyes` in `GET|PATCH /settings`
   with the same rule; via MCP changing it needs `approvals:decide`.
+- **Accounting: Kasmin never creates a period by itself** (R12). Invoices, payments and refunds dated after the last period
+  no longer make the next period: they are saved as always, their booking waits and administrators get the system
+  notification *A booking failed*, which now names the period in the way with its dates, says what to do and links to the
+  periods. Creating a period – any period, not only the first one – books the waiting documents of its days at once, and so
+  does moving the last period's end later or the first period's start earlier. Typed-in bookings, fund transfers,
+  reversals, expense claims and advances on a day without an open period are refused with the same message, which names
+  the closed period, or the first or last period, with its start and end date (REST and MCP: HTTP 422).
 
 ### Fixed
 
@@ -107,6 +145,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Deleting a cost centre together with its bookings asked to type both forms of the sentence with the plural syntax of the
   translation (`{1} 1 booking shall be deleted for good.|[2,*] …`); it asks for the one sentence, e.g. *3 bookings shall be
   deleted for good.*
+- *Record payment* on an invoice that was no longer open (e.g. paid in another window at the same moment) left the payment
+  behind as not assigned; it is now refused as a whole.
 
 ### Security
 

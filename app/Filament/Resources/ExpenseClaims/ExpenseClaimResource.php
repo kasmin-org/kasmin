@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ExpenseClaims;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\CostCenter;
@@ -17,12 +18,12 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -139,14 +140,20 @@ class ExpenseClaimResource extends Resource
         return Action::make('approve')->label(__('accounting.expenses.admin.approve'))->icon('heroicon-o-check')->color('success')
             ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'submitted')
             ->modalDescription(__('accounting.expenses.admin.approve_hint'))
-            ->fillForm(fn (ExpenseClaim $record) => ['account_id' => $record->account_id ?? ExpenseClaims::defaultAccount()?->id, 'cost_center_id' => $record->cost_center_id])
+            ->fillForm(fn (ExpenseClaim $record) => ['account_id' => $record->account_id ?? ExpenseClaims::defaultAccount()?->id, 'cost_center_id' => $record->cost_center_id,
+                'date' => app(ExpenseClaims::class)->bookingDay($record)->toDateString()])
             ->schema([
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->required()
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
                 Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                // The day of the receipt, or today when its period is closed (R12: the period shows next to it).
+                BookingDate::make('date', __('accounting.expenses.admin.booked_on'))->required()
+                    ->visible(fn (ExpenseClaim $record) => ! app(ExpenseClaims::class)->fromBeforeStart($record)),
+                // A receipt from before the start: part of the opening, nothing is booked now (R36).
+                Text::make(__('accounting.opening.approve_hint'))->visible(fn (ExpenseClaim $record) => app(ExpenseClaims::class)->fromBeforeStart($record)),
             ])
-            ->action(fn (ExpenseClaim $record, array $data) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->approve($record, self::user(), $data['account_id'] ?? null, $data['cost_center_id'] ?? null)));
+            ->action(fn (ExpenseClaim $record, array $data) => CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->approve($record, self::user(), $data['account_id'] ?? null, $data['cost_center_id'] ?? null, $data['date'] ?? null)));
     }
 
     /**
@@ -166,7 +173,7 @@ class ExpenseClaimResource extends Resource
                 Select::make('account_id')->label(__('accounting.expenses.admin.from'))->required()->live()
                     ->options(fn () => ExpenseClaims::moneyAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                     ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id),
-                DatePicker::make('paid_on')->label(__('accounting.expenses.admin.paid_on'))->required()->default(now())->maxDate(now()->addMonth()),
+                BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(now())->maxDate(now()->addMonth()),
                 Toggle::make('per_person')->label(__('accounting.expenses.admin.per_person'))->visible(fn (Get $get) => $many && $isBank($get)),
             ]);
     }

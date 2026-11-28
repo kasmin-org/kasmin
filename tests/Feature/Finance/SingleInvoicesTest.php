@@ -182,6 +182,27 @@ class SingleInvoicesTest extends TestCase
         app(Invoices::class)->single($this->payer, [['description' => 'Not an income account', 'amount_cents' => 100, 'revenue_account_id' => Account::system('bank')->id]]);
     }
 
+    public function test_a_reminder_fee_and_a_long_line_follow_the_single_invoice(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $invoices = app(Invoices::class);
+        $long = str_repeat('Camp T-shirt in size M, ', 10);
+        $invoice = $invoices->issue($invoices->single($this->payer, [['description' => mb_substr($long, 0, 250), 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id]]));
+
+        // The reminder fee of a single invoice is booked on the cost centre of its line, not the standard one.
+        $fee = Invoice::query()->create(['payer_id' => $this->payer->id, 'payer_name' => 'Alex Ash', 'total_cents' => 500, 'fee_for_id' => $invoice->id]);
+        $fee->lines()->create(['description' => 'Reminder fee', 'amount_cents' => 500, 'discount_cents' => 0]);
+        $this->assertSame(['receivables: +500', 'reminder_fees: -500 [Summer camp]'], $this->lines($this->entry($invoices->issue($fee), 'invoice')));
+
+        // The reason fits next to a long text: the column holds 255 characters (MariaDB refuses more).
+        $reason = str_repeat('x', 120);
+        $credit = $invoices->cancel($invoice, $reason);
+        $text = (string) $credit->lines()->value('description');
+        $this->assertLessThanOrEqual(255, mb_strlen($text));
+        $this->assertStringEndsWith(' ('.$reason.')', $text);
+        $this->assertStringStartsWith('Camp T-shirt in size M', $text);
+    }
+
     public function test_deleting_a_cost_centre_moves_the_lines_of_single_invoices(): void
     {
         $invoice = app(Invoices::class)->single($this->payer, [['description' => 'Camp T-shirt', 'amount_cents' => 1500, 'revenue_account_id' => $this->sales->id]]);
@@ -208,6 +229,12 @@ class SingleInvoicesTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/invoices', ['payer' => $this->payer->public_id, 'lines' => [['description' => 'X', 'amount' => 1, 'cost_center' => 'Nowhere']]])
             ->assertUnprocessable()->assertJsonValidationErrors('lines.0.cost_center');
         $this->withToken($token)->postJson('/api/v1/invoices', ['payer' => $this->payer->public_id, 'lines' => []])->assertUnprocessable()->assertJsonValidationErrors('lines');
+        // As in the form: an account that is switched off, an anonymised payer.
+        Account::query()->create(['name' => 'Old shop', 'type' => 'income', 'active' => false]);
+        $this->withToken($token)->postJson('/api/v1/invoices', ['payer' => $this->payer->public_id, 'lines' => [['description' => 'X', 'amount' => 1, 'revenue_account' => 'Old shop']]])
+            ->assertUnprocessable()->assertJsonValidationErrors('lines.0.revenue_account');
+        $gone = Person::factory()->create(['anonymised_at' => now()]);
+        $this->withToken($token)->postJson('/api/v1/invoices', ['payer' => $gone->public_id, 'lines' => [['description' => 'X', 'amount' => 1]]])->assertNotFound();
         $this->assertSame(0, Invoice::query()->count());
 
         $created = $this->withToken($token)->postJson('/api/v1/invoices', $body)->assertCreated()

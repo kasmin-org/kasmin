@@ -41,6 +41,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   invoice is now locked and checked again, the second one gets a message.
 - Accounting reports: the amounts were left-aligned under right-aligned headings and broke before the currency on a phone;
   they are right-aligned now and stay on one line.
+- Cancelling an invoice whose line has a long text with a long reason failed on MariaDB/MySQL (more than 255 characters);
+  the text is shortened, the reason stays. A failure of the database while cancelling is no longer reported as "already
+  cancelled" (admin interface) or with its SQL message (REST).
+- The reminder fee of a single invoice is booked on the cost centre of the invoice's line instead of the standard one.
 
 ## [0.32.1] - 2026-11-28
 

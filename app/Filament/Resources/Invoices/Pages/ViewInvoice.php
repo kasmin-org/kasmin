@@ -76,8 +76,12 @@ class ViewInvoice extends ViewRecord
                 ->action(function (array $data) {
                     try {
                         $credit = app(Invoices::class)->cancel($this->invoice(), (string) $data['reason']);
-                    } catch (\RuntimeException) {
-                        // Someone else cancelled it in the meantime: there is one credit note.
+                    } catch (\RuntimeException $e) {
+                        // Someone else cancelled it in the meantime: there is one credit note. Any other failure (the
+                        // database, a lock that timed out) is not hidden behind that message.
+                        if (in_array(Invoice::query()->whereKey($this->invoice()->id)->value('status'), ['issued', 'partially_paid', 'paid'], true)) {
+                            throw $e;
+                        }
                         Notification::make()->title(__('finance.not_cancellable'))->danger()->send();
                         $this->refreshFormData(['status']);
 

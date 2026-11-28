@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Account;
 use App\Models\ArchivedInvoice;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -11,10 +12,12 @@ use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -61,10 +64,14 @@ class FinanceController extends ApiController
         $payer = $this->person((string) $data['payer']);
         $lines = [];
         foreach (array_values($data['lines']) as $i => $line) {
+            $account = $this->revenueAccountRef($line['revenue_account'] ?? null, "lines.{$i}.revenue_account");
+            if ($account !== null && ! Account::query()->whereKey($account)->value('active')) {
+                // As in the form: an account that is switched off is not offered for new documents.
+                throw ValidationException::withMessages(["lines.{$i}.revenue_account" => 'This income account is switched off.']);
+            }
             $lines[] = [
                 'description' => (string) $line['description'], 'amount_cents' => (int) round(((float) $line['amount']) * 100),
-                'revenue_account_id' => $this->revenueAccountRef($line['revenue_account'] ?? null, "lines.{$i}.revenue_account"),
-                'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
+                'revenue_account_id' => $account, 'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
             ];
         }
         $invoice = app(Invoices::class)->single($payer, $lines);
@@ -138,6 +145,8 @@ class FinanceController extends ApiController
         $data = $request->validate(['reason' => ['required', 'string', 'max:120']]);
         try {
             $credit = app(Invoices::class)->cancel($model, $data['reason']);
+        } catch (QueryException $e) {
+            throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

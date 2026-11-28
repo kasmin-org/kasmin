@@ -17,6 +17,7 @@ use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
@@ -212,11 +213,14 @@ class Invoices
             }
             $credit = $locked->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents']);
             $credit->fill(['type' => 'credit_note', 'status' => 'draft', 'total_cents' => -$locked->total_cents, 'corrects_id' => $locked->id])->save();
+            $suffix = ' ('.$reason.')';
             foreach ($locked->lines as $line) {
                 // Every amount with the opposite sign, the discount as its own position again; with what the line is booked
-                // on, so that the credit note's own lines book the mirror of the invoice.
+                // on, so that the credit note's own lines book the mirror of the invoice. The text with the reason fits the
+                // column (255): a long text is shortened, the reason stays.
                 $credit->lines()->create([
-                    'person_id' => $line->person_id, 'participation_id' => $line->participation_id, 'description' => $line->description.' ('.$reason.')',
+                    'person_id' => $line->person_id, 'participation_id' => $line->participation_id,
+                    'description' => Str::limit($line->description, 254 - mb_strlen($suffix), '…').$suffix,
                     'amount_cents' => -$line->amount_cents, 'discount_cents' => -$line->discount_cents, 'discount_kind' => $line->discount_kind,
                     'discount_label' => $line->discount_label, 'discount_position' => $line->discount_position, 'sort' => $line->getAttribute('sort'),
                     'kind' => $line->kind, 'membership_type_id' => $line->membership_type_id, 'period' => $line->period,

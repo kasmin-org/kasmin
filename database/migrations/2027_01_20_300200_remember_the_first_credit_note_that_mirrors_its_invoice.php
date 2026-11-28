@@ -2,6 +2,7 @@
 
 use Illuminate\Database\Migrations\Migration;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 
 /*
  * A credit note mirrors the invoice it cancels (R5): every line with its amount before the discount, the discount as its
@@ -13,6 +14,9 @@ return new class extends Migration
 {
     public function up(): void
     {
+        if (! Schema::hasTable('system_meta') || ! Schema::hasTable('invoices')) {
+            return;
+        }
         if (! DB::table('system_meta')->where('key', 'credit_note_mirror_from')->exists()) {
             DB::table('system_meta')->insert([
                 'key' => 'credit_note_mirror_from', 'value' => (string) (((int) DB::table('invoices')->max('id')) + 1),

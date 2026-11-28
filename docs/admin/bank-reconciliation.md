@@ -181,8 +181,9 @@ make two new bookings on the day of the line:
 Afterwards no line is open, invoice T-0707 is paid, and the bank account in Kasmin has 57.40 less – the two lines that
 had no booking yet. Importing the same statement again changes nothing.
 
-On 6 July Sam gets an advance of 250.00 by bank transfer. Nobody imports a newer statement yet: *Not on the statement*
-lists the advance, *4 days before the last line* (10 July). The next statement confirms it.
+An advance of 250.00 for Sam is recorded as well, handed out by bank transfer on 6 July. The imported statement does
+not show it: *Not on the statement* lists the advance, *4 days before the last line* (10 July) – time
+to look in online banking whether the transfer was really made. If it was made later, the next statement confirms it.
 
 ## 7. Good to know – and the limits
 

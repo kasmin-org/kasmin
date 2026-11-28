@@ -187,8 +187,10 @@ Liste gebuchten Zeilen machen zwei neue Buchungen mit dem Tag der Zeile:
 Danach ist keine Zeile mehr offen, die Rechnung T-0707 ist bezahlt, und das Bankkonto in Kasmin hat 57,40 weniger – die
 zwei Zeilen, die noch keine Buchung hatten. Derselbe Auszug, noch einmal importiert, ändert nichts.
 
-Am 6. Juli bekommt Sam einen Vorschuss von 250,00 per Überweisung. Noch importiert niemand einen neueren Auszug:
-*Nicht auf dem Auszug* zeigt den Vorschuss, *4 Tage vor der letzten Zeile* (10. Juli). Der nächste Auszug bestätigt ihn.
+Außerdem ist ein Vorschuss von 250,00 für Sam erfasst, am 6. Juli per Überweisung ausgegeben. Der importierte Auszug
+zeigt ihn nicht: *Nicht auf dem Auszug* nennt den Vorschuss, *4 Tage vor der letzten Zeile*
+(10. Juli) – Zeit, im Online-Banking nachzusehen, ob die Überweisung wirklich gemacht wurde. Wurde sie später gemacht,
+bestätigt sie der nächste Auszug.
 
 ## 7. Gut zu wissen – und die Grenzen
 

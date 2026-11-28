@@ -37,6 +37,7 @@ class CreateSupplierInvoice extends ApiTool
             'account' => $schema->string()->description('expense account: id, exact name or account number (default other expenses)'),
             'cost_center' => $schema->string()->description('cost centre: id or exact name'),
             'text' => $schema->string()->description('what the invoice is for')->required(),
+            'asset' => $schema->object()->description('only for an invoice on an asset account: the fixed asset it buys, with useful_life_years (years, required then), name and depreciation_account'),
         ];
     }
 }

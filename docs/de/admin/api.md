@@ -305,8 +305,8 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   Eröffnungsbuchungen – eine Buchung aus einem Beleg wird über den Beleg korrigiert, Umlagen und Abschlüsse durch Wiedereröffnen).
 - **Berichte:** `GET /accounting/reports/{report}` – `balance` (Bilanz, `date`), `income` (Erfolgsrechnung, `period`,
   `cost_center`), `cost_centers` (`period`), `funds` (Fondsspiegel, `period`), `ledger` (Kontoblatt, `account`, `from`, `to`),
-  `open_items` (offene Posten, `date`) oder `payables` (offene Eingangsrechnungen, `date`); ohne Angabe gelten heute und die
-  aktuelle Periode. Die Antwort enthält `title`, `headers` und
+  `open_items` (offene Posten, `date`), `payables` (offene Eingangsrechnungen, `date`) oder `assets` (Anlagenspiegel,
+  `period`); ohne Angabe gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und
   `rows` wie auf der Seite; mit `format` `csv`, `xlsx` oder `pdf` ist sie die Datei von *Export* (protokolliert).
 - **Schalter:** `use_cost_centers` und `use_funds` in `GET|PATCH /settings` (`settings:write`), mit den Regeln der globalen
   Einstellungen.
@@ -352,9 +352,28 @@ genauem Namen angesprochen; IBANs erscheinen nur maskiert.
 - `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`: storniert, was noch offen ist, endgültig) und
   `POST /accounting/supplier-payments/{id}/reverse` (`reason`: eine Zahlung, die nicht stattgefunden hat).
 
+Eine Eingangsrechnung auf ein Anlagenkonto erfasst die Anlage, die sie kauft: dazu `asset` mit `useful_life_years`, `name` und
+`depreciation_account`.
+
 Beispiel: `POST /accounting/supplier-invoices` mit `{"supplier": "Hillside Lodge", "number": "2027-118", "issued_on":
 "2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Unterkunft", "cost_center": "Sommerlager", "text":
 "Unterkunft Sommerlager"}`.
+
+### Anlagen
+
+Scopes `finance:read` / `finance:write`. Siehe [Anlagen und Abschreibungen](fixed-assets.md).
+
+- `GET /accounting/assets` (`disposed`, `account`): mit `book_value` (heute, nach dem Plan), `start_value` (zu Beginn der
+  Buchhaltung, für ältere Anlagen), `depreciation_per_year`, `acquisition` und `has_bookings`.
+- `POST /accounting/assets` (`name`, `acquired_on`, `cost`, `useful_life_years`, `account`, `depreciation_account`, `cost_center`,
+  `acquisition` = `existing` oder `booking` mit `paid_from`, `opening_value`, `note`), `PATCH /accounting/assets/{id}` (mit den
+  Regeln der Verwaltung) und `DELETE /accounting/assets/{id}` (nur ohne Buchungen).
+- `POST /accounting/assets/{id}/dispose` (`date`, `proceeds`, `account`, `note`) und `POST /accounting/assets/{id}/undo-disposal`.
+- Die Abschreibung einer Periode steht in der Abschlussvorschau (`GET /accounting/periods/{id}/closing`, `depreciation`) und wird
+  mit `POST /accounting/periods/{id}/close` gebucht; der Anlagenspiegel ist der Bericht `assets` (`period`).
+
+Beispiel: `POST /accounting/assets` mit `{"name": "Zelt", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
+"cost_center": "Sommerlager", "acquisition": "booking", "paid_from": "bank"}`.
 
 ### Mail
 
@@ -502,6 +521,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `settle_advance` | `finance:read` / `finance:write` |
 | Lieferant:innen, Eingangsrechnungen | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
+| Anlagen | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Automatisierungen | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Importe | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Formulare | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (vertrauliche Antworten: `health:read`, `health:write`) |
@@ -670,6 +690,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Buchhaltung: Schalter (Kostenstellen, Fonds) | ja | ja | ja (`update_settings`) | – |
 | Auslagen, Vorschüsse | ja | ja (ohne Belegdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert) | MCP: keine Dateien |
 | Lieferant:innen, Eingangsrechnungen | ja | ja (ohne Rechnungsdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert) | REST und MCP: Rechnungsdatei |
+| Anlagen, Abschreibungen | ja | ja | ja | – |
 | Mailvorlagen: lesen, Vorschau, ändern | ja | ja | ja | – |
 | Versionen von Mailvorlagen, wiederherstellen | ja | ja | ja | – |
 | Aussendungen: anlegen, vorbereiten, freigeben | ja | ja | ja | – |

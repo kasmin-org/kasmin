@@ -298,8 +298,8 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `POST /accounting/bookings/{id}/reverse` (`text`, `date`; only typed-in bookings, fund transfers and opening bookings – a booking of
   a document is corrected through the document, allocations and closings by reopening).
 - **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cost_centers`
-  (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`), `open_items` (`date`) or `payables` (open supplier
-  invoices, `date`); the date is today and the period
+  (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`), `open_items` (`date`), `payables` (open supplier
+  invoices, `date`) or `assets` (asset schedule, `period`); the date is today and the period
   the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf`
   it is the file of *Export* (logged).
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
@@ -344,9 +344,28 @@ name; IBANs are only shown masked.
 - `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`: cancels what is still open, final) and
   `POST /accounting/supplier-payments/{id}/reverse` (`reason`: a payment that did not happen).
 
+A supplier invoice on an asset account registers the fixed asset it buys: add `asset` with `useful_life_years`, `name` and
+`depreciation_account`.
+
 Example: `POST /accounting/supplier-invoices` with `{"supplier": "Hillside Lodge", "number": "2027-118", "issued_on":
 "2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Accommodation", "cost_center": "Summer camp", "text":
 "Accommodation summer camp"}`.
+
+### Fixed assets
+
+Scopes `finance:read` / `finance:write`. See [Fixed assets and depreciation](fixed-assets.md).
+
+- `GET /accounting/assets` (`disposed`, `account`): with `book_value` (today, by the plan), `start_value` (at the start of the
+  accounting, for older assets), `depreciation_per_year`, `acquisition` and `has_bookings`.
+- `POST /accounting/assets` (`name`, `acquired_on`, `cost`, `useful_life_years`, `account`, `depreciation_account`, `cost_center`,
+  `acquisition` = `existing` or `booking` with `paid_from`, `opening_value`, `note`), `PATCH /accounting/assets/{id}` (with the
+  rules of the admin interface) and `DELETE /accounting/assets/{id}` (only without bookings).
+- `POST /accounting/assets/{id}/dispose` (`date`, `proceeds`, `account`, `note`) and `POST /accounting/assets/{id}/undo-disposal`.
+- The depreciation of a period is in the closing preview (`GET /accounting/periods/{id}/closing`, `depreciation`) and booked by
+  `POST /accounting/periods/{id}/close`; the asset schedule is the report `assets` (`period`).
+
+Example: `POST /accounting/assets` with `{"name": "Tent", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
+"cost_center": "Summer camp", "acquisition": "booking", "paid_from": "bank"}`.
 
 ### Mail
 
@@ -494,6 +513,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `settle_advance` | `finance:read` / `finance:write` |
 | Suppliers, supplier invoices | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
+| Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Forms | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (confidential answers: `health:read`, `health:write`) |
@@ -662,6 +682,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Accounting: switches (cost centres, funds) | yes | yes | yes (`update_settings`) | – |
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text) | yes (no SEPA file, IBAN masked) | MCP: no files |
 | Suppliers, supplier invoices | yes | yes (no invoice files; SEPA file as text) | yes (no SEPA file, IBAN masked) | REST and MCP: invoice file |
+| Fixed assets, depreciation | yes | yes | yes | – |
 | Mail templates: read, preview, change | yes | yes | yes | – |
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |

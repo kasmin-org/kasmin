@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\EventsController;
 use App\Http\Controllers\Api\EventSeriesController;
 use App\Http\Controllers\Api\ExpensesController;
 use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\FixedAssetsController;
 use App\Http\Controllers\Api\FormsController;
 use App\Http\Controllers\Api\FundsController;
 use App\Http\Controllers\Api\GroupsController;
@@ -190,6 +191,12 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/supplier-invoices/{invoice}/payments', [SupplierInvoicesController::class, 'pay'])->whereNumber('invoice');
         Route::post('/supplier-invoices/{invoice}/cancel', [SupplierInvoicesController::class, 'cancel'])->whereNumber('invoice');
         Route::post('/supplier-payments/{payment}/reverse', [SupplierInvoicesController::class, 'reverse'])->whereNumber('payment');
+        Route::get('/assets', [FixedAssetsController::class, 'index']);
+        Route::post('/assets', [FixedAssetsController::class, 'store']);
+        Route::patch('/assets/{asset}', [FixedAssetsController::class, 'update'])->whereNumber('asset');
+        Route::delete('/assets/{asset}', [FixedAssetsController::class, 'destroy'])->whereNumber('asset');
+        Route::post('/assets/{asset}/dispose', [FixedAssetsController::class, 'dispose'])->whereNumber('asset');
+        Route::post('/assets/{asset}/undo-disposal', [FixedAssetsController::class, 'undo'])->whereNumber('asset');
     });
 
     Route::get('/automations', [AutomationsController::class, 'index']);

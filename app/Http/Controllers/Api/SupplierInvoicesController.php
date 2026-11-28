@@ -43,8 +43,9 @@ class SupplierInvoicesController extends AccountingController
 
     /**
      * Enters an invoice of a supplier, as the admin interface does, without the file: supplier, number (of the supplier),
-     * issued_on, due_on (empty: at once), amount, account (an expense account; default other expenses), cost_center,
-     * text. Booked at once on the invoice date (an invoice dated before the first period is not booked).
+     * issued_on, due_on (empty: at once), amount, account (an expense account, default other expenses – or an asset
+     * account: then asset with useful_life_years, name and depreciation_account registers the fixed asset it buys),
+     * cost_center, text. Booked at once on the invoice date (an invoice dated before the first period is not booked).
      */
     public function store(Request $request): JsonResponse
     {
@@ -52,13 +53,17 @@ class SupplierInvoicesController extends AccountingController
         $data = $request->validate([
             'supplier' => ['required'], 'number' => ['required', 'string', 'max:60'], 'issued_on' => ['required', 'date'], 'due_on' => ['sometimes', 'nullable', 'date'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:100000000'], 'account' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'],
-            'text' => ['required', 'string', 'max:250'],
+            'text' => ['required', 'string', 'max:250'], 'asset' => ['sometimes', 'nullable', 'array'], 'asset.name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'asset.useful_life_years' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'], 'asset.depreciation_account' => ['sometimes', 'nullable'],
         ]);
         $supplier = $this->find(Supplier::class, $data['supplier'], 'supplier');
+        $asset = (array) ($data['asset'] ?? []);
         $invoice = app(SupplierInvoices::class)->enter($supplier, [
             'number' => (string) $data['number'], 'issued_on' => (string) $data['issued_on'], 'due_on' => $data['due_on'] ?? null, 'amount_cents' => $this->cents($data['amount']),
             'account_id' => $this->findOptional(Account::class, $data['account'] ?? null, 'account')?->id,
             'cost_center_id' => $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')?->id, 'text' => (string) $data['text'],
+            'asset' => ['name' => isset($asset['name']) ? (string) $asset['name'] : null, 'useful_life_years' => $asset['useful_life_years'] ?? null,
+                'depreciation_account_id' => $this->findOptional(Account::class, $asset['depreciation_account'] ?? null, 'asset.depreciation_account')?->id],
         ], $this->user());
 
         return response()->json(['data' => self::invoice($invoice->refresh())], 201);

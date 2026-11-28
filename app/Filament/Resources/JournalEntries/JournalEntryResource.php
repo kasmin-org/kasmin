@@ -81,7 +81,9 @@ class JournalEntryResource extends Resource
      */
     public static function entrySchema(): array
     {
-        $accounts = fn () => Account::query()->where('active', true)->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all();
+        // Not "Unclear payments": Kasmin keeps it from the payments (R18).
+        $accounts = fn () => Account::query()->where('active', true)->where(fn ($query) => $query->whereNull('system_key')->orWhere('system_key', '!=', 'suspense'))
+            ->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all();
         $isResult = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('type'), ['income', 'expense'], true);
         $isFund = fn ($get) => Account::query()->whereKey((int) $get('account'))->value('system_key') === 'funds';
         $isPersonal = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PERSONAL, true);

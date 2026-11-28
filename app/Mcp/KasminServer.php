@@ -54,7 +54,7 @@ class KasminServer extends Server
         Tools\ListEventLists::class, Tools\GetEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
         // Finance
         Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,
-        Tools\ListPayments::class, Tools\AssignPayment::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
+        Tools\ListPayments::class, Tools\AssignPayment::class, Tools\BookPaymentElsewhere::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
         // Accounting
         Tools\ListAccounts::class, Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\DeleteAccount::class,
         Tools\ListCostCenters::class, Tools\CreateCostCenter::class, Tools\UpdateCostCenter::class, Tools\ChangeCostCenterKind::class, Tools\SetCostCenterActive::class,

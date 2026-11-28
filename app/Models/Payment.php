@@ -22,16 +22,23 @@ use Illuminate\Support\Carbon;
  * @property int|null $parent_id
  * @property string|null $note
  * @property int|null $bank_import_id
+ * @property int|null $booked_account_id match "other": the account the payment is booked on instead of an invoice (R18)
+ * @property int|null $booked_cost_center_id its cost centre, for an income or expense account
+ * @property Carbon|null $booked_on the day it was booked there
+ * @property string|null $booked_text what it was (e.g. "Donation of the parish")
  */
 class Payment extends Model
 {
+    /** Not assigned yet: the money is on the account "Unclear payments" until it is assigned or booked elsewhere (R18). */
+    public const UNCLEAR = ['unmatched', 'suggested'];
+
     use Auditable;
 
     protected $guarded = ['id'];
 
     protected function casts(): array
     {
-        return ['paid_on' => 'date'];
+        return ['paid_on' => 'date', 'booked_on' => 'date'];
     }
 
     /** @return BelongsTo<Invoice, $this> */
@@ -44,6 +51,12 @@ class Payment extends Model
     public function household(): BelongsTo
     {
         return $this->belongsTo(Household::class);
+    }
+
+    /** @return BelongsTo<Account, $this> */
+    public function bookedAccount(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'booked_account_id');
     }
 
     /** @return BelongsTo<Invoice, $this> */

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_payments')]
-#[Description('Payments, newest first, with payer, reference, the invoice they are assigned to and the suggested invoice. In pages; meta has total, page and last_page.')]
+#[Description('Payments, newest first, with payer, reference, the invoice they are assigned to and the suggested invoice. Payments that are not assigned yet (unclear true) are booked on the account Unclear payments until they are assigned, become a credit or are booked elsewhere (booked_elsewhere). In pages; meta has total, page and last_page.')]
 #[IsReadOnly]
 class ListPayments extends ApiTool
 {
@@ -29,7 +29,7 @@ class ListPayments extends ApiTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'match' => $schema->string()->description('auto, manual, suggested, unmatched, credit or refunded'),
+            'match' => $schema->string()->description('auto, manual, suggested, unmatched, credit, refunded or other (booked on another account)'),
             'page' => $schema->integer()->description('page number'),
             'per_page' => $schema->integer()->description('entries per page, up to 200 (default 50)'),
         ];

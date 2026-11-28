@@ -5,7 +5,7 @@ return [
         'fund' => 'General fund', 'cost_center' => 'General',
         'accounts' => [
             'bank' => 'Bank', 'cash' => 'Cash', 'receivables' => 'Receivables', 'advances' => 'Advances',
-            'open_expenses' => 'Expenses to pay back', 'credits' => 'Credits of families', 'payables' => 'Liabilities',
+            'open_expenses' => 'Expenses to pay back', 'credits' => 'Credits of families', 'suspense' => 'Unclear payments', 'payables' => 'Liabilities',
             'funds' => 'Funds (equity)',
             'membership_fees' => 'Membership fees', 'event_income' => 'Income from events', 'donations' => 'Donations',
             'reminder_fees' => 'Reminder fees', 'cancellation_fees' => 'Cancellation fees', 'interest' => 'Interest',
@@ -37,6 +37,7 @@ return [
         'no_periods' => 'There is no period for :date yet: the accounting starts with its first period (Accounting → Settings → Periods → New period).',
         'before_first' => ':date is before the first period “:period” (:from – :to). Choose a day from :from on, or create an earlier period first (Accounting → Settings → Periods → New period).',
         'after_last' => ':date is after the last period “:period” (:from – :to). Create the next period first (Accounting → Settings → Periods → New period); Kasmin never creates one by itself.',
+        'suspense_typed' => 'Nothing is typed in on “:account”: Kasmin keeps it from the payments that are not assigned yet. Assign the payment, make it a credit or book it on another account (Payments).',
         'closed_period' => 'The period “:period” (:from – :to) is closed. Reopen it first to book anything in it.',
         'closed' => 'The period :period is closed. Reopen it first to change anything in it.',
         'unbalanced' => 'Debit (:debit) and credit (:credit) must be equal and more than 0.',
@@ -97,6 +98,11 @@ return [
     'is_reversal' => 'Reverses booking no. :number.', 'was_reversed' => 'Reversed by booking no. :number.',
     'cost_center' => 'Cost centre', 'fund' => 'Fund', 'period' => 'Period', 'ledger' => 'Ledger',
     'money_accounts' => 'Bank and cash accounts', 'no_money_accounts' => 'There is no bank or cash account yet. Create one in the chart of accounts (type assets, money account).',
+    'unclear' => [
+        'count' => '{0} No payment is waiting to be assigned.|{1} One payment is not assigned yet.|[2,*] :count payments are not assigned yet.',
+        'hint' => 'This money is in the balances above: it came in, but whose it is, is still open. Assign it to an invoice, make it a credit or book it on another account (e.g. a donation).',
+        'link' => 'Payments',
+    ],
     'statement_balance' => 'Balance on the bank statement', 'statement_matches' => 'Matches the bookings.', 'statement_difference' => 'Difference to the bookings: :amount',
     'cost_centers' => [
         'plural' => 'Cost centres', 'standard' => 'Standard cost centre', 'kind' => 'Kind',
@@ -157,6 +163,7 @@ return [
         'balance_sheet' => 'Balance sheet on :date', 'income_statement' => 'Income statement :period', 'cost_centers' => 'Cost centres :period', 'funds' => 'Statement of funds :period',
         'ledger' => 'Ledger :account', 'open_items' => 'Open items on :date', 'total' => 'Total :what', 'check' => 'Check (must be 0)', 'open_result' => 'Result not yet closed',
         'result' => 'Result', 'budget' => 'Budget', 'difference' => 'Difference', 'provisional' => 'provisional, not closed',
+        'not_assigned' => 'not assigned yet',
         'opening' => 'Opening', 'transfers' => 'Transfers', 'end' => 'End', 'balance' => 'Balance', 'person' => 'Person',
     ],
     'bookings' => [
@@ -166,6 +173,8 @@ return [
         'moved' => 'Payment of :date, :payer: now :what',
         'refund' => 'Refund to :payer',
         'what_invoices' => 'invoice :numbers', 'what_credit' => 'credit', 'what_nothing' => 'not assigned',
+        'what_other' => 'booked on :account',
+        'removed' => 'Payment of :date, :payer: removed (no payment of this account)',
         'failed_title' => 'A booking failed',
         'not_booked' => 'Kasmin could not book :document in the accounting: :error The document itself is saved and waits. If the period of its date is missing, create it (Accounting → Settings → Periods → New period): Kasmin then books the waiting documents of its days at once. If the period is closed and the document belongs into it, reopen it and use “Book missing documents” on the same page. Kasmin also tries again every night.',
         'document' => [

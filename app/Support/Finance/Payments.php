@@ -2,11 +2,15 @@
 
 namespace App\Support\Finance;
 
+use App\Models\Account;
 use App\Models\BankImport;
+use App\Models\CostCenter;
 use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Period;
 use App\Support\Accounting\DocumentBookings;
+use App\Support\Accounting\Periods;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
 use App\Support\Mail\Composer;
@@ -15,6 +19,7 @@ use App\Support\People\GroupMembers;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use OpenSpout\Reader\CSV\Options as CsvOptions;
@@ -24,7 +29,9 @@ use RuntimeException;
 
 /**
  * Payments (PY01–PY07): manual booking, bank import from CSV/XLSX with saved column mapping, matching by reference.
- * A fully paid invoice triggers the payment confirmation (with the paid invoice attached, configurable).
+ * A fully paid invoice triggers the payment confirmation (with the paid invoice attached, configurable). A payment that
+ * is not assigned yet is an unclear payment (R18): booked from the bank to "Unclear payments" until it is assigned,
+ * becomes a credit, is booked on another account (a donation, a grant, a transfer between own accounts) or is ignored.
  */
 class Payments
 {
@@ -32,12 +39,15 @@ class Payments
 
     public function record(Invoice $invoice, int $amountCents, Carbon $paidOn, string $method = 'bank', ?string $note = null, string $match = 'manual'): Payment
     {
-        $payment = Payment::query()->create([
-            'amount_cents' => $amountCents, 'paid_on' => $paidOn->toDateString(), 'method' => $method, 'note' => $note, 'match' => 'unmatched', 'created_by_id' => auth()->id(),
-        ]);
-        $this->assign($payment, $invoice, $match);
+        // One step: a payment that cannot be assigned (the invoice is no longer open) is not left behind as unclear.
+        return DB::transaction(function () use ($invoice, $amountCents, $paidOn, $method, $note, $match) {
+            $payment = Payment::query()->create([
+                'amount_cents' => $amountCents, 'paid_on' => $paidOn->toDateString(), 'method' => $method, 'note' => $note, 'match' => 'unmatched', 'created_by_id' => auth()->id(),
+            ]);
+            $this->assign($payment, $invoice, $match);
 
-        return $payment->refresh();
+            return $payment->refresh();
+        });
     }
 
     /**
@@ -57,7 +67,8 @@ class Payments
                 $credit->forceFill(['match' => 'credit', 'household_id' => $invoice->household_id])->save();
                 app(Credits::class)->proposeRefund($credit, $refundReason ?? __('finance.overpaid', ['number' => $invoice->number]), $invoice->payer_id);
             }
-            $payment->forceFill(['invoice_id' => $invoice->id, 'household_id' => $invoice->household_id, 'match' => $match, 'suggested_invoice_id' => null])->save();
+            $payment->forceFill(['invoice_id' => $invoice->id, 'household_id' => $invoice->household_id, 'match' => $match, 'suggested_invoice_id' => null]
+                + self::NOT_ELSEWHERE)->save();
             $this->apply($invoice, $quiet);
             $this->bookings->paymentChanged($payment); // with the part that became a credit
         });
@@ -83,11 +94,80 @@ class Payments
         });
     }
 
+    /** What a payment booked on another account forgets when it is assigned after all. */
+    public const NOT_ELSEWHERE = ['booked_account_id' => null, 'booked_cost_center_id' => null, 'booked_on' => null, 'booked_text' => null];
+
+    /**
+     * Accounts a payment can be booked on instead of an invoice: income (e.g. donations), expenses (e.g. a refund of a
+     * supplier), another own bank or cash account, liabilities and other assets – not the accounts Kasmin keeps by itself
+     * per person or for the closing, and not the money account the payment came in on.
+     *
+     * @return Collection<int, Account>
+     */
+    public static function elsewhereAccounts(?Payment $payment = null): Collection
+    {
+        $own = $payment !== null ? app(DocumentBookings::class)->moneyAccountOf($payment)->id : null;
+
+        return Account::query()->where('active', true)
+            ->where(fn ($q) => $q->whereNull('system_key')->orWhereNotIn('system_key', ['receivables', 'credits', 'open_expenses', 'advances', 'suspense', 'funds', 'discounts', 'allocations']))
+            ->when($own !== null, fn ($q) => $q->whereKeyNot($own))->orderBy('sort')->orderBy('name')->get();
+    }
+
+    /**
+     * Books a payment that is no invoice payment on another account (R18), e.g. a donation, a grant or a transfer from an
+     * own savings account: from "Unclear payments" to that account (for income and expenses on a cost centre) on the day
+     * given – by default the day of the payment, or today when its period is closed. The day needs an open period once
+     * the accounting has started. Assigning it to an invoice later books it back.
+     */
+    public function bookElsewhere(Payment $payment, Account $account, mixed $costCenterId = null, ?string $text = null, \DateTimeInterface|string|null $on = null): Payment
+    {
+        DB::transaction(function () use ($payment, $account, $costCenterId, $text, $on) {
+            $fresh = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->invoice_id !== null || ! in_array($fresh->match, [...Payment::UNCLEAR, 'other'], true)) {
+                throw new RuntimeException(__('finance.not_unclear'));
+            }
+            if (! self::elsewhereAccounts($fresh)->contains('id', $account->id)) {
+                throw new RuntimeException(__('finance.elsewhere_account'));
+            }
+            $day = $on !== null && $on !== '' ? Carbon::parse($on)->startOfDay() : (Period::of($fresh->paid_on)?->isClosed() === false ? $fresh->paid_on->copy() : today());
+            if (Period::query()->exists()) {
+                app(Periods::class)->open($day); // refused at once, with the period in the way (R12)
+            }
+            $center = $account->isResult() && $costCenterId !== null && $costCenterId !== '' && CostCenter::query()->whereKey((int) $costCenterId)->exists() ? (int) $costCenterId : null;
+            $fresh->forceFill(['match' => 'other', 'suggested_invoice_id' => null, 'booked_account_id' => $account->id, 'booked_cost_center_id' => $center,
+                'booked_on' => $day->toDateString(), 'booked_text' => $text !== null && trim($text) !== '' ? mb_substr(trim($text), 0, 250) : null])->save();
+            Audit::record('payment.booked_elsewhere', $fresh, null, ['account' => $account->id, 'cost_center' => $center, 'on' => $day->toDateString()]);
+            $this->bookings->paymentChanged($fresh);
+            $payment->setRawAttributes($fresh->getAttributes(), true);
+        });
+
+        return $payment;
+    }
+
+    /**
+     * "Ignore": a row that is no payment of this account (e.g. imported from the wrong statement) is removed. If it was
+     * booked already, the booking is booked back first, so the bank matches the statement again; that needs an open
+     * period (the day of the payment, else today). Money that did come in is booked elsewhere instead.
+     */
+    public function ignore(Payment $payment): void
+    {
+        DB::transaction(function () use ($payment) {
+            $fresh = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->invoice_id !== null || $fresh->parent_id !== null || ! in_array($fresh->match, Payment::UNCLEAR, true)
+                || Payment::query()->where('parent_id', $fresh->id)->exists()) {
+                throw new RuntimeException(__('finance.not_unclear'));
+            }
+            $this->bookings->removePayment($fresh);
+            Audit::record('payment.ignored', $fresh, null, ['amount_cents' => $fresh->amount_cents, 'paid_on' => $fresh->paid_on->toDateString()]);
+            $fresh->delete();
+        });
+    }
+
     /** Takes a part out of a payment as an own payment; the sum stays the same. */
     private function part(Payment $payment, int $cents): Payment
     {
         $part = $payment->replicate(['hash']);
-        $part->fill(['amount_cents' => $cents, 'parent_id' => $payment->parent_id ?? $payment->id, 'invoice_id' => null, 'suggested_invoice_id' => null, 'match' => 'unmatched'])->save();
+        $part->fill(['amount_cents' => $cents, 'parent_id' => $payment->parent_id ?? $payment->id, 'invoice_id' => null, 'suggested_invoice_id' => null, 'match' => 'unmatched'] + self::NOT_ELSEWHERE)->save();
         $payment->forceFill(['amount_cents' => $payment->amount_cents - $cents])->save();
 
         return $part;
@@ -185,10 +265,15 @@ class Payments
             if ($invoice !== null && $certain) {
                 $this->assign($payment, $invoice, 'auto');
                 $result['matched']++;
-            } elseif ($invoice !== null) {
+
+                continue;
+            }
+            if ($invoice !== null) {
                 $payment->forceFill(['match' => 'suggested', 'suggested_invoice_id' => $invoice->id])->save();
                 $result['suggested']++;
             }
+            // In the bank now, but whose it is, is open: from the bank to "Unclear payments" on the day it was paid (R18).
+            $this->bookings->paymentChanged($payment);
         }
         $import->forceFill(['rows' => $result['imported']])->save();
 

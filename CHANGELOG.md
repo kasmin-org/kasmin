@@ -25,6 +25,21 @@ All notable changes to Kasmin are documented in this file. The format is based o
   a payment or a refund, which is saved anyway, it is a warning. Approving an expense claim and reversing a booking now
   have a date field (*Booked on*, default as before). REST `GET /accounting/booking-date` and MCP `check_booking_date` say
   whether a day can be booked; `POST /expense-claims/{id}/approve` and MCP `approve_expense_claim` take `date`.
+- **Accounting: unclear payments** (R18). A payment that is not assigned to an invoice yet – from the bank import, or the
+  rest of a split – is booked from the bank to the new system account *Unclear payments* (*Ungeklärte Zahlungen*, a
+  liability) on the day it was paid, so the bank in the books always matches the statement. Assigning it books it on to
+  the receivables on the day of the assignment; a split, a credit and a refund follow the same idea. New on the payments
+  page: **Book on another account** for money that is no invoice payment (a donation, a grant, a transfer from an own
+  account), on the day chosen; also REST `POST /payments/{id}/book-elsewhere` and MCP `book_payment_elsewhere`, and the
+  payments have `unclear` and `booked_elsewhere`. *Ignore* now books an already booked row back before it removes it. The
+  bank and cash accounts page shows the open amount and how many payments wait; the open items list them as *not assigned
+  yet*. Nothing is typed in on the account by hand. Existing installations get the account in their language; their
+  payments that are not assigned yet are booked by the next *Book missing documents* (every night).
+
+### Fixed
+
+- *Record payment* on an invoice that was no longer open (e.g. paid in another window at the same moment) left the payment
+  behind as not assigned; it is now refused as a whole.
 
 ## [0.32.1] - 2026-11-28
 

@@ -2,9 +2,11 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\Fund;
+use App\Models\Payment;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Money;
@@ -15,7 +17,8 @@ use Filament\Support\Icons\Heroicon;
 
 /**
  * Bank and cash accounts (E1d, E1f.5): where the money is, with the balance, a check against the statement of the
- * bank, and – with funds – the funds assigned to the account (E1e.1, E1g).
+ * bank, and – with funds – the funds assigned to the account (E1e.1, E1g); below, the payments that came in but are not
+ * assigned yet (unclear payments, R18).
  */
 class MoneyAccountsPage extends Page
 {
@@ -59,6 +62,27 @@ class MoneyAccountsPage extends Page
                 'funds' => $funds, 'funds_difference' => $funds !== [] ? Money::format($balance - array_sum(array_column($funds, 'balance'))) : null, 'money' => fn (int $c) => Money::format($c)];
         }
 
-        return ['rows' => $rows];
+        return ['rows' => $rows, 'unclear' => $this->unclear()];
+    }
+
+    /**
+     * The payments that came in but are not assigned yet (R18): they are part of the bank balances above, booked on
+     * "Unclear payments" until they are assigned or booked elsewhere.
+     *
+     * @return array{name: string, balance: string, count: int, url: string}|null
+     */
+    private function unclear(): ?array
+    {
+        $account = Account::query()->where('system_key', 'suspense')->first();
+        if ($account === null || ! Accounting::started()) {
+            return null;
+        }
+        $balance = -app(Balances::class)->account($account, now());
+        $count = Payment::query()->whereNull('invoice_id')->whereIn('match', Payment::UNCLEAR)->count();
+        if ($balance === 0 && $count === 0) {
+            return null;
+        }
+
+        return ['name' => $account->label(), 'balance' => Money::format($balance), 'count' => $count, 'url' => PaymentResource::getUrl('index')];
     }
 }

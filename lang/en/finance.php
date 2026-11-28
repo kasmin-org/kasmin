@@ -4,6 +4,7 @@ return [
     'reminder_fee' => 'Reminder fee for invoice :number',
     'cancellation_fee' => 'Cancellation fee – :name', 'membership_line' => 'Membership fee :year – :name', 'membership_fee' => 'Membership fee :year',
     'notify_refund' => 'Refund proposed: :amount', 'refund_outdated' => 'This refund no longer fits the credit.', 'not_a_credit' => 'This is not a free credit.',
+    'not_unclear' => 'Only a payment that is not assigned yet can be booked on another account or ignored.', 'elsewhere_account' => 'This account cannot take a payment: choose an income, expense, liability or other asset account, or another own bank or cash account.',
     'not_open' => 'Only open invoices can be paid.', 'overpaid' => 'Overpaid invoice :number', 'split_invalid' => 'The parts are more than the payment.',
     'correction_reason' => 'Corrected because of changed registrations or prices', 'refunds' => 'Refunds', 'refund' => 'Refund',
     'refund_status' => ['proposed' => 'Proposed', 'done' => 'Paid back', 'declined' => 'Kept as credit'],
@@ -49,6 +50,7 @@ return [
         'suggested' => 'Suggestion',
         'manual' => 'Matched manually',
         'unmatched' => 'Not matched',
+        'other' => 'Booked on another account',
     ],
     'sibling_mode' => [
         'none' => 'No sibling discount',

@@ -237,10 +237,17 @@ Scopes `finance:read` / `finance:write`.
   invoice with a credit note. Payments of the invoice become a credit of the family with a refund proposal. The
   answer is the credit note.
 - `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`, `note`) records a payment.
-- `GET /payments` (`match` = `auto`, `manual`, `suggested`, `unmatched`, `credit`, `refunded`).
-  `POST /payments/{number}/assign` assigns a payment that is not assigned yet to an open invoice (`invoice` = its
-  number; without it the suggested invoice is confirmed). What is paid too much becomes a credit with a refund
-  proposal.
+- `GET /payments` (`match` = `auto`, `manual`, `suggested`, `unmatched`, `credit`, `refunded`, `other`). `unclear` `true`
+  marks a payment that is not assigned yet: it is booked on the account *Unclear payments* until it is assigned.
+  `POST /payments/{number}/assign` assigns a payment that is not assigned yet (or was booked on another account) to an
+  open invoice (`invoice` = its number; without it the suggested invoice is confirmed); the accounting books it from
+  *Unclear payments* to the receivables on the day of the assignment. What is paid too much becomes a credit with a
+  refund proposal.
+- `POST /payments/{number}/book-elsewhere` books a payment that is no invoice payment – a donation, a grant, a transfer
+  from an own account – on another account: `account` (id, exact name or account number; income, expense, liability,
+  other asset or another own bank or cash account), `cost_center` (for income and expenses), `text` and `date` (default
+  the day of the payment, or today when its period is closed; it needs an open period). The answer has
+  `booked_elsewhere`. MCP: `book_payment_elsewhere`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` with `date` (the day of
   the bank transfer, not in the future), `POST /refunds/{number}/keep` when the family keeps the credit.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.

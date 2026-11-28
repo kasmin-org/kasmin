@@ -4,17 +4,21 @@ namespace App\Filament\Resources\Payments;
 
 use App\Filament\Resources\Invoices\InvoiceResource;
 use App\Filament\Resources\Payments\Pages\ListPayments;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
+use App\Models\Account;
+use App\Models\CostCenter;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Models\Period;
+use App\Support\Accounting\Accounting;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Payments;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
-use Filament\Actions\DeleteAction;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
@@ -98,7 +102,7 @@ class PaymentResource extends Resource
                             }
                         }),
                     Action::make('assign')->label(__('admin.finance.assign'))->icon('heroicon-o-link')
-                        ->visible(fn (Payment $record) => Money::canManage() && in_array($record->match, ['suggested', 'unmatched'], true))
+                        ->visible(fn (Payment $record) => Money::canManage() && $record->invoice_id === null && in_array($record->match, [...Payment::UNCLEAR, 'other'], true))
                         ->schema([
                             Select::make('invoice_id')->label(__('finance.invoice'))->required()->searchable()->options(fn () => self::openInvoices()),
                         ])
@@ -140,10 +144,21 @@ class PaymentResource extends Resource
                             }
                         }),
                     Action::make('refund')->label(__('admin.finance.propose_refund'))->icon('heroicon-o-arrow-uturn-left')->requiresConfirmation()
-                        ->visible(fn (Payment $record) => Money::canManage() && $record->invoice_id === null && in_array($record->match, ['credit', 'unmatched'], true))
+                        ->visible(fn (Payment $record) => Money::canManage() && $record->invoice_id === null && in_array($record->match, ['credit', 'unmatched', 'other'], true))
                         ->schema([TextInput::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250)])
                         ->action(fn (Payment $record, array $data) => app(Credits::class)->makeCredit($record, (string) $data['reason'])),
-                    DeleteAction::make()->label(__('admin.finance.ignore'))->visible(fn (Payment $record) => Money::canManage() && $record->invoice_id === null && $record->match === 'unmatched' && $record->parent_id === null),
+                    self::elsewhereAction(),
+                    // No payment of this account (e.g. the wrong statement): removed, and booked back if it was booked.
+                    Action::make('ignore')->label(__('admin.finance.ignore'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()
+                        ->modalDescription(__('admin.finance.ignore_hint'))
+                        ->visible(fn (Payment $record) => Money::canManage() && $record->invoice_id === null && in_array($record->match, Payment::UNCLEAR, true) && $record->parent_id === null)
+                        ->action(function (Payment $record) {
+                            try {
+                                app(Payments::class)->ignore($record);
+                            } catch (\RuntimeException $e) {
+                                Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+                            }
+                        }),
                 ]),
             ], RecordActionsPosition::BeforeColumns)
             ->toolbarActions([
@@ -162,6 +177,38 @@ class PaymentResource extends Resource
                         }
                     }),
             ]);
+    }
+
+    /**
+     * A payment that is no invoice payment – a donation, a grant, a transfer from an own account – booked from "Unclear
+     * payments" to the account it belongs to (R18), on a day with an open period.
+     */
+    private static function elsewhereAction(): Action
+    {
+        return Action::make('elsewhere')->label(__('admin.finance.elsewhere'))->icon('heroicon-o-arrows-right-left')
+            ->visible(fn (Payment $record) => Money::canManage() && $record->invoice_id === null && in_array($record->match, [...Payment::UNCLEAR, 'other'], true))
+            ->modalDescription(__('admin.finance.elsewhere_hint'))
+            ->fillForm(fn (Payment $record) => ['account_id' => $record->booked_account_id, 'cost_center_id' => $record->booked_cost_center_id,
+                'text' => $record->booked_text ?? trim(($record->payer_name ?? '').' '.($record->reference ?? '')),
+                'date' => ($record->booked_on ?? (Period::of($record->paid_on)?->isClosed() === false ? $record->paid_on : today()))->toDateString()])
+            ->schema([
+                Select::make('account_id')->label(__('accounting.account'))->required()->searchable()->live()
+                    ->options(fn (Payment $record) => Payments::elsewhereAccounts($record)->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
+                Select::make('cost_center_id')->label(__('accounting.cost_center'))->placeholder(__('accounting.cost_centers.default_placeholder'))
+                    ->visible(fn ($get) => Accounting::costCenters() && Account::query()->whereKey((int) $get('account_id'))->first()?->isResult() === true)
+                    ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                TextInput::make('text')->label(__('accounting.text'))->maxLength(250),
+                BookingDate::make('date', __('accounting.date'))->required(),
+            ])
+            ->action(function (Payment $record, array $data) {
+                $account = Account::query()->find((int) ($data['account_id'] ?? 0));
+                try {
+                    app(Payments::class)->bookElsewhere($record, $account ?? throw new \RuntimeException(__('finance.elsewhere_account')), $data['cost_center_id'] ?? null, $data['text'] ?? null, $data['date'] ?? null);
+                    Notification::make()->title(__('admin.finance.elsewhere_done', ['account' => $account->label()]))->success()->send();
+                } catch (\RuntimeException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+                }
+            });
     }
 
     /** @return array<int, string> */

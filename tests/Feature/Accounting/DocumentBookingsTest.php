@@ -239,9 +239,10 @@ class DocumentBookingsTest extends TestCase
         $savings = Account::query()->create(['name' => 'Savings', 'type' => 'asset', 'money' => 'bank', 'iban' => 'AT61 1904 3002 3457 3201']);
         $import = BankImport::query()->create(['account' => 'AT611904300234573201', 'file_name' => 'x.csv', 'mapping' => []]);
         $imported = Payment::query()->create(['amount_cents' => 35000, 'paid_on' => '2027-01-22', 'method' => 'bank', 'match' => 'unmatched', 'bank_import_id' => $import->id]);
-        $this->assertSame(0, JournalEntry::query()->where('source_id', $imported->id)->where('source_type', $imported->getMorphClass())->count(), 'not assigned: not booked');
+        app(DocumentBookings::class)->bookPayment($imported);
+        $this->assertSame(['Savings: +35000', 'suspense: -35000'], $this->lines($this->entry($imported, 'payment')), 'not assigned yet: unclear (R18)');
         app(Payments::class)->assign($imported, $balance);
-        $this->assertSame(['Savings: +35000', 'receivables: -35000'], $this->lines($this->entry($imported, 'payment')));
+        $this->assertSame(['suspense: +35000', 'receivables: -35000'], $this->lines($this->entry($imported, 'credit')), 'assigned: on to the receivables');
         $this->assertSame(0, $this->balance('receivables'), 'invoice and payment: nothing owed');
         $this->assertSame([4000, 6000, 35000], [$this->balance('bank'), $this->balance('cash'), app(Balances::class)->account($savings, '2027-12-31')]);
     }

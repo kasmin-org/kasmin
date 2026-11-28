@@ -167,11 +167,14 @@ class Reports
         return new ListTable((string) __('accounting.reports.ledger', ['account' => $account->label()]), array_map('strval', [__('accounting.number_short'), __('accounting.date'), __('accounting.text'), __('accounting.debit'), __('accounting.credit'), __('accounting.reports.balance')]), $rows);
     }
 
-    /** What families owe (receivables) and what the organisation owes people (open expenses, credits), per person. */
+    /**
+     * What families owe (receivables) and what the organisation owes people (open expenses, credits), per person; and the
+     * payments that came in but are not assigned yet (unclear payments, R18), which belong to nobody yet.
+     */
     public function openItems(Carbon $day): ListTable
     {
         $rows = [];
-        foreach (['receivables' => 1, 'open_expenses' => -1, 'credits' => -1, 'advances' => 1] as $key => $sign) {
+        foreach (['receivables' => 1, 'open_expenses' => -1, 'credits' => -1, 'advances' => 1, 'suspense' => -1] as $key => $sign) {
             $account = Account::query()->where('system_key', $key)->first();
             if ($account === null) {
                 continue;
@@ -181,7 +184,7 @@ class Reports
             foreach ($perPerson as $row) {
                 $balance = (int) $row->getAttribute('balance') * $sign;
                 if ($balance !== 0) {
-                    $rows[] = [$account->name, $row->person?->fullName() ?? '–', Money::format($balance)];
+                    $rows[] = [$account->name, $key === 'suspense' ? (string) __('accounting.reports.not_assigned') : ($row->person?->fullName() ?? '–'), Money::format($balance)];
                 }
             }
         }

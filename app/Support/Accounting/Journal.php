@@ -137,6 +137,10 @@ class Journal
             if ($account === null || ($manual && ! $account->active)) {
                 throw AccountingException::because('account');
             }
+            if ($manual && $account->system_key === 'suspense') {
+                // Kept by Kasmin from the payments, so it always is what is not assigned yet (R18).
+                throw AccountingException::because('suspense_typed', ['account' => $account->name]);
+            }
             $debit = max(0, (int) ($line['debit'] ?? 0));
             $credit = max(0, (int) ($line['credit'] ?? 0));
             if (($debit > 0) === ($credit > 0)) {

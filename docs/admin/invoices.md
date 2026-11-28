@@ -98,7 +98,9 @@ IBAN, amount and reference automatically.
     more than the open amount;
   - **Suggestion** – same amount as an open invoice and the payer's last name appears in the name; confirm with one
     click (or select several and *Confirm suggestions*);
-  - **Not matched** – assign by hand or *Ignore* (e.g. other income).
+  - **Not matched** – *Assign* by hand, *Book on another account* (money that is no invoice payment: a donation, a
+    grant, a transfer from an own savings account), *Propose refund* (paid twice or by mistake) or *Ignore* (a row that
+    is no payment of this account at all, e.g. from the statement of another account).
 - **Several invoices in one transfer**: booked automatically if all references are in the text and the sum fits;
   otherwise use *Split*. What is left stays unassigned.
 - **Too much paid**: the rest becomes a **credit** of the family with a refund proposal. Use it for another
@@ -107,6 +109,55 @@ IBAN, amount and reference automatically.
   *Paid back* – or *Keep as credit*. Kasmin never transfers money itself.
 - When an invoice is paid in full, the payer gets the **payment confirmation** (template *Payment confirmation*,
   optionally with the paid invoice attached), and subscribers of the notification topic *payments* are informed.
+
+### Unclear payments
+
+Once the accounting has started, every imported payment is booked **on the day it was paid**, also when nobody knows yet
+what it is for. Until it is assigned, its money is on the system account **Unclear payments** (a liability: the money is in
+the bank, but whose it is, is still open). So the bank balance in Kasmin is always the balance of the statement, and the
+account shows at any time how much is still unclear.
+
+```
+ bank import ──► matched automatically ──────────────────────► Bank to Receivables        (day of payment)
+      │
+      └────────► suggestion / not matched ──► Bank to Unclear payments                      (day of payment)
+                                                    │
+                    Assign / Confirm suggestion ────┼──► Unclear payments to Receivables     (day of the assignment)
+                    Split ──────────────────────────┼──► … to the receivables of each invoice, the rest stays unclear
+                    Propose refund ─────────────────┼──► Unclear payments to Credits of families (refund: Credits to Bank)
+                    Book on another account ────────┼──► Unclear payments to e.g. Donations   (the day chosen)
+                    Ignore ─────────────────────────┴──► booked back: Unclear payments to Bank (not a payment of this account)
+```
+
+What to do with an unclear payment:
+
+| Action | When | Booking |
+|---|---|---|
+| *Confirm suggestion* / *Assign* | it pays an invoice | *Unclear payments* to *Receivables* of the payer, on the day of the assignment |
+| *Split* | it pays several invoices | to the receivables of each invoice; a rest stays on *Unclear payments* |
+| *Propose refund* | paid twice or by mistake | to *Credits of families*; the refund takes it out of the bank |
+| *Book on another account* | money that is no invoice payment: a donation, a grant, interest, a transfer from an own savings account | *Unclear payments* to the account chosen (an income or expense account with its cost centre, a liability, another own bank or cash account), on the day chosen – by default the day of the payment |
+| *Ignore* | a row that is no payment of this account (e.g. imported from the wrong statement) | the payment is removed; its booking is booked back on its day (today if that period is closed), so the bank matches the statement again |
+
+A payment booked on another account can still be assigned to an invoice later: Kasmin books it back from that account
+(*Donations* to *Receivables*, on the day of the assignment). Nobody types bookings on *Unclear payments* by hand – Kasmin
+keeps it from the payments, so it is always exactly what is not assigned yet. The page *Accounting → Bank and cash
+accounts* shows the open amount and how many payments wait; the report *Open items* lists it as *not assigned yet*, the
+balance sheet under the liabilities. Assign or book them before you close a period, so the year closes with the right
+receivables and income.
+
+Example (invented numbers) – a statement with three incoming payments:
+
+| Day | Payment | Kasmin | Bank | Unclear payments |
+|---|---|---|---|---|
+| 05.03. | 300.00, reference *R12* (invoice of Alex Ash) | matched automatically: *Bank* to *Receivables* | 300.00 | 0.00 |
+| 06.03. | 120.00 from the parish, "Thank you" | not matched: *Bank* to *Unclear payments* | 420.00 | 120.00 |
+| 07.03. | 80.00 from Bo Birch, "Camp Robin" | suggestion: *Bank* to *Unclear payments* | 500.00 | 200.00 |
+| 15.03. | the suggestion is confirmed | *Unclear payments* to *Receivables* (Bo Birch) | 500.00 | 120.00 |
+| 15.03. | the 120.00 are booked on *Donations* (day 06.03.) | *Unclear payments* to *Donations* | 500.00 | 0.00 |
+
+The bank shows 500.00 from the first day on, exactly as the statement. Should the 120.00 turn out to be the payment of an
+invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on that day. This example is a test of Kasmin.
 
 ## 5. Reminders, deadlines, credit notes
 
@@ -140,6 +191,10 @@ changed: what changes later is a booking of its own.
 | Invoice issued | *Receivables* of the payer: the total; *Discounts given*: each discount | the income account of each line: the amount before the discount | date of the invoice |
 | Credit note (cancellation, correction) | the accounts of the invoice, the other way round | | date of the credit note |
 | Payment assigned to an invoice | *Bank* (cash payments: *Cash*) | *Receivables* of the payer | day of payment |
+| Payment not assigned yet (bank import) | *Bank* | *Unclear payments* | day of payment |
+| Unclear payment assigned later | *Unclear payments* | *Receivables* of the payer | day of the assignment |
+| Unclear payment booked on another account | *Unclear payments* | the account chosen (with its cost centre) | the day chosen |
+| Unclear payment ignored | *Unclear payments* | *Bank* | day of payment (today if that period is closed) |
 | More paid than open | *Bank* | *Receivables*, the rest *Credits of families* | day of payment |
 | Credit used for an invoice | *Credits of families* | *Receivables* | the day it is used |
 | Invoice cancelled after a payment | *Receivables* | *Credits of families* | date of the credit note |
@@ -157,8 +212,9 @@ one of the event series; without any of these the standard cost centre of the ac
 
 Good to know:
 
-- Payments of the bank import that are **not assigned yet are not booked**. They are booked when you assign them, with
-  the day of payment. Assign them before you close a period.
+- Payments of the bank import that are **not assigned yet** are booked on *Unclear payments* on the day of payment (see
+  *Unclear payments* above); assigning them books them on to the receivables on the day of the assignment. Assign them
+  before you close a period.
 - Documents dated **before the first period** are not booked; what is open then (invoices, credits) belongs into the
   opening booking.
 - A bank account of the chart of accounts with the IBAN or the name that the bank import names gets its payments; all

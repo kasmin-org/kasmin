@@ -5,7 +5,7 @@ return [
         'fund' => 'Allgemeiner Fonds', 'cost_center' => 'Allgemein',
         'accounts' => [
             'bank' => 'Bank', 'cash' => 'Kasse', 'receivables' => 'Forderungen', 'advances' => 'Vorschüsse',
-            'open_expenses' => 'Offene Auslagen', 'credits' => 'Guthaben von Familien', 'payables' => 'Verbindlichkeiten',
+            'open_expenses' => 'Offene Auslagen', 'credits' => 'Guthaben von Familien', 'suspense' => 'Ungeklärte Zahlungen', 'payables' => 'Verbindlichkeiten',
             'funds' => 'Fonds (Eigenkapital)',
             'membership_fees' => 'Mitgliedsbeiträge', 'event_income' => 'Einnahmen aus Veranstaltungen', 'donations' => 'Spenden',
             'reminder_fees' => 'Mahngebühren', 'cancellation_fees' => 'Stornogebühren', 'interest' => 'Zinsen',
@@ -37,6 +37,7 @@ return [
         'no_periods' => 'Für den :date gibt es noch keine Periode: Die Buchhaltung beginnt mit ihrer ersten Periode (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode).',
         'before_first' => 'Der :date liegt vor der ersten Periode „:period“ (:from – :to). Wählen Sie einen Tag ab dem :from oder legen Sie zuerst eine frühere Periode an (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode).',
         'after_last' => 'Der :date liegt nach der letzten Periode „:period“ (:from – :to). Legen Sie zuerst die nächste Periode an (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode); Kasmin legt keine Periode von selbst an.',
+        'suspense_typed' => 'Auf „:account“ wird nichts eingegeben: Kasmin führt es aus den Zahlungen, die noch nicht zugeordnet sind. Ordnen Sie die Zahlung zu, machen Sie ein Guthaben daraus oder buchen Sie sie auf ein anderes Konto (Zahlungen).',
         'closed_period' => 'Die Periode „:period“ (:from – :to) ist abgeschlossen. Öffnen Sie sie zuerst wieder, um darin zu buchen.',
         'closed' => 'Die Periode :period ist abgeschlossen. Öffnen Sie sie zuerst wieder, um darin etwas zu ändern.',
         'unbalanced' => 'Soll (:debit) und Haben (:credit) müssen gleich und größer als 0 sein.',
@@ -97,6 +98,11 @@ return [
     'is_reversal' => 'Storniert Buchung Nr. :number.', 'was_reversed' => 'Storniert durch Buchung Nr. :number.',
     'cost_center' => 'Kostenstelle', 'fund' => 'Fonds', 'period' => 'Periode', 'ledger' => 'Kontoblatt',
     'money_accounts' => 'Bank- und Kassakonten', 'no_money_accounts' => 'Es gibt noch kein Bank- oder Kassakonto. Legen Sie eines im Kontenplan an (Art Vermögen, Geldkonto).',
+    'unclear' => [
+        'count' => '{0} Keine Zahlung wartet auf die Zuordnung.|{1} Eine Zahlung ist noch nicht zugeordnet.|[2,*] :count Zahlungen sind noch nicht zugeordnet.',
+        'hint' => 'Dieses Geld ist in den Ständen oben enthalten: Es ist eingegangen, aber wem es gehört, ist noch offen. Ordnen Sie es einer Rechnung zu, machen Sie ein Guthaben daraus oder buchen Sie es auf ein anderes Konto (z. B. eine Spende).',
+        'link' => 'Zahlungen',
+    ],
     'statement_balance' => 'Stand laut Kontoauszug', 'statement_matches' => 'Stimmt mit den Buchungen überein.', 'statement_difference' => 'Differenz zu den Buchungen: :amount',
     'cost_centers' => [
         'plural' => 'Kostenstellen', 'standard' => 'Standard-Kostenstelle', 'kind' => 'Art',
@@ -157,6 +163,7 @@ return [
         'balance_sheet' => 'Bilanz am :date', 'income_statement' => 'Erfolgsrechnung :period', 'cost_centers' => 'Kostenstellen :period', 'funds' => 'Fondsspiegel :period',
         'ledger' => 'Kontoblatt :account', 'open_items' => 'Offene Posten am :date', 'total' => 'Summe :what', 'check' => 'Kontrolle (muss 0 sein)', 'open_result' => 'Noch nicht abgeschlossenes Ergebnis',
         'result' => 'Ergebnis', 'budget' => 'Budget', 'difference' => 'Differenz', 'provisional' => 'vorläufig, nicht abgeschlossen',
+        'not_assigned' => 'noch nicht zugeordnet',
         'opening' => 'Anfang', 'transfers' => 'Umbuchungen', 'end' => 'Ende', 'balance' => 'Stand', 'person' => 'Person',
     ],
     'bookings' => [
@@ -166,6 +173,8 @@ return [
         'moved' => 'Zahlung vom :date, :payer: jetzt :what',
         'refund' => 'Rückzahlung an :payer',
         'what_invoices' => 'Rechnung :numbers', 'what_credit' => 'Guthaben', 'what_nothing' => 'nicht zugeordnet',
+        'what_other' => 'gebucht auf :account',
+        'removed' => 'Zahlung vom :date, :payer: entfernt (keine Zahlung dieses Kontos)',
         'failed_title' => 'Eine Buchung ist fehlgeschlagen',
         'not_booked' => 'Kasmin konnte :document nicht in der Buchhaltung buchen: :error Der Beleg selbst ist gespeichert und wartet. Fehlt die Periode seines Datums, legen Sie sie an (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode): Kasmin bucht die wartenden Belege ihrer Tage dann sofort. Ist die Periode abgeschlossen und gehört der Beleg hinein, öffnen Sie sie wieder und verwenden Sie „Fehlende Belege buchen“ auf derselben Seite. Kasmin versucht es außerdem jede Nacht.',
         'document' => [

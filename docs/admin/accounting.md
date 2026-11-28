@@ -206,8 +206,14 @@ the order of their dates.
 *Accounting → Bank and cash accounts* shows the balance of every money account. Type in the balance of the bank statement to compare,
 and see the funds assigned to the account. *Ledger* opens all lines of the account with the running balance.
 
+The balance of a bank account matches the statement also while payments are not assigned yet: every imported payment is booked
+on the day it was paid, the ones nobody has assigned yet against the system account **Unclear payments** (see
+[Invoices and payments → Unclear payments](invoices.md#unclear-payments)). Below the accounts the page shows how much is still
+unclear and how many payments wait, with a link to the payments. Nothing is typed in on *Unclear payments* by hand.
+
 ## Reports
 
 *Accounting → Reports*: balance sheet on a day, income statement of a period (optionally of one cost centre), cost centres (income,
 expenses, allocation, result, budget and difference), statement of funds (opening, result, transfers, end – provisional while the
-period is open), ledger of an account and open items per person. Every report can be downloaded as Excel, CSV or PDF.
+period is open), ledger of an account and open items per person (with the unclear payments as *not assigned yet*). Every report can
+be downloaded as Excel, CSV or PDF.

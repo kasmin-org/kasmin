@@ -210,8 +210,15 @@ und sperrt die Periode. Perioden werden in der Reihenfolge ihrer Daten abgeschlo
 *Buchhaltung → Bank- und Kassakonten* zeigt den Stand jedes Geldkontos. Tippen Sie den Stand laut Kontoauszug ein, um zu vergleichen, und
 sehen Sie die Fonds, die dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Zeilen des Kontos mit dem laufenden Stand.
 
+Der Stand eines Bankkontos stimmt auch dann mit dem Auszug überein, wenn Zahlungen noch nicht zugeordnet sind: Jede importierte
+Zahlung wird am Tag der Zahlung gebucht, die noch nicht zugeordneten gegen das Systemkonto **Ungeklärte Zahlungen** (siehe
+[Rechnungen und Zahlungen → Ungeklärte Zahlungen](invoices.md#ungeklärte-zahlungen)). Unter den Konten zeigt die Seite, wie viel noch
+ungeklärt ist und wie viele Zahlungen warten, mit einem Link zu den Zahlungen. Auf *Ungeklärte Zahlungen* wird nichts von Hand
+eingegeben.
+
 ## Berichte
 
 *Buchhaltung → Berichte*: Bilanz an einem Tag, Erfolgsrechnung einer Periode (auf Wunsch einer Kostenstelle), Kostenstellen (Erträge,
 Aufwände, Umlage, Ergebnis, Budget und Differenz), Fondsspiegel (Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode
-offen ist), Kontoblatt eines Kontos und offene Posten je Person. Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen.
+offen ist), Kontoblatt eines Kontos und offene Posten je Person (mit den ungeklärten Zahlungen als *noch nicht zugeordnet*). Jeder
+Bericht lässt sich als Excel, CSV oder PDF herunterladen.

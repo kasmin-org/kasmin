@@ -106,7 +106,7 @@ class McpParityTest extends TestCase
         'finance:read' => ['list_accounts', 'list_cost_centers', 'list_funds', 'list_periods', 'check_booking_date', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking', 'get_report'],
         'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind', 'set_cost_center_active',
             'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
-            'save_allocation_key', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking'],
+            'save_allocation_key', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere'],
     ];
 
     private User $user;
@@ -319,7 +319,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(88, $new);
-        $this->assertCount(182, $names);
+        $this->assertCount(183, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

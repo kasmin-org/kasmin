@@ -10,14 +10,14 @@ use App\Support\Settings;
 /**
  * The standard chart of accounts, the cost centre "General" and the "General fund" (E1). Every installation gets them;
  * the names are in the language of the installation and can be changed. System accounts (receivables, open expenses,
- * funds, allocations …) are known to the code by an internal key that is never shown.
+ * unclear payments, funds, allocations …) are known to the code by an internal key that is never shown.
  */
 class AccountingDefaults
 {
     /** key => [type, money, system] in the order of the chart */
     public const ACCOUNTS = [
         'bank' => ['asset', 'bank', true], 'cash' => ['asset', 'cash', true], 'receivables' => ['asset', null, true], 'advances' => ['asset', null, true],
-        'open_expenses' => ['liability', null, true], 'credits' => ['liability', null, true], 'payables' => ['liability', null, false],
+        'open_expenses' => ['liability', null, true], 'credits' => ['liability', null, true], 'suspense' => ['liability', null, true], 'payables' => ['liability', null, false],
         'funds' => ['equity', null, true],
         'membership_fees' => ['income', null, true], 'event_income' => ['income', null, true], 'donations' => ['income', null, true],
         'reminder_fees' => ['income', null, true], 'cancellation_fees' => ['income', null, true], 'interest' => ['income', null, false],

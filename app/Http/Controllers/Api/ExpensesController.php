@@ -68,14 +68,18 @@ class ExpensesController extends ApiController
         return response()->json(['data' => self::claim($claim->refresh())], 201);
     }
 
-    /** Approves a submitted claim; account and cost centre (ids) can be corrected. With the four-eyes setting not by the one who entered it. */
+    /**
+     * Approves a submitted claim; account and cost centre (ids) can be corrected. With the four-eyes setting not by the one
+     * who entered it. date: the day of the booking, by default the date of the receipt (today when its period is closed);
+     * it must lie in an open period (else 422 with the period and its dates).
+     */
     public function approve(Request $request, int $claim): JsonResponse
     {
         $this->scope('finance:write');
         $model = ExpenseClaim::query()->findOrFail($claim);
-        $data = $request->validate(['account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer']]);
+        $data = $request->validate(['account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer'], 'date' => ['sometimes', 'nullable', 'date']]);
 
-        return $this->attempt(fn () => app(ExpenseClaims::class)->approve($model, $this->user(), $data['account'] ?? null, $data['cost_center'] ?? null));
+        return $this->attempt(fn () => app(ExpenseClaims::class)->approve($model, $this->user(), $data['account'] ?? null, $data['cost_center'] ?? null, $data['date'] ?? null));
     }
 
     /** Rejects a submitted claim; the reason is mailed to the person. */

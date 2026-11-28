@@ -16,6 +16,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
   reversals, expense claims and advances on a day without an open period are refused with the same message, which names
   the closed period, or the first or last period, with its start and end date (REST and MCP: HTTP 422).
 
+### Added
+
+- **Accounting: the period next to every booked date.** Wherever a date that is booked is typed in – new booking, fund
+  transfer, reversal, approving and paying out expense claims, handing out and settling advances – the field shows the
+  period of the day (name and dates) while you type, and a day before the first period, after the last one or in a closed
+  one is an error at once that names the period in the way with its start and end; saving checks the same. For the day of
+  a payment or a refund, which is saved anyway, it is a warning. Approving an expense claim and reversing a booking now
+  have a date field (*Booked on*, default as before). REST `GET /accounting/booking-date` and MCP `check_booking_date` say
+  whether a day can be booked; `POST /expense-claims/{id}/approve` and MCP `approve_expense_claim` take `date`.
+
 ## [0.32.1] - 2026-11-28
 
 ### Fixed

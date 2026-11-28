@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Invoices\Pages;
 
 use App\Filament\Resources\Invoices\InvoiceResource;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\Money;
 use App\Models\Invoice;
 use App\Support\Finance\Invoices;
@@ -50,7 +51,7 @@ class ViewInvoice extends ViewRecord
                 ->schema([
                     TextInput::make('amount')->label(__('finance.amount'))->numeric()->required()->suffix('€')
                         ->default(fn () => number_format($this->invoice()->openCents() / 100, 2, '.', '')),
-                    DatePicker::make('paid_on')->label(__('admin.finance.paid_on'))->default(now())->required(),
+                    BookingDate::make('paid_on', __('admin.finance.paid_on'), document: true)->default(now())->required(),
                     Select::make('method')->label(__('admin.finance.method'))->options(__('admin.finance.methods'))->default('bank')->required(),
                     TextInput::make('note')->label(__('admin.finance.note'))->maxLength(250),
                 ])

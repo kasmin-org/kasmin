@@ -6,6 +6,7 @@ use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\Funds\Pages\ManageFunds;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\Areas;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -19,7 +20,6 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -96,7 +96,7 @@ class FundResource extends Resource
                 ->schema(fn (Fund $record) => [
                     Select::make('to')->label(__('accounting.funds.transfer_to'))->required()->options(fn () => Fund::query()->whereKeyNot($record->id)->orderBy('name')->pluck('name', 'id')->all()),
                     MoneyInput::input('amount', __('accounting.amount'))->required(),
-                    DatePicker::make('date')->label(__('accounting.date'))->required()->default(now()),
+                    BookingDate::make('date', __('accounting.date'))->required()->default(now()),
                     TextInput::make('text')->label(__('accounting.funds.decision'))->required()->maxLength(200),
                 ])
                 ->action(fn (Fund $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->post(

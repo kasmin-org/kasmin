@@ -56,14 +56,18 @@ das Foto oder PDF. **Freigeben** kann das Aufwandskonto und die Kostenstelle noc
   abgerechnet*).
 
 Die Kostenstelle ist die der Veranstaltung (oder ihrer Reihe), sonst die gewählte, sonst die Standard-Kostenstelle des
-Kontos, sonst die Standard-Kostenstelle. Die Buchung bekommt das Datum des Belegs – oder heute, wenn dessen Periode
-abgeschlossen ist. **Ablehnen** braucht einen Grund; er geht per Mail an die Person. Auch bei der Freigabe und bei der
+Kontos, sonst die Standard-Kostenstelle. Die Buchung bekommt den Tag im Feld **Gebucht am**: Es beginnt mit dem Datum des
+Belegs – oder heute, wenn dessen Periode abgeschlossen ist oder vor der ersten Periode liegt – und lässt sich ändern. Daneben
+zeigt Kasmin die Periode des Tages; ein Tag ohne offene Periode wird sofort abgelehnt, mit der betroffenen Periode und ihren
+Daten (siehe [Buchhaltung → Zu welcher Periode ein Datum gehört](accounting.md#zu-welcher-periode-ein-datum-gehört)). Kasmin legt
+die Periode nie selbst an. **Ablehnen** braucht einen Grund; er geht per Mail an die Person. Auch bei der Freigabe und bei der
 Auszahlung bekommt die Person eine Mail.
 
 ## 5. Auszahlen
 
 - **Auszahlen** für eine Auslage oder mehrere auswählen und **Ausgewählte auszahlen**: Bank- oder Kassakonto und Tag
-  wählen. Die Auslagen werden gebucht (*Offene Auslagen* an das Bank- oder Kassakonto) und als ausbezahlt markiert.
+  wählen (daneben steht die Periode des Tages; er muss in einer offenen Periode liegen). Die Auslagen werden gebucht
+  (*Offene Auslagen* an das Bank- oder Kassakonto) und als ausbezahlt markiert.
 - Von einem **Bankkonto** lädt Kasmin eine **SEPA-Datei** (pain.001.001.09) zum Hochladen im Online-Banking herunter:
   eine Überweisung je Auslage, oder mit *Eine Überweisung je Person* die Summe je Person. Auftraggeber ist die IBAN des
   Bankkontos (oder die IBAN der Rechnungseinstellungen) mit dem Namen der Organisation. Jede Person braucht eine IBAN
@@ -80,7 +84,8 @@ dort aus; die Spende bleibt bei der Person sichtbar (für eine spätere Spendenb
 
 ## 7. Vorschüsse
 
-*Buchhaltung → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag und Zweck. Die Person
+*Buchhaltung → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag (in einer offenen Periode, die
+daneben steht, wie bei *Abrechnen*) und Zweck. Die Person
 reicht die Belege gegen den Vorschuss ein (im Portal oder zentral). Sind alle Belege entschieden, **Abrechnen**: Die
 Person gibt genau das zurück, was noch offen ist, auf ein Bank- oder Kassakonto. Sind die Belege mehr als der Vorschuss,
 wird der Unterschied eine freigegebene Auslage der Person und wie jede andere ausbezahlt.

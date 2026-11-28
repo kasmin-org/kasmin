@@ -5,6 +5,7 @@ namespace App\Filament\Resources\JournalEntries;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -19,7 +20,6 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Field;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Repeater;
@@ -87,7 +87,7 @@ class JournalEntryResource extends Resource
         $isPersonal = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PERSONAL, true);
 
         return [
-            DatePicker::make('date')->label(__('accounting.date'))->required()->default(now()),
+            BookingDate::make('date', __('accounting.date'))->required()->default(now()),
             TextInput::make('text')->label(__('accounting.text'))->required()->maxLength(250),
             TextInput::make('receipt')->label(__('accounting.receipt'))->maxLength(120),
             FileUpload::make('receipt_path')->label(__('accounting.receipt_file'))->disk('local')->directory('receipts')->visibility('private')
@@ -128,10 +128,13 @@ class JournalEntryResource extends Resource
         ])->recordActions([
             Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
                 ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person')])->render())),
-            Action::make('reverse')->label(__('accounting.reverse'))->icon('heroicon-o-arrow-uturn-left')->color('danger')->requiresConfirmation()
-                ->modalDescription(__('accounting.reverse_hint'))
+            Action::make('reverse')->label(__('accounting.reverse'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                ->modalDescription(__('accounting.reverse_hint'))->modalSubmitActionLabel(__('accounting.reverse'))
                 ->visible(fn (JournalEntry $record) => self::canCreate() && Journal::reversible($record))
-                ->action(fn (JournalEntry $record) => CostCenterResource::attempt(fn () => app(Journal::class)->reverse($record))),
+                // The day of the booking while its period is open, else today.
+                ->fillForm(fn (JournalEntry $record) => ['date' => (Period::of($record->date)?->isClosed() === false ? $record->date : today())->toDateString()])
+                ->schema([BookingDate::make('date', __('accounting.date'))->required()])
+                ->action(fn (JournalEntry $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->reverse($record, null, $data['date'] ?? null))),
         ]);
     }
 

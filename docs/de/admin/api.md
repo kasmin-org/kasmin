@@ -281,7 +281,12 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   Schaltern unten.
 - **Perioden:** `GET|POST /accounting/periods` (`name`, `starts_on` – nur bei der ersten Periode, später der Tag nach der letzten –,
   `ends_on`). `PATCH /accounting/periods/{id}` ändert `name`, `starts_on` und `ends_on` einer offenen Periode; `moved` sagt, wie
-  viele Buchungen jetzt zu einer anderen Periode gehören, mit `dry_run` `true` wird nichts gespeichert.
+  viele Buchungen jetzt zu einer anderen Periode gehören, mit `dry_run` `true` wird nichts gespeichert. Kasmin legt nie selbst
+  eine Periode an.
+- **Buchungsdatum:** `GET /accounting/booking-date?date=2028-01-03` sagt, ob an dem Tag gebucht werden kann, so wie es die
+  Datumsfelder der Verwaltung zeigen: `bookable`, die `period` (die des Tages, sonst die erste oder letzte, die im Weg ist) und die
+  `message`, die eine Buchung an dem Tag bekommt (`null`, wenn gebucht werden kann). Jeder Endpunkt, der an einem Tag ohne offene
+  Periode bucht, antwortet mit `422` und dieser Meldung. MCP: `check_booking_date`.
 - **Fehlende Belege:** `POST /accounting/book-documents` bucht jede Rechnung, Gutschrift, Zahlung und Rückzahlung ab dem Beginn der
   ersten Periode, die noch keine Buchung hat; die Antwort enthält `booked` (wie viele) und `failures`. MCP: `book_documents`.
 - **Budget:** `GET /accounting/periods/{id}/budgets` (das geplante Ergebnis je Kostenstelle) und `PUT /accounting/periods/{id}/budgets`
@@ -321,7 +326,8 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 - `POST /expense-claims` trägt eine Auslage für eine Person ein, wie *Auslage eintragen*: `person`, `date`, `amount` und
   `purpose`, oder `flat_rate` (Name aus den Einstellungen) mit `quantity`; optional `account`, `cost_center`, `event`,
   `advance`, `waived` und `iban` (wird für die Erstattungen der Person gespeichert). Belegdateien nur in der Verwaltung.
-- `POST /expense-claims/{id}/approve` (optional `account`, `cost_center`), `POST /expense-claims/{id}/reject` mit
+- `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` und `date` – der Tag der Buchung, ohne Angabe das Datum
+  des Belegs bzw. heute, wenn dessen Periode abgeschlossen ist), `POST /expense-claims/{id}/reject` mit
   `reason` (geht per Mail an die Person), `POST /expense-claims/{id}/donate` (die Person verzichtet auf die Erstattung).
 - `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date` und `per_person`: bucht die
   Auszahlung und schickt den Personen eine Mail. Von einem Bankkonto enthält die Antwort die SEPA-Datei in `sepa_xml`

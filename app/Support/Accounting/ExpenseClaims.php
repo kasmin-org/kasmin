@@ -200,9 +200,10 @@ class ExpenseClaims
 
     /**
      * Approves: expense (account, cost centre) to "expenses to pay back" of the person – or to the advance of the person
-     * if the receipt settles one. Account and cost centre can be corrected on the way.
+     * if the receipt settles one. Account and cost centre can be corrected on the way; the booking gets the day of
+     * bookingDay() unless another one is given (it needs an open period).
      */
-    public function approve(ExpenseClaim $claim, User $by, mixed $accountId = null, mixed $costCenterId = null): ExpenseClaim
+    public function approve(ExpenseClaim $claim, User $by, mixed $accountId = null, mixed $costCenterId = null, \DateTimeInterface|string|null $date = null): ExpenseClaim
     {
         $this->expect($claim, ['submitted']);
         if (! $this->mayApprove($claim, $by)) {
@@ -214,11 +215,12 @@ class ExpenseClaims
         }
         $center = $costCenterId !== null && $costCenterId !== '' ? $this->costCenterFor(null, $costCenterId) : ($claim->cost_center_id ?? $this->costCenterFor($claim->event, null, $account));
         $against = $claim->advance_id !== null ? 'advances' : 'open_expenses';
+        $day = $date !== null && $date !== '' ? Carbon::parse($date)->startOfDay() : $this->bookingDay($claim);
 
-        DB::transaction(function () use ($claim, $by, $account, $center, $against) {
+        DB::transaction(function () use ($claim, $by, $account, $center, $against, $day) {
             $this->lockAndExpect($claim, ['submitted']);
             $claim->forceFill(['account_id' => $account->id, 'cost_center_id' => $center, 'status' => $against === 'advances' ? 'settled' : 'approved', 'decided_by_id' => $by->id, 'decided_at' => now()])->save();
-            $this->journal->post($this->entry($claim, 'expense', $this->bookingDate($claim->date), 'approved', $by), [
+            $this->journal->post($this->entry($claim, 'expense', $day, 'approved', $by), [
                 ['account' => $account, 'debit' => $claim->amount_cents, 'cost_center' => $center, 'text' => $claim->purpose],
                 ['account' => $against, 'credit' => $claim->amount_cents, 'person_id' => $claim->person_id],
             ]);
@@ -404,6 +406,12 @@ class ExpenseClaims
         if (! in_array($claim->status, $statuses, true)) {
             throw AccountingException::because('expense_status', ['purpose' => $claim->purpose, 'status' => __('accounting.expenses.status.'.$claim->status)]);
         }
+    }
+
+    /** The day the approval of a claim is booked on: the date of its receipt, or today if that is not possible. */
+    public function bookingDay(ExpenseClaim $claim): Carbon
+    {
+        return $this->bookingDate($claim->date);
     }
 
     /** The date of the receipt, or today if its period is closed or before the first one. */

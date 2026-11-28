@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('approve_expense_claim')]
-#[Description('Approves a submitted expense claim: books the expense and what is owed to the person, and mails the person. Cannot be undone; act only on the decision of a human. Account and cost centre can be corrected.')]
+#[Description('Approves a submitted expense claim: books the expense and what is owed to the person, and mails the person. Cannot be undone; act only on the decision of a human. Account and cost centre can be corrected; date is the day of the booking (default the date of the receipt, or today when its period is closed) and must lie in an open period.')]
 #[IsDestructive]
 class ApproveExpenseClaim extends ApiTool
 {
@@ -32,6 +32,7 @@ class ApproveExpenseClaim extends ApiTool
             'id' => $schema->integer()->description('expense claim id from list_expense_claims')->required(),
             'account' => $schema->integer()->description('id of the expense account, if it should change'),
             'cost_center' => $schema->integer()->description('id of the cost centre, if it should change'),
+            'date' => $schema->string()->description('day of the booking (YYYY-MM-DD); check it first with check_booking_date'),
         ];
     }
 }

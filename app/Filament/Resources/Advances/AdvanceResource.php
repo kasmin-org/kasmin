@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Advances;
 use App\Filament\Resources\Advances\Pages\ManageAdvances;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -15,7 +16,6 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use BackedEnum;
 use Filament\Actions\Action;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -87,7 +87,7 @@ class AdvanceResource extends Resource
                 ->schema([
                     MoneyInput::input('returned', __('accounting.expenses.admin.returned'))->required(),
                     Select::make('account_id')->label(__('accounting.expenses.admin.into'))->options(fn () => self::moneyAccounts()),
-                    DatePicker::make('date')->label(__('accounting.date'))->required()->default(now()),
+                    BookingDate::make('date', __('accounting.date'))->required()->default(now()),
                 ])
                 ->action(function (Advance $record, array $data) {
                     $into = Account::query()->find((int) ($data['account_id'] ?? 0));

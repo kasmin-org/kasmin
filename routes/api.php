@@ -163,6 +163,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/funds/{fund}/transfers', [FundsController::class, 'transfer']);
         Route::delete('/funds/{fund}', [FundsController::class, 'destroy']);
         Route::get('/periods', [PeriodsController::class, 'index']);
+        Route::get('/booking-date', [PeriodsController::class, 'bookingDate']);
         Route::post('/periods', [PeriodsController::class, 'store']);
         Route::patch('/periods/{period}', [PeriodsController::class, 'update']);
         Route::get('/periods/{period}/allocation-keys', [PeriodsController::class, 'keys']);

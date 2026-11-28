@@ -51,14 +51,18 @@ PDF. **Approve** can still correct the expense account and the cost centre and b
 - for a receipt against an advance: against **Advances** of the person instead (status *settled with the advance*).
 
 The cost centre is the one of the event (or of its series), else the one chosen, else the standard cost centre of the
-account, else the standard cost centre. The booking gets the date of the receipt – or today, if that period is closed.
-**Reject** needs a reason; it goes to the person by mail. The person gets a mail at the approval and at the payout as
+account, else the standard cost centre. The booking gets the day in the field **Booked on**: it starts with the date of the
+receipt – or today, if that period is closed or before the first period – and can be changed. Next to it Kasmin shows the period
+of the day; a day without an open period is refused at once with the period in the way and its dates (see
+[Accounting → Which period a date belongs to](accounting.md#which-period-a-date-belongs-to)). Kasmin never creates the period by
+itself. **Reject** needs a reason; it goes to the person by mail. The person gets a mail at the approval and at the payout as
 well.
 
 ## 5. Paying out
 
-- **Pay out** a single claim or select several and **Pay out selected**: choose the bank or cash account and the day.
-  The claims are booked (*Expenses to pay back* to the bank or cash account) and marked as paid.
+- **Pay out** a single claim or select several and **Pay out selected**: choose the bank or cash account and the day
+  (with its period shown next to it; it must lie in an open period). The claims are booked (*Expenses to pay back* to the bank
+  or cash account) and marked as paid.
 - From a **bank account** Kasmin downloads a **SEPA file** (pain.001.001.09) to upload in online banking: one transfer
   per claim, or with *One transfer per person* the sum per person. The debtor is the IBAN of the bank account (or the
   IBAN of the invoice settings) and the name of the organisation. Every person needs an IBAN for refunds; Kasmin names
@@ -74,7 +78,8 @@ donation stays visible with the person (for a donation confirmation later).
 
 ## 7. Advances
 
-*Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day and purpose. The person submits
+*Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day (in an open period, shown next to it, as
+for *Settle*) and purpose. The person submits
 the receipts against the advance (portal or centrally). Once all receipts are decided, **Settle**: the person gives back
 exactly what is still open, into a bank or cash account. If the receipts are more than the advance, the difference
 becomes an approved claim of the person and is paid out like every other.

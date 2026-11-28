@@ -277,7 +277,11 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   cost centre uses can be deleted, never the general fund. Creating cost centres and funds needs the switches below.
 - **Periods:** `GET|POST /accounting/periods` (`name`, `starts_on` – only for the first period, later the day after the last –,
   `ends_on`). `PATCH /accounting/periods/{id}` changes `name`, `starts_on` and `ends_on` of an open period; `moved` says how
-  many bookings now belong to another period, with `dry_run` `true` nothing is saved.
+  many bookings now belong to another period, with `dry_run` `true` nothing is saved. Kasmin never creates a period by itself.
+- **Booking date:** `GET /accounting/booking-date?date=2028-01-03` says whether something can be booked on the day, as the date
+  fields of the admin interface show it: `bookable`, the `period` (the one of the day, else the first or last one in the way) and
+  the `message` a booking on that day gets (`null` when it can be booked). Every endpoint that books on a day without an open
+  period answers `422` with this message. MCP: `check_booking_date`.
 - **Missing documents:** `POST /accounting/book-documents` books every invoice, credit note, payment and refund from the start of
   the first period on that has no booking yet; the answer has `booked` (how many) and `failures`. MCP: `book_documents`.
 - **Budget:** `GET /accounting/periods/{id}/budgets` (the planned result per cost centre) and `PUT /accounting/periods/{id}/budgets`
@@ -316,7 +320,8 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - `POST /expense-claims` enters a claim for a person, as *Enter expense claim* does: `person`, `date`, `amount` and
   `purpose`, or `flat_rate` (name from the settings) with `quantity`; optional `account`, `cost_center`, `event`,
   `advance`, `waived` and `iban` (stored for the refunds of the person). Receipt files only in the interface.
-- `POST /expense-claims/{id}/approve` (optional `account`, `cost_center`), `POST /expense-claims/{id}/reject` with
+- `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` and `date` – the day of the booking, by default the date
+  of the receipt or today when its period is closed), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
 - `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date` and `per_person`: books
   the payout and mails the people. From a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).

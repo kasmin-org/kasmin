@@ -40,6 +40,28 @@ claim. Create the next period in time, e.g. a few weeks before the current one e
 centres, allocation keys) are a decision of the treasurer, and a typing error in a date (2072 instead of 2027) must never
 create years of periods.
 
+### Which period a date belongs to
+
+Wherever a date that is booked is typed in – *New booking*, *Move money to another fund*, *Reverse*, approving (*Booked on*) and
+paying out expense claims, handing out and settling advances, booking a payment on another account – Kasmin shows right below the
+field, while you type, the period the day belongs to, e.g. *Period “2027”: 01.01.2027 – 31.12.2027*. A day that cannot be booked is
+an error at once, before you save, and the message names the period in the way with its start and end:
+
+| The day is … | Message (example) | What to do |
+|---|---|---|
+| before the first period | *12.10.2026 is before the first period “2027” (19.10.2026 – 18.10.2027). Choose a day from 19.10.2026 on, or create an earlier period first …* | choose a later day; or create a period before the first one (only while it is open) |
+| after the last period | *03.01.2028 is after the last period “2027” (01.01.2027 – 31.12.2027). Create the next period first …* | create the next period |
+| in a closed period | *The period “2026” (01.01.2026 – 31.12.2026) is closed. Reopen it first to book anything in it.* | choose a day in an open period, or reopen the period |
+| there is no period at all | *There is no period for 03.01.2028 yet: the accounting starts with its first period …* | create the first period |
+
+Saving checks the same, and the REST API and MCP answer with the same message (HTTP 422). Before booking, a program or an AI
+assistant can ask `GET /accounting/booking-date?date=2028-01-03` (MCP `check_booking_date`), which answers `bookable`, the period
+and the message.
+
+The date of a **document** – the day of a payment (*Record payment*) or of a refund (*Paid back*) – is never refused, because the
+document is saved in any case (see the next section). For such a day the field shows the reason as a warning: *… It is saved
+anyway: Kasmin books it as soon as the day lies in an open period.*
+
 ### Documents wait for their period
 
 Every booking needs an **open period on its day**. What happens when there is none depends on who books:

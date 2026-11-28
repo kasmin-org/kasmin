@@ -47,6 +47,7 @@ class Docs
         'resources.expense-claims' => 'admin/expenses',
         'resources.advances' => 'admin/expenses',
         'resources.supplier' => 'admin/supplier-invoices',
+        'resources.fixed-assets' => 'admin/fixed-assets',
         'resources.accounts' => 'admin/accounting',
         'resources.cost-centers' => 'admin/accounting',
         'resources.funds' => 'admin/accounting',

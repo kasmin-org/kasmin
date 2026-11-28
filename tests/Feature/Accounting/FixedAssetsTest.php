@@ -119,6 +119,15 @@ class FixedAssetsTest extends TestCase
         $this->assertSame($this->camp->id, $entry->lines()->where('account_id', Account::system('depreciation')->id)->value('cost_center_id'));
     }
 
+    public function test_with_periods_from_the_middle_of_a_month_a_month_belongs_to_the_period_of_its_first_day(): void
+    {
+        $first = app(Periods::class)->create('2026/27', '2026-10-19', '2027-10-18');
+        $second = app(Periods::class)->create('2027/28', '2027-10-19', '2028-10-18');
+        $tent = $this->asset('Tent', '2026-10-25', 120000, 5);
+        $this->assertSame(26000, $this->assets->ofPeriod($tent, $first), 'October 2026 to October 2027: 13 months');
+        $this->assertSame(24000, $this->assets->ofPeriod($tent, $second));
+    }
+
     public function test_cents_are_rounded_so_that_the_years_add_up_to_the_cost(): void
     {
         $this->years(2027, 2029);

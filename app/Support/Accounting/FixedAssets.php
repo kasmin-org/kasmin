@@ -55,7 +55,7 @@ class FixedAssets
      * (asset account to the account it was paid from); "invoice" – by a supplier invoice on the asset account (see
      * fromInvoice).
      *
-     * @param  array{name?: string|null, acquired_on: \DateTimeInterface|string, cost_cents?: int|null, useful_life_years?: int|string|null, account_id?: int|string|null, depreciation_account_id?: int|string|null, cost_center_id?: int|string|null, acquisition?: string|null, paid_from_account_id?: int|string|null, opening_value_cents?: int|null, note?: string|null}  $data
+     * @param  array{name?: string|null, acquired_on?: \DateTimeInterface|string|null, cost_cents?: int|null, useful_life_years?: int|string|null, account_id?: int|string|null, depreciation_account_id?: int|string|null, cost_center_id?: int|string|null, acquisition?: string|null, paid_from_account_id?: mixed, opening_value_cents?: int|null, note?: string|null}  $data
      */
     public function register(array $data, ?User $by = null): FixedAsset
     {

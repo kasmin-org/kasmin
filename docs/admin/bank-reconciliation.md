@@ -47,8 +47,8 @@ bank did it.
 ```
 
 When every line is matched and nothing is left under *Not on the statement*, the balance of the bank account in Kasmin
-(*Accounting → Bank and cash accounts*) is the balance of the statement – as far as the incoming payments are assigned
-as well.
+(*Accounting → Bank and cash accounts*) is the balance of the statement: the incoming payments are in it from the import
+on, those not assigned yet on *Unclear payments* (see [Invoices and payments → Unclear payments](invoices.md#unclear-payments)).
 
 ## 2. Importing the statement
 
@@ -144,8 +144,9 @@ the number of days before the last line.
 | the statement of that time was not imported | import it |
 
 A transfer the bank sent back (e.g. a wrong IBAN) shows on the statement twice: −61.70 and, a few days later, +61.70.
-Reset the outgoing line if it was matched, then ignore it with the reason *returned by the bank*, and delete
-(*Ignore*) the incoming line under *Payments*. Transfer the money again to the right IBAN; the new line confirms the
+Reset the outgoing line if it was matched, then ignore it with the reason *returned by the bank*, and ignore the
+incoming line under *Payments* (*Ignore* books it back from *Unclear payments*; that booking is no payout and never
+confirms a line). Transfer the money again to the right IBAN; the new line confirms the
 payout. The payout stays booked once, as it should.
 
 ## 6. Example, step by step
@@ -168,7 +169,7 @@ On 15 July the statement of 1–14 July is imported:
 | 4 Jul | −20.00 | Refund | Ash family, AT13… | matched automatically – IBAN and amount (rule 2) |
 | 5 Jul | −12.40 | Account fees June | – | not matched → **Book**: a booking on *Bank fees* |
 | 10 Jul | −45.00 | Direct debit T-0707 | Telco | not matched → **Book**: the payment of T-0707 |
-| 11 Jul | +150.00 | Donation | Friend | incoming – goes to *Payments* |
+| 11 Jul | +150.00 | Donation | Friend | incoming – goes to *Payments*, booked on *Unclear payments* until it is assigned |
 
 The four matched lines book **nothing**: their payouts were booked on 1–3 July. The two lines booked from the list
 make two new bookings on the day of the line:
@@ -179,7 +180,7 @@ make two new bookings on the day of the line:
 | 10 Jul | Payables to suppliers (Telco) | Bank | 45.00 |
 
 Afterwards no line is open, invoice T-0707 is paid, and the bank account in Kasmin has 57.40 less – the two lines that
-had no booking yet. Importing the same statement again changes nothing.
+had no booking yet – and 150.00 more: the donation, which waits on *Unclear payments* until it is assigned. Importing the same statement again changes nothing.
 
 An advance of 250.00 for Sam is recorded as well, handed out by bank transfer on 6 July. The imported statement does
 not show it: *Not on the statement* lists the advance, *4 days before the last line* (10 July) – time

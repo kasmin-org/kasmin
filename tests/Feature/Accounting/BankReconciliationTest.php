@@ -149,7 +149,7 @@ class BankReconciliationTest extends TestCase
             ['11.07.2027', '150,00', 'Donation', 'Friend', 'AT611904300234573201'],
         ]);
         $this->assertSame(['imported' => 1, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 6, 'outgoing_matched' => 4], $result);
-        $this->assertSame($bookings, JournalEntry::query()->count(), 'matching books nothing');
+        $this->assertSame($bookings + 1, JournalEntry::query()->count(), 'matching books nothing; only the incoming donation is booked, on Unclear payments (R18)');
         $this->assertSame(['auto', 'auto', 'auto', 'auto'], [$this->line('61,70')->match, $this->line('18,30')->match, $this->line('1.000,00')->match, $this->line('20,00')->match]);
         $this->assertSame([JournalEntry::query()->where('kind', 'refund')->value('number')], $this->numbers($this->line('20,00')));
         $this->assertSame(['unmatched', 'unmatched'], [$this->line('12,40')->status, $this->line('45,00')->status]);
@@ -160,7 +160,7 @@ class BankReconciliationTest extends TestCase
         $this->assertSame(['matched', 'booked', 'paid'], [$this->line('45,00')->status, $this->line('45,00')->match, $phone->refresh()->status]);
         $fees = JournalEntry::query()->where('kind', 'manual')->sole();
         $this->assertSame(['2027-07-05', 'Account fees June', 1240], [$fees->date->toDateString(), $fees->text, $fees->totalCents()]);
-        $this->assertSame($bankBefore - 1240 - 4500, app(Balances::class)->account(Account::system('bank'), '2027-12-31'), 'the incoming donation is booked when it is assigned');
+        $this->assertSame($bankBefore + 15000 - 1240 - 4500, app(Balances::class)->account(Account::system('bank'), '2027-12-31'), 'the incoming donation is in the bank at once, on Unclear payments until it is assigned');
         $this->assertSame(0, OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->count());
 
         // The same statement again: nothing twice.
@@ -173,6 +173,40 @@ class BankReconciliationTest extends TestCase
         $advance = app(Advances::class)->handOut($sam, 25000, Account::system('bank'), '2027-07-06');
         $missing = $this->bank->unconfirmed();
         $this->assertSame([[Advance::class, $advance->id, 25000, 4]], $missing->map(fn (array $r) => [$r['entry']->source_type, $r['entry']->source_id, $r['cents'], $r['days']])->all());
+    }
+
+    /**
+     * A transfer the bank sent back, as the documentation says: the outgoing line is reset and ignored, the incoming line
+     * is ignored under Payments – which books it back from "Unclear payments" (R18). That book-back takes money out of
+     * the bank in the books, but it is no payout: the transfer made again matches the payout, and the payout stays booked
+     * once.
+     */
+    public function test_a_transfer_sent_back_by_the_bank(): void
+    {
+        $kim = $this->claim($this->person('Kim', 'AT483200000012345864'), 6170, 'Craft material');
+        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $payout = JournalEntry::query()->where('kind', 'expense_payout')->sole();
+        $bank = fn () => app(Balances::class)->account(Account::system('bank'), '2027-12-31');
+        $this->import([
+            ['02.07.2027', '-61,70', 'KASMIN-A'.$kim->id.' Refund of expenses: Craft material', 'Kim Example', 'AT483200000012345864'],
+            ['06.07.2027', '61,70', 'Return: account closed', 'Bank', ''],
+        ]);
+        $this->assertSame([$payout->number], $this->numbers($this->line('61,70')));
+        $this->assertSame(0, $bank(), 'the payout out, the money back on Unclear payments');
+
+        $this->bank->reset($this->line('61,70'), $this->treasurer);
+        $this->bank->ignore($this->line('61,70'), 'returned by the bank', $this->treasurer);
+        app(Payments::class)->ignore(Payment::query()->where('amount_cents', 6170)->sole());
+        $this->assertSame(-6170, $bank(), 'the money back is booked back: only the payout is left');
+        $this->assertSame([], $this->bank->candidates($this->line('61,70'), true)->pluck('entry.kind')->filter(fn ($k) => $k !== 'expense_payout')->values()->all(),
+            'the book-back of the incoming line is no candidate');
+
+        // Transferred again to the right account: the new line confirms the payout.
+        $this->import([['09.07.2027', '-61,70', 'Refund of expenses: Craft material', 'Kim Example', 'AT483200000012345864']]);
+        $again = OutgoingPayment::query()->whereDate('booked_on', '2027-07-09')->sole();
+        $this->assertSame(['matched', [$payout->number]], [$again->status, $this->numbers($again)]);
+        $this->assertSame(-6170, $bank(), 'the payout is booked once');
+        $this->assertSame([], $this->bank->unconfirmed()->all());
     }
 
     public function test_a_line_with_the_total_of_a_sepa_file_is_suggested_and_one_with_its_identifier_is_certain(): void

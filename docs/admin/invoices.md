@@ -205,7 +205,7 @@ What to do with an unclear payment:
 | *Split* | it pays several invoices | to the receivables of each invoice; a rest stays on *Unclear payments* |
 | *Propose refund* | paid twice or by mistake | to *Credits of families*; the refund takes it out of the bank |
 | *Book on another account* | money that is no invoice payment: a donation, a grant, interest, a transfer from an own savings account | *Unclear payments* to the account chosen (an income or expense account with its cost centre, a liability, another own bank or cash account), on the day chosen – by default the day of the payment, never before it; the cost centre of that day is kept |
-| *Ignore* | a row that is no payment of this account (e.g. imported from the wrong statement) | the payment is removed; its booking is booked back on its day (today if that period is closed), so the bank matches the statement again |
+| *Ignore* | a row that is no payment of this account (e.g. imported from the wrong statement; for a transfer the bank sent back see [Bank reconciliation](bank-reconciliation.md#5-not-on-the-statement)) | the payment is removed; its booking is booked back on its day (today if that period is closed), so the bank matches the statement again |
 
 A payment booked on another account can still be assigned to an invoice later: Kasmin books it back from that account
 (*Donations* to *Receivables*, on the day of the assignment). Nobody types bookings on *Unclear payments* by hand – Kasmin

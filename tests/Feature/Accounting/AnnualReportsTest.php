@@ -405,8 +405,7 @@ class AnnualReportsTest extends TestCase
     public function test_equipment_stays_a_payment_and_its_depreciation_is_no_expenditure(): void
     {
         $period = $this->year();
-        Account::query()->create(['name' => 'Tents', 'type' => 'asset', 'sort' => 45]);
-        Account::query()->create(['name' => 'Depreciation', 'type' => 'expense', 'sort' => 900]);
+        Account::query()->create(['name' => 'Tents', 'type' => 'asset', 'sort' => 45]); // depreciation on the standard account *Depreciation*
         $this->book('2027-01-01', ['bank' => 200000, 'funds' => -200000], 'opening');
         $this->book('2027-04-01', ['Tents' => 120000, 'bank' => -120000]);
         $this->book('2027-12-31', ['Depreciation' => 24000, 'Tents' => -24000]);

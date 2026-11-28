@@ -117,7 +117,7 @@ class UnclearPaymentsTest extends TestCase
             ['06.03.2027', '120,00', 'Thank you', 'Parish'],       // nobody knows yet
             ['07.03.2027', '80,00', 'Camp Robin', 'Bo Birch'],     // a suggestion
         ]);
-        $this->assertSame(['imported' => 3, 'matched' => 1, 'suggested' => 1, 'duplicates' => 0], $result);
+        $this->assertSame(['imported' => 3, 'matched' => 1, 'suggested' => 1, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0], $result);
 
         // The bank has all 500.00 of the statement; 200.00 of them are unclear.
         $this->assertSame([50000, -20000, 8000], [$this->balance('bank'), $this->balance('suspense'), $this->balance('receivables')]);

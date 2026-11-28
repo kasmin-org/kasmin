@@ -204,7 +204,7 @@ Was mit einer ungeklärten Zahlung zu tun ist:
 | *Aufteilen* | sie bezahlt mehrere Rechnungen | an die Forderungen jeder Rechnung; ein Rest bleibt auf *Ungeklärte Zahlungen* |
 | *Rückzahlung vorschlagen* | doppelt oder irrtümlich bezahlt | an *Guthaben von Familien*; die Rückzahlung nimmt es aus der Bank |
 | *Auf ein anderes Konto buchen* | Geld, das keine Rechnungszahlung ist: eine Spende, eine Förderung, Zinsen, eine Überweisung vom eigenen Sparkonto | *Ungeklärte Zahlungen* an das gewählte Konto (ein Ertrags- oder Aufwandskonto mit seiner Kostenstelle, eine Verbindlichkeit, ein anderes eigenes Bank- oder Kassakonto), am gewählten Tag – ohne Änderung der Zahlungstag, nie davor; die Kostenstelle dieses Tages bleibt |
-| *Ignorieren* | eine Zeile, die keine Zahlung dieses Kontos ist (z. B. aus dem falschen Auszug importiert) | die Zahlung wird entfernt; ihre Buchung wird an ihrem Tag zurückgebucht (heute, wenn diese Periode abgeschlossen ist), damit die Bank wieder zum Auszug passt |
+| *Ignorieren* | eine Zeile, die keine Zahlung dieses Kontos ist (z. B. aus dem falschen Auszug importiert; für eine Überweisung, die die Bank zurückgeschickt hat, siehe [Bankabgleich](bank-reconciliation.md#5-nicht-auf-dem-auszug)) | die Zahlung wird entfernt; ihre Buchung wird an ihrem Tag zurückgebucht (heute, wenn diese Periode abgeschlossen ist), damit die Bank wieder zum Auszug passt |
 
 Eine auf ein anderes Konto gebuchte Zahlung lässt sich später noch einer Rechnung zuordnen: Kasmin bucht sie von diesem Konto
 zurück (*Spenden* an *Forderungen*, am Tag der Zuordnung). Auf *Ungeklärte Zahlungen* gibt niemand Buchungen von Hand ein – Kasmin

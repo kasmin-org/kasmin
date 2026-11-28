@@ -48,7 +48,8 @@ ist, die Zeile zeigt, dass die Bank es überwiesen hat.
 ```
 
 Ist jede Zeile zugeordnet und steht unter *Nicht auf dem Auszug* nichts mehr, ist der Stand des Bankkontos in Kasmin
-(*Buchhaltung → Bank- und Kassakonten*) der Stand des Auszugs – soweit auch die Eingänge zugeordnet sind.
+(*Buchhaltung → Bank- und Kassakonten*) der Stand des Auszugs: Die Eingänge sind ab dem Import darin, die noch nicht
+zugeordneten auf *Ungeklärte Zahlungen* (siehe [Rechnungen und Zahlungen → Ungeklärte Zahlungen](invoices.md#ungeklärte-zahlungen)).
 
 ## 2. Den Auszug importieren
 
@@ -149,7 +150,8 @@ Zeile bestätigt**. Jeweils mit der Zahl der Tage vor der letzten Zeile.
 
 Eine Überweisung, die die Bank zurückgeschickt hat (z. B. falsche IBAN), steht zweimal auf dem Auszug: −61,70 und ein
 paar Tage später +61,70. Setzen Sie den Ausgang zurück, wenn er zugeordnet war, ignorieren Sie ihn mit dem Grund
-*von der Bank zurückgeschickt*, und löschen Sie den Eingang unter *Zahlungen* (*Ignorieren*). Überweisen Sie das Geld noch
+*von der Bank zurückgeschickt*, und ignorieren Sie den Eingang unter *Zahlungen* (*Ignorieren* bucht ihn von *Ungeklärte Zahlungen* zurück; diese Buchung ist
+keine Auszahlung und bestätigt nie eine Zeile). Überweisen Sie das Geld noch
 einmal an die richtige IBAN; die neue Zeile bestätigt die Auszahlung. Die Auszahlung bleibt einmal gebucht, wie es sein
 soll.
 
@@ -174,7 +176,7 @@ Am 15. Juli wird der Auszug vom 1. bis 14. Juli importiert:
 | 4. Juli | −20,00 | Rückzahlung | Familie Ash, AT13… | automatisch zugeordnet – IBAN und Betrag (Regel 2) |
 | 5. Juli | −12,40 | Kontoführung Juni | – | nicht zugeordnet → **Buchen**: eine Buchung auf *Bankspesen* |
 | 10. Juli | −45,00 | Lastschrift T-0707 | Telco | nicht zugeordnet → **Buchen**: die Zahlung von T-0707 |
-| 11. Juli | +150,00 | Spende | Freundin | Eingang – kommt zu den *Zahlungen* |
+| 11. Juli | +150,00 | Spende | Freundin | Eingang – kommt zu den *Zahlungen*, auf *Ungeklärte Zahlungen* gebucht, bis er zugeordnet ist |
 
 Die vier zugeordneten Zeilen buchen **nichts**: Ihre Auszahlungen wurden am 1. bis 3. Juli gebucht. Die zwei aus der
 Liste gebuchten Zeilen machen zwei neue Buchungen mit dem Tag der Zeile:
@@ -185,7 +187,8 @@ Liste gebuchten Zeilen machen zwei neue Buchungen mit dem Tag der Zeile:
 | 10. Juli | Verbindlichkeiten aus Lieferungen (Telco) | Bank | 45,00 |
 
 Danach ist keine Zeile mehr offen, die Rechnung T-0707 ist bezahlt, und das Bankkonto in Kasmin hat 57,40 weniger – die
-zwei Zeilen, die noch keine Buchung hatten. Derselbe Auszug, noch einmal importiert, ändert nichts.
+zwei Zeilen, die noch keine Buchung hatten – und 150,00 mehr: die Spende, die auf *Ungeklärte Zahlungen* wartet, bis sie
+zugeordnet ist. Derselbe Auszug, noch einmal importiert, ändert nichts.
 
 Außerdem ist ein Vorschuss von 250,00 für Sam erfasst, am 6. Juli per Überweisung ausgegeben. Der importierte Auszug
 zeigt ihn nicht: *Nicht auf dem Auszug* nennt den Vorschuss, *4 Tage vor der letzten Zeile*

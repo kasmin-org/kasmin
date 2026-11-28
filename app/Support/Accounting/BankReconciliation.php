@@ -62,8 +62,11 @@ class BankReconciliation
 
     public const MANUAL_DAYS_AFTER = 31;
 
-    /** Bookings that never confirm a line: what the closing books, and the opening. */
-    private const NEVER = ['closing', 'allocation', 'depreciation', 'opening'];
+    /**
+     * Bookings that never confirm a line: what the closing books, the opening, and the bookings of incoming payments – also
+     * an incoming payment that "Ignore" books back from the bank (R18) takes no money out of the account.
+     */
+    private const NEVER = ['closing', 'allocation', 'depreciation', 'opening', 'payment', 'credit'];
 
     /** Accounts a line is not booked on directly: those kept per person or supplier, the equity of the funds, the allocations. */
     public const NOT_TO_BOOK = [...Journal::PERSONAL, ...Journal::PER_SUPPLIER, 'funds', 'allocations'];

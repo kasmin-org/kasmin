@@ -6,6 +6,7 @@ use App\Models\BankImport;
 use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\Payment;
+use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
@@ -141,29 +142,44 @@ class Payments
 
     /**
      * Imports a CSV or XLSX bank export. $mapping: column numbers (0-based) for date, amount, reference, name, iban;
-     * optional "skip_rows" (header lines), "delimiter", "date_format". Returns [imported, matched, suggested, duplicates].
+     * optional "skip_rows" (header lines), "delimiter", "date_format". $account: the IBAN or name of the bank account.
+     * Incoming lines become payments; outgoing lines (negative amounts) go to the bank reconciliation, which matches
+     * them with the payouts already booked (0.33). Returns the counts of both. The same row imported again is skipped;
+     * identical rows within one file are all imported (e.g. two fees of the same amount on one day).
      *
      * @param  array<string, mixed>  $mapping
-     * @return array{imported: int, matched: int, suggested: int, duplicates: int}
+     * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int}
      */
     public function import(string $path, string $fileName, array $mapping, ?string $account = null): array
     {
         $import = BankImport::query()->create(['account' => $account, 'file_name' => $fileName, 'mapping' => $mapping, 'created_by_id' => auth()->id()]);
-        $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0];
+        $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0];
         $skip = (int) ($mapping['skip_rows'] ?? 1);
+        $reconciliation = app(BankReconciliation::class);
+        $seen = []; // identical rows of this file, counted
         foreach ($this->rows($path, $fileName, (string) ($mapping['delimiter'] ?? ';')) as $i => $row) {
             if ($i < $skip) {
                 continue;
             }
             $amount = $this->amount((string) ($row[(int) $mapping['amount']] ?? ''));
-            if ($amount === null || $amount <= 0) {
-                continue; // only incoming payments
+            if ($amount === null || $amount === 0) {
+                continue;
             }
             $date = $this->date($row[(int) $mapping['date']] ?? null, (string) ($mapping['date_format'] ?? 'd.m.Y'));
             $reference = trim((string) ($row[(int) ($mapping['reference'] ?? -1)] ?? ''));
             $name = trim((string) ($row[(int) ($mapping['name'] ?? -1)] ?? ''));
             $iban = Str::upper(str_replace(' ', '', (string) ($row[(int) ($mapping['iban'] ?? -1)] ?? '')));
-            $hash = hash('sha256', implode('|', [$date?->toDateString(), $amount, $reference, $name, $iban]));
+            $key = implode('|', [$date?->toDateString(), $amount, $reference, $name, $iban]);
+            $occurrence = $seen[$key] = ($seen[$key] ?? 0) + 1;
+            if ($amount < 0) {
+                $line = $reconciliation->record($import, $date ?? now(), -$amount, $reference, $name, $iban, $occurrence);
+                $line === null ? $result['duplicates']++ : $result['outgoing']++;
+                $result['outgoing_matched'] += $line?->status === 'matched' ? 1 : 0;
+
+                continue;
+            }
+            $hash = hash('sha256', $key);
+            $hash = $occurrence > 1 ? hash('sha256', $hash.'#'.$occurrence) : $hash; // the second identical row of the file is a payment of its own
             if (Payment::query()->where('hash', $hash)->exists()) {
                 $result['duplicates']++;
 
@@ -190,7 +206,10 @@ class Payments
                 $result['suggested']++;
             }
         }
-        $import->forceFill(['rows' => $result['imported']])->save();
+        $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
+        if ($result['outgoing'] > 0) {
+            $result['outgoing_matched'] += $reconciliation->matchOpen(); // older lines whose payout was recorded since
+        }
 
         return $result;
     }

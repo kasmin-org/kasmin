@@ -7,6 +7,7 @@ use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\ExpenseClaim;
+use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\User;
@@ -263,12 +264,13 @@ class ExpenseClaims
     /**
      * Pays approved claims out of a bank or cash account: "expenses to pay back" of the person to the money account,
      * one booking per claim. From a bank account every person needs an IBAN; it is copied into the claim and the
-     * answer holds the SEPA file (one transfer per claim, or per person).
+     * answer holds the SEPA file (one transfer per claim, or per person). $sepa false: the money was already
+     * transferred in online banking (a line of the bank statement, 0.33) – no file, and no IBAN needed.
      *
      * @param  iterable<ExpenseClaim>  $claims
      * @return array{claims: list<ExpenseClaim>, sepa: string|null}
      */
-    public function pay(iterable $claims, Account $from, \DateTimeInterface|string $on, bool $perPerson = false, ?User $by = null): array
+    public function pay(iterable $claims, Account $from, \DateTimeInterface|string $on, bool $perPerson = false, ?User $by = null, bool $sepa = true): array
     {
         $list = collect($claims)->values();
         if ($list->isEmpty() || $from->money === null || ! $from->active) {
@@ -277,26 +279,29 @@ class ExpenseClaims
         $list->each(fn (ExpenseClaim $c) => $this->expect($c, ['approved']));
         $date = Carbon::parse($on)->startOfDay();
         $bank = $from->money === 'bank';
-        $missing = $bank ? $list->filter(fn (ExpenseClaim $c) => ! Iban::valid((string) $c->person->payout_iban))->map(fn (ExpenseClaim $c) => $c->person->fullName())->unique() : collect();
+        $file = $bank && $sepa;
+        $missing = $file ? $list->filter(fn (ExpenseClaim $c) => ! Iban::valid((string) $c->person->payout_iban))->map(fn (ExpenseClaim $c) => $c->person->fullName())->unique() : collect();
         if ($missing->isNotEmpty()) {
             throw AccountingException::because('no_iban', ['names' => $missing->implode(', ')]);
         }
-        $sepa = DB::transaction(function () use ($list, $from, $date, $bank, $perPerson, $by) {
+        $sepa = DB::transaction(function () use ($list, $from, $date, $bank, $file, $perPerson, $by) {
             // All claims locked first, in the order of their ids, then booked: two payouts at once never wait for each other in a
             // circle, and the second one is refused because the claims are paid already.
             foreach ($list->sortBy('id') as $claim) {
                 $this->lockAndExpect($claim, ['approved']);
             }
+            $entries = [];
             foreach ($list as $claim) {
+                $iban = $bank && Iban::valid((string) $claim->person->payout_iban) ? Iban::normalise((string) $claim->person->payout_iban) : null;
                 $claim->forceFill(['status' => 'paid', 'paid_on' => $date->toDateString(), 'paid_from_account_id' => $from->id,
-                    'iban' => $bank ? Iban::normalise((string) $claim->person->payout_iban) : null, 'account_holder' => $bank ? mb_substr($claim->person->fullName(), 0, 120) : null])->save();
-                $this->journal->post($this->entry($claim, 'expense_payout', $date, 'paid', $by), [
+                    'iban' => $iban, 'account_holder' => $bank ? mb_substr($claim->person->fullName(), 0, 120) : null])->save();
+                $entries[] = $this->journal->post($this->entry($claim, 'expense_payout', $date, 'paid', $by), [
                     ['account' => 'open_expenses', 'debit' => $claim->amount_cents, 'person_id' => $claim->person_id],
                     ['account' => $from, 'credit' => $claim->amount_cents],
                 ]);
             }
 
-            return $bank ? $this->sepa($list, $from, $date, $perPerson) : null;
+            return $file ? $this->sepa($list, $from, $date, $perPerson, $entries, $by) : null;
         });
         Audit::record('expense_claims.paid', null, null, ['count' => $list->count(), 'total' => $list->sum('amount_cents'), 'account' => $from->id]);
         $list->each(fn (ExpenseClaim $c) => $this->mail($c, 'paid'));
@@ -433,12 +438,12 @@ class ExpenseClaims
         return self::text('transfer_text', ['purpose' => $purpose]);
     }
 
-    /** @param  Collection<int, ExpenseClaim>  $claims */
-    private function sepa(Collection $claims, Account $from, Carbon $date, bool $perPerson): string
+    /**
+     * @param  Collection<int, ExpenseClaim>  $claims
+     * @param  list<JournalEntry>  $entries  the bookings of the payout, remembered with the file for the bank reconciliation
+     */
+    private function sepa(Collection $claims, Account $from, Carbon $date, bool $perPerson, array $entries, ?User $by): string
     {
-        $org = InvoicePdf::organisation();
-        $own = Iban::normalise((string) $from->iban);
-        $debtor = ['name' => $org['name'], 'iban' => $own !== '' ? $own : $org['iban'], 'bic' => $own === '' || $own === $org['iban'] ? $org['bic'] : ''];
         $groups = $perPerson ? $claims->groupBy('person_id')->values() : $claims->map(fn (ExpenseClaim $c) => collect([$c]));
         $payments = $groups->map(fn (Collection $group) => [
             'id' => ($perPerson ? 'KASMIN-P'.$group->first()?->person_id.'-' : 'KASMIN-A').$group->pluck('id')->implode('-'),
@@ -446,7 +451,12 @@ class ExpenseClaims
             'cents' => (int) $group->sum('amount_cents'), 'text' => $this->transferText($group->pluck('purpose')->implode(', ')),
         ])->all();
 
-        return app(SepaCreditTransfer::class)->render($debtor, array_values($payments), $date->isPast() ? today() : $date);
+        $messageId = SepaCreditTransfer::messageId();
+        $execution = $date->isPast() ? today() : $date;
+        $xml = app(SepaCreditTransfer::class)->render(SepaCreditTransfer::debtor($from), array_values($payments), $execution, $messageId);
+        BankReconciliation::recordFile($messageId, $from, $execution, 'expense_claims', $entries, $by);
+
+        return $xml;
     }
 
     /** Mail to the person about the decision or the payout; never with the IBAN. */

@@ -186,6 +186,7 @@ class SupplierInvoices
                 $this->lock($invoice);
             }
             $payments = [];
+            $entries = [];
             foreach ($list as $invoice) {
                 $open = $invoice->openCents();
                 if ($open <= 0 || ! in_array($invoice->status, SupplierInvoice::OPEN, true)) {
@@ -204,11 +205,13 @@ class SupplierInvoices
                 ]);
                 $invoice->paid_cents += $cents;
                 $invoice->forceFill(['paid_cents' => $invoice->paid_cents, 'status' => $invoice->statusFromAmounts()])->save();
-                $this->bookPayment($payment, $by);
+                if (($entry = $this->bookPayment($payment, $by)) !== null) {
+                    $entries[] = $entry;
+                }
                 $payments[] = $payment;
             }
 
-            return ['payments' => $payments, 'sepa' => $sepa ? $this->sepa(collect($payments), $from, $date, $perSupplier) : null];
+            return ['payments' => $payments, 'sepa' => $sepa ? $this->sepa(collect($payments), $from, $date, $perSupplier, $entries, $by) : null];
         });
         Audit::record('supplier_invoices.paid', null, null, ['count' => count($result['payments']), 'total' => array_sum(array_map(fn (SupplierPayment $p) => $p->amount_cents, $result['payments'])), 'account' => $from->id, 'method' => $method]);
 
@@ -238,6 +241,13 @@ class SupplierInvoices
             $original = Period::of($payment->paid_on);
             $date = $original !== null && ! $original->isClosed() ? $payment->paid_on->copy() : today();
             $entry = $this->bookedPayment($payment);
+            if ($entry !== null) {
+                // Locked before the statement is looked at: a line matched with it at the same moment is seen (or waits).
+                JournalEntry::query()->whereKey($entry->id)->lockForUpdate()->first();
+            }
+            if ($entry !== null && BankReconciliation::confirms($entry)) {
+                throw AccountingException::because('supplier_confirmed');
+            }
             if ($entry !== null) {
                 $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
                     'supplier_id' => $l->supplier_id, 'text' => $l->text])->all());
@@ -396,8 +406,11 @@ class SupplierInvoices
         $asset->cost_cents > 0 ? $asset->save() : $asset->delete();
     }
 
-    /** @param  Collection<int, SupplierPayment>  $payments */
-    private function sepa(Collection $payments, Account $from, Carbon $date, bool $perSupplier): string
+    /**
+     * @param  Collection<int, SupplierPayment>  $payments
+     * @param  list<JournalEntry>  $entries  the bookings of the payments, remembered with the file for the bank reconciliation
+     */
+    private function sepa(Collection $payments, Account $from, Carbon $date, bool $perSupplier, array $entries, ?User $by): string
     {
         $groups = $perSupplier ? $payments->groupBy(fn (SupplierPayment $p) => $p->invoice->supplier_id)->values() : $payments->map(fn (SupplierPayment $p) => collect([$p]));
         $transfers = $groups->map(function (Collection $group) {
@@ -412,7 +425,12 @@ class SupplierInvoices
             return ['id' => 'KASMIN-S'.$group->pluck('id')->implode('-'), 'name' => $supplier->name, 'iban' => (string) $first->iban, 'cents' => (int) $group->sum('amount_cents'), 'text' => $text];
         })->values()->all();
 
-        return app(SepaCreditTransfer::class)->render(SepaCreditTransfer::debtor($from), array_values($transfers), $date->isPast() ? today() : $date);
+        $messageId = SepaCreditTransfer::messageId();
+        $execution = $date->isPast() ? today() : $date;
+        $xml = app(SepaCreditTransfer::class)->render(SepaCreditTransfer::debtor($from), array_values($transfers), $execution, $messageId);
+        BankReconciliation::recordFile($messageId, $from, $execution, 'supplier_invoices', $entries, $by);
+
+        return $xml;
     }
 
     /** Inside a transaction: the invoice read again and locked, so that two people cannot pay or cancel it at the same time. */

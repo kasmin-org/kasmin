@@ -123,6 +123,7 @@ class Journal
             $reversal = $this->post(['date' => $date, 'text' => $text ?? __('accounting.reversal_of', ['number' => $entry->number, 'text' => $entry->text]),
                 'kind' => $entry->kind, 'reversal' => true], $lines);
             $reversal->forceFill(['reverses_id' => $entry->id])->save();
+            BankReconciliation::released($locked); // a reversed booking no longer confirms a line of the bank statement
 
             return $reversal;
         });

@@ -114,6 +114,7 @@ class CostCenters
             } else {
                 JournalEntry::query()->whereHas('lines', fn ($q) => $q->where('cost_center_id', $center->id))->get()
                     ->each(function (JournalEntry $e) {
+                        BankReconciliation::released($e); // a line of the bank statement it confirmed is open again
                         $e->lines()->delete();
                         $e->delete();
                     });

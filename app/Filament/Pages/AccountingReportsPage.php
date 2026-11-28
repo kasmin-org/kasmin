@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Period;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\Reports;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
@@ -19,8 +20,9 @@ use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
- * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, statement of funds,
- * ledger of an account, open items – shown and exported as Excel, CSV or PDF.
+ * Reports of the accounting (E1): balance sheet, income statement, income and expenditure account, statement of assets,
+ * cost centres with budget, statement of funds, ledger of an account, open items and the journal – shown and exported as
+ * Excel, CSV or PDF.
  */
 class AccountingReportsPage extends Page
 {
@@ -41,6 +43,9 @@ class AccountingReportsPage extends Page
     public ?int $account = null;
 
     public ?string $day = null;
+
+    /** Statement of assets: a second day to compare with (empty: none). */
+    public ?string $compare = null;
 
     public ?string $from = null;
 
@@ -87,11 +92,15 @@ class AccountingReportsPage extends Page
     public function table(): ?ListTable
     {
         $reports = app(Reports::class);
+        $annual = app(AnnualReports::class);
         $period = Period::query()->find($this->period);
 
         return match ($this->report) {
             'balance' => $reports->balanceSheet(Carbon::parse($this->day ?? now())),
             'income' => $period !== null ? $reports->incomeStatement($period, CostCenter::query()->find($this->costCenter)) : null,
+            'cash' => $period !== null ? $annual->incomeAndExpenditure($period, CostCenter::query()->find($this->costCenter)) : null,
+            'assets' => $annual->assets(Carbon::parse($this->day ?? now()), filled($this->compare) ? Carbon::parse((string) $this->compare) : null),
+            'journal' => $period !== null ? $annual->journal($period->starts_on, $period->ends_on, (string) __('statements.journal.of_period', ['period' => $period->name])) : null,
             'cost_centers' => $period !== null ? $reports->costCenters($period) : null,
             'funds' => $period !== null ? $reports->funds($period) : null,
             'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? now()), Carbon::parse($this->to ?? now())) : null,

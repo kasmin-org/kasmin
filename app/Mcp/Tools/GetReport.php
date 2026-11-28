@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_report')]
-#[Description('A report of the accounting as a table (title, headers, rows; amounts as text): balance (balance sheet on date), income (income statement of period, optionally of cost_center), cost_centers (period), funds (statement of funds, period), ledger (account from to) or open_items (what families owe and what is owed to people, on date). Date default today, period default the current one.')]
+#[Description('A report of the accounting as a table (title, headers, rows; amounts as text): balance (balance sheet on date), income (income statement of period, optionally of cost_center), cash (income and expenditure account of period on a cash basis: money in and out by what it was for, optionally of cost_center), assets (statement of assets on date, optionally compared with compare), cost_centers (period), funds (statement of funds, period), ledger (account from to), open_items (what families owe and what is owed to people, on date) or journal (every booking of period). Date default today, period default the current one.')]
 #[IsReadOnly]
 class GetReport extends ApiTool
 {
@@ -32,10 +32,11 @@ class GetReport extends ApiTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'report' => $schema->string()->description('balance, income, cost_centers, funds, ledger or open_items')->required(),
-            'date' => $schema->string()->description('day (YYYY-MM-DD) for balance and open_items'),
+            'report' => $schema->string()->description('balance, income, cash, assets, cost_centers, funds, ledger, open_items or journal')->required(),
+            'date' => $schema->string()->description('day (YYYY-MM-DD) for balance, assets and open_items'),
+            'compare' => $schema->string()->description('assets: a second day (YYYY-MM-DD) to compare with'),
             'period' => $schema->string()->description('period: id or exact name'),
-            'cost_center' => $schema->string()->description('income: only this cost centre, id or exact name'),
+            'cost_center' => $schema->string()->description('income and cash: only this cost centre, id or exact name'),
             'account' => $schema->string()->description('ledger: the account, id or exact name or account number'),
             'from' => $schema->string()->description('ledger: from date'),
             'to' => $schema->string()->description('ledger: to date'),

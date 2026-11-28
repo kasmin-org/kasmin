@@ -147,7 +147,7 @@ return [
         'cost_centers_first' => 'Fonds brauchen Kostenstellen – schalten Sie diese zuerst ein.',
     ],
     'reports' => [
-        'title' => 'Berichte', 'report' => 'Bericht', 'kinds' => ['balance' => 'Bilanz', 'income' => 'Erfolgsrechnung', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fondsspiegel', 'ledger' => 'Kontoblatt', 'open_items' => 'Offene Posten'],
+        'title' => 'Berichte', 'report' => 'Bericht', 'kinds' => ['balance' => 'Bilanz', 'income' => 'Erfolgsrechnung', 'cash' => 'Einnahmen-Ausgaben-Rechnung', 'assets' => 'Vermögensübersicht', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fondsspiegel', 'ledger' => 'Kontoblatt', 'open_items' => 'Offene Posten', 'journal' => 'Journal'],
         'all' => 'Alle', 'on_day' => 'Am', 'choose' => 'Wählen Sie eine Periode oder ein Konto.', 'empty' => 'Nichts zu zeigen.',
         'balance_sheet' => 'Bilanz am :date', 'income_statement' => 'Erfolgsrechnung :period', 'cost_centers' => 'Kostenstellen :period', 'funds' => 'Fondsspiegel :period',
         'ledger' => 'Kontoblatt :account', 'open_items' => 'Offene Posten am :date', 'total' => 'Summe :what', 'check' => 'Kontrolle (muss 0 sein)', 'open_result' => 'Noch nicht abgeschlossenes Ergebnis',

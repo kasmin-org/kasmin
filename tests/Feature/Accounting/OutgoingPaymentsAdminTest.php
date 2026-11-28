@@ -149,6 +149,7 @@ class OutgoingPaymentsAdminTest extends TestCase
         ])->assertHasNoTableActionErrors();
         $this->assertSame(['matched', 'booked'], [$this->line(1240)->status, $this->line(1240)->match]);
         $this->assertSame(['Fees June', '2027-07-05'], [$this->line(1240)->entries()->sole()->text, $this->line(1240)->entries()->sole()->date->toDateString()]);
+        Livewire::test(ManageOutgoingPayments::class)->removeTableFilters()->mountTableAction('show', $this->line(1240))->assertMountedActionModalSee(['Fees June', 'Bank fees']);
         Livewire::test(ManageOutgoingPayments::class)->callTableAction('book', $this->line(2500), ['kind' => 'expense_claims', 'expense_claim_ids' => [$sam->id]])
             ->assertHasNoTableActionErrors();
         $this->assertSame(['paid', 'matched'], [$sam->refresh()->status, $this->line(2500)->status]);

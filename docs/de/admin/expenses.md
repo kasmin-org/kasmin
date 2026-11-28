@@ -105,5 +105,11 @@ Danach stehen *Offene Auslagen* und *Vorschüsse* wieder auf 0; das Sommerlager 
 von 18,30, ein Ergebnis von −289,20. Wären Sams Belege 325,00 gewesen, würden die 25,00 über dem Vorschuss eine Auslage
 von Sam (*Vorschüsse* an *Offene Auslagen*, 25,00) und wie jede andere ausbezahlt (*Offene Auslagen* an *Kasse*, 25,00).
 
+In der **Einnahmen-Ausgaben-Rechnung** (siehe [Buchhaltung](accounting.md#einnahmen-ausgaben-rechnung-geld-herein-geld-hinaus)) zählt
+nur Geld. Geschieht all das in einer Periode, sind Material 61,70, Verpflegung 184,50 und Fahrtkosten 43,00 Ausgaben (289,20 – dasselbe wie
+das Ergebnis oben); das gespendete Porto ist weder Ausgabe noch Einnahme, weil kein Geld floss; und der Vorschuss erscheint gar nicht: Seine
+300,00 wurden zu Verpflegung und Fahrtkosten, und die 72,50, die zurückkamen, heben den Rest auf. Ein Vorschuss, der erst in der nächsten
+Periode abgerechnet wird, bleibt im Jahr seiner Ausgabe unter *Vorschüsse*.
+
 REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`). Ein KI-Assistent bekommt nie die SEPA-Datei und
 sieht IBANs nur maskiert.

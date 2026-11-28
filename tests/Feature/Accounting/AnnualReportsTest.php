@@ -183,6 +183,40 @@ class AnnualReportsTest extends TestCase
         $this->assertSame($cash, $this->rows($this->cash($period)), 'the year before does not change');
     }
 
+    /** docs/admin/expenses.md, "Bookings, step by step": in the income and expenditure account only money counts. */
+    public function test_the_example_of_expense_claims_and_an_advance(): void
+    {
+        $period = $this->year();
+        Settings::set('use_cost_centers', '1');
+        $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
+        $period->costCenters()->attach($camp->id);
+        $this->book('2027-01-01', ['bank' => 100000, 'cash' => 50000, 'funds' => -150000], 'opening');
+        Account::system('bank')->update(['iban' => 'AT483200000012345864']);
+        $claims = app(ExpenseClaims::class);
+        $account = fn (string $name) => Account::query()->where('name', $name)->value('id');
+        [$kim, $robin, $sam] = [Person::factory()->create(['payout_iban' => 'AT611904300234573201']), Person::factory()->create(), Person::factory()->create()];
+        $this->on('2027-06-10');
+        $material = $claims->submit($kim, ['date' => '2027-06-09', 'amount_cents' => 6170, 'purpose' => 'Craft material', 'account_id' => $account('Material'), 'cost_center_id' => $camp->id]);
+        $claims->approve($material, $this->treasurer);
+        $claims->pay([$material->refresh()], Account::system('bank'), '2027-06-10', false, $this->treasurer);
+        $postage = $claims->submit($robin, ['date' => '2027-06-09', 'amount_cents' => 1830, 'purpose' => 'Postage', 'account_id' => $account('Postage'), 'cost_center_id' => $camp->id]);
+        $claims->approve($postage, $this->treasurer);
+        $claims->donate($postage->refresh(), $this->treasurer);
+        $advance = app(Advances::class)->handOut($sam, 30000, Account::system('cash'), '2027-06-10', 'Shopping', $this->treasurer);
+        foreach ([[18450, 'Food'], [4300, 'Travel']] as [$cents, $name]) {
+            $claims->approve($claims->submit($sam, ['date' => '2027-06-10', 'amount_cents' => $cents, 'purpose' => $name, 'account_id' => $account($name), 'cost_center_id' => $camp->id, 'advance_id' => $advance->id]), $this->treasurer);
+        }
+        app(Advances::class)->settle($advance->refresh(), 7250, Account::system('cash'), '2027-06-10', $this->treasurer);
+
+        $this->assertSame(-28920, $this->rows(app(Reports::class)->incomeStatement($period->refresh()))['Result'], 'costs 307.50, donation 18.30');
+        $cash = $this->rows($this->cash($period));
+        $this->assertSame(['Food' => 18450, 'Travel' => 4300, 'Material' => 6170, 'Total expenditure' => 28920, 'Surplus (+) or deficit (−)' => -28920],
+            array_intersect_key($cash, array_flip(['Food', 'Travel', 'Material', 'Total expenditure', 'Surplus (+) or deficit (−)'])));
+        $this->assertSame([0, 0], [$cash['Total income'], $cash['Check (must be 0)']]);
+        $this->assertArrayNotHasKey('Postage', $cash, 'the waived postage moved no money');
+        $this->assertArrayNotHasKey('Advances', $cash, 'settled in the same period');
+    }
+
     /** A shop receipt split on two accounts and a transfer from the bank to the cash box with a fee. */
     public function test_a_split_booking_counts_per_account_and_a_transfer_between_own_accounts_is_left_out(): void
     {

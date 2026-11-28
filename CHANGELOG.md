@@ -6,6 +6,43 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- Accounting: **income and expenditure account** and **statement of assets**, the statements of small associations (in Austria up to
+  1 million euros of ordinary income or expenses, § 21 VerG). The income and expenditure account is derived from the bookings on a
+  cash basis: money in and out of the bank and cash accounts by what it was for – open items are followed back to their documents (a
+  payment is income of the accounts and cost centres of its invoice, a payout an expense of its claim), money waiting in an advance or a
+  credit takes the categories of what settles it, transfers between own accounts are left out, the rest is shown as other receipts and
+  payments, and it always adds up from the money at the start to the money at the end; optionally of one cost centre. The statement of
+  assets shows money, receivables and other assets, debts, net assets and the funds on a day, optionally next to a second day. Both on
+  the report page, as Excel, CSV and PDF, in REST (`cash`, `assets` with `compare`) and MCP (`get_report`). The documentation explains
+  which statements an organisation needs by its size, with a worked example of cash basis against accrual.
+- Accounting: the **journal** of a period as a report (Excel, CSV; the PDF in aligned columns of text, so that a whole year fits into the
+  memory of a small hosting).
+- Accounting: **report pack for the audit** – one PDF per period with a cover page (period and status, created at and by, key figures,
+  checks that must add up) and every report: income and expenditure account, statement of assets, balance sheet, income statement, cost
+  centres, statement of funds, open items and journal. REST `GET /accounting/report-pack` (JSON or PDF), MCP `get_report_pack`; logged.
+- Accounting: **export for the tax adviser** – the journal of a period as CSV in two documented layouts: *Kasmin* (one row per line,
+  every column, stable) and one for accounting software (account against counter account, close to the imports of BMD and DATEV, in
+  Windows-1252). Persons only by their public id unless names are chosen. REST `GET /accounting/journal-export`, MCP `export_journal`;
+  every export is logged.
+- Accounting: the **receipt file of a booking** can be opened in *Bookings* (and `GET /accounting/bookings/{id}/receipt`; logged); a
+  booking shows who booked it when; periods have **Details** (status, closed on and by, reason of the last reopening, active cost
+  centres, allocation keys, and what a closing would book now) – also for roles that may only view.
+
+### Changed
+
+- **Breaking:** the standard role **Auditor** reads the accounting and nothing else (*Finance: view*): bookings with receipts, periods,
+  reports, report pack and export, expense claims, advances, invoices, payments and refunds. It no longer sees the audit log and the
+  privacy pages. The update gives the new standard to the role if it still had the old one (a role changed by an administrator keeps
+  its permissions) and creates the role where it is missing. See *Roles and permissions → Auditors*.
+
+### Security
+
+- **Delete buttons ask the permission to delete.** The admin interface did not check it for its delete buttons: a role that may only
+  view the accounting (e.g. auditors) could delete an unused account or an empty fund, and a treasurer, who may edit the prices of an
+  event, could delete the event.
+
 ## [0.32.1] - 2026-11-28
 
 ### Fixed

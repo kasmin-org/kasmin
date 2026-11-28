@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **Standard invoice runs of older installations:** the update turns the setting *Instalment* of the standard automations
+  *Deposit invoices* and *Balance invoices* from the old key `deposit` / `balance` (installations from before 0.31) into
+  *1st instalment* / *Last instalment*, so they find the instalments of new payment plans again. Only where the setting is
+  still that default; a setting chosen by hand and own automations stay (R13).
+
 ## [0.32.1] - 2026-11-28
 
 ### Fixed

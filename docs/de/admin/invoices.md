@@ -164,10 +164,14 @@ Gut zu wissen:
   gehört in die Eröffnungsbuchung.
 - Ein Bankkonto im Kontenplan mit der IBAN oder dem Namen, die der Bankimport nennt, bekommt dessen Zahlungen; alle
   anderen Überweisungen gehen auf *Bank*.
-- Schlägt eine Buchung fehl – z. B. weil ihre Periode abgeschlossen ist –, wird die Rechnung oder Zahlung trotzdem
-  gespeichert, und die Administration bekommt eine Systemmeldung. Beheben Sie die Ursache und buchen Sie dann mit
-  `php artisan kasmin:book-documents` nach, was fehlt. Derselbe Befehl bucht die Belege der ersten Periode, die
-  entstanden sind, bevor die Buchhaltung begonnen hat. Er bucht jeden Beleg nur einmal und kann daher jederzeit laufen.
+- Schlägt eine Buchung fehl – z. B. weil noch keine Periode ihren Tag abdeckt oder ihre Periode abgeschlossen ist –, wird
+  die Rechnung oder Zahlung trotzdem gespeichert, und ihre Buchung wartet; die Administration bekommt die Systemmeldung
+  *Eine Buchung ist fehlgeschlagen*, die die betroffene Periode nennt und auf die Buchungsperioden verlinkt. Kasmin legt nie
+  selbst eine Periode an: Legen Sie die fehlende Periode an (*Buchhaltung → Einstellungen → Buchungsperioden → Neue
+  Periode*) – das bucht die wartenden Belege ihrer Tage sofort – oder öffnen Sie die abgeschlossene wieder und verwenden Sie
+  *Fehlende Belege buchen* auf derselben Seite. Kasmin versucht es außerdem jede Nacht; auf der Kommandozeile macht
+  `php artisan kasmin:book-documents` dasselbe. Jeder Beleg wird nur einmal gebucht, all das kann also jederzeit laufen.
+  Siehe [Buchhaltung → Belege warten auf ihre Periode](accounting.md#belege-warten-auf-ihre-periode).
 
 Beispiel (erfundene Zahlen): zwei Geschwister, Preis je 450,00, Anzahlung 100,00 schon verrechnet, Geschwisterermäßigung
 20,00 für das zweite Kind; die Veranstaltung hat die Kostenstelle *Lager*. Die Restzahlung ist 350,00 + 330,00 = 680,00:

@@ -19,9 +19,6 @@ use Illuminate\Support\Facades\DB;
  */
 class Journal
 {
-    /** Kinds that people type in: they need an existing period (a typing error must not create periods). */
-    public const TYPED = ['manual', 'fund_transfer', 'opening', 'allocation', 'closing'];
-
     /**
      * Kinds that are reversed in the journal. A booking of a document (invoice, payment, refund, expense claim, advance
      * …) is corrected through the document – a credit note, a correction of the payment – so that the document and its
@@ -60,13 +57,11 @@ class Journal
                     return $existing; // already booked (documents are booked once)
                 }
             }
-            // Documents may open the next period by themselves; what people type in (bookings, fund transfers) needs one.
-            $period = in_array($kind, self::TYPED, true) ? Period::of($date) : $this->periods->ensureFor($date);
-            if ($period === null) {
-                throw AccountingException::because('no_period', ['date' => $date->isoFormat('L')]);
-            }
-            if ($period->isClosed() && ! $closing) {
-                throw AccountingException::because('closed', ['period' => $period->name]);
+            // Every booking needs an open period on its day; Kasmin never creates one by itself (R12). The refusal names the
+            // period in the way with its dates, so the documents wait and people see what to do.
+            $period = Period::of($date);
+            if ($period === null || ($period->isClosed() && ! $closing)) {
+                throw new AccountingException((string) $this->periods->refusal($date));
             }
             $rows = $this->lines($lines, $period, $kind === 'manual' && ! ($entry['reversal'] ?? false));
             $debit = array_sum(array_column($rows, 'debit_cents'));
@@ -104,8 +99,9 @@ class Journal
             throw AccountingException::because('not_reversible');
         }
         $original = Period::of($entry->date);
+        // On the day of the booking while its period is open, else today; that day needs an open period as well.
         $date ??= $original !== null && ! $original->isClosed() ? $entry->date : now();
-        $this->periods->ensureFor($date); // a reversal of a closed year is booked today, also if today's period is still missing
+        $this->periods->open($date);
         $lines = [];
         foreach ($entry->lines as $l) {
             $lines[] = ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,

@@ -163,10 +163,13 @@ Good to know:
   opening booking.
 - A bank account of the chart of accounts with the IBAN or the name that the bank import names gets its payments; all
   other transfers go to *Bank*.
-- If a booking fails – e.g. because its period is closed –, the invoice or payment is saved anyway, and administrators
-  get a system notification. Remove the cause, then book what is missing with `php artisan kasmin:book-documents`. The
-  same command books the documents of the first period that were made before the accounting started. It books every
-  document only once, so it can run at any time.
+- If a booking fails – e.g. because no period covers its day yet, or its period is closed –, the invoice or payment is
+  saved anyway and its booking waits; administrators get the system notification *A booking failed*, which names the
+  period in the way and links to the periods. Kasmin never creates a period by itself: create the missing period
+  (*Accounting → Settings → Periods → New period*) – this books the waiting documents of its days at once – or reopen the
+  closed one and use *Book missing documents* on the same page. Kasmin also tries every night; on the command line
+  `php artisan kasmin:book-documents` does the same. Every document is booked only once, so all of this can run at any
+  time. See [Accounting → Documents wait for their period](accounting.md#documents-wait-for-their-period).
 
 Example (invented numbers): two siblings, price 450.00 each, deposit 100.00 already invoiced, sibling discount 20.00
 for the second child; the event is on the cost centre *Camp*. The balance invoice is 350.00 + 330.00 = 680.00:

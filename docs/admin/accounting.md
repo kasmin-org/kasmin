@@ -33,8 +33,46 @@ back yet count as well.
 
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the
 year of the next summer camp. *Accounting → Settings → Periods → New period*: the first period starts the accounting; every
-further one follows the one before without a gap and takes over its active cost centres and allocation keys. Documents
-after the last period make the next one by themselves (at most two years ahead).
+further one follows the one before without a gap and takes over its active cost centres and allocation keys.
+
+**Kasmin never creates a period by itself** – not for a typed-in booking and not for an invoice, a payment or an expense
+claim. Create the next period in time, e.g. a few weeks before the current one ends. Why: periods (name, length, active cost
+centres, allocation keys) are a decision of the treasurer, and a typing error in a date (2072 instead of 2027) must never
+create years of periods.
+
+### Documents wait for their period
+
+Every booking needs an **open period on its day**. What happens when there is none depends on who books:
+
+| Who books | No open period on the day | Then |
+|---|---|---|
+| You type it in: a booking, a fund transfer, a reversal, approving or paying out an expense claim, handing out or settling an advance | refused at once, nothing changes; the message names the period in the way and its dates | choose another day, or create (reopen) the period first |
+| Kasmin, from a document: an invoice, a credit note, a payment, a refund | the document is **saved anyway** (an invoice is issued, a payment marks the invoice as paid) and its booking **waits**; administrators get the system notification *A booking failed* with the reason and a link to the periods | create the missing period (or reopen the closed one): Kasmin books the waiting documents |
+
+```
+ 03.01.2028  payment of 300.00 is recorded
+              │  last period: "2027" (01.01.2027 – 31.12.2027)
+              ▼
+ not booked: "03.01.2028 is after the last period “2027” (01.01.2027 – 31.12.2027) …"
+              │  the payment is saved, the invoice is paid, the notification links to Periods
+              ▼
+ 10.01.2028  New period "2028" (01.01.2028 – 31.12.2028)
+              │  Kasmin books every document of these days that waited
+              ▼
+ booking "Payment …" on 03.01.2028: Bank 300.00 to Receivables 300.00 – notification solved
+```
+
+- **The period is missing** (the year has started, but nobody created the period yet): *Accounting → Settings → Periods →
+  New period*. Creating it books every waiting document of its days at once. Moving the last period's end later, or the first
+  period's start earlier (*Change name and dates*), books the documents of the days it covers now in the same way.
+- **The period is closed** (e.g. a payment with a date in a year that is already closed): Kasmin never moves the booking to
+  another day by itself. If the document belongs into that year, reopen the period and use *Book missing documents*; otherwise
+  leave it unbooked.
+- *Book missing documents* (*Periods*; also REST `POST /accounting/book-documents` and MCP `book_documents`) books everything
+  that waits, from the first period on. Kasmin also tries every night (as an alternative on the command line:
+  `php artisan kasmin:book-documents`). Every document is booked only once, so it can run at any time.
+
+Limitation: as long as a period is missing, the documents of its days are in no report – create the period in time.
 
 When the first period is created – or its start is moved earlier – Kasmin books every invoice, credit note, payment and refund
 dated from its start on. *Book missing documents* on the same page does this again at any time (e.g. after a booking failed

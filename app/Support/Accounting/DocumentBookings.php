@@ -490,11 +490,13 @@ class DocumentBookings
             report($e); // not a rule of the accounting: a bug, with its trace
         }
         try {
-            // One notification until the backfill has booked everything; it names the last failure.
+            // One notification until the backfill has booked everything; it names the last failure and says what to do
+            // when the period of the date is missing or closed, with a link to the periods.
             app(SystemNotifications::class)->raise(self::NOTIFICATION, 'warning',
                 ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
-                ['de' => (string) trans('accounting.bookings.failed', ['document' => $name('de'), 'error' => $e->getMessage()], 'de'),
-                    'en' => (string) trans('accounting.bookings.failed', ['document' => $name('en'), 'error' => $e->getMessage()], 'en')]);
+                ['de' => (string) trans('accounting.bookings.not_booked', ['document' => $name('de'), 'error' => $e->getMessage()], 'de'),
+                    'en' => (string) trans('accounting.bookings.not_booked', ['document' => $name('en'), 'error' => $e->getMessage()], 'en')],
+                url('/admin/periods'));
         } catch (Throwable $notify) {
             report($notify);
         }

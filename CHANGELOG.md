@@ -6,6 +6,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **Accounting: Kasmin never creates a period by itself** (R12). Invoices, payments and refunds dated after the last period
+  no longer make the next period: they are saved as always, their booking waits and administrators get the system
+  notification *A booking failed*, which now names the period in the way with its dates, says what to do and links to the
+  periods. Creating a period – any period, not only the first one – books the waiting documents of its days at once, and so
+  does moving the last period's end later or the first period's start earlier. Typed-in bookings, fund transfers,
+  reversals, expense claims and advances on a day without an open period are refused with the same message, which names
+  the closed period, or the first or last period, with its start and end date (REST and MCP: HTTP 422).
+
 ## [0.32.1] - 2026-11-28
 
 ### Fixed

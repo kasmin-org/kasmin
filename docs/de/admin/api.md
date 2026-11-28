@@ -307,7 +307,8 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `open_items` (offene Posten, `date`); ohne Angabe gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und
   `rows` wie auf der Seite; mit `format` `csv`, `xlsx` oder `pdf` ist sie die Datei von *Export* (protokolliert).
 - **Schalter:** `use_cost_centers` und `use_funds` in `GET|PATCH /settings` (`settings:write`), mit den Regeln der globalen
-  Einstellungen.
+  Einstellungen; dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
+  mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).
 - Nur in der Verwaltung: die Belegdatei (Foto oder PDF) einer Buchung; die Antwort sagt `has_receipt_file`.
 
 Beispiel: `POST /accounting/bookings` mit `{"date": "2027-03-01", "text": "Einkauf", "lines": [{"account": "Verpflegung", "debit": 30},
@@ -513,8 +514,8 @@ den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern 
   Weg an einer Freigabe vorbei;
 - den Auslöser oder die Einstellungen einer Automatisierung im Modus *automatic* zu ändern (sie läuft ohne Freigabe) oder
   eine solche Automatisierung einzuschalten. Ausschalten und Umbenennen bleiben möglich;
-- die Einstellung `mailing_approval_above` (ab wie vielen Mails eine Aussendung eine Freigabe braucht) mit
-  `update_settings` zu ändern;
+- die Einstellung `mailing_approval_above` (ab wie vielen Mails eine Aussendung eine Freigabe braucht) oder
+  `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person) mit `update_settings` zu ändern;
 - eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
   Verwaltung öffnen. Die zwei Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle
   *administrator* kann mit einem Token nie gegeben oder genommen werden, wie in der REST-API.
@@ -641,7 +642,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Buchhaltung: Perioden, Umlageschlüssel, Abschluss, Wiedereröffnen | ja | ja | ja | – |
 | Buchhaltung: Buchungen (eingeben, stornieren), Journal | ja | ja (Belegdatei in der Verwaltung) | ja (ohne Belegdatei) | REST und MCP: Belegdatei |
 | Buchhaltung: Bank- und Kassakonten, Berichte | ja | ja (JSON, CSV, XLSX, PDF) | ja (Tabelle) | n/a für MCP: Dateien |
-| Buchhaltung: Schalter (Kostenstellen, Fonds) | ja | ja | ja (`update_settings`) | – |
+| Buchhaltung: Schalter (Kostenstellen, Fonds), Vier-Augen-Prinzip der Auslagen | ja | ja | ja (`update_settings`; Vier-Augen-Prinzip nur mit `approvals:decide`) | – |
 | Auslagen, Vorschüsse | ja | ja (ohne Belegdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert) | MCP: keine Dateien |
 | Mailvorlagen: lesen, Vorschau, ändern | ja | ja | ja | – |
 | Versionen von Mailvorlagen, wiederherstellen | ja | ja | ja | – |

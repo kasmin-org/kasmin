@@ -302,7 +302,8 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf`
   it is the file of *Export* (logged).
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
-  settings.
+  settings; `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
+  people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
 - Interface only: the receipt file (photo or PDF) of a booking; the answer says `has_receipt_file`.
 
 Example: `POST /accounting/bookings` with `{"date": "2027-03-01", "text": "Shop", "lines": [{"account": "Food", "debit": 30},
@@ -507,8 +508,8 @@ change the name, trigger and settings of an automation and to switch it on or of
   way around an approval;
 - change the trigger or the settings of an automation in the mode *automatic* (it runs without approval), or
   switch such an automation on. Switching off and renaming stay possible;
-- change the setting `mailing_approval_above` (from how many recipients a mailing needs an approval) with
-  `update_settings`;
+- change the setting `mailing_approval_above` (from how many recipients a mailing needs an approval) or
+  `expense_four_eyes` (approval of expense claims by a second person) with `update_settings`;
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin
   interface. The two tools are only offered with `roles:write` **and** `approvals:decide`. The role
   *administrator* can never be given or taken with a token, as in the REST API.
@@ -635,7 +636,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Accounting: periods, allocation keys, closing, reopening | yes | yes | yes | – |
 | Accounting: bookings (type in, reverse), journal | yes | yes (receipt file in the interface) | yes (no receipt file) | REST and MCP: receipt file |
 | Accounting: bank and cash accounts, reports | yes | yes (JSON, CSV, XLSX, PDF) | yes (table) | n/a for MCP: files |
-| Accounting: switches (cost centres, funds) | yes | yes | yes (`update_settings`) | – |
+| Accounting: switches (cost centres, funds), four-eyes principle of expense claims | yes | yes | yes (`update_settings`; four-eyes only with `approvals:decide`) | – |
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text) | yes (no SEPA file, IBAN masked) | MCP: no files |
 | Mail templates: read, preview, change | yes | yes | yes | – |
 | Mail template versions, restore | yes | yes | yes | – |

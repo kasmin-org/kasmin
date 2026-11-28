@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Accounting\FourEyes;
 use App\Support\Auth\Permissions;
 use Database\Factories\UserFactory;
 use Filament\Models\Contracts\FilamentUser;
@@ -31,6 +32,14 @@ class User extends Authenticatable implements FilamentUser
 {
     /** @use HasFactory<UserFactory> */
     use HasFactory, Notifiable;
+
+    protected static function booted(): void
+    {
+        // A login that is added, removed or moved to another person can change who approves expense claims (R34).
+        static::created(fn () => FourEyes::checkAfterCommit());
+        static::updated(fn (User $user) => $user->wasChanged('person_id') ? FourEyes::checkAfterCommit() : null);
+        static::deleted(fn () => FourEyes::checkAfterCommit());
+    }
 
     protected function casts(): array
     {

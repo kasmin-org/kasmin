@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Settings;
@@ -12,8 +13,9 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Settings, also the switches of the accounting ("Use cost centres", "Use funds"). Scope: settings:write. Bank data, public address, mail test mode, embedding and AI settings are not available here:
- * they could be misused to redirect payments, logins or data.
+ * Settings, also the switches of the accounting ("Use cost centres", "Use funds") and the four-eyes principle of expense
+ * claims. Scope: settings:write. Bank data, public address, mail test mode, embedding and AI settings are not available
+ * here: they could be misused to redirect payments, logins or data.
  */
 class SettingsController extends ApiController
 {
@@ -26,10 +28,11 @@ class SettingsController extends ApiController
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
+        'expense_four_eyes' => ['required', 'boolean'],
     ];
 
     /** Settings that decide whether an approval is needed; via MCP they also need approvals:decide. */
-    private const APPROVALS = ['mailing_approval_above'];
+    private const APPROVALS = ['mailing_approval_above', 'expense_four_eyes'];
 
     /** The settings that can be changed with the API. */
     public function index(): JsonResponse
@@ -40,8 +43,9 @@ class SettingsController extends ApiController
     }
 
     /**
-     * Changes settings. Via MCP, mailing_approval_above (from how many recipients a mailing needs an approval)
-     * also needs the scope approvals:decide.
+     * Changes settings. Via MCP, mailing_approval_above (from how many recipients a mailing needs an approval) and
+     * expense_four_eyes (expense claims approved by a second person) also need the scope approvals:decide. The
+     * four-eyes principle is switched on only with at least two people who can approve.
      *
      * @throws AuthorizationException
      */
@@ -58,10 +62,17 @@ class SettingsController extends ApiController
             }
         }
         $this->accountingSwitches($data);
+        // The four-eyes principle of expense claims needs two people who can approve (R34).
+        if (($data['expense_four_eyes'] ?? false) && ! FourEyes::on() && ($why = FourEyes::whyNot()) !== null) {
+            throw ValidationException::withMessages(['expense_four_eyes' => [$why]]);
+        }
         foreach ($data as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         Audit::record('settings.updated', null, null, ['section' => 'api', 'keys' => array_keys($data)]);
+        if (array_key_exists('expense_four_eyes', $data)) {
+            FourEyes::check();
+        }
 
         return $this->index();
     }

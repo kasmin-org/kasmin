@@ -6,6 +6,15 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **Expense claims: approval by a second person needs two people who can approve.** The switch moved to the new page
+  *Accounting → Settings → Accounting settings* (for the roles that may edit *Finance*) and can be switched on only while
+  at least two people can approve expense claims – administrators and roles with *Finance – Edit*; otherwise the page says
+  why. When later fewer remain (a role ends or is removed, a login is removed), the administrators get a system
+  notification until two can approve again or the switch is off. REST and MCP: `expense_four_eyes` in `GET|PATCH /settings`
+  with the same rule; via MCP changing it needs `approvals:decide`.
+
 ## [0.32.1] - 2026-11-28
 
 ### Fixed

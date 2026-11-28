@@ -177,6 +177,14 @@ return [
         'type_revenue_hint' => 'Auf dieses Konto werden Mitgliedsbeiträge dieser Art gebucht. Leer: Mitgliedsbeiträge.',
         'type_cost_center_hint' => 'Wofür Mitgliedsbeiträge dieser Art gebucht werden, auch wenn sie eine Rate einer Veranstaltung sind – z. B. das Lager, wenn der Beitrag ein fixer Teil seiner Kosten ist. Leer: die Kostenstelle der Veranstaltung, sonst die Standard-Kostenstelle.',
     ],
+    'settings' => ['page' => 'Buchhaltungseinstellungen'],
+    'four_eyes' => [
+        'approvers' => '{0} Derzeit kann niemand Auslagen freigeben.|{1} Auslagen freigeben kann: :names – eine Person; für eine zweite Freigabe braucht es mindestens zwei.|[2,*] Auslagen freigeben können (:count): :names.',
+        'too_few' => '{0} Die Freigabe durch eine zweite Person braucht mindestens zwei Personen, die Auslagen freigeben können: Administratorinnen und Administratoren oder Personen, deren Rolle „Finanzen – Bearbeiten“ gibt. Derzeit kann das niemand.|{1} Die Freigabe durch eine zweite Person braucht mindestens zwei Personen, die Auslagen freigeben können: Administratorinnen und Administratoren oder Personen, deren Rolle „Finanzen – Bearbeiten“ gibt. Derzeit kann das nur :names. Geben Sie zuerst einer zweiten Person eine solche Rolle.',
+        'nobody' => 'niemand',
+        'notification_title' => 'Auslagen: Eine zweite Freigabe ist nicht mehr möglich',
+        'notification' => '{0} Die Freigabe von Auslagen durch eine zweite Person ist eingeschaltet, aber niemand kann sie mehr freigeben. Geben Sie zwei Personen eine Rolle mit „Finanzen – Bearbeiten“ oder schalten Sie die Einstellung aus (Buchhaltung → Einstellungen → Buchhaltungseinstellungen).|{1} Die Freigabe von Auslagen durch eine zweite Person ist eingeschaltet, aber nur noch :names kann sie freigeben. Auslagen, die diese Person eingetragen hat oder die ihre eigenen sind, kann niemand freigeben. Geben Sie einer zweiten Person eine Rolle mit „Finanzen – Bearbeiten“ oder schalten Sie die Einstellung aus (Buchhaltung → Einstellungen → Buchhaltungseinstellungen).',
+    ],
     'expenses' => [
         'singular' => 'Auslage', 'plural' => 'Auslagen', 'advance' => 'Vorschuss', 'advances' => 'Vorschüsse',
         'status' => ['submitted' => 'eingereicht', 'approved' => 'freigegeben', 'rejected' => 'abgelehnt', 'paid' => 'ausbezahlt', 'donated' => 'gespendet', 'settled' => 'mit dem Vorschuss abgerechnet'],
@@ -233,7 +241,7 @@ return [
         ],
         'settings' => [
             'section' => 'Auslagen',
-            'four_eyes' => 'Freigabe durch eine zweite Person', 'four_eyes_hint' => 'Niemand gibt eine Auslage frei, die selbst eingetragen wurde oder die eigene ist.',
+            'four_eyes' => 'Freigabe durch eine zweite Person', 'four_eyes_hint' => 'Niemand gibt eine Auslage frei, die selbst eingetragen wurde oder die eigene ist. Lässt sich nur einschalten, solange mindestens zwei Personen Auslagen freigeben können.',
             'flat_rates' => 'Pauschalen', 'flat_rates_hint' => 'Eine je Zeile als „Name: Betrag“, z. B. „Fahrtkostenpauschale je Veranstaltung: 90“. Eine Pauschale braucht keinen Beleg und wird je Person und Veranstaltung einmal eingereicht; mit einer Menge (z. B. Kilometer) ist der Betrag Satz × Menge.',
             'flat_rates_invalid' => 'Jede Zeile braucht einen Namen, einen Doppelpunkt und einen Betrag, z. B. „Fahrtkosten: 90“.',
         ],

@@ -12,14 +12,67 @@ accounting needs a first period (*Accounting → Settings → Periods*).
 
 ## 1. Settings
 
-*Accounting → Settings → Invoice settings → Expense claims*:
+| Setting | Where | Meaning |
+|---|---|---|
+| Approval by a second person | *Accounting → Settings → Accounting settings → Expense claims* | four-eyes principle: nobody approves a claim they entered or that is their own (see below) |
+| Flat rates | *Accounting → Settings → Invoice settings → Expense claims* | one per line as `name: amount`, e.g. `Travel allowance per event: 90` or `Mileage: 0.42`. A flat rate needs no receipt and is claimed once per person and event; with a quantity (e.g. kilometres) the amount is rate × quantity. Empty by default |
 
-| Setting | Meaning |
-|---|---|
-| Approval by a second person | four-eyes principle: nobody approves a claim they entered or that is their own |
-| Flat rates | one per line as `name: amount`, e.g. `Travel allowance per event: 90` or `Mileage: 0.42`. A flat rate needs no receipt and is claimed once per person and event; with a quantity (e.g. kilometres) the amount is rate × quantity. Empty by default |
+The *Accounting settings* are a page of their own in the area *Accounting*, for the roles that may edit *Finance*
+(*Administrator*, *Board*, *Treasurer*). The finance roles get a mail about new claims under *My notifications →
+Expense claims* (immediately or as a digest).
 
-The finance roles get a mail about new claims under *My notifications → Expense claims* (immediately or as a digest).
+### Approval by a second person (four-eyes principle)
+
+**How it works.** With the switch on, Kasmin refuses an approval when the approving person entered the claim (centrally,
+or in the portal for themselves) or when the claim is their own. This holds for the button *Approve*, for
+`POST /expense-claims/{id}/approve` and for the MCP tool `approve_expense_claim` alike; a token acts for its owner.
+
+**Who can approve.** Every person with a login whose roles give *Finance – Edit* for everything: the built-in roles
+*Administrator*, *Board* and *Treasurer*, and every role of your own with this permission. Not counted: *Finance – View*
+(e.g. *Auditors*), roles that count only for the own events, roles that have ended or start later, people without a
+login and anonymised people. The page lists the people who can approve below the switch.
+
+**Why at least two.** With only one person who can approve, the claims of this person – and every claim they entered for
+somebody else – could never be approved: the principle would block the work instead of protecting it. That is why it can
+be switched on only while at least two people can approve, e.g. an administrator and a treasurer, or two people with
+*Finance – Edit*. Otherwise the page shows a message and the switch stays off; `PATCH /settings` answers `422` with the
+same message.
+
+**When later fewer than two remain** – a role ends on its date or is removed, a login is removed, a role loses
+*Finance – Edit* – Kasmin shows the administrators a **system notification** (*Expense claims: a second approval is no
+longer possible*) and mails it to them once. Changes of roles and logins are checked at once, roles that end on their date
+every hour. The principle stays on – Kasmin never switches a safeguard off by itself: give a second person such a role, or
+switch the principle off. The notification disappears as soon as two people can approve again or the switch is off.
+
+```text
+Switch on "Approval by a second person"
+          │
+          ▼
+  At least two people can approve? ──── no ───► message, the switch stays off
+          │ yes
+          ▼
+  switched on ──► after every change of roles or logins, and every hour:
+                    fewer than two? ── yes ──► system notification (the switch stays on)
+                          │ no
+                          ▼
+                  notification resolved
+```
+
+**Example.** Toni (*Treasurer*) and Ada (*Administrator*) can approve, so the principle can be switched on.
+
+| Claim | Entered by | Who may approve |
+|---|---|---|
+| Kim's train ticket, 25.00 | Toni (centrally) | Ada |
+| Toni's own postage, 18.00 | Toni in the portal | Ada |
+| Ada's own craft material, 42.00 | Ada in the portal | Toni |
+
+Toni's role ends on 30 June. From 1 July only Ada can approve: Ada's claims and those she entered can no longer be
+approved, and the administrators get the system notification until somebody else gets *Finance – Edit* or the principle is
+switched off.
+
+**Advantages and limits.** Nobody can approve money for themselves or what they typed in themselves. The principle does
+not stop two people who work together, and the payout itself is done by any person who may edit *Finance* – it pays only
+claims that were approved before.
 
 ## 2. Submitting in the portal
 

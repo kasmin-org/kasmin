@@ -153,3 +153,14 @@ sehen Sie die Fonds, die dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Ze
 *Buchhaltung → Berichte*: Bilanz an einem Tag, Erfolgsrechnung einer Periode (auf Wunsch einer Kostenstelle), Kostenstellen (Erträge,
 Aufwände, Umlage, Ergebnis, Budget und Differenz), Fondsspiegel (Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode
 offen ist), Kontoblatt eines Kontos und offene Posten je Person. Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen.
+
+## Buchhaltungseinstellungen
+
+*Buchhaltung → Einstellungen → Buchhaltungseinstellungen* enthält die Einstellungen, die zur Buchhaltung gehören, für die
+Rollen, die *Finanzen* bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*); die Schalter *Kostenstellen
+verwenden* und *Fonds verwenden* bleiben in den globalen Einstellungen, Bankkonto, Nummern und Erinnerungen der Rechnungen
+in den Rechnungseinstellungen.
+
+| Einstellung | Bedeutung |
+|---|---|
+| Freigabe durch eine zweite Person | das Vier-Augen-Prinzip der Auslagen, einschaltbar nur, solange mindestens zwei Personen freigeben können – siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) |

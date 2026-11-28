@@ -177,6 +177,14 @@ return [
         'type_revenue_hint' => 'The account membership fees of this type are booked on. Empty: membership fees.',
         'type_cost_center_hint' => 'What membership fees of this type are booked for, also when they are an instalment of an event – e.g. the camp, if the fee is a fixed part of its costs. Empty: the cost centre of the event, otherwise the standard cost centre.',
     ],
+    'settings' => ['page' => 'Accounting settings'],
+    'four_eyes' => [
+        'approvers' => '{0} Nobody can approve expense claims at the moment.|{1} Can approve expense claims: :names – one person; a second approval needs at least two.|[2,*] Can approve expense claims (:count): :names.',
+        'too_few' => '{0} Approval by a second person needs at least two people who can approve expense claims: administrators or people whose role gives Finance – Edit. At the moment nobody can.|{1} Approval by a second person needs at least two people who can approve expense claims: administrators or people whose role gives Finance – Edit. At the moment only :names can. Give a second person such a role first.',
+        'nobody' => 'nobody',
+        'notification_title' => 'Expense claims: a second approval is no longer possible',
+        'notification' => '{0} Approval of expense claims by a second person is switched on, but nobody can approve them any more. Give two people a role with Finance – Edit, or switch the setting off (Accounting → Settings → Accounting settings).|{1} Approval of expense claims by a second person is switched on, but only :names can still approve them. Claims this person entered or that are their own cannot be approved by anybody. Give a second person a role with Finance – Edit, or switch the setting off (Accounting → Settings → Accounting settings).',
+    ],
     'expenses' => [
         'singular' => 'Expense claim', 'plural' => 'Expense claims', 'advance' => 'Advance', 'advances' => 'Advances',
         'status' => ['submitted' => 'submitted', 'approved' => 'approved', 'rejected' => 'rejected', 'paid' => 'paid', 'donated' => 'donated', 'settled' => 'settled with the advance'],
@@ -233,7 +241,7 @@ return [
         ],
         'settings' => [
             'section' => 'Expense claims',
-            'four_eyes' => 'Approval by a second person', 'four_eyes_hint' => 'Nobody approves an expense claim they entered or that is their own.',
+            'four_eyes' => 'Approval by a second person', 'four_eyes_hint' => 'Nobody approves an expense claim they entered or that is their own. Can be switched on only while at least two people can approve expense claims.',
             'flat_rates' => 'Flat rates', 'flat_rates_hint' => 'One per line as "name: amount", e.g. "Travel allowance per event: 90". A flat rate needs no receipt and is claimed once per person and event; with a quantity (e.g. kilometres) the amount is rate × quantity.',
             'flat_rates_invalid' => 'Each line needs a name, a colon and an amount, e.g. "Travel allowance: 90".',
         ],

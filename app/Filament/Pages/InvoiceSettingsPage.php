@@ -53,7 +53,7 @@ class InvoiceSettingsPage extends SettingsPage
 
     protected static function switches(): array
     {
-        return ['invoice_number_per_year', 'invoice_attach_paid', 'expense_four_eyes'];
+        return ['invoice_number_per_year', 'invoice_attach_paid'];
     }
 
     protected static function section(): string
@@ -91,10 +91,8 @@ class InvoiceSettingsPage extends SettingsPage
                 TextInput::make('invoice_overdue_fees')->label(__('admin.settings.overdue_fees'))->regex('/^\s*\d+([.,]\d{1,2})?(\s*;\s*\d+([.,]\d{1,2})?)*\s*$/')->placeholder('0')->hintIcon(...$hint('overdue_fees')),
                 Toggle::make('invoice_attach_paid')->label(__('admin.settings.attach_paid'))->inline(false),
             ]),
-            // Expense claims (E1d.3): the four-eyes principle and the flat rates.
-            Section::make(__('accounting.expenses.settings.section'))->columns(2)->schema([
-                Toggle::make('expense_four_eyes')->label(__('accounting.expenses.settings.four_eyes'))->inline(false)
-                    ->hintIcon('heroicon-m-question-mark-circle', __('accounting.expenses.settings.four_eyes_hint')),
+            // Expense claims (E1d.3): the flat rates. The four-eyes principle is in the accounting settings (R34).
+            Section::make(__('accounting.expenses.settings.section'))->schema([
                 Textarea::make('expense_flat_rates')->label(__('accounting.expenses.settings.flat_rates'))->rows(3)->maxLength(2000)
                     ->hintIcon('heroicon-m-question-mark-circle', __('accounting.expenses.settings.flat_rates_hint'))
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {

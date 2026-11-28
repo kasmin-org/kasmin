@@ -13,15 +13,71 @@ oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwal
 
 ## 1. Einstellungen
 
-*Buchhaltung → Einstellungen → Rechnungseinstellungen → Auslagen*:
+| Einstellung | Wo | Bedeutung |
+|---|---|---|
+| Freigabe durch eine zweite Person | *Buchhaltung → Einstellungen → Buchhaltungseinstellungen → Auslagen* | Vier-Augen-Prinzip: Niemand gibt eine Auslage frei, die selbst eingetragen wurde oder die eigene ist (siehe unten) |
+| Pauschalen | *Buchhaltung → Einstellungen → Rechnungseinstellungen → Auslagen* | eine je Zeile als `Name: Betrag`, z. B. `Fahrtkostenpauschale je Veranstaltung: 90` oder `Kilometergeld: 0,42`. Eine Pauschale braucht keinen Beleg und wird je Person und Veranstaltung einmal eingereicht; mit einer Menge (z. B. Kilometer) ist der Betrag Satz × Menge. Standardmäßig leer |
 
-| Einstellung | Bedeutung |
-|---|---|
-| Freigabe durch eine zweite Person | Vier-Augen-Prinzip: Niemand gibt eine Auslage frei, die selbst eingetragen wurde oder die eigene ist |
-| Pauschalen | eine je Zeile als `Name: Betrag`, z. B. `Fahrtkostenpauschale je Veranstaltung: 90` oder `Kilometergeld: 0,42`. Eine Pauschale braucht keinen Beleg und wird je Person und Veranstaltung einmal eingereicht; mit einer Menge (z. B. Kilometer) ist der Betrag Satz × Menge. Standardmäßig leer |
+Die *Buchhaltungseinstellungen* sind eine eigene Seite im Bereich *Buchhaltung*, für die Rollen, die *Finanzen*
+bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*). Die Finanz-Rollen bekommen unter *Meine
+Benachrichtigungen → Auslagen* eine Mail zu neuen Auslagen (sofort oder als Zusammenfassung).
 
-Die Finanz-Rollen bekommen unter *Meine Benachrichtigungen → Auslagen* eine Mail zu neuen Auslagen (sofort oder als
-Zusammenfassung).
+### Freigabe durch eine zweite Person (Vier-Augen-Prinzip)
+
+**So funktioniert es.** Mit eingeschaltetem Schalter lehnt Kasmin eine Freigabe ab, wenn die freigebende Person die
+Auslage eingetragen hat (zentral oder im Portal für sich selbst) oder wenn es ihre eigene Auslage ist. Das gilt für den
+Knopf *Freigeben*, für `POST /expense-claims/{id}/approve` und für das MCP-Werkzeug `approve_expense_claim`
+gleichermaßen; ein Token handelt für die Person, der es gehört.
+
+**Wer freigeben kann.** Jede Person mit Zugang, deren Rollen *Finanzen – Bearbeiten* für alles geben: die eingebauten
+Rollen *Administration*, *Vorstand* und *Finanzen* sowie jede eigene Rolle mit diesem Recht. Nicht mitgezählt werden
+*Finanzen – Ansehen* (z. B. die *Rechnungsprüfung*), Rollen, die nur für die eigenen Veranstaltungen gelten, Rollen, die
+abgelaufen sind oder erst später beginnen, Personen ohne Zugang und anonymisierte Personen. Die Seite zeigt unter dem
+Schalter, wer freigeben kann.
+
+**Warum mindestens zwei.** Kann nur eine Person freigeben, ließen sich ihre eigenen Auslagen – und jede Auslage, die sie
+für jemand anderen eingetragen hat – nie freigeben: Das Prinzip würde die Arbeit blockieren, statt sie zu schützen. Darum
+lässt es sich nur einschalten, solange mindestens zwei Personen freigeben können, z. B. eine Administratorin und ein
+Kassier oder zwei Personen mit *Finanzen – Bearbeiten*. Sonst zeigt die Seite einen Hinweis und der Schalter bleibt aus;
+`PATCH /settings` antwortet mit `422` und demselben Hinweis.
+
+**Wenn später weniger als zwei bleiben** – eine Rolle läuft mit ihrem Datum ab oder wird entfernt, ein Zugang wird
+entfernt, eine Rolle verliert *Finanzen – Bearbeiten* –, zeigt Kasmin den Administratorinnen und Administratoren eine
+**Systemmeldung** (*Auslagen: Eine zweite Freigabe ist nicht mehr möglich*) und schickt sie ihnen einmal per Mail.
+Änderungen an Rollen und Zugängen prüft Kasmin sofort, Rollen, die mit ihrem Datum enden, stündlich. Das Prinzip bleibt
+eingeschaltet – Kasmin schaltet eine Absicherung nie selbst aus: Geben Sie einer zweiten Person eine solche Rolle oder
+schalten Sie das Prinzip aus. Die Meldung verschwindet, sobald wieder zwei Personen freigeben können oder der Schalter aus
+ist.
+
+```text
+„Freigabe durch eine zweite Person“ einschalten
+          │
+          ▼
+  Können mindestens zwei Personen freigeben? ── nein ──► Hinweis, der Schalter bleibt aus
+          │ ja
+          ▼
+  eingeschaltet ──► nach jeder Änderung an Rollen oder Zugängen und stündlich:
+                      weniger als zwei? ── ja ──► Systemmeldung (der Schalter bleibt an)
+                            │ nein
+                            ▼
+                    Meldung erledigt
+```
+
+**Beispiel.** Toni (*Finanzen*) und Ada (*Administration*) können freigeben, also lässt sich das Prinzip einschalten.
+
+| Auslage | Eingetragen von | Wer darf freigeben |
+|---|---|---|
+| Kims Zugticket, 25,00 | Toni (zentral) | Ada |
+| Tonis eigenes Porto, 18,00 | Toni im Portal | Ada |
+| Adas eigenes Bastelmaterial, 42,00 | Ada im Portal | Toni |
+
+Tonis Rolle endet am 30. Juni. Ab 1. Juli kann nur noch Ada freigeben: Adas Auslagen und die, die sie eingetragen hat,
+lassen sich nicht mehr freigeben, und die Administration bekommt die Systemmeldung, bis jemand anderer *Finanzen –
+Bearbeiten* bekommt oder das Prinzip ausgeschaltet wird.
+
+**Vorteile und Grenzen.** Niemand kann Geld für sich selbst freigeben oder das, was er oder sie selbst eingetippt hat. Das
+Prinzip hält zwei Personen nicht auf, die zusammenarbeiten, und die Auszahlung selbst macht jede Person, die *Finanzen*
+bearbeiten darf – sie zahlt aber nur Auslagen aus, die vorher freigegeben wurden.
 
 ## 2. Einreichen im Portal
 

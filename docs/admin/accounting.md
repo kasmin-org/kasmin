@@ -151,3 +151,13 @@ and see the funds assigned to the account. *Ledger* opens all lines of the accou
 *Accounting → Reports*: balance sheet on a day, income statement of a period (optionally of one cost centre), cost centres (income,
 expenses, allocation, result, budget and difference), statement of funds (opening, result, transfers, end – provisional while the
 period is open), ledger of an account and open items per person. Every report can be downloaded as Excel, CSV or PDF.
+
+## Accounting settings
+
+*Accounting → Settings → Accounting settings* holds the settings that belong to the accounting, for the roles that may
+edit *Finance* (*Administrator*, *Board*, *Treasurer*); the switches *Use cost centres* and *Use funds* stay in the global
+settings, the bank account, numbers and reminders of invoices in the invoice settings.
+
+| Setting | Meaning |
+|---|---|
+| Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle) |

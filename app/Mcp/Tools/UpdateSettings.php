@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('update_settings')]
-#[Description('Changes settings of the organisation; only the fields that are sent change. They apply to everybody at once (e.g. the name and legal footer on all invoices and mails). Via MCP, changing mailing_approval_above (from how many recipients a mailing needs an approval) also needs the permission approvals:decide. Show the human the change and ask first.')]
+#[Description('Changes settings of the organisation; only the fields that are sent change. They apply to everybody at once (e.g. the name and legal footer on all invoices and mails). Via MCP, changing mailing_approval_above (from how many recipients a mailing needs an approval) or expense_four_eyes (expense claims approved by a second person) also needs the permission approvals:decide. Show the human the change and ask first.')]
 #[IsDestructive]
 class UpdateSettings extends ApiTool
 {
@@ -43,6 +43,7 @@ class UpdateSettings extends ApiTool
             'digest_time' => $schema->string()->description('time of the daily digest HH:MM'),
             'approval_days' => $schema->integer()->description('days an approval request stays open'),
             'approval_summary_time' => $schema->string()->description('time(s) of day HH:MM, comma separated, at which approvers get one mail with all open approvals; empty = each request at once'),
+            'expense_four_eyes' => $schema->boolean()->description('expense claims are approved by a second person (not the one who entered it, not the person it is for); switched on only with at least two people who can approve. Needs approvals:decide'),
             'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, organisation_legal_footer, digest_time, approval_days'),
         ];
     }

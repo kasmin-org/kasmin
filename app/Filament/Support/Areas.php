@@ -68,6 +68,7 @@ final class Areas
         Resources\Funds\FundResource::class => ['finance', 'finance_settings', 30],
         Resources\Periods\PeriodResource::class => ['finance', 'finance_settings', 40],
         Pages\InvoiceSettingsPage::class => ['finance', 'finance_settings', 50],
+        Pages\AccountingSettingsPage::class => ['finance', 'finance_settings', 60],
 
         Pages\GlobalSettingsPage::class => ['administration', null, 10],
         Pages\OrganisationSettingsPage::class => ['administration', null, 20],

@@ -82,13 +82,22 @@ class AnnualReportsTest extends TestCase
         app(Journal::class)->post(['date' => $date, 'text' => 'Test', 'kind' => $kind], $rows);
     }
 
-    /** @param  list<array{description: string, amount_cents: int, discount_cents?: int, membership_type_id?: int}>  $lines */
+    /**
+     * A single invoice. Its lines name their income account and cost centre (R20): with an event they are income of the
+     * event on its cost centre, a line with a membership type is a membership fee, otherwise other income.
+     *
+     * @param  list<array{description: string, amount_cents: int, discount_cents?: int, membership_type_id?: int}>  $lines
+     */
     private function invoice(array $lines, ?Person $payer = null, ?Event $event = null): Invoice
     {
         $invoices = app(Invoices::class);
+        $lines = array_map(fn (array $line) => $line + [
+            'revenue_account_id' => Account::system(isset($line['membership_type_id']) ? 'membership_fees' : ($event !== null ? 'event_income' : 'other_income'))->id,
+            'cost_center_id' => $event?->cost_center_id,
+        ], $lines);
         $draft = $invoices->single($payer ?? $this->payer, $lines);
         if ($event !== null) {
-            $draft->update(['event_id' => $event->id]); // booked as income of the event, on its cost centre
+            $draft->update(['event_id' => $event->id]);
         }
 
         return $invoices->issue($draft);

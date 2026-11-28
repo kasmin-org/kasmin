@@ -334,7 +334,10 @@ class AccountingApiTest extends TestCase
         Settings::set('use_funds', '1');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->book($token, '2027-05-01', [['account' => 'Bank', 'debit' => 80], ['account' => 'Membership fees', 'credit' => 80]])->assertCreated();
-        foreach (['balance' => 'Balance sheet', 'income' => 'Income statement', 'cost_centers' => 'Cost centres', 'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items'] as $report => $title) {
+        $titles = ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres',
+            'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items', 'journal' => 'Journal'];
+        $this->assertEqualsCanonicalizing(array_keys(__('accounting.reports.kinds')), [...array_keys($titles), 'ledger'], 'every report is tested here');
+        foreach ($titles as $report => $title) {
             $answer = $this->withToken($token)->getJson($this->url("/reports/$report?period=2027&date=2027-12-31"))->assertOk()->assertJsonPath('data.report', $report);
             $this->assertStringStartsWith($title, (string) $answer->json('data.title'));
             $this->assertNotSame([], $answer->json('data.headers'));

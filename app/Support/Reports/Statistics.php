@@ -140,13 +140,15 @@ class Statistics
     }
 
     /**
-     * Income, costs and result per participant (AD64).
+     * Income, costs and result per participant (AD64). What counts are the invoices that are valid: a cancelled or
+     * corrected invoice does not, and neither does the credit note that cancels it – it would take its amount and its
+     * discounts off a second time.
      *
      * @return array{income: int, discounts: int, open: int, costs: int, costs_by_category: array<string, int>, result: int, participants: int, per_participant: int|null}
      */
     public function costs(Event $event): array
     {
-        $invoices = Invoice::query()->where('event_id', $event->id)->whereNotIn('status', ['draft', 'cancelled', 'corrected'])->get();
+        $invoices = Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected'])->get();
         $income = (int) $invoices->sum('total_cents');
         $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->sum('discount_cents');
         $costs = $event->costs()->get();
@@ -168,7 +170,7 @@ class Statistics
      */
     public function discounts(Event $event): array
     {
-        $lines = InvoiceLine::query()->whereHas('invoice', fn ($q) => $q->where('event_id', $event->id)->whereNotIn('status', ['draft', 'cancelled', 'corrected']))
+        $lines = InvoiceLine::query()->whereHas('invoice', fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']))
             ->where('discount_cents', '>', 0)->get();
         $sibling = [];
         foreach ($lines->where('discount_kind', 'sibling') as $line) {

@@ -230,7 +230,8 @@ Scopes `finance:read` / `finance:write`.
 - `GET /invoices` (`status`, `event`), `GET /invoices/{number}`, `GET /invoices/{number}/pdf`. `installment` is the
   id of the instalment of the payment plan (`null` for single invoices and membership fees), `installment_name`
   what it is for. Every line has `revenue_account` and `cost_center` (name and `…_id`) – what a line of a single
-  invoice is booked on; `null` for lines that are booked by the rules of events and membership fees.
+  invoice is booked on; `null` for lines that are booked by the rules of events and membership fees. The lines of a
+  credit note mirror its invoice: `amount`, `gross` and `discount` with the opposite sign.
 - `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person)
   and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
   account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,

@@ -37,16 +37,25 @@ class InvoiceLine extends Model
         static::deleting($guard);
     }
 
-    /** What is charged before the discount. */
+    /** What is charged before the discount; on a credit note negative, as all its amounts (R5). */
     public function grossCents(): int
     {
         return $this->amount_cents + $this->discount_cents;
     }
 
-    /** The discount as its own position (B10); false for lines made before, which show it in the same line. */
+    /**
+     * The discount as its own position (B10); false for lines made before, which show it in the same line. A credit
+     * note has it too, with the opposite sign (R5); credit notes made before have none.
+     */
     public function hasOwnDiscountLine(): bool
     {
-        return $this->discount_cents > 0 && $this->discount_label !== null;
+        return $this->discount_cents !== 0 && $this->discount_label !== null;
+    }
+
+    /** The discount as it is shown: −25,00 € on an invoice, +25,00 € on the credit note that cancels it. */
+    public function discountText(string $currency = 'EUR'): string
+    {
+        return ($this->discount_cents > 0 ? '−' : '+').Invoice::money(abs($this->discount_cents), $currency);
     }
 
     /** @return BelongsTo<Invoice, $this> */

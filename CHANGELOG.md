@@ -20,6 +20,18 @@ All notable changes to Kasmin are documented in this file. The format is based o
   *Deposit invoices* and *Balance invoices* from the old key `deposit` / `balance` (installations from before 0.31) into
   *1st instalment* / *Last instalment*, so they find the instalments of new payment plans again. Only where the setting is
   still that default; a setting chosen by hand and own automations stay (R13).
+- **Credit notes mirror the invoice** (R5): every line with its amount before the discount and the reason, below it the
+  discount as its own position with the opposite sign (e.g. *sibling discount (child no. 2) +25.00*); the total stays the
+  same. The PDF names the cancelled invoice and says that it cancels it, without the "paid" stamp and without a payment
+  reference. Credit notes issued before keep their look; one of an invoice from before 0.31 looks like that invoice. In
+  REST and MCP the lines of a credit note have `amount`, `gross` and `discount` with the opposite sign.
+
+### Fixed
+
+- **Statistics:** *Costs and income* of an event subtracted a cancelled or corrected invoice twice – the invoice was left
+  out and its credit note counted as well. Only valid invoices count now, for income and discounts.
+- Two people cancelling the same invoice at the same moment could make two credit notes and two refund proposals; the
+  invoice is now locked and checked again, the second one gets a message.
 
 ## [0.32.1] - 2026-11-28
 

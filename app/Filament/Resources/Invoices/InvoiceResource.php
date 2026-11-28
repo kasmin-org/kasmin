@@ -89,10 +89,11 @@ class InvoiceResource extends Resource
                 RepeatableEntry::make('lines')->hiddenLabel()->columns(3)->schema([
                     TextEntry::make('description')->hiddenLabel()->columnSpan(2)
                         ->formatStateUsing(fn (InvoiceLine $record, $state) => self::lineText($record, (string) $state)),
+                    // A credit note mirrors its invoice: the amount before the discount, the discount with the opposite sign (R5).
                     TextEntry::make('amount_cents')->hiddenLabel()->alignEnd()
                         ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasOwnDiscountLine()
-                            ? new HtmlString(e(Invoice::money($record->grossCents())).'<br><span class="text-gray-500">−'.e(Invoice::money($record->discount_cents)).'</span>')
-                            : Invoice::money((int) $state).($record->discount_cents > 0 ? ' ('.__('finance.discount').' '.Invoice::money($record->discount_cents).')' : '')),
+                            ? new HtmlString(e(Invoice::money($record->grossCents())).'<br><span class="text-gray-500">'.e($record->discountText()).'</span>')
+                            : Invoice::money((int) $state).($record->discount_cents !== 0 ? ' ('.__('finance.discount').' '.$record->discountText().')' : '')),
                 ]),
             ]),
             Section::make(__('admin.finance.payments'))->columnSpanFull()->schema([

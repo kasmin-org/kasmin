@@ -10,6 +10,7 @@ return [
     'invoice' => 'Rechnung',
     'invoices' => 'Rechnungen',
     'credit_note' => 'Gutschrift',
+    'cancels_invoice' => 'Storniert die Rechnung', 'not_cancellable' => 'Diese Rechnung lässt sich nicht mehr stornieren: Sie ist schon storniert.',
     'paid' => 'Bezahlt',
     'line' => ':installment – :name',
     'discount_sibling' => 'Geschwisterermäßigung (:position. Kind)',

@@ -45,10 +45,15 @@
     @if ($invoice->type === 'invoice')
         <tr><td>{{ __('finance.due_on') }}</td><td>{{ $date($invoice->due_on) }}</td></tr>
     @endif
+    @php($mirror = $invoice->isMirroringCreditNote())
+    @if ($mirror && $invoice->corrects)
+        <tr><td>{{ __('finance.cancels_invoice') }}</td><td>{{ $invoice->corrects->number }} ({{ $date($invoice->corrects->issued_on) }})</td></tr>
+    @endif
     @if ($invoice->event)
         <tr><td>{{ __('finance.event') }}</td><td>{{ $invoice->event->title }}</td></tr>
     @endif
-    @if ($invoice->reference)
+    {{-- Nobody pays a credit note: since it mirrors its invoice (R5) it has no payment reference. --}}
+    @if ($invoice->reference && ! $mirror)
         <tr><td>{{ __('finance.reference') }}</td><td>{{ $invoice->reference }}</td></tr>
     @endif
 </table>
@@ -62,7 +67,7 @@
     @foreach ($invoice->lines as $line)
         <tr>
             <td>{{ $line->description }}</td>
-            <td class="r">{{ $line->discount_cents > 0 ? '−'.$money($line->discount_cents) : '' }}</td>
+            <td class="r">{{ $line->discount_cents !== 0 ? $line->discountText($invoice->currency) : '' }}</td>
             <td class="r">{{ $money($line->amount_cents) }}</td>
         </tr>
     @endforeach
@@ -83,9 +88,10 @@
             <td class="r">{{ $money($line->grossCents()) }}</td>
         </tr>
         @if ($line->hasOwnDiscountLine())
+            {{-- −25,00 on an invoice, +25,00 on the credit note that mirrors it (R5). --}}
             <tr class="discount">
                 <td>{{ $line->discount_label }}</td>
-                <td class="r">−{{ $money($line->discount_cents) }}</td>
+                <td class="r">{{ $line->discountText($invoice->currency) }}</td>
             </tr>
         @endif
     @endforeach

@@ -182,10 +182,61 @@ Good to know:
   reminder.
 - **Extend deadline** changes the due date of a single invoice.
 - **Cancel (credit note)** creates a credit note with its own number and the negative amount; the invoice stays for
-  traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal.
+  traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal. The credit note
+  mirrors the invoice line by line, see below.
 - **Corrections**: issued invoices never change. When a cancellation, a sibling or a price changes the amount, drafts are
   recalculated at once and the automation *Correct invoices* proposes a credit note and a new invoice. Payments move to
   the new invoice, only the difference is proposed as a refund. The family sees the old and the new document.
+
+### Credit notes
+
+A credit note **mirrors the invoice it cancels**: every line with its amount *before* the discount and the reason in
+brackets, below it its discount as its own position with the opposite sign. It reads like the invoice, line by line,
+and its total is the total of the invoice, negative.
+
+Example (invented numbers): price 450.00, deposit 100.00, so the balance is 350.00 for each of two children, with a
+sibling discount of 25.00 for the second one. The balance invoice is cancelled with the reason *Camp cancelled*:
+
+```text
+Invoice R516                                   Credit note R517 · cancels invoice R516
+Balance – Ann Example              350.00      Balance – Ann Example (Camp cancelled)    -350.00
+Balance – Ben Example              350.00      Balance – Ben Example (Camp cancelled)    -350.00
+  sibling discount (child no. 2)   −25.00        sibling discount (child no. 2)           +25.00
+Total                              675.00      Total                                     -675.00
+```
+
+Up to 0.32 the credit note had *Balance – Ben Example (Camp cancelled) -325.00* in one line: the same total, but nobody
+could see where the 325.00 came from.
+
+```text
+Cancel invoice R516 with a reason
+   ├── credit note R517: the lines of R516 with the opposite sign, each discount as its own position again
+   ├── R516 gets the status "cancelled" (or "corrected", when a correction writes a new invoice)
+   ├── what was paid on R516 becomes a credit of the family, with a refund proposal
+   └── booking (section 7): the booking of R516 the other way round
+```
+
+The PDF of the credit note names the invoice it cancels (*Cancels invoice R516* with its date) and says that it cancels
+it and that amounts already paid are refunded or offset. It has no "paid" stamp and no payment reference: nobody pays a
+credit note.
+
+Good to know:
+
+- **Issued documents never change their look:** credit notes issued before the update to 0.33 keep theirs (amount after the
+  discount in one line, "paid" stamp). A credit note of an invoice from before 0.31 – the discount in a column of the line –
+  looks like that invoice: with the discount column, here *+25.00*.
+- **Booking:** the credit note books the accounts of its invoice the other way round – income with the amount before the
+  discount, *Discounts given* with the discount. Its own lines carry the same amounts and the same accounts, so the
+  document and its booking always agree, also for an invoice that was issued before the accounting started.
+- **Statistics:** *Costs and income* of an event count the valid invoices only: a cancelled or corrected invoice no longer,
+  and its credit note not a second time (up to 0.32 the credit note took the amount off once more). Discounts are counted on
+  the valid invoices as well.
+- The confirmation of participation counts paid invoices, never credit notes.
+- REST and MCP give the lines of a credit note with the opposite sign: `amount` (after the discount), `gross` and `discount`
+  negative, with the `discount_kind` and `discount_label` of the invoice.
+- There are no partial credit notes: a correction cancels the whole invoice and writes a new one (*Corrections* above).
+- Two people who cancel the same invoice at the same moment make one credit note; the second one is told that the invoice
+  is cancelled already.
 
 ## 6. Portal
 

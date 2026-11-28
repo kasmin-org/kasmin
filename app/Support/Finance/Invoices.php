@@ -192,24 +192,41 @@ class Invoices
         ], attachments: [['invoice_id' => $invoice->id, 'paid' => false]]) !== null;
     }
 
-    /** Cancels an issued invoice with a credit note (IN10). */
+    /**
+     * Cancels an issued invoice with a credit note (IN10). The credit note mirrors the invoice (R5): every line with its
+     * amount before the discount and the reason, then its discount as its own position with the opposite sign – it reads
+     * like the invoice, and its total is the total of the invoice, negative. The invoice is locked and checked again, so
+     * that two cancellations at once give one credit note.
+     */
     public function cancel(Invoice $invoice, string $reason, string $status = 'cancelled', bool $proposeRefund = true): Invoice
     {
-        if ($invoice->type !== 'invoice' || ! in_array($invoice->status, ['issued', 'partially_paid', 'paid'], true)) {
+        $cancellable = fn (Invoice $i) => $i->type === 'invoice' && in_array($i->status, ['issued', 'partially_paid', 'paid'], true);
+        if (! $cancellable($invoice)) {
             throw new RuntimeException('Only issued invoices can be cancelled.');
         }
 
-        return DB::transaction(function () use ($invoice, $reason, $status, $proposeRefund) {
-            $credit = $invoice->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents']);
-            $credit->fill(['type' => 'credit_note', 'status' => 'draft', 'total_cents' => -$invoice->total_cents, 'corrects_id' => $invoice->id])->save();
-            foreach ($invoice->lines as $line) {
-                // With what the line is booked on, so that the credit note's own lines book the mirror of the invoice.
-                $credit->lines()->create(['person_id' => $line->person_id, 'participation_id' => $line->participation_id, 'description' => $line->description.' ('.$reason.')', 'amount_cents' => -$line->amount_cents, 'sort' => $line->getAttribute('sort'),
-                    'kind' => $line->kind, 'membership_type_id' => $line->membership_type_id, 'period' => $line->period, 'revenue_account_id' => $line->revenue_account_id, 'cost_center_id' => $line->cost_center_id]);
+        return DB::transaction(function () use ($invoice, $reason, $status, $proposeRefund, $cancellable) {
+            $locked = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
+            if (! $cancellable($locked)) {
+                throw new RuntimeException('Only issued invoices can be cancelled.');
+            }
+            $credit = $locked->replicate(['number', 'reference', 'issued_on', 'due_on', 'paid_cents']);
+            $credit->fill(['type' => 'credit_note', 'status' => 'draft', 'total_cents' => -$locked->total_cents, 'corrects_id' => $locked->id])->save();
+            foreach ($locked->lines as $line) {
+                // Every amount with the opposite sign, the discount as its own position again; with what the line is booked
+                // on, so that the credit note's own lines book the mirror of the invoice.
+                $credit->lines()->create([
+                    'person_id' => $line->person_id, 'participation_id' => $line->participation_id, 'description' => $line->description.' ('.$reason.')',
+                    'amount_cents' => -$line->amount_cents, 'discount_cents' => -$line->discount_cents, 'discount_kind' => $line->discount_kind,
+                    'discount_label' => $line->discount_label, 'discount_position' => $line->discount_position, 'sort' => $line->getAttribute('sort'),
+                    'kind' => $line->kind, 'membership_type_id' => $line->membership_type_id, 'period' => $line->period,
+                    'revenue_account_id' => $line->revenue_account_id, 'cost_center_id' => $line->cost_center_id,
+                ]);
             }
             $this->issue($credit);
-            $invoice->forceFill(['status' => $status])->save();
-            $this->release($invoice, $proposeRefund ? $reason : null);
+            $locked->forceFill(['status' => $status])->save();
+            $invoice->setRawAttributes($locked->getAttributes(), true);
+            $this->release($locked, $proposeRefund ? $reason : null);
 
             return $credit;
         });

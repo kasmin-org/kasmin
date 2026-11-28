@@ -91,6 +91,10 @@ class DocumentBookings
             ->lazy(200)->each(fn (Payment $p) => $count($this->safely($this->describe($p), fn () => $this->bookPayment($p))));
         Refund::query()->where('status', 'done')->whereDate('done_on', '>=', $start->toDateString())->orderBy('done_on')->orderBy('id')
             ->lazy(200)->each(fn (Refund $r) => $count($this->safely($this->describe($r), fn () => $this->bookRefund($r))));
+        // Supplier invoices, their payments and cancellations (0.33) – e.g. those entered before the first period started earlier.
+        $suppliers = app(SupplierInvoices::class);
+        $made += $suppliers->backfill($start);
+        $this->failures = [...$this->failures, ...$suppliers->failures];
         if (! $this->hasFailures()) {
             app(SystemNotifications::class)->resolve(self::NOTIFICATION);
         }

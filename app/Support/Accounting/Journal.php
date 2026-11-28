@@ -32,6 +32,9 @@ class Journal
     /** Accounts kept per person (open items): receivables, credits, expenses to pay back, advances. */
     public const PERSONAL = ['receivables', 'credits', 'open_expenses', 'advances'];
 
+    /** Accounts kept per supplier (open items): the payables of supplier invoices. */
+    public const PER_SUPPLIER = ['supplier_payables'];
+
     /** Whether the booking can be reversed in the journal now. */
     public static function reversible(JournalEntry $entry): bool
     {
@@ -42,7 +45,7 @@ class Journal
 
     /**
      * @param  array{date: \DateTimeInterface|string, text: string, receipt?: string|null, receipt_path?: string|null, kind?: string, source?: Model|null, once?: bool, reversal?: bool, period_closing_id?: int|null, created_by_id?: int|null}  $entry  once: false for a document that gets several entries of a kind (the money of a payment moving between receivables and credits); reversal: the counter-entry of a booking, which may use accounts and cost centres that are no longer active
-     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, text?: string|null}>  $lines
+     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, text?: string|null}>  $lines
      */
     public function post(array $entry, array $lines, bool $closing = false): JournalEntry
     {
@@ -109,7 +112,7 @@ class Journal
         $lines = [];
         foreach ($entry->lines as $l) {
             $lines[] = ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
-                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'text' => $l->text];
+                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'text' => $l->text];
         }
         $reversal = DB::transaction(function () use ($entry, $text, $date, $lines) {
             // Locked and checked again inside the transaction: two clicks at once give one reversal.
@@ -130,7 +133,7 @@ class Journal
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, text: string|null}>
+     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, text: string|null}>
      */
     private function lines(array $lines, Period $period, bool $manual): array
     {
@@ -170,6 +173,7 @@ class Journal
             $rows[] = [
                 'account_id' => $account->id, 'debit_cents' => $debit, 'credit_cents' => $credit, 'cost_center_id' => $costCenter?->id,
                 'fund_id' => $fund?->id, 'person_id' => isset($line['person_id']) ? (int) $line['person_id'] : null,
+                'supplier_id' => isset($line['supplier_id']) ? (int) $line['supplier_id'] : null,
                 'text' => isset($line['text']) ? mb_substr((string) $line['text'], 0, 250) : null,
             ];
         }

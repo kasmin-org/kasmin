@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_report')]
-#[Description('A report of the accounting as a table (title, headers, rows; amounts as text): balance (balance sheet on date), income (income statement of period, optionally of cost_center), cost_centers (period), funds (statement of funds, period), ledger (account from to) or open_items (what families owe and what is owed to people, on date). Date default today, period default the current one.')]
+#[Description('A report of the accounting as a table (title, headers, rows; amounts as text): balance (balance sheet on date), income (income statement of period, optionally of cost_center), cost_centers (period), funds (statement of funds, period), ledger (account from to), open_items (what families owe and what is owed to people and suppliers, on date) or payables (supplier invoices still to pay on date, earliest due first). Date default today, period default the current one.')]
 #[IsReadOnly]
 class GetReport extends ApiTool
 {
@@ -32,8 +32,8 @@ class GetReport extends ApiTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'report' => $schema->string()->description('balance, income, cost_centers, funds, ledger or open_items')->required(),
-            'date' => $schema->string()->description('day (YYYY-MM-DD) for balance and open_items'),
+            'report' => $schema->string()->description('balance, income, cost_centers, funds, ledger, open_items or payables')->required(),
+            'date' => $schema->string()->description('day (YYYY-MM-DD) for balance, open_items and payables'),
             'period' => $schema->string()->description('period: id or exact name'),
             'cost_center' => $schema->string()->description('income: only this cost centre, id or exact name'),
             'account' => $schema->string()->description('ledger: the account, id or exact name or account number'),

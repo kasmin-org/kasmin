@@ -8,6 +8,8 @@ use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalLine;
 use App\Models\Period;
+use App\Models\SupplierInvoice;
+use App\Models\SupplierPayment;
 use App\Support\Lists\ListTable;
 use Illuminate\Support\Carbon;
 
@@ -167,7 +169,10 @@ class Reports
         return new ListTable((string) __('accounting.reports.ledger', ['account' => $account->label()]), array_map('strval', [__('accounting.number_short'), __('accounting.date'), __('accounting.text'), __('accounting.debit'), __('accounting.credit'), __('accounting.reports.balance')]), $rows);
     }
 
-    /** What families owe (receivables) and what the organisation owes people (open expenses, credits), per person. */
+    /**
+     * What families owe (receivables) and what the organisation owes people (open expenses, credits), per person; what
+     * it owes suppliers (payables), per supplier.
+     */
     public function openItems(Carbon $day): ListTable
     {
         $rows = [];
@@ -185,7 +190,47 @@ class Reports
                 }
             }
         }
+        $payables = Account::query()->where('system_key', 'supplier_payables')->first();
+        if ($payables !== null) {
+            $perSupplier = JournalLine::query()->where('account_id', $payables->id)->whereHas('entry', fn ($e) => $e->whereDate('date', '<=', $day->toDateString()))
+                ->selectRaw('supplier_id, SUM(credit_cents) - SUM(debit_cents) AS balance')->groupBy('supplier_id')->with('supplier')->get();
+            foreach ($perSupplier->sortBy(fn (JournalLine $row) => mb_strtolower($row->supplier->name ?? '')) as $row) {
+                $balance = (int) $row->getAttribute('balance');
+                if ($balance !== 0) {
+                    $rows[] = [$payables->name, $row->supplier->name ?? '–', Money::format($balance)];
+                }
+            }
+        }
 
-        return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('accounting.reports.person'), __('accounting.amount')]), $rows, confidential: true);
+        return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('accounting.reports.person_or_supplier'), __('accounting.amount')]), $rows, confidential: true);
+    }
+
+    /**
+     * Supplier invoices still to pay on a day, the earliest due first: amount, paid, open and how many days overdue.
+     * Taken from the invoices and their payments, so it also lists invoices dated before the start of the accounting.
+     */
+    public function payables(Carbon $day): ListTable
+    {
+        $rows = [];
+        $total = 0;
+        $invoices = SupplierInvoice::query()->with('supplier', 'payments')->whereDate('issued_on', '<=', $day->toDateString())->orderBy('due_on')->orderBy('id')->get();
+        foreach ($invoices as $invoice) {
+            $paid = (int) $invoice->payments->filter(fn (SupplierPayment $p) => $p->paid_on->lte($day) && ($p->reversed_on === null || $p->reversed_on->gt($day)))->sum('amount_cents');
+            $cancelled = $invoice->cancelled_on !== null && $invoice->cancelled_on->lte($day) ? $invoice->cancelled_cents : 0;
+            $open = $invoice->amount_cents - $paid - $cancelled;
+            if ($open <= 0) {
+                continue;
+            }
+            $overdue = $invoice->due_on !== null && $invoice->due_on->lt($day) ? (int) $invoice->due_on->diffInDays($day, true) : 0;
+            $rows[] = [$invoice->supplier->name, $invoice->number, $invoice->issued_on->isoFormat('L'), (string) $invoice->due_on?->isoFormat('L'),
+                Money::format($invoice->amount_cents), Money::format($paid), Money::format($open), $overdue > 0 ? (string) $overdue : ''];
+            $total += $open;
+        }
+        $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.reports.open')]), '', '', '', '', '', Money::format($total), ''];
+
+        return new ListTable((string) __('accounting.reports.payables', ['date' => $day->isoFormat('L')]), array_map('strval', [
+            __('accounting.suppliers.singular'), __('accounting.suppliers.number'), __('accounting.suppliers.issued_on'), __('accounting.suppliers.due_on'),
+            __('accounting.suppliers.amount'), __('accounting.suppliers.paid'), __('accounting.suppliers.open'), __('accounting.reports.days_overdue'),
+        ]), $rows);
     }
 }

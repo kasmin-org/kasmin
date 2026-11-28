@@ -53,7 +53,8 @@ can be changed in the preview. A banner shows the preview and ends it. Start and
   birth, gender, role) and choose Excel, CSV or PDF. It needs the right to see people and is recorded in the log;
   confidential data such as health information cannot be exported here.
 - **Costs and income** (finance roles): invoiced amounts, still open, discounts given, cost items by category,
-  result and costs per participant. Enter the cost items on the event page (*Costs*).
+  result and costs per participant. Enter the cost items on the event page (*Costs*). Only valid invoices count: a
+  cancelled or corrected invoice no longer, and its credit note not a second time.
 - **Discounts** (finance roles): sibling discounts by child position and role discounts, with sums.
 - **Participants per event** of every series: returning and new participants. *Returning* means: was already at an
   earlier event of the same series, in any year – not only the year before. The question mark next to the word shows

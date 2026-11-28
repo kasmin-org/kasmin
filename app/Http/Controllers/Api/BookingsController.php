@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\JournalReceiptController;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Fund;
@@ -15,6 +16,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * The journal (E1): every booking with its lines. Scopes: finance:read, finance:write. Bookings are typed in with any
@@ -55,6 +57,14 @@ class BookingsController extends AccountingController
         $this->scope('finance:read');
 
         return response()->json(['data' => AccountingPresenter::booking(JournalEntry::query()->with(AccountingPresenter::BOOKING_WITH)->findOrFail($booking), true)]);
+    }
+
+    /** The receipt file of a booking (photo or PDF; logged). 404 without one or after its retention period. */
+    public function receipt(int $booking): StreamedResponse
+    {
+        $this->scope('finance:read');
+
+        return JournalReceiptController::download(JournalEntry::query()->findOrFail($booking));
     }
 
     /**

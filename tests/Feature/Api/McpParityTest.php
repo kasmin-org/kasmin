@@ -68,6 +68,7 @@ class McpParityTest extends TestCase
         // A tool answer is text; a file would have to go through the assistant and its provider.
         'GET /event-documents/{document}/download' => 'binary file download',
         'GET /invoices/{invoice}/pdf' => 'binary PDF; the data of the invoice is in get_invoice',
+        'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
         // The signing secret is shown exactly once and belongs to the human who sets up the receiving system; an
         // assistant must also not be able to send data of the organisation to an address of its choice.
         'POST /webhooks' => 'answers with the signing secret, shown once; creates a new address that receives data',

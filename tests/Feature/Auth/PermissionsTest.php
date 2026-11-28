@@ -67,7 +67,7 @@ class PermissionsTest extends TestCase
             'treasurer' => ['treasurer', ['people', 'households', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
             'safety_officer' => ['safety_officer', ['people', 'households', 'groups', 'events', 'event-series', 'event-templates', 'lists', 'reports']],
             'camp_leader' => ['camp_leader', []], // without own events; with own events: OwnEventsTest
-            'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'consents', 'audit-events', 'reports']],
+            'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'reports']], // the accounting only: no consents, no audit log (0.33)
         ];
     }
 

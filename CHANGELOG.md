@@ -39,6 +39,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   out and its credit note counted as well. Only valid invoices count now, for income and discounts.
 - Two people cancelling the same invoice at the same moment could make two credit notes and two refund proposals; the
   invoice is now locked and checked again, the second one gets a message.
+- Accounting reports: the amounts were left-aligned under right-aligned headings and broke before the currency on a phone;
+  they are right-aligned now and stay on one line.
 
 ## [0.32.1] - 2026-11-28
 

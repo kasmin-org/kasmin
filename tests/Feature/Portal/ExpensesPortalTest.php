@@ -11,7 +11,6 @@ use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
-use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Storage;
@@ -71,11 +70,12 @@ class ExpensesPortalTest extends TestCase
         $this->actingAs($this->kim)->get('/portal/expenses')->assertSee('Craft material')->assertSee('61,70')->assertSee('submitted');
         $this->actingAs($this->kim)->get(route('portal.expenses.receipt', $claim->id))->assertOk()->assertHeader('Cache-Control', 'no-store, private');
 
-        // Without a receipt nothing is submitted (a flat rate needs none).
+        // Without a receipt nothing is submitted; flat rates are not chosen here (the administration assigns them, R39).
         $this->actingAs($this->kim)->post('/portal/expenses', ['date' => now()->toDateString(), 'amount' => '5', 'purpose' => 'Glue'])->assertSessionHasErrors('receipt');
-        Settings::set('expense_flat_rates', 'Travel allowance per event: 90');
-        $this->actingAs($this->kim)->post('/portal/expenses', ['kind' => 'Travel allowance per event', 'date' => now()->toDateString(), 'quantity' => '1'])->assertSessionHasNoErrors();
-        $this->assertSame(9000, ExpenseClaim::query()->where('flat', true)->sole()->amount_cents);
+        $this->actingAs($this->kim)->post('/portal/expenses', ['kind' => 'Travel allowance per event', 'date' => now()->toDateString(), 'quantity' => '1'])
+            ->assertSessionHasErrors(['amount', 'purpose', 'receipt']);
+        $this->assertSame(0, ExpenseClaim::query()->where('flat', true)->count());
+        $this->actingAs($this->kim)->get('/portal/expenses')->assertDontSee('name="kind"', false)->assertDontSee('name="quantity"', false);
     }
 
     public function test_everybody_sees_only_their_own_claims_and_receipts(): void

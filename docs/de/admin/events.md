@@ -38,6 +38,14 @@ In der Veranstaltung unter *Anreise mit dem Bus*: Schalten Sie **Für diese Vera
 
 Ist kein Bus gebucht, wird nichts davon angezeigt.
 
+## Pauschalen
+
+Der Reiter **Pauschalen** einer Veranstaltung enthält ihre Pauschalen – z. B. Kilometergeld je km, eine zusätzliche Nacht,
+Verpflegung je Tag – mit dem Aufwandskonto und der Kostenstelle, auf die sie gebucht werden. Wer die Veranstaltung bearbeiten
+darf und die Finanz-Rollen weisen einer Person eine Pauschale mit einer Menge zu; daraus entsteht eine Auslage, die wie jede
+andere ausbezahlt wird. Die Liste lässt sich von der letzten Veranstaltung derselben Reihe übernehmen, und eine kopierte
+Veranstaltung bringt sie mit. Siehe [Auslagen](expenses.md#4-pauschalen-einer-veranstaltung).
+
 ## Gruppen, Zimmer und Dienste
 
 In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Schaltfläche oben) die Teilnehmenden ein – so oft wie nötig: z. B. eine Einteilung

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_settings')]
-#[Description('The settings that can be changed via the API: organisation (name, address, e-mail, website, legal footer), invoices (due days, reminders), legal guardians per family, approval of mailings, digest time. Bank data, public address, mail test mode, embedding and the AI settings are not available.')]
+#[Description('The settings that can be changed via the API: organisation (name, address, e-mail, website, legal footer), invoices (due days, reminders), legal guardians per family, approval of mailings, digest time, the switches of the accounting, the four-eyes principle of expense claims and the retention of receipt files and IBAN copies (null = kept for good). Bank data, public address, mail test mode, embedding and the AI settings are not available.')]
 #[IsReadOnly]
 class GetSettings extends ApiTool
 {

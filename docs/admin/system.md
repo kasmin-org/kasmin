@@ -65,7 +65,7 @@ recreate the container; the database upgrade runs with `php artisan kasmin:upgra
 
 ## Finding a setting
 
-*Administration → Organisation*, *Administration → Global settings* and *Accounting → Invoice settings* have a search field at the top: type a word (e.g. *IBAN* or *retention*) and only the matching
+*Administration → Organisation*, *Administration → Global settings*, *Accounting → Invoice settings* and *Accounting → Accounting settings* have a search field at the top: type a word (e.g. *IBAN* or *retention*) and only the matching
 settings stay visible.
 
 ## Help

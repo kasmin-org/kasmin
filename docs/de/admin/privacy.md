@@ -24,6 +24,13 @@ letzte Veranstaltung der Person länger als die eingestellte Zahl von Jahren zur
 Aufbewahrung*) – außer die Person ist für eine kommende Veranstaltung angemeldet. Die Seite zeigt, was fällig ist, und kann
 es sofort ausführen; jede Löschung wird protokolliert. Kommandozeile: `php artisan kasmin:privacy:retention [--dry-run]`.
 
+## Belege und IBAN-Kopien der Buchhaltung
+
+Belegdateien von Auslagen und eingegebenen Buchungen (Voreinstellung 7 Jahre) und die IBAN-Kopien in ausbezahlten Auslagen
+(Voreinstellung: die Nacht nach der Auszahlung) haben eigene Aufbewahrungsfristen in *Buchhaltung → Einstellungen →
+Buchhaltungseinstellungen*; gelöscht werden nur die Dateien und Kopien, nie Buchungen. Siehe
+[Buchhaltung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien).
+
 ## Audit-Protokoll
 
 *Administration → Audit-Protokoll* (Administration und Rollen mit dem Recht *Protokoll*): jede Änderung, Anmeldung, Mail, jeder Export, jeder

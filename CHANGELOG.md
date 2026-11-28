@@ -41,6 +41,30 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Accounting: the **receipt file of a booking** can be opened in *Bookings* (and `GET /accounting/bookings/{id}/receipt`; logged); a
   booking shows who booked it when; periods have **Details** (status, closed on and by, reason of the last reopening, active cost
   centres, allocation keys, and what a closing would book now) – also for roles that may only view.
+- **Advances: returns in parts and write-offs.** *Record return* books what a person gives back of an advance – a part or
+  all of it, several times, never more than is open; the advance stays open with the rest. *Settle* no longer needs the
+  exact rest: what comes back now may be less or nothing, and a rest that does not come back is **written off** as an
+  expense with a reason, on an expense account (default *Other expenses*) and a cost centre (default the one of the
+  receipts). The advances list, the portal and the API show receipts, returns, the write-off and what is open. REST
+  `POST /advances/{id}/returns`, `write_off_reason`, `write_off_account` and `write_off_cost_center` in
+  `POST /advances/{id}/settle`; new MCP tool `record_advance_return`. New kind of booking *Write-off*.
+- **Retention of receipt files and IBAN copies** in *Accounting → Settings → Accounting settings*: receipt files of expense
+  claims that are done and of typed bookings are deleted 7 years (by default) after the end of the calendar year in which
+  the period of their booking ends, the IBAN copied into a claim at a payout by bank in the night after the payout (by
+  default); each period can be switched off (kept for good). Only the files and the copies are deleted, never bookings,
+  amounts or texts; claims and bookings say when the receipt was deleted. A change that lets the nightly run delete more
+  shows the numbers (*38 receipt files and 12 IBAN copies*) and needs the typed sentence; in REST and MCP
+  (`retention_receipt_years`, `retention_iban_days` in `PATCH /settings`) `confirm: true`. The deletion runs every night
+  (`kasmin:accounting:retention`, with `--dry-run`) and is in the audit log. **Existing installations:** with the defaults,
+  IBAN copies of claims paid before this update are deleted in the first night after it.
+- **Flat rates belong to the event.** Every event has its own list of flat rates (tab *Flat rates*: name, amount per unit,
+  unit – per km, day, night, hour, piece or once –, expense account and cost centre), copied from the latest event of the
+  same series if wanted and with every copy of the event. Only the administration – who may edit the event, and the
+  finance roles – assigns a rate to a person, once per rate, with a quantity; that makes an expense claim of rate ×
+  quantity without a receipt, approved and booked at once when the person who assigns may approve it (never with the
+  four-eyes principle on), and paid out or donated like every other. REST `GET|PUT /events/{id}/flat-rates`,
+  `POST /events/{id}/flat-rates/copy`, `POST /flat-rates/{id}/assign`; MCP tools `list_event_flat_rates`,
+  `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate`.
 
 ### Changed
 
@@ -57,6 +81,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
   reports, report pack and export, expense claims, advances, invoices, payments and refunds. It no longer sees the audit log and the
   privacy pages. The update gives the new standard to the role if it still had the old one (a role changed by an administrator keeps
   its permissions) and creates the role where it is missing. See *Roles and permissions → Auditors*.
+- **BREAKING – no flat rates in the portal and no global list any more.** People no longer choose flat rates when they
+  submit a claim; the list *Flat rates* of the invoice settings is gone, and `POST /expense-claims` (MCP
+  `create_expense_claim`) refuses `flat_rate` and `quantity`. Existing installations that had such a list get a system
+  notification with its lines, to enter them at the events; claims made with it keep their amounts.
+- **Expense claims: approval by a second person needs two people who can approve.** The switch moved to the new page
+  *Accounting → Settings → Accounting settings* (for the roles that may edit *Finance*) and can be switched on only while
+  at least two people can approve expense claims – administrators and roles with *Finance – Edit*; otherwise the page says
+  why. When later fewer remain (a role ends or is removed, a login is removed), the administrators get a system
+  notification until two can approve again or the switch is off. REST and MCP: `expense_four_eyes` in `GET|PATCH /settings`
+  with the same rule; via MCP changing it needs `approvals:decide`.
 
 ### Fixed
 

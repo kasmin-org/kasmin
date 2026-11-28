@@ -65,7 +65,7 @@ erstellen Sie den Container neu; das Upgrade der Datenbank läuft mit `php artis
 
 ## Eine Einstellung finden
 
-*Administration → Organisation*, *Administration → Globale Einstellungen* und *Buchhaltung → Rechnungseinstellungen* haben oben ein Suchfeld: Tippen Sie ein Wort (z. B. *IBAN* oder *Aufbewahrung*), und nur die passenden
+*Administration → Organisation*, *Administration → Globale Einstellungen*, *Buchhaltung → Rechnungseinstellungen* und *Buchhaltung → Buchhaltungseinstellungen* haben oben ein Suchfeld: Tippen Sie ein Wort (z. B. *IBAN* oder *Aufbewahrung*), und nur die passenden
 Einstellungen bleiben sichtbar.
 
 ## Hilfe

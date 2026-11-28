@@ -89,7 +89,8 @@ class ExpenseClaimResource extends Resource
             TextColumn::make('person.last_name')->label(__('accounting.expenses.admin.person'))->formatStateUsing(fn (ExpenseClaim $record) => $record->person->fullName())
                 ->searchable(['first_name', 'last_name'])->description(fn (ExpenseClaim $record) => $record->enteredCentrally() ? __('accounting.expenses.admin.centrally') : null),
             TextColumn::make('purpose')->label(__('accounting.expenses.admin.purpose'))->searchable()->wrap()
-                ->description(fn (ExpenseClaim $record) => collect([$record->account?->name, $record->event?->title, Accounting::costCenters() ? $record->costCenter?->name : null])->filter()->implode(' · ')),
+                ->description(fn (ExpenseClaim $record) => collect([$record->account?->name, $record->event?->title, Accounting::costCenters() ? $record->costCenter?->name : null,
+                    $record->receipt_deleted_at !== null ? __('accounting.retention.deleted', ['date' => $record->receipt_deleted_at->isoFormat('L')]) : null])->filter()->implode(' · ')),
             TextColumn::make('amount_cents')->label(__('accounting.expenses.admin.amount'))->alignEnd()->sortable()->formatStateUsing(fn (ExpenseClaim $record) => $record->amount()),
             TextColumn::make('status')->label(__('accounting.expenses.admin.status'))->badge()->formatStateUsing(fn (string $state) => __('accounting.expenses.status.'.$state))
                 ->color(fn (string $state) => match ($state) {

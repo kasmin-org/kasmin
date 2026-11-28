@@ -3,14 +3,15 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
- * Money handed to a person in advance (Vorschuss, E1d.3/E1f): in cash or by transfer; settled with receipts, the rest
- * is returned.
+ * Money handed to a person in advance (Vorschuss, E1d.3/E1f, R37): in cash or by transfer; settled with receipts, the
+ * rest is given back – in one go or in parts – or written off as an expense with a reason.
  *
  * @property int $id
  * @property int $person_id
@@ -19,7 +20,9 @@ use Illuminate\Support\Carbon;
  * @property Carbon $paid_on
  * @property int $account_id
  * @property string|null $purpose
- * @property int $returned_cents
+ * @property int $returned_cents the sum of all returns
+ * @property int $written_off_cents the rest booked as an expense at the settlement
+ * @property string|null $write_off_reason
  * @property Carbon|null $settled_on
  * @property int|null $created_by_id
  */
@@ -31,7 +34,7 @@ class Advance extends Model
 
     protected function casts(): array
     {
-        return ['paid_on' => 'date', 'settled_on' => 'date'];
+        return ['paid_on' => 'date', 'settled_on' => 'date', 'returned_cents' => 'integer', 'written_off_cents' => 'integer'];
     }
 
     /** @return BelongsTo<Person, $this> */
@@ -53,16 +56,33 @@ class Advance extends Model
     }
 
     /**
-     * What the person still has to account for: handed out minus the receipts settled against it minus what came back,
-     * plus what the organisation took over as an open expense when the receipts were more (negative while that is
-     * not done yet).
+     * What the person still has to account for: handed out minus the receipts settled against it minus what came back
+     * minus what was written off, plus what the organisation took over as an open expense when the receipts were more
+     * (negative while that is not done yet).
      */
     public function openCents(): int
     {
-        $receipts = (int) $this->claims()->where('advance_rest', false)->where('status', 'settled')->sum('amount_cents');
         $rest = (int) $this->claims()->where('advance_rest', true)->whereNot('status', 'rejected')->sum('amount_cents');
 
-        return $this->amount_cents - $receipts - $this->returned_cents + $rest;
+        // A new advance has the defaults of the columns only after it is read again.
+        return $this->amount_cents - $this->receiptsCents() - (int) $this->getAttribute('returned_cents') - (int) $this->getAttribute('written_off_cents') + $rest;
+    }
+
+    /** The receipts approved against the advance. */
+    public function receiptsCents(): int
+    {
+        return (int) $this->claims()->where('advance_rest', false)->where('status', 'settled')->sum('amount_cents');
+    }
+
+    /**
+     * The returns of the person, oldest first: the bookings into a bank or cash account.
+     *
+     * @return Collection<int, JournalEntry>
+     */
+    public function returns(): Collection
+    {
+        return JournalEntry::query()->where('kind', 'advance_return')->where('source_type', $this->getMorphClass())->where('source_id', $this->id)
+            ->with('lines.account')->orderBy('date')->orderBy('id')->get();
     }
 
     public function isSettled(): bool

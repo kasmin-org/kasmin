@@ -15,6 +15,7 @@ use App\Http\Controllers\Api\EventsController;
 use App\Http\Controllers\Api\EventSeriesController;
 use App\Http\Controllers\Api\ExpensesController;
 use App\Http\Controllers\Api\FinanceController;
+use App\Http\Controllers\Api\FlatRatesController;
 use App\Http\Controllers\Api\FormsController;
 use App\Http\Controllers\Api\FundsController;
 use App\Http\Controllers\Api\GroupsController;
@@ -105,6 +106,10 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/events/{event}/costs', [EventPartsController::class, 'storeCost']);
     Route::patch('/costs/{cost}', [EventPartsController::class, 'updateCost'])->whereNumber('cost');
     Route::delete('/costs/{cost}', [EventPartsController::class, 'destroyCost'])->whereNumber('cost');
+    Route::get('/events/{event}/flat-rates', [FlatRatesController::class, 'index']);
+    Route::put('/events/{event}/flat-rates', [FlatRatesController::class, 'save']);
+    Route::post('/events/{event}/flat-rates/copy', [FlatRatesController::class, 'copy']);
+    Route::post('/flat-rates/{rate}/assign', [FlatRatesController::class, 'assign'])->whereNumber('rate');
     Route::get('/events/{event}/documents', [EventPartsController::class, 'documents']);
     Route::post('/events/{event}/documents', [EventPartsController::class, 'storeDocument']);
     Route::get('/event-documents/{document}/download', [EventPartsController::class, 'downloadDocument'])->whereNumber('document');
@@ -143,6 +148,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/expense-claims/{claim}/donate', [ExpensesController::class, 'donate'])->whereNumber('claim');
     Route::get('/advances', [ExpensesController::class, 'advances']);
     Route::post('/advances', [ExpensesController::class, 'storeAdvance']);
+    Route::post('/advances/{advance}/returns', [ExpensesController::class, 'giveBack'])->whereNumber('advance');
     Route::post('/advances/{advance}/settle', [ExpensesController::class, 'settleAdvance'])->whereNumber('advance');
 
     // Accounting (E1): references by id or exact name, amounts as decimals.

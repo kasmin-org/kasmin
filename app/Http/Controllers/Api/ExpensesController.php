@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\Advance;
 use App\Models\ExpenseClaim;
+use App\Models\JournalEntry;
 use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
@@ -35,19 +36,21 @@ class ExpensesController extends ApiController
     }
 
     /**
-     * Enters a claim for a person, as the treasurer does in the admin interface: amount and purpose, or a flat rate
-     * (with quantity). Without a receipt file. An IBAN given is stored for the refunds of the person.
+     * Enters a claim for a person, as the treasurer does in the admin interface: amount and purpose. Without a receipt
+     * file. An IBAN given is stored for the refunds of the person. Flat rates are assigned at the event instead
+     * (POST /flat-rates/{rate}/assign, R39).
      */
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
         $data = $request->validate([
             'person' => ['required', 'string', 'max:40'], 'date' => ['required', 'date', 'before_or_equal:today'],
-            'amount' => ['required_without:flat_rate', 'nullable', 'numeric', 'min:0.01', 'max:100000'], 'purpose' => ['required_without:flat_rate', 'nullable', 'string', 'max:250'],
-            'flat_rate' => ['nullable', 'string', 'max:80'], 'quantity' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'purpose' => ['required', 'string', 'max:250'],
+            'flat_rate' => ['prohibited'], 'quantity' => ['prohibited'],
             'account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer'], 'event' => ['nullable', 'string', 'max:40'], 'advance' => ['nullable', 'integer'],
             'waived' => ['sometimes', 'boolean'], 'iban' => ['nullable', 'string', 'max:42'],
-        ]);
+        ], ['flat_rate.prohibited' => 'Flat rates belong to the event: assign them with POST /flat-rates/{rate}/assign (see GET /events/{event}/flat-rates).',
+            'quantity.prohibited' => 'Flat rates belong to the event: assign them with POST /flat-rates/{rate}/assign.']);
         $person = $this->person((string) $data['person']);
         $event = isset($data['event']) ? $this->event((string) $data['event']) : null;
         $claims = app(ExpenseClaims::class);
@@ -56,8 +59,7 @@ class ExpensesController extends ApiController
                 $claims->setIban($person, (string) $data['iban']);
             }
             $claim = $claims->submit($person, [
-                'date' => (string) $data['date'], 'amount_cents' => isset($data['amount']) ? (int) round(((float) $data['amount']) * 100) : null,
-                'purpose' => $data['purpose'] ?? null, 'flat_rate' => $data['flat_rate'] ?? null, 'quantity' => $data['quantity'] ?? null,
+                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => (string) $data['purpose'],
                 'account_id' => $data['account'] ?? null, 'cost_center_id' => $data['cost_center'] ?? null, 'event_id' => $event?->id,
                 'advance_id' => $data['advance'] ?? null, 'waived' => (bool) ($data['waived'] ?? false),
             ], $this->user());
@@ -157,15 +159,45 @@ class ExpensesController extends ApiController
         return response()->json(['data' => self::advance($advance)], 201);
     }
 
-    /** Settles an advance: returned is exactly what is still open (0 if the receipts cover it), account where it goes. */
+    /**
+     * The person gives back a part of what is still open (or all of it), into a bank or cash account; the advance stays
+     * open with the rest until it is settled (R37). Several returns are possible, never more than is open.
+     */
+    public function giveBack(Request $request, int $advance): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = Advance::query()->findOrFail($advance);
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'account' => ['required'], 'date' => ['required', 'date']]);
+        $into = $this->moneyAccount($data['account']);
+        try {
+            app(Advances::class)->giveBack($model, (int) round(((float) $data['amount']) * 100), $into, (string) $data['date'], $this->user());
+        } catch (AccountingException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => self::advance($model->refresh())], 201);
+    }
+
+    /**
+     * Settles an advance once its receipts are decided (R37): returned is what comes back now (0 if nothing), account where
+     * it goes. A rest after that is written off as an expense: write_off_reason (needed then), write_off_account (id or
+     * exact name of an expense account; default other expenses) and write_off_cost_center (id or exact name; default the
+     * cost centre of the receipts). Receipts above the advance become an approved expense claim.
+     */
     public function settleAdvance(Request $request, int $advance): JsonResponse
     {
         $this->scope('finance:write');
         $model = Advance::query()->findOrFail($advance);
-        $data = $request->validate(['returned' => ['required', 'numeric', 'min:0', 'max:100000'], 'account' => ['nullable'], 'date' => ['required', 'date']]);
+        $data = $request->validate([
+            'returned' => ['required', 'numeric', 'min:0', 'max:100000'], 'account' => ['nullable'], 'date' => ['required', 'date'],
+            'write_off_reason' => ['nullable', 'string', 'max:1000'], 'write_off_account' => ['nullable'], 'write_off_cost_center' => ['nullable'],
+        ]);
         $into = isset($data['account']) ? $this->moneyAccount($data['account']) : null;
+        $writeOff = filled($data['write_off_reason'] ?? null) ? ['reason' => (string) $data['write_off_reason'],
+            'account_id' => $this->expenseAccountRef($data['write_off_account'] ?? null, 'write_off_account'),
+            'cost_center_id' => $this->costCenterRef($data['write_off_cost_center'] ?? null, 'write_off_cost_center')] : null;
         try {
-            app(Advances::class)->settle($model, (int) round(((float) $data['returned']) * 100), $into, (string) $data['date'], $this->user());
+            app(Advances::class)->settle($model, (int) round(((float) $data['returned']) * 100), $into, (string) $data['date'], $this->user(), $writeOff);
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -204,11 +236,14 @@ class ExpensesController extends ApiController
     {
         return [
             'id' => $c->id, 'person' => $c->person->public_id, 'name' => $c->person->fullName(), 'date' => $c->date->toDateString(), 'amount' => $c->amount_cents / 100,
-            'purpose' => $c->purpose, 'status' => $c->status, 'flat_rate' => $c->flat_rate, 'account' => $c->account_id, 'account_name' => $c->account?->name,
+            'purpose' => $c->purpose, 'status' => $c->status, 'flat_rate' => $c->flat_rate, 'flat_rate_id' => $c->event_flat_rate_id,
+            'quantity' => $c->quantity !== null ? (float) $c->quantity : null, 'account' => $c->account_id, 'account_name' => $c->account?->name,
             'cost_center' => $c->cost_center_id, 'cost_center_name' => $c->costCenter?->name, 'event' => $c->event?->public_id, 'advance' => $c->advance_id,
-            'waived' => $c->waived, 'receipt' => $c->receipt_path !== null, 'entered_centrally' => $c->enteredCentrally(), 'reason' => $c->reason,
+            'waived' => $c->waived, 'receipt' => $c->receipt_path !== null, 'receipt_deleted_at' => $c->receipt_deleted_at?->toIso8601String(),
+            'entered_centrally' => $c->enteredCentrally(), 'reason' => $c->reason,
             'decided_at' => $c->decided_at?->toIso8601String(), 'paid_on' => $c->paid_on?->toDateString(), 'paid_from' => $c->paid_from_account_id,
-            'iban' => Iban::mask($c->iban ?? $c->person->payout_iban),
+            // A paid claim shows the IBAN it was paid to (none in cash, none once the copy is deleted after the retention period).
+            'iban' => Iban::mask($c->status === 'paid' ? $c->iban : $c->person->payout_iban),
         ];
     }
 
@@ -217,7 +252,10 @@ class ExpensesController extends ApiController
     {
         return [
             'id' => $a->id, 'person' => $a->person->public_id, 'name' => $a->person->fullName(), 'amount' => $a->amount_cents / 100, 'paid_on' => $a->paid_on->toDateString(),
-            'account' => $a->account_id, 'kind' => $a->account?->money, 'purpose' => $a->purpose, 'open' => $a->openCents() / 100, 'returned' => $a->returned_cents / 100,
+            'account' => $a->account_id, 'kind' => $a->account?->money, 'purpose' => $a->purpose, 'receipts' => $a->receiptsCents() / 100,
+            'returned' => $a->returned_cents / 100, 'returns' => $a->returns()->map(fn (JournalEntry $e) => ['date' => $e->date->toDateString(), 'amount' => $e->totalCents() / 100,
+                'account' => $e->lines->firstWhere('debit_cents', '>', 0)?->account_id])->values()->all(),
+            'written_off' => $a->written_off_cents / 100, 'write_off_reason' => $a->write_off_reason, 'open' => $a->openCents() / 100,
             'settled_on' => $a->settled_on?->toDateString(),
         ];
     }

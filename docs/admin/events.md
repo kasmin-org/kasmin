@@ -38,6 +38,13 @@ In the event, *Travel by bus*: switch on **A bus is booked for this event** and 
 
 If no bus is booked, nothing of this is shown.
 
+## Flat rates
+
+The tab **Flat rates** of an event holds its flat rates – e.g. mileage per km, an extra night, meals per day – with the
+expense account and cost centre they are booked on. Who may edit the event and the finance roles assign a rate to a person
+with a quantity; that makes an expense claim, paid out like every other. The list can be copied from the latest event of the
+same series, and copying an event copies it too. See [Expense claims](expenses.md#4-flat-rates-of-an-event).
+
 ## Groups, rooms and duties
 
 In the event, **Groups, rooms, duties** (button at the top) divides the people who take part – as often as needed: e.g. one division

@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $text
  * @property string|null $receipt
  * @property string|null $receipt_path
+ * @property Carbon|null $receipt_deleted_at when the receipt file was deleted after the retention period (R38)
  * @property string $kind
  * @property string|null $source_type
  * @property int|null $source_id
@@ -27,13 +28,13 @@ use Illuminate\Support\Carbon;
  */
 class JournalEntry extends Model
 {
-    public const KINDS = ['manual', 'invoice', 'credit_note', 'payment', 'refund', 'credit', 'expense', 'expense_payout', 'donation', 'advance', 'advance_return', 'allocation', 'closing', 'fund_transfer', 'opening'];
+    public const KINDS = ['manual', 'invoice', 'credit_note', 'payment', 'refund', 'credit', 'expense', 'expense_payout', 'donation', 'advance', 'advance_return', 'write_off', 'allocation', 'closing', 'fund_transfer', 'opening'];
 
     protected $guarded = ['id'];
 
     protected function casts(): array
     {
-        return ['date' => 'date'];
+        return ['date' => 'date', 'receipt_deleted_at' => 'datetime'];
     }
 
     /** @return HasMany<JournalLine, $this> */

@@ -3,8 +3,9 @@
 Jemand aus dem Team zahlt für den Verein – Bastelmaterial, Zugtickets, den Einkauf fürs Lager – und bekommt das Geld
 zurück. Kasmin nimmt den Beleg (ein Foto vom Handy oder ein PDF) entgegen, lässt ihn von der Kassa freigeben, zahlt
 per Überweisung oder bar aus und bucht jeden Schritt in der [Buchhaltung](accounting.md). Wer auf die Erstattung
-verzichtet, spendet. Ein **Vorschuss** ist Geld, das vorher ausgegeben wird; er wird mit den Belegen
-abgerechnet.
+verzichtet, spendet. Eine **Pauschale** (z. B. Kilometergeld je km) gehört zu einer Veranstaltung und wird statt eines
+Belegs von der Verwaltung mit einer Menge zugewiesen. Ein **Vorschuss** ist Geld, das vorher ausgegeben wird; er wird mit den
+Belegen abgerechnet.
 
 Wer es nutzen kann: im Portal jede Person mit einer Rolle im Team (z. B. *Betreuung*) und alle, die schon eine Auslage
 oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Buchhaltung → Auslagen* und
@@ -13,25 +14,85 @@ oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwal
 
 ## 1. Einstellungen
 
-*Buchhaltung → Einstellungen → Rechnungseinstellungen → Auslagen*:
+| Einstellung | Wo | Bedeutung |
+|---|---|---|
+| Freigabe durch eine zweite Person | *Buchhaltung → Einstellungen → Buchhaltungseinstellungen → Auslagen* | Vier-Augen-Prinzip: Niemand gibt eine Auslage frei, die selbst eingetragen wurde oder die eigene ist (siehe unten) |
+| Aufbewahrung von Belegen und IBAN-Kopien | *Buchhaltung → Einstellungen → Buchhaltungseinstellungen* | siehe [Buchhaltung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien) |
+| Pauschalen | bei jeder Veranstaltung | siehe [Abschnitt 4](#4-pauschalen-einer-veranstaltung) |
 
-| Einstellung | Bedeutung |
-|---|---|
-| Freigabe durch eine zweite Person | Vier-Augen-Prinzip: Niemand gibt eine Auslage frei, die selbst eingetragen wurde oder die eigene ist |
-| Pauschalen | eine je Zeile als `Name: Betrag`, z. B. `Fahrtkostenpauschale je Veranstaltung: 90` oder `Kilometergeld: 0,42`. Eine Pauschale braucht keinen Beleg und wird je Person und Veranstaltung einmal eingereicht; mit einer Menge (z. B. Kilometer) ist der Betrag Satz × Menge. Standardmäßig leer |
+Die *Buchhaltungseinstellungen* sind eine eigene Seite im Bereich *Buchhaltung*, für die Rollen, die *Finanzen*
+bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*). Die Finanz-Rollen bekommen unter *Meine
+Benachrichtigungen → Auslagen* eine Mail zu neuen Auslagen (sofort oder als Zusammenfassung).
 
-Die Finanz-Rollen bekommen unter *Meine Benachrichtigungen → Auslagen* eine Mail zu neuen Auslagen (sofort oder als
-Zusammenfassung).
+### Freigabe durch eine zweite Person (Vier-Augen-Prinzip)
+
+**So funktioniert es.** Mit eingeschaltetem Schalter lehnt Kasmin eine Freigabe ab, wenn die freigebende Person die
+Auslage eingetragen hat (zentral oder im Portal für sich selbst) oder wenn es ihre eigene Auslage ist. Das gilt für den
+Knopf *Freigeben*, für `POST /expense-claims/{id}/approve` und für das MCP-Werkzeug `approve_expense_claim`
+gleichermaßen; ein Token handelt für die Person, der es gehört.
+
+**Wer freigeben kann.** Jede Person mit Zugang, deren Rollen *Finanzen – Bearbeiten* für alles geben: die eingebauten
+Rollen *Administration*, *Vorstand* und *Finanzen* sowie jede eigene Rolle mit diesem Recht. Nicht mitgezählt werden
+*Finanzen – Ansehen* (z. B. die *Rechnungsprüfung*), Rollen, die nur für die eigenen Veranstaltungen gelten, Rollen, die
+abgelaufen sind oder erst später beginnen, Personen ohne Zugang und anonymisierte Personen. Die Seite zeigt unter dem
+Schalter, wer freigeben kann.
+
+**Warum mindestens zwei.** Kann nur eine Person freigeben, ließen sich ihre eigenen Auslagen – und jede Auslage, die sie
+für jemand anderen eingetragen hat – nie freigeben: Das Prinzip würde die Arbeit blockieren, statt sie zu schützen. Darum
+lässt es sich nur einschalten, solange mindestens zwei Personen freigeben können, z. B. eine Administratorin und ein
+Kassier oder zwei Personen mit *Finanzen – Bearbeiten*. Sonst zeigt die Seite einen Hinweis und der Schalter bleibt aus;
+`PATCH /settings` antwortet mit `422` und demselben Hinweis.
+
+**Wenn später weniger als zwei bleiben** – eine Rolle läuft mit ihrem Datum ab oder wird entfernt, ein Zugang wird
+entfernt, eine Rolle verliert *Finanzen – Bearbeiten* –, zeigt Kasmin den Administratorinnen und Administratoren eine
+**Systemmeldung** (*Auslagen: Eine zweite Freigabe ist nicht mehr möglich*) und schickt sie ihnen einmal per Mail.
+Änderungen an Rollen und Zugängen prüft Kasmin sofort, Rollen, die mit ihrem Datum enden, stündlich. Das Prinzip bleibt
+eingeschaltet – Kasmin schaltet eine Absicherung nie selbst aus: Geben Sie einer zweiten Person eine solche Rolle oder
+schalten Sie das Prinzip aus. Die Meldung verschwindet, sobald wieder zwei Personen freigeben können oder der Schalter aus
+ist.
+
+```text
+„Freigabe durch eine zweite Person“ einschalten
+          │
+          ▼
+  Können mindestens zwei Personen freigeben? ── nein ──► Hinweis, der Schalter bleibt aus
+          │ ja
+          ▼
+  eingeschaltet ──► nach jeder Änderung an Rollen oder Zugängen und stündlich:
+                      weniger als zwei? ── ja ──► Systemmeldung (der Schalter bleibt an)
+                            │ nein
+                            ▼
+                    Meldung erledigt
+```
+
+**Beispiel.** Toni (*Finanzen*) und Ada (*Administration*) können freigeben, also lässt sich das Prinzip einschalten.
+
+| Auslage | Eingetragen von | Wer darf freigeben |
+|---|---|---|
+| Kims Zugticket, 25,00 | Toni (zentral) | Ada |
+| Tonis eigenes Porto, 18,00 | Toni im Portal | Ada |
+| Adas eigenes Bastelmaterial, 42,00 | Ada im Portal | Toni |
+
+Tonis Rolle endet am 30. Juni. Ab 1. Juli kann nur noch Ada freigeben: Adas Auslagen und die, die sie eingetragen hat,
+lassen sich nicht mehr freigeben, und die Administration bekommt die Systemmeldung, bis jemand anderer *Finanzen –
+Bearbeiten* bekommt oder das Prinzip ausgeschaltet wird.
+
+**Vorteile und Grenzen.** Niemand kann Geld für sich selbst freigeben oder das, was er oder sie selbst eingetippt hat. Das
+Prinzip hält zwei Personen nicht auf, die zusammenarbeiten, und die Auszahlung selbst macht jede Person, die *Finanzen*
+bearbeiten darf – sie zahlt aber nur Auslagen aus, die vorher freigegeben wurden.
 
 ## 2. Einreichen im Portal
 
 Im Portal öffnet der Link **Auslagen und Vorschüsse** die Seite der Person:
 
-1. **Datum des Belegs**, **Betrag** und **wofür** – oder eine Pauschale und die Menge.
+1. **Datum des Belegs**, **Betrag** und **wofür**. Pauschalen (z. B. Kilometergeld) werden hier nicht eingereicht: Die
+   Verwaltung weist sie bei der Veranstaltung zu (Abschnitt 4), und die Auslage erscheint in der Liste darunter.
 2. Optional: die **Veranstaltung** (ihre Kostenstelle wird verwendet), die **Kategorie** (Aufwandskonto, Standard
    *Sonstige Ausgaben*), die Kostenstelle (wenn Kostenstellen eingeschaltet sind) und der offene **Vorschuss**, den der
    Beleg abrechnet.
-3. **Beleg**: Am Handy bietet das Feld die Kamera und die Dateien an; Fotos und PDFs bis 10 MB.
+3. **Beleg**: Am Handy bietet das Feld die Kamera und die Dateien an; Fotos und PDFs bis 10 MB. Ist die Auslage
+   erledigt, bleibt die Datei für die Aufbewahrungsfrist der Buchhaltung (Voreinstellung 7 Jahre) und wird dann gelöscht –
+   die Auslage bleibt (siehe [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)).
 4. *Ich verzichte auf die Erstattung* macht den Betrag nach der Freigabe zur Spende.
 
 Unter dem Formular sieht die Person alle eigenen Auslagen mit ihrem Status (eingereicht, freigegeben, abgelehnt mit dem
@@ -43,10 +104,92 @@ umwandeln (*Auf Erstattung verzichten*).
 ## 3. Zentral eintragen
 
 Für jemanden, der das Portal nicht nutzt: *Buchhaltung → Auslagen → Auslage eintragen* mit Person, Datum, Betrag und
-Zweck (oder Pauschale), Konto, Veranstaltung, Kostenstelle, Vorschuss und optional dem Beleg und der IBAN der Person.
+Zweck, Konto, Veranstaltung, Kostenstelle, Vorschuss und optional dem Beleg und der IBAN der Person.
 Danach läuft alles wie bei einer Auslage aus dem Portal; die Liste kennzeichnet sie mit *zentral eingetragen*.
 
-## 4. Freigeben und ablehnen
+## 4. Pauschalen einer Veranstaltung
+
+Manche Kosten werden statt mit einem Beleg als fester Betrag erstattet: Kilometergeld, eine zusätzliche Nacht, Verpflegung je
+Tag, eine Fahrtkostenpauschale. Diese **Pauschalen gehören zur Veranstaltung** – jede Veranstaltung hat ihre eigene Liste –,
+und **nur die Verwaltung weist sie zu**; im Portal wählt niemand eine Pauschale selbst.
+
+**Die Liste.** *Veranstaltungen → (die Veranstaltung) → Pauschalen → Pauschale hinzufügen*: der Name (z. B. *Kilometergeld*),
+der Betrag je Einheit, die Einheit (*je km*, *je Tag*, *je Nacht*, *je Stunde*, *je Stück* oder *einmalig* – ein fester
+Betrag), das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) und, mit Kostenstellen, eine Kostenstelle (leer: die Kostenstelle
+der Veranstaltung oder ihrer Reihe). Eine Veranstaltung kann beliebig viele Pauschalen haben; ein Name kommt je
+Veranstaltung einmal vor. **Von … übernehmen** holt die Liste der letzten Veranstaltung derselben Reihe – nur die Namen, die
+fehlen –, danach passen Sie sie an. Wird eine Veranstaltung kopiert (auch aus einer Vorlage oder für eine neue Saison),
+kommen ihre Pauschalen mit, aber nie, wer eine hat.
+
+**Wer.** Die Personen, die die Veranstaltung bearbeiten dürfen (z. B. ihre Lagerleitung), und die Finanz-Rollen, die
+bearbeiten dürfen, legen die Liste an und weisen zu; alle anderen, die die Veranstaltung öffnen dürfen (z. B. die
+Rechnungsprüfung), sehen sie.
+
+**Zuweisen.** *Zuweisen* in der Zeile einer Pauschale fragt nach der Person (vorgeschlagen wird das Team der Veranstaltung;
+nach allen anderen lässt sich suchen), der **Menge** (z. B. 230 km; nicht bei einer Pauschale *einmalig*), dem Tag
+(Vorschlag: der letzte Tag der Veranstaltung, höchstens heute) und einer Notiz (optional). Kasmin legt eine **Auslage** über
+Satz × Menge ohne Beleg an, auf Konto und Kostenstelle der Pauschale, mit einem Zweck wie *Kilometergeld: 230 km × 0,42 € –
+zum Lager und zurück*. Eine Person bekommt **jede Pauschale einmal**: ein zweites Mal wird abgelehnt. Eine abgelehnte Auslage
+zählt nicht – eine falsche Menge korrigieren Sie, indem Sie die Auslage ablehnen und die Pauschale neu zuweisen.
+
+**Sofort freigegeben – oder nicht.** Die Auslage wird sofort freigegeben (und gebucht), wenn die zuweisende Person sie
+freigeben darf: eine Rolle mit *Finanzen – Bearbeiten*, und nur solange das
+[Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) aus ist. Mit eingeschaltetem Prinzip gibt die
+zuweisende Person – sie hat die Auslage eingetragen – sie nie selbst frei, eine zweite Person gibt sie unter *Auslagen* frei.
+Weist jemand ohne Finanzrechte zu (z. B. die Lagerleitung), wartet die Auslage wie eine aus dem Portal auf die Freigabe,
+und die Finanz-Rollen bekommen die Benachrichtigung *Auslagen*. Danach wird sie wie jede andere ausbezahlt oder gespendet,
+und die Person sieht sie im Portal mit ihrem Status.
+
+```text
+Veranstaltung → Pauschalen: die Liste (von der letzten Veranstaltung der Reihe übernommen, dann angepasst)
+        │
+        ▼
+Zuweisen: Person + Menge ──► Auslage über Satz × Menge, ohne Beleg
+        │
+        ├── die zuweisende Person darf freigeben (Finanzen – Bearbeiten, Vier-Augen-Prinzip aus) ──► freigegeben und gebucht
+        └── sonst ──► eingereicht; eine Finanz-Rolle gibt sie frei
+                                   │
+                                   ▼
+              ausbezahlt (SEPA-Datei, Zahlungscode, bar) oder als Spende verzichtet
+```
+
+**Warum.** Sätze unterscheiden sich von Veranstaltung zu Veranstaltung (anderer Ort, anderes Jahr), und die Verwaltung weiß,
+wer gefahren ist oder länger geblieben ist. Zentral mit der Menge zugewiesen, muss niemand für eine Pauschale ein Formular
+ausfüllen, nichts wird doppelt eingereicht, und jede Pauschale landet auf dem richtigen Konto und der richtigen Kostenstelle.
+
+**Beispiel** – *Sommerlager 2027*, 24. bis 31. Juli 2027, Kostenstelle *Sommerlager* über die Reihe:
+
+| Pauschale | Satz | Konto |
+|---|---|---|
+| Kilometergeld | 0,42 je km | Fahrtkosten |
+| Zusätzliche Nacht | 25,00 je Nacht | Unterkunft |
+| Verpflegung | 15,00 je Tag | Verpflegung |
+
+Am 2. August 2027 weist Toni (*Finanzen*, Vier-Augen-Prinzip aus) zu:
+
+| Person | Pauschale | Menge | Auslage | Zweck | Status |
+|---|---|---|---|---|---|
+| Kim | Kilometergeld | 230 | 96,60 | *Kilometergeld: 230 km × 0,42 € – zum Lager und zurück* | freigegeben |
+| Kim | Zusätzliche Nacht | 3 | 75,00 | *Zusätzliche Nacht: 3 Nächte × 25,00 €* | freigegeben |
+| Kim | Verpflegung | 7 | 105,00 | *Verpflegung: 7 Tage × 15,00 €* | freigegeben |
+
+Jede Freigabe bucht am Tag der Auslage, dem 31. Juli 2027, z. B. *Fahrtkosten (Sommerlager)* an *Offene Auslagen (Kim)*
+96,60. Ausbezahlt mit *Eine Überweisung je Person* bekommt Kim eine Überweisung über 276,60. Ein zweites *Kilometergeld*
+für Kim wird abgelehnt. Hätte Lou, die Lagerleitung dieser Veranstaltung, die Nächte zugewiesen, würde die Auslage auf Tonis
+Freigabe warten; mit eingeschaltetem Vier-Augen-Prinzip warten Tonis eigene Zuweisungen auf eine zweite Person (z. B. Bo vom
+Vorstand). Diese Beispiele sind Tests von Kasmin.
+
+**Grenzen.** Eine Änderung einer Pauschale (Betrag, Konto) gilt nur für die nächsten Zuweisungen; Auslagen behalten ihren
+Betrag. Eine Pauschale, die jemand hat, lässt sich nicht löschen – lehnen Sie zuerst die Auslagen ab oder behalten Sie sie.
+Einmal je Pauschale heißt einmal je Person: Für zwei Fahrten zählen Sie beide Strecken in einer Menge zusammen oder legen eine
+zweite Pauschale an (z. B. *Kilometergeld, zweite Fahrt*).
+
+**Bestehende Installationen.** Bis 0.32 gab es eine Liste von Pauschalen in den Rechnungseinstellungen, die die Personen im
+Portal selbst wählten. Sie wird nicht mehr verwendet: Nach dem Update sehen die Administratorinnen und Administratoren eine
+Systemmeldung mit ihren Zeilen, damit sie sie bei den Veranstaltungen anlegen können. Auslagen, die damit entstanden sind,
+behalten ihre Beträge.
+
+## 5. Freigeben und ablehnen
 
 Die Liste zeigt zuerst die offenen Auslagen (eingereicht und freigegeben); der Filter zeigt die anderen. *Beleg* öffnet
 das Foto oder PDF. **Freigeben** kann das Aufwandskonto und die Kostenstelle noch korrigieren und bucht:
@@ -60,32 +203,77 @@ Kontos, sonst die Standard-Kostenstelle. Die Buchung bekommt das Datum des Beleg
 abgeschlossen ist. **Ablehnen** braucht einen Grund; er geht per Mail an die Person. Auch bei der Freigabe und bei der
 Auszahlung bekommt die Person eine Mail.
 
-## 5. Auszahlen
+## 6. Auszahlen
 
 - **Auszahlen** für eine Auslage oder mehrere auswählen und **Ausgewählte auszahlen**: Bank- oder Kassakonto und Tag
   wählen. Die Auslagen werden gebucht (*Offene Auslagen* an das Bank- oder Kassakonto) und als ausbezahlt markiert.
 - Von einem **Bankkonto** lädt Kasmin eine **SEPA-Datei** (pain.001.001.09) zum Hochladen im Online-Banking herunter:
   eine Überweisung je Auslage, oder mit *Eine Überweisung je Person* die Summe je Person. Auftraggeber ist die IBAN des
   Bankkontos (oder die IBAN der Rechnungseinstellungen) mit dem Namen der Organisation. Jede Person braucht eine IBAN
-  für Erstattungen; Kasmin nennt, wem sie fehlt. Die IBAN wird bei der Auszahlung in die Auslage kopiert.
+  für Erstattungen; Kasmin nennt, wem sie fehlt. Die IBAN wird bei der Auszahlung in die Auslage kopiert; die Kopie wird nach
+  ihrer Aufbewahrungsfrist gelöscht, standardmäßig in der Nacht nach der Auszahlung (siehe
+  [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)).
 - **Zahlungscode**: für eine Auslage ein QR-Code für Banking-Apps (IBAN, Betrag und Text ausgefüllt); danach
   *Auszahlen*, um zu buchen.
 - Von einem **Kassakonto** braucht es keine IBAN.
 
-## 6. Verzicht als Spende
+## 7. Verzicht als Spende
 
 *Verzicht (Spende)* bei einer freigegebenen Auslage – oder *Auf Erstattung verzichten* durch die Person im Portal –
 bucht den Betrag von *Offene Auslagen* an **Spenden** in der Kostenstelle des Aufwands. Aufwand und Spende gleichen sich
 dort aus; die Spende bleibt bei der Person sichtbar (für eine spätere Spendenbestätigung).
 
-## 7. Vorschüsse
+## 8. Vorschüsse
 
 *Buchhaltung → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag und Zweck. Die Person
-reicht die Belege gegen den Vorschuss ein (im Portal oder zentral). Sind alle Belege entschieden, **Abrechnen**: Die
-Person gibt genau das zurück, was noch offen ist, auf ein Bank- oder Kassakonto. Sind die Belege mehr als der Vorschuss,
-wird der Unterschied eine freigegebene Auslage der Person und wie jede andere ausbezahlt.
+reicht die Belege gegen den Vorschuss ein (im Portal oder zentral); jeder freigegebene Beleg senkt, was **offen** ist:
 
-## 8. Buchungen, Schritt für Schritt
+```text
+offen = Vorschuss − freigegebene Belege − Rückzahlungen − ausgebucht
+```
+
+Was übrig bleibt, wird auf eine von drei Arten erledigt, alle in der Zeile des Vorschusses:
+
+- **Rückzahlung erfassen** bucht, was die Person jetzt zurückgibt – einen Teil oder alles –, auf ein Bank- oder
+  Kassakonto. Der Vorschuss **bleibt offen** mit dem Rest. Es gehen mehrere Rückzahlungen, jederzeit, aber nie mehr, als
+  offen ist.
+- **Abrechnen** schließt den Vorschuss, sobald alle Belege entschieden sind. Tragen Sie ein, was die Person jetzt
+  zurückgibt – den ganzen Rest, weniger oder 0. Nach dem Abrechnen darf nichts offen sein:
+  - ein Rest, der nicht zurückkommt, wird als Aufwand **ausgebucht**: mit einem Grund (z. B. *Beleg verloren*), auf ein
+    Aufwandskonto (Vorschlag *Sonstige Ausgaben*) und eine Kostenstelle (Vorschlag die Kostenstelle des letzten Belegs
+    des Vorschusses, sonst die Standard-Kostenstelle). Der Grund bleibt beim Vorschuss und steht für die Person im Portal;
+  - sind die Belege mehr als der Vorschuss, wird der Unterschied eine freigegebene Auslage der Person und wie jede andere
+    ausbezahlt.
+- Soll ein Rest offen bleiben, weil die Person ihn später bringt: jetzt *Rückzahlung erfassen* und später *Abrechnen* –
+  nicht *Abrechnen*.
+
+```text
+Vorschuss ausgeben ── Vorschüsse (Person) ← Bank oder Kasse
+        │
+        ▼
+Belege dagegen freigegeben ── Aufwand ← Vorschüsse (Person)        offen sinkt
+        │
+        ├──► Rückzahlung erfassen (jederzeit, in Teilen) ── Kasse/Bank ← Vorschüsse (Person); der Vorschuss bleibt offen
+        │
+        ▼
+Abrechnen (alle Belege entschieden), mit dem, was jetzt zurückkommt:
+        ├── danach nichts offen ───────────────────────────────────────► abgerechnet
+        ├── ein Rest ist offen ── ausbuchen: Aufwand ← Vorschüsse (Person) ─► abgerechnet
+        └── Belege über dem Vorschuss ── eine Auslage der Person ──────► abgerechnet, wie jede Auslage ausbezahlt
+```
+
+**Warum.** Geld von einem Lager kommt selten auf einmal zurück: Die Kassa wird nach dem Lager gezählt, jemand aus dem
+Team zahlt den Rest eine Woche später, und manchmal geht ein Beleg verloren. Rückzahlungen in Teilen halten den Vorschuss
+offen und in jedem Moment richtig; das Ausbuchen macht einen Verlust in den Büchern sichtbar, mit seinem Grund und in der
+richtigen Kostenstelle, statt eines Rests, der für immer bei der Person stehen bleibt. Danach stehen die *Vorschüsse* der
+Person auf 0, die offenen Posten stimmen.
+
+**Grenzen.** Eine Rückzahlung oder eine Ausbuchung lässt sich in Kasmin nicht ändern oder rückgängig machen – prüfen Sie
+den Betrag vor dem Speichern. Taucht ausgebuchtes Geld später auf, buchen Sie es mit einer eingegebenen Buchung (*Kasse* an
+*Sonstige Einnahmen* oder an das Aufwandskonto der Ausbuchung, in derselben Kostenstelle). Die Person bekommt zu
+Rückzahlungen und zum Abrechnen keine Mail; das Portal zeigt den Stand.
+
+## 9. Buchungen, Schritt für Schritt
 
 Ein Beispiel mit erfundenen Zahlen: Kim kauft Bastelmaterial fürs Sommerlager, Robin verzichtet auf das Porto, Sam
 bekommt 300,00 bar für den Einkauf des Lagers.
@@ -111,5 +299,38 @@ das Ergebnis oben); das gespendete Porto ist weder Ausgabe noch Einnahme, weil k
 300,00 wurden zu Verpflegung und Fahrtkosten, und die 72,50, die zurückkamen, heben den Rest auf. Ein Vorschuss, der erst in der nächsten
 Periode abgerechnet wird, bleibt im Jahr seiner Ausgabe unter *Vorschüsse*.
 
-REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`). Ein KI-Assistent bekommt nie die SEPA-Datei und
-sieht IBANs nur maskiert.
+### Vorschüsse: Rückzahlung in Teilen und Ausbuchen
+
+Derselbe Vorschuss von 300,00 bar an Sam am 1. Juli, mit den Belegen vom 8. Juli – 72,50 sind offen. Diese Beispiele sind
+Tests von Kasmin.
+
+**A – der Rest kommt in zwei Teilen zurück.**
+
+| Tag | Schritt | Soll | Haben | Betrag | Offen |
+|---|---|---|---|---|---|
+| 1. Juli | Vorschuss an Sam | Vorschüsse (Sam) | Kasse | 300,00 | 300,00 |
+| 8. Juli | Beleg für Lebensmittel freigegeben | Verpflegung (Sommerlager) | Vorschüsse (Sam) | 184,50 | 115,50 |
+| 8. Juli | Bustickets freigegeben | Fahrtkosten (Sommerlager) | Vorschüsse (Sam) | 43,00 | 72,50 |
+| 20. Juli | *Rückzahlung erfassen* 50,00 | Kasse | Vorschüsse (Sam) | 50,00 | 22,50, weiter offen |
+| 27. Juli | *Abrechnen*, jetzt zurückgegeben 22,50 | Kasse | Vorschüsse (Sam) | 22,50 | 0, abgerechnet |
+
+Eine zweite Rückzahlung von 30,00 am 21. Juli wird abgelehnt: Offen sind nur 22,50. Der Vorschuss zeigt beide
+Rückzahlungen.
+
+**B – der Rest kommt nicht zurück.** Wie A bis zum 20. Juli. Am 27. Juli ist der Beleg für Getränke über 22,50 verloren:
+*Abrechnen* mit *jetzt zurückgegeben* 0 zeigt *22,50 kommen nicht zurück* und fragt nach dem Grund, dem Aufwandskonto
+(*Sonstige Ausgaben*) und der Kostenstelle (*Sommerlager*, die der Belege).
+
+| Tag | Schritt | Soll | Haben | Betrag |
+|---|---|---|---|---|
+| 27. Juli | Ausbuchung: *Beleg für Getränke verloren* | Sonstige Ausgaben (Sommerlager) | Vorschüsse (Sam) | 22,50 |
+
+Die *Vorschüsse* stehen auf 0, die Kassa hat 250,00 weniger (300,00 hinaus, 50,00 zurück), und das Sommerlager hat Kosten
+von 184,50 + 43,00 + 22,50 = 250,00 – genau das Geld, das weg ist.
+
+**C – ein Teil beim Abrechnen, der Rest woanders ausgebucht.** Sam bringt beim Abrechnen 70,00, und 2,50 in Münzen sind
+verloren: *Abrechnen* mit 70,00 zurückgegeben bucht *Kasse* an *Vorschüsse (Sam)* 70,00 und die Ausbuchung von 2,50 auf
+Konto und Kostenstelle aus dem Formular, z. B. *Verpflegung* in der Standard-Kostenstelle.
+
+REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). Ein KI-Assistent
+bekommt nie die SEPA-Datei und sieht IBANs nur maskiert.

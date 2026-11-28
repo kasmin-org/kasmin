@@ -29,6 +29,7 @@ class Docs
         'resources.events.groups' => 'admin/events',
         'resources.event-templates' => 'admin/event-planning',
         'pages.settings.invoices' => 'admin/invoices',
+        'pages.settings.accounting' => 'admin/accounting',
         'pages.settings' => 'admin/system',
         'pages.system' => 'admin/system',
         'pages.backups' => 'admin/system',

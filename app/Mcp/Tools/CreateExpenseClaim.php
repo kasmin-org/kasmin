@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_expense_claim')]
-#[Description('Enters an expense claim for a person, as the treasurer does in the admin interface (no receipt file): amount and purpose, or a flat rate of the settings with a quantity. It still needs an approval. The finance roles are notified.')]
+#[Description('Enters an expense claim for a person, as the treasurer does in the admin interface (no receipt file): amount and purpose. It still needs an approval. The finance roles are notified. Flat rates (e.g. mileage) are assigned at the event with assign_flat_rate instead.')]
 class CreateExpenseClaim extends ApiTool
 {
     public const ENDPOINT = ['POST', '/expense-claims'];
@@ -29,10 +29,8 @@ class CreateExpenseClaim extends ApiTool
         return [
             'person' => $schema->string()->description('public id of the person who paid')->required(),
             'date' => $schema->string()->description('date of the receipt YYYY-MM-DD, not in the future')->required(),
-            'amount' => $schema->number()->description('amount in euro (not with a flat rate)'),
-            'purpose' => $schema->string()->description('what the money was spent on (not needed with a flat rate)'),
-            'flat_rate' => $schema->string()->description('name of a flat rate from the settings instead of amount'),
-            'quantity' => $schema->number()->description('quantity for the flat rate, e.g. kilometres (default 1)'),
+            'amount' => $schema->number()->description('amount in euro')->required(),
+            'purpose' => $schema->string()->description('what the money was spent on')->required(),
             'account' => $schema->integer()->description('id of an expense account (default: other expenses)'),
             'cost_center' => $schema->integer()->description('id of a cost centre (the event decides if given)'),
             'event' => $schema->string()->description('public id of the event the expense was for'),

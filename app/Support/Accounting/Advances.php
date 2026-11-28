@@ -4,16 +4,18 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\Advance;
+use App\Models\CostCenter;
 use App\Models\Person;
 use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Advances (Vorschüsse, E1d.3): money handed to a person before, in cash or by transfer (advances of the person to
- * the money account). The receipts are submitted as expense claims linked to the advance and booked against it; at
- * the settlement the rest comes back (money account to advances), and what the receipts are more becomes an open
- * expense of the person.
+ * Advances (Vorschüsse, E1d.3, R37): money handed to a person before, in cash or by transfer (advances of the person to
+ * the money account). The receipts are submitted as expense claims linked to the advance and booked against it. What is
+ * left the person gives back – at once or in parts (money account to advances), the rest stays open on the advance until
+ * the settlement. At the settlement nothing may stay open: a rest that does not come back is written off as an expense
+ * with a reason (expense to advances), and what the receipts are more becomes an open expense of the person.
  */
 class Advances
 {
@@ -42,44 +44,122 @@ class Advances
     }
 
     /**
-     * Settles an advance once all its receipts are decided: what comes back is booked into the money account; if the
-     * receipts are more than the advance, the difference becomes an approved claim of the person. Nothing may stay
-     * open – the person returns the whole rest.
+     * The person gives back a part of what is still open (or all of it): booked into the bank or cash account; the advance
+     * stays open with the rest until it is settled. Several returns are possible, but never more than is open.
      */
-    public function settle(Advance $advance, int $returned, ?Account $into, \DateTimeInterface|string $on, ?User $by = null): Advance
+    public function giveBack(Advance $advance, int $cents, Account $into, \DateTimeInterface|string $on, ?User $by = null): Advance
     {
+        if ($cents <= 0) {
+            throw AccountingException::because('expense_amount');
+        }
+        $this->moneyAccount($into);
+        $date = Carbon::parse($on)->startOfDay();
+
+        return DB::transaction(function () use ($advance, $cents, $into, $date, $by) {
+            $fresh = $this->lock($advance);
+            $open = $fresh->openCents();
+            if ($cents > $open) {
+                throw AccountingException::because('advance_return_more', ['amount' => Money::format(max(0, $open))]);
+            }
+            $this->bookReturn($fresh, $cents, $into, $date, $by);
+            $advance->setRawAttributes($fresh->getAttributes(), true);
+
+            return $advance;
+        });
+    }
+
+    /**
+     * Settles an advance once all its receipts are decided. What comes back now is booked into the money account (it may
+     * be less than the rest, or nothing). Nothing may stay open: a rest after that is written off as an expense – with a
+     * reason, on the expense account and cost centre given (by default "other expenses" and the cost centre of the
+     * receipts) – and if the receipts are more than the advance, the difference becomes an approved claim of the person.
+     *
+     * @param  array{reason?: string|null, account_id?: int|string|null, cost_center_id?: int|string|null}|null  $writeOff  null: the rest must come back
+     */
+    public function settle(Advance $advance, int $returned, ?Account $into, \DateTimeInterface|string $on, ?User $by = null, ?array $writeOff = null): Advance
+    {
+        if ($returned < 0) {
+            throw AccountingException::because('expense_amount');
+        }
         if ($returned > 0) {
             $this->moneyAccount($into);
         }
         $date = Carbon::parse($on)->startOfDay();
 
-        return DB::transaction(function () use ($advance, $returned, $into, $date, $by) {
-            // Locked first, then checked: two people settling at once, or a receipt submitted at the same moment, cannot
-            // slip through (submitting locks the advance too).
-            $fresh = Advance::query()->whereKey($advance->id)->lockForUpdate()->firstOrFail();
-            if ($fresh->isSettled()) {
-                throw AccountingException::because('advance_closed');
-            }
+        return DB::transaction(function () use ($advance, $returned, $into, $date, $by, $writeOff) {
+            // Locked first, then checked: two people settling at once, or a receipt submitted or approved at the same
+            // moment, cannot slip through (submitting and approving lock the advance too).
+            $fresh = $this->lock($advance);
             if ($fresh->claims()->where('status', 'submitted')->exists()) {
                 throw AccountingException::because('advance_undecided');
             }
             $open = $fresh->openCents();
-            if ($returned < 0 || $returned !== max(0, $open)) {
-                throw AccountingException::because('advance_rest', ['amount' => Money::format(max(0, $open))]);
+            if ($returned > max(0, $open)) {
+                throw AccountingException::because('advance_return_more', ['amount' => Money::format(max(0, $open))]);
+            }
+            $rest = $open - $returned;
+            $reason = trim((string) ($writeOff['reason'] ?? ''));
+            if ($rest > 0 && $reason === '') {
+                throw AccountingException::because($writeOff === null ? 'advance_rest' : 'write_off_reason', ['amount' => Money::format($rest)]);
             }
             if ($returned > 0 && $into !== null) {
-                $this->journal->post($this->entry($advance, 'advance_return', $date, 'advance_return', $by), [
-                    ['account' => $into, 'debit' => $returned],
-                    ['account' => 'advances', 'credit' => $returned, 'person_id' => $advance->person_id],
-                ]);
+                $this->bookReturn($fresh, $returned, $into, $date, $by);
             }
-            if ($open < 0) {
-                $this->claims->restOf($advance, -$open, $date, $by);
+            if ($rest > 0) {
+                $this->writeOff($fresh, $rest, $reason, $writeOff['account_id'] ?? null, $writeOff['cost_center_id'] ?? null, $date, $by);
             }
-            $advance->forceFill(['returned_cents' => $fresh->returned_cents + $returned, 'settled_on' => $date->toDateString()])->save();
+            if ($rest < 0) {
+                $this->claims->restOf($fresh, -$rest, $date, $by);
+            }
+            $fresh->forceFill(['settled_on' => $date->toDateString()])->save();
+            $advance->setRawAttributes($fresh->getAttributes(), true);
 
             return $advance;
         });
+    }
+
+    /** The cost centre a write-off goes to by default: the one of the last receipt of the advance, else the standard one. */
+    public static function writeOffCostCenter(Advance $advance): int
+    {
+        $id = $advance->claims()->where('status', 'settled')->latest('id')->value('cost_center_id');
+
+        return $id !== null && CostCenter::query()->whereKey((int) $id)->exists() ? (int) $id : CostCenter::default()->id;
+    }
+
+    /** Inside a transaction: the advance read again and locked; a settled one is refused. */
+    private function lock(Advance $advance): Advance
+    {
+        $fresh = Advance::query()->whereKey($advance->id)->lockForUpdate()->firstOrFail();
+        if ($fresh->isSettled()) {
+            throw AccountingException::because('advance_closed');
+        }
+
+        return $fresh;
+    }
+
+    /** Money account to advances of the person; one booking per return (a document with several bookings of a kind). */
+    private function bookReturn(Advance $advance, int $cents, Account $into, Carbon $date, ?User $by): void
+    {
+        $this->journal->post(['once' => false] + $this->entry($advance, 'advance_return', $date, 'advance_return', $by), [
+            ['account' => $into, 'debit' => $cents],
+            ['account' => 'advances', 'credit' => $cents, 'person_id' => $advance->person_id],
+        ]);
+        $advance->forceFill(['returned_cents' => (int) $advance->getAttribute('returned_cents') + $cents])->save();
+    }
+
+    /** The rest that does not come back: an expense (account, cost centre) to advances of the person. */
+    private function writeOff(Advance $advance, int $cents, string $reason, mixed $accountId, mixed $costCenterId, Carbon $date, ?User $by): void
+    {
+        $account = $accountId !== null && $accountId !== ''
+            ? (ExpenseClaims::expenseAccounts()->firstWhere('id', (int) $accountId) ?? throw AccountingException::because('expense_account'))
+            : (ExpenseClaims::defaultAccount() ?? throw AccountingException::because('expense_account'));
+        $center = $costCenterId !== null && $costCenterId !== '' ? $this->claims->costCenterFor(null, $costCenterId) : self::writeOffCostCenter($advance);
+        $entry = ['text' => ExpenseClaims::text('entry.write_off', ['name' => $advance->person->fullName(), 'reason' => $reason])] + $this->entry($advance, 'write_off', $date, 'write_off', $by);
+        $this->journal->post($entry, [
+            ['account' => $account, 'debit' => $cents, 'cost_center' => $center, 'text' => mb_substr($reason, 0, 250)],
+            ['account' => 'advances', 'credit' => $cents, 'person_id' => $advance->person_id],
+        ]);
+        $advance->forceFill(['written_off_cents' => $cents, 'write_off_reason' => mb_substr($reason, 0, 1000)])->save();
     }
 
     private function moneyAccount(?Account $account): void
@@ -93,7 +173,7 @@ class Advances
     private function entry(Advance $advance, string $kind, Carbon $date, string $text, ?User $by): array
     {
         return [
-            'date' => $date, 'text' => ExpenseClaims::text('entry.'.$text, ['name' => $advance->person->fullName(), 'purpose' => (string) $advance->purpose]),
+            'date' => $date, 'text' => ExpenseClaims::text('entry.'.$text, ['name' => $advance->person->fullName(), 'purpose' => (string) $advance->purpose, 'reason' => '']),
             'kind' => $kind, 'source' => $advance, 'created_by_id' => $by->id ?? (auth()->id() !== null ? (int) auth()->id() : null),
         ];
     }

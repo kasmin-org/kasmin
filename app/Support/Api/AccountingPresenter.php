@@ -103,7 +103,7 @@ final class AccountingPresenter
     {
         $data = [
             'id' => $e->id, 'number' => $e->number, 'date' => $e->date->toDateString(), 'text' => $e->text, 'receipt' => $e->receipt,
-            'has_receipt_file' => $e->receipt_path !== null, 'kind' => $e->kind, 'automatic' => $e->isAutomatic(), 'total' => self::amount($e->totalCents()),
+            'has_receipt_file' => $e->receipt_path !== null, 'receipt_file_deleted_at' => $e->receipt_deleted_at?->toIso8601String(), 'kind' => $e->kind, 'automatic' => $e->isAutomatic(), 'total' => self::amount($e->totalCents()),
             'reverses' => $e->reverses_id, 'reversed_by' => $e->reversal?->id,
             'lines' => $e->lines->map(fn (JournalLine $l) => [
                 'account' => self::ref($l->account), 'debit' => self::amount($l->debit_cents), 'credit' => self::amount($l->credit_cents),

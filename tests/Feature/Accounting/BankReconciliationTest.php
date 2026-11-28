@@ -29,6 +29,7 @@ use App\Support\Accounting\Suppliers;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
+use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -400,5 +401,27 @@ class BankReconciliationTest extends TestCase
         $this->import([['10.07.2027', '-1,00', 'Card fee', '', '']]);
         $this->assertSame([[$fees->id, 1500, 7]], $this->bank->unconfirmed()->map(fn (array $r) => [$r['entry']->id, $r['cents'], $r['days']])->all());
         $this->refused(fn () => $this->bank->match($this->line('1,00'), [], $this->treasurer), 'Choose bookings'); // no suggestion to confirm
+    }
+
+    public function test_an_anonymised_person_keeps_no_name_or_iban_on_old_lines_of_the_statement(): void
+    {
+        $kim = $this->person('Kim', 'AT483200000012345864');
+        $glue = $this->claim($kim, 1000, 'Glue');
+        app(ExpenseClaims::class)->pay([$glue], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->import([
+            ['02.07.2027', '-10,00', 'Refund of expenses: Glue', 'Kim Example', 'AT483200000012345864'],
+            ['03.07.2027', '-4,00', 'Fees', 'Bank', ''],
+        ]);
+        $this->assertSame('matched', $this->line('10,00')->status);
+
+        app(Privacy::class)->anonymise($kim, 'request');
+        $this->assertSame(['Kim Example', 'AT483200000012345864'], [$this->line('10,00')->name, $this->line('10,00')->iban], 'within the retention period the line stays');
+
+        $this->travelTo('2035-01-10 10:00');
+        app(Privacy::class)->anonymise($kim->refresh(), 'request');
+        $line = $this->line('10,00');
+        $this->assertSame([null, null, null, 'matched', 1000], [$line->name, $line->iban, $line->reference, $line->status, $line->amount_cents]);
+        $this->assertSame('Bank', $this->line('4,00')->name, 'lines of others stay');
+        $this->assertSame(0, $this->import([['02.07.2027', '-10,00', 'Refund of expenses: Glue', 'Kim Example', 'AT483200000012345864']])['outgoing'], 'still recognised');
     }
 }

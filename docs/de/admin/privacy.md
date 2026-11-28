@@ -12,7 +12,9 @@ Sicherheitsblätter, Mails, Verbindungen zu Familie und Gruppen) und was erhalte
   Namen enthalten** (z. B. bei einer Namensänderung); Datensicherungen enthalten die Daten, bis sie gelöscht werden.
 
 Namen werden auch aus Importprotokollen, Plänen von Automatisierungen, Benachrichtigungen, Webhook-Zustellungen, Antworten und aus
-Rechnungen entfernt, deren Aufbewahrungsfrist abgelaufen ist. Personen mit einer aktiven Rolle müssen sie zuerst verlieren.
+Rechnungen entfernt, deren Aufbewahrungsfrist abgelaufen ist – ebenso Name, IBAN und Verwendungszweck der Zeilen von Kontoauszügen,
+die an die Person gezahlt haben (Auslagen, Vorschüsse, Rückzahlungen), sobald ihre Aufbewahrungsfrist abgelaufen ist. Personen mit
+einer aktiven Rolle müssen sie zuerst verlieren.
 
 **Jetzt anonymisieren** ersetzt den Namen, kürzt das Geburtsdatum auf das Jahr und löscht den Rest. Das kann nicht
 rückgängig gemacht werden. Informieren Sie die Person selbst.

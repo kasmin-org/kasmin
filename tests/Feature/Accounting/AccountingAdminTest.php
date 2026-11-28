@@ -90,9 +90,15 @@ class AccountingAdminTest extends TestCase
         app(Journal::class)->post(['date' => '2027-05-01', 'text' => 'Gift'], [['account' => 'bank', 'debit' => 500], ['account' => 'donations', 'credit' => 500, 'cost_center' => $camp]]);
         Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['mode' => 'delete', 'typed' => 'wrong']);
         $this->assertTrue(CostCenter::query()->whereKey($camp->id)->exists());
-        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['mode' => 'delete', 'typed' => CostCenters::confirmation(1)]);
+        // The sentence as the page shows it: the singular or the plural, never the choice syntax of the translation.
+        Livewire::test(ManageCostCenters::class)->mountTableAction('delete', $camp)->setTableActionData(['mode' => 'delete'])
+            ->assertMountedActionModalSee('To confirm, type: 1 booking shall be deleted for good.')->assertMountedActionModalDontSee('[2,*]');
+        Livewire::test(ManageCostCenters::class)->callTableAction('delete', $camp, ['mode' => 'delete', 'typed' => '1 booking shall be deleted for good.']);
         $this->assertFalse(CostCenter::query()->whereKey($camp->id)->exists());
         $this->assertSame(0, JournalEntry::query()->count());
+        $this->assertSame('3 bookings shall be deleted for good.', CostCenters::confirmation(3));
+        app()->setLocale('de');
+        $this->assertSame(['1 Buchung soll endgültig gelöscht werden.', '2 Buchungen sollen endgültig gelöscht werden.'], [CostCenters::confirmation(1), CostCenters::confirmation(2)]);
     }
 
     public function test_switches_follow_the_rules(): void

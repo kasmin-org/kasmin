@@ -68,9 +68,10 @@ class CostCenters
         return ['count' => $entries->count(), 'manual_only' => $entries->every(fn (JournalEntry $e) => $e->kind === 'manual')];
     }
 
+    /** The sentence to type before deleting the bookings of a cost centre, e.g. "3 bookings shall be deleted for good." */
     public static function confirmation(int $count): string
     {
-        return (string) __('accounting.cost_centers.confirm_sentence', ['count' => $count]);
+        return trans_choice('accounting.cost_centers.confirm_sentence', $count, ['count' => $count]);
     }
 
     /** Deletes a cost centre; its bookings move to $target or (manual only) are deleted. */

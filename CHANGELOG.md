@@ -104,6 +104,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   the text is shortened, the reason stays. A failure of the database while cancelling is no longer reported as "already
   cancelled" (admin interface) or with its SQL message (REST).
 - The reminder fee of a single invoice is booked on the cost centre of the invoice's line instead of the standard one.
+- Deleting a cost centre together with its bookings asked to type both forms of the sentence with the plural syntax of the
+  translation (`{1} 1 booking shall be deleted for good.|[2,*] …`); it asks for the one sentence, e.g. *3 bookings shall be
+  deleted for good.*
 
 ### Security
 

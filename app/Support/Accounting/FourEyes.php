@@ -2,8 +2,10 @@
 
 namespace App\Support\Accounting;
 
+use App\Models\Advance;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Settings;
 use App\Support\System\SystemNotifications;
@@ -13,10 +15,10 @@ use Throwable;
 
 /**
  * The four-eyes principle of expense claims (E1d.3, R34): with "approval by a second person" on, nobody approves a
- * claim they entered or that is their own. That only works with at least two logins that can approve – administrators
- * and people whose roles give Finance (edit). It cannot be switched on with fewer, and when later fewer remain (a role
- * ends or is removed, a login is removed) the administrators get a system notification until there are two again or
- * the principle is switched off.
+ * claim they entered or that is their own, and nobody writes off the rest of an advance they have or handed out. That
+ * only works with at least two logins that can approve – administrators and people whose roles give Finance (edit). It
+ * cannot be switched on with fewer, and when later fewer remain (a role ends or is removed, a login is removed) the
+ * administrators get a system notification until there are two again or the principle is switched off.
  */
 final class FourEyes
 {
@@ -29,6 +31,30 @@ final class FourEyes
     public static function on(): bool
     {
         return Settings::bool(self::SETTING);
+    }
+
+    /** Switches the principle (the rule for switching it on is checked by the caller) and logs the old and the new value. */
+    public static function set(bool $on, string $section): void
+    {
+        $before = self::on();
+        Settings::set(self::SETTING, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('accounting.four_eyes_changed', null, [self::SETTING => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+        self::check();
+    }
+
+    /**
+     * Whether the person may write off the rest of an advance (R37): with the principle on, not the person who has the
+     * advance, not the one who handed it out, and only somebody who may approve expense claims.
+     */
+    public static function mayWriteOff(Advance $advance, ?User $by): bool
+    {
+        if (! self::on()) {
+            return true;
+        }
+
+        return $by !== null && $by->canManageFinance() && $by->person_id !== $advance->person_id && $by->id !== $advance->created_by_id;
     }
 
     /**

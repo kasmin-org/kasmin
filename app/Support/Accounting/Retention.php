@@ -7,6 +7,7 @@ use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Support\Audit\Audit;
 use App\Support\Settings;
+use App\Support\System\SystemNotifications;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -34,6 +35,27 @@ final class Retention
 
     /** Claims whose receipt is no longer needed for a decision or a payout. */
     public const DONE = ['paid', 'donated', 'settled', 'rejected'];
+
+    /** The folders of receipt files (expense claims, typed bookings): nothing outside them is ever deleted. */
+    public const FOLDERS = [ExpenseClaims::RECEIPTS, 'receipts'];
+
+    /** The system notification of an installation that had receipts before the retention existed. */
+    public const CHOOSE = 'retention_choose';
+
+    /** Whether a stored path lies in one of the folders of receipt files (no way out of them). */
+    public static function inFolders(string $path): bool
+    {
+        if ($path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_starts_with($path, '/')) {
+            return false;
+        }
+        foreach (self::FOLDERS as $folder) {
+            if (str_starts_with($path, $folder.'/')) {
+                return true;
+            }
+        }
+
+        return false;
+    }
 
     /** Years receipt files are kept, or null: kept for good (also for a value that is not a number of years). */
     public static function receiptYears(): ?int
@@ -87,15 +109,31 @@ final class Retention
         $today = ($today ?? today())->copy()->startOfDay();
         $younger = $today->copy()->subYears($years)->toDateString(); // nothing younger than the years can be due
         $claims = ExpenseClaim::query()->whereNotNull('receipt_path')->whereIn('status', self::DONE)->whereDate('date', '<', $younger)->orderBy('id')->get()
-            ->filter(fn (ExpenseClaim $claim) => $today->gt(self::keptUntil($this->bookedOn($claim), $years)))->values();
+            ->filter(fn (ExpenseClaim $claim) => self::inFolders((string) $claim->receipt_path) && $today->gt(self::keptUntil($this->bookedOn($claim), $years)))->values();
         $entries = JournalEntry::query()->whereNotNull('receipt_path')->whereIn('kind', Journal::TYPED)->whereDate('date', '<', $younger)->orderBy('id')->get()
-            ->filter(fn (JournalEntry $entry) => $today->gt(self::keptUntil($entry->date, $years)))->values();
+            ->filter(fn (JournalEntry $entry) => self::inFolders((string) $entry->receipt_path) && $today->gt(self::keptUntil($entry->date, $years)))->values();
 
-        return ['claims' => $claims, 'entries' => $entries];
+        // A file that another claim or typed booking still needs stays until all of them are due (paths compared in PHP:
+        // MariaDB compares text without upper and lower case).
+        $paths = $claims->pluck('receipt_path')->merge($entries->pluck('receipt_path'))->unique()->values()->all();
+        if ($paths === []) {
+            return ['claims' => $claims, 'entries' => $entries];
+        }
+        $dueClaims = $claims->pluck('id')->all();
+        $dueEntries = $entries->pluck('id')->all();
+        $kept = ExpenseClaim::query()->whereIn('receipt_path', $paths)->whereNotIn('id', $dueClaims)->pluck('receipt_path')
+            ->merge(JournalEntry::query()->whereIn('receipt_path', $paths)->whereIn('kind', Journal::TYPED)->whereNotIn('id', $dueEntries)->pluck('receipt_path'))
+            ->filter(fn ($path) => in_array($path, $paths, true))->unique()->all();
+
+        return [
+            'claims' => $claims->reject(fn (ExpenseClaim $claim) => in_array($claim->receipt_path, $kept, true))->values(),
+            'entries' => $entries->reject(fn (JournalEntry $entry) => in_array($entry->receipt_path, $kept, true))->values(),
+        ];
     }
 
     /**
-     * The IBAN copies the nightly run deletes with this number of days (null: none).
+     * The IBAN copies the nightly run deletes with this number of days (null: none), counted from the day the payout was
+     * recorded – not from the day of the payout typed in, which can lie in the past: 0 deletes it in the night after.
      *
      * @return Collection<int, ExpenseClaim>
      */
@@ -106,8 +144,8 @@ final class Retention
         }
         $today = ($today ?? today())->copy()->startOfDay();
 
-        return ExpenseClaim::query()->where('status', 'paid')->whereNotNull('iban')->whereNotNull('paid_on')
-            ->whereDate('paid_on', '<=', $today->copy()->subDays($days)->toDateString())->orderBy('id')->get();
+        return ExpenseClaim::query()->where('status', 'paid')->whereNotNull('iban')->whereNotNull('paid_at')
+            ->where('paid_at', '<', $today->copy()->subDays($days))->orderBy('id')->get();
     }
 
     /**
@@ -168,6 +206,7 @@ final class Retention
             Audit::record('accounting.retention_changed', null, ['receipt_years' => ['old' => $before[0], 'new' => $years], 'iban_days' => ['old' => $before[1], 'new' => $days]],
                 $confirmed !== null ? ['confirmed' => ['receipt_files' => $confirmed['receipts'], 'iban_copies' => $confirmed['ibans']]] : null);
         }
+        app(SystemNotifications::class)->resolve(self::CHOOSE); // the periods are chosen now
     }
 
     /**
@@ -187,7 +226,9 @@ final class Retention
             $path = (string) $claim->receipt_path;
             DB::transaction(function () use ($claim, $path) {
                 $claim->forceFill(['receipt_path' => null, 'receipt_deleted_at' => now()])->save();
-                JournalEntry::query()->where('receipt_path', $path)->update(['receipt_path' => null, 'receipt_deleted_at' => now()]);
+                // The bookings of the claim keep a copy of the path; exactly this path (compared in PHP, see receiptsDue).
+                $copies = JournalEntry::query()->where('receipt_path', $path)->get(['id', 'receipt_path'])->filter(fn (JournalEntry $e) => $e->receipt_path === $path)->pluck('id');
+                JournalEntry::query()->whereIn('id', $copies)->update(['receipt_path' => null, 'receipt_deleted_at' => now()]);
             });
             Storage::disk('local')->delete($path); // after the database, so that no claim points to a missing file
             $claims[] = $claim->id;

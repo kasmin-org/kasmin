@@ -32,7 +32,8 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $decided_at
  * @property string|null $reason
  * @property int|null $paid_from_account_id
- * @property Carbon|null $paid_on
+ * @property Carbon|null $paid_on the day of the payout as chosen (it can lie in the past or the future)
+ * @property Carbon|null $paid_at when the payout was recorded in Kasmin; the retention of the IBAN copy counts from it (R38)
  * @property string|null $flat_rate name of the flat rate (assigned once per person and rate)
  * @property int|null $event_flat_rate_id the flat rate of the event the claim was made from (R39)
  * @property string|null $quantity of the flat rate, e.g. kilometres (decimal)
@@ -56,7 +57,7 @@ class ExpenseClaim extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'decided_at' => 'datetime', 'paid_on' => 'date', 'flat' => 'boolean', 'iban' => 'encrypted', 'waived' => 'boolean', 'advance_rest' => 'boolean', 'receipt_deleted_at' => 'datetime', 'quantity' => 'decimal:2'];
+        return ['date' => 'date', 'decided_at' => 'datetime', 'paid_on' => 'date', 'paid_at' => 'datetime', 'flat' => 'boolean', 'iban' => 'encrypted', 'waived' => 'boolean', 'advance_rest' => 'boolean', 'receipt_deleted_at' => 'datetime', 'quantity' => 'decimal:2'];
     }
 
     /** @return BelongsTo<User, $this> */

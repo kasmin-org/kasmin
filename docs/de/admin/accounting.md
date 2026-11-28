@@ -732,14 +732,17 @@ Buchung, ein Betrag, ein Datum oder ein Text:
 
 Eine Auslage, die auf eine Entscheidung oder die Auszahlung wartet, behält ihren Beleg, egal wie alt er ist. Belegdateien
 eingegebener Buchungen zählen mit: Sie sind Belege der Buchhaltung wie die Belege der Auslagen, und eine Regel für alle ist
-leichter einzuhalten. Jede Frist lässt sich ausschalten – dann bleiben die Dateien oder Kopien unbegrenzt.
+leichter einzuhalten. Jede Frist lässt sich ausschalten – dann bleiben die Dateien oder Kopien unbegrenzt. Gelöscht werden
+nur Dateien in den Ordnern der Belege, und eine Datei, die eine andere Auslage oder Buchung noch braucht, bleibt, bis auch
+diese fällig ist.
 
 **Wie lange.** Eine Belegdatei bleibt die eingestellten Jahre, gezählt ab dem **Ende des Kalenderjahres, in dem die
 Buchungsperiode ihrer Buchung endet** – so wird die gesetzliche Aufbewahrung von Buchhaltungsbelegen in vielen Ländern
 gezählt (in Österreich 7 Jahre, § 132 BAO; andere Länder anders – klären Sie es mit Ihrer Steuerberatung). Der Tag der
 Buchung ist die letzte Buchung der Auslage (Freigabe, Auszahlung, Spende) oder das Datum einer eingegebenen Buchung; eine
 abgelehnte Auslage zählt mit ihrem Datum. Ohne Periode zählt das Kalenderjahr dieses Tages. Eine IBAN-Kopie bleibt die
-eingestellten Tage nach dem Tag der Auszahlung; 0 löscht sie in der Nacht nach der Auszahlung, denn sie wird nur für die
+eingestellten Tage nach dem Tag, an dem die Auszahlung in Kasmin **erfasst** wurde – nicht nach dem eingetragenen Tag der
+Auszahlung, der in der Vergangenheit oder Zukunft liegen kann; 0 löscht sie in der Nacht danach, denn sie wird nur für die
 SEPA-Datei der Auszahlung gebraucht.
 
 **Wann.** Jede Nacht (um 03:40, mit den anderen Nachtläufen) löscht Kasmin, was fällig ist, und schreibt es ins
@@ -787,6 +790,11 @@ ein (sie waren unbegrenzt aufbewahrt): Die Seite nennt *2 Belegdateien und 2 IBA
 Buchung (Periode endet 2027, also aufbewahrt bis 31. Dezember 2029) und die zwei IBAN-Kopien – und speichert erst, wenn *2
 Belegdateien und 2 IBAN-Kopien werden gelöscht.* eingetippt ist. Gelöscht wird in der folgenden Nacht. Diese Beispiele sind
 Tests von Kasmin.
+
+**Bestehende Installationen.** Eine Installation, die vor dieser Version schon Belegdateien oder ausbezahlte Auslagen hatte,
+bekommt mit dem Update beide Fristen **ausgeschaltet** (unbegrenzt aufbewahrt), und die Administration eine Systemmeldung
+*Aufbewahrung von Belegen und IBAN-Kopien festlegen*: Gelöscht wird nichts, bevor jemand die Fristen auf der Seite gewählt
+hat. Eine neue Installation beginnt mit 7 Jahren und 0 Tagen.
 
 **Vorteile und Grenzen.** Personenbezogene Daten bleiben nicht länger als nötig (IBANs) oder als das Gesetz verlangt
 (Belege), ohne dass jemand daran denken muss. Die Bücher bleiben vollständig: Beträge, Texte und Belegnummern bleiben,

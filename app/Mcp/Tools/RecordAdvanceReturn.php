@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('record_advance_return')]
-#[Description('Books money a person gave back of an open advance, into a bank or cash account; the advance stays open with the rest until settle_advance. Several returns are possible, never more than is open. Show the human the amount and ask first.')]
+#[Description('Books money a person gave back of an open advance, into a bank or cash account; the advance stays open with the rest until settle_advance. Several returns are possible, never more than is open. Give each return a reference (e.g. the number of the cash receipt): a call repeated with the same reference books nothing twice. Show the human the amount and ask first.')]
 #[IsDestructive]
 class RecordAdvanceReturn extends ApiTool
 {
@@ -33,6 +33,7 @@ class RecordAdvanceReturn extends ApiTool
             'amount' => $schema->number()->description('amount in euro the person gave back, at most what is open')->required(),
             'account' => $schema->string()->description('id of the bank or cash account it went into, or "bank" or "cash"')->required(),
             'date' => $schema->string()->description('day of the return YYYY-MM-DD')->required(),
+            'reference' => $schema->string()->description('a reference unique for this advance, e.g. the number of the cash receipt; the same reference again books nothing a second time'),
         ];
     }
 }

@@ -55,9 +55,10 @@ class AccountingSettingsPage extends SettingsPage
         return [];
     }
 
+    /** The four-eyes switch is saved in saved(), with the audit of FourEyes::set. */
     protected static function switches(): array
     {
-        return [FourEyes::SETTING];
+        return [];
     }
 
     protected static function section(): string
@@ -113,6 +114,7 @@ class AccountingSettingsPage extends SettingsPage
     /** @param  array<string, mixed>  $data */
     protected function filling(array &$data): void
     {
+        $data[FourEyes::SETTING] = FourEyes::on();
         $years = Retention::receiptYears();
         $days = Retention::ibanDays();
         $data['retention_receipts'] = $years !== null;
@@ -129,7 +131,9 @@ class AccountingSettingsPage extends SettingsPage
      */
     protected function saved(array $data): void
     {
-        FourEyes::check();
+        if (array_key_exists(FourEyes::SETTING, $data)) {
+            FourEyes::set((bool) $data[FourEyes::SETTING], 'accounting');
+        }
         [$years, $days] = $this->periods(fn (string $key) => $data[$key] ?? null);
         // Checked again with what is due now: the typed sentence must name what the nightly run will delete.
         $retention = app(Retention::class);

@@ -95,7 +95,9 @@ class FlatRatesRelationManager extends RelationManager
                 TextColumn::make('name')->label(__('accounting.flat_rates.name'))->description(fn (EventFlatRate $record) => $record->rate())->wrap(),
                 TextColumn::make('account.name')->label(__('accounting.expenses.admin.account'))->placeholder(fn () => ExpenseClaims::defaultAccount()?->name)
                     ->description(fn (EventFlatRate $record) => Accounting::costCenters() ? ($record->costCenter->name ?? __('accounting.flat_rates.event_cost_center')) : null),
+                // Who got which amount is finance data: for who manages the event and the finance roles only.
                 TextColumn::make('assigned')->label(__('accounting.flat_rates.assigned'))->wrap()->placeholder('–')
+                    ->visible(fn () => $this->mayEdit() || Permissions::current('finance'))
                     ->state(fn (EventFlatRate $record) => $record->assignments()->with('person')->orderBy('id')->get()
                         ->map(fn (ExpenseClaim $claim) => $claim->person->fullName().' ('.$claim->amount().', '.__('accounting.expenses.status.'.$claim->status).')')->implode('; ') ?: null),
             ])

@@ -84,6 +84,9 @@ return [
         'advance_undecided' => 'Geben Sie die eingereichten Belege dieses Vorschusses zuerst frei oder lehnen Sie sie ab.',
         'advance_rest' => 'Danach wären noch :amount offen. Buchen Sie den Rest mit einer Begründung aus – oder erfassen Sie, was die Person zurückgibt, als Rückzahlung; dann bleibt der Vorschuss offen.',
         'advance_return_more' => 'Die Person kann höchstens :amount zurückgeben – so viel ist noch offen.',
+        'advance_return_reference' => 'Die Referenz „:reference“ ist schon vergeben, für eine Rückzahlung über :amount.',
+        'four_eyes_write_off' => 'Den Rest dieses Vorschusses bucht eine zweite Person aus: nicht die Person, die ihn hat, und nicht, wer ihn ausgegeben hat.',
+        'flat_rate_account' => 'Das Aufwandskonto von „:name“ ist nicht mehr aktiv: Wählen Sie in der Pauschale ein anderes.',
         'write_off_reason' => 'Geben Sie an, warum :amount ausgebucht werden.',
     ],
     'closing' => [
@@ -252,7 +255,7 @@ return [
         'warning' => 'Mit diesen Fristen löscht der nächste Nachtlauf :what. Sie lassen sich nicht wiederherstellen: Die Datensicherungen der Datenbank enthalten keine Belegdateien und IBAN-Kopien nur, bis sie ausgetauscht werden.',
         'confirm' => 'Zur Bestätigung eintippen: :sentence', 'confirm_sentence' => ':what werden gelöscht.',
         'both' => ':receipts und :ibans', 'receipt_count' => '{0} keine Belegdateien|{1} 1 Belegdatei|[2,*] :count Belegdateien', 'iban_count' => '{0} keine IBAN-Kopien|{1} 1 IBAN-Kopie|[2,*] :count IBAN-Kopien',
-        'api_confirm' => 'Mit diesen Fristen löscht der nächste Nachtlauf :what. Zeigen Sie das der Person und senden Sie "confirm": true, um sie zu ändern.',
+        'api_confirm' => 'Mit diesen Fristen löscht der nächste Nachtlauf :what. Zeigen Sie das der Person und senden Sie "confirm_receipt_files": :receipts und "confirm_iban_copies": :ibans, um sie zu ändern.',
         'deleted' => 'Beleg nach der Aufbewahrungsfrist gelöscht am :date',
     ],
     'four_eyes' => [
@@ -320,6 +323,7 @@ return [
             'settled_on' => 'Abgerechnet am', 'receipts' => 'Belege', 'settled' => 'Der Vorschuss wurde abgerechnet.',
             'give_back' => 'Rückzahlung erfassen', 'give_back_hint' => 'Jetzt offen: :amount. Buchen Sie, was die Person zurückgibt – einen Teil oder alles. Der Vorschuss bleibt mit dem Rest offen, bis er abgerechnet wird.',
             'given_back' => 'Die Rückzahlung wurde gebucht. Noch offen: :amount.', 'returned_now' => 'Jetzt zurückgegeben', 'returns' => '{1} eine Rückzahlung|[2,*] :count Rückzahlungen',
+            'return_reference' => 'Beleg-Nr. (optional)', 'return_reference_hint' => 'Z. B. die Nummer im Kassabuch. Versehentlich zweimal gespeichert, bucht dieselbe Nummer die Rückzahlung nur einmal.',
             'written_off_amount' => 'ausgebucht: :amount', 'write_off' => 'Rest ausbuchen', 'write_off_reason' => 'Grund (z. B. Beleg verloren)',
             'write_off_hint' => ':amount kommen nicht zurück. Sie werden mit dem Grund als Aufwand gebucht, auf Konto und Kostenstelle unten.',
         ],

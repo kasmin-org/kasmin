@@ -12,6 +12,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
+use App\Models\SystemNotification;
 use App\Models\User;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
@@ -24,6 +25,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -194,14 +196,26 @@ class RetentionTest extends TestCase
 
     public function test_iban_copies_after_a_number_of_days_and_kept_for_good(): void
     {
+        // 30 days: the payout recorded on 5 November is kept 30 full days and deleted in the night to 6 December.
         Settings::set(Retention::IBAN_DAYS, '30');
         $kim = $this->paid($this->claim($this->person('Kim'), '2026-11-03', 6170, 'Craft material'), '2026-11-05');
-        $this->travelTo('2026-12-04 03:40');
-        Artisan::call('kasmin:accounting:retention');
-        $this->assertNotNull($kim->refresh()->getAttributes()['iban']);
+        $this->assertSame('2026-11-05 10:00', $kim->paid_at?->format('Y-m-d H:i'));
         $this->travelTo('2026-12-05 03:40');
         Artisan::call('kasmin:accounting:retention');
+        $this->assertNotNull($kim->refresh()->getAttributes()['iban']);
+        $this->travelTo('2026-12-06 03:40');
+        Artisan::call('kasmin:accounting:retention');
         $this->assertNull($kim->refresh()->getAttributes()['iban']);
+
+        // A payout typed in with an earlier day counts from the day it was recorded, not from that day.
+        $late = $this->claim($this->person('Lee'), '2026-10-20', 900, 'Glue');
+        $this->claims->approve($late, $this->treasurer);
+        $this->travelTo('2026-11-30 10:00');
+        $this->claims->pay([$late->refresh()], Account::system('bank'), '2026-10-25', false, $this->treasurer);
+        $this->travelTo('2026-12-01 03:40');
+        Artisan::call('kasmin:accounting:retention');
+        $this->assertNotNull($late->refresh()->getAttributes()['iban'], 'paid on 25 October, but recorded on 30 November');
+        $this->assertSame('2026-10-25', $late->paid_on?->toDateString());
 
         Settings::set(Retention::IBAN_DAYS, Retention::NEVER);
         Settings::set(Retention::RECEIPT_YEARS, Retention::NEVER);
@@ -246,6 +260,63 @@ class RetentionTest extends TestCase
         $this->assertNotNull($docs['robin']->refresh()->receipt_path);
     }
 
+    public function test_only_files_in_the_receipt_folders_and_no_file_another_record_still_needs(): void
+    {
+        $docs = $this->documents();
+        // A path outside the folders of receipts is never deleted, whatever a row says.
+        Storage::disk('local')->put('backups/kasmin.sql.gz', 'backup');
+        DB::table('journal_entries')->where('id', $docs['shop']->id)->update(['receipt_path' => 'backups/kasmin.sql.gz']);
+        DB::table('expense_claims')->where('id', $docs['kim']->id)->update(['receipt_path' => 'expense-receipts/../backups/kasmin.sql.gz']);
+        // Robin's receipt file is also the receipt of the claim that still waits for a decision.
+        $shared = (string) $docs['robin']->receipt_path;
+        DB::table('expense_claims')->where('id', $docs['open']->id)->update(['receipt_path' => $shared]);
+
+        $this->travelTo('2036-01-01 03:40');
+        $due = app(Retention::class)->receiptsDue(7);
+        $this->assertSame([$docs['rejected']->id], $due['claims']->pluck('id')->all());
+        $this->assertSame([], $due['entries']->pluck('id')->all());
+        Artisan::call('kasmin:accounting:retention');
+        Storage::disk('local')->assertExists('backups/kasmin.sql.gz');
+        Storage::disk('local')->assertExists($shared);
+        $this->assertSame($shared, $docs['robin']->refresh()->receipt_path, 'kept while the open claim needs the file');
+        $this->assertNull($docs['rejected']->refresh()->receipt_path);
+        $this->assertFalse(Retention::inFolders('/etc/passwd'));
+        $this->assertFalse(Retention::inFolders('receipts\\..\\x'));
+        $this->assertTrue(Retention::inFolders('receipts/a.pdf'));
+    }
+
+    public function test_existing_installations_keep_everything_until_somebody_chooses(): void
+    {
+        $docs = $this->documents();
+        // Before the update: no periods stored, claims and receipt files there.
+        DB::table('system_meta')->whereIn('key', [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS])->delete();
+        DB::table('expense_claims')->update(['paid_at' => null]);
+        (require database_path('migrations/2027_01_30_310400_add_paid_at_to_expense_claims.php'))->up();
+        (require database_path('migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php'))->up();
+        Settings::flush();
+        $this->assertSame([null, null], [Retention::receiptYears(), Retention::ibanDays()], 'both kept for good');
+        $this->assertNotNull($docs['kim']->refresh()->paid_at, 'the time of the payout booking');
+        $notice = SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->sole();
+        $this->assertStringContainsString('nothing is deleted without your decision', $notice->text('message', 'en'));
+        $this->travelTo('2040-01-01 03:40');
+        Artisan::call('kasmin:accounting:retention');
+        $this->assertNotNull($docs['kim']->refresh()->receipt_path);
+        $this->assertNotNull($docs['kim']->getAttributes()['iban']);
+
+        // Choosing the periods on the page resolves the notification.
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        Livewire::test(AccountingSettingsPage::class)->assertFormSet(['retention_receipts' => false, 'retention_ibans' => false])->call('save')->assertHasNoFormErrors();
+        $this->assertNull(SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->first());
+
+        // A new installation (nothing there yet) keeps the defaults.
+        DB::table('system_meta')->whereIn('key', [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS])->delete();
+        DB::table('expense_claims')->delete();
+        DB::table('journal_entries')->update(['receipt_path' => null]);
+        (require database_path('migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php'))->up();
+        Settings::flush();
+        $this->assertSame([7, 0], [Retention::receiptYears(), Retention::ibanDays()]);
+    }
+
     public function test_rest_and_mcp_change_the_periods_only_with_confirm(): void
     {
         $this->documents();
@@ -261,7 +332,14 @@ class RetentionTest extends TestCase
             ->assertJsonPath('receipt_files', 2)->assertJsonPath('iban_copies', 0)->assertJsonPath('message', fn (string $m) => str_contains($m, '2 receipt files and no IBAN copies'));
         $this->assertSame([7, null], [Retention::receiptYears(), Retention::ibanDays()]);
         $this->assertNotSame('Changed', Settings::get('organisation_name'), 'nothing of the request is saved');
-        $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 2, 'confirm' => true])->assertOk()->assertJsonPath('data.retention_receipt_years', 2);
+        // The confirmation repeats the numbers of the refusal; other numbers (or none) are no confirmation.
+        foreach ([['confirm_receipt_files' => 2], ['confirm_receipt_files' => 3, 'confirm_iban_copies' => 0], ['confirm_receipt_files' => 2, 'confirm_iban_copies' => 1]] as $wrong) {
+            $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 2] + $wrong)->assertStatus(422)->assertJsonPath('receipt_files', 2);
+        }
+        $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 2, 'confirm' => true])->assertStatus(422);
+        $this->assertSame(7, Retention::receiptYears());
+        $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 2, 'confirm_receipt_files' => 2, 'confirm_iban_copies' => 0])
+            ->assertOk()->assertJsonPath('data.retention_receipt_years', 2);
         $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => null])->assertOk()->assertJsonPath('data.retention_receipt_years', null);
         $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 0])->assertStatus(422)->assertJsonValidationErrors('retention_receipt_years');
 
@@ -273,7 +351,9 @@ class RetentionTest extends TestCase
         $refused = $call(['retention_iban_days' => 0]);
         $this->assertTrue((bool) $refused->json('result.isError'));
         $this->assertStringContainsString('no receipt files and 2 IBAN copies', (string) $refused->json('result.content.0.text'));
-        $this->assertFalse((bool) $call(['retention_iban_days' => 0, 'confirm' => true])->json('result.isError'));
+        $this->assertStringContainsString('"iban_copies":2', (string) $refused->json('result.content.0.text'));
+        $this->assertTrue((bool) $call(['retention_iban_days' => 0, 'confirm_receipt_files' => 0, 'confirm_iban_copies' => 1])->json('result.isError'));
+        $this->assertFalse((bool) $call(['retention_iban_days' => 0, 'confirm_receipt_files' => 0, 'confirm_iban_copies' => 2])->json('result.isError'));
         $this->assertSame(0, Retention::ibanDays());
         $this->assertFalse((bool) $call(['clear' => ['retention_iban_days']])->json('result.isError'));
         $this->assertNull(Retention::ibanDays());

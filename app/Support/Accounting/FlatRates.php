@@ -80,7 +80,17 @@ class FlatRates
     /** @param  array<string, mixed>  $data */
     public function create(Event $event, array $data): EventFlatRate
     {
-        return $event->flatRates()->create($this->clean($event, $data) + ['sort' => (int) $event->flatRates()->max('sort') + 1]);
+        return DB::transaction(function () use ($event, $data) {
+            self::lock($event); // two people adding the same name at once: the second one sees the first
+
+            return $event->flatRates()->create($this->clean($event, $data) + ['sort' => (int) $event->flatRates()->max('sort') + 1]);
+        });
+    }
+
+    /** Inside a transaction: the event locked, so that changes of its list and assignments wait for each other. */
+    private static function lock(Event $event): void
+    {
+        Event::query()->whereKey($event->id)->lockForUpdate()->first();
     }
 
     /**
@@ -90,18 +100,27 @@ class FlatRates
      */
     public function update(EventFlatRate $rate, array $data): EventFlatRate
     {
-        $rate->update($this->clean($rate->event, $data, $rate));
+        DB::transaction(function () use ($rate, $data) {
+            self::lock($rate->event);
+            $rate->update($this->clean($rate->event, $data, $rate));
+        });
 
         return $rate;
     }
 
-    /** Deletes a rate that nobody has (a rejected claim does not count). */
+    /** Deletes a rate that nobody has (a rejected claim does not count); checked again after the lock. */
     public function delete(EventFlatRate $rate): void
     {
-        if ($rate->assignments()->exists()) {
-            throw AccountingException::because('flat_rate_in_use', ['name' => $rate->name]);
-        }
-        $rate->delete();
+        DB::transaction(function () use ($rate) {
+            self::lock($rate->event);
+            if (EventFlatRate::query()->whereKey($rate->id)->lockForUpdate()->first() === null) {
+                return; // deleted in the meantime
+            }
+            if ($rate->assignments()->exists()) {
+                throw AccountingException::because('flat_rate_in_use', ['name' => $rate->name]);
+            }
+            $rate->delete();
+        });
     }
 
     /**
@@ -120,13 +139,14 @@ class FlatRates
             }
             $seen[$name] = true;
         }
-        $known = $event->flatRates()->pluck('id')->map(fn ($id) => (int) $id)->all();
-        $keep = array_values(array_filter(array_map(fn (array $rate) => isset($rate['id']) ? (int) $rate['id'] : null, $rates)));
-        if (array_diff($keep, $known) !== []) {
-            throw AccountingException::because('flat_rate_unknown');
-        }
         $clean = array_map(fn (array $rate) => $this->clean($event, $rate, unique: false), $rates);
-        DB::transaction(function () use ($event, $rates, $keep, $clean) {
+        DB::transaction(function () use ($event, $rates, $clean) {
+            self::lock($event);
+            $known = $event->flatRates()->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $keep = array_values(array_filter(array_map(fn (array $rate) => isset($rate['id']) ? (int) $rate['id'] : null, $rates)));
+            if (array_diff($keep, $known) !== []) {
+                throw AccountingException::because('flat_rate_unknown');
+            }
             foreach ($event->flatRates()->whereNotIn('id', $keep)->get() as $gone) {
                 $this->delete($gone);
             }
@@ -161,6 +181,7 @@ class FlatRates
     {
         $from = self::previous($event) ?? throw AccountingException::because('flat_rate_no_previous');
         $copied = DB::transaction(function () use ($event, $from) {
+            self::lock($event);
             $have = $event->flatRates()->get()->map(fn (EventFlatRate $rate) => self::normalise($rate->name))->all();
             $sort = (int) $event->flatRates()->max('sort');
             $copied = 0;
@@ -229,13 +250,19 @@ class FlatRates
         if ($day->isAfter(today())) {
             throw AccountingException::because('expense_date');
         }
-        $account = ($rate->account_id !== null ? ExpenseClaims::expenseAccounts()->firstWhere('id', $rate->account_id) : null) ?? ExpenseClaims::defaultAccount();
+        // An account of the rate that is no longer active is refused, not replaced silently by the standard one.
+        $account = $rate->account_id !== null ? ExpenseClaims::expenseAccounts()->firstWhere('id', $rate->account_id) : ExpenseClaims::defaultAccount();
+        if ($account === null) {
+            throw AccountingException::because($rate->account_id !== null ? 'flat_rate_account' : 'expense_account', ['name' => $rate->name]);
+        }
         $center = $rate->cost_center_id !== null && CostCenter::query()->whereKey($rate->cost_center_id)->exists()
             ? $rate->cost_center_id : $this->claims->costCenterFor($event, null, $account);
         $purpose = self::purpose($rate, $amount, $note);
 
         $claim = DB::transaction(function () use ($rate, $person, $by, $day, $cents, $purpose, $account, $center, $event, $amount) {
-            // Locked and checked again: two people assigning the same rate to the same person at once give one claim.
+            // Locked and checked again: two people assigning the same rate to the same person at once give one claim, and a
+            // change of the list waits (the event first, then the rate – the order of every change of the list).
+            self::lock($event);
             EventFlatRate::query()->whereKey($rate->id)->lockForUpdate()->firstOrFail();
             if (self::assigned($rate, $person)) {
                 throw AccountingException::because('flat_assigned', ['name' => $rate->name, 'person' => $person->fullName(), 'event' => $event->title]);
@@ -243,7 +270,7 @@ class FlatRates
 
             return ExpenseClaim::query()->create([
                 'person_id' => $person->id, 'submitted_by_id' => $by->id, 'date' => $day->toDateString(), 'amount_cents' => $cents, 'purpose' => $purpose,
-                'account_id' => $account?->id, 'cost_center_id' => $center, 'event_id' => $event->id, 'flat' => true, 'flat_rate' => $rate->name,
+                'account_id' => $account->id, 'cost_center_id' => $center, 'event_id' => $event->id, 'flat' => true, 'flat_rate' => $rate->name,
                 'event_flat_rate_id' => $rate->id, 'quantity' => $amount, 'status' => 'submitted',
             ]);
         });

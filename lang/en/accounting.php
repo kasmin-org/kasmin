@@ -84,6 +84,9 @@ return [
         'advance_undecided' => 'Approve or reject the submitted receipts of this advance first.',
         'advance_rest' => 'Still open after this: :amount. Write it off with a reason – or record what the person gives back as a return; the advance then stays open.',
         'advance_return_more' => 'The person can give back at most :amount – that is what is still open.',
+        'advance_return_reference' => 'The reference “:reference” is used already, for a return of :amount.',
+        'four_eyes_write_off' => 'A second person writes off the rest of this advance: not the person who has it, not the one who handed it out.',
+        'flat_rate_account' => 'The expense account of “:name” is not active any more: choose another one in the flat rate.',
         'write_off_reason' => 'Give a reason why :amount are written off.',
     ],
     'closing' => [
@@ -252,7 +255,7 @@ return [
         'warning' => 'With these periods the next nightly run deletes :what. They cannot be restored: the backups of the database hold no receipt files, and IBAN copies only until they are rotated out.',
         'confirm' => 'To confirm, type: :sentence', 'confirm_sentence' => ':what will be deleted.',
         'both' => ':receipts and :ibans', 'receipt_count' => '{0} no receipt files|{1} 1 receipt file|[2,*] :count receipt files', 'iban_count' => '{0} no IBAN copies|{1} 1 IBAN copy|[2,*] :count IBAN copies',
-        'api_confirm' => 'With these periods the next nightly run deletes :what. Show this to the human and send "confirm": true to change them.',
+        'api_confirm' => 'With these periods the next nightly run deletes :what. Show this to the human and send "confirm_receipt_files": :receipts and "confirm_iban_copies": :ibans to change them.',
         'deleted' => 'Receipt deleted after the retention period on :date',
     ],
     'four_eyes' => [
@@ -320,6 +323,7 @@ return [
             'settled_on' => 'Settled on', 'receipts' => 'Receipts', 'settled' => 'The advance has been settled.',
             'give_back' => 'Record return', 'give_back_hint' => 'Open now: :amount. Book what the person gives back – a part or all of it. The advance stays open with the rest until it is settled.',
             'given_back' => 'The return has been booked. Still open: :amount.', 'returned_now' => 'Given back now', 'returns' => '{1} one return|[2,*] :count returns',
+            'return_reference' => 'Receipt no. (optional)', 'return_reference_hint' => 'E.g. the number in the cash book. Saved twice by mistake, the same number books the return only once.',
             'written_off_amount' => 'written off: :amount', 'write_off' => 'Write off the rest', 'write_off_reason' => 'Reason (e.g. receipt lost)',
             'write_off_hint' => ':amount do not come back. They are booked as an expense, with the reason, on the account and cost centre below.',
         ],

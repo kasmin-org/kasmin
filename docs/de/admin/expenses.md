@@ -27,9 +27,11 @@ Benachrichtigungen → Auslagen* eine Mail zu neuen Auslagen (sofort oder als Zu
 ### Freigabe durch eine zweite Person (Vier-Augen-Prinzip)
 
 **So funktioniert es.** Mit eingeschaltetem Schalter lehnt Kasmin eine Freigabe ab, wenn die freigebende Person die
-Auslage eingetragen hat (zentral oder im Portal für sich selbst) oder wenn es ihre eigene Auslage ist. Das gilt für den
-Knopf *Freigeben*, für `POST /expense-claims/{id}/approve` und für das MCP-Werkzeug `approve_expense_claim`
-gleichermaßen; ein Token handelt für die Person, der es gehört.
+Auslage eingetragen hat (zentral oder im Portal für sich selbst) oder wenn es ihre eigene Auslage ist. Dasselbe gilt für das
+**Ausbuchen des Rests eines Vorschusses** (Abschnitt 8): nicht durch die Person, die den Vorschuss hat, und nicht durch die,
+die ihn ausgegeben hat – eine Ausbuchung ist ein Aufwand wie eine freigegebene Auslage. Das gilt für die Knöpfe, für REST und
+für die MCP-Werkzeuge gleichermaßen; ein Token handelt für die Person, der es gehört. Jede Änderung des Schalters steht mit
+altem und neuem Wert im Audit-Protokoll.
 
 **Wer freigeben kann.** Jede Person mit Zugang, deren Rollen *Finanzen – Bearbeiten* für alles geben: die eingebauten
 Rollen *Administration*, *Vorstand* und *Finanzen* sowie jede eigene Rolle mit diesem Recht. Nicht mitgezählt werden
@@ -122,8 +124,9 @@ fehlen –, danach passen Sie sie an. Wird eine Veranstaltung kopiert (auch aus 
 kommen ihre Pauschalen mit, aber nie, wer eine hat.
 
 **Wer.** Die Personen, die die Veranstaltung bearbeiten dürfen (z. B. ihre Lagerleitung), und die Finanz-Rollen, die
-bearbeiten dürfen, legen die Liste an und weisen zu; alle anderen, die die Veranstaltung öffnen dürfen (z. B. die
-Rechnungsprüfung), sehen sie.
+bearbeiten dürfen, legen die Liste an und weisen zu. Alle anderen, die die Veranstaltung öffnen dürfen, sehen die
+Pauschalen; wer welchen Betrag bekommen hat (die Spalte *Zugewiesen an*), sehen nur, wer die Veranstaltung verwaltet, und
+die Finanz-Rollen (auch die *Rechnungsprüfung*).
 
 **Zuweisen.** *Zuweisen* in der Zeile einer Pauschale fragt nach der Person (vorgeschlagen wird das Team der Veranstaltung;
 nach allen anderen lässt sich suchen), der **Menge** (z. B. 230 km; nicht bei einer Pauschale *einmalig*), dem Tag
@@ -181,6 +184,8 @@ Vorstand). Diese Beispiele sind Tests von Kasmin.
 
 **Grenzen.** Eine Änderung einer Pauschale (Betrag, Konto) gilt nur für die nächsten Zuweisungen; Auslagen behalten ihren
 Betrag. Eine Pauschale, die jemand hat, lässt sich nicht löschen – lehnen Sie zuerst die Auslagen ab oder behalten Sie sie.
+Eine Pauschale, deren Aufwandskonto ausgeschaltet wurde, lässt sich erst wieder zuweisen, wenn in der Pauschale ein anderes
+Konto gewählt ist – Kasmin bucht sie nicht still anderswohin.
 Einmal je Pauschale heißt einmal je Person: Für zwei Fahrten zählen Sie beide Strecken in einer Menge zusammen oder legen eine
 zweite Pauschale an (z. B. *Kilometergeld, zweite Fahrt*).
 
@@ -250,12 +255,15 @@ Was übrig bleibt, wird auf eine von drei Arten erledigt, alle in der Zeile des 
 
 - **Rückzahlung erfassen** bucht, was die Person jetzt zurückgibt – einen Teil oder alles –, auf ein Bank- oder
   Kassakonto. Der Vorschuss **bleibt offen** mit dem Rest. Es gehen mehrere Rückzahlungen, jederzeit, aber nie mehr, als
-  offen ist.
+  offen ist. Die optionale *Beleg-Nr.* (z. B. die Nummer im Kassabuch) ist je Vorschuss eindeutig: Versehentlich zweimal
+  gespeichert, wird die Rückzahlung einmal gebucht; dieselbe Nummer mit einem anderen Betrag wird abgelehnt.
 - **Abrechnen** schließt den Vorschuss, sobald alle Belege entschieden sind. Tragen Sie ein, was die Person jetzt
   zurückgibt – den ganzen Rest, weniger oder 0. Nach dem Abrechnen darf nichts offen sein:
   - ein Rest, der nicht zurückkommt, wird als Aufwand **ausgebucht**: mit einem Grund (z. B. *Beleg verloren*), auf ein
     Aufwandskonto (Vorschlag *Sonstige Ausgaben*) und eine Kostenstelle (Vorschlag die Kostenstelle des letzten Belegs
-    des Vorschusses, sonst die Standard-Kostenstelle). Der Grund bleibt beim Vorschuss und steht für die Person im Portal;
+    des Vorschusses, sonst die Standard-Kostenstelle). Der Grund bleibt beim Vorschuss und steht für die Person im Portal.
+    Mit eingeschaltetem [Vier-Augen-Prinzip](#freigabe-durch-eine-zweite-person-vier-augen-prinzip) bucht eine zweite Person
+    aus: nicht die Person, die den Vorschuss hat, und nicht, wer ihn ausgegeben hat;
   - sind die Belege mehr als der Vorschuss, wird der Unterschied eine freigegebene Auslage der Person und wie jede andere
     ausbezahlt.
 - Soll ein Rest offen bleiben, weil die Person ihn später bringt: jetzt *Rückzahlung erfassen* und später *Abrechnen* –

@@ -26,8 +26,10 @@ Expense claims* (immediately or as a digest).
 ### Approval by a second person (four-eyes principle)
 
 **How it works.** With the switch on, Kasmin refuses an approval when the approving person entered the claim (centrally,
-or in the portal for themselves) or when the claim is their own. This holds for the button *Approve*, for
-`POST /expense-claims/{id}/approve` and for the MCP tool `approve_expense_claim` alike; a token acts for its owner.
+or in the portal for themselves) or when the claim is their own. The same holds for **writing off the rest of an advance**
+(section 8): not by the person who has the advance, not by the one who handed it out – a write-off is an expense like an
+approved claim. This holds for the buttons, for REST and for the MCP tools alike; a token acts for its owner. Every change
+of the switch is in the audit log with the old and the new value.
 
 **Who can approve.** Every person with a login whose roles give *Finance – Edit* for everything: the built-in roles
 *Administrator*, *Board* and *Treasurer*, and every role of your own with this permission. Not counted: *Finance – View*
@@ -114,7 +116,8 @@ series – only the names that are missing –, and then you adapt it. Copying a
 season) copies its flat rates as well, but never who has one.
 
 **Who.** The people who may edit the event (e.g. its camp leader) and the finance roles that may edit set up the list and
-assign; everybody else who may open the event (e.g. auditors) sees it.
+assign. Everybody else who may open the event sees the rates; who got which amount (the column *Assigned to*) only those
+who manage the event and the finance roles (also *Auditors*).
 
 **Assigning.** *Assign* in the row of a rate asks for the person (the team of the event is suggested; anybody else can be
 searched), the **quantity** (e.g. 230 km; not for a rate *once*), the day (default: the last day of the event, at most
@@ -169,7 +172,8 @@ Lou, the camp leader of this event, assigned the extra nights, the claim would w
 principle on, Toni's own assignments wait for a second person (e.g. Bo of the board). These examples are tests of Kasmin.
 
 **Limits.** A change of a rate (amount, account) counts for the next assignments only; claims keep their amount. A rate
-somebody has cannot be deleted – reject the claims first, or keep it. Once per rate means once per person: for two trips,
+somebody has cannot be deleted – reject the claims first, or keep it. A rate whose expense account was switched off cannot
+be assigned until another account is chosen in the rate – Kasmin does not book it silently elsewhere. Once per rate means once per person: for two trips,
 add both distances into one quantity or a second rate (e.g. *Mileage, second trip*).
 
 **Existing installations.** Until 0.32 there was one list of flat rates in the invoice settings, chosen by the people in the
@@ -233,12 +237,16 @@ open = advance − approved receipts − returns − written off
 What is left comes back in one of three ways, all in the row of the advance:
 
 - **Record return** books what the person gives back now – a part or all of it – into a bank or cash account. The advance
-  **stays open** with the rest. Several returns are possible, at any time, but never more than is open.
+  **stays open** with the rest. Several returns are possible, at any time, but never more than is open. The optional
+  *receipt no.* (e.g. the number in the cash book) is unique per advance: saved twice by mistake, the return is booked once;
+  the same number with another amount is refused.
 - **Settle** closes the advance once all receipts are decided. Enter what the person gives back now – the whole rest,
   less, or 0. After the settlement nothing may be open:
   - a rest that does not come back is **written off** as an expense: with a reason (e.g. *receipt lost*), on an expense
     account (default *Other expenses*) and a cost centre (default the cost centre of the last receipt of the advance, else
-    the standard cost centre). The reason is kept with the advance and shown to the person in the portal;
+    the standard cost centre). The reason is kept with the advance and shown to the person in the portal. With the
+    [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, a second person writes off: not the person
+    who has the advance and not the one who handed it out;
   - if the receipts are more than the advance, the difference becomes an approved claim of the person and is paid out like
     every other.
 - To keep a rest open because the person brings it later, use *Record return* now and *Settle* later – not *Settle*.

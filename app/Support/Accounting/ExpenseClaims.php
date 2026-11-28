@@ -291,7 +291,7 @@ class ExpenseClaims
             foreach ($list as $claim) {
                 // A claim of the opening paid out before the start: the payout belongs to the time before, like the expense.
                 $before = $this->fromBeforeStart($claim) && $opening->before($date);
-                $claim->forceFill(['status' => 'paid', 'paid_on' => $date->toDateString(), 'paid_from_account_id' => $from->id,
+                $claim->forceFill(['status' => 'paid', 'paid_on' => $date->toDateString(), 'paid_at' => now(), 'paid_from_account_id' => $from->id,
                     'iban' => $bank ? Iban::normalise((string) $claim->person->payout_iban) : null, 'account_holder' => $bank ? mb_substr($claim->person->fullName(), 0, 120) : null])->save();
                 if (! $before) {
                     $this->postPayout($claim, $from, $date, $by);

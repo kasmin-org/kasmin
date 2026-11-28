@@ -26,7 +26,7 @@ class AccountingReportsController extends AccountingController
      * One report as a table (title, headers, rows; amounts as text in the currency of the installation), or with
      * format csv, xlsx or pdf as the file of Export on the page (logged). report: balance (date), income (period,
      * cost_center), cost_centers (period), funds (period), ledger (account, from, to), open_items (date), payables (date:
-     * the supplier invoices still to pay). The date is today and the period the current one unless given.
+     * the supplier invoices still to pay), assets (period: the fixed assets with their book values). The date is today and the period the current one unless given.
      */
     public function show(Request $request, string $report): JsonResponse|Response
     {
@@ -67,6 +67,7 @@ class AccountingReportsController extends AccountingController
             'ledger' => $reports->ledger($this->find(Account::class, $data['account'], 'account'),
                 Carbon::parse($data['from'] ?? $this->currentPeriod()->starts_on ?? now()->startOfYear()), Carbon::parse($data['to'] ?? now())),
             'payables' => $reports->payables($day),
+            'assets' => $reports->assets($period()),
             default => $reports->openItems($day),
         };
     }

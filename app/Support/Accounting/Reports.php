@@ -5,6 +5,7 @@ namespace App\Support\Accounting;
 use App\Models\Account;
 use App\Models\Budget;
 use App\Models\CostCenter;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalLine;
 use App\Models\Period;
@@ -203,6 +204,60 @@ class Reports
         }
 
         return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('accounting.reports.person_or_supplier'), __('accounting.amount')]), $rows, confidential: true);
+    }
+
+    /**
+     * The fixed assets of a period (asset schedule, "Anlagenspiegel"): per asset the book value at the start, additions,
+     * depreciation, disposals and the book value at the end, by the plan; then per asset account its balance in the books
+     * and a difference, if there is one. Provisional while the period is open: its depreciation is booked at the closing.
+     */
+    public function assets(Period $period): ListTable
+    {
+        $plan = app(FixedAssets::class);
+        $before = $period->starts_on->copy()->subDay();
+        $rows = [];
+        $sum = ['cost' => 0, 'start' => 0, 'additions' => 0, 'depreciation' => 0, 'disposals' => 0, 'end' => 0];
+        $perAccount = [];
+        $assets = FixedAsset::query()->with('account')->whereDate('acquired_on', '<=', $period->ends_on->toDateString())
+            ->where(fn ($query) => $query->whereNull('disposed_on')->orWhereDate('disposed_on', '>=', $period->starts_on->toDateString()))
+            ->orderBy('account_id')->orderBy('acquired_on')->orderBy('id')->get();
+        foreach ($assets as $asset) {
+            $earlier = $asset->acquired_on->lt($period->starts_on);
+            $values = [
+                'cost' => $asset->cost_cents,
+                'start' => $earlier ? $asset->cost_cents - $plan->due($asset, $before) : 0,
+                'additions' => $earlier ? 0 : $asset->cost_cents,
+                'depreciation' => $plan->ofPeriod($asset, $period),
+                'disposals' => $asset->disposed_on !== null && ! $asset->disposed_on->gt($period->ends_on) ? $asset->cost_cents - $plan->due($asset, $asset->disposed_on) : 0,
+            ];
+            $values['end'] = $values['start'] + $values['additions'] - $values['depreciation'] - $values['disposals'];
+            foreach ($values as $key => $cents) {
+                $sum[$key] += $cents;
+            }
+            $perAccount[$asset->account_id] = ($perAccount[$asset->account_id] ?? 0) + $values['end'];
+            $rows[] = [$asset->name, (string) $asset->account?->label(), $asset->acquired_on->isoFormat('L'), Money::format($values['cost']), (string) $asset->useful_life_years,
+                Money::format($values['start']), Money::format($values['additions']), Money::format($values['depreciation']), Money::format($values['disposals']), Money::format($values['end'])];
+        }
+        $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.assets.plural')]), '', '', Money::format($sum['cost']), '', Money::format($sum['start']),
+            Money::format($sum['additions']), Money::format($sum['depreciation']), Money::format($sum['disposals']), Money::format($sum['end'])];
+        foreach ($perAccount as $accountId => $register) {
+            $account = Account::query()->find($accountId);
+            if ($account === null) {
+                continue;
+            }
+            $balance = $this->balances->account($account, $period->ends_on);
+            $rows[] = [(string) __('accounting.assets.report.balance', ['account' => $account->label(), 'date' => $period->ends_on->isoFormat('L')]), '', '', '', '', '', '', '', '', Money::format($balance)];
+            if ($balance !== $register) {
+                $rows[] = [(string) __('accounting.assets.report.difference', ['account' => $account->label()]), '', '', '', '', '', '', '', '', Money::format($balance - $register)];
+            }
+        }
+        $title = (string) __('accounting.assets.report.title', ['period' => $period->name]).($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')');
+
+        return new ListTable($title, array_map('strval', [
+            __('accounting.assets.singular'), __('accounting.assets.account'), __('accounting.assets.acquired_on'), __('accounting.assets.cost'), __('accounting.assets.life_short'),
+            __('accounting.assets.report.start'), __('accounting.assets.report.additions'), __('accounting.assets.report.depreciation'), __('accounting.assets.report.disposals'),
+            __('accounting.assets.report.end'),
+        ]), $rows);
     }
 
     /**

@@ -3,6 +3,7 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
+use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
@@ -46,16 +47,21 @@ class SupplierInvoices
 
     public function __construct(private readonly Journal $journal) {}
 
-    /** @return Collection<int, Account> the accounts an invoice can be booked on: active expense accounts without a system key */
+    /**
+     * The accounts an invoice can be booked on: active expense accounts without a system key, and the asset accounts of
+     * fixed assets – an invoice on one of them buys a fixed asset.
+     *
+     * @return Collection<int, Account>
+     */
     public static function accounts(): Collection
     {
-        return ExpenseClaims::expenseAccounts();
+        return ExpenseClaims::expenseAccounts()->concat(FixedAssets::assetAccounts())->values();
     }
 
     /**
      * Enters an invoice of a supplier and books it on its date (from the first period on).
      *
-     * @param  array{number?: string|null, issued_on: \DateTimeInterface|string, due_on?: \DateTimeInterface|string|null, amount_cents?: int|null, account_id?: int|string|null, cost_center_id?: int|string|null, text?: string|null, receipt?: UploadedFile|string|null}  $data  receipt: an upload, or the path of a file already stored in the folder of the supplier invoices
+     * @param  array{number?: string|null, issued_on: \DateTimeInterface|string, due_on?: \DateTimeInterface|string|null, amount_cents?: int|null, account_id?: int|string|null, cost_center_id?: int|string|null, text?: string|null, receipt?: UploadedFile|string|null, asset?: array{name?: string|null, useful_life_years?: int|string|null, depreciation_account_id?: int|string|null}|null}  $data  receipt: an upload, or the path of a file already stored in the folder of the supplier invoices; asset: for an invoice on an asset account, the fixed asset it buys
      */
     public function enter(Supplier $supplier, array $data, ?User $by = null): SupplierInvoice
     {
@@ -87,7 +93,7 @@ class SupplierInvoices
         $path = $this->storeReceipt($data['receipt'] ?? null);
 
         try {
-            return DB::transaction(function () use ($supplier, $number, $issued, $due, $cents, $account, $center, $text, $path, $by) {
+            return DB::transaction(function () use ($supplier, $number, $issued, $due, $cents, $account, $center, $text, $path, $by, $data) {
                 // The supplier is locked: the same invoice entered twice at the same moment is refused the second time.
                 $locked = Supplier::query()->whereKey($supplier->id)->lockForUpdate()->firstOrFail();
                 if (! $locked->active) {
@@ -102,6 +108,9 @@ class SupplierInvoices
                     'amount_cents' => $cents, 'account_id' => $account->id, 'cost_center_id' => $center, 'text' => $text, 'receipt_path' => $path,
                     'status' => 'open', 'created_by_id' => $by?->id,
                 ]);
+                if ($account->type === 'asset') {
+                    app(FixedAssets::class)->fromInvoice($invoice, (array) ($data['asset'] ?? []), $by); // the register entry of what it buys
+                }
                 $this->bookInvoice($invoice, $by);
 
                 return $invoice;
@@ -268,6 +277,7 @@ class SupplierInvoices
             if ($date->lt($invoice->issued_on)) {
                 throw AccountingException::because('supplier_cancel_date');
             }
+            $this->lowerAsset($invoice, $open);
             $invoice->cancelled_cents = $open;
             $invoice->forceFill(['cancelled_cents' => $open, 'cancelled_on' => $date->toDateString(), 'cancel_reason' => mb_substr($reason, 0, 1000), 'status' => $invoice->statusFromAmounts()])->save();
             $this->bookCancellation($invoice, $by);
@@ -367,6 +377,23 @@ class SupplierInvoices
             ['account' => 'supplier_payables', 'debit' => $invoice->cancelled_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name],
             ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $invoice->cost_center_id, 'text' => $invoice->text],
         ]);
+    }
+
+    /**
+     * A credit note or a cash discount on an invoice that bought a fixed asset lowers its cost – only before Kasmin has
+     * booked depreciation for it; all of it cancelled, the asset leaves the register.
+     */
+    private function lowerAsset(SupplierInvoice $invoice, int $cents): void
+    {
+        $asset = FixedAsset::query()->where('supplier_invoice_id', $invoice->id)->lockForUpdate()->first();
+        if ($asset === null) {
+            return;
+        }
+        if (app(FixedAssets::class)->hasBookings($asset) || $asset->isDisposed()) {
+            throw AccountingException::because('asset_cancel_booked', ['name' => $asset->name]);
+        }
+        $asset->cost_cents -= $cents;
+        $asset->cost_cents > 0 ? $asset->save() : $asset->delete();
     }
 
     /** @param  Collection<int, SupplierPayment>  $payments */

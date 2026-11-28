@@ -7,6 +7,7 @@ use App\Support\Accounting\Money;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
 
 /**
@@ -70,6 +71,12 @@ class SupplierInvoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(SupplierPayment::class);
+    }
+
+    /** @return HasOne<FixedAsset, $this> the fixed asset this invoice bought, when it is on an asset account */
+    public function asset(): HasOne
+    {
+        return $this->hasOne(FixedAsset::class);
     }
 
     /** What is still to pay: the amount less the payments and the cancelled part. */

@@ -3,7 +3,7 @@
     <div class="flex flex-wrap items-end gap-3 text-sm" data-reports>
         <label class="grid gap-1">{{ __('accounting.reports.report') }}
             <select wire:model.live="report" style="{{ $field }}">@foreach ($this->reports() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>
-        @if (in_array($report, ['income', 'cost_centers', 'funds'], true))
+        @if (in_array($report, ['income', 'cost_centers', 'funds', 'assets'], true))
             <label class="grid gap-1">{{ __('accounting.period') }}
                 <select wire:model.live="period" style="{{ $field }}">@foreach ($periods as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
         @endif

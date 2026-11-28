@@ -17,16 +17,17 @@ class AccountingDefaults
     /** key => [type, money, system] in the order of the chart */
     public const ACCOUNTS = [
         'bank' => ['asset', 'bank', true], 'cash' => ['asset', 'cash', true], 'receivables' => ['asset', null, true], 'advances' => ['asset', null, true],
+        'fixed_assets' => ['asset', null, true],
         'open_expenses' => ['liability', null, true], 'credits' => ['liability', null, true], 'supplier_payables' => ['liability', null, true], 'payables' => ['liability', null, false],
         'funds' => ['equity', null, true],
         'membership_fees' => ['income', null, true], 'event_income' => ['income', null, true], 'donations' => ['income', null, true],
         'reminder_fees' => ['income', null, true], 'cancellation_fees' => ['income', null, true], 'interest' => ['income', null, false],
-        'other_income' => ['income', null, true], 'discounts' => ['income', null, true],
+        'other_income' => ['income', null, true], 'asset_sales' => ['income', null, true], 'discounts' => ['income', null, true],
         'accommodation' => ['expense', null, false], 'food' => ['expense', null, false], 'travel' => ['expense', null, false],
         'material' => ['expense', null, false], 'activities' => ['expense', null, false], 'team' => ['expense', null, false],
         'advertising' => ['expense', null, false], 'insurance' => ['expense', null, false], 'software' => ['expense', null, false],
         'postage' => ['expense', null, false], 'bank_fees' => ['expense', null, false], 'other_expenses' => ['expense', null, false],
-        'allocations' => ['expense', null, true],
+        'depreciation' => ['expense', null, true], 'asset_disposals' => ['expense', null, true], 'allocations' => ['expense', null, true],
     ];
 
     /** Creates what is missing; names in the language of the installation. Safe to call again. */

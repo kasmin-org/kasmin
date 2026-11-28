@@ -97,6 +97,7 @@ class AccountingReportsPage extends Page
             'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? now()), Carbon::parse($this->to ?? now())) : null,
             'open_items' => $reports->openItems(Carbon::parse($this->day ?? now())),
             'payables' => $reports->payables(Carbon::parse($this->day ?? now())),
+            'assets' => $period !== null ? $reports->assets($period) : null,
             default => null,
         };
     }

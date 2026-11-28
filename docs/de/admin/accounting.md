@@ -494,7 +494,7 @@ Ebenso ist die Auszahlung einer Auslage eine Ausgabe auf dem Konto und der Koste
 Rückzahlung einer stornierten Rechnung nimmt die Einnahmen dieser Rechnung zurück.
 
 **Geld, das in einem offenen Posten wartet** – ein ausgegebener Vorschuss, eine Familie, die im Voraus zahlt (ein Guthaben), eine noch
-nicht zugeordnete Zahlung –, bleibt zuerst bei seinem Konto. Wird der offene Posten später in derselben Periode erledigt, bekommt das
+nicht zugeordnete Zahlung (auf *Ungeklärte Zahlungen*) –, bleibt zuerst bei seinem Konto. Wird der offene Posten später in derselben Periode erledigt, bekommt das
 Geld die Kategorien dessen, was ihn erledigt hat:
 
 ```text

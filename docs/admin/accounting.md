@@ -481,8 +481,8 @@ stands for:
 The same way, the payout of an expense claim is an expense of the account and cost centre the claim was approved on, and the refund
 of a cancelled invoice takes back the income of that invoice.
 
-**Money that waits in an open item** – an advance handed out, a family paying in advance (a credit), a payment not assigned yet –
-first stays with its account. When the open item is settled later in the same period, the money takes the categories of what settled
+**Money that waits in an open item** – an advance handed out, a family paying in advance (a credit), a payment not assigned yet (on
+*Unclear payments*) – first stays with its account. When the open item is settled later in the same period, the money takes the categories of what settled
 it:
 
 ```text

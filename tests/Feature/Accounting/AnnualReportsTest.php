@@ -261,6 +261,32 @@ class AnnualReportsTest extends TestCase
         $this->assertSame(['Other expenses' => 2250], array_intersect_key($this->rows($this->cash($period, $camp)), ['Other expenses' => true]), 'on the cost centre of the receipts');
     }
 
+    /**
+     * Unclear payments (R18): money of the bank import that is not assigned yet waits on "Unclear payments"; assigned to an
+     * invoice it is income of that invoice, still unclear at the end it is another receipt – the account adds up either way.
+     */
+    public function test_an_unclear_payment_is_income_of_the_invoice_it_is_assigned_to(): void
+    {
+        $period = $this->year();
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
+        $this->on('2027-03-05');
+        $camp = $this->invoice([['description' => 'Camp', 'amount_cents' => 30000]], null, $event);
+        $path = storage_path('framework/testing-statement-'.uniqid().'.csv');
+        file_put_contents($path, "Date;Amount;Reference;Name\n06.03.2027;300,00;Summer;Somebody\n07.03.2027;120,00;Thank you;Parish\n");
+        try {
+            app(Payments::class)->import($path, 'statement.csv', ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y']);
+        } finally {
+            @unlink($path);
+        }
+        $this->assertSame(42000, $this->rows($this->cash($period))['Unclear payments'], 'both wait on the account: other receipts');
+        $this->on('2027-03-15');
+        app(Payments::class)->assign(Payment::query()->where('payer_name', 'Somebody')->sole(), $camp);
+
+        $cash = $this->rows($this->cash($period));
+        $this->assertSame([30000, 30000, 12000], [$cash['Income from events'], $cash['Total income'], $cash['Unclear payments']]);
+        $this->assertSame([0, 42000, 0], [$cash['Total at the start'], $cash['Total at the end'], $cash['Check (must be 0)']]);
+    }
+
     /** A shop receipt split on two accounts and a transfer from the bank to the cash box with a fee. */
     public function test_a_split_booking_counts_per_account_and_a_transfer_between_own_accounts_is_left_out(): void
     {

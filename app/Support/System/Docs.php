@@ -56,6 +56,7 @@ class Docs
         'resources.invoices' => 'admin/invoices',
         'resources.archived-invoices' => 'admin/import',
         'resources.payments' => 'admin/invoices',
+        'resources.outgoing-payments' => 'admin/bank-reconciliation',
         'resources.refunds' => 'admin/invoices',
         'resources.roles' => 'admin/roles',
         'resources.mail' => 'admin/mail',

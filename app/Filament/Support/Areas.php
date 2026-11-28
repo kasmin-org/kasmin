@@ -56,6 +56,7 @@ final class Areas
 
         Resources\Invoices\InvoiceResource::class => ['finance', null, 10],
         Resources\Payments\PaymentResource::class => ['finance', null, 20],
+        Resources\OutgoingPayments\OutgoingPaymentResource::class => ['finance', null, 25],
         Resources\Refunds\RefundResource::class => ['finance', null, 30],
         Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ['finance', null, 40],
         Resources\JournalEntries\JournalEntryResource::class => ['finance', null, 50],

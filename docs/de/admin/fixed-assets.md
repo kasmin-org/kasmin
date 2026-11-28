@@ -1,0 +1,215 @@
+# Anlagen und Abschreibungen
+
+Zelte, ein Beamer, ein Anhänger, die Küchenausstattung des Lagers: Dinge, die der Verein einmal kauft und viele Jahre
+nutzt. Ihren ganzen Preis im Jahr des Kaufs als Aufwand zu buchen, ließe dieses Jahr sehr teuer und die folgenden zu
+billig aussehen. Kasmin führt sie darum in einem **Anlagenverzeichnis** und verteilt die Anschaffungskosten auf die Jahre
+der Nutzung – die **Abschreibung**. Ein Zelt um 1.200,00, das fünf Jahre hält, kostet jedes Jahr 240,00, und die Bilanz
+zeigt, was das Zelt noch wert ist.
+
+Wer es nutzen kann: *Buchhaltung → Anlagen* für die Rollen mit dem Recht *Finanzen*; die *Rechnungsprüfung* sieht alles,
+ändert aber nichts. Die Buchhaltung muss begonnen haben (eine erste Periode).
+
+## 1. Was ist eine Anlage?
+
+Etwas, das der Verein **länger als ein Jahr nutzt** und das **genug wert** ist, um es zu führen: ein großes Zelt, ein
+Beamer, ein Boot, ein Anhänger. Kleines – ein Seil, ein Ball, ein billiger Campingkocher – ist einfach Aufwand (eine
+Auslage oder eine Eingangsrechnung auf ein Aufwandskonto).
+
+Viele Länder erlauben, **geringwertige Wirtschaftsgüter** sofort als Aufwand zu buchen (in Österreich bis 1.000 € ohne
+Umsatzsteuer, in Deutschland bis 800 €; andere Länder anders). Kasmin entscheidet das nicht: Buchen Sie solche Dinge auf
+ein Aufwandskonto. Klären Sie die für Sie geltenden Grenzen mit Ihrer Steuerberatung.
+
+## 2. Eine Anlage erfassen
+
+*Buchhaltung → Anlagen → Anlage erfassen*:
+
+| Feld | Bedeutung |
+|---|---|
+| Bezeichnung | z. B. *Zelt „Big Top“*; mit Inventarnummer, wenn es eine gibt |
+| Angeschafft am | der Tag des Kaufs; die Abschreibung beginnt in diesem Monat |
+| Anschaffungskosten | der Preis samt allem, was nötig ist, um sie zu nutzen (Lieferung, Aufbau) |
+| Nutzungsdauer (Jahre) | wie lange sie genutzt wird, 1 bis 100 Jahre (Abschreibungstabellen geben Anhaltspunkte, z. B. Zelte 5, ein Beamer 3) |
+| Anlagenkonto | wo sie in der Bilanz steht: *Ausstattung (Anlagen)* oder ein eigenes Anlagenkonto (z. B. *Zelte*) |
+| Abschreibungskonto | das Aufwandskonto der Abschreibung, Vorschlag *Abschreibungen* |
+| Kostenstelle | wofür sie genutzt wird (z. B. *Sommerlager*); ihre Abschreibung wird jedes Jahr dort gebucht |
+| Die Anschaffung | wie der Kauf in den Büchern steht (siehe unten) |
+| Buchwert zu Beginn der Buchhaltung | nur für etwas, das vor der ersten Periode gekauft wurde (Abschnitt 6) |
+| Notiz | was man sich merken will (wo sie gelagert ist, Seriennummer) |
+
+**Wie der Kauf in die Bücher kommt** – es gibt drei Wege, damit nichts doppelt gebucht wird:
+
+1. **Mit einer Eingangsrechnung** (der übliche Weg): Tragen Sie die Rechnung unter *Eingangsrechnungen* ein und wählen Sie
+   statt eines Aufwandskontos das **Anlagenkonto**. Das Formular fragt dann nach Bezeichnung, Nutzungsdauer und
+   Abschreibungskonto und erfasst die Anlage mit der Rechnung: angeschafft am Rechnungsdatum, Anschaffungskosten = Betrag
+   der Rechnung. Gebucht wird *Ausstattung an Verbindlichkeiten aus Lieferungen*; die Zahlung folgt wie bei jeder
+   Eingangsrechnung.
+2. **Jetzt von einem Bank- oder Kassakonto gebucht**: für etwas, das direkt bezahlt wurde (im Geschäft, mit Karte). Kasmin
+   tippt die Buchung *Ausstattung an Bank* (oder *Kasse*) für Sie ein. Es ist eine gewöhnliche eingegebene Buchung: Sie
+   finden sie unter *Buchungen*.
+3. **Schon gebucht**: Der Kauf steht schon in den Büchern – eine früher eingegebene Buchung, eine korrigierte Auslage oder
+   die **Eröffnungsbuchung** für Dinge von vor dem Beginn der Buchhaltung. Kasmin bucht dann für den Kauf nichts.
+
+Warum sowohl Eingangsrechnung als auch eingegebene Buchung: Die meisten Käufe kommen mit einer Rechnung, und die muss
+ohnehin bezahlt werden – einmal eingetragen, ist der Kauf gebucht und die Anlage erfasst. Was gleich bezahlt wurde, hat
+keine Eingangsrechnung, und was vor Kasmin gekauft wurde, steht in der Eröffnungsbuchung; dafür genügt der Eintrag im
+Verzeichnis. Wie auch immer: Der Anlagenspiegel (Abschnitt 7) vergleicht das Verzeichnis mit den Anlagenkonten und zeigt
+einen Unterschied, wenn ein Kauf fehlt oder doppelt gebucht ist.
+
+## 3. Wie Kasmin abschreibt: monatsweise
+
+Die Anschaffungskosten werden **gleichmäßig auf die Monate** der Nutzungsdauer verteilt (lineare Abschreibung):
+
+- Nutzungsdauer × 12 Monate; jeder Monat bekommt denselben Anteil;
+- der **Monat der Anschaffung zählt voll**, egal an welchem Tag gekauft wurde;
+- der **Monat eines Abgangs zählt nicht mehr** (Abschnitt 5);
+- ein Monat gehört zu der Periode, die seinen **ersten Tag** enthält – der Monat der Anschaffung zur Periode des
+  Anschaffungstags.
+
+```
+Zelt, gekauft am 15. März 2027 um 1.200,00, Nutzungsdauer 5 Jahre = 60 Monate zu 20,00
+
+2027  Mär ████ Apr ████ … Dez ████    10 Monate  200,00   Buchwert 31.12.2027  1.000,00
+2028  Jän ████ …          Dez ████    12 Monate  240,00                          760,00
+2029                                  12 Monate  240,00                          520,00
+2030                                  12 Monate  240,00                          280,00
+2031                                  12 Monate  240,00                           40,00
+2032  Jän ████ Feb ████                2 Monate   40,00                            0,00
+                                                1.200,00
+```
+
+**Cent:** Was bis zu einem Tag fällig ist, ist immer *Anschaffungskosten × bisherige Monate / alle Monate*, auf den Cent
+gerundet. Darum geht nie ein Cent verloren: Ein Beamer um 1.000,00 auf 3 Jahre wird mit 333,33, 333,34 und 333,33
+abgeschrieben – genau 1.000,00.
+
+**Warum monatsweise** (und nicht in ganzen Jahren): Perioden können in Kasmin an jedem Tag beginnen, und die erste kann
+kurz sein; gekauft wird mitten im Jahr. Monate geben für jede Periode den genauen Betrag, wie lang sie auch ist, und sind
+leicht nachzurechnen. Das deutsche Steuerrecht schreibt im Jahr der Anschaffung die monatsgenaue Abschreibung vor; das
+österreichische erlaubt eine Vereinfachung (ein ganzes Jahr, wenn die Anlage mehr als sechs Monate des Jahres genutzt
+wurde, sonst ein halbes – die *Halbjahresregel*), die Kasmin nicht anwendet. Für die Bücher eines Vereins ist die
+monatsweise Abschreibung der genaue Wert; fragen Sie Ihre Steuerberatung, ob Sie für die Steuer die Halbjahresregel
+brauchen.
+
+**Perioden, die mitten im Monat beginnen:** Mit Perioden vom 19. Oktober bis 18. Oktober beginnt der November am
+1. November und gehört zur Periode dieses Tages; ein am 25. Oktober gekauftes Zelt zählt den Oktober in der Periode des
+25. Oktober. Diese Periode bekommt dann 13 Monate des Zelts (Oktober bis Oktober), alle späteren 12 – die Summe sind
+trotzdem die Anschaffungskosten.
+
+## 4. Abschreibung beim Abschluss
+
+Die Abschreibung einer Periode wird **beim Abschluss** gebucht, eine Buchung je Anlage, mit dem letzten Tag der Periode:
+
+| Konto | Soll | Haben |
+|---|---|---|
+| das Abschreibungskonto (Kostenstelle der Anlage) | Betrag | |
+| das Anlagenkonto | | Betrag |
+
+Die **Abschlussvorschau** (*Perioden → Abschließen*) zeigt sie zuerst – jede Anlage mit Betrag und Kostenstelle –, und
+die Ergebnisse der Kostenstellen in der Vorschau enthalten sie schon:
+
+```
+Periode abschließen
+  1. Abschreibung der Anlagen              gebucht auf die Kostenstelle jeder Anlage
+  2. Umlage der umgelegten Kostenstellen   auch die Abschreibung der Verwaltung wird umgelegt
+  3. Ergebnisse in die Fonds               Erträge und Aufwände wieder auf 0
+```
+
+Ein Beamer der *Verwaltung* (eine Kostenstelle, die umgelegt wird) wird darum wie ihre anderen Kosten auf die Projekte
+verteilt. **Wiedereröffnen** einer Periode entfernt ihre Abschreibung mit den anderen Buchungen des Abschlusses; der
+nächste Abschluss bucht sie neu. Zwischen zwei Abschlüssen stehen die Anlagenkonten wie beim letzten Abschluss; das
+Verzeichnis zeigt schon den Buchwert von heute.
+
+## 5. Abgang und Verkauf
+
+*Abgang / Verkauf* bei einer Anlage – sie wurde verkauft, verschenkt, ist kaputt oder verloren: der Tag, der Erlös eines
+Verkaufs (falls es einen gibt) mit dem Bank- oder Kassakonto, auf dem er eingegangen ist, und was passiert ist. Kasmin
+bucht sofort:
+
+| Was | Soll | Haben |
+|---|---|---|
+| Abschreibung dieser Periode bis zum Monat vor dem Abgang | Abschreibungen (Kostenstelle) | Anlagenkonto |
+| der restliche Buchwert | Buchwert ausgeschiedener Anlagen (Kostenstelle) | Anlagenkonto |
+| der Erlös eines Verkaufs | das Bank- oder Kassakonto | Erlöse aus Anlagenverkäufen (Kostenstelle) |
+
+Danach ist das Anlagenkonto frei von der Anlage, und der Abschluss bucht für sie nichts mehr. Dass der Erlös ein Ertrag
+und der Buchwert ein Aufwand ist (statt nur des Unterschieds), zeigt beides in der Erfolgsrechnung, wie es üblich ist.
+*Abgang rückgängig machen* storniert diese Buchungen, solange die Periode des Abgangs offen ist; die Anlage wird dann beim
+Abschluss wieder abgeschrieben.
+
+## 6. Anlagen von vor dem Beginn der Buchhaltung
+
+Was der Verein schon besitzt, wenn er mit Kasmin beginnt, wird mit dem echten Anschaffungsdatum und den
+Anschaffungskosten erfasst und *schon gebucht*:
+
+- **Nach dem Plan** (*Buchwert zu Beginn* leer): Was vor der ersten Periode fällig war, gilt als damals abgeschrieben; das
+  Verzeichnis zeigt den **Buchwert zu Beginn**, der in die Eröffnungsbuchung gehört (*Ausstattung* an *Fonds*).
+- **Mit Eröffnungswert**: Wenn die bisherigen Bücher einen anderen Wert zeigen (z. B. eine andere Software, die
+  Halbjahresregel), tragen Sie ihn als *Buchwert zu Beginn der Buchhaltung* ein. Kasmin schreibt diesen Wert gleichmäßig
+  über die restlichen Monate der Nutzungsdauer ab.
+
+Beispiel: ein Anhänger, gekauft am 1. Juli 2024 um 3.000,00, Nutzungsdauer 10 Jahre (120 Monate zu 25,00), Buchhaltung
+ab 1. Jänner 2027. Nach dem Plan waren davor 30 Monate fällig (750,00): Der Buchwert zu Beginn ist 2.250,00, und 2027
+bekommt 300,00. Mit einem Eröffnungswert von 2.000,00 werden die 2.000,00 auf die 90 restlichen Monate verteilt: 2027
+bekommt 266,67.
+
+## 7. Der Bericht: Anlagenspiegel
+
+*Buchhaltung → Berichte → Anlagenspiegel* für eine Periode zeigt jede Anlage mit **Buchwert zu Beginn**, **Zugängen**
+(in der Periode gekauft), **Abschreibung**, **Abgängen** (Buchwert, der ausgeschieden ist) und **Buchwert am Ende** – den
+*Anlagenspiegel*, den die Rechnungsprüfung erwartet. Unter der Summe steht der **Stand jedes Anlagenkontos** in den
+Büchern und, wenn er vom Verzeichnis abweicht, der Unterschied. Solange die Periode offen ist, ist der Bericht
+*vorläufig*: Ihre Abschreibung wird beim Abschluss gebucht, die Konten sind also noch um sie höher. Excel, CSV und PDF wie
+bei jedem Bericht.
+
+## 8. Beispiel, Schritt für Schritt
+
+Erfundene Zahlen; die Perioden sind Kalenderjahre, der Verein hat die Kostenstellen *Sommerlager* (trägt sein Ergebnis)
+und *Verwaltung* (wird umgelegt, der Rest an das Sommerlager).
+
+1. Am 15. März 2027 kauft der Verein ein **Zelt** um 1.200,00 (5 Jahre, *Sommerlager*), bezahlt von der Bank: *Anlage
+   erfassen*, *jetzt von Bank gebucht*: **Ausstattung 1.200,00 an Bank 1.200,00**.
+2. Am 1. Jänner 2027 hat er einen **Beamer** um 1.000,00 gekauft (3 Jahre, *Verwaltung*), ebenfalls von der Bank.
+3. Die Verwaltung hat außerdem Porto um 66,67 bezahlt.
+4. **Abschluss 2027**: Die Vorschau zeigt die Abschreibung *Zelt 200,00* und *Beamer 333,33*. Die Verwaltung hat Kosten
+   von 400,00 (66,67 + 333,33), die auf das Sommerlager umgelegt werden; das Sommerlager endet mit −600,00 (200,00 eigene und
+   400,00 umgelegte), die in seinen Fonds gehen. Gebucht wird **Abschreibungen (Sommerlager) 200,00 an Ausstattung** und
+   **Abschreibungen (Verwaltung) 333,33 an Ausstattung**. Die Ausstattung ist jetzt 1.666,67 wert – der Bericht zeigt
+   1.000,00 für das Zelt und 666,67 für den Beamer, und das Konto stimmt damit überein.
+5. 2028: Das Zelt bekommt 240,00.
+6. Am 10. Juli 2029 wird das Zelt **um 500,00 bar verkauft**. Kasmin bucht **Abschreibungen 120,00** (Jänner bis Juni),
+   **Buchwert ausgeschiedener Anlagen 640,00** (1.200,00 abzüglich 28 Monaten zu 20,00) und **Kasse 500,00 an Erlöse aus
+   Anlagenverkäufen**. Das Sommerlager zeigt den Verlust: 120,00 + 640,00 − 500,00 = 260,00. Der Bericht 2029 zeigt für
+   das Zelt: Beginn 760,00, Abschreibung 120,00, Abgang 640,00, Ende 0,00.
+
+Diese Beispiele sind Tests von Kasmin.
+
+## 9. Gut zu wissen – und die Grenzen
+
+- **Nur lineare Abschreibung nach Monaten.** Keine degressive oder Sonderabschreibung, keine Zuschreibung, keine
+  Halbjahresregel (Abschnitt 3).
+- **Kein Teilabgang.** Geht nur ein Teil einer Anlage (zwei von fünf Zelten), erfassen Sie die Teile als eigene Anlagen.
+- **Änderungen:** Bezeichnung, Notiz, Kostenstelle und Abschreibungskonto lassen sich immer ändern (sie gelten für das,
+  was ab dann gebucht wird). Datum, Anschaffungskosten und Anlagenkonto nur, solange Kasmin für den Kauf nichts gebucht hat;
+  Nutzungsdauer und Eröffnungswert nur, solange keine Abschreibung gebucht ist. Eine falsche Anlage lässt sich nur löschen,
+  solange für sie nichts gebucht ist – eine Buchung des Kaufs, die Kasmin eingetippt hat, wird mit storniert; eine aus einer
+  Eingangsrechnung geht mit der Stornierung der Rechnung.
+- Ein **Skonto oder eine Gutschrift** auf die Rechnung einer Anlage senkt ihre Anschaffungskosten – nur vor ihrer ersten
+  Abschreibung.
+- **Keine Umsatzsteuer:** Anschaffungskosten sind, was bezahlt wurde.
+
+## 10. REST-API und MCP
+
+Berechtigungen `finance:read` / `finance:write`; siehe [REST-API](api.md).
+
+- `GET /accounting/assets` (`disposed`, `account`): mit `book_value` (heute, nach dem Plan), `start_value`,
+  `depreciation_per_year` und der Anschaffung.
+- `POST /accounting/assets` (`name`, `acquired_on`, `cost`, `useful_life_years`, `account`, `depreciation_account`,
+  `cost_center`, `acquisition` = `existing` oder `booking` mit `paid_from`, `opening_value`, `note`),
+  `PATCH /accounting/assets/{id}`, `DELETE /accounting/assets/{id}`.
+- `POST /accounting/assets/{id}/dispose` (`date`, `proceeds`, `account`, `note`), `POST /accounting/assets/{id}/undo-disposal`.
+- Eine Eingangsrechnung auf ein Anlagenkonto: `POST /accounting/supplier-invoices` mit `asset` (`useful_life_years`,
+  `name`, `depreciation_account`).
+- Die Abschlussvorschau `GET /accounting/periods/{id}/closing` enthält `depreciation`; der Bericht
+  `GET /accounting/reports/assets` (`period`).
+
+MCP-Werkzeuge: `list_fixed_assets`, `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`,
+`undo_asset_disposal`.

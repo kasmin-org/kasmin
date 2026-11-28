@@ -47,7 +47,7 @@ Kundennummer und eine Notiz.
 | Rechnungsdatum | das Datum auf der Rechnung; nicht in der Zukunft |
 | Fällig am | bis wann gezahlt werden muss (Vorschlag: in 14 Tagen; leer = sofort fällig) |
 | Betrag | der Gesamtbetrag der Rechnung |
-| Konto | das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) |
+| Konto | das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) – oder ein **Anlagenkonto** für etwas, das mehrere Jahre genutzt wird (ein Zelt, ein Beamer): Das Formular fragt dann nach der Nutzungsdauer und erfasst mit der Rechnung eine [Anlage](fixed-assets.md) |
 | Kostenstelle | wofür (sichtbar, solange Kostenstellen verwendet werden); leer: die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle |
 | Wofür | ein kurzer Text, z. B. *Unterkunft Sommerlager*; er steht in der Buchung |
 | Rechnung (PDF oder Foto) | der Beleg, bis 10 MB; *Beleg* in der Liste öffnet ihn |
@@ -138,7 +138,8 @@ beim Zahlen abgezogenen **Skonto** oder eine irrtümlich eingetragene Rechnung:
 | Verbindlichkeiten aus Lieferungen (die Lieferant:in) | was offen ist | |
 | das Aufwandskonto der Rechnung (ihre Kostenstelle) | | was offen ist |
 
-Der Aufwand sinkt um denselben Betrag; die Kosten der Kostenstelle sind also, was wirklich bezahlt wurde. Danach ist die
+Der Aufwand sinkt um denselben Betrag; die Kosten der Kostenstelle sind also, was wirklich bezahlt wurde. Bei einer
+Rechnung, die eine Anlage gekauft hat, sinken stattdessen deren Anschaffungskosten (nur vor ihrer ersten Abschreibung). Danach ist die
 Rechnung erledigt: *storniert*, wenn nichts bezahlt war, *bezahlt*, wenn ein Teil bezahlt war. Eine Stornierung ist
 **endgültig**: Sie lässt sich nicht rückgängig machen, und die Zahlungen der Rechnung lassen sich nicht mehr stornieren.
 Eine falsche Rechnung wird ganz storniert und mit dem richtigen Betrag neu eingetragen – die Nummer ist wieder frei.

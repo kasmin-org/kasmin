@@ -47,7 +47,7 @@ customer number and a note.
 | Invoice date | the date on the invoice; not in the future |
 | Due on | the day it has to be paid (default: in 14 days; empty = due at once) |
 | Amount | the total of the invoice |
-| Account | the expense account (default *Other expenses*) |
+| Account | the expense account (default *Other expenses*) – or an **asset account** for something used for several years (a tent, a projector): the form then asks for the useful life and registers a [fixed asset](fixed-assets.md) with the invoice |
 | Cost centre | what it was for (shown while cost centres are used); empty: the standard cost centre of the account, else the standard cost centre |
 | What for | a short text, e.g. *Accommodation summer camp*; it goes into the booking |
 | Invoice (PDF or photo) | the receipt, up to 10 MB; *Receipt* in the list opens it |
@@ -136,7 +136,8 @@ discount** (Skonto) taken when paying, or an invoice entered by mistake:
 | Payables to suppliers (the supplier) | what is open | |
 | the expense account of the invoice (its cost centre) | | what is open |
 
-The expense is lowered by the same amount, so the costs of the cost centre are what was really paid. Afterwards the
+The expense is lowered by the same amount, so the costs of the cost centre are what was really paid. For an invoice
+that bought a fixed asset the cost of the asset is lowered instead (only before its first depreciation). Afterwards the
 invoice is settled: *cancelled* if nothing was paid, *paid* if a part was. A cancellation is **final**: it cannot be
 undone, and the payments of the invoice cannot be reversed any more. A wrong invoice is cancelled completely and
 entered again with the right amount – the number can be used again.

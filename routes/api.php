@@ -34,6 +34,8 @@ use App\Http\Controllers\Api\PublicFormsController;
 use App\Http\Controllers\Api\ReportsController;
 use App\Http\Controllers\Api\RolesController;
 use App\Http\Controllers\Api\SettingsController;
+use App\Http\Controllers\Api\SupplierInvoicesController;
+use App\Http\Controllers\Api\SuppliersController;
 use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\Idempotency;
@@ -178,6 +180,16 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::get('/bookings/{booking}', [BookingsController::class, 'show'])->whereNumber('booking');
         Route::post('/bookings/{booking}/reverse', [BookingsController::class, 'reverse'])->whereNumber('booking');
         Route::get('/reports/{report}', [AccountingReportsController::class, 'show']);
+        Route::get('/suppliers', [SuppliersController::class, 'index']);
+        Route::post('/suppliers', [SuppliersController::class, 'store']);
+        Route::patch('/suppliers/{supplier}', [SuppliersController::class, 'update']);
+        Route::delete('/suppliers/{supplier}', [SuppliersController::class, 'destroy']);
+        Route::get('/supplier-invoices', [SupplierInvoicesController::class, 'index']);
+        Route::post('/supplier-invoices', [SupplierInvoicesController::class, 'store']);
+        Route::post('/supplier-invoices/pay', [SupplierInvoicesController::class, 'payMany']);
+        Route::post('/supplier-invoices/{invoice}/payments', [SupplierInvoicesController::class, 'pay'])->whereNumber('invoice');
+        Route::post('/supplier-invoices/{invoice}/cancel', [SupplierInvoicesController::class, 'cancel'])->whereNumber('invoice');
+        Route::post('/supplier-payments/{payment}/reverse', [SupplierInvoicesController::class, 'reverse'])->whereNumber('payment');
     });
 
     Route::get('/automations', [AutomationsController::class, 'index']);

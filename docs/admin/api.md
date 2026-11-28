@@ -294,11 +294,12 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
 - **Bookings:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `kind`, `search`; in pages, with
   the lines), `GET /accounting/bookings/{id}` (the `id`, not the booking `number`), `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` with `account`, `debit` or `credit`, `cost_center`, `fund`, `person` = public id, for receivables,
-  credits, expenses to pay back and advances, `text`),
+  credits, expenses to pay back and advances, `supplier` = id or exact name, for the payables to suppliers, `text`),
   `POST /accounting/bookings/{id}/reverse` (`text`, `date`; only typed-in bookings, fund transfers and opening bookings – a booking of
   a document is corrected through the document, allocations and closings by reopening).
 - **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cost_centers`
-  (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`) or `open_items` (`date`); the date is today and the period
+  (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`), `open_items` (`date`) or `payables` (open supplier
+  invoices, `date`); the date is today and the period
   the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf`
   it is the file of *Export* (logged).
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
@@ -324,6 +325,28 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   `POST /advances/{id}/settle` (`returned` – exactly what is still open –, `account`, `date`).
 
 Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
+
+### Suppliers and supplier invoices
+
+Scopes `finance:read` / `finance:write`. See [Supplier invoices](supplier-invoices.md). Suppliers are named by id or exact
+name; IBANs are only shown masked.
+
+- `GET /accounting/suppliers` (`active`, `search`): with `open` (what is still owed) and `invoices` (their number),
+  `POST /accounting/suppliers` (`name`, `address`, `email`, `iban`, `bic`, `customer_number`, `note`, `active`),
+  `PATCH /accounting/suppliers/{id}` (only the fields sent; `iban` `null` removes it), `DELETE /accounting/suppliers/{id}` (only
+  without invoices and bookings – otherwise `active` `false`).
+- `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in
+  pages, the earliest due first, with the `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
+  `due_on`, `amount`, `account`, `cost_center`, `text`; booked at once, without the file).
+- `POST /accounting/supplier-invoices/{id}/payments` (`amount` – default what is open, a part is possible –, `account` = id,
+  name, `bank` or `cash`, `date`, `sepa`) and `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`,
+  `per_supplier`): book the payments; with `sepa` from a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).
+- `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`: cancels what is still open, final) and
+  `POST /accounting/supplier-payments/{id}/reverse` (`reason`: a payment that did not happen).
+
+Example: `POST /accounting/supplier-invoices` with `{"supplier": "Hillside Lodge", "number": "2027-118", "issued_on":
+"2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Accommodation", "cost_center": "Summer camp", "text":
+"Accommodation summer camp"}`.
 
 ### Mail
 
@@ -470,6 +493,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `settle_advance` | `finance:read` / `finance:write` |
+| Suppliers, supplier invoices | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Forms | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (confidential answers: `health:read`, `health:write`) |
@@ -637,6 +661,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Accounting: bank and cash accounts, reports | yes | yes (JSON, CSV, XLSX, PDF) | yes (table) | n/a for MCP: files |
 | Accounting: switches (cost centres, funds) | yes | yes | yes (`update_settings`) | – |
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text) | yes (no SEPA file, IBAN masked) | MCP: no files |
+| Suppliers, supplier invoices | yes | yes (no invoice files; SEPA file as text) | yes (no SEPA file, IBAN masked) | REST and MCP: invoice file |
 | Mail templates: read, preview, change | yes | yes | yes | – |
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |

@@ -18,7 +18,7 @@ use App\Support\Accounting\CostCenters;
 final class AccountingPresenter
 {
     /** What booking() shows, to load with the bookings. */
-    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'reversal'];
+    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'reversal'];
 
     /** @return array{id: int, name: string}|null */
     public static function ref(Account|CostCenter|Fund|Period|null $model): ?array
@@ -108,7 +108,8 @@ final class AccountingPresenter
             'lines' => $e->lines->map(fn (JournalLine $l) => [
                 'account' => self::ref($l->account), 'debit' => self::amount($l->debit_cents), 'credit' => self::amount($l->credit_cents),
                 'cost_center' => self::ref($l->costCenter), 'fund' => self::ref($l->fund),
-                'person' => $l->person !== null ? ['id' => $l->person->public_id, 'name' => $l->person->fullName()] : null, 'text' => $l->text,
+                'person' => $l->person !== null ? ['id' => $l->person->public_id, 'name' => $l->person->fullName()] : null,
+                'supplier' => $l->supplier !== null ? ['id' => $l->supplier->id, 'name' => $l->supplier->name] : null, 'text' => $l->text,
             ])->values()->all(),
         ];
         if ($details) {

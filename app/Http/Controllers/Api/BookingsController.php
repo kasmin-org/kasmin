@@ -8,6 +8,7 @@ use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
+use App\Models\Supplier;
 use App\Support\Accounting\Journal;
 use App\Support\Api\AccountingPresenter;
 use Illuminate\Database\Eloquent\Builder;
@@ -61,7 +62,8 @@ class BookingsController extends AccountingController
      * Books a typed-in booking: date (in an open period), text, receipt number and at least two lines with account
      * and debit or credit (amounts as decimals). Debit and credit must add up to the same amount. Lines on income
      * and expenses get a cost centre (else the standard one of the account, else the standard cost centre; it must
-     * be active in the period), lines on the equity of the funds a fund (else the general fund).
+     * be active in the period), lines on the equity of the funds a fund (else the general fund); lines on accounts kept per
+     * person a person (public id), lines on the payables to suppliers a supplier (id or exact name).
      */
     public function store(Request $request): JsonResponse
     {
@@ -71,7 +73,7 @@ class BookingsController extends AccountingController
             'lines' => ['required', 'array', 'min:2', 'max:200'], 'lines.*.account' => ['required'],
             'lines.*.debit' => ['nullable', 'numeric', 'min:0', 'max:100000000'], 'lines.*.credit' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'lines.*.cost_center' => ['nullable'], 'lines.*.fund' => ['nullable'], 'lines.*.text' => ['nullable', 'string', 'max:250'],
-            'lines.*.person' => ['nullable', 'string', 'max:40'],
+            'lines.*.person' => ['nullable', 'string', 'max:40'], 'lines.*.supplier' => ['nullable'],
         ]);
         $lines = [];
         foreach (array_values($data['lines']) as $i => $line) {
@@ -81,6 +83,7 @@ class BookingsController extends AccountingController
                 'cost_center' => $this->findOptional(CostCenter::class, $line['cost_center'] ?? null, "lines.{$i}.cost_center"),
                 'fund' => $this->findOptional(Fund::class, $line['fund'] ?? null, "lines.{$i}.fund"),
                 'person_id' => $this->linePerson($line['person'] ?? null, $line['account'], $i),
+                'supplier_id' => $this->lineSupplier($line['supplier'] ?? null, $line['account'], $i),
                 'text' => $line['text'] ?? null,
             ];
         }
@@ -104,6 +107,19 @@ class BookingsController extends AccountingController
         }
 
         return $person->id;
+    }
+
+    /** The supplier of a line (id or exact name), only on the payables to suppliers; a 422 on the field when it does not fit. */
+    private function lineSupplier(mixed $ref, mixed $account, int $i): ?int
+    {
+        if (blank($ref)) {
+            return null;
+        }
+        if (! in_array($this->find(Account::class, $account, "lines.{$i}.account")->system_key, Journal::PER_SUPPLIER, true)) {
+            throw ValidationException::withMessages(["lines.{$i}.supplier" => ['A supplier goes only on the payables to suppliers.']]);
+        }
+
+        return $this->find(Supplier::class, $ref, "lines.{$i}.supplier")->id;
     }
 
     /**

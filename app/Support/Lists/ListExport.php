@@ -70,7 +70,7 @@ class ListExport
     }
 
     /** Prevents formulas in CSV; phone numbers such as "+43 1 …" stay as they are. */
-    private static function safe(string $value): string
+    public static function safe(string $value): string
     {
         if (preg_match('/^[=@\t\r]/', $value) === 1 || (preg_match('/^[+-]/', $value) === 1 && preg_match('/^[+-][\d\s().\/,-]*$/', $value) !== 1)) {
             return "'".$value;

@@ -6,7 +6,11 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Period;
 use App\Support\Accounting\AnnualReports;
+use App\Support\Accounting\JournalExport;
+use App\Support\Accounting\JournalPrint;
+use App\Support\Accounting\ReportPack;
 use App\Support\Accounting\Reports;
+use App\Support\Api\AccountingPresenter;
 use App\Support\Audit\Audit;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
@@ -46,12 +50,80 @@ class AccountingReportsController extends AccountingController
             return response()->json(['data' => ['report' => $report, 'title' => $table->title, 'headers' => $table->headers, 'rows' => $table->rows, 'confidential' => $table->confidential]]);
         }
         Audit::record('accounting.report_exported', null, null, ['report' => $report, 'format' => $format]);
+        $period = $report === 'journal' && $format === 'pdf' ? ($this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()) : null;
+        $content = $period !== null ? app(JournalPrint::class)->pdf($table->title, $period->starts_on, $period->ends_on) : app(ListExport::class)->render($table, $format);
 
-        return response(app(ListExport::class)->render($table, $format), 200, [
+        return response($content, 200, [
             'Content-Type' => ListExport::TYPES[$format],
             'Content-Disposition' => ($format === 'pdf' ? 'inline' : 'attachment').'; filename="'.ListExport::fileName(str($table->title)->ascii()->toString(), $format).'"',
             'Cache-Control' => 'private, no-store',
             'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
+    /**
+     * The report pack of a period for the audit (period, default the current one): with format pdf the PDF of
+     * Accounting → Reports → Report pack, otherwise its content as JSON – cover (period, status, created at and by,
+     * key figures, checks) and every report as a table. Every pack is logged.
+     */
+    public function pack(Request $request): JsonResponse|Response
+    {
+        $this->scope('finance:read');
+        $data = $request->validate(['period' => ['sometimes', 'nullable'], 'format' => ['sometimes', 'nullable', Rule::in(['json', 'pdf'])]]);
+        $period = $this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()
+            ?? throw ValidationException::withMessages(['period' => ['There is no period yet.']]);
+        if (($data['format'] ?? 'json') === 'pdf') {
+            return response(app(ReportPack::class)->pdf($period), 200, [
+                'Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="'.ReportPack::fileName($period).'"',
+                'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
+            ]);
+        }
+        $pack = app(ReportPack::class)->build($period);
+        ReportPack::record($period, 'json');
+
+        return response()->json(['data' => [
+            'period' => AccountingPresenter::period($period), 'organisation' => $pack['organisation'], 'status' => $pack['status'],
+            'created_at' => $pack['created_at']->toIso8601String(), 'created_by' => $pack['created_by'],
+            'figures' => collect($pack['figures'])->map(fn (int $v, string $key) => $key === 'bookings' ? $v : AccountingPresenter::amount($v))->all(),
+            'checks' => array_map(fn (int $v) => AccountingPresenter::amount($v), $pack['checks']),
+            'reports' => array_map(fn (string $key, ListTable $t) => ['report' => $key, 'title' => $t->title, 'headers' => $t->headers, 'rows' => $t->rows, 'confidential' => $t->confidential],
+                array_keys($pack['tables']), $pack['tables']),
+        ]]);
+    }
+
+    /**
+     * The journal for the tax adviser: period (default the current one) or from and to, layout kasmin (one row per line,
+     * every column) or bmd_datev (account and counter account, close to the imports of BMD and DATEV), names (true: the
+     * names of persons and the notes of the lines; else the public id). As the CSV file of the admin interface, or with
+     * format json as headers and rows. Every export is logged.
+     */
+    public function export(Request $request): JsonResponse|Response
+    {
+        $this->scope('finance:read');
+        $data = $request->validate([
+            'period' => ['sometimes', 'nullable'], 'from' => ['nullable', 'date', 'required_with:to'], 'to' => ['nullable', 'date', 'required_with:from', 'after_or_equal:from'],
+            'layout' => ['sometimes', 'nullable', Rule::in(JournalExport::LAYOUTS)], 'names' => ['sometimes', 'boolean'], 'format' => ['sometimes', 'nullable', Rule::in(['csv', 'json'])],
+        ]);
+        if (isset($data['from'], $data['to'])) {
+            [$from, $to] = [Carbon::parse($data['from']), Carbon::parse($data['to'])];
+        } else {
+            $period = $this->findOptional(Period::class, $data['period'] ?? null, 'period') ?? $this->currentPeriod()
+                ?? throw ValidationException::withMessages(['period' => ['There is no period yet.']]);
+            [$from, $to] = [$period->starts_on, $period->ends_on];
+        }
+        $layout = (string) ($data['layout'] ?? 'kasmin');
+        $names = (bool) ($data['names'] ?? false);
+        $export = app(JournalExport::class);
+        if (($data['format'] ?? 'csv') === 'json') {
+            $table = $export->table($from, $to, $layout, $names);
+            JournalExport::record($from, $to, $layout, $names, count($table['rows']), 'json');
+
+            return response()->json(['data' => ['layout' => $layout, 'from' => $from->toDateString(), 'to' => $to->toDateString(), 'names' => $names] + $table]);
+        }
+
+        return response($export->csv($from, $to, $layout, $names), 200, [
+            'Content-Type' => $layout === 'bmd_datev' ? 'text/csv; charset=Windows-1252' : 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="'.JournalExport::fileName($from, $to, $layout).'"', 'Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff',
         ]);
     }
 

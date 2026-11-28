@@ -179,6 +179,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::get('/bookings/{booking}/receipt', [BookingsController::class, 'receipt'])->whereNumber('booking');
         Route::post('/bookings/{booking}/reverse', [BookingsController::class, 'reverse'])->whereNumber('booking');
         Route::get('/reports/{report}', [AccountingReportsController::class, 'show']);
+        Route::get('/report-pack', [AccountingReportsController::class, 'pack']);
+        Route::get('/journal-export', [AccountingReportsController::class, 'export']);
     });
 
     Route::get('/automations', [AutomationsController::class, 'index']);

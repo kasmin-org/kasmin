@@ -297,13 +297,23 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   credits, expenses to pay back and advances, `text`),
   `POST /accounting/bookings/{id}/reverse` (`text`, `date`; only typed-in bookings, fund transfers and opening bookings – a booking of
   a document is corrected through the document, allocations and closings by reopening).
-- **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cost_centers`
-  (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`) or `open_items` (`date`); the date is today and the period
-  the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf`
-  it is the file of *Export* (logged).
+- **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cash` (the income and
+  expenditure account, `period`, `cost_center`), `assets` (the statement of assets, `date`, `compare` = a second day),
+  `cost_centers` (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`), `open_items` (`date`) or `journal` (`period`);
+  the date is today and the period the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with
+  `format` `csv`, `xlsx` or `pdf` it is the file of *Export* (logged).
+- **Report pack for the audit:** `GET /accounting/report-pack` (`period`, default the current one): the cover (`period`, `status`,
+  `created_at`, `created_by`, `figures` – income, expenditure, surplus, result, money at the start and at the end, net assets,
+  bookings – and `checks`, which must all be 0) and every report of the pack in `reports`; with `format` `pdf` the PDF of the
+  admin interface. Every pack is logged (`accounting.report_pack_created`).
+- **Export for the tax adviser:** `GET /accounting/journal-export` (`period`, or `from` and `to`; `layout` = `kasmin` or
+  `bmd_datev`; `names` = `true` for names of persons and the notes of the lines, otherwise public ids): the CSV file of the admin
+  interface, with `format` `json` its `headers` and `rows`. The layouts are described in [Accounting](accounting.md#export-for-the-tax-adviser).
+  Every export is logged (`accounting.journal_exported`).
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
   settings.
-- Interface only: the receipt file (photo or PDF) of a booking; the answer says `has_receipt_file`.
+- **Receipt file** of a booking: `GET /accounting/bookings/{id}/receipt` (photo or PDF as it was uploaded; logged as
+  `journal.receipt_viewed`; 404 without a file or after its retention period). The booking says `has_receipt_file`.
 
 Example: `POST /accounting/bookings` with `{"date": "2027-03-01", "text": "Shop", "lines": [{"account": "Food", "debit": 30},
 {"account": "Material", "debit": 12.5}, {"account": "Cash", "credit": 42.5}]}`.
@@ -468,7 +478,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
-| Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
+| Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `settle_advance` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
@@ -486,9 +496,9 @@ destructive, so that an MCP client can ask before it calls them. Optional fields
 
 Not available via MCP, on purpose:
 
-- **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the files of an
-  accounting report (`get_report` answers with the table). A tool call carries JSON only; use the admin interface or the
-  REST API.
+- **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the receipt file of a booking,
+  the files of an accounting report, of the report pack and of the export for the tax adviser (`get_report`, `get_report_pack` and
+  `export_journal` answer with the tables). A tool call carries JSON only; use the admin interface or the REST API.
 - **Creating a webhook, a new signing secret, a new address of a webhook**: the secret is shown once and belongs
   to the person who sets up the receiving system, and an assistant must not send data of the organisation to an
   address of its choice. `update_webhook` renames, changes the events and switches a webhook on or off.
@@ -633,8 +643,9 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Invoice archive | yes | yes (read; import in the interface) | yes (read) | – |
 | Accounting: chart of accounts, cost centres, funds, fund transfers | yes | yes | yes | – |
 | Accounting: periods, allocation keys, closing, reopening | yes | yes | yes | – |
-| Accounting: bookings (type in, reverse), journal | yes | yes (receipt file in the interface) | yes (no receipt file) | REST and MCP: receipt file |
+| Accounting: bookings (type in, reverse), journal | yes | yes (receipt file as a download) | yes (no receipt file) | n/a for MCP: files |
 | Accounting: bank and cash accounts, reports | yes | yes (JSON, CSV, XLSX, PDF) | yes (table) | n/a for MCP: files |
+| Accounting: report pack, export for the tax adviser | yes | yes (JSON, PDF, CSV) | yes (tables) | n/a for MCP: files |
 | Accounting: switches (cost centres, funds) | yes | yes | yes (`update_settings`) | – |
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text) | yes (no SEPA file, IBAN masked) | MCP: no files |
 | Mail templates: read, preview, change | yes | yes | yes | – |

@@ -8,13 +8,21 @@ use App\Models\CostCenter;
 use App\Models\Period;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AnnualReports;
+use App\Support\Accounting\JournalExport;
+use App\Support\Accounting\JournalPrint;
+use App\Support\Accounting\ReportPack;
 use App\Support\Accounting\Reports;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\Radio;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\Toggle;
 use Filament\Pages\Page;
+use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\Carbon;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -109,6 +117,47 @@ class AccountingReportsPage extends Page
         };
     }
 
+    /** @return list<Action> */
+    protected function getHeaderActions(): array
+    {
+        $periods = fn () => Period::query()->orderByDesc('starts_on')->pluck('name', 'id')->all();
+
+        return [
+            Action::make('pack')->label(__('statements.pack.action'))->icon('heroicon-o-document-text')->color('gray')
+                ->visible(fn () => Period::query()->exists())
+                ->modalHeading(__('statements.pack.heading'))->modalDescription(__('statements.pack.hint'))->modalSubmitActionLabel(__('statements.pack.action'))
+                ->schema([Select::make('period')->label(__('accounting.period'))->options($periods)->default(fn () => $this->period)->required()])
+                ->action(function (array $data): StreamedResponse {
+                    $period = Period::query()->findOrFail((int) $data['period']);
+                    $content = app(ReportPack::class)->pdf($period);
+
+                    return response()->streamDownload(fn () => print ($content), ReportPack::fileName($period), ['Content-Type' => 'application/pdf']);
+                }),
+            Action::make('tax_export')->label(__('statements.export.action'))->icon('heroicon-o-arrow-down-tray')->color('gray')
+                ->visible(fn () => Period::query()->exists())
+                ->modalHeading(__('statements.export.heading'))->modalDescription(__('statements.export.hint'))->modalSubmitActionLabel('CSV')
+                ->schema([
+                    Select::make('period')->label(__('accounting.period'))->options($periods)->default(fn () => $this->period)->required()->live(),
+                    Radio::make('layout')->label(__('statements.export.layout'))->options(__('statements.export.layouts'))->default('kasmin')->required(),
+                    Toggle::make('names')->label(__('statements.export.names'))->helperText(__('statements.export.names_hint'))->default(false),
+                    Text::make(function ($get) {
+                        $period = Period::query()->find((int) $get('period'));
+                        $missing = $period !== null ? app(JournalExport::class)->withoutNumber($period->starts_on, $period->ends_on) : 0;
+
+                        return $missing > 0 ? __('statements.export.no_number', ['count' => $missing]) : '';
+                    }),
+                ])
+                ->action(function (array $data): StreamedResponse {
+                    $period = Period::query()->findOrFail((int) $data['period']);
+                    $layout = in_array($data['layout'] ?? null, JournalExport::LAYOUTS, true) ? (string) $data['layout'] : 'kasmin';
+                    $content = app(JournalExport::class)->csv($period->starts_on, $period->ends_on, $layout, (bool) ($data['names'] ?? false));
+
+                    return response()->streamDownload(fn () => print ($content), JournalExport::fileName($period->starts_on, $period->ends_on, $layout),
+                        ['Content-Type' => $layout === 'bmd_datev' ? 'text/csv; charset=Windows-1252' : 'text/csv; charset=UTF-8']);
+                }),
+        ];
+    }
+
     public function export(string $format): ?StreamedResponse
     {
         $table = $this->table();
@@ -116,7 +165,10 @@ class AccountingReportsPage extends Page
             return null;
         }
         Audit::record('accounting.report_exported', null, null, ['report' => $this->report, 'format' => $format]);
-        $content = app(ListExport::class)->render($table, $format);
+        $period = Period::query()->find($this->period);
+        $content = $this->report === 'journal' && $format === 'pdf' && $period !== null
+            ? app(JournalPrint::class)->pdf($table->title, $period->starts_on, $period->ends_on) // a year as a table is too big for a PDF
+            : app(ListExport::class)->render($table, $format);
 
         return response()->streamDownload(fn () => print ($content), ListExport::fileName($table->title, $format), ['Content-Type' => ListExport::TYPES[$format]]);
     }

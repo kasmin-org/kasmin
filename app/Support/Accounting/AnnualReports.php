@@ -77,6 +77,45 @@ class AnnualReports
     }
 
     /**
+     * The key figures of a period in cents, for the cover of the report pack: income and expenditure (cash basis), the
+     * other receipts and payments, the money at the start and at the end, the result of the income statement, net assets
+     * and funds and equity at the end, the bookings of the period with their debit and credit.
+     *
+     * @return array{income: int, expense: int, surplus: int, other: int, money_start: int, money_end: int, result: int, net: int, equity: int, bookings: int, debit: int, credit: int}
+     */
+    public function figures(Period $period): array
+    {
+        $data = $this->cash->between($period->starts_on, $period->ends_on);
+        $types = Account::query()->pluck('type', 'id')->all();
+        $figures = ['income' => 0, 'expense' => 0, 'other' => 0];
+        foreach ($this->totals($data['flows']) as $key => $cents) {
+            $type = str_starts_with($key, 'r:') ? ($types[$this->account($key)] ?? null) : null;
+            match ($type) {
+                'income' => $figures['income'] += $cents,
+                'expense' => $figures['expense'] -= $cents,
+                default => $figures['other'] += $cents,
+            };
+        }
+        $from = $period->starts_on->toDateString();
+        $to = $period->ends_on->toDateString();
+        $lines = fn () => JournalLine::query()->whereHas('entry', fn ($e) => $e->whereDate('date', '>=', $from)->whereDate('date', '<=', $to));
+        $result = $lines()->whereHas('account', fn ($a) => $a->whereIn('type', ['income', 'expense']))->whereHas('entry', fn ($e) => $e->where('kind', '!=', 'closing'));
+        $upTo = fn (array $types) => JournalLine::query()->whereHas('entry', fn ($e) => $e->whereDate('date', '<=', $to))->whereHas('account', fn ($a) => $a->whereIn('type', $types));
+        $net = $upTo(['asset', 'liability']);
+        $equity = $upTo(['equity']);
+
+        return [
+            'income' => $figures['income'], 'expense' => $figures['expense'], 'surplus' => $figures['income'] - $figures['expense'], 'other' => $figures['other'],
+            'money_start' => array_sum($data['start']), 'money_end' => array_sum($data['end']),
+            'result' => (int) $result->sum('credit_cents') - (int) $result->sum('debit_cents'),
+            'net' => (int) $net->sum('debit_cents') - (int) $net->sum('credit_cents'),
+            'equity' => (int) $equity->sum('credit_cents') - (int) $equity->sum('debit_cents') + $this->reports->openResult($period->ends_on),
+            'bookings' => JournalEntry::query()->whereDate('date', '>=', $from)->whereDate('date', '<=', $to)->count(),
+            'debit' => (int) $lines()->sum('debit_cents'), 'credit' => (int) $lines()->sum('credit_cents'),
+        ];
+    }
+
+    /**
      * The categories of the flows added up: "r:account" for income and expense accounts (of one cost centre or all),
      * the other categories as they are.
      *

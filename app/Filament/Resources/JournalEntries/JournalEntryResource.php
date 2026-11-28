@@ -14,6 +14,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
 use App\Models\Person;
+use App\Models\Supplier;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
@@ -85,6 +86,7 @@ class JournalEntryResource extends Resource
         $isResult = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('type'), ['income', 'expense'], true);
         $isFund = fn ($get) => Account::query()->whereKey((int) $get('account'))->value('system_key') === 'funds';
         $isPersonal = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PERSONAL, true);
+        $isPerSupplier = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PER_SUPPLIER, true);
 
         return [
             DatePicker::make('date')->label(__('accounting.date'))->required()->default(now()),
@@ -104,6 +106,8 @@ class JournalEntryResource extends Resource
                 Select::make('person_id')->label(__('accounting.reports.person'))->visible($isPersonal)->searchable()
                     ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($query) => $query->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
                     ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
+                Select::make('supplier_id')->label(__('accounting.suppliers.singular'))->visible($isPerSupplier)->searchable()
+                    ->options(fn () => Supplier::query()->orderBy('name')->pluck('name', 'id')->all()),
                 TextInput::make('text')->label(__('accounting.line_text'))->maxLength(250)->columnSpan(['md' => 2]),
             ]),
             Text::make(__('accounting.entry_hint')),
@@ -127,7 +131,7 @@ class JournalEntryResource extends Resource
                 ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
         ])->recordActions([
             Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
-                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person')])->render())),
+                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier')])->render())),
             Action::make('reverse')->label(__('accounting.reverse'))->icon('heroicon-o-arrow-uturn-left')->color('danger')->requiresConfirmation()
                 ->modalDescription(__('accounting.reverse_hint'))
                 ->visible(fn (JournalEntry $record) => self::canCreate() && Journal::reversible($record))

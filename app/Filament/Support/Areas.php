@@ -61,6 +61,8 @@ final class Areas
         Resources\JournalEntries\JournalEntryResource::class => ['finance', null, 50],
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['finance', null, 60],
         Resources\Advances\AdvanceResource::class => ['finance', null, 65],
+        Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 66],
+        Resources\Suppliers\SupplierResource::class => ['finance', null, 67],
         Pages\MoneyAccountsPage::class => ['finance', null, 70],
         Pages\AccountingReportsPage::class => ['finance', null, 80],
         Resources\Accounts\AccountResource::class => ['finance', 'finance_settings', 10],

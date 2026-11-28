@@ -46,6 +46,7 @@ class Docs
         'resources.journal-entries' => 'admin/accounting',
         'resources.expense-claims' => 'admin/expenses',
         'resources.advances' => 'admin/expenses',
+        'resources.supplier' => 'admin/supplier-invoices',
         'resources.accounts' => 'admin/accounting',
         'resources.cost-centers' => 'admin/accounting',
         'resources.funds' => 'admin/accounting',

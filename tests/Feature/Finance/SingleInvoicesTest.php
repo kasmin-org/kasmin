@@ -128,6 +128,19 @@ class SingleInvoicesTest extends TestCase
         $this->assertSame([['Replacement for a lost key', 2000, Account::system('donations')->id, CostCenter::default()->id]], $this->stored(Invoice::query()->sole()));
     }
 
+    public function test_a_field_left_empty_means_the_suggestion(): void
+    {
+        Settings::set('use_cost_centers', '1');
+        $this->actAsAdmin();
+        $page = Livewire::test(ListInvoices::class)->mountAction('single');
+        $first = (string) array_key_first((array) $page->get('mountedActions.0.data.lines'));
+        $page->fillForm(['payer_id' => $this->payer->id, "lines.{$first}.description" => 'Camp T-shirt', "lines.{$first}.amount" => '15'])
+            ->fillForm(["lines.{$first}.revenue_account_id" => null, "lines.{$first}.cost_center_id" => null])
+            ->callMountedAction()->assertHasNoActionErrors();
+
+        $this->assertSame([['Camp T-shirt', 1500, Account::system('other_income')->id, CostCenter::default()->id]], $this->stored(Invoice::query()->sole()));
+    }
+
     /** The example of docs/admin/invoices.md, "Single invoices": every line is booked on its account and cost centre. */
     public function test_the_lines_are_booked_on_their_account_and_cost_centre_and_the_credit_note_mirrors_them(): void
     {

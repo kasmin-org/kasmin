@@ -37,15 +37,16 @@ class ListInvoices extends ListRecords
                     Repeater::make('lines')->label(__('admin.finance.lines'))->minItems(1)->columns(['md' => 2])->addActionLabel(__('admin.finance.add_line'))->schema([
                         TextInput::make('description')->label(__('finance.description'))->required()->maxLength(250),
                         TextInput::make('amount')->label(__('finance.amount'))->numeric()->minValue(0.01)->suffix('€')->required(),
-                        // What the line is booked on (R20); the cost centre follows the account until another one is chosen.
-                        AccountingFields::revenueAccount(__('accounting.fields.line_revenue_hint'))->required()->live()
+                        // What the line is booked on (R20), suggested; empty means the same. The cost centre follows the account
+                        // until another one is chosen.
+                        AccountingFields::revenueAccount(__('accounting.fields.line_revenue_hint'))->live()
                             ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id'))
                             ->afterStateUpdated(function ($state, $old, $get, $set) {
                                 if (blank($get('cost_center_id')) || (int) $get('cost_center_id') === Invoices::defaultCostCenter(filled($old) ? (int) $old : null)) {
                                     $set('cost_center_id', Invoices::defaultCostCenter(filled($state) ? (int) $state : null));
                                 }
                             }),
-                        AccountingFields::costCenter(__('accounting.fields.line_cost_center_hint'))->required()
+                        AccountingFields::costCenter(__('accounting.fields.line_cost_center_hint'))
                             ->default(fn () => Invoices::defaultCostCenter(null)),
                     ]),
                 ])

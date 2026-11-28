@@ -101,6 +101,8 @@ Jede Position sagt außerdem, **worauf sie gebucht wird** (Abschnitt 7):
 | **Ertragskonto** | *Sonstige Einnahmen* | das Ertragskonto der Position: jedes aktive Ertragskonto außer *Gewährte Ermäßigungen* (z. B. *Spenden* oder ein eigenes Konto *Verkauf*) |
 | **Kostenstelle** – nur solange *Kostenstellen verwenden* eingeschaltet ist | die Standard-Kostenstelle des Ertragskontos, sonst die Standard-Kostenstelle | wofür die Position gebucht wird |
 
+Ein leer gelassenes Feld bedeutet den Vorschlag.
+
 Die vorgeschlagene Kostenstelle **folgt dem Ertragskonto**, solange Sie keine andere gewählt haben: Wählen Sie ein Ertragskonto mit
 eigener Standard-Kostenstelle, wird diese vorgeschlagen; eine selbst gewählte Kostenstelle bleibt, wenn Sie das Konto ändern. Der
 Entwurf zeigt unter jeder Position, worauf sie gebucht wird (*Gebucht auf Verkauf · Sommerlager*); das PDF für die zahlende Person nicht.
@@ -108,9 +110,9 @@ Entwurf zeigt unter jeder Position, worauf sie gebucht wird (*Gebucht auf Verkau
 ```text
 Position einer Einzelrechnung
   Ertragskonto:  gewählt ───────────────────────────────► dieses Konto
-                 nicht gewählt (REST/MCP) ──────────────► Sonstige Einnahmen
+                 leer ──────────────────────────────────► Sonstige Einnahmen
   Kostenstelle:  gewählt ───────────────────────────────► diese Kostenstelle
-                 nicht gewählt ──► Standard-Kostenstelle des Ertragskontos
+                 leer ──► Standard-Kostenstelle des Ertragskontos
                                    └── es hat keine ────► die Standard-Kostenstelle
 ```
 

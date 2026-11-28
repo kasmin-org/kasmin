@@ -101,6 +101,8 @@ Every line also says **what it is booked on** in the accounting (section 7):
 | **Income account** | *Other income* | the income account of the line: every active income account except *Discounts given* (e.g. *Donations*, or an own account *Sales*) |
 | **Cost centre** – only while *Use cost centres* is on | the standard cost centre of the income account, else the standard cost centre | what the line is booked for |
 
+A field left empty means the suggestion.
+
 The suggested cost centre **follows the income account** as long as you have not chosen another one: choose an income
 account that has a standard cost centre of its own, and that cost centre is suggested; a cost centre you chose stays when
 you change the account. The draft shows below every line what it is booked on (*Booked on Sales · Summer camp*); the PDF
@@ -109,9 +111,9 @@ for the payer does not.
 ```text
 Line of a single invoice
   income account:  chosen ──────────────────────────────► that account
-                   not chosen (REST/MCP) ───────────────► Other income
+                   empty ───────────────────────────────► Other income
   cost centre:     chosen ──────────────────────────────► that cost centre
-                   not chosen ──► standard cost centre of the income account
+                   empty ──► standard cost centre of the income account
                                   └── it has none ──────► the standard cost centre
 ```
 

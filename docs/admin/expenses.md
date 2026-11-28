@@ -65,6 +65,9 @@ well.
   who has none. The IBAN is copied into the claim at the payout.
 - **Payment code**: for one claim a QR code for banking apps (IBAN, amount and text filled in); then *Pay out* to book.
 - From a **cash account** no IBAN is needed.
+- A payout **counts as paid as soon as it is triggered** – with the SEPA file, the payment code or the cash. The bank
+  statement confirms it later without booking it again; a claim transferred in online banking only is paid out from the
+  line of the statement. See [Bank reconciliation](bank-reconciliation.md).
 
 ## 6. Waiving as a donation
 

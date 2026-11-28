@@ -148,6 +148,9 @@ und sperrt die Periode. Perioden werden in der Reihenfolge ihrer Daten abgeschlo
 *Buchhaltung → Bank- und Kassakonten* zeigt den Stand jedes Geldkontos. Tippen Sie den Stand laut Kontoauszug ein, um zu vergleichen, und
 sehen Sie die Fonds, die dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Zeilen des Kontos mit dem laufenden Stand.
 
+Der Bankimport ordnet die Zeilen des Auszugs den Buchungen zu: Eingänge den Rechnungen, Ausgänge den schon gebuchten Auszahlungen
+(*Buchhaltung → Zahlungsausgänge*) – siehe [Bankabgleich](bank-reconciliation.md).
+
 ## Berichte
 
 *Buchhaltung → Berichte*: Bilanz an einem Tag, Erfolgsrechnung einer Periode (auf Wunsch einer Kostenstelle), Kostenstellen (Erträge,

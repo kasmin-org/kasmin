@@ -146,6 +146,9 @@ the order of their dates.
 *Accounting → Bank and cash accounts* shows the balance of every money account. Type in the balance of the bank statement to compare,
 and see the funds assigned to the account. *Ledger* opens all lines of the account with the running balance.
 
+The bank import matches the lines of the statement with the bookings: incoming money with the invoices, outgoing money with the
+payouts already booked (*Accounting → Outgoing payments*) – see [Bank reconciliation](bank-reconciliation.md).
+
 ## Reports
 
 *Accounting → Reports*: balance sheet on a day, income statement of a period (optionally of one cost centre), cost centres (income,

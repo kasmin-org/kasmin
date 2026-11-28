@@ -91,6 +91,8 @@ to start earlier, Kasmin books these invoices then (as it does with invoices of 
 - *Create a SEPA file* **off**: the money was or will be transferred elsewhere – typed into online banking, taken by
   **direct debit**, paid by card. Kasmin books only the payment.
 - From a **cash** account no IBAN and no file is needed.
+- A direct debit that arrives before the payment is recorded can be booked straight from its line of the bank statement
+  (*Accounting → Outgoing payments → Book*, see [Bank reconciliation](bank-reconciliation.md)).
 
 Each payment is booked on its day:
 

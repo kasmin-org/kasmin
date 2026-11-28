@@ -71,6 +71,9 @@ Auszahlung bekommt die Person eine Mail.
 - **Zahlungscode**: für eine Auslage ein QR-Code für Banking-Apps (IBAN, Betrag und Text ausgefüllt); danach
   *Auszahlen*, um zu buchen.
 - Von einem **Kassakonto** braucht es keine IBAN.
+- Eine Auszahlung **gilt als bezahlt, sobald sie ausgelöst ist** – mit der SEPA-Datei, dem Zahlungscode oder dem Bargeld.
+  Der Kontoauszug bestätigt sie später, ohne sie noch einmal zu buchen; eine Auslage, die nur im Online-Banking überwiesen
+  wurde, wird aus der Zeile des Auszugs ausbezahlt. Siehe [Bankabgleich](bank-reconciliation.md).
 
 ## 6. Verzicht als Spende
 

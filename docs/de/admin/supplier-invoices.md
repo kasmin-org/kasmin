@@ -91,6 +91,8 @@ gebucht. Beginnt die erste Periode später früher, bucht Kasmin diese Rechnunge
 - *SEPA-Datei erstellen* **aus**: Das Geld wurde oder wird anders überwiesen – im Online-Banking eingetippt, per
   **Lastschrift** eingezogen, mit Karte bezahlt. Kasmin bucht nur die Zahlung.
 - Von einem **Kassakonto** braucht es weder IBAN noch Datei.
+- Eine Lastschrift, die kommt, bevor die Zahlung erfasst ist, lässt sich direkt aus ihrer Zeile des Kontoauszugs buchen
+  (*Buchhaltung → Zahlungsausgänge → Buchen*, siehe [Bankabgleich](bank-reconciliation.md)).
 
 Jede Zahlung wird mit ihrem Tag gebucht:
 

@@ -92,7 +92,10 @@ IBAN, Betrag und Referenz automatisch aus.
 - **Zahlung erfassen** bei einer Rechnung für Barzahlungen oder einzelne Überweisungen (Teilzahlungen sind möglich).
 - **Bankimport** (*Buchhaltung → Zahlungen → Bankimport*): Laden Sie den CSV- oder Excel-Export (XLSX) Ihres Bankkontos hoch
   und geben Sie an, in welcher Spalte Datum, Betrag, Verwendungszweck und (optional) Name und IBAN stehen. Die Zuordnung der Spalten wird gemerkt.
-  Nur Eingänge werden importiert; dieselbe Zeile wird beim zweiten Import erkannt. Die Datei wird danach gelöscht.
+  Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Buchhaltung → Zahlungsausgänge*
+  und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](bank-reconciliation.md). Gibt es mehr als ein
+  Bankkonto, fragt der Import, zu welchem der Auszug gehört. Dieselbe Zeile wird beim zweiten Import erkannt. Die Datei wird
+  danach gelöscht.
 - Zuordnung:
   - **Automatisch zugeordnet** – der Verwendungszweck enthält die RF-Referenz oder die Rechnungsnummer, und der Betrag ist nicht
     höher als der offene Betrag;
@@ -162,8 +165,8 @@ Gut zu wissen:
   sie zuordnen, mit dem Zahlungstag. Ordnen Sie sie zu, bevor Sie eine Periode abschließen.
 - Belege mit einem Datum **vor der ersten Periode** werden nicht gebucht; was dann offen ist (Rechnungen, Guthaben),
   gehört in die Eröffnungsbuchung.
-- Ein Bankkonto im Kontenplan mit der IBAN oder dem Namen, die der Bankimport nennt, bekommt dessen Zahlungen; alle
-  anderen Überweisungen gehen auf *Bank*.
+- Das beim Bankimport gewählte Bankkonto (oder das mit der IBAN oder dem Namen, die der Import nennt) bekommt dessen
+  Zahlungen; alle anderen Überweisungen gehen auf *Bank*.
 - Schlägt eine Buchung fehl – z. B. weil ihre Periode abgeschlossen ist –, wird die Rechnung oder Zahlung trotzdem
   gespeichert, und die Administration bekommt eine Systemmeldung. Beheben Sie die Ursache und buchen Sie dann mit
   `php artisan kasmin:book-documents` nach, was fehlt. Derselbe Befehl bucht die Belege der ersten Periode, die

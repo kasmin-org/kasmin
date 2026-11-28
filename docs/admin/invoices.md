@@ -92,7 +92,10 @@ IBAN, amount and reference automatically.
 - **Record payment** on an invoice for cash or single transfers (partial payments possible).
 - **Bank import** (*Accounting → Payments → Bank import*): upload the CSV or Excel (XLSX) export of your bank account
   and enter which column holds date, amount, reference and (optional) name and IBAN. The mapping is remembered.
-  Only incoming payments are imported; the same row imported twice is detected. The file is deleted afterwards.
+  Incoming payments are matched with the invoices here; outgoing lines (negative amounts) go to *Accounting → Outgoing
+  payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
+  than one bank account the import asks which one the statement belongs to. The same row imported twice is detected. The
+  file is deleted afterwards.
 - Matching:
   - **Matched automatically** – the reference contains the RF reference or the invoice number and the amount is not
     more than the open amount;
@@ -161,8 +164,8 @@ Good to know:
   the day of payment. Assign them before you close a period.
 - Documents dated **before the first period** are not booked; what is open then (invoices, credits) belongs into the
   opening booking.
-- A bank account of the chart of accounts with the IBAN or the name that the bank import names gets its payments; all
-  other transfers go to *Bank*.
+- The bank account chosen at the bank import (or the one with the IBAN or the name the import names) gets its payments;
+  all other transfers go to *Bank*.
 - If a booking fails – e.g. because its period is closed –, the invoice or payment is saved anyway, and administrators
   get a system notification. Remove the cause, then book what is missing with `php artisan kasmin:book-documents`. The
   same command books the documents of the first period that were made before the accounting started. It books every

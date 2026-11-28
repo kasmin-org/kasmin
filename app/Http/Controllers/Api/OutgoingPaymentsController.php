@@ -141,7 +141,8 @@ class OutgoingPaymentsController extends AccountingController
             'id' => $l->id, 'date' => $l->booked_on->toDateString(), 'amount' => $l->amount_cents / 100, 'name' => $l->name, 'iban' => $l->maskedIban(),
             'reference' => $l->reference, 'account' => AccountingPresenter::ref($l->account), 'status' => $l->status, 'match' => $l->match, 'note' => $l->note,
             'auto_match' => $l->auto_match,
-            'bookings' => $l->entries()->with('lines')->orderBy('number')->get()->map(fn (JournalEntry $e) => self::booking($e, $l->account_id))->values()->all(),
+            'bookings' => ($l->relationLoaded('entries') ? $l->entries : $l->entries()->with('lines')->get())->sortBy('number')
+                ->map(fn (JournalEntry $e) => self::booking($e, $l->account_id))->values()->all(),
             'suggestion' => $suggested->map(fn (JournalEntry $e) => self::booking($e, $l->account_id))->values()->all(),
             'matched_at' => $l->matched_at?->toIso8601String(), 'import' => $l->bank_import_id,
         ];

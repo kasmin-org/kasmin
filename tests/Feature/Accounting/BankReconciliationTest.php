@@ -278,9 +278,12 @@ class BankReconciliationTest extends TestCase
         ]);
         $this->import([['03.07.2027', '-3,00', 'Fees', '', '']]);
         $this->assertSame([Account::system('bank')->id, 'unmatched'], [$this->line('3,00')->account_id, $this->line('3,00')->status], 'the standard bank has no such booking');
-        $this->import([['03.07.2027', '-3,00', 'Fees', 'other', '']], 'AT61 1904 3002 3457 3201');
+        $again = $this->import([['03.07.2027', '-3,00', 'Fees', '', ''], ['03.07.2027', '5,00', 'Interest', '', '']], 'AT61 1904 3002 3457 3201');
+        $this->assertSame([1, 1, 0], [$again['outgoing'], $again['imported'], $again['duplicates']], 'the same rows on the statement of another account are its own');
         $line = OutgoingPayment::query()->where('account_id', $savings->id)->sole();
         $this->assertSame('suggested', $line->status);
+        $this->assertSame([0, 2], [$this->import([['03.07.2027', '-3,00', 'Fees', '', ''], ['03.07.2027', '5,00', 'Interest', '', '']], 'AT61 1904 3002 3457 3201')['outgoing'],
+            $this->import([['03.07.2027', '-3,00', 'Fees', '', ''], ['03.07.2027', '5,00', 'Interest', '', '']], 'AT61 1904 3002 3457 3201')['duplicates']]);
         $this->refused(fn () => $this->bank->book($line, ['account_id' => $savings->id]), 'not this bank account');
     }
 

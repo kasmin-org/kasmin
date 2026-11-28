@@ -112,11 +112,12 @@ class BankReconciliation
 
     /**
      * The same line of a statement always gives the same hash, so a statement imported twice is recognised. Identical lines
-     * within one file (e.g. two fees of the same amount on one day) are told apart by their count.
+     * within one file (e.g. two fees of the same amount on one day) are told apart by their count, the same fee on the
+     * statements of two bank accounts by the account.
      */
-    public static function hash(Carbon $date, int $cents, string $reference, string $name, string $iban, int $occurrence = 1): string
+    public static function hash(int $accountId, Carbon $date, int $cents, string $reference, string $name, string $iban, int $occurrence = 1): string
     {
-        $hash = hash('sha256', implode('|', ['out', $date->toDateString(), $cents, $reference, $name, $iban]));
+        $hash = hash('sha256', implode('|', ['out', $accountId, $date->toDateString(), $cents, $reference, $name, $iban]));
 
         return $occurrence > 1 ? hash('sha256', $hash.'#'.$occurrence) : $hash;
     }
@@ -127,11 +128,11 @@ class BankReconciliation
      */
     public function record(BankImport $import, Carbon $date, int $cents, string $reference, string $name, string $iban, int $occurrence = 1): ?OutgoingPayment
     {
-        $hash = self::hash($date, $cents, $reference, $name, $iban, $occurrence);
+        $account = $this->importAccounts[$import->id] ??= self::accountOf($import);
+        $hash = self::hash($account->id, $date, $cents, $reference, $name, $iban, $occurrence);
         if (OutgoingPayment::query()->where('hash', $hash)->exists()) {
             return null;
         }
-        $account = $this->importAccounts[$import->id] ??= self::accountOf($import);
         try {
             $line = OutgoingPayment::query()->create([
                 'bank_import_id' => $import->id, 'account_id' => $account->id, 'booked_on' => $date->toDateString(), 'amount_cents' => $cents,

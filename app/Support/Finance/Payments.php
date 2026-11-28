@@ -156,6 +156,10 @@ class Payments
         $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0];
         $skip = (int) ($mapping['skip_rows'] ?? 1);
         $reconciliation = app(BankReconciliation::class);
+        // A statement of another bank account than the standard one: the same row there is another payment (the hashes
+        // of the standard bank stay as before, so its older imports are still recognised).
+        $bank = BankReconciliation::accountOf($import);
+        $own = $bank->system_key === 'bank' ? '' : '|'.$bank->id;
         $seen = []; // identical rows of this file, counted
         foreach ($this->rows($path, $fileName, (string) ($mapping['delimiter'] ?? ';')) as $i => $row) {
             if ($i < $skip) {
@@ -178,7 +182,7 @@ class Payments
 
                 continue;
             }
-            $hash = hash('sha256', $key);
+            $hash = hash('sha256', $key.$own);
             $hash = $occurrence > 1 ? hash('sha256', $hash.'#'.$occurrence) : $hash; // the second identical row of the file is a payment of its own
             if (Payment::query()->where('hash', $hash)->exists()) {
                 $result['duplicates']++;

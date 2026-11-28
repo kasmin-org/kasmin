@@ -4,9 +4,12 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalLine;
 use App\Models\Period;
+use App\Models\SupplierInvoice;
+use App\Models\SupplierPayment;
 use App\Support\Lists\ListTable;
 use Illuminate\Support\Carbon;
 
@@ -236,8 +239,9 @@ class Reports
     }
 
     /**
-     * What families owe (receivables) and what the organisation owes people (open expenses, credits), per person; and the
-     * payments that came in but are not assigned yet (unclear payments, R18), which belong to nobody yet.
+     * What families owe (receivables) and what the organisation owes people (open expenses, credits), per person; what
+     * it owes suppliers (payables), per supplier; and the payments that came in but are not assigned yet (unclear
+     * payments, R18), which belong to nobody yet.
      */
     public function openItems(Carbon $day): ListTable
     {
@@ -256,7 +260,101 @@ class Reports
                 }
             }
         }
+        $payables = Account::query()->where('system_key', 'supplier_payables')->first();
+        if ($payables !== null) {
+            $perSupplier = JournalLine::query()->where('account_id', $payables->id)->whereHas('entry', fn ($e) => $e->whereDate('date', '<=', $day->toDateString()))
+                ->selectRaw('supplier_id, SUM(credit_cents) - SUM(debit_cents) AS balance')->groupBy('supplier_id')->with('supplier')->get();
+            foreach ($perSupplier->sortBy(fn (JournalLine $row) => mb_strtolower($row->supplier->name ?? '')) as $row) {
+                $balance = (int) $row->getAttribute('balance');
+                if ($balance !== 0) {
+                    $rows[] = [$payables->name, $row->supplier->name ?? '–', Money::format($balance)];
+                }
+            }
+        }
 
-        return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('accounting.reports.person'), __('accounting.amount')]), $rows, confidential: true);
+        return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('accounting.reports.person_or_supplier'), __('accounting.amount')]), $rows, confidential: true);
+    }
+
+    /**
+     * The fixed assets of a period (asset schedule, "Anlagenspiegel"): per asset the book value at the start, additions,
+     * depreciation, disposals and the book value at the end, by the plan; then per asset account its balance in the books
+     * and a difference, if there is one. Provisional while the period is open: its depreciation is booked at the closing.
+     */
+    public function assets(Period $period): ListTable
+    {
+        $plan = app(FixedAssets::class);
+        $before = $period->starts_on->copy()->subDay();
+        $rows = [];
+        $sum = ['cost' => 0, 'start' => 0, 'additions' => 0, 'depreciation' => 0, 'disposals' => 0, 'end' => 0];
+        $perAccount = [];
+        $assets = FixedAsset::query()->with('account')->whereDate('acquired_on', '<=', $period->ends_on->toDateString())
+            ->where(fn ($query) => $query->whereNull('disposed_on')->orWhereDate('disposed_on', '>=', $period->starts_on->toDateString()))
+            ->orderBy('account_id')->orderBy('acquired_on')->orderBy('id')->get();
+        foreach ($assets as $asset) {
+            $earlier = $asset->acquired_on->lt($period->starts_on);
+            $values = [
+                'cost' => $asset->cost_cents,
+                'start' => $earlier ? $asset->cost_cents - $plan->due($asset, $before) : 0,
+                'additions' => $earlier ? 0 : $asset->cost_cents,
+                'depreciation' => $plan->ofPeriod($asset, $period),
+                'disposals' => $asset->disposed_on !== null && ! $asset->disposed_on->gt($period->ends_on) ? $asset->cost_cents - $plan->due($asset, $asset->disposed_on) : 0,
+            ];
+            $values['end'] = $values['start'] + $values['additions'] - $values['depreciation'] - $values['disposals'];
+            foreach ($values as $key => $cents) {
+                $sum[$key] += $cents;
+            }
+            $perAccount[$asset->account_id] = ($perAccount[$asset->account_id] ?? 0) + $values['end'];
+            $rows[] = [$asset->name, (string) $asset->account?->label(), $asset->acquired_on->isoFormat('L'), Money::format($values['cost']), (string) $asset->useful_life_years,
+                Money::format($values['start']), Money::format($values['additions']), Money::format($values['depreciation']), Money::format($values['disposals']), Money::format($values['end'])];
+        }
+        $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.assets.plural')]), '', '', Money::format($sum['cost']), '', Money::format($sum['start']),
+            Money::format($sum['additions']), Money::format($sum['depreciation']), Money::format($sum['disposals']), Money::format($sum['end'])];
+        foreach ($perAccount as $accountId => $register) {
+            $account = Account::query()->find($accountId);
+            if ($account === null) {
+                continue;
+            }
+            $balance = $this->balances->account($account, $period->ends_on);
+            $rows[] = [(string) __('accounting.assets.report.balance', ['account' => $account->label(), 'date' => $period->ends_on->isoFormat('L')]), '', '', '', '', '', '', '', '', Money::format($balance)];
+            if ($balance !== $register) {
+                $rows[] = [(string) __('accounting.assets.report.difference', ['account' => $account->label()]), '', '', '', '', '', '', '', '', Money::format($balance - $register)];
+            }
+        }
+        $title = (string) __('accounting.assets.report.title', ['period' => $period->name]).($period->isClosed() ? '' : ' ('.__('accounting.reports.provisional').')');
+
+        return new ListTable($title, array_map('strval', [
+            __('accounting.assets.singular'), __('accounting.assets.account'), __('accounting.assets.acquired_on'), __('accounting.assets.cost'), __('accounting.assets.life_short'),
+            __('accounting.assets.report.start'), __('accounting.assets.report.additions'), __('accounting.assets.report.depreciation'), __('accounting.assets.report.disposals'),
+            __('accounting.assets.report.end'),
+        ]), $rows);
+    }
+
+    /**
+     * Supplier invoices still to pay on a day, the earliest due first: amount, paid, open and how many days overdue.
+     * Taken from the invoices and their payments, so it also lists invoices dated before the start of the accounting.
+     */
+    public function payables(Carbon $day): ListTable
+    {
+        $rows = [];
+        $total = 0;
+        $invoices = SupplierInvoice::query()->with('supplier', 'payments')->whereDate('issued_on', '<=', $day->toDateString())->orderBy('due_on')->orderBy('id')->get();
+        foreach ($invoices as $invoice) {
+            $paid = (int) $invoice->payments->filter(fn (SupplierPayment $p) => $p->paid_on->lte($day) && ($p->reversed_on === null || $p->reversed_on->gt($day)))->sum('amount_cents');
+            $cancelled = $invoice->cancelled_on !== null && $invoice->cancelled_on->lte($day) ? $invoice->cancelled_cents : 0;
+            $open = $invoice->amount_cents - $paid - $cancelled;
+            if ($open <= 0) {
+                continue;
+            }
+            $overdue = $invoice->due_on !== null && $invoice->due_on->lt($day) ? (int) $invoice->due_on->diffInDays($day, true) : 0;
+            $rows[] = [$invoice->supplier->name, $invoice->number, $invoice->issued_on->isoFormat('L'), (string) $invoice->due_on?->isoFormat('L'),
+                Money::format($invoice->amount_cents), Money::format($paid), Money::format($open), $overdue > 0 ? (string) $overdue : ''];
+            $total += $open;
+        }
+        $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.reports.open')]), '', '', '', '', '', Money::format($total), ''];
+
+        return new ListTable((string) __('accounting.reports.payables', ['date' => $day->isoFormat('L')]), array_map('strval', [
+            __('accounting.suppliers.singular'), __('accounting.suppliers.number'), __('accounting.suppliers.issued_on'), __('accounting.suppliers.due_on'),
+            __('accounting.suppliers.amount'), __('accounting.suppliers.paid'), __('accounting.suppliers.open'), __('accounting.reports.days_overdue'),
+        ]), $rows);
     }
 }

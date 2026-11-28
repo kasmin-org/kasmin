@@ -2,7 +2,9 @@
 
 namespace App\Support\Accounting;
 
+use App\Models\Account;
 use App\Support\Finance\Iban;
+use App\Support\Finance\InvoicePdf;
 use DOMDocument;
 use DOMElement;
 use Illuminate\Support\Carbon;
@@ -28,7 +30,7 @@ class SepaCreditTransfer
         if ($payments === [] || ! Iban::valid($debtor['iban'])) {
             throw AccountingException::because('sepa_debtor');
         }
-        $messageId ??= 'KASMIN-'.now()->format('YmdHis').'-'.Str::upper(Str::random(6));
+        $messageId ??= self::messageId();
         $total = array_sum(array_column($payments, 'cents'));
         $this->doc = $doc = new DOMDocument('1.0', 'UTF-8');
         $doc->formatOutput = true;
@@ -76,6 +78,26 @@ class SepaCreditTransfer
         $this->add($this->add($tx, 'Cdtr'), 'Nm', self::text($payment['name'], 70));
         $this->add($this->add($this->add($tx, 'CdtrAcct'), 'Id'), 'IBAN', Iban::normalise($payment['iban']));
         $this->add($this->add($tx, 'RmtInf'), 'Ustrd', self::text($payment['text'], 140));
+    }
+
+    /** A new identifier of a file, e.g. KASMIN-20270720101530-K3X9QZ; the bank shows it for the whole file. */
+    public static function messageId(): string
+    {
+        return 'KASMIN-'.now()->format('YmdHis').'-'.Str::upper(Str::random(6));
+    }
+
+    /**
+     * The payer of a file: the name of the organisation and the IBAN of the bank account paid from, else the IBAN of the
+     * invoice settings (with their BIC).
+     *
+     * @return array{name: string, iban: string, bic: string}
+     */
+    public static function debtor(Account $from): array
+    {
+        $org = InvoicePdf::organisation();
+        $own = Iban::normalise((string) $from->iban);
+
+        return ['name' => $org['name'], 'iban' => $own !== '' ? $own : $org['iban'], 'bic' => $own === '' || $own === $org['iban'] ? $org['bic'] : ''];
     }
 
     private function add(DOMElement $parent, string $name, ?string $value = null): DOMElement

@@ -1,0 +1,229 @@
+# Bankabgleich: Zahlungsausgänge
+
+Kasmin bucht jede Auszahlung in dem Moment, in dem sie ausgelöst wird – eine Auslage, die mit einer SEPA-Datei
+ausbezahlt wird, eine Eingangsrechnung, eine Rückzahlung, einen Vorschuss. Tage später zeigt der Kontoauszug, dass das
+Geld vom Konto gegangen ist. Der **Bankabgleich** bringt beides zusammen: Der Bankimport liest die Ausgänge des
+Kontoauszugs und **ordnet** jede Zeile der Buchung **zu**, die sie schon bezahlt hat. Eine zugeordnete Zeile
+**bestätigt** diese Buchung nur – nichts wird ein zweites Mal gebucht. Zeilen ohne Buchung (Bankspesen, eine Lastschrift,
+eine Überweisung, die nur im Online-Banking eingetippt wurde) stehen in einer Liste und werden von dort gebucht;
+umgekehrt zeigt Kasmin die Auszahlungen, die noch auf keinem Auszug stehen.
+
+Wer es nutzen kann: *Buchhaltung → Zahlungsausgänge* für die Rollen mit dem Recht *Finanzen* (*Administration*,
+*Vorstand*, *Finanzen*); die *Rechnungsprüfung* sieht alles, ändert aber nichts. Die Buchhaltung muss begonnen haben
+(eine erste Periode unter *Buchhaltung → Einstellungen → Perioden*). Eingänge desselben Auszugs werden Rechnungen
+zugeordnet, siehe [Rechnungen und Zahlungen](invoices.md).
+
+## 1. Bezahlt, sobald ausgelöst – bestätigt durch den Auszug
+
+Eine Auszahlung **gilt als bezahlt, sobald sie in Kasmin ausgelöst ist**: wenn die SEPA-Datei heruntergeladen wird, wenn
+nach dem Scannen des Zahlungscodes (QR) *Auszahlen* geklickt wird, wenn Bargeld übergeben wird. Die Buchung entsteht in
+diesem Moment, mit dem Tag der Auszahlung:
+
+```
+ Kasmin                                                       Bankkonto
+ ──────                                                       ─────────
+ 1. Juli   Auszahlen (SEPA-Datei)
+           Offene Auslagen (Kim) → Bank   61,70  ◄── jetzt gebucht, die Auslage ist „ausbezahlt“
+           die Datei wird im Online-Banking hochgeladen  ───►  2. Juli   −61,70  Kim Example
+ 15. Juli  Bankimport des Auszugs  ◄──────────────────────────  Auszug 1.–14. Juli
+           Zeile 2. Juli −61,70  ── zugeordnet ──►  Buchung Nr. 12   (bestätigt – nichts gebucht)
+```
+
+**Warum es so ist:** Die Auslage oder die Rechnung ist sofort als bezahlt markiert, damit niemand sie ein zweites Mal
+zahlt; die Person bekommt die Mail über die Auszahlung; die offenen Posten (*Offene Auslagen*, *Verbindlichkeiten aus
+Lieferungen*) stimmen sofort und nicht erst nach dem nächsten Auszug. Der Auszug ist dann die **Kontrolle**: Ist das Geld
+wirklich vom Konto gegangen, mit dem richtigen Betrag, an die richtige IBAN?
+
+**Warum eine zugeordnete Zeile nichts bucht:** Die Auszahlung ist schon gebucht. Würde die Zeile auch gebucht, ginge das
+Geld zweimal von der Bank. Stattdessen wird die Zeile mit der Buchung verknüpft – die Buchung zeigt, dass das Geld weg
+ist, die Zeile zeigt, dass die Bank es überwiesen hat.
+
+```
+          Kontoauszug                               Bücher in Kasmin
+ ┌──────────────────────────────┐          ┌──────────────────────────────────┐
+ │ Ausgang                      │ ◄──────► │ Auszahlung / Zahlung / Buchung   │   zugeordnet: bestätigt
+ │ Ausgang ohne Zuordnung       │          │                                  │   → aus der Liste buchen (Abschnitt 4)
+ │                              │          │ Auszahlung ohne Zeile            │   → „Nicht auf dem Auszug“ (Abschnitt 5)
+ └──────────────────────────────┘          └──────────────────────────────────┘
+```
+
+Ist jede Zeile zugeordnet und steht unter *Nicht auf dem Auszug* nichts mehr, ist der Stand des Bankkontos in Kasmin
+(*Buchhaltung → Bank- und Kassakonten*) der Stand des Auszugs – soweit auch die Eingänge zugeordnet sind.
+
+## 2. Den Auszug importieren
+
+*Buchhaltung → Zahlungen → Bankimport* oder *Buchhaltung → Zahlungsausgänge → Bankimport* – es ist derselbe Import:
+CSV- oder Excel-Export (XLSX) des Bankkontos hochladen und die Spalten für Datum, Betrag, Verwendungszweck und, wenn die
+Bank sie exportiert, Name und IBAN der Gegenseite angeben. Die Spalten werden gespeichert.
+
+- Zeilen mit **negativem Betrag** sind Ausgänge und kommen zu den *Zahlungsausgängen*; positive sind Eingänge für die
+  Rechnungen.
+- Gibt es im Kontenplan **mehr als ein Bankkonto**, fragt der Import, zu welchem Konto der Auszug gehört. Jedes Konto
+  wird für sich abgeglichen: Eine Zeile des Sparkontos bestätigt nie eine Auszahlung vom Girokonto.
+- Dieselbe Zeile, **noch einmal importiert**, wird erkannt und übersprungen; überlappende Exporte schaden also nicht.
+  Zeilen, die innerhalb einer Datei genau gleich sind – z. B. zwei Spesen zu 0,10 am selben Tag –, werden alle
+  importiert.
+- Die Datei selbst wird nach dem Import gelöscht. Gespeichert werden Datum, Betrag, Verwendungszweck und Name jeder
+  Zeile; die IBAN der Empfänger:in verschlüsselt und nur maskiert angezeigt (`AT** **** **** **** 5864`).
+
+Die Meldung nach dem Import sagt, wie viele Ausgänge importiert und wie viele sofort zugeordnet wurden.
+
+## 3. Wie Kasmin zuordnet – von sicher bis Vorschlag
+
+Kasmin schaut auf die Buchungen, die Geld **vom Bankkonto der Zeile** nehmen, nicht storniert sind, noch von keiner
+anderen Zeile bestätigt werden und **von 60 Tagen vor bis 7 Tage nach** der Zeile datiert sind. Die Regeln in dieser
+Reihenfolge:
+
+| Regel | Beispiel auf dem Auszug | Ergebnis |
+|---|---|---|
+| 1. Der Verwendungszweck nennt eine Überweisung oder SEPA-Datei von Kasmin | `EREF: KASMIN-A12`, `KASMIN-S7-8`, `KASMIN-20270705101530-K3X9QZ` | automatisch zugeordnet, wenn die Beträge aufgehen |
+| 2. IBAN der Empfänger:in und Betrag | `AT48 3200 0000 1234 5864`, −61,70 | automatisch zugeordnet; auch mehrere Auszahlungen an diese IBAN an einem Tag (eine Überweisung je Person oder Lieferant:in) |
+| 3. Die Nummern von Eingangsrechnungen im Verwendungszweck | `Rechnung 2027-118`, −1.000,00 | automatisch zugeordnet, wenn ihre Zahlungen aufgehen |
+| 4. Die Summe einer SEPA-Datei | −1.500,00, die Summe der Datei vom 5. Juli | **Vorschlag** |
+| 5. Nur der Betrag | −99,00 | **Vorschlag**: die Buchung, deren Empfänger:in die Zeile nennt, sonst die zeitlich nächste |
+
+- Jede Überweisung in einer SEPA-Datei von Kasmin hat eine eigene Referenz (End-to-End-ID): `KASMIN-A` und die Nummer der
+  Auslage, `KASMIN-P` und Person und Auslagen bei einer Überweisung je Person, `KASMIN-S` und die Zahlungen von
+  Eingangsrechnungen. Viele Banken zeigen sie auf dem Auszug (oft als *EREF*). Kasmin liest den Verwendungszweck mit und
+  ohne Leerzeichen, weil Banken lange Texte in Zeilen umbrechen.
+- Banken buchen eine ganze SEPA-Datei oft als **eine Zeile** mit ihrer Summe (Kasmins Dateien verlangen das). Zeigt der
+  Auszug die Kennung der Datei, wird die Zeile automatisch zugeordnet; mit nur der Summe ist es ein Vorschlag, weil
+  derselbe Betrag auch etwas anderes sein könnte.
+- IBANs kennt Kasmin bei Auszahlungen von Auslagen (bei der Auszahlung kopiert), Zahlungen an Lieferant:innen (die der
+  Zahlung, sonst die der Lieferant:in), Rückzahlungen (die IBAN, von der das Geld kam) und Vorschüssen (die IBAN für
+  Erstattungen der Person).
+- Eine Buchung wird von **einer** Zeile bestätigt; eine Zeile kann **mehrere** Buchungen bestätigen (eine SEPA-Datei, eine
+  Überweisung je Person).
+
+## 4. Die Liste: bestätigen, zuordnen, buchen, ignorieren, zurücksetzen
+
+*Buchhaltung → Zahlungsausgänge* zeigt zuerst die offenen Zeilen (Filter *Status*: nicht zugeordnet, Vorschlag,
+zugeordnet, ignoriert); die Navigation zeigt, wie viele offen sind. Jede Zeile hat:
+
+- **Vorschlag bestätigen** – ein Klick; oder mehrere Zeilen auswählen und *Vorschläge bestätigen*.
+- **Buchungen zuordnen** – eine oder mehrere Buchungen des Bankkontos von einem Jahr vor bis einem Monat nach der Zeile
+  wählen (die nächste zuerst; keine, die mehr ist als die Zeile). Zusammen müssen sie genau den Betrag der Zeile vom Konto
+  nehmen. Gebucht wird nichts.
+- **Buchen** – für Geld, das ohne Buchung in Kasmin vom Konto gegangen ist (siehe unten).
+- **Ignorieren** – für eine Zeile, die in Kasmin keine Buchung braucht, z. B. von vor dem Beginn der Buchhaltung; mit
+  einem Grund.
+- **Zurücksetzen** – eine zugeordnete oder ignorierte Zeile ist wieder offen (eine falsche Zuordnung). Die Buchungen
+  bleiben, wie sie sind; eine aus der Zeile gemachte Buchung wird unter *Buchhaltung → Buchungen* storniert, wenn sie
+  falsch war. Eine zurückgesetzte Zeile bekommt **ab dann nur noch Vorschläge**, damit dieselbe falsche Buchung nicht von
+  selbst wieder zugeordnet wird.
+- **Buchungen anzeigen** – die Buchungen, die die Zeile bestätigt oder vorschlägt, mit ihren Zeilen.
+
+**Buchen** – für Geld, das ohne Buchung in Kasmin vom Konto gegangen ist. Gebucht mit dem **Tag der Zeile**, von **ihrem
+Bankkonto**, und die Zeile bestätigt die neue Buchung:
+
+| Was ist es? | Was Kasmin macht |
+|---|---|
+| eine Buchung auf ein Konto | eine eingetippte Buchung: das Konto (z. B. *Bankspesen*, *Verpflegung* für eine Kartenzahlung, *Kasse* für Geld, das in die Kassa kommt), bei Erträgen und Aufwänden die Kostenstelle, und der Text (Vorschlag: Empfänger:in und Verwendungszweck der Zeile) |
+| die Zahlung einer Eingangsrechnung | bezahlt die offene Rechnung mit dem Betrag der Zeile – z. B. eine **Lastschrift** der Telefongesellschaft |
+| die Auszahlung von Auslagen | zahlt genehmigte Auslagen aus, die im Online-Banking überwiesen wurden (zusammen genau der Betrag); **keine SEPA-Datei**, die Personen bekommen die Mail über die Auszahlung |
+| eine Rückzahlung | markiert eine vorgeschlagene Rückzahlung mit demselben Betrag als zurückgezahlt, mit dem Tag der Zeile |
+
+Eine Zeile von vor dem Beginn der Buchhaltung lässt sich nicht buchen (ignorieren Sie sie), ebenso wenig eine in einer
+abgeschlossenen Periode.
+
+**Neu zuordnen** (oben) wendet die Regeln noch einmal auf jede offene Zeile an – z. B. nachdem eine Auszahlung erst nach
+dem Import erfasst wurde. Jeder Import mit Ausgängen macht das auch.
+
+Buchungen folgen ihren Zeilen: Eine eingetippte Buchung, die eine Zeile bestätigt, lässt sich stornieren – die Zeile ist
+dann wieder offen. Eine Zahlung an eine Lieferant:in, die der Auszug bestätigt, lässt sich nicht stornieren; setzen Sie
+die Zeile zuerst zurück, wenn die Zahlung wirklich nicht stattgefunden hat.
+
+## 5. Nicht auf dem Auszug
+
+**Nicht auf dem Auszug** (oben, mit der Anzahl) zeigt die Auszahlungen und eingetippten Buchungen, die Geld von einem
+Bankkonto genommen haben – von einer Woche vor seiner ersten importierten Zeile bis zu seiner letzten –, die aber **keine
+Zeile bestätigt**. Jeweils mit der Zahl der Tage vor der letzten Zeile.
+
+| Warum sie dort steht | Was zu tun ist |
+|---|---|
+| eine Auszahlung der letzten Tage | auf den nächsten Auszug warten – sie kann noch unterwegs sein |
+| die SEPA-Datei wurde nie hochgeladen | jetzt hochladen (oder das Geld von Hand überweisen); der nächste Auszug bestätigt die Auszahlung – mehr als 60 Tage nach der Auszahlung ordnen Sie die Zeile von Hand zu |
+| eine Zahlung an eine Lieferant:in, die nicht stattgefunden hat | *Eingangsrechnungen → Zahlung stornieren*: Der Betrag ist wieder offen |
+| eine eingetippte Buchung, die falsch war | unter *Buchhaltung → Buchungen* stornieren |
+| der Auszug dieser Zeit wurde nicht importiert | importieren |
+
+Eine Überweisung, die die Bank zurückgeschickt hat (z. B. falsche IBAN), steht zweimal auf dem Auszug: −61,70 und ein
+paar Tage später +61,70. Setzen Sie den Ausgang zurück, wenn er zugeordnet war, ignorieren Sie ihn mit dem Grund
+*von der Bank zurückgeschickt*, und löschen Sie den Eingang unter *Zahlungen* (*Ignorieren*). Überweisen Sie das Geld noch
+einmal an die richtige IBAN; die neue Zeile bestätigt die Auszahlung. Die Auszahlung bleibt einmal gebucht, wie es sein
+soll.
+
+## 6. Beispiel, Schritt für Schritt
+
+Erfundene Zahlen – dieses Beispiel ist ein Test von Kasmin. Gebucht ist schon, bevor der Auszug kommt:
+
+- 1. Juli: die Auslagen von Kim (Bastelmaterial, **61,70**) und Robin (Porto, **18,30**) mit einer SEPA-Datei ausbezahlt,
+  je eine Überweisung;
+- 2. Juli: die Rechnung 2027-118 von *Hillside Lodge* über **1.000,00** (die Anzahlung für das Haus) mit einer SEPA-Datei
+  bezahlt;
+- 3. Juli: eine Rückzahlung von **20,00** an Familie Ash (doppelt bezahlt) als zurückgezahlt markiert;
+- die Rechnung T-0707 der Telefongesellschaft *Telco* über **45,00** erfasst; die Firma zieht sie per Lastschrift ein.
+
+Am 15. Juli wird der Auszug vom 1. bis 14. Juli importiert:
+
+| Datum | Betrag | Verwendungszweck | Empfänger:in | Was passiert |
+|---|---|---|---|---|
+| 2. Juli | −61,70 | KASMIN-A12 Erstattung Auslagen: Bastelmaterial | Kim Example | automatisch zugeordnet – Überweisung von Kasmin (Regel 1) |
+| 2. Juli | −18,30 | Erstattung Auslagen: Porto | Robin Example, DE89… | automatisch zugeordnet – IBAN und Betrag (Regel 2) |
+| 3. Juli | −1.000,00 | Rechnung 2027-118 | Hillside Lodge, AT02… | automatisch zugeordnet – IBAN und Betrag (Regel 2) |
+| 4. Juli | −20,00 | Rückzahlung | Familie Ash, AT13… | automatisch zugeordnet – IBAN und Betrag (Regel 2) |
+| 5. Juli | −12,40 | Kontoführung Juni | – | nicht zugeordnet → **Buchen**: eine Buchung auf *Bankspesen* |
+| 10. Juli | −45,00 | Lastschrift T-0707 | Telco | nicht zugeordnet → **Buchen**: die Zahlung von T-0707 |
+| 11. Juli | +150,00 | Spende | Freundin | Eingang – kommt zu den *Zahlungen* |
+
+Die vier zugeordneten Zeilen buchen **nichts**: Ihre Auszahlungen wurden am 1. bis 3. Juli gebucht. Die zwei aus der
+Liste gebuchten Zeilen machen zwei neue Buchungen mit dem Tag der Zeile:
+
+| Datum | Soll | Haben | Betrag |
+|---|---|---|---|
+| 5. Juli | Bankspesen (Allgemein) | Bank | 12,40 |
+| 10. Juli | Verbindlichkeiten aus Lieferungen (Telco) | Bank | 45,00 |
+
+Danach ist keine Zeile mehr offen, die Rechnung T-0707 ist bezahlt, und das Bankkonto in Kasmin hat 57,40 weniger – die
+zwei Zeilen, die noch keine Buchung hatten. Derselbe Auszug, noch einmal importiert, ändert nichts.
+
+Außerdem ist ein Vorschuss von 250,00 für Sam erfasst, am 6. Juli per Überweisung ausgegeben. Der importierte Auszug
+zeigt ihn nicht: *Nicht auf dem Auszug* nennt den Vorschuss, *4 Tage vor der letzten Zeile*
+(10. Juli) – Zeit, im Online-Banking nachzusehen, ob die Überweisung wirklich gemacht wurde. Wurde sie später gemacht,
+bestätigt sie der nächste Auszug.
+
+## 7. Gut zu wissen – und die Grenzen
+
+- Abgeglichen werden hier **nur Ausgänge**; Eingänge werden auf der Seite *Zahlungen* den Rechnungen zugeordnet.
+- **Kassakonten** haben keinen Auszug; abgeglichen werden nur Bankkonten.
+- **Eine Buchung, eine Zeile.** Eine Auszahlung, die in zwei Überweisungen geteilt wurde (z. B. 100,00 als 60,00 und
+  40,00), passt nicht: Bei einer Eingangsrechnung erfassen Sie zwei Teilzahlungen; sonst ignorieren Sie die Zeilen mit
+  einem Grund.
+- **Buchungen weit weg von der Zeile** (mehr als 60 Tage davor oder 7 Tage danach) werden nicht automatisch zugeordnet;
+  *Buchungen zuordnen* bietet sie von einem Jahr vor bis einem Monat nach der Zeile an.
+- Eine **SEPA-Datei, die die Bank nur zum Teil ausführt** (eine Überweisung abgelehnt), passt nicht zu ihrer Summe; ordnen
+  Sie die Zeile von Hand den Überweisungen zu, die gemacht wurden.
+- **Vorschüsse**, die im Online-Banking ausbezahlt wurden, werden nicht aus der Zeile gebucht: Geben Sie den Vorschuss
+  unter *Buchhaltung → Vorschüsse* mit dem Tag der Zeile aus, dann *Neu zuordnen*.
+- Die Regeln ändern nie eine Buchung, und *Zurücksetzen* löscht nie eine. Alles, was zuordnet, bucht oder zurücksetzt,
+  sperrt die Zeile und prüft sie noch einmal; arbeiten zwei Personen gleichzeitig an derselben Zeile, geschieht es einmal.
+
+## 8. REST-API und MCP
+
+Scopes `finance:read` / `finance:write`; siehe [REST-API](api.md). Der Auszug wird in der Verwaltung importiert (eine
+Datei); alles danach geht auch über REST und MCP. IBANs werden nur maskiert gezeigt.
+
+- `GET /accounting/outgoing-payments` (`status` = `unmatched`, `suggested`, `matched`, `ignored` oder `open`; `account`,
+  `from`, `to`; in Seiten) mit den Buchungen, die jede Zeile bestätigt, und den vorgeschlagenen.
+- `GET /accounting/outgoing-payments/{id}/candidates`: die Buchungen, denen eine Zeile zugeordnet werden kann, und der
+  Vorschlag.
+- `POST /accounting/outgoing-payments/{id}/match` (`bookings` = IDs; ohne sie wird der Vorschlag bestätigt),
+  `POST /accounting/outgoing-payments/{id}/book` (`kind` = `account` mit `account`, `cost_center`, `text`;
+  `supplier_invoice`; `expense_claims`; `refund`), `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und
+  `POST /accounting/outgoing-payments/{id}/reset`.
+- `POST /accounting/outgoing-payments/match` ordnet jede offene Zeile neu zu; `GET /accounting/outgoing-payments/not-on-statement`
+  zeigt die Auszahlungen, die keine Zeile bestätigt.
+
+MCP-Werkzeuge: `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement`,
+`match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`,
+`rematch_outgoing_payments`.

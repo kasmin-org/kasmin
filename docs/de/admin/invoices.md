@@ -156,7 +156,10 @@ Gut zu wissen:
 - **Zahlung erfassen** bei einer Rechnung für Barzahlungen oder einzelne Überweisungen (Teilzahlungen sind möglich).
 - **Bankimport** (*Buchhaltung → Zahlungen → Bankimport*): Laden Sie den CSV- oder Excel-Export (XLSX) Ihres Bankkontos hoch
   und geben Sie an, in welcher Spalte Datum, Betrag, Verwendungszweck und (optional) Name und IBAN stehen. Die Zuordnung der Spalten wird gemerkt.
-  Nur Eingänge werden importiert; dieselbe Zeile wird beim zweiten Import erkannt. Die Datei wird danach gelöscht.
+  Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Buchhaltung → Zahlungsausgänge*
+  und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](bank-reconciliation.md). Gibt es mehr als ein
+  Bankkonto, fragt der Import, zu welchem der Auszug gehört. Dieselbe Zeile wird beim zweiten Import erkannt. Die Datei wird
+  danach gelöscht.
 - Zuordnung:
   - **Automatisch zugeordnet** – der Verwendungszweck enthält die RF-Referenz oder die Rechnungsnummer, und der Betrag ist nicht
     höher als der offene Betrag;
@@ -336,8 +339,8 @@ Gut zu wissen:
   Guthaben, ungeklärte Zahlungen), ist die Eröffnungsbuchung, die Kasmin selbst anlegt, und spätere Änderungen – eine Stornierung, eine
   Rückzahlung, eine Zuordnung – werden von dort aus gebucht. Siehe
   [Buchhaltung → Start der Buchhaltung](accounting.md#start-der-buchhaltung-die-eröffnung).
-- Ein Bankkonto im Kontenplan mit der IBAN oder dem Namen, die der Bankimport nennt, bekommt dessen Zahlungen; alle
-  anderen Überweisungen gehen auf *Bank*.
+- Das beim Bankimport gewählte Bankkonto (oder das mit der IBAN oder dem Namen, die der Import nennt) bekommt dessen
+  Zahlungen; alle anderen Überweisungen gehen auf *Bank*.
 - Schlägt eine Buchung fehl – z. B. weil noch keine Periode ihren Tag abdeckt oder ihre Periode abgeschlossen ist –, wird
   die Rechnung oder Zahlung trotzdem gespeichert, und ihre Buchung wartet; die Administration bekommt die Systemmeldung
   *Eine Buchung ist fehlgeschlagen*, die die betroffene Periode nennt und auf die Buchungsperioden verlinkt. Kasmin legt nie

@@ -4,6 +4,7 @@ namespace App\Support\Api;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -18,7 +19,7 @@ use App\Support\Accounting\CostCenters;
 final class AccountingPresenter
 {
     /** What booking() shows, to load with the bookings. */
-    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'reversal'];
+    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'reversal'];
 
     /** @return array{id: int, name: string}|null */
     public static function ref(Account|CostCenter|Fund|Period|null $model): ?array
@@ -108,7 +109,8 @@ final class AccountingPresenter
             'lines' => $e->lines->map(fn (JournalLine $l) => [
                 'account' => self::ref($l->account), 'debit' => self::amount($l->debit_cents), 'credit' => self::amount($l->credit_cents),
                 'cost_center' => self::ref($l->costCenter), 'fund' => self::ref($l->fund),
-                'person' => $l->person !== null ? ['id' => $l->person->public_id, 'name' => $l->person->fullName()] : null, 'text' => $l->text,
+                'person' => $l->person !== null ? ['id' => $l->person->public_id, 'name' => $l->person->fullName()] : null,
+                'supplier' => $l->supplier !== null ? ['id' => $l->supplier->id, 'name' => $l->supplier->name] : null, 'text' => $l->text,
             ])->values()->all(),
         ];
         if ($details) {
@@ -122,7 +124,7 @@ final class AccountingPresenter
     /**
      * The preview of a closing (Closing::preview) with amounts as decimals.
      *
-     * @param  array{rows: list<array{cost_center: CostCenter, before: int, allocation: int, after: int}>, allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>, funds: list<array{fund: Fund, before: int, result: int, after: int}>, errors: list<string>, warnings: list<string>}  $preview
+     * @param  array{rows: list<array{cost_center: CostCenter, before: int, allocation: int, after: int}>, allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>, funds: list<array{fund: Fund, before: int, result: int, after: int}>, depreciation: list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>, errors: list<string>, warnings: list<string>}  $preview
      * @return array<string, mixed>
      */
     public static function closing(array $preview): array
@@ -144,6 +146,8 @@ final class AccountingPresenter
                 'before' => self::amount($r['before']), 'allocation' => self::amount($r['allocation']), 'after' => self::amount($r['after'])], $preview['rows']),
             'allocations' => $allocations,
             'funds' => array_map(fn (array $f) => ['fund' => self::ref($f['fund']), 'before' => self::amount($f['before']), 'result' => self::amount($f['result']), 'after' => self::amount($f['after'])], $preview['funds']),
+            'depreciation' => array_map(fn (array $d) => ['asset' => ['id' => $d['asset']->id, 'name' => $d['asset']->name], 'amount' => self::amount($d['cents']),
+                'account' => self::ref(Account::query()->find($d['account_id'])), 'cost_center' => $center($d['cost_center_id'])], $preview['depreciation']),
             'errors' => $preview['errors'], 'warnings' => $preview['warnings'],
         ];
     }

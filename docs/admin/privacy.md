@@ -12,7 +12,9 @@ safety sheets, mails, family and group links) and what must be kept, with the re
   name** (e.g. a name change); database backups contain the data until they are deleted.
 
 Names are also removed from import records, automation plans, notifications, webhook deliveries, replies and from
-invoices whose retention period is over. People with an active role must lose it first.
+invoices whose retention period is over – as are name, IBAN and reference of the lines of bank statements that paid the
+person (expense claims, advances, refunds) once their retention period is over. People with an active role must lose
+it first.
 
 **Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest. It cannot be
 undone. Inform the person yourself.

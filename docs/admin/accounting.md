@@ -394,6 +394,9 @@ the order of their dates.
 *Accounting → Bank and cash accounts* shows the balance of every money account. Type in the balance of the bank statement to compare,
 and see the funds assigned to the account. *Ledger* opens all lines of the account with the running balance.
 
+The bank import matches the lines of the statement with the bookings: incoming money with the invoices, outgoing money with the
+payouts already booked (*Accounting → Outgoing payments*) – see [Bank reconciliation](bank-reconciliation.md).
+
 The balance of a bank account matches the statement also while payments are not assigned yet: every imported payment is booked
 on the day it was paid, the ones nobody has assigned yet against the system account **Unclear payments** (see
 [Invoices and payments → Unclear payments](invoices.md#unclear-payments)). Below the accounts the page shows how much is still

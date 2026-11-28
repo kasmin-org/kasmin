@@ -4,25 +4,28 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\Period;
 use App\Support\Audit\Audit;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Closing of a period (E1d.8, E1e–E1h): every cost centre that is allocated is spread over others by the key of the
- * period; then the result of every cost centre goes into its fund and income and expense accounts start again at 0.
- * The preview shows everything before; reopening removes these bookings again (Periods::reopen).
+ * Closing of a period (E1d.8, E1e–E1h): first the depreciation of the fixed assets is booked (0.33), then every cost
+ * centre that is allocated is spread over others by the key of the period; then the result of every cost centre goes
+ * into its fund and income and expense accounts start again at 0. The preview shows everything before – the results
+ * already with the depreciation; reopening removes these bookings again (Periods::reopen).
  */
 class Closing
 {
-    public function __construct(private readonly Balances $balances, private readonly Journal $journal) {}
+    public function __construct(private readonly Balances $balances, private readonly Journal $journal, private readonly FixedAssets $assets) {}
 
     /**
      * @return array{
      *   rows: list<array{cost_center: CostCenter, before: int, allocation: int, after: int}>,
      *   allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>,
      *   funds: list<array{fund: Fund, before: int, result: int, after: int}>,
+     *   depreciation: list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>,
      *   errors: list<string>, warnings: list<string>
      * }
      */
@@ -37,6 +40,11 @@ class Closing
             $errors[] = __('accounting.errors.close_in_order');
         }
         $results = $this->balances->results($period, false);
+        // The depreciation the closing books first counts in the results, so it is allocated and carried into the funds.
+        $depreciation = $period->isClosed() ? [] : $this->assets->forPeriod($period);
+        foreach ($depreciation as $row) {
+            $results[$row['cost_center_id']] = ($results[$row['cost_center_id']] ?? 0) - $row['cents'];
+        }
         $income = $this->balances->income($period);
         $centers = CostCenter::query()->orderBy('sort')->orderBy('name')->get()->keyBy('id');
         $allocated = array_fill_keys($centers->keys()->all(), 0);
@@ -107,7 +115,7 @@ class Closing
             }
         }
 
-        return ['rows' => $rows, 'allocations' => $allocations, 'funds' => $funds, 'errors' => array_values(array_unique($errors)), 'warnings' => $warnings];
+        return ['rows' => $rows, 'allocations' => $allocations, 'funds' => $funds, 'depreciation' => $depreciation, 'errors' => array_values(array_unique($errors)), 'warnings' => $warnings];
     }
 
     /**
@@ -125,6 +133,14 @@ class Closing
             // Locked and checked again: a closing sent twice (e.g. retried after a timeout) books only once.
             if (Period::query()->whereKey($period->id)->lockForUpdate()->value('status') === 'closed') {
                 throw AccountingException::because('already_closed');
+            }
+            // The depreciation of the fixed assets, one booking per asset on the last day of the period.
+            foreach ($preview['depreciation'] as $row) {
+                $this->journal->post(['date' => $period->ends_on, 'text' => FixedAssets::text('entry.depreciation', ['name' => $row['asset']->name, 'period' => $period->name]),
+                    'kind' => 'depreciation', 'source' => $row['asset'], 'once' => false, 'period_closing_id' => $period->id], [
+                        ['account' => $row['account_id'], 'debit' => $row['cents'], 'cost_center' => $row['cost_center_id'], 'text' => $row['asset']->name],
+                        ['account' => $row['asset_account_id'], 'credit' => $row['cents'], 'text' => $row['asset']->name],
+                    ], closing: true);
             }
             $allocations = Account::system('allocations');
             foreach ($preview['allocations'] as $sourceId => $allocation) {

@@ -16,6 +16,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $cost_center_id
  * @property int|null $fund_id
  * @property int|null $person_id
+ * @property int|null $supplier_id
  * @property string|null $text
  */
 class JournalLine extends Model
@@ -52,5 +53,11 @@ class JournalLine extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<Supplier, $this> */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
     }
 }

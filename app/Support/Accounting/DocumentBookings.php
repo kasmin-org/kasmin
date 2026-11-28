@@ -127,6 +127,10 @@ class DocumentBookings
                     return null;
                 });
             });
+        // Supplier invoices, their payments and cancellations (0.33) – e.g. those entered before the first period started earlier.
+        $suppliers = app(SupplierInvoices::class);
+        $made += $suppliers->backfill($start);
+        $this->failures = [...$this->failures, ...$suppliers->failures];
         if (! $this->hasFailures()) {
             app(SystemNotifications::class)->resolve(self::NOTIFICATION);
         }

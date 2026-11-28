@@ -105,10 +105,14 @@ class McpParityTest extends TestCase
      */
     private const ACCOUNTING_TOOLS = [
         'finance:read' => ['list_accounts', 'list_cost_centers', 'list_funds', 'list_periods', 'check_booking_date', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking',
-            'get_report', 'get_report_pack', 'export_journal'],
+            'get_report', 'get_report_pack', 'export_journal',
+            'list_suppliers', 'list_supplier_invoices', 'list_fixed_assets', 'list_outgoing_payments', 'list_outgoing_payment_candidates', 'list_payouts_not_on_statement'],
         'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind', 'set_cost_center_active',
             'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
-            'save_allocation_key', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere'],
+            'save_allocation_key', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
+            'create_supplier', 'update_supplier', 'delete_supplier', 'create_supplier_invoice', 'pay_supplier_invoice', 'pay_supplier_invoices', 'cancel_supplier_invoice', 'reverse_supplier_payment',
+            'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal',
+            'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments'],
     ];
 
     private User $user;
@@ -321,7 +325,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(89, $new);
-        $this->assertCount(191, $names);
+        $this->assertCount(215, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

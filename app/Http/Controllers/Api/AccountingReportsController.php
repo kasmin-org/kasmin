@@ -24,7 +24,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Reports of the accounting (E1), as on the page Accounting → Reports: balance sheet, income statement, income and
  * expenditure account, statement of assets, cost centres, budget and actual per account, statement of funds, ledger of
- * an account, open items and the journal. Scope: finance:read.
+ * an account, open items, open supplier invoices, the fixed assets and the journal. Scope: finance:read.
  */
 class AccountingReportsController extends AccountingController
 {
@@ -33,7 +33,8 @@ class AccountingReportsController extends AccountingController
      * format csv, xlsx or pdf as the file of Export on the page (logged). report: balance (date), income (period,
      * cost_center), cash – the income and expenditure account (period, cost_center), assets – the statement of assets
      * (date, compare), cost_centers (period), budget (period, cost_center), funds (period), ledger (account, from, to),
-     * open_items (date), journal (period). The date is today and the period the current one unless given.
+     * open_items (date), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
+     * their book values), journal (period). The date is today and the period the current one unless given.
      */
     public function show(Request $request, string $report): JsonResponse|Response
     {
@@ -147,6 +148,8 @@ class AccountingReportsController extends AccountingController
             'funds' => $reports->funds($period()),
             'ledger' => $reports->ledger($this->find(Account::class, $data['account'], 'account'),
                 Carbon::parse($data['from'] ?? $this->currentPeriod()->starts_on ?? now()->startOfYear()), Carbon::parse($data['to'] ?? now())),
+            'payables' => $reports->payables($day),
+            'fixed_assets' => $reports->assets($period()),
             default => $reports->openItems($day),
         };
     }

@@ -11,6 +11,7 @@ use App\Models\IncomingMail;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\OutgoingMail;
+use App\Models\OutgoingPayment;
 use App\Models\Participation;
 use App\Models\Payment;
 use App\Models\Person;
@@ -133,6 +134,12 @@ class Privacy
         Invoice::query()->whereIn('id', $paid)->update(['payer_name' => $anonymous, 'payer_address' => null]);
         Payment::query()->whereIn('invoice_id', $paid)->update(['payer_name' => null, 'iban' => null, 'reference' => null, 'note' => null]);
         Refund::query()->where('payer_id', $person->id)->where('created_at', '<', $limit)->update(['payer_name' => null, 'iban' => null, 'reason' => $anonymous]);
+        // Lines of bank statements that paid the person (expense claims, advances, refunds), after the retention period: no
+        // name, IBAN or reference any more; date, amount and the bookings they confirm stay.
+        $paidOut = DB::table('journal_lines')->where('person_id', $person->id)->distinct()->select('journal_entry_id');
+        OutgoingPayment::query()->whereDate('booked_on', '<', $limit)
+            ->whereIn('id', DB::table('outgoing_payment_entries')->whereIn('journal_entry_id', $paidOut)->select('outgoing_payment_id'))
+            ->update(['name' => null, 'iban' => null, 'reference' => null]);
         foreach (InvoiceLine::query()->where('person_id', $person->id)->whereIn('invoice_id', $old->pluck('id'))->get() as $line) {
             $line->forceFill(['description' => str_replace($name, $anonymous, $line->description)])->saveQuietly();
         }

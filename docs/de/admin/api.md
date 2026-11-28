@@ -14,7 +14,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 |---|---|
 | `people:read` / `people:write` | Personen, Familien, Kontaktdaten, Erziehungsberechtigte, Mitgliedschaften, Gruppen und Mitgliedsarten lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Runden, Dokumente, Vorlagen, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan), Reihen, Vorlagen, Runden und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
-| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Kosten und die Pauschalen einer Veranstaltung lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Buchungen, Berichte) / Einzelrechnungen schreiben, Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Kosten und die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen; buchen und stornieren, Perioden abschließen und wiedereröffnen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern |
+| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Kosten und die Pauschalen einer Veranstaltung lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Buchungen, Berichte, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben, Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Kosten und die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen; buchen und stornieren, Perioden abschließen und wiedereröffnen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Zahlungsausgänge des Kontoauszugs zuordnen und buchen |
 | `mail:read` / `mail:write` | Mailvorlagen und ihre Versionen, Aussendungen, das Mailprotokoll, unzustellbare Adressen und Absenderprofile lesen / Vorlagen ändern und wiederherstellen, Aussendungen anlegen, vorbereiten und freigeben |
 | `automations:read` | Automatisierungen und Läufe lesen, Probeläufe |
 | `automations:write` | Automatisierungen ändern: aktiv, Modus, Auslöser, Einstellungen, Freigebende. Damit lässt sich eine Freigabe abschalten – geben Sie den Scope nur Tokens, über die ein Mensch bestimmt. Über MCP brauchen Änderungen an einer Freigabe zusätzlich `approvals:decide` |
@@ -324,7 +324,8 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
 - **Buchungen:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `kind`, `search`; in Seiten, mit den
   Zeilen), `GET /accounting/bookings/{id}` (die `id`, nicht die Buchungsnummer `number`), `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` mit `account`, `debit` oder `credit`, `cost_center`, `fund`, `person` = öffentliche ID, für Forderungen,
-  Guthaben, zu erstattende Auslagen und Vorschüsse, `text`),
+  Guthaben, zu erstattende Auslagen und Vorschüsse, `supplier` = ID oder genauer Name, für die Verbindlichkeiten aus Lieferungen,
+  `text`),
   `POST /accounting/bookings/{id}/reverse` storniert (`text`, `date` in einer offenen Periode; nur eingegebene Buchungen, Umbuchungen
   zwischen Fonds und eingegebene Eröffnungsbuchungen – eine Buchung aus einem Beleg und die Eröffnung der offenen Posten, die Kasmin
   anlegt, werden über die Belege korrigiert, Umlagen und Abschlüsse durch Wiedereröffnen). Die Eröffnung der offenen Posten ist eine
@@ -333,9 +334,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
 - **Berichte:** `GET /accounting/reports/{report}` – `balance` (Bilanz, `date`), `income` (Erfolgsrechnung, `period`,
   `cost_center`), `cash` (Einnahmen-Ausgaben-Rechnung, `period`, `cost_center`), `assets` (Vermögensübersicht, `date`, `compare` =
   ein zweiter Tag zum Vergleich), `cost_centers` (`period`), `budget` (`period`, `cost_center`: Plan, Ist und Differenz je Konto),
-  `funds` (Fondsspiegel, `period`), `ledger` (Kontoblatt, `account`, `from`, `to`), `open_items` (offene Posten, `date`) oder
-  `journal` (`period`); ohne Angabe gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und `rows` wie auf
-  der Seite; mit `format` `csv`, `xlsx` oder `pdf` ist sie die Datei von *Export* (protokolliert).
+  `funds` (Fondsspiegel, `period`), `ledger` (Kontoblatt, `account`, `from`, `to`), `open_items` (offene Posten, `date`),
+  `payables` (offene Eingangsrechnungen, `date`), `fixed_assets` (Anlagenspiegel, `period`) oder `journal` (`period`); ohne Angabe
+  gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und `rows` wie auf der Seite; mit `format` `csv`, `xlsx` oder `pdf` ist sie die Datei von *Export* (protokolliert).
 - **Berichtspaket für die Rechnungsprüfung:** `GET /accounting/report-pack` (`period`, sonst die aktuelle): das Deckblatt (`period`,
   `status`, `created_at`, `created_by`, `figures` – Einnahmen, Ausgaben, Überschuss, Ergebnis, Geldbestand am Anfang und am Ende,
   Reinvermögen, Buchungen – und `checks`, die alle 0 sein müssen) und alle Berichte des Pakets in `reports`; mit `format` `pdf` das
@@ -399,6 +400,75 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   Vorschuss werden eine freigegebene Auslage.
 
 Beispiel: `POST /expense-claims/pay` mit `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
+
+### Lieferant:innen und Eingangsrechnungen
+
+Scopes `finance:read` / `finance:write`. Siehe [Eingangsrechnungen](supplier-invoices.md). Lieferant:innen werden mit ID oder
+genauem Namen angesprochen; IBANs erscheinen nur maskiert.
+
+- `GET /accounting/suppliers` (`active`, `search`): mit `open` (was noch geschuldet ist) und `invoices` (ihre Anzahl),
+  `POST /accounting/suppliers` (`name`, `address`, `email`, `iban`, `bic`, `customer_number`, `note`, `active`),
+  `PATCH /accounting/suppliers/{id}` (nur die gesendeten Felder; `iban` `null` entfernt sie), `DELETE /accounting/suppliers/{id}`
+  (nur ohne Rechnungen und Buchungen – sonst `active` `false`).
+- `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in Seiten,
+  die früheste Fälligkeit zuerst, mit den `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
+  `due_on`, `amount`, `account`, `cost_center`, `text`; sofort gebucht, ohne Datei).
+- `POST /accounting/supplier-invoices/{id}/payments` (`amount` – Vorschlag: was offen ist, ein Teil geht –, `account` = ID, Name,
+  `bank` oder `cash`, `date`, `sepa`) und `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`,
+  `per_supplier`): buchen die Zahlungen; mit `sepa` von einem Bankkonto enthält die Antwort die SEPA-Datei in `sepa_xml` (nicht
+  über MCP).
+- `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`: storniert, was noch offen ist, endgültig) und
+  `POST /accounting/supplier-payments/{id}/reverse` (`reason`: eine Zahlung, die nicht stattgefunden hat).
+
+Eine Eingangsrechnung auf ein Anlagenkonto erfasst die Anlage, die sie kauft: dazu `asset` mit `useful_life_years`, `name` und
+`depreciation_account`.
+
+Beispiel: `POST /accounting/supplier-invoices` mit `{"supplier": "Hillside Lodge", "number": "2027-118", "issued_on":
+"2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Unterkunft", "cost_center": "Sommerlager", "text":
+"Unterkunft Sommerlager"}`.
+
+### Anlagen
+
+Scopes `finance:read` / `finance:write`. Siehe [Anlagen und Abschreibungen](fixed-assets.md).
+
+- `GET /accounting/assets` (`disposed`, `account`): mit `book_value` (heute, nach dem Plan), `start_value` (zu Beginn der
+  Buchhaltung, für ältere Anlagen), `depreciation_per_year`, `acquisition` und `has_bookings`.
+- `POST /accounting/assets` (`name`, `acquired_on`, `cost`, `useful_life_years`, `account`, `depreciation_account`, `cost_center`,
+  `acquisition` = `existing` oder `booking` mit `paid_from`, `opening_value`, `note`), `PATCH /accounting/assets/{id}` (mit den
+  Regeln der Verwaltung) und `DELETE /accounting/assets/{id}` (nur ohne Buchungen).
+- `POST /accounting/assets/{id}/dispose` (`date`, `proceeds`, `account`, `note`) und `POST /accounting/assets/{id}/undo-disposal`.
+- Die Abschreibung einer Periode steht in der Abschlussvorschau (`GET /accounting/periods/{id}/closing`, `depreciation`) und wird
+  mit `POST /accounting/periods/{id}/close` gebucht; der Anlagenspiegel ist der Bericht `fixed_assets` (`period`).
+
+Beispiel: `POST /accounting/assets` mit `{"name": "Zelt", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
+"cost_center": "Sommerlager", "acquisition": "booking", "paid_from": "bank"}`.
+
+### Zahlungsausgänge (Bankabgleich)
+
+Scopes `finance:read` / `finance:write`. Siehe [Bankabgleich](bank-reconciliation.md). Der Auszug wird in der Verwaltung
+importiert (eine Datei); seine Ausgänge werden den Buchungen zugeordnet, die sie bezahlt haben – eine Auszahlung gilt als
+bezahlt, sobald sie ausgelöst ist, eine zugeordnete Zeile bestätigt nur ihre Buchung. Buchungen werden mit ihrer ID genannt;
+IBANs werden nur maskiert gezeigt.
+
+- `GET /accounting/outgoing-payments` (`status` = `unmatched`, `suggested`, `matched`, `ignored` oder `open`; `account` = ein
+  Bankkonto; `from`, `to`; in Seiten, die neuesten zuerst): jede Zeile mit `amount`, `name`, `iban`, `reference`, `account`,
+  `status`, `match` (`auto`, `confirmed`, `manual`, `booked`), `bookings` (die Buchungen, die sie bestätigt, mit dem Betrag, den
+  jede vom Konto nimmt) und `suggestion`.
+- `GET /accounting/outgoing-payments/{id}/candidates`: die Buchungen, denen die Zeile zugeordnet werden kann (von einem Jahr vor
+  bis einem Monat nach ihr, nicht mehr als die Zeile, die nächste zuerst), und die IDs des Vorschlags (`suggestion`).
+- `POST /accounting/outgoing-payments/{id}/match` mit `bookings` (IDs; zusammen genau der Betrag der Zeile) – ohne sie wird der
+  Vorschlag bestätigt. Gebucht wird nichts.
+- `POST /accounting/outgoing-payments/{id}/book` bucht eine Zeile, für die Kasmin keine Buchung hat, mit ihrem Tag und von ihrem
+  Bankkonto: `kind` = `account` (`account`, `cost_center`, `text`), `supplier_invoice` (ID einer offenen Eingangsrechnung, z. B.
+  eine Lastschrift), `expense_claims` (IDs genehmigter Auslagen, die im Online-Banking überwiesen wurden, zusammen der Betrag;
+  keine SEPA-Datei) oder `refund` (ID einer vorgeschlagenen Rückzahlung mit demselben Betrag).
+- `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und `POST /accounting/outgoing-payments/{id}/reset` (wieder offen;
+  die Buchungen bleiben, die Zeile bekommt ab dann nur Vorschläge).
+- `POST /accounting/outgoing-payments/match` (`account`): jede offene Zeile noch einmal; die Antwort hat `matched`.
+- `GET /accounting/outgoing-payments/not-on-statement` (`account`): Auszahlungen und eingetippte Buchungen bis zur letzten
+  importierten Zeile, die keine Zeile bestätigt, mit `days_before_last_line`.
+
+Beispiel: `POST /accounting/outgoing-payments/41/book` mit `{"kind": "account", "account": "Bankspesen", "text": "Kontoführung Juni"}`.
 
 ### Mail
 
@@ -546,6 +616,9 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
 | Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
+| Lieferant:innen, Eingangsrechnungen | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
+| Anlagen | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
+| Zahlungsausgänge des Kontoauszugs | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automatisierungen | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Importe | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Formulare | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (vertrauliche Antworten: `health:read`, `health:write`) |
@@ -715,6 +788,9 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Buchhaltung: Berichtspaket, Export für die Steuerberatung | ja | ja (JSON, PDF, CSV) | ja (Tabellen) | n/a für MCP: Dateien |
 | Buchhaltung: Schalter (Kostenstellen, Fonds), Vier-Augen-Prinzip der Auslagen | ja | ja | ja (`update_settings`; Vier-Augen-Prinzip nur mit `approvals:decide`) | – |
 | Auslagen, Vorschüsse | ja | ja (ohne Belegdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert) | MCP: keine Dateien |
+| Lieferant:innen, Eingangsrechnungen | ja | ja (ohne Rechnungsdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert) | REST und MCP: Rechnungsdatei |
+| Anlagen, Abschreibungen | ja | ja | ja | – |
+| Zahlungsausgänge des Kontoauszugs: zuordnen, buchen, ignorieren, nicht auf dem Auszug | ja | ja (der Auszug wird in der Verwaltung importiert) | ja | REST und MCP: Bankimport (eine Datei) |
 | Mailvorlagen: lesen, Vorschau, ändern | ja | ja | ja | – |
 | Versionen von Mailvorlagen, wiederherstellen | ja | ja | ja | – |
 | Aussendungen: anlegen, vorbereiten, freigeben | ja | ja | ja | – |

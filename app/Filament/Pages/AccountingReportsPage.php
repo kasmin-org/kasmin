@@ -29,8 +29,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * Reports of the accounting (E1): balance sheet, income statement, income and expenditure account, statement of assets,
- * cost centres with budget, budget and actual per account (R41), statement of funds, ledger of an account, open items
- * and the journal – shown and exported as Excel, CSV or PDF.
+ * cost centres with budget, budget and actual per account (R41), statement of funds, ledger of an account, open items,
+ * open supplier invoices, the fixed assets and the journal – shown and exported as Excel, CSV or PDF.
  */
 class AccountingReportsPage extends Page
 {
@@ -114,6 +114,8 @@ class AccountingReportsPage extends Page
             'funds' => $period !== null ? $reports->funds($period) : null,
             'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? now()), Carbon::parse($this->to ?? now())) : null,
             'open_items' => $reports->openItems(Carbon::parse($this->day ?? now())),
+            'payables' => $reports->payables(Carbon::parse($this->day ?? now())),
+            'fixed_assets' => $period !== null ? $reports->assets($period) : null,
             default => null,
         };
     }

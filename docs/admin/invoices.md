@@ -157,7 +157,10 @@ Good to know:
 - **Record payment** on an invoice for cash or single transfers (partial payments possible).
 - **Bank import** (*Accounting → Payments → Bank import*): upload the CSV or Excel (XLSX) export of your bank account
   and enter which column holds date, amount, reference and (optional) name and IBAN. The mapping is remembered.
-  Only incoming payments are imported; the same row imported twice is detected. The file is deleted afterwards.
+  Incoming payments are matched with the invoices here; outgoing lines (negative amounts) go to *Accounting → Outgoing
+  payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
+  than one bank account the import asks which one the statement belongs to. The same row imported twice is detected. The
+  file is deleted afterwards.
 - Matching:
   - **Matched automatically** – the reference contains the RF reference or the invoice number and the amount is not
     more than the open amount;
@@ -336,8 +339,8 @@ Good to know:
 - Documents dated **before the first period** are not booked one by one: what is open of them on the start day (invoices,
   credits, unclear payments) is the opening booking Kasmin makes by itself, and later changes of them – a cancellation, a
   refund, an assignment – are booked from there. See [Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening).
-- A bank account of the chart of accounts with the IBAN or the name that the bank import names gets its payments; all
-  other transfers go to *Bank*.
+- The bank account chosen at the bank import (or the one with the IBAN or the name the import names) gets its payments;
+  all other transfers go to *Bank*.
 - If a booking fails – e.g. because no period covers its day yet, or its period is closed –, the invoice or payment is
   saved anyway and its booking waits; administrators get the system notification *A booking failed*, which names the
   period in the way and links to the periods. Kasmin never creates a period by itself: create the missing period

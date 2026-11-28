@@ -79,7 +79,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(36, $routes);
+        $this->assertCount(60, $routes);
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {
@@ -336,7 +336,7 @@ class AccountingApiTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->book($token, '2027-05-01', [['account' => 'Bank', 'debit' => 80], ['account' => 'Membership fees', 'credit' => 80]])->assertCreated();
         $titles = ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres',
-            'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items', 'journal' => 'Journal'];
+            'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'];
         $this->assertEqualsCanonicalizing(array_keys(__('accounting.reports.kinds')), [...array_keys($titles), 'ledger'], 'every report is tested here');
         foreach ($titles as $report => $title) {
             $answer = $this->withToken($token)->getJson($this->url("/reports/$report?period=2027&date=2027-12-31"))->assertOk()->assertJsonPath('data.report', $report);

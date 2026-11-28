@@ -6,6 +6,31 @@
     @foreach ($preview['warnings'] as $warning)
         <p class="rounded-lg p-3" style="background:#fdf0d5;color:#7a4b00">{{ $warning }}</p>
     @endforeach
+    @if (($preview['depreciation'] ?? []) !== [])
+        <div class="overflow-x-auto" data-depreciation>
+            <table class="w-full">
+                <thead><tr>
+                    <th class="py-1" style="text-align:start">{{ __('accounting.assets.depreciation_heading') }}</th>
+                    @if (\App\Support\Accounting\Accounting::costCenters())<th class="py-1" style="text-align:start">{{ __('accounting.cost_center') }}</th>@endif
+                    <th class="py-1" style="text-align:end">{{ __('accounting.amount') }}</th>
+                </tr></thead>
+                <tbody>
+                @foreach ($preview['depreciation'] as $row)
+                    <tr class="border-t border-gray-200 dark:border-white/10">
+                        <td class="py-1">{{ $row['asset']->name }}</td>
+                        @if (\App\Support\Accounting\Accounting::costCenters())<td class="py-1">{{ \App\Models\CostCenter::query()->find($row['cost_center_id'])?->name }}</td>@endif
+                        <td class="py-1 text-end">{{ $money($row['cents']) }}</td>
+                    </tr>
+                @endforeach
+                <tr class="border-t border-gray-200 dark:border-white/10 font-semibold">
+                    <td class="py-1" @if (\App\Support\Accounting\Accounting::costCenters()) colspan="2" @endif>{{ __('accounting.reports.total', ['what' => __('accounting.assets.depreciation_heading')]) }}</td>
+                    <td class="py-1 text-end">{{ $money((int) collect($preview['depreciation'])->sum('cents')) }}</td>
+                </tr>
+                </tbody>
+            </table>
+            <p class="text-gray-500">{{ __('accounting.assets.depreciation_explain') }}</p>
+        </div>
+    @endif
     <div class="overflow-x-auto">
         <table class="w-full">
             <thead><tr class="text-start">

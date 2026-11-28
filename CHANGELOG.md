@@ -13,6 +13,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
   field only while cost centres are used. The draft shows it below each line, the booking and the credit note use it
   (R20). REST `POST /invoices` and the MCP tool `create_invoice` write single invoices with `revenue_account` and
   `cost_center` per line; every invoice line in the API has them.
+- **Budget per account** (R41): *Periods → Budget* plans a cost centre either with its planned result or per income and
+  expense account (e.g. food 2,000.00, participation fees 9,000.00, as the income statement shows them); the planned result
+  is then their sum – planned income minus planned costs. The new report *Budget (plan and actual)* shows plan, actual and
+  difference per account, the totals and the result per cost centre (difference positive = better than planned); the
+  report *Cost centres* compares the same planned result. REST `PUT /accounting/periods/{id}/budgets` takes `account`,
+  `GET` answers with `per_account` and `accounts`; the report `budget` in `GET /accounting/reports/{report}` and the MCP
+  tools `save_budgets`, `get_budgets` and `get_report`.
 
 ### Changed
 

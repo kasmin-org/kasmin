@@ -7,12 +7,16 @@ use App\Filament\Resources\Periods\Pages\ManagePeriods;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
+use App\Models\Account;
 use App\Models\AllocationRule;
 use App\Models\CostCenter;
 use App\Models\Period;
+use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Allocation;
 use App\Support\Accounting\Budgets;
 use App\Support\Accounting\Closing;
+use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -151,22 +155,110 @@ class PeriodResource extends Resource
     }
 
     /** The planned result per cost centre that is active in the period; a plan books nothing, so also when closed. */
+    /**
+     * The budget of every cost centre that is active in the period (R41): the planned result typed in, or a budget per
+     * account – then the planned result is their sum (planned income minus planned costs). A plan books nothing, so
+     * also when closed.
+     */
     private static function budgetAction(): Action
     {
         $centers = fn (Period $record) => $record->costCenters()->orderBy('sort')->orderBy('name')->get();
 
         return Action::make('budget')->label(__('accounting.periods.budget'))->icon('heroicon-o-chart-bar')->color('gray')
+            ->modalWidth('3xl')
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
             ->visible(fn () => self::canCreate())
-            ->fillForm(fn (Period $record) => collect(app(Budgets::class)->of($record))->mapWithKeys(fn (int $cents, int $center) => ['c'.$center => $cents])->all())
+            ->fillForm(function (Period $record) {
+                $budgets = app(Budgets::class);
+                $data = [];
+                foreach ($budgets->accounts($record) as $center => $amounts) {
+                    foreach ($amounts as $account => $cents) {
+                        $data['a'.$center][] = ['account' => $account, 'amount' => $cents];
+                    }
+                }
+                foreach ($budgets->of($record) as $center => $cents) {
+                    if (! isset($data['a'.$center])) {
+                        $data['c'.$center] = $cents;
+                    }
+                }
+
+                return $data;
+            })
             ->schema(fn (Period $record) => [
-                Text::make(__('accounting.periods.budget_hint')),
-                ...$centers($record)->map(fn (CostCenter $center) => MoneyInput::input('c'.$center->id, $center->name)->minValue(-1000000)->maxValue(1000000))->all(),
+                Text::make(__('accounting.periods.budget_accounts_hint')),
+                ...$centers($record)->map(fn (CostCenter $center) => Section::make(Accounting::costCenters() ? $center->name : null)->compact()->schema([
+                    Repeater::make('a'.$center->id)->label(__('accounting.periods.budget_per_account'))->addActionLabel(__('accounting.periods.budget_add_account'))
+                        ->defaultItems(0)->columns(['md' => 2])->live()->schema([
+                            Select::make('account')->label(__('accounting.account'))->required()->searchable()->distinct()->live()->options(fn () => self::budgetAccounts()),
+                            MoneyInput::input('amount', __('accounting.periods.planned_amount'))->required()->minValue(-1000000)->maxValue(1000000)->live(onBlur: true),
+                        ]),
+                    MoneyInput::input('c'.$center->id, __('accounting.periods.planned_result'))->minValue(-1000000)->maxValue(1000000)
+                        ->visible(fn ($get) => blank($get('a'.$center->id))),
+                    Text::make(fn ($get) => __('accounting.periods.budget_sum', ['amount' => Money::format(self::plannedSum((array) $get('a'.$center->id)))]))
+                        ->visible(fn ($get) => filled($get('a'.$center->id))),
+                ]))->all(),
             ])
             ->action(function (Period $record, array $data) use ($centers) {
-                app(Budgets::class)->save($record, $centers($record)->mapWithKeys(fn (CostCenter $center) => [$center->id => (int) ($data['c'.$center->id] ?? 0)])->all());
+                $budgets = app(Budgets::class);
+                $existing = $budgets->accounts($record);
+                $results = [];
+                $accounts = [];
+                foreach ($centers($record) as $center) {
+                    // The rows replace the account budgets of the cost centre: a row taken out is 0, so it is removed.
+                    $amounts = array_fill_keys(array_keys($existing[$center->id] ?? []), 0);
+                    foreach (array_values((array) ($data['a'.$center->id] ?? [])) as $row) {
+                        if (filled($row['account'] ?? null)) {
+                            $amounts[(int) $row['account']] = (int) ($row['amount'] ?? 0);
+                        }
+                    }
+                    $accounts[$center->id] = $amounts;
+                    if (array_filter($amounts) === []) {
+                        $results[$center->id] = (int) ($data['c'.$center->id] ?? 0);
+                    }
+                }
+                try {
+                    $budgets->save($record, $results, $accounts);
+                } catch (AccountingException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+
+                    return;
+                }
                 Notification::make()->title(__('accounting.periods.budget_saved'))->success()->send();
             });
+    }
+
+    /**
+     * Income and expense accounts for a budget, by type.
+     *
+     * @return array<string, array<int, string>>
+     */
+    private static function budgetAccounts(): array
+    {
+        $options = [];
+        foreach (Account::query()->whereIn('type', ['income', 'expense'])->orderBy('sort')->orderBy('name')->get() as $account) {
+            $options[(string) __('accounting.types.'.$account->type)][$account->id] = $account->label();
+        }
+
+        return $options;
+    }
+
+    /**
+     * The planned result of the rows of the form: planned income minus planned costs.
+     *
+     * @param  array<array-key, mixed>  $rows
+     */
+    private static function plannedSum(array $rows): int
+    {
+        $types = Account::query()->whereIn('id', array_filter(array_map(fn ($row) => is_array($row) ? ($row['account'] ?? null) : null, $rows)))->pluck('type', 'id');
+        $sum = 0;
+        foreach ($rows as $row) {
+            if (is_array($row) && filled($row['account'] ?? null) && filled($row['amount'] ?? null)) {
+                $cents = MoneyInput::toCents($row['amount']);
+                $sum += $types->get((int) $row['account']) === 'expense' ? -$cents : $cents;
+            }
+        }
+
+        return $sum;
     }
 
     private static function closeAction(): Action

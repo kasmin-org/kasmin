@@ -3,7 +3,6 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
-use App\Models\Budget;
 use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalLine;
@@ -12,13 +11,14 @@ use App\Support\Lists\ListTable;
 use Illuminate\Support\Carbon;
 
 /**
- * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, statement of funds
- * ("Fondsspiegel", E1i), ledger of an account and open items. Every report is a ListTable, so it is shown on the page and
- * exported as Excel, CSV or PDF the same way. Amounts as text in the currency of the installation.
+ * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, budget and actual per
+ * account (R41), statement of funds ("Fondsspiegel", E1i), ledger of an account and open items. Every report is a
+ * ListTable, so it is shown on the page and exported as Excel, CSV or PDF the same way. Amounts as text in the currency
+ * of the installation.
  */
 class Reports
 {
-    public function __construct(private readonly Balances $balances) {}
+    public function __construct(private readonly Balances $balances, private readonly Budgets $budgets) {}
 
     /** Assets, liabilities and equity (funds and the result not yet closed) on a day. */
     public function balanceSheet(Carbon $day): ListTable
@@ -98,28 +98,94 @@ class Reports
             [(string) __('accounting.account'), (string) __('accounting.amount')], $rows);
     }
 
-    /** Per cost centre: income, expenses, allocation, result, budget and difference. */
+    /**
+     * Per cost centre: income, expenses, allocation, result, budget and difference. The budget is the planned result –
+     * the sum of the account budgets where the cost centre is planned per account (R41).
+     */
     public function costCenters(Period $period): ListTable
     {
         $income = $this->balances->income($period);
         $withAllocation = $this->balances->results($period, true);
         $without = $this->balances->results($period, false);
+        $budgets = $this->budgets->of($period);
         $rows = [];
         foreach (CostCenter::query()->orderBy('sort')->orderBy('name')->get() as $center) {
             $in = $income[$center->id] ?? 0;
             $result = $without[$center->id] ?? 0;
             $allocation = ($withAllocation[$center->id] ?? 0) - $result;
-            $budget = Budget::query()->where('period_id', $period->id)->where('cost_center_id', $center->id)->sum('amount_cents');
-            if ($in === 0 && $result === 0 && $allocation === 0 && (int) $budget === 0) {
+            $budget = $budgets[$center->id] ?? null;
+            if ($in === 0 && $result === 0 && $allocation === 0 && $budget === null) {
                 continue;
             }
             $rows[] = [$center->name, Money::format($in), Money::format($in - $result), $allocation === 0 ? '' : Money::format($allocation),
-                Money::format($result + $allocation), (int) $budget === 0 ? '' : Money::format((int) $budget), (int) $budget === 0 ? '' : Money::format($result + $allocation - (int) $budget)];
+                Money::format($result + $allocation), $budget === null ? '' : Money::format($budget), $budget === null ? '' : Money::format($result + $allocation - $budget)];
         }
 
         return new ListTable((string) __('accounting.reports.cost_centers', ['period' => $period->name]), array_map('strval', [
             __('accounting.cost_center'), __('accounting.types.income'), __('accounting.types.expense'), __('accounting.closing.allocation'), __('accounting.reports.result'),
             __('accounting.reports.budget'), __('accounting.reports.difference'),
+        ]), $rows);
+    }
+
+    /**
+     * Budget and actual per account (R41): per cost centre the income and expense accounts with a budget or with bookings
+     * in the period – as the income statement shows them, income and costs positive, allocations included, the closing
+     * left out –, their totals and the result. The difference is positive where it is better than planned (more income,
+     * fewer costs). A cost centre planned per account compares every account, one without a plan for it with 0; one with
+     * only a planned result compares the result.
+     */
+    public function budget(Period $period, ?CostCenter $only = null): ListTable
+    {
+        $planned = $this->budgets->of($period);
+        $perAccount = $this->budgets->accounts($period);
+        $actual = [];
+        foreach ($this->balances->resultLines($period) as $line) {
+            $actual[$line['cost_center_id']][$line['account_id']] = $line['balance'];
+        }
+        $accounts = Account::query()->whereIn('type', ['income', 'expense'])->orderBy('sort')->orderBy('name')->get();
+        $centers = CostCenter::query()->when($only !== null, fn ($query) => $query->whereKey($only?->id))->orderBy('sort')->orderBy('name')->get();
+        // Without cost centres there is only the standard one: no heading of its own.
+        $indent = Accounting::costCenters() ? '  ' : '';
+        $rows = [];
+        foreach ($centers as $center) {
+            $plan = $perAccount[$center->id] ?? [];
+            $booked = $actual[$center->id] ?? [];
+            if ($plan === [] && $booked === [] && ! array_key_exists($center->id, $planned)) {
+                continue;
+            }
+            $byAccount = $plan !== [];
+            $amount = fn (int $cents) => $byAccount ? Money::format($cents) : '';
+            if ($indent !== '') {
+                $rows[] = [$center->name, '', '', ''];
+            }
+            $totals = ['income' => [0, 0], 'expense' => [0, 0]];
+            foreach (['income', 'expense'] as $type) {
+                $lines = [];
+                foreach ($accounts->where('type', $type) as $account) {
+                    if (! isset($plan[$account->id]) && ! isset($booked[$account->id])) {
+                        continue;
+                    }
+                    $p = $plan[$account->id] ?? 0;
+                    $a = ($booked[$account->id] ?? 0) * ($type === 'income' ? 1 : -1); // credit minus debit: costs are negative
+                    $totals[$type][0] += $p;
+                    $totals[$type][1] += $a;
+                    $lines[] = [$indent.'  '.$account->label(), $amount($p), Money::format($a), $amount($type === 'income' ? $a - $p : $p - $a)];
+                }
+                if ($lines === []) {
+                    continue;
+                }
+                [$p, $a] = $totals[$type];
+                $what = __('accounting.types.'.$type);
+                array_push($rows, [$indent.$what, '', '', ''], ...$lines);
+                $rows[] = [$indent.__('accounting.reports.total', ['what' => $what]), $amount($p), Money::format($a), $amount($type === 'income' ? $a - $p : $p - $a)];
+            }
+            $result = $totals['income'][1] - $totals['expense'][1];
+            $target = $planned[$center->id] ?? null;
+            $rows[] = [$indent.__('accounting.reports.result'), $target === null ? '' : Money::format($target), Money::format($result), $target === null ? '' : Money::format($result - $target)];
+        }
+
+        return new ListTable((string) __('accounting.reports.budget_report', ['period' => $period->name]).($only !== null ? ' – '.$only->name : ''), array_map('strval', [
+            __('accounting.account'), __('accounting.reports.plan'), __('accounting.reports.actual'), __('accounting.reports.difference'),
         ]), $rows);
     }
 

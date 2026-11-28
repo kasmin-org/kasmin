@@ -289,9 +289,13 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   many bookings now belong to another period, with `dry_run` `true` nothing is saved.
 - **Missing documents:** `POST /accounting/book-documents` books every invoice, credit note, payment and refund from the start of
   the first period on that has no booking yet; the answer has `booked` (how many) and `failures`. MCP: `book_documents`.
-- **Budget:** `GET /accounting/periods/{id}/budgets` (the planned result per cost centre) and `PUT /accounting/periods/{id}/budgets`
-  with `budgets` (`cost_center` = id or exact name, `amount` = planned result, negative for costs; `0` removes it). Cost centres that
-  are not listed keep their budget; closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
+- **Budget:** `GET /accounting/periods/{id}/budgets` – per cost centre `amount` (the planned result), `per_account` and `accounts`
+  (`account`, `type`, `amount`: the budget per account, as the income statement shows it – income and costs positive).
+  `PUT /accounting/periods/{id}/budgets` with `budgets`: `cost_center` (id or exact name) and `amount` sets the planned result
+  (negative for a planned loss); with `account` (id, exact name or account number of an income or expense account) it sets the
+  budget of that account, e.g. `{"cost_center": "Summer camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
+  listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
+  one is refused with `422`. Closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
 - **Allocation keys:** `GET /accounting/periods/{id}/allocation-keys` (one per allocated cost centre),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` with `rules` (`target`, `kind` = `fixed`, `percent`, `rest` or
   `share`, `amount` for `fixed`, `percent` for `percent`) replaces the key of one allocated cost centre in an open period, with the
@@ -307,7 +311,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `POST /accounting/bookings/{id}/reverse` (`text`, `date`; only typed-in bookings, fund transfers and opening bookings – a booking of
   a document is corrected through the document, allocations and closings by reopening).
 - **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cost_centers`
-  (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`) or `open_items` (`date`); the date is today and the period
+  (`period`), `budget` (`period`, `cost_center`: plan, actual and difference per account), `funds` (`period`), `ledger` (`account`, `from`, `to`) or `open_items` (`date`); the date is today and the period
   the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf`
   it is the file of *Export* (logged).
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global

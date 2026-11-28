@@ -49,6 +49,8 @@ return [
         'already_closed' => 'Die Periode ist schon abgeschlossen.',
         'close_in_order' => 'Schließen Sie zuerst die früheren Perioden ab.',
         'chain' => ':name wird selbst umgelegt – Umlagen gehen nur an Kostenstellen, die ihr Ergebnis tragen.',
+        'budget_account' => 'Ein Budget je Konto gibt es nur für Ertrags- und Aufwandskonten.',
+        'budget_per_account' => 'Die Kostenstelle :name ist je Konto geplant: Ihr geplantes Ergebnis ist die Summe der Konten. Ändern Sie die Konten – oder entfernen Sie sie (Betrag 0), um das geplante Ergebnis einzugeben.',
         'sepa_debtor' => 'Für eine SEPA-Datei braucht das Bankkonto eine gültige IBAN: Tragen Sie sie beim Konto oder in den Rechnungseinstellungen ein.',
         'expense_person' => 'Diese Person wurde anonymisiert.',
         'expense_date' => 'Das Datum des Belegs darf nicht in der Zukunft liegen.',
@@ -136,6 +138,9 @@ return [
         'book_documents' => 'Fehlende Belege buchen', 'book_documents_hint' => 'Bucht jede Rechnung, Gutschrift, Zahlung und Rückzahlung ab dem Beginn der ersten Periode, die noch keine Buchung hat – z. B. nachdem eine Buchung fehlgeschlagen ist. Bestehende Buchungen bleiben, wie sie sind.',
         'booked' => '{0} Es fehlte nichts.|{1} Eine Buchung gemacht.|[2,*] :count Buchungen gemacht.', 'booking_failures' => 'Nicht gebucht: :list',
         'budget' => 'Budget', 'budget_saved' => 'Budget gespeichert.',
+        'budget_accounts_hint' => 'Planen Sie jede Kostenstelle auf eine von zwei Arten: mit ihrem geplanten Ergebnis (Erträge minus Kosten, ein geplanter Verlust mit Minus, z. B. Verwaltung −300,00) oder mit einem Budget je Konto – die geplanten Erträge und Kosten jedes Kontos, so wie die Erfolgsrechnung sie zeigt (z. B. Verpflegung 2.000,00, Teilnahmebeiträge 9.000,00); das geplante Ergebnis ist dann ihre Summe. Die Berichte „Budget“ und „Kostenstellen“ vergleichen den Plan mit dem Gebuchten. Ein Budget bucht nichts; leer heißt kein Budget.',
+        'budget_per_account' => 'Budget je Konto', 'budget_add_account' => 'Konto hinzufügen', 'planned_amount' => 'Geplanter Betrag', 'planned_result' => 'Geplantes Ergebnis',
+        'budget_sum' => 'Geplantes Ergebnis: :amount (geplante Erträge minus geplante Kosten der Konten)',
         'budget_hint' => 'Das geplante Ergebnis je Kostenstelle: Erträge minus Kosten, geplante Kosten also mit Minus (z. B. Verwaltung −300,00). Der Bericht „Kostenstellen“ vergleicht es mit dem Ergebnis. Ein Budget bucht nichts; leer heißt kein Budget.',
     ],
     'switch' => [
@@ -147,11 +152,12 @@ return [
         'cost_centers_first' => 'Fonds brauchen Kostenstellen – schalten Sie diese zuerst ein.',
     ],
     'reports' => [
-        'title' => 'Berichte', 'report' => 'Bericht', 'kinds' => ['balance' => 'Bilanz', 'income' => 'Erfolgsrechnung', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fondsspiegel', 'ledger' => 'Kontoblatt', 'open_items' => 'Offene Posten'],
+        'title' => 'Berichte', 'report' => 'Bericht', 'kinds' => ['balance' => 'Bilanz', 'income' => 'Erfolgsrechnung', 'cost_centers' => 'Kostenstellen', 'funds' => 'Fondsspiegel', 'ledger' => 'Kontoblatt', 'open_items' => 'Offene Posten', 'budget' => 'Budget (Plan und Ist)'],
         'all' => 'Alle', 'on_day' => 'Am', 'choose' => 'Wählen Sie eine Periode oder ein Konto.', 'empty' => 'Nichts zu zeigen.',
         'balance_sheet' => 'Bilanz am :date', 'income_statement' => 'Erfolgsrechnung :period', 'cost_centers' => 'Kostenstellen :period', 'funds' => 'Fondsspiegel :period',
         'ledger' => 'Kontoblatt :account', 'open_items' => 'Offene Posten am :date', 'total' => 'Summe :what', 'check' => 'Kontrolle (muss 0 sein)', 'open_result' => 'Noch nicht abgeschlossenes Ergebnis',
         'result' => 'Ergebnis', 'budget' => 'Budget', 'difference' => 'Differenz', 'provisional' => 'vorläufig, nicht abgeschlossen',
+        'budget_report' => 'Budget :period', 'plan' => 'Plan', 'actual' => 'Ist',
         'opening' => 'Anfang', 'transfers' => 'Umbuchungen', 'end' => 'Ende', 'balance' => 'Stand', 'person' => 'Person',
     ],
     'bookings' => [

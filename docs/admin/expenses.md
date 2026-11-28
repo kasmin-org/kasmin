@@ -305,7 +305,9 @@ expenses*) and the cost centre (*Summer camp*, the one of the receipts).
 | 27 July | Write-off: *Receipt for drinks lost* | Other expenses (Summer camp) | Advances (Sam) | 22.50 |
 
 *Advances* is 0, the cash box is 250.00 lower (300.00 out, 50.00 back), and the summer camp has costs of 184.50 + 43.00 +
-22.50 = 250.00 – exactly the money that is gone.
+22.50 = 250.00 – exactly the money that is gone. The income and expenditure account shows the same: food 184.50, travel
+43.00 and *Other expenses* 22.50 are expenditure, nothing stays under *Advances* – the write-off takes the money that left
+with the advance, the returns cancel the rest.
 
 **C – a part at the settlement, the rest written off elsewhere.** Sam brings 70.00 at the settlement and 2.50 in coins are
 lost: *Settle* with 70.00 given back books *Cash* to *Advances (Sam)* 70.00 and the write-off of 2.50 on the account and cost

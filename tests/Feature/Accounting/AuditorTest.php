@@ -117,7 +117,7 @@ class AuditorTest extends TestCase
         }
         $this->get('/admin/journal-entries')->assertSee('Shop')->assertDontSee('New booking');
         // Nothing about people beyond what the finance pages show, no settings, no log, no privacy pages.
-        foreach (['people', 'households', 'groups', 'settings/invoices', 'settings/organisation', 'audit-events', 'consents', 'privacy', 'mailings', 'forms', 'roles', 'api-tokens'] as $page) {
+        foreach (['people', 'households', 'groups', 'settings/invoices', 'settings/accounting', 'settings/organisation', 'audit-events', 'consents', 'privacy', 'mailings', 'forms', 'roles', 'api-tokens'] as $page) {
             $this->get('/admin/'.$page)->assertForbidden();
         }
         $this->assertSame(['finance' => 'view'], Permissions::ofRole(Role::query()->where('key', 'auditor')->firstOrFail()));
@@ -160,7 +160,7 @@ class AuditorTest extends TestCase
         Livewire::test(ManageFunds::class)->assertActionHidden('create')->assertTableActionHidden('edit', $fund)->assertTableActionHidden('transfer', $fund)->assertTableActionHidden('delete', $fund);
         Livewire::test(ManageExpenseClaims::class)->assertActionHidden('enter')->assertTableActionHidden('approve', $claim)->assertTableActionHidden('reject', $claim)
             ->assertTableActionHidden('pay', $claim)->assertTableActionHidden('donate', $claim);
-        Livewire::test(ManageAdvances::class)->assertActionHidden('hand_out')->assertTableActionHidden('settle', $advance);
+        Livewire::test(ManageAdvances::class)->assertActionHidden('hand_out')->assertTableActionHidden('give_back', $advance)->assertTableActionHidden('settle', $advance);
         Livewire::test(ListInvoices::class)->assertActionHidden('single')->assertActionHidden('run');
         Livewire::test(ViewInvoice::class, ['record' => $invoice->id])->assertActionVisible('pdf')->assertActionHidden('resend')->assertActionHidden('payment')
             ->assertActionHidden('extend')->assertActionHidden('cancel');

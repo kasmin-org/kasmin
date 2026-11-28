@@ -226,6 +226,41 @@ class AnnualReportsTest extends TestCase
         $this->assertArrayNotHasKey('Advances', $cash, 'settled in the same period');
     }
 
+    /**
+     * Example B of docs/admin/expenses.md, "Advances: returns in parts and a write-off": 300.00 handed out, receipts of
+     * 227.50, 50.00 given back and the last 22.50 written off – the 250.00 that are gone are expenditure of the receipts
+     * and of the write-off, nothing stays under advances.
+     */
+    public function test_an_advance_given_back_in_parts_and_written_off(): void
+    {
+        $period = $this->year();
+        Settings::set('use_cost_centers', '1');
+        $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
+        $period->costCenters()->attach($camp->id);
+        $this->book('2027-01-01', ['cash' => 50000, 'funds' => -50000], 'opening');
+        $claims = app(ExpenseClaims::class);
+        $advances = app(Advances::class);
+        $sam = Person::factory()->create();
+        $this->on('2027-07-01');
+        $advance = $advances->handOut($sam, 30000, Account::system('cash'), '2027-07-01', 'Shopping', $this->treasurer);
+        $this->on('2027-07-08');
+        foreach ([[18450, 'Food'], [4300, 'Travel']] as [$cents, $name]) {
+            $claims->approve($claims->submit($sam, ['date' => '2027-07-08', 'amount_cents' => $cents, 'purpose' => $name, 'account_id' => Account::query()->where('name', $name)->value('id'),
+                'cost_center_id' => $camp->id, 'advance_id' => $advance->id]), $this->treasurer);
+        }
+        $this->on('2027-07-20');
+        $advances->giveBack($advance->refresh(), 5000, Account::system('cash'), '2027-07-20', $this->treasurer);
+        $this->on('2027-07-27');
+        $advances->settle($advance->refresh(), 0, null, '2027-07-27', $this->treasurer, ['reason' => 'Receipt for drinks lost']);
+
+        $cash = $this->rows($this->cash($period));
+        $this->assertSame(['Food' => 18450, 'Travel' => 4300, 'Other expenses' => 2250, 'Total expenditure' => 25000],
+            array_intersect_key($cash, array_flip(['Food', 'Travel', 'Other expenses', 'Total expenditure'])));
+        $this->assertArrayNotHasKey('Advances', $cash, 'given back and written off in the same period');
+        $this->assertSame([50000, 25000, 0], [$cash['Total at the start'], $cash['Total at the end'], $cash['Check (must be 0)']]);
+        $this->assertSame(['Other expenses' => 2250], array_intersect_key($this->rows($this->cash($period, $camp)), ['Other expenses' => true]), 'on the cost centre of the receipts');
+    }
+
     /** A shop receipt split on two accounts and a transfer from the bank to the cash box with a fee. */
     public function test_a_split_booking_counts_per_account_and_a_transfer_between_own_accounts_is_left_out(): void
     {

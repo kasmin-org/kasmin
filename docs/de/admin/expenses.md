@@ -326,7 +326,9 @@ Rückzahlungen.
 | 27. Juli | Ausbuchung: *Beleg für Getränke verloren* | Sonstige Ausgaben (Sommerlager) | Vorschüsse (Sam) | 22,50 |
 
 Die *Vorschüsse* stehen auf 0, die Kassa hat 250,00 weniger (300,00 hinaus, 50,00 zurück), und das Sommerlager hat Kosten
-von 184,50 + 43,00 + 22,50 = 250,00 – genau das Geld, das weg ist.
+von 184,50 + 43,00 + 22,50 = 250,00 – genau das Geld, das weg ist. Die Einnahmen-Ausgaben-Rechnung zeigt dasselbe: Verpflegung
+184,50, Fahrtkosten 43,00 und *Sonstige Ausgaben* 22,50 sind Ausgaben, unter *Vorschüsse* bleibt nichts – die Ausbuchung übernimmt
+das Geld, das mit dem Vorschuss hinausging, die Rückzahlungen heben den Rest auf.
 
 **C – ein Teil beim Abrechnen, der Rest woanders ausgebucht.** Sam bringt beim Abrechnen 70,00, und 2,50 in Münzen sind
 verloren: *Abrechnen* mit 70,00 zurückgegeben bucht *Kasse* an *Vorschüsse (Sam)* 70,00 und die Ausbuchung von 2,50 auf

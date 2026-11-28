@@ -18,6 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string $text
  * @property string|null $receipt
  * @property string|null $receipt_path
+ * @property Carbon|null $receipt_deleted_at when the receipt file was deleted after the retention period (R38)
  * @property string $kind
  * @property string|null $source_type
  * @property int|null $source_id
@@ -33,7 +34,7 @@ class JournalEntry extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date'];
+        return ['date' => 'date', 'receipt_deleted_at' => 'datetime'];
     }
 
     /** @return HasMany<JournalLine, $this> */

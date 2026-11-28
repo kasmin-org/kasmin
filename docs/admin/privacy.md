@@ -24,6 +24,12 @@ person's last event ended more than the configured number of years ago (default 
 Retention*), unless the person is registered for an upcoming event. The page shows what is due and can
 run it at once; every deletion is logged. Command line: `php artisan kasmin:privacy:retention [--dry-run]`.
 
+## Receipts and IBAN copies of the accounting
+
+Receipt files of expense claims and typed bookings (default 7 years) and the IBAN copies in paid expense claims (default:
+the night after the payout) have retention periods of their own in *Accounting → Settings → Accounting settings*; only the
+files and copies are deleted, never bookings. See [Accounting](accounting.md#retention-of-receipts-and-iban-copies).
+
 ## Audit log
 
 *Administration → Audit log* (administrators and auditors): every change, login, mail, export, API/MCP call that

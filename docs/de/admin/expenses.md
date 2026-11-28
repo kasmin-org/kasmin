@@ -87,7 +87,9 @@ Im Portal öffnet der Link **Auslagen und Vorschüsse** die Seite der Person:
 2. Optional: die **Veranstaltung** (ihre Kostenstelle wird verwendet), die **Kategorie** (Aufwandskonto, Standard
    *Sonstige Ausgaben*), die Kostenstelle (wenn Kostenstellen eingeschaltet sind) und der offene **Vorschuss**, den der
    Beleg abrechnet.
-3. **Beleg**: Am Handy bietet das Feld die Kamera und die Dateien an; Fotos und PDFs bis 10 MB.
+3. **Beleg**: Am Handy bietet das Feld die Kamera und die Dateien an; Fotos und PDFs bis 10 MB. Ist die Auslage
+   erledigt, bleibt die Datei für die Aufbewahrungsfrist der Buchhaltung (Voreinstellung 7 Jahre) und wird dann gelöscht –
+   die Auslage bleibt (siehe [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)).
 4. *Ich verzichte auf die Erstattung* macht den Betrag nach der Freigabe zur Spende.
 
 Unter dem Formular sieht die Person alle eigenen Auslagen mit ihrem Status (eingereicht, freigegeben, abgelehnt mit dem
@@ -123,7 +125,9 @@ Auszahlung bekommt die Person eine Mail.
 - Von einem **Bankkonto** lädt Kasmin eine **SEPA-Datei** (pain.001.001.09) zum Hochladen im Online-Banking herunter:
   eine Überweisung je Auslage, oder mit *Eine Überweisung je Person* die Summe je Person. Auftraggeber ist die IBAN des
   Bankkontos (oder die IBAN der Rechnungseinstellungen) mit dem Namen der Organisation. Jede Person braucht eine IBAN
-  für Erstattungen; Kasmin nennt, wem sie fehlt. Die IBAN wird bei der Auszahlung in die Auslage kopiert.
+  für Erstattungen; Kasmin nennt, wem sie fehlt. Die IBAN wird bei der Auszahlung in die Auslage kopiert; die Kopie wird nach
+  ihrer Aufbewahrungsfrist gelöscht, standardmäßig in der Nacht nach der Auszahlung (siehe
+  [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)).
 - **Zahlungscode**: für eine Auslage ein QR-Code für Banking-Apps (IBAN, Betrag und Text ausgefüllt); danach
   *Auszahlen*, um zu buchen.
 - Von einem **Kassakonto** braucht es keine IBAN.

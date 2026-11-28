@@ -258,9 +258,11 @@ class ExpensesController extends ApiController
             'id' => $c->id, 'person' => $c->person->public_id, 'name' => $c->person->fullName(), 'date' => $c->date->toDateString(), 'amount' => $c->amount_cents / 100,
             'purpose' => $c->purpose, 'status' => $c->status, 'flat_rate' => $c->flat_rate, 'account' => $c->account_id, 'account_name' => $c->account?->name,
             'cost_center' => $c->cost_center_id, 'cost_center_name' => $c->costCenter?->name, 'event' => $c->event?->public_id, 'advance' => $c->advance_id,
-            'waived' => $c->waived, 'receipt' => $c->receipt_path !== null, 'entered_centrally' => $c->enteredCentrally(), 'reason' => $c->reason,
+            'waived' => $c->waived, 'receipt' => $c->receipt_path !== null, 'receipt_deleted_at' => $c->receipt_deleted_at?->toIso8601String(),
+            'entered_centrally' => $c->enteredCentrally(), 'reason' => $c->reason,
             'decided_at' => $c->decided_at?->toIso8601String(), 'paid_on' => $c->paid_on?->toDateString(), 'paid_from' => $c->paid_from_account_id,
-            'iban' => Iban::mask($c->iban ?? $c->person->payout_iban),
+            // A paid claim shows the IBAN it was paid to (none in cash, none once the copy is deleted after the retention period).
+            'iban' => Iban::mask($c->status === 'paid' ? $c->iban : $c->person->payout_iban),
         ];
     }
 

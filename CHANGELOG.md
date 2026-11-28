@@ -15,6 +15,15 @@ All notable changes to Kasmin are documented in this file. The format is based o
   receipts). The advances list, the portal and the API show receipts, returns, the write-off and what is open. REST
   `POST /advances/{id}/returns`, `write_off_reason`, `write_off_account` and `write_off_cost_center` in
   `POST /advances/{id}/settle`; new MCP tool `record_advance_return`. New kind of booking *Write-off*.
+- **Retention of receipt files and IBAN copies** in *Accounting → Settings → Accounting settings*: receipt files of expense
+  claims that are done and of typed bookings are deleted 7 years (by default) after the end of the calendar year in which
+  the period of their booking ends, the IBAN copied into a claim at a payout by bank in the night after the payout (by
+  default); each period can be switched off (kept for good). Only the files and the copies are deleted, never bookings,
+  amounts or texts; claims and bookings say when the receipt was deleted. A change that lets the nightly run delete more
+  shows the numbers (*38 receipt files and 12 IBAN copies*) and needs the typed sentence; in REST and MCP
+  (`retention_receipt_years`, `retention_iban_days` in `PATCH /settings`) `confirm: true`. The deletion runs every night
+  (`kasmin:accounting:retention`, with `--dry-run`) and is in the audit log. **Existing installations:** with the defaults,
+  IBAN copies of claims paid before this update are deleted in the first night after it.
 
 ### Changed
 

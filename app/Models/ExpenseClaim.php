@@ -22,6 +22,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $cost_center_id
  * @property int|null $event_id
  * @property string|null $receipt_path
+ * @property Carbon|null $receipt_deleted_at when the receipt file was deleted after the retention period (R38)
  * @property bool $flat
  * @property string $status submitted, approved, rejected, paid, donated, settled
  * @property string|null $iban
@@ -53,7 +54,7 @@ class ExpenseClaim extends Model
 
     protected function casts(): array
     {
-        return ['date' => 'date', 'decided_at' => 'datetime', 'paid_on' => 'date', 'flat' => 'boolean', 'iban' => 'encrypted', 'waived' => 'boolean', 'advance_rest' => 'boolean'];
+        return ['date' => 'date', 'decided_at' => 'datetime', 'paid_on' => 'date', 'flat' => 'boolean', 'iban' => 'encrypted', 'waived' => 'boolean', 'advance_rest' => 'boolean', 'receipt_deleted_at' => 'datetime'];
     }
 
     /** @return BelongsTo<User, $this> */

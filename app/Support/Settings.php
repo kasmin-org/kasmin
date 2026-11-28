@@ -59,6 +59,8 @@ class Settings
         'approval_summary_time' => '07:00', // AT06: one mail with all open approvals at this time; several times with commas; empty = each request at once
         'ai_processing' => 'none', // none, non_confidential, all (MI12)
         'expense_four_eyes' => '0', // E1d.3: a second person approves expense claims
+        'retention_receipt_years' => '7', // R38: receipt files of expense claims and typed bookings; "never" = kept for good
+        'retention_iban_days' => '0', // R38: IBAN copies of paid expense claims, days after the payout; "never" = kept for good
         'expense_flat_rates' => '', // E1d.3: one flat rate per line, "name: amount"
     ];
 

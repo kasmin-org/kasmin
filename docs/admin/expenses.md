@@ -81,7 +81,9 @@ In the portal the link **Expenses and advances** opens the page of the person:
 1. **Date of the receipt**, **amount** and **what for** – or a flat rate and the quantity.
 2. Optional: the **event** (its cost centre is used), the **category** (expense account, default *Other expenses*),
    the cost centre (when cost centres are switched on) and the open **advance** the receipt settles.
-3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB.
+3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB. Once the claim is done,
+   the file is kept for the retention period of the accounting (default 7 years) and then deleted – the claim stays (see
+   [Retention](accounting.md#retention-of-receipts-and-iban-copies)).
 4. *I waive the refund* makes the amount a donation once it is approved.
 
 Below the form the person sees all own claims with their status (submitted, approved, rejected with the reason, paid,
@@ -115,7 +117,8 @@ well.
 - From a **bank account** Kasmin downloads a **SEPA file** (pain.001.001.09) to upload in online banking: one transfer
   per claim, or with *One transfer per person* the sum per person. The debtor is the IBAN of the bank account (or the
   IBAN of the invoice settings) and the name of the organisation. Every person needs an IBAN for refunds; Kasmin names
-  who has none. The IBAN is copied into the claim at the payout.
+  who has none. The IBAN is copied into the claim at the payout; the copy is deleted after its retention period, by default
+  in the night after the payout (see [Retention](accounting.md#retention-of-receipts-and-iban-copies)).
 - **Payment code**: for one claim a QR code for banking apps (IBAN, amount and text filled in); then *Pay out* to book.
 - From a **cash account** no IBAN is needed.
 

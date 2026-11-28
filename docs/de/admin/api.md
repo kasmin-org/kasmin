@@ -309,7 +309,14 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
 - **Schalter:** `use_cost_centers` und `use_funds` in `GET|PATCH /settings` (`settings:write`), mit den Regeln der globalen
   Einstellungen; dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
   mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).
-- Nur in der Verwaltung: die Belegdatei (Foto oder PDF) einer Buchung; die Antwort sagt `has_receipt_file`.
+- **Aufbewahrung:** `retention_receipt_years` (1–30) und `retention_iban_days` (0–3650; `null` = unbegrenzt aufbewahrt) in
+  `GET|PATCH /settings`. Eine Änderung, mit der der nächste Nachtlauf mehr Belegdateien oder IBAN-Kopien löscht als mit den
+  gespeicherten Fristen, antwortet mit `422`, `receipt_files`, `iban_copies` und einer Meldung und wird nur mit
+  `"confirm": true` gespeichert – das Gegenstück zum eingetippten Satz auf der Seite (siehe
+  [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)). MCP: `update_settings` mit `confirm`; `clear`
+  bewahrt sie unbegrenzt auf.
+- Nur in der Verwaltung: die Belegdatei (Foto oder PDF) einer Buchung; die Antwort sagt `has_receipt_file` und, sobald die
+  Datei nach der Aufbewahrungsfrist gelöscht wurde, `receipt_file_deleted_at`.
 
 Beispiel: `POST /accounting/bookings` mit `{"date": "2027-03-01", "text": "Einkauf", "lines": [{"account": "Verpflegung", "debit": 30},
 {"account": "Material", "debit": 12.5}, {"account": "Kasse", "credit": 42.5}]}`.

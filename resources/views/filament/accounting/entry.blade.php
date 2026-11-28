@@ -1,6 +1,7 @@
 @php($money = fn (int $c) => \App\Support\Accounting\Money::format($c))
 <div class="space-y-3 text-sm" data-entry>
     <p><strong>{{ __('accounting.number_short') }} {{ $entry->number }}</strong> · {{ $entry->date->isoFormat('L') }} · {{ $entry->text }}@if ($entry->receipt) · {{ __('accounting.receipt') }}: {{ $entry->receipt }}@endif</p>
+    @if ($entry->receipt_deleted_at)<p class="text-gray-500" data-receipt-deleted>{{ __('accounting.retention.deleted', ['date' => $entry->receipt_deleted_at->isoFormat('L')]) }}</p>@endif
     @if ($entry->reverses_id)<p class="text-gray-500">{{ __('accounting.is_reversal', ['number' => $entry->reverses?->number]) }}</p>@endif
     @if ($entry->reversal)<p class="text-gray-500">{{ __('accounting.was_reversed', ['number' => $entry->reversal->number]) }}</p>@endif
     <div class="overflow-x-auto"><table class="w-full">

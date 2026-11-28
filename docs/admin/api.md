@@ -304,7 +304,13 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
   settings; `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
-- Interface only: the receipt file (photo or PDF) of a booking; the answer says `has_receipt_file`.
+- **Retention:** `retention_receipt_years` (1–30) and `retention_iban_days` (0–3650; `null` = kept for good) in
+  `GET|PATCH /settings`. A change that lets the next nightly run delete more receipt files or IBAN copies than the saved periods
+  answers `422` with `receipt_files`, `iban_copies` and a message, and is saved only with `"confirm": true` – the counterpart of
+  the typed sentence on the page (see [Retention](accounting.md#retention-of-receipts-and-iban-copies)). MCP: `update_settings`
+  with `confirm`; `clear` keeps them for good.
+- Interface only: the receipt file (photo or PDF) of a booking; the answer says `has_receipt_file` and, once the file was
+  deleted after the retention period, `receipt_file_deleted_at`.
 
 Example: `POST /accounting/bookings` with `{"date": "2027-03-01", "text": "Shop", "lines": [{"account": "Food", "debit": 30},
 {"account": "Material", "debit": 12.5}, {"account": "Cash", "credit": 42.5}]}`.

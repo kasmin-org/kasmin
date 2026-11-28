@@ -161,3 +161,75 @@ settings, the bank account, numbers and reminders of invoices in the invoice set
 | Setting | Meaning |
 |---|---|
 | Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle) |
+| Delete receipt files after a period | on, **7 years** – see below |
+| Delete IBAN copies of paid expense claims | on, **0 days**: in the night after the payout – see below |
+
+### Retention of receipts and IBAN copies
+
+**What is deleted.** Two kinds of files and data, each with its own period, and **nothing else** – never a booking, an
+amount, a date or a text:
+
+| | What | Kept | Deleted |
+|---|---|---|---|
+| Receipt files | the photo or PDF of an expense claim that is done (paid, donated, settled with an advance or rejected) and of a typed booking | the claim and the booking with everything else, the receipt number | the file; claim and booking say *Receipt deleted after the retention period on …* |
+| IBAN copies | the IBAN Kasmin copies into a claim when it is paid out by bank | the claim, the name of the account holder, the IBAN the person saved for refunds | the copy in the claim |
+
+A claim that waits for a decision or for the payout keeps its receipt, however old it is. Receipt files of typed bookings
+count as well: they are documents of the accounting like the receipts of expense claims, and one rule for all of them is
+easier to keep. Every period can be switched off – then the files or copies are kept for good.
+
+**How long.** A receipt file is kept for the years set, counted from the **end of the calendar year in which the
+accounting period of its booking ends** – the way the legal retention of accounting documents is counted in many
+countries (in Austria 7 years, § 132 BAO; other countries differ – check it with your tax advisor). The day of the booking is the latest booking of the
+claim (approval, payout, donation) or the date of a typed booking; a rejected claim counts with its date. Without a period
+the calendar year of that day counts. An IBAN copy is kept for the days set after the day of the payout; 0 deletes it in
+the night after the payout, because it is needed only for the SEPA file of the payout.
+
+**When.** Every night (at 03:40, with the other nightly jobs) Kasmin deletes what is due and writes it into the audit log:
+one entry per claim that changes and one for the run with the numbers. Nothing is deleted at the moment a setting is saved.
+The command `php artisan kasmin:accounting:retention --dry-run` shows what is due, without it it deletes at once – an
+alternative only; nothing needs the command line.
+
+**A shorter period.** When a change lets the next nightly run delete more than the saved periods – a period shortened,
+or switched on again – the page shows what will be deleted, e.g. *With these periods the next nightly run deletes 38
+receipt files and 12 IBAN copies*, and saves only after the sentence it names is typed in, e.g. *38 receipt files and 12
+IBAN copies will be deleted.* A longer period or switching a period off needs no confirmation. Deleted files cannot be
+restored: the backups of Kasmin hold the database, not the files, and IBAN copies only until the backup is rotated out
+(7 days by default). Keep a copy of the files elsewhere if you need them longer than set.
+
+```text
+Payout by bank ──► IBAN copied into the claim ──► SEPA file
+                                          │
+                          days after the payout (0 = the next night)
+                                          ▼
+                             nightly run: IBAN copy deleted
+
+Booking with receipt (claim done, or typed booking)
+        │
+        ▼
+end of the calendar year in which its period ends + years (7)
+        │
+        ▼
+nightly run on the day after: file deleted, booking and claim stay
+```
+
+**Example** (periods from 19 October to 18 October, as in the example of the periods above):
+
+| Document | Booked | Its period ends | Kept until | Deleted in the night to |
+|---|---|---|---|---|
+| Kim's craft material, 61.70, paid out by bank on 5 November 2026 – IBAN copy | 5 Nov 2026 | – | 5 Nov 2026 (0 days) | 6 Nov 2026 |
+| Kim's craft material – receipt file | 5 Nov 2026 (payout) | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
+| Typed booking *Shop*, 42.50 cash, with receipt | 15 Mar 2027 | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
+| Robin's postage, 18.30, paid on 26 October 2027 – receipt file | 26 Oct 2027 | 18 Oct 2028 | 31 Dec 2035 | 1 Jan 2036 |
+| A rejected claim of 2 November 2027 | 2 Nov 2027 | 18 Oct 2028 | 31 Dec 2035 | 1 Jan 2036 |
+| A claim of 10 November 2027 still waiting for a decision | – | – | while it is open | – |
+
+On 2 January 2030 the treasurer shortens the period of receipt files from 7 to 2 years and switches the IBAN copies on
+again (they had been kept for good): the page names *2 receipt files and 2 IBAN copies* – Kim's receipt and the typed
+booking (period ending 2027, so kept until 31 December 2029) and the two IBAN copies – and saves only after *2 receipt files
+and 2 IBAN copies will be deleted.* is typed in. They are deleted in the following night. These examples are tests of
+Kasmin.
+
+**Advantages and limits.** Personal data is kept no longer than needed (IBANs) or than the law asks (receipts), without
+anybody having to remember it. The books stay complete: amounts, texts and receipt numbers remain, so reports and the
+closing never change. Kasmin cannot know the period your law asks for – the default of 7 years matches Austria. Files that other programs keep (e.g. the bank) are not touched.

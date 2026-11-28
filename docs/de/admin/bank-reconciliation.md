@@ -102,7 +102,8 @@ zugeordnet, ignoriert); die Navigation zeigt, wie viele offen sind. Jede Zeile h
 
 - **Vorschlag bestätigen** – ein Klick; oder mehrere Zeilen auswählen und *Vorschläge bestätigen*.
 - **Buchungen zuordnen** – eine oder mehrere Buchungen des Bankkontos von einem Jahr vor bis einem Monat nach der Zeile
-  wählen (die nächste zuerst). Zusammen müssen sie genau den Betrag der Zeile vom Konto nehmen. Gebucht wird nichts.
+  wählen (die nächste zuerst; keine, die mehr ist als die Zeile). Zusammen müssen sie genau den Betrag der Zeile vom Konto
+  nehmen. Gebucht wird nichts.
 - **Buchen** – für Geld, das ohne Buchung in Kasmin vom Konto gegangen ist (siehe unten).
 - **Ignorieren** – für eine Zeile, die in Kasmin keine Buchung braucht, z. B. von vor dem Beginn der Buchhaltung; mit
   einem Grund.
@@ -141,7 +142,7 @@ Zeile bestätigt**. Jeweils mit der Zahl der Tage vor der letzten Zeile.
 | Warum sie dort steht | Was zu tun ist |
 |---|---|
 | eine Auszahlung der letzten Tage | auf den nächsten Auszug warten – sie kann noch unterwegs sein |
-| die SEPA-Datei wurde nie hochgeladen | jetzt hochladen (oder das Geld von Hand überweisen); der nächste Auszug bestätigt die Auszahlung |
+| die SEPA-Datei wurde nie hochgeladen | jetzt hochladen (oder das Geld von Hand überweisen); der nächste Auszug bestätigt die Auszahlung – mehr als 60 Tage nach der Auszahlung ordnen Sie die Zeile von Hand zu |
 | eine Zahlung an eine Lieferant:in, die nicht stattgefunden hat | *Eingangsrechnungen → Zahlung stornieren*: Der Betrag ist wieder offen |
 | eine eingetippte Buchung, die falsch war | unter *Buchhaltung → Buchungen* stornieren |
 | der Auszug dieser Zeit wurde nicht importiert | importieren |

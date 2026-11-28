@@ -146,7 +146,7 @@ class OutgoingPaymentsApiTest extends TestCase
         $this->assertSame([[1000, 7, 'supplier_payment']], array_map(fn (array $r) => [$r['amount'], $r['days_before_last_line'], $r['booking']['kind']], (array) $missing['data']));
         $line = $this->tool($mcp, 'list_outgoing_payments', ['status' => 'open'])['data'][0] ?? [];
         $this->assertSame(['unmatched', 'Telco', 'AT** **** **** **** 5678'], [$line['status'] ?? null, $line['name'] ?? null, $line['iban'] ?? null]);
-        $this->assertSame([1000], array_column((array) ($this->tool($mcp, 'list_outgoing_payment_candidates', ['line' => $line['id']])['data'] ?? []), 'amount'), 'only the house, which is not 45.00');
+        $this->assertSame([], $this->tool($mcp, 'list_outgoing_payment_candidates', ['line' => $line['id']])['data'] ?? null, 'the house (1,000.00) cannot be part of 45.00');
 
         $booked = $this->tool($mcp, 'book_outgoing_payment', ['line' => $line['id'], 'kind' => 'supplier_invoice', 'supplier_invoice' => $phone->id]);
         $this->assertSame(['matched', 'booked', 'supplier_payment'], [$booked['data']['status'] ?? null, $booked['data']['match'] ?? null, $booked['data']['bookings'][0]['kind'] ?? null]);

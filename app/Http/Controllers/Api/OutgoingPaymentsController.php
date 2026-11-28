@@ -42,12 +42,15 @@ class OutgoingPaymentsController extends AccountingController
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
-    /** The bookings a line can be matched with: money out of its bank account, not confirmed by another line, from a year before to a month after it, the nearest first. */
+    /**
+     * The bookings a line can be matched with: money out of its bank account (not more than the line, which they make up
+     * together), not confirmed by another line, from a year before to a month after it, the nearest first.
+     */
     public function candidates(int $line): JsonResponse
     {
         $this->scope('finance:read');
         $model = OutgoingPayment::query()->findOrFail($line);
-        $candidates = app(BankReconciliation::class)->candidates($model, wide: true);
+        $candidates = app(BankReconciliation::class)->candidates($model, wide: true)->filter(fn (array $c) => $c['cents'] <= $model->amount_cents);
 
         return response()->json(['data' => $candidates->map(fn (array $c) => self::booking($c['entry'], $model->account_id))->values(),
             'suggestion' => array_map('intval', (array) $model->suggestion)]);

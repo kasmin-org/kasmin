@@ -216,14 +216,14 @@ class OutgoingPaymentResource extends Resource
     }
 
     /**
-     * Bookings the line can be matched with by hand: money out of its bank account, not confirmed by another line, from a
-     * year before to a month after the line, the nearest first.
+     * Bookings the line can be matched with by hand: money out of its bank account – not more than the line, which they
+     * make up together –, not confirmed by another line, from a year before to a month after the line, the nearest first.
      *
      * @return array<int, string>
      */
     private static function candidates(OutgoingPayment $record): array
     {
-        return app(BankReconciliation::class)->candidates($record, wide: true)->mapWithKeys(fn (array $c) => [
+        return app(BankReconciliation::class)->candidates($record, wide: true)->filter(fn (array $c) => $c['cents'] <= $record->amount_cents)->mapWithKeys(fn (array $c) => [
             $c['entry']->id => __('accounting.number_short').' '.$c['entry']->number.' · '.$c['entry']->date->isoFormat('L').' · '.$c['entry']->text.' · '.Money::format($c['cents']),
         ])->all();
     }

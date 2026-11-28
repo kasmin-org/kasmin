@@ -101,8 +101,8 @@ ignored); the navigation shows how many are open. Each line has:
 
 - **Confirm suggestion** – one click; or select several lines and *Confirm suggestions*.
 - **Match with bookings** – choose one or several bookings of the bank account from a year before to a month after the
-  line (the nearest first). Together they must take exactly the amount of the line out of the account. Nothing is
-  booked.
+  line (the nearest first; none that is more than the line). Together they must take exactly the amount of the line out
+  of the account. Nothing is booked.
 - **Book** – for money that left the account without a booking in Kasmin (see below).
 - **Ignore** – for a line that needs no booking in Kasmin, e.g. from before the accounting started; with a reason.
 - **Reset** – a matched or ignored line is open again (a wrong match). The bookings stay as they are; a booking made
@@ -138,7 +138,7 @@ the number of days before the last line.
 | Why it is listed | What to do |
 |---|---|
 | a payout of the last days | wait for the next statement – it may still be on its way |
-| the SEPA file was never uploaded | upload it now (or transfer the money by hand); the next statement confirms the payout |
+| the SEPA file was never uploaded | upload it now (or transfer the money by hand); the next statement confirms the payout – more than 60 days after the payout, match the line by hand |
 | a supplier payment that did not happen | *Supplier invoices → Reverse payment*: the amount is open again |
 | a typed booking that was wrong | reverse it under *Accounting → Bookings* |
 | the statement of that time was not imported | import it |

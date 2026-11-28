@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_outgoing_payment_candidates')]
-#[Description('The bookings an outgoing line of the bank statement can be matched with: they take money out of its bank account, are not confirmed by another line and are dated from a year before to a month after the line, the nearest first; each with the amount it takes out. suggestion has the ids Kasmin suggests.')]
+#[Description('The bookings an outgoing line of the bank statement can be matched with: they take money out of its bank account (not more than the line, which they make up together), are not confirmed by another line and are dated from a year before to a month after the line, the nearest first; each with the amount it takes out. suggestion has the ids Kasmin suggests.')]
 #[IsReadOnly]
 class ListOutgoingPaymentCandidates extends ApiTool
 {

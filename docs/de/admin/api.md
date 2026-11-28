@@ -387,7 +387,7 @@ IBANs werden nur maskiert gezeigt.
   `status`, `match` (`auto`, `confirmed`, `manual`, `booked`), `bookings` (die Buchungen, die sie bestätigt, mit dem Betrag, den
   jede vom Konto nimmt) und `suggestion`.
 - `GET /accounting/outgoing-payments/{id}/candidates`: die Buchungen, denen die Zeile zugeordnet werden kann (von einem Jahr vor
-  bis einem Monat nach ihr, die nächste zuerst), und die IDs des Vorschlags (`suggestion`).
+  bis einem Monat nach ihr, nicht mehr als die Zeile, die nächste zuerst), und die IDs des Vorschlags (`suggestion`).
 - `POST /accounting/outgoing-payments/{id}/match` mit `bookings` (IDs; zusammen genau der Betrag der Zeile) – ohne sie wird der
   Vorschlag bestätigt. Gebucht wird nichts.
 - `POST /accounting/outgoing-payments/{id}/book` bucht eine Zeile, für die Kasmin keine Buchung hat, mit ihrem Tag und von ihrem

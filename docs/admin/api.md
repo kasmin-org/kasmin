@@ -378,7 +378,7 @@ triggered, a matched line only confirms its booking. Bookings are named by their
   `match` (`auto`, `confirmed`, `manual`, `booked`), `bookings` (the bookings it confirms, with the amount each takes out of the
   account) and `suggestion`.
 - `GET /accounting/outgoing-payments/{id}/candidates`: the bookings the line can be matched with (from a year before to a month
-  after it, the nearest first) and the ids of the `suggestion`.
+  after it, not more than the line, the nearest first) and the ids of the `suggestion`.
 - `POST /accounting/outgoing-payments/{id}/match` with `bookings` (ids; together exactly the amount of the line) – without them the
   suggestion is confirmed. Nothing is booked.
 - `POST /accounting/outgoing-payments/{id}/book` books a line Kasmin has no booking for, on its day and from its bank account:

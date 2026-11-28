@@ -27,6 +27,7 @@ use App\Http\Controllers\Api\MailLogController;
 use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MembershipsController;
 use App\Http\Controllers\Api\MembershipTypesController;
+use App\Http\Controllers\Api\OutgoingPaymentsController;
 use App\Http\Controllers\Api\PeopleController;
 use App\Http\Controllers\Api\PeriodsController;
 use App\Http\Controllers\Api\PrivacyController;
@@ -197,6 +198,14 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::delete('/assets/{asset}', [FixedAssetsController::class, 'destroy'])->whereNumber('asset');
         Route::post('/assets/{asset}/dispose', [FixedAssetsController::class, 'dispose'])->whereNumber('asset');
         Route::post('/assets/{asset}/undo-disposal', [FixedAssetsController::class, 'undo'])->whereNumber('asset');
+        Route::get('/outgoing-payments', [OutgoingPaymentsController::class, 'index']);
+        Route::post('/outgoing-payments/match', [OutgoingPaymentsController::class, 'rematch']);
+        Route::get('/outgoing-payments/not-on-statement', [OutgoingPaymentsController::class, 'unconfirmed']);
+        Route::get('/outgoing-payments/{line}/candidates', [OutgoingPaymentsController::class, 'candidates'])->whereNumber('line');
+        Route::post('/outgoing-payments/{line}/match', [OutgoingPaymentsController::class, 'match'])->whereNumber('line');
+        Route::post('/outgoing-payments/{line}/book', [OutgoingPaymentsController::class, 'book'])->whereNumber('line');
+        Route::post('/outgoing-payments/{line}/ignore', [OutgoingPaymentsController::class, 'ignore'])->whereNumber('line');
+        Route::post('/outgoing-payments/{line}/reset', [OutgoingPaymentsController::class, 'reset'])->whereNumber('line');
     });
 
     Route::get('/automations', [AutomationsController::class, 'index']);

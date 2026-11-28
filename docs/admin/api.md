@@ -14,7 +14,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, families, contact data, legal guardians, memberships, groups and membership types; read roles; list / merge duplicates; read / decide public submissions |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan), series, templates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances and the costs of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports) / issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out and settle advances, change the costs of an event; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances and the costs of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports, outgoing payments of the bank statement) / issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out and settle advances, change the costs of an event; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys, match and book the outgoing payments of the bank statement |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses and sender profiles / change and restore templates, create, prepare and release mailings |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. Via MCP, changes to an approval also need `approvals:decide` |
@@ -367,6 +367,32 @@ Scopes `finance:read` / `finance:write`. See [Fixed assets and depreciation](fix
 Example: `POST /accounting/assets` with `{"name": "Tent", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
 "cost_center": "Summer camp", "acquisition": "booking", "paid_from": "bank"}`.
 
+### Outgoing payments (bank reconciliation)
+
+Scopes `finance:read` / `finance:write`. See [Bank reconciliation](bank-reconciliation.md). The statement is imported in the
+admin interface (a file); its outgoing lines are matched with the bookings that paid them – a payout counts as paid when it is
+triggered, a matched line only confirms its booking. Bookings are named by their id; IBANs are only shown masked.
+
+- `GET /accounting/outgoing-payments` (`status` = `unmatched`, `suggested`, `matched`, `ignored` or `open`; `account` = a bank
+  account; `from`, `to`; in pages, the newest first): each line with `amount`, `name`, `iban`, `reference`, `account`, `status`,
+  `match` (`auto`, `confirmed`, `manual`, `booked`), `bookings` (the bookings it confirms, with the amount each takes out of the
+  account) and `suggestion`.
+- `GET /accounting/outgoing-payments/{id}/candidates`: the bookings the line can be matched with (from a year before to a month
+  after it, the nearest first) and the ids of the `suggestion`.
+- `POST /accounting/outgoing-payments/{id}/match` with `bookings` (ids; together exactly the amount of the line) – without them the
+  suggestion is confirmed. Nothing is booked.
+- `POST /accounting/outgoing-payments/{id}/book` books a line Kasmin has no booking for, on its day and from its bank account:
+  `kind` = `account` (`account`, `cost_center`, `text`), `supplier_invoice` (id of an open supplier invoice, e.g. a direct
+  debit), `expense_claims` (ids of approved claims transferred in online banking, together the amount; no SEPA file) or `refund`
+  (id of a proposed refund with the same amount).
+- `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and `POST /accounting/outgoing-payments/{id}/reset` (open again;
+  the bookings stay, the line is only suggested from then on).
+- `POST /accounting/outgoing-payments/match` (`account`): every open line once more; the answer has `matched`.
+- `GET /accounting/outgoing-payments/not-on-statement` (`account`): payouts and typed bookings up to the last imported line that
+  no line confirms, with `days_before_last_line`.
+
+Example: `POST /accounting/outgoing-payments/41/book` with `{"kind": "account", "account": "Bank fees", "text": "Account fees June"}`.
+
 ### Mail
 
 Scopes `mail:read` / `mail:write`.
@@ -514,6 +540,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `settle_advance` | `finance:read` / `finance:write` |
 | Suppliers, supplier invoices | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
+| Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Forms | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (confidential answers: `health:read`, `health:write`) |
@@ -683,6 +710,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text) | yes (no SEPA file, IBAN masked) | MCP: no files |
 | Suppliers, supplier invoices | yes | yes (no invoice files; SEPA file as text) | yes (no SEPA file, IBAN masked) | REST and MCP: invoice file |
 | Fixed assets, depreciation | yes | yes | yes | – |
+| Outgoing payments of the bank statement: match, book, ignore, not on the statement | yes | yes (the statement is imported in the interface) | yes | REST and MCP: bank import (a file) |
 | Mail templates: read, preview, change | yes | yes | yes | – |
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |

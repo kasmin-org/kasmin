@@ -16,6 +16,7 @@ use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -159,6 +160,94 @@ class AdvancesTest extends TestCase
         $other = $this->advanceWithReceipts();
         $this->expectException(AccountingException::class);
         $this->advances->settle($other, 0, null, '2027-07-27', $this->treasurer, ['reason' => 'x', 'account_id' => Account::system('bank')->id]);
+    }
+
+    public function test_with_the_four_eyes_principle_a_second_person_writes_off(): void
+    {
+        $advance = $this->advanceWithReceipts(); // handed out by Toni
+        $bo = $this->financeLogin('board', 'Bo');
+        $holder = User::query()->create(['name' => 'Sam', 'email' => 'sam@example.org', 'password' => 'x', 'person_id' => $this->sam->id]);
+        $this->sam->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
+        Settings::set(FourEyes::SETTING, '1');
+
+        // Not the one who handed it out, not the person who has it – even with finance rights.
+        foreach ([$this->treasurer, $holder] as $user) {
+            try {
+                $this->advances->settle($advance, 0, null, '2027-07-27', $user, ['reason' => 'Receipt for drinks lost']);
+                $this->fail($user->name.' wrote off');
+            } catch (AccountingException $e) {
+                $this->assertStringContainsString('A second person writes off the rest of this advance', $e->getMessage());
+            }
+        }
+        $this->assertFalse($advance->refresh()->isSettled());
+        $this->assertSame(0, JournalEntry::query()->where('kind', 'write_off')->count());
+        // A return and a settlement without a write-off need no second person.
+        $this->advances->giveBack($advance, 5000, Account::system('cash'), '2027-07-20', $this->treasurer);
+        // A second person writes off.
+        $this->advances->settle($advance, 0, null, '2027-07-27', $bo, ['reason' => 'Receipt for drinks lost']);
+        $this->assertSame(2250, $advance->refresh()->written_off_cents);
+
+        // REST: the owner of the token handed out this advance.
+        $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $ada = User::query()->firstOrCreate(['person_id' => $admin->id], ['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x']);
+        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
+        $id = $this->withToken($token)->postJson('/api/v1/advances', ['person' => $this->sam->public_id, 'amount' => 20, 'account' => 'cash', 'date' => '2027-07-25'])->assertCreated()->json('data.id');
+        $this->withToken($token)->postJson("/api/v1/advances/{$id}/settle", ['returned' => 5, 'account' => 'cash', 'date' => '2027-07-27', 'write_off_reason' => 'Lost'])
+            ->assertStatus(422)->assertJsonPath('message', fn (string $m) => str_contains($m, 'second person'));
+        $this->withToken($token)->postJson("/api/v1/advances/{$id}/settle", ['returned' => 20, 'account' => 'cash', 'date' => '2027-07-27'])->assertOk()->assertJsonPath('data.open', 0);
+
+        // Without the principle the one who handed it out may write off.
+        Settings::set(FourEyes::SETTING, '0');
+        $other = $this->advanceWithReceipts();
+        $this->advances->settle($other, 0, null, '2027-07-27', $this->treasurer, ['reason' => 'Lost']);
+        $this->assertTrue($other->refresh()->isSettled());
+    }
+
+    public function test_a_reference_books_a_return_once(): void
+    {
+        $advance = $this->advanceWithReceipts();
+        foreach ([1, 2] as $try) { // the same return sent twice, e.g. a double click or a repeated request
+            $this->advances->giveBack($advance, 5000, Account::system('cash'), '2027-07-20', $this->treasurer, 'Cash book 17');
+        }
+        $this->assertSame([5000, 2250], [$advance->refresh()->returned_cents, $advance->openCents()]);
+        $this->assertSame(['Cash book 17'], $advance->returns()->pluck('receipt')->all());
+        try {
+            $this->advances->giveBack($advance, 1000, Account::system('cash'), '2027-07-21', $this->treasurer, 'Cash book 17');
+            $this->fail('the same reference with another amount');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('“Cash book 17” is used already, for a return of 50,00', $e->getMessage());
+        }
+        // Without a reference every call is a return of its own.
+        $this->advances->giveBack($advance, 1000, Account::system('cash'), '2027-07-21', $this->treasurer);
+        $this->assertSame(1250, $advance->refresh()->openCents());
+
+        // REST and MCP: the same reference again books nothing a second time.
+        $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $ada = User::query()->firstOrCreate(['person_id' => $admin->id], ['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x']);
+        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
+        foreach ([1, 2] as $try) {
+            $this->withToken($token)->postJson("/api/v1/advances/{$advance->id}/returns", ['amount' => 5, 'account' => 'cash', 'date' => '2027-07-22', 'reference' => 'Cash book 18'])
+                ->assertCreated()->assertJsonPath('data.open', 7.5)->assertJsonPath('data.returns.2.reference', 'Cash book 18');
+        }
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($ada, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
+        foreach ([1, 2] as $try) {
+            $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+                ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'record_advance_return',
+                    'arguments' => ['id' => $advance->id, 'amount' => 2.5, 'account' => 'cash', 'date' => '2027-07-23', 'reference' => 'Cash book 19']]])->assertOk();
+            $this->assertFalse((bool) $answer->json('result.isError'), (string) $answer->json('result.content.0.text'));
+        }
+        $this->assertSame([500, 4], [$advance->refresh()->openCents(), $advance->returns()->count()]);
+    }
+
+    private function financeLogin(string $role, string $first): User
+    {
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
+
+        return User::query()->firstOrCreate(['person_id' => $person->id], ['name' => $first, 'email' => strtolower($first).'@example.org', 'password' => 'x']);
     }
 
     public function test_returns_and_the_write_off_in_the_admin_interface(): void

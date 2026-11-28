@@ -21,6 +21,7 @@ use Filament\Actions\ActionGroup;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
@@ -105,10 +106,11 @@ class AdvanceResource extends Resource
                 MoneyInput::input('amount', __('accounting.expenses.admin.returned_now'))->required()->minValue(0.01),
                 Select::make('account_id')->label(__('accounting.expenses.admin.into'))->required()->options(fn () => self::moneyAccounts()),
                 DatePicker::make('date')->label(__('accounting.date'))->required()->default(now()),
+                TextInput::make('reference')->label(__('accounting.expenses.admin.return_reference'))->maxLength(80)->helperText(__('accounting.expenses.admin.return_reference_hint')),
             ])
             ->action(function (Advance $record, array $data) {
                 $into = Account::query()->find((int) ($data['account_id'] ?? 0));
-                $done = $into === null ? null : CostCenterResource::attempt(fn () => app(Advances::class)->giveBack($record, (int) $data['amount'], $into, (string) $data['date'], self::user()));
+                $done = $into === null ? null : CostCenterResource::attempt(fn () => app(Advances::class)->giveBack($record, (int) $data['amount'], $into, (string) $data['date'], self::user(), $data['reference'] ?? null));
                 if ($done !== null) {
                     Notification::make()->title(__('accounting.expenses.admin.given_back', ['amount' => Money::format($done->openCents())]))->success()->send();
                 }

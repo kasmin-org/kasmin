@@ -176,14 +176,16 @@ amount, a date or a text:
 
 A claim that waits for a decision or for the payout keeps its receipt, however old it is. Receipt files of typed bookings
 count as well: they are documents of the accounting like the receipts of expense claims, and one rule for all of them is
-easier to keep. Every period can be switched off – then the files or copies are kept for good.
+easier to keep. Every period can be switched off – then the files or copies are kept for good. Only files in the folders of
+receipts are ever deleted, and a file that another claim or booking still needs stays until that one is due as well.
 
 **How long.** A receipt file is kept for the years set, counted from the **end of the calendar year in which the
 accounting period of its booking ends** – the way the legal retention of accounting documents is counted in many
 countries (in Austria 7 years, § 132 BAO; other countries differ – check it with your tax advisor). The day of the booking is the latest booking of the
 claim (approval, payout, donation) or the date of a typed booking; a rejected claim counts with its date. Without a period
-the calendar year of that day counts. An IBAN copy is kept for the days set after the day of the payout; 0 deletes it in
-the night after the payout, because it is needed only for the SEPA file of the payout.
+the calendar year of that day counts. An IBAN copy is kept for the days set after the day the payout was **recorded** in Kasmin – not
+the day of the payout typed in, which can lie in the past or the future; 0 deletes it in the night after, because it is
+needed only for the SEPA file of the payout.
 
 **When.** Every night (at 03:40, with the other nightly jobs) Kasmin deletes what is due and writes it into the audit log:
 one entry per claim that changes and one for the run with the numbers. Nothing is deleted at the moment a setting is saved.
@@ -229,6 +231,11 @@ again (they had been kept for good): the page names *2 receipt files and 2 IBAN 
 booking (period ending 2027, so kept until 31 December 2029) and the two IBAN copies – and saves only after *2 receipt files
 and 2 IBAN copies will be deleted.* is typed in. They are deleted in the following night. These examples are tests of
 Kasmin.
+
+**Existing installations.** An installation that already had receipt files or paid claims before this version gets both
+periods **switched off** (kept for good) by the update, and the administrators a system notification *Choose the retention
+of receipts and IBAN copies*: nothing is deleted before somebody has chosen the periods on the page. A new installation
+starts with 7 years and 0 days.
 
 **Advantages and limits.** Personal data is kept no longer than needed (IBANs) or than the law asks (receipts), without
 anybody having to remember it. The books stay complete: amounts, texts and receipt numbers remain, so reports and the

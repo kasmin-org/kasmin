@@ -306,9 +306,10 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
 - **Retention:** `retention_receipt_years` (1–30) and `retention_iban_days` (0–3650; `null` = kept for good) in
   `GET|PATCH /settings`. A change that lets the next nightly run delete more receipt files or IBAN copies than the saved periods
-  answers `422` with `receipt_files`, `iban_copies` and a message, and is saved only with `"confirm": true` – the counterpart of
-  the typed sentence on the page (see [Retention](accounting.md#retention-of-receipts-and-iban-copies)). MCP: `update_settings`
-  with `confirm`; `clear` keeps them for good.
+  answers `422` with `receipt_files`, `iban_copies` and a message, and is saved only when the request repeats these numbers in
+  `confirm_receipt_files` and `confirm_iban_copies` – the counterpart of the typed sentence on the page; other numbers are no
+  confirmation (see [Retention](accounting.md#retention-of-receipts-and-iban-copies)). MCP: `update_settings` with the same two
+  fields; `clear` keeps them for good.
 - Interface only: the receipt file (photo or PDF) of a booking; the answer says `has_receipt_file` and, once the file was
   deleted after the retention period, `receipt_file_deleted_at`.
 
@@ -338,11 +339,14 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   the payout and mails the people. From a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).
 - `GET /advances` (`settled`, `person`; each with `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
-- `POST /advances/{id}/returns` (`amount`, `account`, `date`) books a return in parts: the advance stays open with the
-  rest; never more than is open.
+- `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) books a return in parts: the advance stays
+  open with the rest; never more than is open. `reference` (e.g. the number of the cash receipt) is unique per advance: the
+  same return sent again is booked once and answered with the advance as it is; the same reference with another amount is
+  refused. Without it, use the `Idempotency-Key` header against repeated requests (MCP: give a `reference`).
 - `POST /advances/{id}/settle` (`returned` – what comes back now, also less or 0 –, `account`, `date`). A rest after that is
   written off as an expense and needs `write_off_reason`; `write_off_account` and `write_off_cost_center` (id or exact name)
-  default to *Other expenses* and the cost centre of the receipts. Receipts above the advance become an approved claim.
+  default to *Other expenses* and the cost centre of the receipts. With the four-eyes principle on, the owner of the token may
+  not write off an advance they have or handed out (`422`). Receipts above the advance become an approved claim.
 
 Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 

@@ -14,16 +14,21 @@ All notable changes to Kasmin are documented in this file. The format is based o
   expense with a reason, on an expense account (default *Other expenses*) and a cost centre (default the one of the
   receipts). The advances list, the portal and the API show receipts, returns, the write-off and what is open. REST
   `POST /advances/{id}/returns`, `write_off_reason`, `write_off_account` and `write_off_cost_center` in
-  `POST /advances/{id}/settle`; new MCP tool `record_advance_return`. New kind of booking *Write-off*.
+  `POST /advances/{id}/settle`; new MCP tool `record_advance_return`. New kind of booking *Write-off*. With the four-eyes
+  principle on, a second person writes off – not the person who has the advance, not the one who handed it out. A return can
+  carry a receipt number (`reference`), unique per advance: sent twice, it is booked once.
 - **Retention of receipt files and IBAN copies** in *Accounting → Settings → Accounting settings*: receipt files of expense
   claims that are done and of typed bookings are deleted 7 years (by default) after the end of the calendar year in which
   the period of their booking ends, the IBAN copied into a claim at a payout by bank in the night after the payout (by
   default); each period can be switched off (kept for good). Only the files and the copies are deleted, never bookings,
   amounts or texts; claims and bookings say when the receipt was deleted. A change that lets the nightly run delete more
   shows the numbers (*38 receipt files and 12 IBAN copies*) and needs the typed sentence; in REST and MCP
-  (`retention_receipt_years`, `retention_iban_days` in `PATCH /settings`) `confirm: true`. The deletion runs every night
-  (`kasmin:accounting:retention`, with `--dry-run`) and is in the audit log. **Existing installations:** with the defaults,
-  IBAN copies of claims paid before this update are deleted in the first night after it.
+  (`retention_receipt_years`, `retention_iban_days` in `PATCH /settings`) the numbers repeated in `confirm_receipt_files` and
+  `confirm_iban_copies`. IBAN copies count from the moment the payout was recorded; only files in the folders of receipts are
+  deleted, and none that another record still needs. The deletion runs every night (`kasmin:accounting:retention`, with
+  `--dry-run`) and is in the audit log. **Existing installations** that already have receipt files or paid claims keep
+  everything: the update switches both periods off and asks the administrators with a system notification to choose them; new
+  installations start with 7 years and 0 days.
 - **Flat rates belong to the event.** Every event has its own list of flat rates (tab *Flat rates*: name, amount per unit,
   unit – per km, day, night, hour, piece or once –, expense account and cost centre), copied from the latest event of the
   same series if wanted and with every copy of the event. Only the administration – who may edit the event, and the
@@ -31,7 +36,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   quantity without a receipt, approved and booked at once when the person who assigns may approve it (never with the
   four-eyes principle on), and paid out or donated like every other. REST `GET|PUT /events/{id}/flat-rates`,
   `POST /events/{id}/flat-rates/copy`, `POST /flat-rates/{id}/assign`; MCP tools `list_event_flat_rates`,
-  `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate`.
+  `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate`. A rate whose expense account is no longer active is
+  refused instead of booked on *Other expenses*; who got which amount is shown only to who manages the event and the finance
+  roles.
 
 ### Changed
 
@@ -44,7 +51,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   at least two people can approve expense claims – administrators and roles with *Finance – Edit*; otherwise the page says
   why. When later fewer remain (a role ends or is removed, a login is removed), the administrators get a system
   notification until two can approve again or the switch is off. REST and MCP: `expense_four_eyes` in `GET|PATCH /settings`
-  with the same rule; via MCP changing it needs `approvals:decide`.
+  with the same rule; via MCP changing it needs `approvals:decide`. Every change of the switch is in the audit log with the old
+  and the new value.
 
 ## [0.32.1] - 2026-11-28
 

@@ -161,16 +161,18 @@ class ExpensesController extends ApiController
 
     /**
      * The person gives back a part of what is still open (or all of it), into a bank or cash account; the advance stays
-     * open with the rest until it is settled (R37). Several returns are possible, never more than is open.
+     * open with the rest until it is settled (R37). Several returns are possible, never more than is open. reference
+     * (optional, e.g. the number of the cash receipt) is unique per advance: sent again, the return is booked once.
      */
     public function giveBack(Request $request, int $advance): JsonResponse
     {
         $this->scope('finance:write');
         $model = Advance::query()->findOrFail($advance);
-        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'account' => ['required'], 'date' => ['required', 'date']]);
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'account' => ['required'], 'date' => ['required', 'date'],
+            'reference' => ['nullable', 'string', 'max:80']]);
         $into = $this->moneyAccount($data['account']);
         try {
-            app(Advances::class)->giveBack($model, (int) round(((float) $data['amount']) * 100), $into, (string) $data['date'], $this->user());
+            app(Advances::class)->giveBack($model, (int) round(((float) $data['amount']) * 100), $into, (string) $data['date'], $this->user(), $data['reference'] ?? null);
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -254,7 +256,7 @@ class ExpensesController extends ApiController
             'id' => $a->id, 'person' => $a->person->public_id, 'name' => $a->person->fullName(), 'amount' => $a->amount_cents / 100, 'paid_on' => $a->paid_on->toDateString(),
             'account' => $a->account_id, 'kind' => $a->account?->money, 'purpose' => $a->purpose, 'receipts' => $a->receiptsCents() / 100,
             'returned' => $a->returned_cents / 100, 'returns' => $a->returns()->map(fn (JournalEntry $e) => ['date' => $e->date->toDateString(), 'amount' => $e->totalCents() / 100,
-                'account' => $e->lines->firstWhere('debit_cents', '>', 0)?->account_id])->values()->all(),
+                'account' => $e->lines->firstWhere('debit_cents', '>', 0)?->account_id, 'reference' => $e->receipt])->values()->all(),
             'written_off' => $a->written_off_cents / 100, 'write_off_reason' => $a->write_off_reason, 'open' => $a->openCents() / 100,
             'settled_on' => $a->settled_on?->toDateString(),
         ];

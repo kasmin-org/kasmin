@@ -5,6 +5,7 @@ namespace App\Support\Accounting;
 use App\Models\Account;
 use App\Models\Advance;
 use App\Models\CostCenter;
+use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Models\User;
 use Illuminate\Support\Carbon;
@@ -15,7 +16,8 @@ use Illuminate\Support\Facades\DB;
  * the money account). The receipts are submitted as expense claims linked to the advance and booked against it. What is
  * left the person gives back – at once or in parts (money account to advances), the rest stays open on the advance until
  * the settlement. At the settlement nothing may stay open: a rest that does not come back is written off as an expense
- * with a reason (expense to advances), and what the receipts are more becomes an open expense of the person.
+ * with a reason (expense to advances) – with the four-eyes principle on not by the person who has the advance or the one
+ * who handed it out –, and what the receipts are more becomes an open expense of the person.
  */
 class Advances
 {
@@ -45,23 +47,36 @@ class Advances
 
     /**
      * The person gives back a part of what is still open (or all of it): booked into the bank or cash account; the advance
-     * stays open with the rest until it is settled. Several returns are possible, but never more than is open.
+     * stays open with the rest until it is settled. Several returns are possible, but never more than is open. A reference
+     * (e.g. the number of the cash receipt) is unique per advance: the same return sent again is booked once – the answer
+     * is the advance as it is –, the same reference with another amount is refused.
      */
-    public function giveBack(Advance $advance, int $cents, Account $into, \DateTimeInterface|string $on, ?User $by = null): Advance
+    public function giveBack(Advance $advance, int $cents, Account $into, \DateTimeInterface|string $on, ?User $by = null, ?string $reference = null): Advance
     {
         if ($cents <= 0) {
             throw AccountingException::because('expense_amount');
         }
         $this->moneyAccount($into);
         $date = Carbon::parse($on)->startOfDay();
+        $reference = $reference !== null && trim($reference) !== '' ? mb_substr(trim($reference), 0, 80) : null;
 
-        return DB::transaction(function () use ($advance, $cents, $into, $date, $by) {
+        return DB::transaction(function () use ($advance, $cents, $into, $date, $by, $reference) {
             $fresh = $this->lock($advance);
+            // Compared in PHP: MariaDB compares text without upper and lower case.
+            $same = $reference === null ? null : $fresh->returns()->first(fn (JournalEntry $entry) => $entry->receipt === $reference);
+            if ($same !== null) {
+                if ($same->totalCents() !== $cents) {
+                    throw AccountingException::because('advance_return_reference', ['reference' => $reference, 'amount' => Money::format($same->totalCents())]);
+                }
+                $advance->setRawAttributes($fresh->getAttributes(), true);
+
+                return $advance; // booked already
+            }
             $open = $fresh->openCents();
             if ($cents > $open) {
                 throw AccountingException::because('advance_return_more', ['amount' => Money::format(max(0, $open))]);
             }
-            $this->bookReturn($fresh, $cents, $into, $date, $by);
+            $this->bookReturn($fresh, $cents, $into, $date, $by, $reference);
             $advance->setRawAttributes($fresh->getAttributes(), true);
 
             return $advance;
@@ -102,6 +117,9 @@ class Advances
             if ($rest > 0 && $reason === '') {
                 throw AccountingException::because($writeOff === null ? 'advance_rest' : 'write_off_reason', ['amount' => Money::format($rest)]);
             }
+            if ($rest > 0 && ! FourEyes::mayWriteOff($fresh, $by)) {
+                throw AccountingException::because('four_eyes_write_off'); // a write-off is an expense: a second person decides it
+            }
             if ($returned > 0 && $into !== null) {
                 $this->bookReturn($fresh, $returned, $into, $date, $by);
             }
@@ -138,9 +156,9 @@ class Advances
     }
 
     /** Money account to advances of the person; one booking per return (a document with several bookings of a kind). */
-    private function bookReturn(Advance $advance, int $cents, Account $into, Carbon $date, ?User $by): void
+    private function bookReturn(Advance $advance, int $cents, Account $into, Carbon $date, ?User $by, ?string $reference = null): void
     {
-        $this->journal->post(['once' => false] + $this->entry($advance, 'advance_return', $date, 'advance_return', $by), [
+        $this->journal->post(['once' => false, 'receipt' => $reference] + $this->entry($advance, 'advance_return', $date, 'advance_return', $by), [
             ['account' => $into, 'debit' => $cents],
             ['account' => 'advances', 'credit' => $cents, 'person_id' => $advance->person_id],
         ]);

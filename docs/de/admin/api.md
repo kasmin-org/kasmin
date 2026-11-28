@@ -311,10 +311,11 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).
 - **Aufbewahrung:** `retention_receipt_years` (1–30) und `retention_iban_days` (0–3650; `null` = unbegrenzt aufbewahrt) in
   `GET|PATCH /settings`. Eine Änderung, mit der der nächste Nachtlauf mehr Belegdateien oder IBAN-Kopien löscht als mit den
-  gespeicherten Fristen, antwortet mit `422`, `receipt_files`, `iban_copies` und einer Meldung und wird nur mit
-  `"confirm": true` gespeichert – das Gegenstück zum eingetippten Satz auf der Seite (siehe
-  [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)). MCP: `update_settings` mit `confirm`; `clear`
-  bewahrt sie unbegrenzt auf.
+  gespeicherten Fristen, antwortet mit `422`, `receipt_files`, `iban_copies` und einer Meldung und wird nur gespeichert, wenn
+  die Anfrage diese Zahlen in `confirm_receipt_files` und `confirm_iban_copies` wiederholt – das Gegenstück zum eingetippten
+  Satz auf der Seite; andere Zahlen sind keine Bestätigung (siehe
+  [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)). MCP: `update_settings` mit denselben zwei Feldern;
+  `clear` bewahrt sie unbegrenzt auf.
 - Nur in der Verwaltung: die Belegdatei (Foto oder PDF) einer Buchung; die Antwort sagt `has_receipt_file` und, sobald die
   Datei nach der Aufbewahrungsfrist gelöscht wurde, `receipt_file_deleted_at`.
 
@@ -346,12 +347,16 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   (nicht über MCP).
 - `GET /advances` (`settled`, `person`; jeweils mit `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   und `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
-- `POST /advances/{id}/returns` (`amount`, `account`, `date`) bucht eine Rückzahlung in Teilen: Der Vorschuss bleibt mit dem
-  Rest offen; nie mehr, als offen ist.
+- `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) bucht eine Rückzahlung in Teilen: Der
+  Vorschuss bleibt mit dem Rest offen; nie mehr, als offen ist. `reference` (z. B. die Nummer des Kassabelegs) ist je Vorschuss
+  eindeutig: Dieselbe Rückzahlung noch einmal gesendet wird einmal gebucht und mit dem Vorschuss beantwortet, wie er ist;
+  dieselbe Referenz mit einem anderen Betrag wird abgelehnt. Ohne sie schützt der Header `Idempotency-Key` vor wiederholten
+  Anfragen (MCP: eine `reference` mitgeben).
 - `POST /advances/{id}/settle` (`returned` – was jetzt zurückkommt, auch weniger oder 0 –, `account`, `date`). Ein Rest danach
   wird als Aufwand ausgebucht und braucht `write_off_reason`; `write_off_account` und `write_off_cost_center` (ID oder genauer
-  Name) sind ohne Angabe *Sonstige Ausgaben* und die Kostenstelle der Belege. Belege über dem Vorschuss werden eine
-  freigegebene Auslage.
+  Name) sind ohne Angabe *Sonstige Ausgaben* und die Kostenstelle der Belege. Mit eingeschaltetem Vier-Augen-Prinzip darf die
+  Person, der das Token gehört, einen Vorschuss, den sie hat oder ausgegeben hat, nicht ausbuchen (`422`). Belege über dem
+  Vorschuss werden eine freigegebene Auslage.
 
 Beispiel: `POST /expense-claims/pay` mit `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 

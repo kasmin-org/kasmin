@@ -30,12 +30,15 @@ class SettingsController extends ApiController
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
         'expense_four_eyes' => ['required', 'boolean'],
-        // R38: null = kept for good; a change that lets the nightly run delete more needs "confirm": true.
+        // R38: null = kept for good; a change that lets the nightly run delete more needs the numbers repeated as confirmation.
         'retention_receipt_years' => ['nullable', 'integer', 'min:1', 'max:30'], 'retention_iban_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
     ];
 
     /** The retention periods of the accounting: stored through Retention, shown as numbers (null = kept for good). */
     private const RETENTION = [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS];
+
+    /** The confirmation of a shorter retention: the numbers of the refusal, repeated. */
+    private const CONFIRM = ['confirm_receipt_files', 'confirm_iban_copies'];
 
     /** Settings that decide whether an approval is needed; via MCP they also need approvals:decide. */
     private const APPROVALS = ['mailing_approval_above', 'expense_four_eyes'];
@@ -55,17 +58,18 @@ class SettingsController extends ApiController
      * expense_four_eyes (expense claims approved by a second person) also need the scope approvals:decide. The
      * four-eyes principle is switched on only with at least two people who can approve. A shorter retention period that
      * lets the nightly run delete more receipt files or IBAN copies than before answers 422 with the numbers
-     * (receipt_files, iban_copies) unless confirm is true.
+     * (receipt_files, iban_copies) unless confirm_receipt_files and confirm_iban_copies repeat them.
      *
      * @throws AuthorizationException
      */
     public function update(Request $request): JsonResponse
     {
         $this->scope('settings:write');
-        $unknown = array_diff(array_keys($request->all()), [...array_keys(self::RULES), 'confirm']);
+        $unknown = array_diff(array_keys($request->all()), [...array_keys(self::RULES), ...self::CONFIRM]);
         abort_if($unknown !== [], 422, 'Not available: '.implode(', ', $unknown));
-        $data = $request->validate([...array_map(fn (array $rules) => ['sometimes', ...$rules], self::RULES), 'confirm' => ['sometimes', 'boolean']]);
-        unset($data['confirm']);
+        $data = $request->validate([...array_map(fn (array $rules) => ['sometimes', ...$rules], self::RULES),
+            'confirm_receipt_files' => ['sometimes', 'integer', 'min:0'], 'confirm_iban_copies' => ['sometimes', 'integer', 'min:0']]);
+        $data = array_diff_key($data, array_flip(self::CONFIRM));
         // An AI assistant must not switch an approval off (X05, MI12; see AutomationInput::protect).
         foreach (self::APPROVALS as $key) {
             if (array_key_exists($key, $data) && (string) $data[$key] !== (string) Settings::get($key) && ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
@@ -82,20 +86,21 @@ class SettingsController extends ApiController
         $years = array_key_exists(Retention::RECEIPT_YEARS, $retention) ? ($retention[Retention::RECEIPT_YEARS] === null ? null : (int) $retention[Retention::RECEIPT_YEARS]) : Retention::receiptYears();
         $days = array_key_exists(Retention::IBAN_DAYS, $retention) ? ($retention[Retention::IBAN_DAYS] === null ? null : (int) $retention[Retention::IBAN_DAYS]) : Retention::ibanDays();
         $due = $retention !== [] ? app(Retention::class)->needsConfirmation($years, $days) : null;
-        if ($due !== null && ! $request->boolean('confirm')) {
-            return response()->json(['message' => (string) __('accounting.retention.api_confirm', ['what' => Retention::counts($due['receipts'], $due['ibans'])]),
-                'receipt_files' => $due['receipts'], 'iban_copies' => $due['ibans']], 422);
+        // The confirmation repeats what will be deleted, as computed now: a different number is no confirmation.
+        if ($due !== null && ($request->integer('confirm_receipt_files', -1) !== $due['receipts'] || $request->integer('confirm_iban_copies', -1) !== $due['ibans'])) {
+            return response()->json(['message' => (string) __('accounting.retention.api_confirm', ['what' => Retention::counts($due['receipts'], $due['ibans']),
+                'receipts' => $due['receipts'], 'ibans' => $due['ibans']]), 'receipt_files' => $due['receipts'], 'iban_copies' => $due['ibans']], 422);
         }
-        foreach (array_diff_key($data, $retention) as $key => $value) {
+        foreach (array_diff_key($data, $retention, [FourEyes::SETTING => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
+        }
+        if (array_key_exists(FourEyes::SETTING, $data)) {
+            FourEyes::set((bool) $data[FourEyes::SETTING], 'api'); // with the old and the new value in the audit log
         }
         if ($retention !== []) {
             app(Retention::class)->store($years, $days, $due);
         }
         Audit::record('settings.updated', null, null, ['section' => 'api', 'keys' => array_keys($data)]);
-        if (array_key_exists('expense_four_eyes', $data)) {
-            FourEyes::check();
-        }
 
         return $this->index();
     }

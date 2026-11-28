@@ -5,6 +5,7 @@ namespace Tests\Feature\Accounting;
 use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Pages\InvoiceSettingsPage;
 use App\Models\ApiToken;
+use App\Models\AuditEvent;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
@@ -154,6 +155,23 @@ class FourEyesTest extends TestCase
         $decider = ApiToken::issue($ada, 'decider', ['settings:write', 'approvals:decide'], true)['plain'];
         $this->assertFalse((bool) $call($decider)->json('result.isError'));
         $this->assertFalse(FourEyes::on());
+    }
+
+    public function test_switching_is_in_the_audit_log_with_the_old_and_the_new_value(): void
+    {
+        $ada = $this->user('administrator', 'Ada');
+        $toni = $this->user('treasurer', 'Toni');
+        $changes = fn () => AuditEvent::query()->where('action', 'accounting.four_eyes_changed')->orderBy('id')->get()
+            ->map(fn (AuditEvent $e) => [$e->changes[FourEyes::SETTING] ?? null, $e->meta['section'] ?? null])->all();
+
+        $this->actingAs($toni)->withSession(['two_factor_passed' => true]);
+        Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
+        Livewire::test(AccountingSettingsPage::class)->call('save')->assertHasNoFormErrors(); // unchanged: no entry
+        $this->assertSame([[['old' => false, 'new' => true], 'accounting']], $changes());
+
+        $token = ApiToken::issue($ada, 'test', ['settings:write'])['plain'];
+        $this->withToken($token)->patchJson('/api/v1/settings', ['expense_four_eyes' => false])->assertOk();
+        $this->assertSame([[['old' => false, 'new' => true], 'accounting'], [['old' => true, 'new' => false], 'api']], $changes());
     }
 
     public function test_fewer_than_two_approvers_raise_a_system_notification_until_it_is_fixed(): void

@@ -258,7 +258,7 @@ class ExpenseClaims
                 $this->lockAndExpect($claim, ['approved']);
             }
             foreach ($list as $claim) {
-                $claim->forceFill(['status' => 'paid', 'paid_on' => $date->toDateString(), 'paid_from_account_id' => $from->id,
+                $claim->forceFill(['status' => 'paid', 'paid_on' => $date->toDateString(), 'paid_at' => now(), 'paid_from_account_id' => $from->id,
                     'iban' => $bank ? Iban::normalise((string) $claim->person->payout_iban) : null, 'account_holder' => $bank ? mb_substr($claim->person->fullName(), 0, 120) : null])->save();
                 $this->journal->post($this->entry($claim, 'expense_payout', $date, 'paid', $by), [
                     ['account' => 'open_expenses', 'debit' => $claim->amount_cents, 'person_id' => $claim->person_id],

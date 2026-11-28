@@ -260,6 +260,36 @@ class FlatRatesTest extends TestCase
         $this->assertSame(['Mileage', 'Extra night'], $this->camp->flatRates()->pluck('name')->all());
     }
 
+    public function test_an_inactive_account_is_refused_and_changes_of_the_list_are_checked_again(): void
+    {
+        $this->list($this->camp);
+        Account::query()->whereKey($this->account('Travel'))->update(['active' => false]);
+        try {
+            $this->rates->assign($this->rate('Mileage'), $this->kim, 100, $this->treasurer);
+            $this->fail('booked on an inactive account');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('The expense account of “Mileage” is not active any more', $e->getMessage());
+        }
+        $this->assertSame(0, ExpenseClaim::query()->count(), 'not silently on other expenses');
+
+        // A rate loaded before somebody got it: deleting it is refused after the lock (checked again, not on the old model).
+        $stale = $this->rate('Meals');
+        $this->rates->assign($this->rate('Meals'), $this->kim, 7, $this->treasurer);
+        try {
+            $this->rates->delete($stale);
+            $this->fail('deleted a rate somebody has');
+        } catch (AccountingException) {
+        }
+        // Leaving it out of the list is refused the same way; the list stays as it was.
+        $keep = array_values($this->camp->flatRates()->where('name', '!=', 'Meals')->get()->map(fn (EventFlatRate $r) => ['id' => $r->id, 'name' => $r->name, 'amount_cents' => $r->amount_cents, 'unit' => $r->unit])->all());
+        try {
+            $this->rates->replace($this->camp, $keep);
+            $this->fail('removed a rate somebody has');
+        } catch (AccountingException) {
+        }
+        $this->assertSame(3, $this->camp->flatRates()->count());
+    }
+
     public function test_the_tab_of_the_event_in_the_admin_interface(): void
     {
         $team = $this->person('Tess');
@@ -288,11 +318,19 @@ class FlatRatesTest extends TestCase
             ->assertTableActionVisible('copy')->callTableAction('copy')->assertNotified();
         $this->assertSame(['Mileage'], $next->flatRates()->pluck('name')->all());
 
-        // Auditors (Finance – View) see the list but cannot change or assign.
+        // Auditors (Finance – View) see the list and who has a rate, but cannot change or assign.
         $this->app['auth']->forgetGuards();
+        $viewer = Role::query()->create(['key' => 'own_viewer', 'name' => 'Event viewer', 'is_admin' => true, 'permissions' => ['events' => 'view']]);
+        $eve = $this->person('Eve');
+        $eve->roleAssignments()->create(['role_id' => $viewer->id]);
+        $eveLogin = User::query()->firstOrCreate(['person_id' => $eve->id], ['name' => 'Eve', 'email' => 'eve@example.org', 'password' => 'x']);
         $this->actingAs($this->login('auditor', 'Audrey'));
         Livewire::test(FlatRatesRelationManager::class, ['ownerRecord' => $this->camp, 'pageClass' => EditEvent::class])
-            ->assertTableActionHidden('assign', $rate)->assertTableActionHidden('create');
+            ->assertTableActionHidden('assign', $rate)->assertTableActionHidden('create')->assertTableColumnVisible('assigned')->assertSee('Tess Lee (96,60 €');
+        // Somebody who may only view the event sees the rates, not who got which amount.
+        $this->actingAs($eveLogin);
+        Livewire::test(FlatRatesRelationManager::class, ['ownerRecord' => $this->camp, 'pageClass' => EditEvent::class])
+            ->assertTableColumnHidden('assigned')->assertDontSee('Tess Lee (96,60 €')->assertSee('0,42 € per km');
     }
 
     public function test_rest_and_mcp(): void

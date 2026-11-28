@@ -217,6 +217,10 @@ class ExpenseClaims
 
         DB::transaction(function () use ($claim, $by, $account, $center, $against) {
             $this->lockAndExpect($claim, ['submitted']);
+            if ($claim->advance_id !== null) {
+                // The advance is locked as well: a return or the settlement at the same moment sees this receipt.
+                Advance::query()->whereKey($claim->advance_id)->lockForUpdate()->first();
+            }
             $claim->forceFill(['account_id' => $account->id, 'cost_center_id' => $center, 'status' => $against === 'advances' ? 'settled' : 'approved', 'decided_by_id' => $by->id, 'decided_at' => now()])->save();
             $this->journal->post($this->entry($claim, 'expense', $this->bookingDate($claim->date), 'approved', $by), [
                 ['account' => $account, 'debit' => $claim->amount_cents, 'cost_center' => $center, 'text' => $claim->purpose],

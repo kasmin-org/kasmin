@@ -128,9 +128,48 @@ donation stays visible with the person (for a donation confirmation later).
 ## 7. Advances
 
 *Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day and purpose. The person submits
-the receipts against the advance (portal or centrally). Once all receipts are decided, **Settle**: the person gives back
-exactly what is still open, into a bank or cash account. If the receipts are more than the advance, the difference
-becomes an approved claim of the person and is paid out like every other.
+the receipts against the advance (portal or centrally); every approved receipt lowers what is **open**:
+
+```text
+open = advance − approved receipts − returns − written off
+```
+
+What is left comes back in one of three ways, all in the row of the advance:
+
+- **Record return** books what the person gives back now – a part or all of it – into a bank or cash account. The advance
+  **stays open** with the rest. Several returns are possible, at any time, but never more than is open.
+- **Settle** closes the advance once all receipts are decided. Enter what the person gives back now – the whole rest,
+  less, or 0. After the settlement nothing may be open:
+  - a rest that does not come back is **written off** as an expense: with a reason (e.g. *receipt lost*), on an expense
+    account (default *Other expenses*) and a cost centre (default the cost centre of the last receipt of the advance, else
+    the standard cost centre). The reason is kept with the advance and shown to the person in the portal;
+  - if the receipts are more than the advance, the difference becomes an approved claim of the person and is paid out like
+    every other.
+- To keep a rest open because the person brings it later, use *Record return* now and *Settle* later – not *Settle*.
+
+```text
+Hand out advance ── Advances (person) ← Bank or Cash
+        │
+        ▼
+Receipts approved against it ── expense ← Advances (person)      open goes down
+        │
+        ├──► Record return (any time, in parts) ── Cash/Bank ← Advances (person); the advance stays open
+        │
+        ▼
+Settle (all receipts decided), with what comes back now:
+        ├── nothing open after it ─────────────────────────────────────► settled
+        ├── a rest is open ── write it off: expense ← Advances (person) ─► settled
+        └── receipts above the advance ── a claim of the person ───────► settled, paid out like every claim
+```
+
+**Why.** Money from a camp rarely comes back in one go: the cash box is counted after the camp, a team member pays the
+rest a week later, and sometimes a receipt is lost. Returns in parts keep the advance open and correct at every moment; the
+write-off makes a loss visible in the books, with its reason and in the right cost centre, instead of a rest that stays on
+the person forever. Afterwards *Advances* is 0 for the person, so the open items are right.
+
+**Limits.** A return or a write-off cannot be changed or undone in Kasmin – check the amount before saving. If written-off
+money turns up later, book it as a typed booking (*Cash* to *Other income*, or to the expense account of the write-off, in
+the same cost centre). The person gets no mail about returns or the settlement; the portal shows the state.
 
 ## 8. Bookings, step by step
 
@@ -152,5 +191,37 @@ Afterwards *Expenses to pay back* and *Advances* are 0 again; the summer camp ha
 18.30, a result of −289.20. Had Sam's receipts been 325.00, the 25.00 above the advance would become a claim of Sam (*Advances* to *Expenses
 to pay back*, 25.00) and be paid out like any other (*Expenses to pay back* to *Cash*, 25.00).
 
-REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`). An AI assistant never gets the SEPA file and sees
-IBANs only masked.
+### Advances: returns in parts and a write-off
+
+The same advance of 300.00 in cash to Sam on 1 July, with the receipts of 8 July – 72.50 are open. These examples are tests
+of Kasmin.
+
+**A – the rest comes back in two parts.**
+
+| Day | Step | Debit | Credit | Amount | Open |
+|---|---|---|---|---|---|
+| 1 July | Advance to Sam | Advances (Sam) | Cash | 300.00 | 300.00 |
+| 8 July | Receipt for food approved | Food (Summer camp) | Advances (Sam) | 184.50 | 115.50 |
+| 8 July | Bus tickets approved | Travel (Summer camp) | Advances (Sam) | 43.00 | 72.50 |
+| 20 July | *Record return* 50.00 | Cash | Advances (Sam) | 50.00 | 22.50, still open |
+| 27 July | *Settle*, given back now 22.50 | Cash | Advances (Sam) | 22.50 | 0, settled |
+
+A second return of 30.00 on 21 July is refused: only 22.50 are open. The advance lists both returns.
+
+**B – the rest does not come back.** As in A until 20 July. On 27 July the receipt for drinks of 22.50 is lost:
+*Settle* with *given back now* 0 shows *22.50 do not come back* and asks for the reason, the expense account (*Other
+expenses*) and the cost centre (*Summer camp*, the one of the receipts).
+
+| Day | Step | Debit | Credit | Amount |
+|---|---|---|---|---|
+| 27 July | Write-off: *Receipt for drinks lost* | Other expenses (Summer camp) | Advances (Sam) | 22.50 |
+
+*Advances* is 0, the cash box is 250.00 lower (300.00 out, 50.00 back), and the summer camp has costs of 184.50 + 43.00 +
+22.50 = 250.00 – exactly the money that is gone.
+
+**C – a part at the settlement, the rest written off elsewhere.** Sam brings 70.00 at the settlement and 2.50 in coins are
+lost: *Settle* with 70.00 given back books *Cash* to *Advances (Sam)* 70.00 and the write-off of 2.50 on the account and cost
+centre chosen in the form, e.g. *Food* in the standard cost centre.
+
+REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). An AI assistant never
+gets the SEPA file and sees IBANs only masked.

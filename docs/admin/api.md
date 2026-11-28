@@ -321,8 +321,13 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
 - `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date` and `per_person`: books
   the payout and mails the people. From a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).
-- `GET /advances` (`settled`, `person`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`),
-  `POST /advances/{id}/settle` (`returned` – exactly what is still open –, `account`, `date`).
+- `GET /advances` (`settled`, `person`; each with `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
+  and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
+- `POST /advances/{id}/returns` (`amount`, `account`, `date`) books a return in parts: the advance stays open with the
+  rest; never more than is open.
+- `POST /advances/{id}/settle` (`returned` – what comes back now, also less or 0 –, `account`, `date`). A rest after that is
+  written off as an expense and needs `write_off_reason`; `write_off_account` and `write_off_cost_center` (id or exact name)
+  default to *Other expenses* and the cost centre of the receipts. Receipts above the advance become an approved claim.
 
 Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 
@@ -470,7 +475,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
-| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `settle_advance` | `finance:read` / `finance:write` |
+| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Forms | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (confidential answers: `health:read`, `health:write`) |

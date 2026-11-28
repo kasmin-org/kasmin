@@ -312,9 +312,9 @@ class ExpenseClaimsTest extends TestCase
 
         try {
             $advances->settle($advance, 5000, Account::system('cash'), now());
-            $this->fail('settled with a part of the rest');
+            $this->fail('settled with a part of the rest and no write-off');
         } catch (AccountingException $e) {
-            $this->assertStringContainsString('72,50', $e->getMessage());
+            $this->assertStringContainsString('22,50', $e->getMessage());
         }
         $advances->settle($advance, 7250, Account::system('cash'), now(), $this->treasurer);
         $this->assertTrue($advance->refresh()->isSettled());

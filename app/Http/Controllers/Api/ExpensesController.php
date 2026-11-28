@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\Advance;
 use App\Models\ExpenseClaim;
+use App\Models\JournalEntry;
 use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
@@ -14,6 +15,7 @@ use App\Support\Finance\Iban;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Expense claims and advances (E1d.3). Scopes: finance:read, finance:write. IBANs are shown masked; the SEPA file of a
@@ -157,20 +159,70 @@ class ExpensesController extends ApiController
         return response()->json(['data' => self::advance($advance)], 201);
     }
 
-    /** Settles an advance: returned is exactly what is still open (0 if the receipts cover it), account where it goes. */
+    /**
+     * The person gives back a part of what is still open (or all of it), into a bank or cash account; the advance stays
+     * open with the rest until it is settled (R37). Several returns are possible, never more than is open.
+     */
+    public function giveBack(Request $request, int $advance): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = Advance::query()->findOrFail($advance);
+        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'account' => ['required'], 'date' => ['required', 'date']]);
+        $into = $this->moneyAccount($data['account']);
+        try {
+            app(Advances::class)->giveBack($model, (int) round(((float) $data['amount']) * 100), $into, (string) $data['date'], $this->user());
+        } catch (AccountingException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => self::advance($model->refresh())], 201);
+    }
+
+    /**
+     * Settles an advance once its receipts are decided (R37): returned is what comes back now (0 if nothing), account where
+     * it goes. A rest after that is written off as an expense: write_off_reason (needed then), write_off_account (id or
+     * exact name of an expense account; default other expenses) and write_off_cost_center (id or exact name; default the
+     * cost centre of the receipts). Receipts above the advance become an approved expense claim.
+     */
     public function settleAdvance(Request $request, int $advance): JsonResponse
     {
         $this->scope('finance:write');
         $model = Advance::query()->findOrFail($advance);
-        $data = $request->validate(['returned' => ['required', 'numeric', 'min:0', 'max:100000'], 'account' => ['nullable'], 'date' => ['required', 'date']]);
+        $data = $request->validate([
+            'returned' => ['required', 'numeric', 'min:0', 'max:100000'], 'account' => ['nullable'], 'date' => ['required', 'date'],
+            'write_off_reason' => ['nullable', 'string', 'max:1000'], 'write_off_account' => ['nullable'], 'write_off_cost_center' => ['nullable'],
+        ]);
         $into = isset($data['account']) ? $this->moneyAccount($data['account']) : null;
+        $writeOff = filled($data['write_off_reason'] ?? null) ? ['reason' => (string) $data['write_off_reason'],
+            'account_id' => $this->expenseAccountRef($data['write_off_account'] ?? null, 'write_off_account'),
+            'cost_center_id' => $this->costCenterRef($data['write_off_cost_center'] ?? null, 'write_off_cost_center')] : null;
         try {
-            app(Advances::class)->settle($model, (int) round(((float) $data['returned']) * 100), $into, (string) $data['date'], $this->user());
+            app(Advances::class)->settle($model, (int) round(((float) $data['returned']) * 100), $into, (string) $data['date'], $this->user(), $writeOff);
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
         return response()->json(['data' => self::advance($model->refresh())]);
+    }
+
+    /**
+     * An expense account a claim or a write-off can be booked on, by id or exact name; null or "" for the default.
+     *
+     * @throws ValidationException for an unknown one
+     */
+    private function expenseAccountRef(mixed $value, string $field): ?int
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+        $accounts = ExpenseClaims::expenseAccounts();
+        $account = (is_int($value) || (is_string($value) && ctype_digit($value)) ? $accounts->firstWhere('id', (int) $value) : null)
+            ?? (is_string($value) ? $accounts->first(fn (Account $a) => $a->name === trim($value)) : null);
+        if ($account === null) {
+            throw ValidationException::withMessages([$field => 'Unknown expense account: give the id or the exact name of an active expense account.']);
+        }
+
+        return $account->id;
     }
 
     private function attempt(callable $change): JsonResponse
@@ -217,7 +269,10 @@ class ExpensesController extends ApiController
     {
         return [
             'id' => $a->id, 'person' => $a->person->public_id, 'name' => $a->person->fullName(), 'amount' => $a->amount_cents / 100, 'paid_on' => $a->paid_on->toDateString(),
-            'account' => $a->account_id, 'kind' => $a->account?->money, 'purpose' => $a->purpose, 'open' => $a->openCents() / 100, 'returned' => $a->returned_cents / 100,
+            'account' => $a->account_id, 'kind' => $a->account?->money, 'purpose' => $a->purpose, 'receipts' => $a->receiptsCents() / 100,
+            'returned' => $a->returned_cents / 100, 'returns' => $a->returns()->map(fn (JournalEntry $e) => ['date' => $e->date->toDateString(), 'amount' => $e->totalCents() / 100,
+                'account' => $e->lines->firstWhere('debit_cents', '>', 0)?->account_id])->values()->all(),
+            'written_off' => $a->written_off_cents / 100, 'write_off_reason' => $a->write_off_reason, 'open' => $a->openCents() / 100,
             'settled_on' => $a->settled_on?->toDateString(),
         ];
     }

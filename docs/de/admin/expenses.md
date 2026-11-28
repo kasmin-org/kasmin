@@ -137,9 +137,52 @@ dort aus; die Spende bleibt bei der Person sichtbar (für eine spätere Spendenb
 ## 7. Vorschüsse
 
 *Buchhaltung → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag und Zweck. Die Person
-reicht die Belege gegen den Vorschuss ein (im Portal oder zentral). Sind alle Belege entschieden, **Abrechnen**: Die
-Person gibt genau das zurück, was noch offen ist, auf ein Bank- oder Kassakonto. Sind die Belege mehr als der Vorschuss,
-wird der Unterschied eine freigegebene Auslage der Person und wie jede andere ausbezahlt.
+reicht die Belege gegen den Vorschuss ein (im Portal oder zentral); jeder freigegebene Beleg senkt, was **offen** ist:
+
+```text
+offen = Vorschuss − freigegebene Belege − Rückzahlungen − ausgebucht
+```
+
+Was übrig bleibt, wird auf eine von drei Arten erledigt, alle in der Zeile des Vorschusses:
+
+- **Rückzahlung erfassen** bucht, was die Person jetzt zurückgibt – einen Teil oder alles –, auf ein Bank- oder
+  Kassakonto. Der Vorschuss **bleibt offen** mit dem Rest. Es gehen mehrere Rückzahlungen, jederzeit, aber nie mehr, als
+  offen ist.
+- **Abrechnen** schließt den Vorschuss, sobald alle Belege entschieden sind. Tragen Sie ein, was die Person jetzt
+  zurückgibt – den ganzen Rest, weniger oder 0. Nach dem Abrechnen darf nichts offen sein:
+  - ein Rest, der nicht zurückkommt, wird als Aufwand **ausgebucht**: mit einem Grund (z. B. *Beleg verloren*), auf ein
+    Aufwandskonto (Vorschlag *Sonstige Ausgaben*) und eine Kostenstelle (Vorschlag die Kostenstelle des letzten Belegs
+    des Vorschusses, sonst die Standard-Kostenstelle). Der Grund bleibt beim Vorschuss und steht für die Person im Portal;
+  - sind die Belege mehr als der Vorschuss, wird der Unterschied eine freigegebene Auslage der Person und wie jede andere
+    ausbezahlt.
+- Soll ein Rest offen bleiben, weil die Person ihn später bringt: jetzt *Rückzahlung erfassen* und später *Abrechnen* –
+  nicht *Abrechnen*.
+
+```text
+Vorschuss ausgeben ── Vorschüsse (Person) ← Bank oder Kasse
+        │
+        ▼
+Belege dagegen freigegeben ── Aufwand ← Vorschüsse (Person)        offen sinkt
+        │
+        ├──► Rückzahlung erfassen (jederzeit, in Teilen) ── Kasse/Bank ← Vorschüsse (Person); der Vorschuss bleibt offen
+        │
+        ▼
+Abrechnen (alle Belege entschieden), mit dem, was jetzt zurückkommt:
+        ├── danach nichts offen ───────────────────────────────────────► abgerechnet
+        ├── ein Rest ist offen ── ausbuchen: Aufwand ← Vorschüsse (Person) ─► abgerechnet
+        └── Belege über dem Vorschuss ── eine Auslage der Person ──────► abgerechnet, wie jede Auslage ausbezahlt
+```
+
+**Warum.** Geld von einem Lager kommt selten auf einmal zurück: Die Kassa wird nach dem Lager gezählt, jemand aus dem
+Team zahlt den Rest eine Woche später, und manchmal geht ein Beleg verloren. Rückzahlungen in Teilen halten den Vorschuss
+offen und in jedem Moment richtig; das Ausbuchen macht einen Verlust in den Büchern sichtbar, mit seinem Grund und in der
+richtigen Kostenstelle, statt eines Rests, der für immer bei der Person stehen bleibt. Danach stehen die *Vorschüsse* der
+Person auf 0, die offenen Posten stimmen.
+
+**Grenzen.** Eine Rückzahlung oder eine Ausbuchung lässt sich in Kasmin nicht ändern oder rückgängig machen – prüfen Sie
+den Betrag vor dem Speichern. Taucht ausgebuchtes Geld später auf, buchen Sie es mit einer eingegebenen Buchung (*Kasse* an
+*Sonstige Einnahmen* oder an das Aufwandskonto der Ausbuchung, in derselben Kostenstelle). Die Person bekommt zu
+Rückzahlungen und zum Abrechnen keine Mail; das Portal zeigt den Stand.
 
 ## 8. Buchungen, Schritt für Schritt
 
@@ -161,5 +204,38 @@ Danach stehen *Offene Auslagen* und *Vorschüsse* wieder auf 0; das Sommerlager 
 von 18,30, ein Ergebnis von −289,20. Wären Sams Belege 325,00 gewesen, würden die 25,00 über dem Vorschuss eine Auslage
 von Sam (*Vorschüsse* an *Offene Auslagen*, 25,00) und wie jede andere ausbezahlt (*Offene Auslagen* an *Kasse*, 25,00).
 
-REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`). Ein KI-Assistent bekommt nie die SEPA-Datei und
-sieht IBANs nur maskiert.
+### Vorschüsse: Rückzahlung in Teilen und Ausbuchen
+
+Derselbe Vorschuss von 300,00 bar an Sam am 1. Juli, mit den Belegen vom 8. Juli – 72,50 sind offen. Diese Beispiele sind
+Tests von Kasmin.
+
+**A – der Rest kommt in zwei Teilen zurück.**
+
+| Tag | Schritt | Soll | Haben | Betrag | Offen |
+|---|---|---|---|---|---|
+| 1. Juli | Vorschuss an Sam | Vorschüsse (Sam) | Kasse | 300,00 | 300,00 |
+| 8. Juli | Beleg für Lebensmittel freigegeben | Verpflegung (Sommerlager) | Vorschüsse (Sam) | 184,50 | 115,50 |
+| 8. Juli | Bustickets freigegeben | Fahrtkosten (Sommerlager) | Vorschüsse (Sam) | 43,00 | 72,50 |
+| 20. Juli | *Rückzahlung erfassen* 50,00 | Kasse | Vorschüsse (Sam) | 50,00 | 22,50, weiter offen |
+| 27. Juli | *Abrechnen*, jetzt zurückgegeben 22,50 | Kasse | Vorschüsse (Sam) | 22,50 | 0, abgerechnet |
+
+Eine zweite Rückzahlung von 30,00 am 21. Juli wird abgelehnt: Offen sind nur 22,50. Der Vorschuss zeigt beide
+Rückzahlungen.
+
+**B – der Rest kommt nicht zurück.** Wie A bis zum 20. Juli. Am 27. Juli ist der Beleg für Getränke über 22,50 verloren:
+*Abrechnen* mit *jetzt zurückgegeben* 0 zeigt *22,50 kommen nicht zurück* und fragt nach dem Grund, dem Aufwandskonto
+(*Sonstige Ausgaben*) und der Kostenstelle (*Sommerlager*, die der Belege).
+
+| Tag | Schritt | Soll | Haben | Betrag |
+|---|---|---|---|---|
+| 27. Juli | Ausbuchung: *Beleg für Getränke verloren* | Sonstige Ausgaben (Sommerlager) | Vorschüsse (Sam) | 22,50 |
+
+Die *Vorschüsse* stehen auf 0, die Kassa hat 250,00 weniger (300,00 hinaus, 50,00 zurück), und das Sommerlager hat Kosten
+von 184,50 + 43,00 + 22,50 = 250,00 – genau das Geld, das weg ist.
+
+**C – ein Teil beim Abrechnen, der Rest woanders ausgebucht.** Sam bringt beim Abrechnen 70,00, und 2,50 in Münzen sind
+verloren: *Abrechnen* mit 70,00 zurückgegeben bucht *Kasse* an *Vorschüsse (Sam)* 70,00 und die Ausbuchung von 2,50 auf
+Konto und Kostenstelle aus dem Formular, z. B. *Verpflegung* in der Standard-Kostenstelle.
+
+REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). Ein KI-Assistent
+bekommt nie die SEPA-Datei und sieht IBANs nur maskiert.

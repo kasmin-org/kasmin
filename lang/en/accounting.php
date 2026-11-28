@@ -66,7 +66,9 @@ return [
         'expense_status' => '":purpose" is :status – that is not possible now.',
         'iban' => 'The IBAN is not valid.',
         'advance_undecided' => 'Approve or reject the submitted receipts of this advance first.',
-        'advance_rest' => 'The person still has :amount of the advance: enter exactly this amount as returned.',
+        'advance_rest' => 'Still open after this: :amount. Write it off with a reason – or record what the person gives back as a return; the advance then stays open.',
+        'advance_return_more' => 'The person can give back at most :amount – that is what is still open.',
+        'write_off_reason' => 'Give a reason why :amount are written off.',
     ],
     'closing' => [
         'before' => 'Result', 'allocation' => 'Allocation', 'after' => 'After the allocation', 'fund_before' => 'Fund before', 'result' => 'Result', 'fund_after' => 'Fund after',
@@ -90,7 +92,7 @@ return [
     'entry_hint' => 'Debit and credit must add up to the same amount. Income and expenses get a cost centre; without one the standard cost centre is used.',
     'kinds' => ['manual' => 'Typed in', 'invoice' => 'Invoice', 'credit_note' => 'Credit note', 'payment' => 'Payment', 'refund' => 'Refund', 'credit' => 'Credit',
         'expense' => 'Expense', 'expense_payout' => 'Payout', 'donation' => 'Donation', 'advance' => 'Advance', 'advance_return' => 'Return of an advance', 'allocation' => 'Allocation', 'closing' => 'Closing',
-        'fund_transfer' => 'Fund transfer', 'opening' => 'Opening'],
+        'fund_transfer' => 'Fund transfer', 'opening' => 'Opening', 'write_off' => 'Write-off'],
     'is_reversal' => 'Reverses booking no. :number.', 'was_reversed' => 'Reversed by booking no. :number.',
     'cost_center' => 'Cost centre', 'fund' => 'Fund', 'period' => 'Period', 'ledger' => 'Ledger',
     'money_accounts' => 'Bank and cash accounts', 'no_money_accounts' => 'There is no bank or cash account yet. Create one in the chart of accounts (type assets, money account).',
@@ -196,6 +198,7 @@ return [
         'entry' => [
             'approved' => 'Expense claim :name: :purpose', 'paid' => 'Refund to :name: :purpose', 'donated' => 'Refund waived as a donation, :name: :purpose',
             'rest' => 'Receipts above the advance of :name', 'advance' => 'Advance to :name :purpose', 'advance_return' => 'Return of the advance of :name',
+            'write_off' => 'Write-off of the advance of :name: :reason',
         ],
         'mail' => [
             'approved_subject' => 'Your expense claim has been approved',
@@ -222,6 +225,7 @@ return [
             'submitted' => 'Your expense claim has been submitted.', 'waived' => 'Thank you – you waived the refund.',
             'claims' => 'Your expense claims', 'advances' => 'Your advances', 'open' => 'still to account for: :amount', 'settled' => 'settled on :date', 'none_yet' => 'No expense claims yet.',
             'show_receipt' => 'Receipt',
+            'advance_receipts' => 'receipts :amount', 'advance_returned' => 'given back :amount', 'advance_written_off' => 'written off :amount: :reason',
         ],
         'admin' => [
             'enter' => 'Enter expense claim', 'enter_hint' => 'For a person who does not submit in the portal. The receipt is optional; approval and payout follow as usual.',
@@ -236,8 +240,12 @@ return [
             'donate' => 'Waived (donation)', 'donate_hint' => 'The person waives the refund: the amount is booked as a donation in the same cost centre.',
             'entered_by' => 'Entered by', 'centrally' => 'entered centrally', 'decided' => 'Decided by', 'all' => 'All',
             'hand_out' => 'Hand out advance', 'returned' => 'Returned', 'into' => 'Returned into', 'open' => 'Open', 'settle' => 'Settle',
-            'settle_hint' => 'Open now: :amount. Enter exactly what the person gives back; if the receipts are more than the advance, the difference becomes an expense claim to pay out.',
+            'settle_hint' => 'Open now: :amount. Enter what the person gives back now – also less, or 0: the rest is then written off as an expense with a reason. To keep a rest open because the person gives it back later, use “Record return” instead. If the receipts are more than the advance, the difference becomes an expense claim to pay out.',
             'settled_on' => 'Settled on', 'receipts' => 'Receipts', 'settled' => 'The advance has been settled.',
+            'give_back' => 'Record return', 'give_back_hint' => 'Open now: :amount. Book what the person gives back – a part or all of it. The advance stays open with the rest until it is settled.',
+            'given_back' => 'The return has been booked. Still open: :amount.', 'returned_now' => 'Given back now', 'returns' => '{1} one return|[2,*] :count returns',
+            'written_off_amount' => 'written off: :amount', 'write_off' => 'Write off the rest', 'write_off_reason' => 'Reason (e.g. receipt lost)',
+            'write_off_hint' => ':amount do not come back. They are booked as an expense, with the reason, on the account and cost centre below.',
         ],
         'settings' => [
             'section' => 'Expense claims',

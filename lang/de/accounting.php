@@ -66,7 +66,9 @@ return [
         'expense_status' => '„:purpose“ ist :status – das geht jetzt nicht.',
         'iban' => 'Die IBAN ist nicht gültig.',
         'advance_undecided' => 'Geben Sie die eingereichten Belege dieses Vorschusses zuerst frei oder lehnen Sie sie ab.',
-        'advance_rest' => 'Die Person hat noch :amount vom Vorschuss: Tragen Sie genau diesen Betrag als zurückgegeben ein.',
+        'advance_rest' => 'Danach wären noch :amount offen. Buchen Sie den Rest mit einer Begründung aus – oder erfassen Sie, was die Person zurückgibt, als Rückzahlung; dann bleibt der Vorschuss offen.',
+        'advance_return_more' => 'Die Person kann höchstens :amount zurückgeben – so viel ist noch offen.',
+        'write_off_reason' => 'Geben Sie an, warum :amount ausgebucht werden.',
     ],
     'closing' => [
         'before' => 'Ergebnis', 'allocation' => 'Umlage', 'after' => 'Nach der Umlage', 'fund_before' => 'Fonds vorher', 'result' => 'Ergebnis', 'fund_after' => 'Fonds danach',
@@ -90,7 +92,7 @@ return [
     'entry_hint' => 'Soll und Haben müssen denselben Betrag ergeben. Erträge und Aufwände bekommen eine Kostenstelle; ohne Angabe die Standard-Kostenstelle.',
     'kinds' => ['manual' => 'Eingegeben', 'invoice' => 'Rechnung', 'credit_note' => 'Gutschrift', 'payment' => 'Zahlung', 'refund' => 'Rückzahlung', 'credit' => 'Guthaben',
         'expense' => 'Auslage', 'expense_payout' => 'Auszahlung', 'donation' => 'Spende', 'advance' => 'Vorschuss', 'advance_return' => 'Rückgabe eines Vorschusses', 'allocation' => 'Umlage', 'closing' => 'Abschluss',
-        'fund_transfer' => 'Umbuchung zwischen Fonds', 'opening' => 'Eröffnung'],
+        'fund_transfer' => 'Umbuchung zwischen Fonds', 'opening' => 'Eröffnung', 'write_off' => 'Ausbuchung'],
     'is_reversal' => 'Storniert Buchung Nr. :number.', 'was_reversed' => 'Storniert durch Buchung Nr. :number.',
     'cost_center' => 'Kostenstelle', 'fund' => 'Fonds', 'period' => 'Periode', 'ledger' => 'Kontoblatt',
     'money_accounts' => 'Bank- und Kassakonten', 'no_money_accounts' => 'Es gibt noch kein Bank- oder Kassakonto. Legen Sie eines im Kontenplan an (Art Vermögen, Geldkonto).',
@@ -196,6 +198,7 @@ return [
         'entry' => [
             'approved' => 'Auslage :name: :purpose', 'paid' => 'Erstattung an :name: :purpose', 'donated' => 'Verzicht auf Erstattung als Spende, :name: :purpose',
             'rest' => 'Belege über dem Vorschuss von :name', 'advance' => 'Vorschuss an :name :purpose', 'advance_return' => 'Rückgabe des Vorschusses von :name',
+            'write_off' => 'Ausbuchung des Vorschusses von :name: :reason',
         ],
         'mail' => [
             'approved_subject' => 'Ihre Auslage wurde freigegeben',
@@ -222,6 +225,7 @@ return [
             'submitted' => 'Ihre Auslage wurde eingereicht.', 'waived' => 'Danke – Sie verzichten auf die Erstattung.',
             'claims' => 'Ihre Auslagen', 'advances' => 'Ihre Vorschüsse', 'open' => 'noch abzurechnen: :amount', 'settled' => 'abgerechnet am :date', 'none_yet' => 'Noch keine Auslagen.',
             'show_receipt' => 'Beleg',
+            'advance_receipts' => 'Belege :amount', 'advance_returned' => 'zurückgegeben :amount', 'advance_written_off' => 'ausgebucht :amount: :reason',
         ],
         'admin' => [
             'enter' => 'Auslage eintragen', 'enter_hint' => 'Für eine Person, die nicht im Portal einreicht. Der Beleg ist optional; Freigabe und Auszahlung laufen wie sonst.',
@@ -236,8 +240,12 @@ return [
             'donate' => 'Verzicht (Spende)', 'donate_hint' => 'Die Person verzichtet auf die Erstattung: Der Betrag wird als Spende in derselben Kostenstelle gebucht.',
             'entered_by' => 'Eingetragen von', 'centrally' => 'zentral eingetragen', 'decided' => 'Entschieden von', 'all' => 'Alle',
             'hand_out' => 'Vorschuss ausgeben', 'returned' => 'Zurückgegeben', 'into' => 'Zurück auf', 'open' => 'Offen', 'settle' => 'Abrechnen',
-            'settle_hint' => 'Jetzt offen: :amount. Tragen Sie genau ein, was die Person zurückgibt; sind die Belege mehr als der Vorschuss, wird der Unterschied eine Auslage zum Auszahlen.',
+            'settle_hint' => 'Jetzt offen: :amount. Tragen Sie ein, was die Person jetzt zurückgibt – auch weniger oder 0: Der Rest wird dann mit einer Begründung als Aufwand ausgebucht. Soll ein Rest offen bleiben, weil die Person ihn später zurückgibt, nehmen Sie stattdessen „Rückzahlung erfassen“. Sind die Belege mehr als der Vorschuss, wird der Unterschied eine Auslage zum Auszahlen.',
             'settled_on' => 'Abgerechnet am', 'receipts' => 'Belege', 'settled' => 'Der Vorschuss wurde abgerechnet.',
+            'give_back' => 'Rückzahlung erfassen', 'give_back_hint' => 'Jetzt offen: :amount. Buchen Sie, was die Person zurückgibt – einen Teil oder alles. Der Vorschuss bleibt mit dem Rest offen, bis er abgerechnet wird.',
+            'given_back' => 'Die Rückzahlung wurde gebucht. Noch offen: :amount.', 'returned_now' => 'Jetzt zurückgegeben', 'returns' => '{1} eine Rückzahlung|[2,*] :count Rückzahlungen',
+            'written_off_amount' => 'ausgebucht: :amount', 'write_off' => 'Rest ausbuchen', 'write_off_reason' => 'Grund (z. B. Beleg verloren)',
+            'write_off_hint' => ':amount kommen nicht zurück. Sie werden mit dem Grund als Aufwand gebucht, auf Konto und Kostenstelle unten.',
         ],
         'settings' => [
             'section' => 'Auslagen',

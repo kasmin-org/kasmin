@@ -6,6 +6,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Advances: returns in parts and write-offs.** *Record return* books what a person gives back of an advance – a part or
+  all of it, several times, never more than is open; the advance stays open with the rest. *Settle* no longer needs the
+  exact rest: what comes back now may be less or nothing, and a rest that does not come back is **written off** as an
+  expense with a reason, on an expense account (default *Other expenses*) and a cost centre (default the one of the
+  receipts). The advances list, the portal and the API show receipts, returns, the write-off and what is open. REST
+  `POST /advances/{id}/returns`, `write_off_reason`, `write_off_account` and `write_off_cost_center` in
+  `POST /advances/{id}/settle`; new MCP tool `record_advance_return`. New kind of booking *Write-off*.
+
 ### Changed
 
 - **Expense claims: approval by a second person needs two people who can approve.** The switch moved to the new page

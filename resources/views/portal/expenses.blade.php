@@ -102,10 +102,15 @@
             <h2 id="advances" class="mb-2 text-lg font-semibold">{{ __('accounting.expenses.portal.advances') }}</h2>
             <ul class="divide-y divide-kasmin-100 text-sm">
                 @foreach ($advances as $advance)
-                    <li class="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                        <span>{{ $advance->paid_on->isoFormat('L') }}@if ($advance->purpose) · {{ $advance->purpose }}@endif</span>
-                        <span class="text-right">{{ \App\Support\Accounting\Money::format($advance->amount_cents) }}
-                            <span class="block text-xs text-kasmin-700">{{ $advance->isSettled() ? __('accounting.expenses.portal.settled', ['date' => $advance->settled_on?->isoFormat('L')]) : __('accounting.expenses.portal.open', ['amount' => \App\Support\Accounting\Money::format($advance->openCents())]) }}</span></span>
+                    @php($money = fn (int $cents) => \App\Support\Accounting\Money::format($cents))
+                    <li class="flex flex-wrap items-baseline justify-between gap-2 py-2" data-advance>
+                        <span class="min-w-0">{{ $advance->paid_on->isoFormat('L') }}@if ($advance->purpose) · {{ $advance->purpose }}@endif
+                            {{-- What happened to the advance (R37): receipts, returns in parts, a rest written off. --}}
+                            <span class="block text-xs text-kasmin-700">{{ __('accounting.expenses.portal.advance_receipts', ['amount' => $money($advance->receiptsCents())]) }}@if ($advance->returned_cents > 0) · {{ __('accounting.expenses.portal.advance_returned', ['amount' => $money($advance->returned_cents)]) }}@endif</span>
+                            @if ($advance->written_off_cents > 0)<span class="block text-xs text-kasmin-700" data-written-off>{{ __('accounting.expenses.portal.advance_written_off', ['amount' => $money($advance->written_off_cents), 'reason' => (string) $advance->write_off_reason]) }}</span>@endif
+                        </span>
+                        <span class="text-right">{{ $money($advance->amount_cents) }}
+                            <span class="block text-xs text-kasmin-700">{{ $advance->isSettled() ? __('accounting.expenses.portal.settled', ['date' => $advance->settled_on?->isoFormat('L')]) : __('accounting.expenses.portal.open', ['amount' => $money($advance->openCents())]) }}</span></span>
                     </li>
                 @endforeach
             </ul>

@@ -147,7 +147,10 @@ Gut zu wissen:
   im Plan damit gemeint ist. Eigene Automationen werden nie geändert. Solche Einstellungen funktionieren weiter, solange es eine Rate mit
   diesem Schlüssel gibt; wählen Sie in der Automation eine Stelle, damit sie für jede Veranstaltung passt.
 - **Grenze:** Die Stelle zählt in der Reihenfolge des Plans. Beginnt ein Plan mit einer anderen Rate – z. B. einem Mitgliedsbeitrag vor
-  der Anzahlung –, ist *1. Rate* diese; wählen Sie dann in *Anzahlungsrechnungen* die *2. Rate*.
+  der Anzahlung –, ist *1. Rate* diese; wählen Sie dann in *Anzahlungsrechnungen* die *2. Rate*. Ebenso am Ende: Folgt auf den
+  Restbetrag noch eine Rate (z. B. ein Busbeitrag), ist *Letzte Rate* diese – prüfen Sie nach dem Update *Restzahlungsrechnungen*, wenn
+  ein Plan von Ihnen so aussieht. Standardmäßig bitten beide Automationen um Freigabe, bevor sie etwas senden, und die Freigabe zeigt die Rate jeder
+  Rechnung.
 - **Vorteil:** Eine Automation passt zu jeder Veranstaltung und jeder Sprache, egal wie die Raten heißen.
 
 Das Update stellt einmal um; ein weiterer Lauf ändert nichts.

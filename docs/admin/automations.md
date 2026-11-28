@@ -148,6 +148,9 @@ Good to know:
   that key exists; choose a position in the automation to make them work for every event.
 - **Limitation:** the position counts in the order of the plan. If a plan of yours starts with another instalment – e.g. a
   membership fee before the deposit –, *1st instalment* is that one: choose *2nd instalment* in *Deposit invoices* then.
+  The same at the end: if an instalment follows the balance (e.g. a bus fee), *Last instalment* is that one – check
+  *Balance invoices* after the update if a plan of yours looks like that. By default both automations ask for approval before they
+  send anything, and the approval shows the instalment of every invoice.
 - **Advantage:** one automation fits every event and every language, whatever the instalments are called.
 
 The update makes the change once; running it again changes nothing.

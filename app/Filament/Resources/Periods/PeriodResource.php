@@ -11,6 +11,7 @@ use App\Models\Account;
 use App\Models\AllocationRule;
 use App\Models\CostCenter;
 use App\Models\Period;
+use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Allocation;
@@ -72,7 +73,7 @@ class PeriodResource extends Resource
             TextColumn::make('ends_on')->label(__('accounting.periods.to'))->date(),
             TextColumn::make('status')->label(__('admin.event.status'))->badge()->formatStateUsing(fn (string $state) => __('accounting.periods.statuses.'.$state))
                 ->color(fn (string $state) => $state === 'closed' ? 'gray' : 'success'),
-        ])->recordActions([self::moveAction(), self::keysAction(), self::budgetAction(), self::closeAction(), self::reopenAction()]);
+        ])->recordActions([self::detailsAction(), self::moveAction(), self::keysAction(), self::budgetAction(), self::closeAction(), self::reopenAction()]);
     }
 
     /** First period, or the next one after the last. */
@@ -297,5 +298,33 @@ class PeriodResource extends Resource
     public static function getPages(): array
     {
         return ['index' => ManagePeriods::route('/')];
+    }
+
+    /**
+     * Everything about a period for everyone who may read the accounting – also auditors: dates, status, who closed it
+     * and why it was reopened, the active cost centres, the allocation keys and, while it is open, what a closing would
+     * book now.
+     */
+    private static function detailsAction(): Action
+    {
+        return Action::make('details')->label(__('statements.period.details'))->icon('heroicon-o-eye')->color('gray')
+            ->modalSubmitAction(false)->modalWidth('5xl')->modalHeading(fn (Period $record) => $record->name)
+            ->modalContent(function (Period $record) {
+                $centers = CostCenter::query()->get()->keyBy('id');
+                $kinds = (array) __('accounting.periods.kinds');
+                $keys = [];
+                foreach ($record->allocationRules()->orderBy('id')->get() as $rule) {
+                    $what = (string) ($kinds[$rule->kind] ?? $rule->kind).match ($rule->kind) {
+                        'fixed' => ' '.Money::format((int) $rule->value), 'percent' => ' '.number_format($rule->value / 100, 2, ',', '.').' %', default => '',
+                    };
+                    $keys[(string) $centers->get($rule->source_cost_center_id)?->name][] = (string) __('statements.period.rule', ['target' => (string) $centers->get($rule->target_cost_center_id)?->name, 'what' => $what]);
+                }
+
+                return view('filament.accounting.period', [
+                    'period' => $record, 'closedBy' => User::query()->with('person')->find($record->closed_by_id)?->person?->fullName(), 'keys' => $keys,
+                    'centers' => Accounting::costCenters() ? $record->costCenters()->orderBy('sort')->orderBy('name')->pluck('name')->all() : [],
+                    'preview' => $record->isClosed() ? null : app(Closing::class)->preview($record),
+                ]);
+            });
     }
 }

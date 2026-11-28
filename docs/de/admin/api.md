@@ -316,12 +316,23 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `POST /accounting/bookings/{id}/reverse` storniert (`text`, `date`; nur eingegebene Buchungen, Umbuchungen zwischen Fonds und
   Eröffnungsbuchungen – eine Buchung aus einem Beleg wird über den Beleg korrigiert, Umlagen und Abschlüsse durch Wiedereröffnen).
 - **Berichte:** `GET /accounting/reports/{report}` – `balance` (Bilanz, `date`), `income` (Erfolgsrechnung, `period`,
-  `cost_center`), `cost_centers` (`period`), `budget` (`period`, `cost_center`: Plan, Ist und Differenz je Konto), `funds` (Fondsspiegel, `period`), `ledger` (Kontoblatt, `account`, `from`, `to`) oder
-  `open_items` (offene Posten, `date`); ohne Angabe gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und
-  `rows` wie auf der Seite; mit `format` `csv`, `xlsx` oder `pdf` ist sie die Datei von *Export* (protokolliert).
+  `cost_center`), `cash` (Einnahmen-Ausgaben-Rechnung, `period`, `cost_center`), `assets` (Vermögensübersicht, `date`, `compare` =
+  ein zweiter Tag zum Vergleich), `cost_centers` (`period`), `budget` (`period`, `cost_center`: Plan, Ist und Differenz je Konto),
+  `funds` (Fondsspiegel, `period`), `ledger` (Kontoblatt, `account`, `from`, `to`), `open_items` (offene Posten, `date`) oder
+  `journal` (`period`); ohne Angabe gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und `rows` wie auf
+  der Seite; mit `format` `csv`, `xlsx` oder `pdf` ist sie die Datei von *Export* (protokolliert).
+- **Berichtspaket für die Rechnungsprüfung:** `GET /accounting/report-pack` (`period`, sonst die aktuelle): das Deckblatt (`period`,
+  `status`, `created_at`, `created_by`, `figures` – Einnahmen, Ausgaben, Überschuss, Ergebnis, Geldbestand am Anfang und am Ende,
+  Reinvermögen, Buchungen – und `checks`, die alle 0 sein müssen) und alle Berichte des Pakets in `reports`; mit `format` `pdf` das
+  PDF der Verwaltung. Jedes Paket wird protokolliert (`accounting.report_pack_created`).
+- **Export für die Steuerberatung:** `GET /accounting/journal-export` (`period` oder `from` und `to`; `layout` = `kasmin` oder
+  `bmd_datev`; `names` = `true` für Namen von Personen und die Notizen der Zeilen, sonst öffentliche IDs): die CSV-Datei der
+  Verwaltung, mit `format` `json` ihre `headers` und `rows`. Die Aufbauten beschreibt [Buchhaltung](accounting.md#export-für-die-steuerberatung).
+  Jeder Export wird protokolliert (`accounting.journal_exported`).
 - **Schalter:** `use_cost_centers` und `use_funds` in `GET|PATCH /settings` (`settings:write`), mit den Regeln der globalen
   Einstellungen.
-- Nur in der Verwaltung: die Belegdatei (Foto oder PDF) einer Buchung; die Antwort sagt `has_receipt_file`.
+- **Belegdatei** einer Buchung: `GET /accounting/bookings/{id}/receipt` (Foto oder PDF, wie hochgeladen; protokolliert als
+  `journal.receipt_viewed`; 404 ohne Datei oder nach ihrer Aufbewahrungsfrist). Die Buchung sagt `has_receipt_file`.
 
 Beispiel: `POST /accounting/bookings` mit `{"date": "2027-03-01", "text": "Einkauf", "lines": [{"account": "Verpflegung", "debit": 30},
 {"account": "Material", "debit": 12.5}, {"account": "Kasse", "credit": 42.5}]}`.
@@ -487,7 +498,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Buchhaltung: Perioden, Schlüssel, Abschluss | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
-| Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
+| Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `settle_advance` | `finance:read` / `finance:write` |
 | Automatisierungen | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Importe | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
@@ -505,8 +516,9 @@ destruktiv gekennzeichnet. So kann ein MCP-Client nachfragen, bevor er sie aufru
 
 Absichtlich nicht über MCP verfügbar:
 
-- **Dateien**: ein Dokument einer Veranstaltung hochladen, ein Dokument herunterladen, das PDF einer Rechnung und die Dateien eines
-  Berichts der Buchhaltung (`get_report` antwortet mit der Tabelle). Ein Tool-Aufruf überträgt nur JSON; verwenden Sie die Verwaltung
+- **Dateien**: ein Dokument einer Veranstaltung hochladen, ein Dokument herunterladen, das PDF einer Rechnung, die Belegdatei einer
+  Buchung und die Dateien eines Berichts der Buchhaltung, des Berichtspakets und des Exports für die Steuerberatung (`get_report`,
+  `get_report_pack` und `export_journal` antworten mit den Tabellen). Ein Tool-Aufruf überträgt nur JSON; verwenden Sie die Verwaltung
   oder die REST-API.
 - **Einen Webhook anlegen, ein neues Signatur-Geheimnis, eine neue Adresse eines Webhooks**: Das Geheimnis wird einmal angezeigt und gehört
   der Person, die das empfangende System einrichtet, und ein Assistent darf Daten der Organisation nicht an eine
@@ -652,8 +664,9 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Rechnungsarchiv | ja | ja (lesen; Import in der Verwaltung) | ja (lesen) | – |
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds, Umbuchungen zwischen Fonds | ja | ja | ja | – |
 | Buchhaltung: Perioden, Umlageschlüssel, Abschluss, Wiedereröffnen | ja | ja | ja | – |
-| Buchhaltung: Buchungen (eingeben, stornieren), Journal | ja | ja (Belegdatei in der Verwaltung) | ja (ohne Belegdatei) | REST und MCP: Belegdatei |
+| Buchhaltung: Buchungen (eingeben, stornieren), Journal | ja | ja (Belegdatei als Download) | ja (ohne Belegdatei) | n/a für MCP: Dateien |
 | Buchhaltung: Bank- und Kassakonten, Berichte | ja | ja (JSON, CSV, XLSX, PDF) | ja (Tabelle) | n/a für MCP: Dateien |
+| Buchhaltung: Berichtspaket, Export für die Steuerberatung | ja | ja (JSON, PDF, CSV) | ja (Tabellen) | n/a für MCP: Dateien |
 | Buchhaltung: Schalter (Kostenstellen, Fonds) | ja | ja | ja (`update_settings`) | – |
 | Auslagen, Vorschüsse | ja | ja (ohne Belegdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert) | MCP: keine Dateien |
 | Mailvorlagen: lesen, Vorschau, ändern | ja | ja | ja | – |

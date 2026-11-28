@@ -231,7 +231,291 @@ and see the funds assigned to the account. *Ledger* opens all lines of the accou
 
 ## Reports
 
-*Accounting → Reports*: balance sheet on a day, income statement of a period (optionally of one cost centre), cost centres (income,
-expenses, allocation, result, budget and difference), budget (plan, actual and difference per account, optionally of one cost centre;
-see *Budget*), statement of funds (opening, result, transfers, end – provisional while the period is open), ledger of an account and
-open items per person. Every report can be downloaded as Excel, CSV or PDF.
+*Accounting → Reports*:
+
+| Report | Shows | Of |
+|---|---|---|
+| Balance sheet | assets, liabilities and equity (funds and the result not closed yet) | a day |
+| Income statement | income and expenses per account, optionally of one cost centre | a period |
+| **Income and expenditure account** | money that came in and went out, by what it was for (cash basis) – see below | a period |
+| **Statement of assets** | money, receivables and other assets, debts, net assets and the funds – see below | a day, optionally compared with a second day |
+| Cost centres | income, expenses, allocation, result, budget and difference | a period |
+| **Budget (plan and actual)** | plan, actual and difference per income and expense account, the totals and the result per cost centre, optionally of one cost centre – see [Plan and actual](#plan-and-actual) | a period |
+| Statement of funds | opening, result, transfers, end – provisional while the period is open | a period |
+| Ledger | all lines of an account with the running balance | from – to |
+| Open items | what people owe and what is owed to them, per person (confidential) | a day |
+| **Journal** | every booking of the period with its lines (confidential) | a period |
+
+Every report can be downloaded as Excel, CSV or PDF; every download is recorded in the audit log. The journal comes as a PDF in
+aligned columns of plain text instead of a table: a year has a few thousand lines, and as a table the PDF would need more memory
+than a small web hosting gives.
+
+Two more buttons at the top of the page: **Report pack (PDF)** for the audit and **Export for the tax adviser** – both below.
+
+## Income and expenditure account and statement of assets
+
+### Which statements does an organisation need?
+
+That depends on the country and on the size of the organisation. For **associations in Austria** (Vereinsgesetz 2002), as we
+understand the law:
+
+| Size | Statements | In Kasmin |
+|---|---|---|
+| Ordinary income **or** ordinary expenses up to 1 million euros – most associations | an **income and expenditure account** with a **statement of assets**, within five months after the end of the financial year (§ 21) | *Income and expenditure account*, *Statement of assets* |
+| More than 1 million euros in two financial years in a row | from the following year an **annual financial statement**: balance sheet and income statement (§ 22) | *Balance sheet*, *Income statement* |
+| More than 3 million euros in two financial years in a row (or more than 1 million euros a year of donations collected from the public) | an **extended annual financial statement** with notes, **audited** by an auditor (§ 22) | balance sheet and income statement as the basis; the notes and the audit are outside Kasmin |
+
+The auditors of the association (*Rechnungsprüfer:innen*) check the finances within four months after the income and expenditure
+account is ready (§ 21) – the [report pack](#report-pack-for-the-audit) is made for that.
+
+**Please confirm with your tax adviser** which statements you need: the thresholds above are our reading of the law and can
+change, tax law (e.g. VAT) has rules of its own, and other countries have other rules and thresholds – in Germany and Switzerland,
+too, it depends on the legal form, the size and whether the organisation runs a business. Kasmin always has all four statements, so
+you can hand in what is asked for.
+
+### Income and expenditure account: money in, money out
+
+The income and expenditure account counts **money when it moves** (cash basis): what came into and went out of the bank and cash
+accounts in the period, and what it was for. Kasmin does not need a second set of bookings for it – it is derived from the normal
+double-entry bookings:
+
+```text
+ a booking that moves money on a bank or cash account
+   │
+   │  what was it for? – the other lines of the booking:
+   │
+   ├─ an income or expense account ............ that account (with its cost centre)
+   ├─ an open item: an invoice, an expense
+   │  claim, a credit, an advance .............. what the open item stands for – Kasmin follows it
+   │                                             back to the booking that made it
+   ├─ another bank or cash account ............ a transfer between own accounts: left out
+   └─ equipment, a loan, the equity ........... "other receipts and payments" with that account
+```
+
+**Following open items back.** An invoice books the receivable of the payer against its income lines; the payment then books the
+bank against the receivable. The payment line only says "receivables", so Kasmin looks at what the receivable of this invoice
+stands for:
+
+```text
+ 1 April: invoice 2027-014 (Alex Ash)            15 April: payment of 400.00
+ Receivables  Alex Ash        400.00   debit      Bank                    400.00   debit
+   Income from events         450.00   credit       Receivables Alex Ash  400.00   credit
+   Discounts given             50.00   debit        (receipt: 2027-014)
+            │                                                │
+            └──────── the open item "2027-014" ──────────────┘
+                                   │
+                                   ▼
+   income and expenditure account:  Income from events  +450.00,  Discounts given  −50.00
+```
+
+The same way, the payout of an expense claim is an expense of the account and cost centre the claim was approved on, and the refund
+of a cancelled invoice takes back the income of that invoice.
+
+**Money that waits in an open item** – an advance handed out, a family paying in advance (a credit), a payment not assigned yet –
+first stays with its account. When the open item is settled later in the same period, the money takes the categories of what settled
+it:
+
+```text
+ 1 June: advance of 300.00 by transfer       20 August: receipts for food 250.00      20 August: 50.00 back in cash
+ Bank −300.00  ──▶  "Advances"  ───────────▶ settle 250.00 of the advance  ─────────▶ settles the rest of 50.00
+                                             → the 300.00 of June are now             → +50.00 and the last −50.00
+                                               Food −250.00 and Advances −50.00          of June cancel out
+ result in the account of the year:  Food  250.00 expenditure, nothing under "Advances"
+```
+
+**Other receipts and payments** are money movements that are neither income nor expenditure: a credit of a family that is not used
+yet, an advance that is not settled by the end of the period, a loan, the purchase of equipment kept as an asset, and in the first
+year the payments of open items from before the start of the accounting (*Receivables from before the start*). They have their own
+section, so that the account always adds up:
+
+> money at the start + income − expenditure ± other receipts and payments = money at the end
+
+The last line, *Check (must be 0)*, shows exactly that. Opening bookings are no movement: their money counts as the money at the
+start. With a **cost centre** chosen, the report shows only the income and expenditure of that cost centre (money is not kept per cost
+centre, so the money and the other receipts and payments are left out).
+
+### Example: one year, two views
+
+A small association, period 1 January – 31 December 2027:
+
+1. 1 January: 1,000.00 on the bank from before the start (opening booking).
+2. 1 February: insurance of 120.00 paid from the bank.
+3. 10 March: three membership fees of 50.00 invoiced; two are paid on 20 March, one is still open at the end of the year.
+4. 1 April: the summer camp, 450.00 with a sibling discount of 50.00 – invoice of 400.00, paid on 15 April.
+5. 1 June: an advance of 300.00 by transfer for the food of the camp; 20 August: receipts for 250.00, 50.00 come back in cash.
+6. 10 July: a donation of 200.00.
+7. 1 December: an expense claim for material of 80.00 is approved; it is paid back on 15 January 2028.
+
+| | Income statement (accrual) | Income and expenditure account (cash) |
+|---|---:|---:|
+| Membership fees | 150.00 | 100.00 |
+| Income from events | 450.00 | 450.00 |
+| Donations | 200.00 | 200.00 |
+| Discounts given | −50.00 | −50.00 |
+| **Total income** | **750.00** | **700.00** |
+| Food | 250.00 | 250.00 |
+| Material | 80.00 | – |
+| Insurance | 120.00 | 120.00 |
+| **Total expenses / expenditure** | **450.00** | **370.00** |
+| **Result / surplus** | **300.00** | **330.00** |
+
+The income and expenditure account goes on: money at the start 1,000.00 (bank), money at the end 1,330.00 (bank 1,280.00, cash
+50.00), check 0.00. The difference of 30.00 between the two results is exactly what is still open: the membership fee that is not paid
+yet (−50.00) and the material that is not paid back yet (+80.00). In 2028 the 80.00 are expenditure of 2028, the account of 2027 stays
+as it is.
+
+| | Income and expenditure account | Income statement |
+|---|---|---|
+| Counts | money that came in or went out | what was earned or used up, paid or not |
+| A fee invoiced in December, paid in January | next year | this year |
+| An expense claim approved in December, paid back in January | next year | this year |
+| Equipment for 1,200.00 kept as an asset | 1,200.00 under other payments when paid | its depreciation over the years |
+| Goes together with | the statement of assets | the balance sheet |
+
+### Statement of assets
+
+The statement of assets lists on a day what the organisation **has** and what it **owes**:
+
+- **Money:** every bank and cash account;
+- **Receivables and other assets:** open invoices, advances not settled, equipment and every other asset account;
+- **Debts:** expenses to pay back, credits of families, liabilities, loans and every other liability account;
+- **Net assets** = assets − debts;
+- **Funds and equity:** what the net assets are for – the funds, other equity accounts and the result not closed yet. Net assets and
+  funds are always equal; *Check (must be 0)* shows it.
+
+*Compare with* adds a second day, e.g. the day before the period started, as a second column. In the example above, on
+31 December 2027: bank 1,280.00, cash 50.00 (money 1,330.00), receivables 50.00 (total assets 1,380.00), expenses to pay back 80.00
+(debts 80.00), net assets 1,300.00 = General fund 1,000.00 + result not yet closed 300.00.
+
+The **balance sheet** has the same numbers in the formal arrangement of double-entry bookkeeping (assets = liabilities + equity);
+the statement of assets arranges them as the Associations Act expects them next to an income and expenditure account. Use the one
+your organisation needs (see the table above).
+
+### Limits
+
+- **Part of a document paid:** when a booking pays only part of an open item, the part is split in proportion – a payment of 200.00
+  on the invoice of the example counts as 225.00 income from events and −25.00 discount. A payment that names no document (typed in
+  without a receipt number) is split over all open items of the person in proportion.
+- **Money that waits beyond the period:** an advance or a credit that is settled only in a later period stays under *other receipts
+  and payments* (e.g. *Advances*) in the year the money moved – the report of a closed period never changes afterwards. Settle
+  advances before the end of the period if you want their receipts shown as expenditure.
+- **Equipment and loans** stay with their account under other receipts and payments; a depreciation is never expenditure. If you want
+  small equipment as expenditure, book it on an expense account.
+- **Before the start:** open items of the opening booking are shown as *… from before the start* when they are paid.
+- **Open periods** are provisional: the title says so, and bookings can still be added.
+- **VAT** is not part of the accounting of Kasmin.
+
+## Report pack for the audit
+
+*Accounting → Reports → Report pack (PDF)*, choose the period: one PDF for the auditors with
+
+1. a **cover page**: organisation, period with its dates and status (closed on … by …, or *open – provisional*), the reason of the
+   last reopening, when and by whom the pack was made, key figures (income, expenditure and surplus on a cash basis, result of the
+   income statement, money at the start and at the end, net assets, number of bookings), **checks** that must add up (income and
+   expenditure account, statement of assets, journal: debit = credit) and the contents;
+2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet, the
+   income statement, the cost centres and the statement of funds (when switched on), the open items and the journal.
+
+Every page has the title, the date of the pack and *Page n / m*. The pack contains names of people (open items, journal) and is
+marked confidential. Creating it is recorded in the audit log (*accounting.report_pack_created*), also through REST
+(`GET /accounting/report-pack`, as JSON or PDF) and MCP (`get_report_pack`, the content as tables). Best made after the period is
+closed – before, the cover says that every figure is provisional. Receipt files are not part of the pack: the auditors open them in
+*Accounting → Bookings* (*Receipt*), each view is logged.
+
+Who audits gets the role **Auditor** – it reads everything of the accounting and changes nothing; see
+[Roles and permissions](roles.md#auditors).
+
+## Export for the tax adviser
+
+*Accounting → Reports → Export for the tax adviser*: all bookings of a period as a CSV file (semicolons), in one of two layouts.
+Every export is recorded in the audit log (*accounting.journal_exported*, with the layout and whether names were included); also
+through REST (`GET /accounting/journal-export`) and MCP (`export_journal`).
+
+### Layout "Kasmin": one row per line
+
+Every line of every booking, in the order of the date, with these columns – stable: new columns would only ever be added at the end.
+The file is UTF-8 with a byte order mark (Excel shows umlauts correctly); dates are `YYYY-MM-DD`; amounts have two decimals without
+thousands separator, with a decimal comma in German and a decimal point in English installations.
+
+| # | Column | Content |
+|---|---|---|
+| 1 | Date | date of the booking |
+| 2 | Booking number | numbers run over all years; the lines of one booking share it |
+| 3 | Receipt | receipt number, e.g. the invoice number |
+| 4–5 | Account number, Account | the account of the line |
+| 6–7 | Counter account number, Counter account | the account on the other side **when that side has exactly one line** (always for bookings of two lines); empty otherwise |
+| 8–9 | Debit, Credit | the amount on its side, the other one empty |
+| 10 | Cost centre | for income and expenses |
+| 11 | Fund | for the equity of the funds |
+| 12 | Person | for receivables, credits, expenses to pay back and advances: the **public id** of the person, the name only if chosen |
+| 13 | Text | the text of the booking |
+| 14 | Note of the line | only with names (notes of invoice lines often name participants) |
+| 15 | Kind | typed in, invoice, payment, closing … |
+| 16 | Reverses booking | for a reversal: the number of the booking it reverses |
+
+The shop receipt of [Bookings](#bookings) – food 30.00 and material 12.50 paid in cash, receipt S-17, on the cost centre *Summer
+camp*, with the account numbers 5000 for food and 2700 for cash, material without a number – becomes:
+
+```text
+Date;Booking number;Receipt;Account number;Account;Counter account number;Counter account;Debit;Credit;Cost centre;Fund;Person;Text;Note of the line;Kind;Reverses booking
+2027-03-01;1;S-17;5000;Food;2700;Cash;30.00;;Summer camp;;;Shop;;Typed in;
+2027-03-01;1;S-17;;Material;2700;Cash;12.50;;Summer camp;;;Shop;;Typed in;
+2027-03-01;1;S-17;2700;Cash;;;;42.50;;;;Shop;;Typed in;
+```
+
+The cash line has no counter account: its other side has two lines.
+
+### Layout for accounting software (BMD, DATEV)
+
+Accounting programs import bookings as **account against counter account**: one row per pair, the amount always positive. Kasmin
+pairs the debit lines of a booking with its credit lines in their order; a booking with more lines becomes several rows with the same
+receipt, and the amounts add up to the booking. The invoice of the example (receivables 400.00 and discount 50.00 against income
+450.00) becomes two rows: 400.00 receivables / income and 50.00 discounts / income.
+
+The columns carry the names of the DATEV booking batch; for BMD the same fields have their German names in the import (account,
+counter account, amount, booking code, receipt number, receipt date, text, cost centre):
+
+| Column | Content | DATEV | BMD |
+|---|---|---|---|
+| Umsatz | amount, always positive, decimal comma, e.g. `400,00` | Umsatz (ohne Soll/Haben-Kz) | Betrag |
+| Soll/Haben-Kennzeichen | always `S`: *Konto* is debited, *Gegenkonto* credited | Soll/Haben-Kennzeichen | Buchungscode (Soll) |
+| WKZ Umsatz | `EUR` | WKZ Umsatz | – |
+| Konto | number of the debit account (the name if it has none) | Konto | Konto |
+| Gegenkonto (ohne BU-Schlüssel) | number of the credit account | Gegenkonto | Gegenkonto |
+| BU-Schlüssel | empty: Kasmin has no VAT | BU-Schlüssel | Steuercode |
+| Belegdatum | date of the booking, `DD.MM.YYYY` | Belegdatum | Belegdatum |
+| Belegfeld 1 | receipt number, else the booking number (36 characters) | Belegfeld 1 | Belegnummer |
+| Buchungstext | text of the booking (60 characters) | Buchungstext | Text |
+| KOST1 - Kostenstelle | name of the cost centre (36 characters) | KOST1 | Kostenstelle |
+| Kontobezeichnung … Buchungsart | names of the accounts, fund, person, Kasmin's booking number and kind – for people; leave them out of the import | – | – |
+
+The file is in **Windows-1252 (ANSI)** with Windows line ends, as these programs usually read it.
+
+```text
+Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);BU-Schlüssel;Belegdatum;Belegfeld 1;Buchungstext;KOST1 - Kostenstelle;…
+30,00;S;EUR;5000;2700;;01.03.2027;S-17;Shop;Summer camp;…
+12,50;S;EUR;Material;2700;;01.03.2027;S-17;Shop;Summer camp;…
+```
+
+**Limits – please agree on the import with your tax adviser; we could not test it against these programs:**
+
+- It is **not** the DATEV format with its header line (*EXTF*) and fixed columns, which needs the numbers of the tax adviser and the
+  client. Both programs import a CSV file with a **field assignment** that the tax adviser sets up once with the table above.
+- The import needs the **account numbers of the chart of accounts of your tax adviser**. Give your accounts these numbers
+  (*Accounting → Settings → Chart of accounts → Number*); an account without a number appears with its name and the import will
+  refuse the row. The export window says how many accounts of the period have no number.
+- **No VAT:** the tax code stays empty. If the organisation is liable for VAT, the tax adviser adds it.
+- **Cost centres** go by their name; a program that expects numbers needs them named that way or a mapping.
+- Texts longer than 60 characters and receipts longer than 36 are cut; characters that Windows-1252 does not have become `?` (the
+  layout "Kasmin" keeps everything in UTF-8).
+- **Closings and allocations** are bookings of Kasmin's own year-end (results into the funds, see [Closing](#closing)); tax advisers
+  usually book the year-end themselves. Export before the closing, or leave out the rows of the kinds *Closing* and *Allocation*.
+- Which debit line is paired with which credit line is a convention (in the order of the lines); the amounts and the accounts are
+  always right.
+
+### Names of persons
+
+Without **With names of persons** the export contains no names that Kasmin adds itself: the person column has the **public id** of
+the person (the same as in the REST API), and the notes of the lines – which on invoice lines often name participants – are left out.
+The **texts of the bookings** stay as they were booked; automatic bookings name the payer there, as a bank statement does, because the
+tax adviser needs it to match the receipts. Only choose names if the tax adviser needs them; the audit log records it.

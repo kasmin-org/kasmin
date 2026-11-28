@@ -4,7 +4,8 @@ import { test, expect } from '@playwright/test';
 // its throwaway instance): KASMIN_ADMIN_DESKTOP and KASMIN_ADMIN_PHONE. Skipped when not set.
 const pages = ['', '/reports', '/privacy', '/audit-events', '/consents', '/api-tokens', '/webhooks/create', '/import/people',
     '/people', '/households', '/events', '/invoices', '/payments', '/mailings', '/automations', '/automation-runs', '/settings/organisation', '/settings/invoices', '/settings/global', '/system', '/backups', '/updates',
-    '/lists', '/duplicates', '/notifications', '/mail-templates', '/outgoing-mails', '/bad-addresses', '/archived-invoices', '/refunds', '/groups', '/forms', '/roles', '/membership-types', '/season'];
+    '/lists', '/duplicates', '/notifications', '/mail-templates', '/outgoing-mails', '/bad-addresses', '/archived-invoices', '/refunds', '/groups', '/forms', '/roles', '/membership-types', '/season',
+    '/journal-entries', '/periods', '/accounting/reports', '/accounting/reports?report=cash', '/accounting/reports?report=assets', '/accounting/reports?report=journal'];
 
 test('admin pages load without errors, styled and without horizontal scrolling', async ({ page }, testInfo) => {
     test.setTimeout(120_000);

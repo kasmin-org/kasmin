@@ -68,6 +68,7 @@ class McpParityTest extends TestCase
         // A tool answer is text; a file would have to go through the assistant and its provider.
         'GET /event-documents/{document}/download' => 'binary file download',
         'GET /invoices/{invoice}/pdf' => 'binary PDF; the data of the invoice is in get_invoice',
+        'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
         // The signing secret is shown exactly once and belongs to the human who sets up the receiving system; an
         // assistant must also not be able to send data of the organisation to an address of its choice.
         'POST /webhooks' => 'answers with the signing secret, shown once; creates a new address that receives data',
@@ -103,7 +104,8 @@ class McpParityTest extends TestCase
      * The tools of the accounting (E1), by the scope they need.
      */
     private const ACCOUNTING_TOOLS = [
-        'finance:read' => ['list_accounts', 'list_cost_centers', 'list_funds', 'list_periods', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking', 'get_report'],
+        'finance:read' => ['list_accounts', 'list_cost_centers', 'list_funds', 'list_periods', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking', 'get_report',
+            'get_report_pack', 'export_journal'],
         'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind', 'set_cost_center_active',
             'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
             'save_allocation_key', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking'],
@@ -319,7 +321,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(89, $new);
-        $this->assertCount(182, $names);
+        $this->assertCount(184, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

@@ -29,7 +29,7 @@ class Permissions
         'safety_officer' => ['people' => 'view', 'events' => 'view', 'safety' => 'edit'],
         'camp_leader' => ['people' => 'view', 'events' => 'edit'],
         'counsellor' => ['events' => 'view'],
-        'auditor' => ['finance' => 'view', 'audit' => 'view', 'privacy' => 'view'],
+        'auditor' => ['finance' => 'view'], // reads the accounting, nothing else (0.33)
     ];
 
     /** @return array<string, string> */

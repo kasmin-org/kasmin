@@ -152,7 +152,7 @@ return [
         'cost_centers_first' => 'Funds need cost centres – switch them on first.',
     ],
     'reports' => [
-        'title' => 'Reports', 'report' => 'Report', 'kinds' => ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cost_centers' => 'Cost centres', 'funds' => 'Statement of funds', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items', 'budget' => 'Budget (plan and actual)'],
+        'title' => 'Reports', 'report' => 'Report', 'kinds' => ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres', 'budget' => 'Budget (plan and actual)', 'funds' => 'Statement of funds', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items', 'journal' => 'Journal'],
         'all' => 'All', 'on_day' => 'On', 'choose' => 'Choose a period or an account.', 'empty' => 'Nothing to show.',
         'balance_sheet' => 'Balance sheet on :date', 'income_statement' => 'Income statement :period', 'cost_centers' => 'Cost centres :period', 'funds' => 'Statement of funds :period',
         'ledger' => 'Ledger :account', 'open_items' => 'Open items on :date', 'total' => 'Total :what', 'check' => 'Check (must be 0)', 'open_result' => 'Result not yet closed',

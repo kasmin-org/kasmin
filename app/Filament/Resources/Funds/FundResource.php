@@ -15,6 +15,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
+use App\Support\Auth\Permissions;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
@@ -65,7 +66,8 @@ class FundResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return parent::canDelete($record) && $record instanceof Fund && ! $record->is_default
+        // Never parent::canDelete() (see AreaAccess): only roles that may edit the accounting delete.
+        return Permissions::current(static::area(), 'edit') && $record instanceof Fund && ! $record->is_default
             && app(Balances::class)->fund($record, '9999-12-31') === 0 && ! $record->costCenters()->exists()
             && ! JournalLine::query()->where('fund_id', $record->id)->exists(); // its bookings stay part of the history
     }

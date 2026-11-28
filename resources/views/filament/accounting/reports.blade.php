@@ -3,16 +3,19 @@
     <div class="flex flex-wrap items-end gap-3 text-sm" data-reports>
         <label class="grid gap-1">{{ __('accounting.reports.report') }}
             <select wire:model.live="report" style="{{ $field }}">@foreach ($this->reports() as $key => $label)<option value="{{ $key }}">{{ $label }}</option>@endforeach</select></label>
-        @if (in_array($report, ['income', 'cost_centers', 'budget', 'funds'], true))
+        @if (in_array($report, ['income', 'cash', 'cost_centers', 'budget', 'funds', 'journal'], true))
             <label class="grid gap-1">{{ __('accounting.period') }}
                 <select wire:model.live="period" style="{{ $field }}">@foreach ($periods as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
         @endif
-        @if (in_array($report, ['income', 'budget'], true) && $centers !== [])
+        @if (in_array($report, ['income', 'cash', 'budget'], true) && $centers !== [])
             <label class="grid gap-1">{{ __('accounting.cost_center') }}
                 <select wire:model.live="costCenter" style="{{ $field }}"><option value="">{{ __('accounting.reports.all') }}</option>@foreach ($centers as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach</select></label>
         @endif
-        @if (in_array($report, ['balance', 'open_items'], true))
+        @if (in_array($report, ['balance', 'assets', 'open_items'], true))
             <label class="grid gap-1">{{ __('accounting.reports.on_day') }}<input type="date" wire:model.live="day" style="{{ $field }}"></label>
+        @endif
+        @if ($report === 'assets')
+            <label class="grid gap-1">{{ __('statements.assets.compare') }}<input type="date" wire:model.live="compare" style="{{ $field }}"></label>
         @endif
         @if ($report === 'ledger')
             <label class="grid gap-1">{{ __('accounting.account') }}

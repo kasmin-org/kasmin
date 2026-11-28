@@ -99,5 +99,11 @@ Afterwards *Expenses to pay back* and *Advances* are 0 again; the summer camp ha
 18.30, a result of −289.20. Had Sam's receipts been 325.00, the 25.00 above the advance would become a claim of Sam (*Advances* to *Expenses
 to pay back*, 25.00) and be paid out like any other (*Expenses to pay back* to *Cash*, 25.00).
 
+In the **income and expenditure account** (see [Accounting](accounting.md#income-and-expenditure-account-money-in-money-out)) only
+money counts. When all of this happens in one period, material 61.70, food 184.50 and travel 43.00 are expenditure (289.20 – the same
+as the result above); the waived postage is neither expenditure nor income, because no money moved; and the advance does not show at
+all: its 300.00 became food and travel, and the 72.50 that came back cancel the rest. An advance that is settled only in the next
+period stays under *Advances* in the year it was handed out.
+
 REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`). An AI assistant never gets the SEPA file and sees
 IBANs only masked.

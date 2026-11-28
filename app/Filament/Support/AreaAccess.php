@@ -3,10 +3,17 @@
 namespace App\Filament\Support;
 
 use App\Support\Auth\Permissions;
+use Illuminate\Auth\Access\Response;
 use Illuminate\Database\Eloquent\Model;
 
 /**
  * Access of a resource by the area of its permissions (RO04).
+ *
+ * Filament asks a resource's canCreate(), canEdit() and canView() before its create, edit and view actions, but its
+ * delete actions only ask getDeleteAuthorizationResponse() – a policy, which Kasmin has none of, so every delete button
+ * would be allowed. The two response methods below send them to canDelete() and canDeleteAny(), so that a role that may
+ * only view never deletes, and the conditions of a resource (e.g. an account without bookings) hold for the button too.
+ * A canDelete() of a resource must therefore never call parent::canDelete().
  */
 trait AreaAccess
 {
@@ -45,5 +52,15 @@ trait AreaAccess
     public static function canDeleteAny(): bool
     {
         return Permissions::current(static::area(), 'edit');
+    }
+
+    public static function getDeleteAuthorizationResponse(Model $record): Response
+    {
+        return static::canDelete($record) ? Response::allow() : Response::deny();
+    }
+
+    public static function getDeleteAnyAuthorizationResponse(): Response
+    {
+        return static::canDeleteAny() ? Response::allow() : Response::deny();
     }
 }

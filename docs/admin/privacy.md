@@ -26,9 +26,15 @@ run it at once; every deletion is logged. Command line: `php artisan kasmin:priv
 
 ## Audit log
 
-*Administration → Audit log* (administrators and auditors): every change, login, mail, export, API/MCP call that
-writes, automation run and anonymisation, with time, actor (person, API token, MCP, automation, system), object,
+*Administration → Audit log* (administrators, and roles with the permission *Audit log*): every change, login, mail, export,
+API/MCP call that writes, automation run and anonymisation, with time, actor (person, API token, MCP, automation, system), object,
 IP address and request id. Filter by action (e.g. `login.`), actor and date. The log cannot be changed or deleted.
+
+Reading the accounting is logged where data leaves Kasmin or a receipt is opened: `accounting.report_exported` (a report as Excel,
+CSV or PDF), `accounting.report_pack_created` (the report pack for the audit), `accounting.journal_exported` (the export for the tax
+adviser, with its layout and whether names were included), `journal.receipt_viewed` and `expense_claim.receipt_viewed`. The role
+*Auditor* no longer reads the log itself: it holds logins, IP addresses and changes of people that are not part of the accounting
+(see [Roles and permissions](roles.md#auditors)).
 
 The log itself holds personal data, so it is kept short: after 30 days the IP address is cut to its network part and the browser to
 its kind (e.g. "Firefox, Windows"), and entries older than 10 years are deleted by the nightly job. Both periods are set under

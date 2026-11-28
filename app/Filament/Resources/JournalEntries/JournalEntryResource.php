@@ -14,6 +14,7 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
 use App\Models\Person;
+use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
@@ -127,7 +128,12 @@ class JournalEntryResource extends Resource
                 ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
         ])->recordActions([
             Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
-                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person')])->render())),
+                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person'),
+                    'by' => User::query()->with('person')->find($record->created_by_id)])->render())),
+            // Auditors too: the receipt belongs to the booking (the view is logged).
+            Action::make('receipt')->label(__('statements.receipt.show'))->icon('heroicon-o-paper-clip')->color('gray')
+                ->visible(fn (JournalEntry $record) => $record->receipt_path !== null)
+                ->url(fn (JournalEntry $record) => route('admin.journal-entries.receipt', $record->id))->openUrlInNewTab(),
             Action::make('reverse')->label(__('accounting.reverse'))->icon('heroicon-o-arrow-uturn-left')->color('danger')->requiresConfirmation()
                 ->modalDescription(__('accounting.reverse_hint'))
                 ->visible(fn (JournalEntry $record) => self::canCreate() && Journal::reversible($record))

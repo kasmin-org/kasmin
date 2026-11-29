@@ -25,6 +25,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **"Use accounting" off:** the bank import still asked for the bank account of the statement (with more than one) and pointed
   to *Accounting → Outgoing payments*, which is not there then; and the receipt files of bookings, expense claims and supplier
   invoices could still be opened by their address. The import shows only what is used for invoices, the receipts answer 404.
+- **The field *Event* of bookings, expense claims and supplier invoices** offered at most 200 events and left out the ones
+  furthest ahead first – exactly those a deposit years before the camp is for. It offers all of them (the events not ended more
+  than a year ago); the filter *Event* of the bookings offers the events the bookings name, also ones that ended long ago.
 
 ### Security
 

@@ -47,6 +47,29 @@ class PersonFields
 
     private static bool $ready = false;
 
+    /** @var list<int> automatic fields that give out no number for now (an import brings its own numbers) */
+    private static array $withoutNumbers = [];
+
+    /**
+     * Runs the callback without giving out numbers of these automatic fields to people created meanwhile.
+     *
+     * @template T
+     *
+     * @param  list<int>  $fieldIds
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withoutNumbers(array $fieldIds, callable $callback): mixed
+    {
+        $before = self::$withoutNumbers;
+        self::$withoutNumbers = array_values(array_unique([...$before, ...$fieldIds]));
+        try {
+            return $callback();
+        } finally {
+            self::$withoutNumbers = $before;
+        }
+    }
+
     /** Registered once by the service provider. */
     public static function listen(): void
     {
@@ -502,7 +525,9 @@ class PersonFields
             return;
         }
         foreach ($fields as $field) {
-            $this->assignNumber($person, $field);
+            if (! in_array($field->id, self::$withoutNumbers, true)) {
+                $this->assignNumber($person, $field);
+            }
         }
     }
 

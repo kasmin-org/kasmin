@@ -3,6 +3,7 @@
 namespace Tests\Feature\People;
 
 use App\Filament\Pages\EventListsPage;
+use App\Filament\Pages\ImportPeoplePage;
 use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Models\ApiToken;
@@ -12,8 +13,10 @@ use App\Models\Group;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Models\PersonFieldValue;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
 use App\Support\People\GroupMembers;
@@ -23,7 +26,9 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -305,5 +310,79 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame(['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'equals', 'field_value' => 'Corporal'], array_intersect_key($group->filter['rules'][0] ?? [], array_flip(['field', 'person_field', 'op', 'field_value'])));
         app(GroupMembers::class)->update($group);
         $this->assertSame(1, $group->people()->count());
+    }
+
+    // --- Import ------------------------------------------------------------------------------------------------------
+
+    public function test_the_import_fills_custom_fields_and_the_rollback_restores_them(): void
+    {
+        $number = $this->field('Member number', 'auto_number', ['number_format' => 'M-{number:3}', 'auto_assign' => 'new']);
+        $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
+        $since = $this->field('Member since', 'date');
+        $importer = app(PeopleImporter::class);
+        $rows = [
+            ['source_id' => '1', 'first_name' => 'Ann', 'last_name' => 'Doe', 'field:member_number' => 'M-500', 'field:Rank' => 'corporal', 'field:'.$since->id => '01.03.2001'],
+            ['source_id' => '2', 'first_name' => 'Ben', 'last_name' => 'Doe', 'field:rank' => ''],
+            ['source_id' => '3', 'first_name' => 'Cid', 'last_name' => 'Doe', 'field:Rank' => 'General'],
+            ['source_id' => '4', 'first_name' => 'Dan', 'last_name' => 'Doe', 'field:Shoe size' => '42'],
+        ];
+        $plan = $importer->plan($rows, 'old');
+        $this->assertSame(['create', 'create', 'error', 'error'], array_column($plan['rows'], 'action'));
+        $this->assertStringContainsString('Rank', implode(' ', $plan['rows'][2]['messages']));
+        $this->assertSame(['unknown custom field Shoe size'], $plan['rows'][3]['messages']);
+
+        $batch = $importer->import($rows, 'old');
+        $ann = Person::query()->where('first_name', 'Ann')->firstOrFail();
+        $ben = Person::query()->where('first_name', 'Ben')->firstOrFail();
+        $values = app(PersonFields::class);
+        $this->assertSame([$number->id => 'M-500', $rank->id => 'Corporal', $since->id => '2001-03-01'], $values->values($ann));
+        $this->assertSame([$number->id => 'M-001'], $values->values($ben), 'the number from the file is taken; others get the next one');
+        $this->assertSame(2, $number->refresh()->next_number);
+
+        // A number taken by Ben is refused; the custom fields of the row stay all as they were (all or none).
+        $this->travel(1)->minutes();
+        $refused = $importer->import([['source_id' => '1', 'first_name' => 'Ann', 'last_name' => 'Doe', 'field:Rank' => 'Private', 'field:member_number' => 'M-001']], 'old');
+        $this->assertSame(['Corporal', 'M-500'], [$values->values($ann)[$rank->id], $values->values($ann)[$number->id]]);
+        $this->assertStringContainsString('Member number', implode(' ', Arr::flatten($refused->refresh()->stats['errors'] ?? [])));
+        // A second import changes a value; its rollback restores the value before.
+        $second = $importer->import([['source_id' => '1', 'first_name' => 'Ann', 'last_name' => 'Doe', 'field:Rank' => 'Private']], 'old');
+        $this->assertSame('Private', $values->values($ann)[$rank->id]);
+        $this->travel(1)->minutes();
+        $importer->rollback($second);
+        $this->assertSame('Corporal', $values->values($ann)[$rank->id]);
+        $importer->rollback($refused->refresh());
+        $importer->rollback($batch->refresh());
+        $this->assertSame(0, PersonFieldValue::query()->count());
+        $this->assertSame(0, Person::query()->where('last_name', 'Doe')->count());
+    }
+
+    public function test_the_import_takes_only_fields_the_user_or_token_may_change(): void
+    {
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $rank = $this->field('Rank', 'text', ['edit_area' => 'settings']);
+        $rows = [['first_name' => 'Ann', 'last_name' => 'Doe', 'field:'.$badge->name => '2028-01-01', 'field:Rank' => 'Corporal']];
+
+        $import = $this->token(['import:write', 'people:read', 'people:write']);
+        $plan = $this->withToken($import)->postJson('/api/v1/imports/people/preview', ['source' => 'api', 'rows' => $rows])->assertOk()->json('data.rows.0');
+        $this->assertSame('error', $plan['action']);
+        $this->assertContains('custom field Lifeguard badge until: no right to change it', $plan['messages']);
+        $this->assertContains('custom field Rank: no right to change it', $plan['messages']);
+        $all = $this->token(['import:write', 'people:read', 'people:write', 'health:read', 'health:write', 'settings:write']);
+        $this->withToken($all)->postJson('/api/v1/imports/people', ['source' => 'api', 'rows' => $rows])->assertCreated()->assertJsonPath('data.stats.created', 1);
+        $this->assertSame('Corporal', app(PersonFields::class)->values(Person::query()->where('first_name', 'Ann')->firstOrFail())[$rank->id]);
+
+        // The wizard offers the fields the user may change, guessed by their name.
+        $admin = $this->user('administrator', 'boss@example.org');
+        $this->actingAs($this->user('board', 'board@example.org'));
+        Storage::fake('local');
+        Storage::disk('local')->put('imports/list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n");
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => ['imports/list.csv']])->call('read');
+        $this->assertSame(['rank' => 'rank'], array_filter((array) $page->get('data.mapping.fields')), 'the board may change the rank (settings), not the badge (safety)');
+        $this->actingAs($admin);
+        Storage::disk('local')->put('imports/list.csv', "first_name;last_name;source_id;Rank;Lifeguard badge until\nUla;Vogt;7;Private;2029-01-01\n");
+        Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'source' => 'old-list', 'file' => ['imports/list.csv']])->call('read')
+            ->assertSet('data.mapping.fields.rank', 'rank')->assertSet('data.mapping.fields.lifeguard_badge_until', 'lifeguard badge until')
+            ->call('preview')->assertSet('plan.summary.create', 1)->call('import');
+        $this->assertSame([$badge->id => '2029-01-01', $rank->id => 'Private'], app(PersonFields::class)->values(Person::query()->where('first_name', 'Ula')->firstOrFail()));
     }
 }

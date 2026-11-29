@@ -1066,7 +1066,7 @@ in den Rechnungseinstellungen.
 | Buchhaltung verwenden | ein; aus = nur Rechnungen – siehe [Buchhaltung verwenden – oder nur Rechnungen](#buchhaltung-verwenden--oder-nur-rechnungen). Solange sie aus ist, zeigt die Seite nur diesen Schalter |
 | Freigabe durch eine zweite Person | das Vier-Augen-Prinzip der Auslagen, einschaltbar nur, solange mindestens zwei Personen freigeben können – siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) |
 | Belegdateien nach einer Frist löschen | ein, **7 Jahre** – siehe unten |
-| IBAN-Kopien ausbezahlter Auslagen löschen | ein, **0 Tage**: in der Nacht nach der Auszahlung – siehe unten |
+| IBAN-Kopien ausbezahlter Auslagen löschen | ein: sobald der Kontoauszug die Auszahlung bestätigt, **spätestens nach 60 Tagen** – siehe unten |
 
 ### Aufbewahrung von Belegen und IBAN-Kopien
 
@@ -1089,10 +1089,13 @@ IBAN-Kopien von Zahlungen an Lieferant:innen.
 Buchungsperiode ihrer Buchung endet** – so wird die gesetzliche Aufbewahrung von Buchhaltungsbelegen in vielen Ländern
 gezählt (in Österreich 7 Jahre, § 132 BAO; andere Länder anders – klären Sie es mit Ihrer Steuerberatung). Der Tag der
 Buchung ist die letzte Buchung der Auslage (Freigabe, Auszahlung, Spende) oder das Datum einer eingegebenen Buchung; eine
-abgelehnte Auslage zählt mit ihrem Datum. Ohne Periode zählt das Kalenderjahr dieses Tages. Eine IBAN-Kopie bleibt die
-eingestellten Tage nach dem Tag, an dem die Auszahlung in Kasmin **erfasst** wurde – nicht nach dem eingetragenen Tag der
-Auszahlung, der in der Vergangenheit oder Zukunft liegen kann; 0 löscht sie in der Nacht danach, denn sie wird nur für die
-SEPA-Datei der Auszahlung gebraucht.
+abgelehnte Auslage zählt mit ihrem Datum. Ohne Periode zählt das Kalenderjahr dieses Tages. Eine IBAN-Kopie wird gelöscht, **sobald der
+Kontoauszug die Auszahlung bestätigt** – eine Zeile eines eingelesenen Kontoauszugs ist im [Bankabgleich](bank-reconciliation.md) mit ihr
+zugeordnet: Das Geld ist angekommen, die Kopie wird zum Prüfen nicht mehr gebraucht. Sonst wird sie **spätestens** die eingestellten Tage
+(Standard 60) nach dem Tag gelöscht, an dem die Auszahlung in Kasmin **erfasst** wurde – nicht nach dem eingetragenen Tag der
+Auszahlung, der in der Vergangenheit oder Zukunft liegen kann; 0 löscht sie in der Nacht danach. Warum nicht sofort: Bis das Geld
+angekommen ist, zeigt die Kopie, auf welche IBAN überwiesen wurde, z. B. wenn eine Auszahlung zurückkommt (falsche IBAN, Konto
+aufgelöst). Installationen mit dem alten Standard (0 Tage) bekommen mit dem Update den neuen; eine andere Zahl oder *unbegrenzt* bleibt.
 
 **Wann.** Jede Nacht (um 03:40, mit den anderen Nachtläufen) löscht Kasmin, was fällig ist, und schreibt es ins
 Audit-Protokoll: ein Eintrag je geänderter Auslage und einer für den Lauf mit den Zahlen. Beim Speichern einer Einstellung
@@ -1110,7 +1113,7 @@ als eingestellt, bewahren Sie anderswo eine Kopie auf.
 ```text
 Auszahlung per Bank ──► IBAN in die Auslage kopiert ──► SEPA-Datei
                                           │
-                        Tage nach der Auszahlung (0 = die nächste Nacht)
+          Kontoauszug bestätigt die Auszahlung ── oder ── 60 Tage nach der Auszahlung (spätestens)
                                           ▼
                           Nachtlauf: IBAN-Kopie gelöscht
 
@@ -1127,7 +1130,7 @@ Nachtlauf am Tag danach: Datei gelöscht, Buchung und Auslage bleiben
 
 | Beleg | Gebucht | Seine Periode endet | Aufbewahrt bis | Gelöscht in der Nacht zum |
 |---|---|---|---|---|
-| Kims Bastelmaterial, 61,70, ausbezahlt per Bank am 5. November 2026 – IBAN-Kopie | 5.11.2026 | – | 5.11.2026 (0 Tage) | 6.11.2026 |
+| Kims Bastelmaterial, 61,70, ausbezahlt per Bank am 5. November 2026 – IBAN-Kopie | 5.11.2026 | – | bis der Kontoauszug vom 7.11.2026 zugeordnet ist (spätestens 4.1.2027, 60 Tage) | die Nacht nach der Zuordnung, z. B. 8.11.2026 |
 | Kims Bastelmaterial – Belegdatei | 5.11.2026 (Auszahlung) | 18.10.2027 | 31.12.2034 | 1.1.2035 |
 | Eine eingegebene Buchung, 42,50 bar, mit Beleg | 15.3.2027 | 18.10.2027 | 31.12.2034 | 1.1.2035 |
 | Robins Porto, 18,30, ausbezahlt am 26. Oktober 2027 – Belegdatei | 26.10.2027 | 18.10.2028 | 31.12.2035 | 1.1.2036 |

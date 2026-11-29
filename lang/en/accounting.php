@@ -362,6 +362,7 @@ return [
         'receipt_years' => 'Years', 'receipt_years_hint' => 'Counted from the end of the calendar year in which the accounting period of the booking ends.',
         'ibans' => 'Delete IBAN copies of paid expense claims', 'ibans_hint' => 'The IBAN copied into a claim at a payout by bank. The IBAN the person saved for refunds stays. Off: kept for good.',
         'iban_days' => 'Days after the payout', 'iban_days_hint' => '0 = in the night after the payout.',
+        'iban_days_latest' => 'At the latest days after the payout', 'iban_days_latest_hint' => 'Deleted as soon as the bank statement confirms the payout (bank reconciliation), at the latest after these days (default 60; 0 = in the night after the payout).',
         'warning' => 'With these periods the next nightly run deletes :what. They cannot be restored: the backups of the database hold no receipt files, and IBAN copies only until they are rotated out.',
         'confirm' => 'To confirm, type: :sentence', 'confirm_sentence' => ':what will be deleted.',
         'both' => ':receipts and :ibans', 'receipt_count' => '{0} no receipt files|{1} 1 receipt file|[2,*] :count receipt files', 'iban_count' => '{0} no IBAN copies|{1} 1 IBAN copy|[2,*] :count IBAN copies',

@@ -63,7 +63,7 @@ class Settings
         'use_budgets' => '0', // 0.35 (Q3b): budgets of the periods; the installer asks, existing installations with budgets keep them on
         'expense_four_eyes' => '0', // E1d.3: a second person approves expense claims
         'retention_receipt_years' => '7', // R38: receipt files of expense claims and typed bookings; "never" = kept for good
-        'retention_iban_days' => '0', // R38: IBAN copies of paid expense claims, days after the payout; "never" = kept for good
+        'retention_iban_days' => '60', // R38, Q17: IBAN copies of paid expense claims, deleted once the bank statement confirms the payout, at the latest these days after it; "never" = kept for good
     ];
 
     /** @var array<string, string|null> */

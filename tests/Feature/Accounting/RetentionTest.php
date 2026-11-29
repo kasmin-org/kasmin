@@ -10,9 +10,11 @@ use App\Models\AuditEvent;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\OutgoingPayment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
+use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
@@ -115,10 +117,47 @@ class RetentionTest extends TestCase
         $this->assertSame('2035-12-31', Retention::keptUntil(Carbon::parse('2027-10-25'), 7)->toDateString());
         // Without a period: the calendar year of the booking.
         $this->assertSame('2033-12-31', Retention::keptUntil(Carbon::parse('2026-05-01'), 7)->toDateString());
-        $this->assertSame([7, 0], [Retention::receiptYears(), Retention::ibanDays()], 'the defaults');
+        $this->assertSame([7, 60], [Retention::receiptYears(), Retention::ibanDays()], 'the defaults (Q17: IBAN copies at the latest after 60 days)');
         Settings::set(Retention::RECEIPT_YEARS, 'never');
         Settings::set(Retention::IBAN_DAYS, 'x');
         $this->assertSame([null, null], [Retention::receiptYears(), Retention::ibanDays()], 'off – and anything else than a number – keeps them for good');
+    }
+
+    /**
+     * Q17 (0.35): an IBAN copy goes as soon as the bank statement confirms the payout (bank reconciliation), at the latest
+     * after the days chosen (default 60); installations with the old default (0) get the new one.
+     */
+    public function test_an_iban_copy_goes_once_the_bank_statement_confirms_the_payout_at_the_latest_after_60_days(): void
+    {
+        $docs = $this->documents();
+        $this->travelTo('2027-10-27 03:40');
+        $due = fn () => app(Retention::class)->ibansDue(Retention::ibanDays())->pluck('id')->all();
+        $this->assertSame([$docs['kim']->id], $due(), 'Kim was paid out a year ago; Robin yesterday – nobody has confirmed it yet');
+
+        // The statement of 28 October shows Robin's 18.30: matched with the payout, the copy is no longer needed.
+        $payout = JournalEntry::query()->where('kind', 'expense_payout')->where('source_id', $docs['robin']->id)->sole();
+        $line = OutgoingPayment::query()->create(['account_id' => Account::system('bank')->id, 'booked_on' => '2027-10-28', 'amount_cents' => 1830,
+            'name' => 'Robin', 'hash' => 'robin-1', 'status' => 'unmatched', 'auto_match' => true]);
+        app(BankReconciliation::class)->match($line, [$payout->id]);
+        $this->assertSame([$docs['kim']->id, $docs['robin']->id], $due());
+        $this->assertSame(0, Artisan::call('kasmin:accounting:retention'));
+        $this->assertNull($docs['robin']->refresh()->getAttributes()['iban']);
+
+        // Not confirmed: at the latest 60 days after the payout was recorded.
+        $this->travelTo('2027-11-20 10:00');
+        $late = $this->paid($this->claim($this->person('Lou'), '2027-11-18', 2500, 'Paint'), '2027-11-20');
+        $this->travelTo('2028-01-19 03:40');
+        $this->assertNotContains($late->id, $due(), '60 days are not over yet');
+        $this->travelTo('2028-01-20 03:40');
+        $this->assertContains($late->id, $due());
+
+        // The migration: the old default 0 becomes 60, another choice stays.
+        $migration = require database_path('migrations/2027_07_10_000200_keep_iban_copies_until_the_bank_confirms_the_payout.php');
+        foreach (['0' => '60', '14' => '14', Retention::NEVER => Retention::NEVER] as $before => $after) {
+            Settings::set(Retention::IBAN_DAYS, (string) $before);
+            $migration->up();
+            $this->assertSame($after, DB::table('system_meta')->where('key', Retention::IBAN_DAYS)->value('value'));
+        }
     }
 
     public function test_the_nightly_run_deletes_only_the_files_and_the_iban_copies(): void
@@ -132,6 +171,7 @@ class RetentionTest extends TestCase
         // In the night after Robin's payout only the IBAN copies are due.
         $this->travelTo('2027-10-27 03:40');
         $this->assertSame(['receipts' => 0, 'ibans' => 2], app(Retention::class)->due(7, 0));
+        Settings::set(Retention::IBAN_DAYS, '0'); // chosen: in the night after the payout
         $this->assertSame(0, Artisan::call('kasmin:accounting:retention'));
         $this->assertNull($docs['kim']->refresh()->getAttributes()['iban']);
         $this->assertNull($docs['robin']->refresh()->getAttributes()['iban']);
@@ -313,7 +353,7 @@ class RetentionTest extends TestCase
         DB::table('journal_entries')->update(['receipt_path' => null]);
         (require database_path('migrations/2027_01_30_310500_keep_receipts_until_the_retention_is_chosen.php'))->up();
         Settings::flush();
-        $this->assertSame([7, 0], [Retention::receiptYears(), Retention::ibanDays()]);
+        $this->assertSame([7, 60], [Retention::receiptYears(), Retention::ibanDays()]);
     }
 
     public function test_rest_and_mcp_change_the_periods_only_with_confirm(): void

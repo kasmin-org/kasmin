@@ -104,9 +104,9 @@ class AccountingSettingsPage extends SettingsPage
                         ->live(onBlur: true)->visible(fn (Get $get) => (bool) $get('retention_receipts'))->required(fn (Get $get) => (bool) $get('retention_receipts'))
                         ->helperText(__('accounting.retention.receipt_years_hint')),
                     Toggle::make('retention_ibans')->label(__('accounting.retention.ibans'))->live()->helperText(__('accounting.retention.ibans_hint')),
-                    TextInput::make(Retention::IBAN_DAYS)->label(__('accounting.retention.iban_days'))->numeric()->integer()->minValue(0)->maxValue(3650)
+                    TextInput::make(Retention::IBAN_DAYS)->label(__('accounting.retention.iban_days_latest'))->numeric()->integer()->minValue(0)->maxValue(3650)
                         ->live(onBlur: true)->visible(fn (Get $get) => (bool) $get('retention_ibans'))->required(fn (Get $get) => (bool) $get('retention_ibans'))
-                        ->helperText(__('accounting.retention.iban_days_hint')),
+                        ->helperText(__('accounting.retention.iban_days_latest_hint')),
                     Text::make(fn (Get $get) => ($due = $this->retentionCheck($get)) !== null ? __('accounting.retention.warning', ['what' => Retention::counts($due['receipts'], $due['ibans'])]) : '')
                         ->color('danger')->visible(fn (Get $get) => $this->retentionCheck($get) !== null)->columnSpanFull(),
                     TextInput::make('retention_confirmation')->columnSpanFull()
@@ -132,7 +132,7 @@ class AccountingSettingsPage extends SettingsPage
         $data['retention_receipts'] = $years !== null;
         $data[Retention::RECEIPT_YEARS] = $years ?? 7;
         $data['retention_ibans'] = $days !== null;
-        $data[Retention::IBAN_DAYS] = $days ?? 0;
+        $data[Retention::IBAN_DAYS] = $days ?? Retention::IBAN_DEFAULT_DAYS;
         $data['retention_confirmation'] = null;
     }
 

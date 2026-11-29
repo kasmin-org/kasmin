@@ -30,6 +30,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   accounting and paid afterwards is income of the year the money comes in (cash basis), on the income accounts and cost centres of
   its lines – no longer *Receivables from before the start* among the other receipts. Only what was open on the start day counts.
   Have the tax adviser confirm it with the export.
+- **IBAN copies of expense claims (Q17):** deleted as soon as the bank statement confirms the payout (bank reconciliation), at the
+  latest after 60 days – the new default instead of "the night after the payout". Installations with the old default (0 days) get
+  the new one (migration); another number or *kept for good* stays.
 - **BREAKING – budgets are off unless chosen.** A new installation has budgets off unless they are chosen in the installer. An
   existing installation that has budgets keeps them on after the update (migration); one without budgets has them off – switch
   them on in the global settings when needed. `kasmin:install` in a terminal asks the new questions; scripts that run it in a

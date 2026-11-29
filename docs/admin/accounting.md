@@ -1038,7 +1038,7 @@ settings, the bank account, numbers and reminders of invoices in the invoice set
 | Use accounting | on; off = only invoicing – see [Use accounting, or only invoicing](#use-accounting-or-only-invoicing). While it is off, the page shows only this switch |
 | Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle) |
 | Delete receipt files after a period | on, **7 years** – see below |
-| Delete IBAN copies of paid expense claims | on, **0 days**: in the night after the payout – see below |
+| Delete IBAN copies of paid expense claims | on: as soon as the bank statement confirms the payout, **at the latest after 60 days** – see below |
 
 ### Retention of receipts and IBAN copies
 
@@ -1061,9 +1061,13 @@ payments.
 accounting period of its booking ends** – the way the legal retention of accounting documents is counted in many
 countries (in Austria 7 years, § 132 BAO; other countries differ – check it with your tax adviser). The day of the booking is the latest booking of the
 claim (approval, payout, donation) or the date of a typed booking; a rejected claim counts with its date. Without a period
-the calendar year of that day counts. An IBAN copy is kept for the days set after the day the payout was **recorded** in Kasmin – not
-the day of the payout typed in, which can lie in the past or the future; 0 deletes it in the night after, because it is
-needed only for the SEPA file of the payout.
+the calendar year of that day counts. An IBAN copy is deleted **as soon as the bank statement confirms the payout** – a line of an
+imported statement is matched with it in the [bank reconciliation](bank-reconciliation.md): the money has arrived, the copy is no
+longer needed to check it. Without that, it is deleted **at the latest** the days set (default 60) after the day the payout was
+**recorded** in Kasmin – not the day of the payout typed in, which can lie in the past or the future; 0 deletes it in the night
+after. Why not at once: until the money has arrived, the copy shows which IBAN the transfer went to, e.g. when a payout comes back
+(wrong IBAN, account closed). Installations that had the old default (0 days) get the new one with the update; another number or
+*kept for good* stays.
 
 **When.** Every night (at 03:40, with the other nightly jobs) Kasmin deletes what is due and writes it into the audit log:
 one entry per claim that changes and one for the run with the numbers. Nothing is deleted at the moment a setting is saved.
@@ -1080,7 +1084,7 @@ restored: the backups of Kasmin hold the database, not the files, and IBAN copie
 ```text
 Payout by bank ──► IBAN copied into the claim ──► SEPA file
                                           │
-                          days after the payout (0 = the next night)
+              bank statement confirms the payout ── or ── 60 days after the payout (at the latest)
                                           ▼
                              nightly run: IBAN copy deleted
 
@@ -1097,7 +1101,7 @@ nightly run on the day after: file deleted, booking and claim stay
 
 | Document | Booked | Its period ends | Kept until | Deleted in the night to |
 |---|---|---|---|---|
-| Kim's craft material, 61.70, paid out by bank on 5 November 2026 – IBAN copy | 5 Nov 2026 | – | 5 Nov 2026 (0 days) | 6 Nov 2026 |
+| Kim's craft material, 61.70, paid out by bank on 5 November 2026 – IBAN copy | 5 Nov 2026 | – | until the statement of 7 Nov 2026 is matched (at the latest 4 Jan 2027, 60 days) | the night after the match, e.g. 8 Nov 2026 |
 | Kim's craft material – receipt file | 5 Nov 2026 (payout) | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
 | A typed booking, 42.50 cash, with receipt | 15 Mar 2027 | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
 | Robin's postage, 18.30, paid on 26 October 2027 – receipt file | 26 Oct 2027 | 18 Oct 2028 | 31 Dec 2035 | 1 Jan 2036 |

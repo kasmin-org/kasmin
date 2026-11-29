@@ -362,6 +362,7 @@ return [
         'receipt_years' => 'Jahre', 'receipt_years_hint' => 'Gezählt ab dem Ende des Kalenderjahres, in dem die Buchungsperiode der Buchung endet.',
         'ibans' => 'IBAN-Kopien ausbezahlter Auslagen löschen', 'ibans_hint' => 'Die IBAN, die bei einer Auszahlung per Bank in die Auslage kopiert wird. Die IBAN, die die Person für Erstattungen gespeichert hat, bleibt. Aus: unbegrenzt aufbewahrt.',
         'iban_days' => 'Tage nach der Auszahlung', 'iban_days_hint' => '0 = in der Nacht nach der Auszahlung.',
+        'iban_days_latest' => 'Spätestens Tage nach der Auszahlung', 'iban_days_latest_hint' => 'Gelöscht, sobald der Kontoauszug die Auszahlung bestätigt (Bankabgleich), spätestens nach diesen Tagen (Standard 60; 0 = in der Nacht nach der Auszahlung).',
         'warning' => 'Mit diesen Fristen löscht der nächste Nachtlauf :what. Sie lassen sich nicht wiederherstellen: Die Datensicherungen der Datenbank enthalten keine Belegdateien und IBAN-Kopien nur, bis sie ausgetauscht werden.',
         'confirm' => 'Zur Bestätigung eintippen: :sentence', 'confirm_sentence' => ':what werden gelöscht.',
         'both' => ':receipts und :ibans', 'receipt_count' => '{0} keine Belegdateien|{1} 1 Belegdatei|[2,*] :count Belegdateien', 'iban_count' => '{0} keine IBAN-Kopien|{1} 1 IBAN-Kopie|[2,*] :count IBAN-Kopien',

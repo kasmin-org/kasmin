@@ -44,7 +44,7 @@ es sofort ausführen; jede Löschung wird protokolliert. Kommandozeile: `php art
 ## Belege und IBAN-Kopien der Buchhaltung
 
 Belegdateien von Auslagen und eingegebenen Buchungen (Voreinstellung 7 Jahre) und die IBAN-Kopien in ausbezahlten Auslagen
-(Voreinstellung: die Nacht nach der Auszahlung) haben eigene Aufbewahrungsfristen in *Buchhaltung → Einstellungen →
+(Voreinstellung: sobald der Kontoauszug die Auszahlung bestätigt, spätestens nach 60 Tagen) haben eigene Aufbewahrungsfristen in *Buchhaltung → Einstellungen →
 Buchhaltungseinstellungen*; gelöscht werden nur die Dateien und Kopien, nie Buchungen. Siehe
 [Buchhaltung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien).
 

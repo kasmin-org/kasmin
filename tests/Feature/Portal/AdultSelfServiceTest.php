@@ -153,6 +153,26 @@ class AdultSelfServiceTest extends TestCase
         $this->assertSame(1, FormResponse::query()->where('person_id', $kim->id)->count());
     }
 
+    public function test_a_child_with_an_own_login_does_not_cancel_what_its_legal_guardians_registered(): void
+    {
+        [$guardian] = $this->adult('Alex');
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2011-06-01']);
+        app(Guardianships::class)->add($kim, $guardian, 'test');
+        $kim = self::loginAddress($kim->id, 'kim@example.org');
+        $camp = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
+        $camp->roles()->create(['role_key' => 'child', 'capacity' => 10]);
+        $byGuardian = Participation::query()->create(['event_id' => $camp->id, 'person_id' => $kim->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $guardian->id]);
+        $this->actingAs($kim);
+        $this->post('/portal/children/'.$kim->public_id.'/participations/'.$byGuardian->id.'/cancel')->assertForbidden();
+        $this->assertSame('registered', $byGuardian->refresh()->status);
+        // What Kim registered itself, Kim may cancel.
+        $weekend = Event::query()->create(['title' => 'Weekend', 'starts_at' => '2027-05-01 09:00', 'ends_at' => '2027-05-02 16:00', 'status' => 'open']);
+        $weekend->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'registered_by' => 'self']);
+        $own = Participation::query()->create(['event_id' => $weekend->id, 'person_id' => $kim->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $kim->id]);
+        $this->post('/portal/children/'.$kim->public_id.'/participations/'.$own->id.'/cancel')->assertRedirect();
+        $this->assertSame('cancelled', $own->refresh()->status);
+    }
+
     public function test_a_child_only_reads_its_own_forms_and_the_legal_guardian_fills_them_in(): void
     {
         [$guardianUser, $guardian] = $this->adult('Robin');

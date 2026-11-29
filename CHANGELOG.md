@@ -175,7 +175,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - The data export of a person has a section *login* (addresses, confirmed, last login, second factor, lock and reason).
 
 - Children with their own login only read their forms, adults fill in theirs; before, a person under 18 without a legal
-  guardian could not change its own forms and adults only read their safety sheet.
+  guardian could not change its own forms and adults only read their safety sheet. Likewise a child with an own login no
+  longer cancels a registration its legal guardians made, changes its answers or answers an offered place (its own
+  registrations it still changes).
 - Changes of a form with emergency contacts go to the notification topic *Safety sheets*, and the dashboard counts the
   safety sheet or else the first form with emergency contacts.
 

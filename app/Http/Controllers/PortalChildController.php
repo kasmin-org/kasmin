@@ -182,6 +182,7 @@ class PortalChildController extends Controller
     {
         $child = $this->child($request, $publicId);
         [$model, $form] = $this->answered($request, $child, $participation);
+        $this->mayChange($request, $child, $model);
         abort_unless($model->event !== null && $this->answers->editable($model->event), 403);
         $this->answers->normalise($request, $form);
         $values = (array) ($request->validate($this->answers->rules($form, person: $model->person))['values'] ?? []);
@@ -212,6 +213,7 @@ class PortalChildController extends Controller
     {
         $child = $this->child($request, $publicId);
         $model = $this->participation($request, $child, $participation);
+        $this->mayChange($request, $child, $model);
         $this->registrations->cancel($model);
         if ($model->event !== null) {
             app(Corrections::class)->refreshDrafts($model->event);
@@ -241,6 +243,7 @@ class PortalChildController extends Controller
     {
         $child = $this->child($request, $publicId);
         $model = $this->participation($request, $child, $participation);
+        $this->mayChange($request, $child, $model);
         $accept = $request->validate(['answer' => ['required', 'in:accept,decline']])['answer'] === 'accept';
         try {
             $this->registrations->answerOffer($model, $accept);
@@ -273,6 +276,15 @@ class PortalChildController extends Controller
     }
 
     /** A registration of this person that the viewer may see (PE05a). */
+    /**
+     * A child with an own login (it has a running legal guardian) reads what its legal guardians registered, but does not
+     * cancel it, change its answers or answer an offered place – as with its forms (SF20). Its own registrations it changes.
+     */
+    private function mayChange(Request $request, Person $child, Participation $participation): void
+    {
+        abort_if($child->is($this->guardian($request)) && ! Audience::fillsInOwn($child) && ! $participation->isOwn(), 403);
+    }
+
     private function participation(Request $request, Person $child, int $id): Participation
     {
         $participation = Participation::query()->where('person_id', $child->id)->with('event', 'person')->findOrFail($id);

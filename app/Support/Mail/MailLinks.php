@@ -121,7 +121,7 @@ class MailLinks
         }
         $links = app(LoginLinks::class);
         $event = $mail->event_id !== null ? Event::query()->find($mail->event_id) : null;
-        ['token' => $token, 'model' => $model] = $links->issue($person, 'mail_link', 'limited', $links->mailLinkMinutes($person, $event), $event?->id);
+        ['token' => $token, 'model' => $model] = $links->issue($person, 'mail_link', 'limited', $links->mailLinkMinutes($person, $event), $event?->id, $mail->to_address);
 
         return [route('login.link', $token), $model->expires_at];
     }

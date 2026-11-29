@@ -223,7 +223,12 @@ matter of chance.
   nobody has logged in with it.
 - In the portal a person cannot remove its **last** login address.
 - As before, the e-mail addresses of a person with an administrative role are changed only by administrators and by the person
-  itself ([Roles](roles.md#protected-login-addresses)).
+  itself ([Roles](roles.md#protected-login-addresses)). **A token** (REST, MCP, an import through the API) never gives such a person
+  a new login address (`403`; the import adds the address without *Login*): whoever reads that mailbox would get into the admin
+  interface. Only an administrator in the admin interface can.
+- **Links end with their address.** When a login address is removed or changed, the links and codes sent to it stop working.
+- The address that was **confirmed first** is the one for mails about the login (codes, notices of an administrator login): an
+  address added later never takes them over.
 
 ## Children and the minimum age
 
@@ -280,15 +285,19 @@ anybody out on its own.
 - all login links and codes, and the links in mails (invoices, reminders, newsletter);
 - open approval links of automations;
 - a pending change of the address in the portal;
+- open invitations of further legal guardians the person sent (whoever read the mailbox must not become a legal guardian of the
+  children);
 - all API tokens of the person (they are revoked).
 
 Whatever stores the sessions (database, file, Redis …), the login only finds people who may log in – so also a session outside the
-database ends with the next request. The reason and the numbers of what ended are in the audit log (`login.locked`).
+database ends with the next request. A session also notes when its login began: every session from before the lock **stays ended
+after the lock is lifted**; the person logs in again with a new link or code. The reason and the numbers of what ended are in the audit log (`login.locked`).
 
 **What the person notices.** It is logged out at the next click. The login page gives the same answer as for everybody else and
 sends no mail, so nobody learns from it that a login is locked. Mails to the person still go out, but carry a link to the plain
 login page instead of a personal login link. If the mailbox was taken over, replace the address in the person form – administrators
-may do that while the lock lasts.
+may do that while the lock lasts. Also look at the children of a locked legal guardian: a login address given to a child stays the
+child's.
 
 **Limits.** Administrators cannot lock their own login. The last administrator who can log in cannot be locked (a locked
 administrator does not count): with two administrators, one can lock the other, but not the last one left. A locked login cannot
@@ -379,8 +388,10 @@ invoices; **legal guardians** their children; members of a **group** get the off
 - **Anonymising** empties every field of the login (remembered device, second factor, last login, lock, early login) and ends all
   sessions, links and tokens; the e-mail addresses are deleted anyway ([Data protection](privacy.md)).
 - **Merging duplicates**: the duplicate is logged out everywhere, its links and tokens end. The kept person keeps its second factor
-  or takes over the one of the duplicate; a lock of either of the two stays; the later last login counts; the login addresses move
-  to the kept person. A merge still never gives more rights ([Registration](registration.md#duplicates)).
+  or takes over the one of the duplicate; a lock of either of the two stays; the later last login counts. The e-mail addresses of the
+  duplicate move to the kept person **without the purpose *Login*** (and as not confirmed): a record somebody else made – e.g. a
+  sign-up with the name of the person – must never become a way into the kept person. Where the person logs in with such an address,
+  give *Login* again in the person form. A merge still never gives more rights ([Registration](registration.md#duplicates)).
 
 ## Advantages
 
@@ -426,7 +437,9 @@ The update brings the migration `2027_05_10_100000_merge_logins_into_people`. It
 
 - People who had an e-mail address with *Login* but no own login before (e.g. entered by hand) **may log in now**, if they are
   old enough. Remove *Login* where this is not wanted.
-- An address that is at several people with *Login*: the confirmed one, otherwise the oldest entry, is the login. Remove *Login* at
-  the others.
+- An address that was at several people with *Login*: the update leaves *Login* at the person of the old login with this address,
+  otherwise at the one who confirmed it, otherwise at the oldest entry; the others keep the address without *Login*. While the
+  upgrade is pending, the old login decides who logs in with it, as before.
+- The update records its progress: if it is cut off (e.g. a time limit of the web host), **Upgrade now** continues where it stopped.
 - Integrations: `GET /me` answers `person` instead of `user`; filters of the audit log use the actor `person`; `decided_by` and
   `changed_by` are the name of the person. `kasmin:login-link` finds the person by its login address.

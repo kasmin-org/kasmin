@@ -45,6 +45,15 @@ return new class extends Migration
         'transfer_batches' => ['created_by_id'],
     ];
 
+    /**
+     * Rows still to be moved hold the number of their login plus this: above every number of a login or a person, so the
+     * moves never collide with a unique index (e.g. one subscription per person and topic), whatever the numbers are.
+     */
+    private const OFFSET = 1_000_000_000_000;
+
+    /** What is moved already (system_meta): the migration continues there if it was cut off. */
+    private const PROGRESS = 'merge_logins_progress';
+
     public function up(): void
     {
         $this->addLoginFieldsToPeople();
@@ -58,25 +67,29 @@ return new class extends Migration
         foreach ($logins as $login) {
             $this->keepLogin($login);
         }
+        $this->oneLoginPerAddress(array_values($logins->all()));
         foreach (self::OWNED as $table) {
-            $this->moveOwned($table, $map);
+            $this->move($table, 'user_id', true, $map);
         }
         foreach (self::BY as $table => $columns) {
             foreach ($columns as $column) {
-                $this->moveBy($table, $column, $map);
+                $this->move($table, $column, false, $map);
             }
         }
         $this->moveRemaining($map);
         $this->moveLoginTokenAddress();
         // Only while the logins are still there: once they are gone, numbers in the log are numbers of people already.
-        if (Schema::hasTable('users')) {
-            $this->moveAuditLog($map);
-            $this->moveKeyBackupMarker($map);
-            // Sessions keep Laravel's column "user_id", which now holds the person. Sessions of the versions before are no
-            // longer logged in (PersonGuard); emptying the column keeps them out of the list of devices of a person.
-            if (Schema::hasTable('sessions') && Schema::hasColumn('sessions', 'user_id')) {
-                DB::table('sessions')->update(['user_id' => null]);
-            }
+        if (Schema::hasTable('users') && ($this->progress()['audit'] ?? null) !== 'done') {
+            DB::transaction(function () use ($map): void {
+                $this->moveAuditLog($map);
+                $this->moveKeyBackupMarker($map);
+                // Sessions keep Laravel's column "user_id", which now holds the person. Sessions of the versions before are no
+                // longer logged in (PersonGuard); emptying the column keeps them out of the list of devices of a person.
+                if (Schema::hasTable('sessions') && Schema::hasColumn('sessions', 'user_id')) {
+                    DB::table('sessions')->update(['user_id' => null]);
+                }
+                $this->setProgress('audit', 'done');
+            });
         }
 
         // Who read or got a system notification: the person.
@@ -86,6 +99,7 @@ return new class extends Migration
 
         Schema::dropIfExists('password_reset_tokens');
         Schema::dropIfExists('users');
+        DB::table('system_meta')->where('key', self::PROGRESS)->delete();
     }
 
     private function addLoginFieldsToPeople(): void
@@ -100,6 +114,7 @@ return new class extends Migration
             'login_locked_by_id' => fn (Blueprint $t) => $t->foreignId('login_locked_by_id')->nullable()->constrained('people')->nullOnDelete(),
             'early_login_allowed_at' => fn (Blueprint $t) => $t->timestamp('early_login_allowed_at')->nullable(),
             'early_login_allowed_by_id' => fn (Blueprint $t) => $t->foreignId('early_login_allowed_by_id')->nullable()->constrained('people')->nullOnDelete(),
+            'logins_valid_from' => fn (Blueprint $t) => $t->timestamp('logins_valid_from')->nullable(),
         ];
         foreach ($columns as $name => $add) {
             if (! Schema::hasColumn('people', $name)) {
@@ -148,39 +163,102 @@ return new class extends Migration
         ], fn ($value) => $value !== null));
     }
 
-    /** @param  array<int, int|null>  $map */
-    private function moveOwned(string $table, array $map): void
+    /**
+     * Before 0.34 a "login" on an address of a person meant nothing without an account, and nothing stopped two people
+     * from having it on the same address. Now it is the login: it stays at the person of the old account with this address,
+     * otherwise at the one who confirmed it, otherwise at the oldest entry; the others keep the address without "login".
+     *
+     * @param  list<object>  $logins
+     */
+    private function oneLoginPerAddress(array $logins): void
     {
-        if (! Schema::hasTable($table) || ! Schema::hasColumn($table, 'user_id')) {
-            return;
-        }
-        if ($this->hasForeignKey($table, 'user_id')) {
-            Schema::table($table, fn (Blueprint $t) => $t->dropForeign(['user_id']));
-        }
-        $rows = $this->rowsPerLogin($table, 'user_id', array_keys($map));
-        DB::table($table)->whereNotIn('user_id', array_keys(array_filter($map)))->delete();
-        foreach ($rows as $loginId => $ids) {
-            if (($map[$loginId] ?? null) !== null) {
-                $this->update($table, $ids, ['user_id' => $map[$loginId]]);
+        $owners = [];
+        foreach ($logins as $login) {
+            if (is_numeric($login->person_id ?? null)) {
+                $owners[mb_strtolower(trim((string) ($login->email ?? '')))] = (int) $login->person_id;
             }
         }
-        Schema::table($table, fn (Blueprint $t) => $t->renameColumn('user_id', 'person_id'));
-        Schema::table($table, fn (Blueprint $t) => $t->foreign('person_id')->references('id')->on('people')->cascadeOnDelete());
+        $points = DB::table('contact_points')->where('type', 'email')->orderByRaw('case when verified_at is null then 1 else 0 end')->orderBy('id')->get()
+            ->filter(fn (object $p) => in_array('login', (array) json_decode((string) ($p->purposes ?? '[]'), true), true))->groupBy('value');
+        foreach ($points as $value => $same) {
+            if ($same->pluck('person_id')->unique()->count() < 2) {
+                continue;
+            }
+            $winner = $owners[(string) $value] ?? (int) ($same->first()->person_id ?? 0);
+            foreach ($same->where('person_id', '!=', $winner) as $point) {
+                $purposes = array_values(array_diff((array) json_decode((string) $point->purposes, true), ['login']));
+                DB::table('contact_points')->where('id', $point->id)->update(['purposes' => json_encode($purposes)]);
+            }
+        }
     }
 
-    /** @param  array<int, int|null>  $map */
-    private function moveBy(string $table, string $column, array $map): void
+    /**
+     * Moves a column from the login to the person: first every number is raised by OFFSET (one statement), then each
+     * login's rows get the number of its person, then what is left (logins without a person) goes – rows of a login are
+     * deleted, "done by" becomes empty. Each step is recorded, so a migration that was cut off continues where it stopped.
+     *
+     * @param  array<int, int|null>  $map
+     */
+    private function move(string $table, string $column, bool $owned, array $map): void
     {
-        if (! Schema::hasTable($table) || ! Schema::hasColumn($table, $column) || ! $this->hasForeignKey($table, $column, 'users')) {
+        if (! Schema::hasTable($table)) {
             return;
         }
-        Schema::table($table, fn (Blueprint $t) => $t->dropForeign([$column]));
-        $rows = $this->rowsPerLogin($table, $column, array_keys($map));
-        DB::table($table)->whereNotNull($column)->whereNotIn($column, array_keys(array_filter($map)))->update([$column => null]);
-        foreach ($rows as $loginId => $ids) {
-            $this->update($table, $ids, [$column => $map[$loginId] ?? null]);
+        $to = $owned ? 'person_id' : $column;
+        $key = $table.'.'.$column;
+        $state = $this->progress()[$key] ?? null;
+        if ($state === null) {
+            if (! Schema::hasColumn($table, $column) || $this->foreignKeyTo($table, $column) === 'people') {
+                return; // moved before (or a new installation that has finished)
+            }
+            if ($this->foreignKeyTo($table, $column) !== null) {
+                Schema::table($table, fn (Blueprint $t) => $t->dropForeign([$column]));
+            }
+            DB::transaction(function () use ($table, $column, $key): void {
+                DB::table($table)->whereNotNull($column)->where($column, '<', self::OFFSET)
+                    ->increment($column, self::OFFSET);
+                $this->setProgress($key, 'raised');
+            });
+            $state = 'raised';
         }
-        Schema::table($table, fn (Blueprint $t) => $t->foreign($column)->references('id')->on('people')->nullOnDelete());
+        if ($state === 'raised') {
+            DB::transaction(function () use ($table, $column, $owned, $map, $key): void {
+                foreach ($map as $login => $person) {
+                    if ($person !== null) {
+                        DB::table($table)->where($column, $login + self::OFFSET)->update([$column => $person]);
+                    }
+                }
+                $rest = DB::table($table)->where($column, '>=', self::OFFSET);
+                $owned ? $rest->delete() : $rest->update([$column => null]);
+                $this->setProgress($key, 'moved');
+            });
+            $state = 'moved';
+        }
+        if ($state === 'moved') {
+            if ($owned && Schema::hasColumn($table, $column) && ! Schema::hasColumn($table, $to)) {
+                Schema::table($table, fn (Blueprint $t) => $t->renameColumn($column, $to));
+            }
+            if ($this->foreignKeyTo($table, $to) === null) {
+                Schema::table($table, function (Blueprint $t) use ($to, $owned): void {
+                    $foreign = $t->foreign($to)->references('id')->on('people');
+                    $owned ? $foreign->cascadeOnDelete() : $foreign->nullOnDelete();
+                });
+            }
+            $this->setProgress($key, 'done');
+        }
+    }
+
+    /** @return array<string, string> */
+    private function progress(): array
+    {
+        $value = json_decode((string) DB::table('system_meta')->where('key', self::PROGRESS)->value('value'), true);
+
+        return is_array($value) ? array_map('strval', $value) : [];
+    }
+
+    private function setProgress(string $key, string $state): void
+    {
+        DB::table('system_meta')->updateOrInsert(['key' => self::PROGRESS], ['value' => json_encode([$key => $state] + $this->progress()), 'updated_at' => now()]);
     }
 
     /** The address a login mail went to (Logins::confirmAddress). */
@@ -252,51 +330,23 @@ return new class extends Migration
                     continue;
                 }
                 $column = $key['columns'][0];
-                $nullable = collect(Schema::getColumns($table))->firstWhere('name', $column)['nullable'] ?? false;
-                if ($column === 'user_id' && ! $nullable) {
-                    $this->moveOwned($table, $map);
-                } elseif ($nullable) {
-                    $this->moveBy($table, $column, $map);
-                }
+                $nullable = (bool) (collect(Schema::getColumns($table))->firstWhere('name', $column)['nullable'] ?? false);
+                $this->move($table, $column, ! $nullable, $map);
             }
         }
     }
 
-    /**
-     * Ids of the rows of every login, read before anything is changed: a person can have the number of another login.
-     *
-     * @param  list<int>  $logins
-     * @return array<int, list<int>>
-     */
-    private function rowsPerLogin(string $table, string $column, array $logins): array
-    {
-        $rows = [];
-        foreach ($logins as $loginId) {
-            $rows[$loginId] = array_values(DB::table($table)->where($column, $loginId)->pluck('id')->map(fn ($id) => (int) $id)->all());
-        }
-
-        return $rows;
-    }
-
-    /**
-     * @param  list<int>  $ids
-     * @param  array<string, int|null>  $values
-     */
-    private function update(string $table, array $ids, array $values): void
-    {
-        foreach (array_chunk($ids, 500) as $chunk) {
-            DB::table($table)->whereIn('id', $chunk)->update($values);
-        }
-    }
-
-    private function hasForeignKey(string $table, string $column, ?string $to = null): bool
+    /** The table a foreign key of the column points to, or null. */
+    private function foreignKeyTo(string $table, string $column): ?string
     {
         foreach (Schema::getForeignKeys($table) as $key) {
-            if ($key['columns'] === [$column] && ($to === null || $key['foreign_table'] === $to || str_ends_with((string) $key['foreign_table'], '.'.$to))) {
-                return true;
+            if ($key['columns'] === [$column]) {
+                $to = (string) $key['foreign_table'];
+
+                return str_contains($to, '.') ? substr($to, (int) strrpos($to, '.') + 1) : $to;
             }
         }
 
-        return false;
+        return null;
     }
 };

@@ -98,10 +98,11 @@ Scopes `people:read` / `people:write`.
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. An e-mail address with `login` in `purposes` is a login address
   ([Login](login.md#who-may-log-in)); an address can be the login of one person only – a second one answers `422`. A
   **confirmed** login address cannot be removed (`422`): the person changes it in the portal; while its login is locked,
-  administrators replace it in the admin interface.
+  administrators replace it in the admin interface. A token never gives a person with a role for the admin interface a new
+  login address (`403`).
 - Login of a person ([Login](login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
   (`anonymised`, `locked`, `no_address` or `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
-  `locked` (`at`, `reason`, `by`, or `null`), `early_login_allowed_at` and `minimum_age`. `POST /people/{id}/login/early`
+  `locked` (`at`, `reason`, `by`, or `null`; the reason not via MCP), `early_login_allowed_at` and `minimum_age`. `POST /people/{id}/login/early`
   (`people:write`, `allowed` `true` or `false`) lets a child log in before the minimum age of the settings or withdraws it (the
   child is logged out everywhere); `422` if the person has reached the minimum age. The emergency lock needs the own scope
   `logins:write`: `POST /people/{id}/login/lock` (`reason`, required, at most 500 characters) ends at once all sessions, links in

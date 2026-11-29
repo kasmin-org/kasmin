@@ -231,7 +231,8 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertSame($this->child->id, $invoice->fresh()?->payer_id);
         $this->assertSame($this->child->id, $invoice->lines()->sole()->person_id);
         $this->assertNull($login->fresh(), 'the duplicate is gone');
-        $this->assertSame($this->child->id, self::loginOf('kim@example.org')->id, 'its login address moved to the kept person');
+        $this->assertTrue($this->child->contactPoints()->where('value', 'kim@example.org')->exists(), 'its address moved to the kept person');
+        $this->assertFalse(self::canLogIn('kim@example.org'), 'but not as a login: it is given again where the person logs in with it');
         $this->assertSame(2, $this->child->contactPoints()->count());
         $this->assertSame(1, $this->child->guardians()->count());
         $this->assertSame($this->guardian->id, Guardianships::payerOf($this->child->refresh())?->id);

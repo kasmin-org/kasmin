@@ -232,7 +232,13 @@ ist nie Zufall.
   Import): Mit ihr hat sich noch niemand angemeldet.
 - Im Portal kann eine Person ihre **letzte** Anmelde-Adresse nicht entfernen.
 - Wie bisher ändern die E-Mail-Adressen einer Person mit Verwaltungsrolle nur Administrator:innen und die Person selbst
-  ([Rollen](roles.md#geschützte-anmelde-adressen)).
+  ([Rollen](roles.md#geschützte-anmelde-adressen)). **Ein Token** (REST, MCP, ein Import über die API) gibt so einer Person nie eine
+  neue Anmelde-Adresse (`403`; der Import trägt die Adresse ohne *Anmeldung* ein): Wer dieses Postfach liest, käme sonst in die
+  Verwaltung. Das kann nur eine Administratorin oder ein Administrator in der Verwaltungsoberfläche.
+- **Links enden mit ihrer Adresse.** Wird eine Anmelde-Adresse entfernt oder geändert, gelten die Links und Codes nicht mehr, die an
+  sie geschickt wurden.
+- Die **zuerst bestätigte** Adresse ist die für Mails zur Anmeldung (Codes, Meldungen über die Anmeldung einer Verwaltungsrolle):
+  Eine später hinzugefügte Adresse übernimmt sie nie.
 
 ## Kinder und das Mindestalter
 
@@ -291,16 +297,21 @@ Ohne Kinder und Erziehungsberechtigte gibt es kein Mindestalter; die Einstellung
 - alle Anmeldelinks und Codes und die Links in Mails (Rechnungen, Erinnerungen, Newsletter);
 - offene Freigabe-Links von Automatisierungen;
 - eine offene Änderung der Adresse im Portal;
+- offene Einladungen weiterer Erziehungsberechtigter, die die Person verschickt hat (wer das Postfach gelesen hat, darf nicht
+  erziehungsberechtigt für die Kinder werden);
 - alle API-Tokens der Person (sie werden widerrufen).
 
 Gleich, wo die Sitzungen gespeichert sind (Datenbank, Datei, Redis …): Die Anmeldung findet nur Personen, die sich anmelden dürfen –
-also endet auch eine Sitzung außerhalb der Datenbank mit der nächsten Anfrage. Die Begründung und die Zahl dessen, was beendet wurde,
+also endet auch eine Sitzung außerhalb der Datenbank mit der nächsten Anfrage. Eine Sitzung merkt sich außerdem, wann ihre Anmeldung
+begann: Jede Sitzung von vor der Sperre **bleibt beendet, auch wenn die Sperre aufgehoben ist**; die Person meldet sich mit einem
+neuen Link oder Code wieder an. Die Begründung und die Zahl dessen, was beendet wurde,
 stehen im Audit-Protokoll (`login.locked`).
 
 **Was die Person bemerkt.** Sie ist beim nächsten Klick abgemeldet. Die Anmeldeseite gibt dieselbe Antwort wie allen anderen und
 schickt keine Mail; niemand erfährt dort, dass eine Anmeldung gesperrt ist. Mails an die Person gehen weiter hinaus, enthalten aber
 statt eines persönlichen Anmeldelinks einen Link zur gewöhnlichen Anmeldeseite. Wurde das Postfach übernommen, ersetzen Sie die
-Adresse im Formular der Person – das dürfen Administrator:innen, solange die Sperre besteht.
+Adresse im Formular der Person – das dürfen Administrator:innen, solange die Sperre besteht. Sehen Sie sich auch die Kinder einer
+gesperrten erziehungsberechtigten Person an: Eine Anmelde-Adresse, die ein Kind bekommen hat, bleibt die des Kindes.
 
 **Grenzen.** Die eigene Anmeldung kann man nicht sperren. Die letzte Administratorin oder der letzte Administrator, die oder der sich
 anmelden kann, kann nicht gesperrt werden (wer gesperrt ist, zählt nicht mehr): Bei zwei Administrator:innen kann eine die andere
@@ -395,8 +406,10 @@ Rollen** ([Rollen](roles.md)).
   beendet alle Sitzungen, Links und Tokens; die E-Mail-Adressen werden ohnehin gelöscht ([Datenschutz](privacy.md)).
 - **Doppelte Einträge zusammenführen**: Der doppelte Eintrag wird überall abgemeldet, seine Links und Tokens enden. Die behaltene
   Person behält ihren zweiten Faktor oder übernimmt den des doppelten Eintrags; eine Sperre einer der beiden bleibt; die spätere
-  letzte Anmeldung zählt; die Anmelde-Adressen gehen zur behaltenen Person. Ein Zusammenführen gibt weiterhin nie mehr Rechte
-  ([Anmeldung](registration.md#doppelte-einträge)).
+  letzte Anmeldung zählt. Die E-Mail-Adressen des doppelten Eintrags gehen **ohne die Verwendung *Anmeldung*** (und als nicht
+  bestätigt) zur behaltenen Person: Ein Eintrag, den jemand anderer angelegt hat – z. B. eine Registrierung mit dem Namen der Person –,
+  darf nie zu einem Weg in die behaltene Person werden. Meldet sich die Person mit so einer Adresse an, setzen Sie *Anmeldung* im
+  Formular der Person wieder. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Anmeldung](registration.md#doppelte-einträge)).
 
 ## Vorteile
 
@@ -447,7 +460,10 @@ Browser ([Kasmin aktualisieren](upgrading.md)); eine Kommandozeile ist nicht nö
 
 - Personen, die eine E-Mail-Adresse mit *Anmeldung*, aber bisher keinen eigenen Zugang hatten (z. B. von Hand eingetragen), **dürfen
   sich jetzt anmelden**, wenn sie alt genug sind. Entfernen Sie *Anmeldung*, wo das nicht gewollt ist.
-- Eine Adresse, die bei mehreren Personen mit *Anmeldung* steht: Die bestätigte, sonst der älteste Eintrag, ist die Anmeldung.
-  Entfernen Sie *Anmeldung* bei den anderen.
+- Eine Adresse, die bei mehreren Personen mit *Anmeldung* stand: Das Update lässt *Anmeldung* bei der Person des alten Zugangs mit
+  dieser Adresse, sonst bei der, die sie bestätigt hat, sonst beim ältesten Eintrag; die anderen behalten die Adresse ohne
+  *Anmeldung*. Solange das Upgrade aussteht, entscheidet wie bisher der alte Zugang, wer sich damit anmeldet.
+- Das Update merkt sich, wie weit es ist: Bricht es ab (z. B. ein Zeitlimit des Webhosters), macht **Jetzt aktualisieren** dort
+  weiter, wo es stehen geblieben ist.
 - Anbindungen: `GET /me` antwortet mit `person` statt `user`; Filter im Audit-Protokoll verwenden den Akteur `person`; `decided_by`
   und `changed_by` sind der Name der Person. `kasmin:login-link` findet die Person über ihre Anmelde-Adresse.

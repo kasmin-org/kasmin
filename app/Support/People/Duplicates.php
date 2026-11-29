@@ -98,6 +98,14 @@ class Duplicates
             // second factor, otherwise takes the duplicate's; a lock of either stays; the later last login counts.
             LoginLock::endEverything($duplicate);
             $this->mergeLogin($keep, $duplicate);
+            // Its addresses move without the purpose "login": a record made by somebody else (e.g. a sign-up with the name of
+            // the person) must never become a way into the kept person. Where the person logs in with it, it is given again.
+            foreach (DB::table('contact_points')->where('person_id', $duplicate->id)->where('type', 'email')->get() as $point) {
+                $purposes = (array) json_decode((string) ($point->purposes ?? '[]'), true);
+                if (in_array('login', $purposes, true)) {
+                    DB::table('contact_points')->where('id', $point->id)->update(['purposes' => json_encode(array_values(array_diff($purposes, ['login']))), 'verified_at' => null]);
+                }
+            }
             foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
                 foreach (Schema::getForeignKeys($table) as $fk) {
                     if ($fk['foreign_table'] === 'people' && count($fk['columns']) === 1) {

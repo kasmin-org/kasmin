@@ -4,7 +4,7 @@ return [
     'timeline' => 'Timeline', 'timeline_type' => 'Show', 'timeline_all' => 'Everything', 'timeline_types' => ['registration' => 'Registrations', 'group' => 'Groups', 'mail' => 'Mails', 'finance' => 'Invoices and payments', 'form' => 'Forms', 'login' => 'Logins', 'data' => 'Changes of data'], 'timeline_joined' => 'Joined :group (:source)', 'timeline_left' => 'Left :group', 'timeline_paid' => ':amount paid for :number', 'login_link' => 'Send login link', 'login_link_sent' => 'Login link sent.',
     'duplicates' => 'Duplicates', 'no_duplicates' => 'No probable duplicates.', 'merge' => 'Merge', 'different' => 'Different people', 'keep' => 'Keep the record of', 'merged' => 'Merged.',
     'merge_hint' => 'Everything of the other record moves to the kept one: legal guardians and children, emergency contacts, registrations, invoices, mails, forms. This cannot be undone.',
-    'merge_roles' => 'The other record has administrative roles. Remove them first, so a merge never gives more rights.', 'merge_invoiced' => 'Both records have an invoiced registration for the same event. Cancel one of them first.',
+    'merge_login_hint' => 'Its e-mail addresses move without the purpose “Login”: where the person logs in with one, give it again (person form).', 'merge_roles' => 'The other record has administrative roles. Remove them first, so a merge never gives more rights.', 'merge_invoiced' => 'Both records have an invoiced registration for the same event. Cancel one of them first.',
     'reasons' => ['name_birth' => 'Same name and date of birth', 'name' => 'Same name', 'sound_birth' => 'Similar name, same date of birth', 'mail' => 'Same e-mail address, similar first name'],
     'children_switch' => [
         'title' => 'Children and legal guardians', 'use' => 'Use children and legal guardians',
@@ -29,6 +29,7 @@ return [
             'no_address' => 'No login: no e-mail address with the purpose "Login"', 'too_young' => 'No login yet: younger than the minimum age for an own login',
         ],
         'confirmed' => 'confirmed', 'not_confirmed' => 'not confirmed yet (with the first login)',
+        'admin_address_by_token' => 'Login addresses of people with a role for the admin interface are given in the admin interface only, not with a token.',
         'address_taken' => 'Another person already logs in with :address. An address can be the login of one person only: remove the purpose "Login" here or at the other person.',
         'lock' => 'Lock the login for now', 'lock_submit' => 'Lock now', 'lock_reason' => 'Reason (in the audit log)',
         'lock_hint' => 'Emergency action, e.g. when somebody else got into the mailbox of the person or a login is misused. The person is logged out at once everywhere; links in mails, login codes, approval links and API tokens stop working. Until the lock is lifted, the person cannot log in. Copies of the data and the deletion go on by mail or letter.',

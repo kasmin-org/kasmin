@@ -54,7 +54,8 @@ class DataExport
             'login' => [
                 'addresses' => Logins::addresses($person)->map(fn ($c) => ['address' => $c->value, 'confirmed_at' => $c->getAttribute('verified_at')?->toIso8601String()])->values()->all(),
                 'last_login_at' => $person->last_login_at?->toIso8601String(), 'second_factor' => $person->two_factor_confirmed_at !== null,
-                'locked_at' => $person->login_locked_at?->toIso8601String(), 'locked_reason' => $person->login_locked_reason,
+                // The reason of a lock only in the copy of the own data, not in the one of a legal guardian.
+                'locked_at' => $person->login_locked_at?->toIso8601String(), 'locked_reason' => $person->is($viewer) ? $person->login_locked_reason : null,
                 'early_login_allowed_at' => $person->early_login_allowed_at?->toIso8601String(),
             ],
             'fields' => app(PersonFields::class)->export($person), // own fields (V8), also those switched off

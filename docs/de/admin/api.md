@@ -100,10 +100,11 @@ Scopes `people:read` / `people:write`.
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Eine E-Mail-Adresse mit `login` in `purposes` ist eine
   Anmelde-Adresse ([Anmelden](login.md#wer-sich-anmelden-darf)); eine Adresse kann nur die Anmeldung einer Person sein – eine zweite
   antwortet mit `422`. Eine **bestätigte** Anmelde-Adresse kann nicht entfernt werden (`422`): Die Person ändert sie im Portal;
-  solange ihre Anmeldung gesperrt ist, ersetzen Administrator:innen sie in der Verwaltung.
+  solange ihre Anmeldung gesperrt ist, ersetzen Administrator:innen sie in der Verwaltung. Ein Token gibt einer Person mit einer
+  Rolle für die Verwaltung nie eine neue Anmelde-Adresse (`403`).
 - Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
   `refusal` (`anonymised`, `locked`, `no_address` oder `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`,
-  `second_factor`, `locked` (`at`, `reason`, `by` oder `null`), `early_login_allowed_at` und `minimum_age`.
+  `second_factor`, `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht über MCP), `early_login_allowed_at` und `minimum_age`.
   `POST /people/{id}/login/early` (`people:write`, `allowed` `true` oder `false`) erlaubt einem Kind die Anmeldung vor dem
   Mindestalter der Einstellungen oder nimmt sie zurück (das Kind wird überall abgemeldet); `422`, wenn die Person das Mindestalter
   erreicht hat. Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,

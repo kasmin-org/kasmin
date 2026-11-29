@@ -80,7 +80,8 @@ class LoginsController extends ApiController
             'may_log_in' => $login['allowed'], 'refusal' => $login['refusal'],
             'addresses' => array_map(fn (array $a) => ['address' => $a['address'], 'confirmed' => $a['confirmed']], $login['addresses']),
             'last_login_at' => $login['last']?->toIso8601String(), 'second_factor' => $login['second_factor'],
-            'locked' => $login['locked'] !== null ? ['at' => $login['locked']['at']->toIso8601String(), 'reason' => $login['locked']['reason'], 'by' => $login['locked']['by']] : null,
+            // The reason is free text of an administrator: not to AI assistants (MCP).
+            'locked' => $login['locked'] !== null ? ['at' => $login['locked']['at']->toIso8601String(), 'reason' => ApiContext::viaMcp() ? null : $login['locked']['reason'], 'by' => $login['locked']['by']] : null,
             'early_login_allowed_at' => $login['early']?->toIso8601String(), 'minimum_age' => Logins::minimumAge(),
         ]]);
     }

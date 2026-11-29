@@ -53,6 +53,7 @@ use Illuminate\Support\Facades\DB;
  * @property int|null $login_locked_by_id
  * @property Carbon|null $early_login_allowed_at a child may log in before the minimum age (R26)
  * @property int|null $early_login_allowed_by_id
+ * @property Carbon|null $logins_valid_from sessions that began before (a lock) are no longer logged in (PersonGuard)
  */
 class Person extends Model implements AuthenticatableContract, AuthorizableContract, FilamentUser, HasName
 {
@@ -64,7 +65,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
     /** The fields of the login are never filled from input: only the login, the second factor and the lock write them. */
     public const LOGIN_FIELDS = [
         'remember_token', 'two_factor_secret', 'two_factor_confirmed_at', 'last_login_at',
-        'login_locked_at', 'login_locked_reason', 'login_locked_by_id', 'early_login_allowed_at', 'early_login_allowed_by_id',
+        'login_locked_at', 'login_locked_reason', 'login_locked_by_id', 'early_login_allowed_at', 'early_login_allowed_by_id', 'logins_valid_from',
     ];
 
     protected $guarded = ['id', 'public_id', ...self::LOGIN_FIELDS];
@@ -99,7 +100,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
         return [
             'birth_date' => 'date', 'anonymised_at' => 'datetime', 'payout_iban' => 'encrypted',
             'two_factor_secret' => 'encrypted', 'two_factor_confirmed_at' => 'datetime', 'last_login_at' => 'datetime',
-            'login_locked_at' => 'datetime', 'early_login_allowed_at' => 'datetime',
+            'login_locked_at' => 'datetime', 'early_login_allowed_at' => 'datetime', 'logins_valid_from' => 'datetime',
         ];
     }
 

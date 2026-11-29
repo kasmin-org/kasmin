@@ -4,6 +4,8 @@ namespace App\Support\Auth;
 
 use App\Models\ContactPoint;
 use App\Models\Person;
+use App\Support\Accounting\FourEyes;
+use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\People\Children;
 use App\Support\Settings;
@@ -180,18 +182,17 @@ final class Logins
     }
 
     /**
-     * The person who logs in with this address – whether or not they may log in now (the caller checks allows()). If old
-     * data has the address at several people, the one who confirmed it comes first, then the oldest entry.
+     * The person who logs in with this address – whether or not they may log in now (the caller checks allows()). Should
+     * the address be at several people, the one who confirmed it first comes first, then the oldest entry.
      */
     public static function find(string $email): ?Person
     {
         $email = Str::lower(trim($email));
-        $ids = self::ordered(self::loginPoints(ContactPoint::query())->where('value', $email))
-            ->whereHas('person', fn (Builder $q) => $q->whereNull('anonymised_at'))->pluck('person_id');
-        $id = $ids->first();
-        if ($id === null && LegacyLogins::active()) {
-            $id = LegacyLogins::personWithAddress($email);
-        }
+        // While the upgrade is pending, the old account decides first, as before 0.34 (several people may still have the
+        // purpose "login" on the address; the upgrade leaves it at the person of the account).
+        $id = LegacyLogins::active() ? LegacyLogins::personWithAddress($email) : null;
+        $id ??= self::ordered(self::loginPoints(ContactPoint::query())->where('value', $email))
+            ->whereHas('person', fn (Builder $q) => $q->whereNull('anonymised_at'))->value('person_id');
 
         return $id !== null ? Person::query()->find((int) $id) : null;
     }
@@ -214,7 +215,19 @@ final class Logins
      */
     public static function purposesFor(string $email, ?int $personId, array $purposes): array
     {
-        return in_array('login', $purposes, true) && self::takenByOther($email, $personId) ? array_values(array_diff($purposes, ['login'])) : $purposes;
+        $strip = in_array('login', $purposes, true) && (self::takenByOther($email, $personId) || ($personId !== null && ! self::tokenMayAdd($personId)));
+
+        return $strip ? array_values(array_diff($purposes, ['login'])) : $purposes;
+    }
+
+    /**
+     * Whether a new login address may be given to the person in this request: always in the admin interface, the portal
+     * and the public forms; with a token (REST, MCP, import through the API) not for somebody with a role for the admin
+     * interface – that would let whoever reads the new mailbox into it.
+     */
+    public static function tokenMayAdd(int $personId): bool
+    {
+        return ApiContext::token() === null || ! Permissions::administrative(Person::query()->find($personId));
     }
 
     /**
@@ -228,7 +241,10 @@ final class Logins
         }
         $point = $person->contactPoints()->where('type', 'email')->orderByDesc('is_primary')->orderBy('id')->first();
         if ($point !== null && ! self::takenByOther($point->value, $person->id)) {
-            $point->forceFill(['purposes' => array_values(array_unique([...($point->purposes ?? []), 'login']))])->save();
+            // Without the checks of the model: the role itself was given by somebody allowed to (roles:write for tokens).
+            $point->forceFill(['purposes' => array_values(array_unique([...($point->purposes ?? []), 'login']))])->saveQuietly();
+            Audit::record('address.login_for_role', $person, null, ['address' => $point->getKey()]);
+            FourEyes::checkAfterCommit();
         }
     }
 
@@ -263,6 +279,7 @@ final class Logins
      */
     private static function ordered(Builder $query): Builder
     {
-        return $query->orderByRaw('case when verified_at is null then 1 else 0 end')->orderByDesc('is_primary')->orderBy('id');
+        // The address confirmed first comes first: an address added later never takes over the mails about the login.
+        return $query->orderByRaw('case when verified_at is null then 1 else 0 end')->orderBy('verified_at')->orderByDesc('is_primary')->orderBy('id');
     }
 }

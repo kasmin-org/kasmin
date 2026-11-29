@@ -4,7 +4,7 @@ return [
     'timeline' => 'Verlauf', 'timeline_type' => 'Anzeigen', 'timeline_all' => 'Alles', 'timeline_types' => ['registration' => 'Anmeldungen', 'group' => 'Gruppen', 'mail' => 'Mails', 'finance' => 'Rechnungen und Zahlungen', 'form' => 'Formulare', 'login' => 'Zugänge', 'data' => 'Datenänderungen'], 'timeline_joined' => 'Zu :group hinzugefügt (:source)', 'timeline_left' => ':group verlassen', 'timeline_paid' => ':amount bezahlt für :number', 'login_link' => 'Anmeldelink senden', 'login_link_sent' => 'Anmeldelink gesendet.',
     'duplicates' => 'Doppelte Einträge', 'no_duplicates' => 'Keine wahrscheinlichen Doppelten.', 'merge' => 'Zusammenführen', 'different' => 'Verschiedene Personen', 'keep' => 'Diesen Eintrag behalten', 'merged' => 'Zusammengeführt.',
     'merge_hint' => 'Alles vom anderen Eintrag wechselt zum behaltenen: Erziehungsberechtigte und Kinder, Notfallkontakte, Anmeldungen, Rechnungen, Mails, Formulare. Das kann nicht rückgängig gemacht werden.',
-    'merge_roles' => 'Der andere Eintrag hat Verwaltungsrollen. Bitte zuerst entfernen, damit ein Zusammenführen nie mehr Rechte gibt.', 'merge_invoiced' => 'Beide Einträge haben eine verrechnete Anmeldung zur selben Veranstaltung. Bitte zuerst eine stornieren.',
+    'merge_login_hint' => 'Seine E-Mail-Adressen kommen ohne die Verwendung „Anmeldung“ mit: Meldet sich die Person mit einer davon an, diese Verwendung wieder setzen (Formular der Person).', 'merge_roles' => 'Der andere Eintrag hat Verwaltungsrollen. Bitte zuerst entfernen, damit ein Zusammenführen nie mehr Rechte gibt.', 'merge_invoiced' => 'Beide Einträge haben eine verrechnete Anmeldung zur selben Veranstaltung. Bitte zuerst eine stornieren.',
     'reasons' => ['name_birth' => 'Gleicher Name und gleiches Geburtsdatum', 'name' => 'Gleicher Name', 'sound_birth' => 'Ähnlicher Name, gleiches Geburtsdatum', 'mail' => 'Gleiche E-Mail-Adresse, ähnlicher Vorname'],
     'children_switch' => [
         'title' => 'Kinder und Erziehungsberechtigte', 'use' => 'Kinder und Erziehungsberechtigte verwenden',
@@ -29,6 +29,7 @@ return [
             'no_address' => 'Keine Anmeldung: keine E-Mail-Adresse mit der Verwendung „Anmeldung“', 'too_young' => 'Noch keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang',
         ],
         'confirmed' => 'bestätigt', 'not_confirmed' => 'noch nicht bestätigt (mit der ersten Anmeldung)',
+        'admin_address_by_token' => 'Anmelde-Adressen von Personen mit einer Rolle für die Verwaltung werden nur in der Verwaltungsoberfläche vergeben, nicht mit einem Token.',
         'address_taken' => 'Mit :address meldet sich schon eine andere Person an. Eine Adresse kann nur die Anmeldung einer Person sein: Verwendung „Anmeldung“ hier oder bei der anderen Person entfernen.',
         'lock' => 'Anmeldung vorübergehend sperren', 'lock_submit' => 'Jetzt sperren', 'lock_reason' => 'Begründung (im Protokoll)',
         'lock_hint' => 'Notfall-Aktion, z. B. wenn jemand Fremdes Zugriff auf das Postfach der Person hat oder ein Zugang missbraucht wird. Die Person wird sofort überall abgemeldet; Links in Mails, Login-Codes, Freigabe-Links und API-Token werden ungültig. Bis die Sperre aufgehoben ist, kann sich die Person nicht anmelden. Datenauskunft und Löschung gehen weiter per Mail oder Brief.',

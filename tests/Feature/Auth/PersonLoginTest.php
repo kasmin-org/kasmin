@@ -14,6 +14,7 @@ use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Api\ApiContext;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Logins;
@@ -26,6 +27,8 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\People\Children;
 use App\Support\People\Duplicates;
+use App\Support\People\Guardians;
+use App\Support\People\Guardianships;
 use App\Support\People\Overview;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
@@ -551,8 +554,11 @@ class PersonLoginTest extends TestCase
         $this->assertSame('Old mailbox taken over', $keep->login_locked_reason);
         $this->assertSame(0, DB::table('sessions')->where('user_id', $double->id)->count());
         $this->assertSame(0, LoginToken::query()->count());
-        $this->assertSame($keep->id, Logins::find('robin.old@example.org')?->id, 'the address moved to the kept person');
-        $this->assertFalse($keep->mayLogIn());
+        // The address moved, but not as a login: a record somebody else made must never become a way into the kept person.
+        $this->assertTrue($keep->contactPoints()->where('value', 'robin.old@example.org')->exists());
+        $this->assertNull(Logins::find('robin.old@example.org'));
+        $this->assertSame('robin@example.org', $keep->loginEmail());
+        $this->assertFalse($keep->mayLogIn(), 'locked');
     }
 
     public function test_administrators_replace_a_confirmed_login_address_only_while_the_login_is_locked(): void
@@ -592,5 +598,98 @@ class PersonLoginTest extends TestCase
         $this->assertSame($secret, $ada->refresh()->two_factor_secret);
         $this->assertDatabaseHas('audit_events', ['action' => 'two_factor.enabled', 'subject_id' => $ada->id]);
         $this->assertFalse(AuditEvent::query()->where('action', 'Person.updated')->where('subject_id', $ada->id)->exists(), 'the secret is not in the log');
+    }
+
+    public function test_a_token_never_gives_an_administrator_a_new_login_address(): void
+    {
+        $ada = $this->admin();
+        $bea = $this->admin('Bea');
+        $robin = $this->person('Robin', 'robin@example.org');
+        $token = ApiToken::issue($ada, 'people', ['people:read', 'people:write'])['plain'];
+        $this->withToken($token)->postJson("/api/v1/people/{$bea->public_id}/contact-points", ['type' => 'email', 'value' => 'attacker@example.org', 'purposes' => ['login'], 'is_primary' => true])->assertForbidden();
+        $this->assertNull(Logins::find('attacker@example.org'));
+        $this->withToken($token)->postJson("/api/v1/people/{$bea->public_id}/contact-points", ['type' => 'email', 'value' => 'bea.info@example.org', 'purposes' => ['information']])->assertCreated();
+        // For people without a role for the admin interface a token may.
+        $this->withToken($token)->postJson("/api/v1/people/{$robin->public_id}/contact-points", ['type' => 'email', 'value' => 'robin.new@example.org', 'purposes' => ['login']])->assertCreated();
+        $this->assertSame($robin->id, Logins::find('robin.new@example.org')?->id);
+        // An import through the API gives such an address without "login".
+
+        ApiContext::set(ApiToken::query()->firstOrFail());
+        $this->assertSame(['information'], Logins::purposesFor('other@example.org', $bea->id, ['login', 'information']));
+        $this->assertSame(['login', 'information'], Logins::purposesFor('other@example.org', $robin->id, ['login', 'information']));
+        ApiContext::set(null);
+        // In the admin interface an administrator may.
+        $this->actingAs($ada);
+        $bea->contactPoints()->create(['type' => 'email', 'value' => 'bea.second@example.org', 'purposes' => ['login']]);
+        $this->assertSame($bea->id, Logins::find('bea.second@example.org')?->id);
+        // The address confirmed first stays the one for mails about the login.
+        $this->assertSame('bea@example.org', $bea->refresh()->loginEmail());
+    }
+
+    public function test_a_session_from_before_the_lock_stays_ended_after_the_lock_is_lifted(): void
+    {
+        $ada = $this->admin();
+        $robin = $this->person('Robin', 'robin@example.org');
+        $mail = $this->loginMail('robin@example.org');
+        $this->assertNotNull($mail);
+        $this->post('/login/code', ['email' => 'robin@example.org', 'code' => $mail->code])->assertRedirect('/portal');
+        // A store Kasmin cannot empty (files, Redis): the session itself survives the lock.
+        $session = session()->all();
+        $this->travel(5)->seconds();
+        app(LoginLock::class)->lock($robin, $ada, 'Mailbox');
+        $this->travel(5)->seconds();
+        app(LoginLock::class)->unlock($robin->refresh(), $ada, 'New mailbox');
+        $this->assertTrue($robin->refresh()->mayLogIn());
+        $this->freshRequest();
+        $this->withSession($session)->get('/portal')->assertRedirect('/login');
+        $this->assertGuest();
+        // A new login works.
+        $this->travel(5)->seconds();
+        $mail = $this->loginMail('robin@example.org');
+        $this->assertNotNull($mail);
+        $this->post('/login/code', ['email' => 'robin@example.org', 'code' => $mail->code])->assertRedirect('/portal');
+        $this->freshRequest();
+        $this->get('/portal')->assertOk();
+    }
+
+    public function test_a_lock_ends_the_invitations_of_further_legal_guardians_and_removed_addresses_their_links(): void
+    {
+        $ada = $this->admin();
+        $gil = $this->person('Gil', 'gil@example.org');
+        $kid = Person::factory()->create(['birth_date' => now()->subYears(8)->toDateString()]);
+        app(Guardianships::class)->add($kid, $gil, 'test');
+        Mail::fake();
+        app(Guardians::class)->invite($gil, ['first_name' => 'Eve', 'last_name' => 'Intruder', 'email' => 'eve@example.org']);
+        $this->assertSame(1, DB::table('guardian_invitations')->whereNull('used_at')->where('expires_at', '>', now())->count());
+        app(LoginLock::class)->lock($gil, $ada, 'Mailbox taken over');
+        $this->assertSame(0, DB::table('guardian_invitations')->whereNull('used_at')->where('expires_at', '>', now())->count());
+
+        // A link sent to an address ends when the address is removed or changed.
+        $sam = $this->person('Sam', 'sam@example.org');
+        $sam->contactPoints()->create(['type' => 'email', 'value' => 'sam.old@example.org', 'purposes' => ['login']]);
+        $old = app(LoginLinks::class)->issue($sam, sentTo: 'sam.old@example.org');
+        $other = app(LoginLinks::class)->issue($sam, sentTo: 'sam@example.org');
+        $this->actingAs($ada);
+        $sam->contactPoints()->where('value', 'sam.old@example.org')->firstOrFail()->delete();
+        $this->assertNull($old['model']->fresh());
+        $this->assertNotNull($other['model']->fresh());
+    }
+
+    public function test_the_reason_of_a_lock_stays_with_administrators_and_the_person(): void
+    {
+        $ada = $this->admin();
+        $gil = $this->person('Gil', 'gil@example.org');
+        $kim = $this->person('Kim', 'kim@example.org', now()->subYears(16)->toDateString());
+        app(Guardianships::class)->add($kim, $gil, 'test');
+        app(LoginLock::class)->lock($kim, $ada, 'Secret reason');
+        $export = (string) json_encode(app(DataExport::class)->for($gil));
+        $this->assertStringNotContainsString('Secret reason', $export, 'not in the copy of a legal guardian');
+        $this->assertStringContainsString('Secret reason', (string) json_encode(app(DataExport::class)->for($kim->refresh())));
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($ada, 'assistant', ['people:read'], true)['plain'];
+        $answer = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_login', 'arguments' => ['person' => $kim->public_id]]])->json('result.content.0.text');
+        $this->assertStringContainsString('"refusal":"locked"', $answer);
+        $this->assertStringNotContainsString('Secret reason', $answer, 'not to AI assistants');
     }
 }

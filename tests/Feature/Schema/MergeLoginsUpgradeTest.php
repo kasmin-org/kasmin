@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Auth\LegacyLogins;
+use App\Support\Auth\Logins;
 use App\Support\Install\Defaults;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -56,6 +57,10 @@ class MergeLoginsUpgradeTest extends TestCase
         $this->gil->contactPoints()->create(['type' => 'email', 'value' => 'gil@example.org', 'purposes' => ['information'], 'is_primary' => true]);
         $this->secret = (new Google2FA)->generateSecretKey(32);
         $this->oldDatabase();
+        // Before 0.34 nothing stopped a second person from having "login" on the same address (e.g. a family address).
+        $hal = Person::factory()->create(['first_name' => 'Hal', 'last_name' => 'Family', 'birth_date' => '1984-01-01']);
+        DB::table('contact_points')->insert(['person_id' => $hal->id, 'type' => 'email', 'value' => 'admin@example.org', 'purposes' => json_encode(['login', 'information']),
+            'is_primary' => true, 'verified_at' => now()->subYear(), 'created_at' => now(), 'updated_at' => now()]);
     }
 
     /** The tables of the logins as up to 0.33: login 1 belongs to Gil (person 2), login 2 to Ada (person 1), login 3 to nobody. */
@@ -123,7 +128,8 @@ class MergeLoginsUpgradeTest extends TestCase
             DB::table('invoices')->insert(['type' => 'invoice', 'status' => 'draft', 'number' => null, 'payer_id' => $this->gil->id, 'payer_name' => $note, 'currency' => 'EUR', 'total_cents' => 100, 'created_by_id' => $login, 'created_at' => now(), 'updated_at' => now()]);
         }
         DB::table('api_tokens')->insert(['user_id' => 2, 'name' => 'sync', 'token_hash' => hash('sha256', 'kas_old'), 'prefix' => 'kas_old', 'scopes' => json_encode(['people:read']), 'mcp' => false, 'created_at' => now(), 'updated_at' => now()]);
-        foreach ([1 => 'registrations', 3 => 'payments'] as $login => $topic) {
+        // Crossed numbers and a unique index: login 1 (→ person 2) and login 2 (→ person 1) have the same topic.
+        foreach ([[1, 'registrations'], [2, 'registrations'], [3, 'payments']] as [$login, $topic]) {
             DB::table('notification_subscriptions')->insert(['user_id' => $login, 'topic' => $topic, 'frequency' => 'daily', 'created_at' => now(), 'updated_at' => now()]);
         }
         DB::table('audit_events')->insert([
@@ -169,6 +175,11 @@ class MergeLoginsUpgradeTest extends TestCase
 
     public function test_every_reference_moves_to_the_person_of_the_login(): void
     {
+        // A first try was cut off after the invoices were raised: the migration continues there.
+        Schema::table('invoices', fn (Blueprint $t) => $t->dropForeign(['created_by_id']));
+        DB::table('invoices')->whereNotNull('created_by_id')->increment('created_by_id', 1_000_000_000_000);
+        DB::table('system_meta')->insert(['key' => 'merge_logins_progress', 'value' => json_encode(['invoices.created_by_id' => 'raised'])]);
+
         $this->artisan('migrate', ['--force' => true])->assertExitCode(0); // @phpstan-ignore method.nonObject
 
         $this->assertFalse(Schema::hasTable('users'));
@@ -192,7 +203,11 @@ class MergeLoginsUpgradeTest extends TestCase
         // Crossed numbers: login 1 is Gil (person 2), login 2 is Ada (person 1), login 3 nobody.
         $this->assertSame([$gil->id, $ada->id, null], Invoice::query()->orderBy('id')->pluck('created_by_id')->map(fn ($id) => $id !== null ? (int) $id : null)->all());
         $this->assertSame([$ada->id], ApiToken::query()->pluck('person_id')->map(fn ($id) => (int) $id)->all());
-        $this->assertSame([[$gil->id, 'registrations']], DB::table('notification_subscriptions')->get()->map(fn ($r) => [(int) $r->person_id, $r->topic])->all(), 'the subscription of the login without person goes');
+        $this->assertEqualsCanonicalizing([[$gil->id, 'registrations'], [$ada->id, 'registrations']], DB::table('notification_subscriptions')->get()->map(fn ($r) => [(int) $r->person_id, $r->topic])->all(), 'the subscription of the login without person goes');
+        // The address stays the login of the person of the old account; the second person keeps it without "login".
+        $this->assertSame($ada->id, Logins::find('admin@example.org')?->id);
+        $this->assertSame(['information'], json_decode((string) DB::table('contact_points')->where('value', 'admin@example.org')->where('person_id', '!=', $ada->id)->value('purposes'), true));
+        $this->assertNull(DB::table('system_meta')->where('key', 'merge_logins_progress')->value('value'), 'nothing left to continue');
         $audit = DB::table('audit_events')->whereIn('action', ['test.by_gil', 'test.by_nobody', 'login.token_issued', 'test.api'])->orderBy('id')->get()->all();
         $this->assertCount(4, $audit);
         $this->assertSame(['person', $gil->id], [$audit[0]->actor_type, (int) $audit[0]->actor_id]);

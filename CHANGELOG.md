@@ -142,7 +142,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   codes, links in mails, approval links, a pending change of the address and the API tokens of the person; the guard finds only
   people who may log in, so also sessions outside the database end at the next request. Administrators cannot lock themselves,
   the last administrator who can log in cannot be locked. The rights under the GDPR stay (by mail or letter). While a login is
-  locked, administrators may replace a confirmed login address in the person form.
+  locked, administrators may replace a confirmed login address in the person form. The lock also ends open invitations of further
+  legal guardians the person sent, and every session from before it stays ended after the lock is lifted (also in a session
+  store outside the database).
 - **Children before the minimum age** (R26): people (edit) can allow a child to log in before the minimum age of the settings –
   with a warning that it differs from them – and withdraw it (the child is logged out everywhere); REST
   `POST /people/{id}/login/early`, MCP `set_early_login`. Legal guardians give their children an own login address from the
@@ -224,8 +226,17 @@ All notable changes to Kasmin are documented in this file. The format is based o
   not anonymised, with a login address, old enough), for every request and every session driver; API tokens need an
   administrator who may log in. Login fields are never filled from input and never in the generic audit entries or exports; the
   import keeps no copy of them.
-- The update of the merged login runs without a transaction: SQLite rebuilds the table of people for its foreign keys and cannot
-  switch off their checks inside one (which would delete the contact data and roles of everybody).
+- A token (REST, MCP, an import through the API) never gives a person with a role for the admin interface a new login address
+  (`403`, the import leaves out *Login*): a token with `people:write` must not open the admin interface to another mailbox.
+- Merging duplicates moves the e-mail addresses of the duplicate without *Login*: a record made by somebody else (e.g. a sign-up
+  with the name of a person) never becomes a way into the kept person.
+- Links and codes sent to an address end when the address is removed or changed; the address confirmed first gets the mails about
+  the login. The reason of a lock is neither in the data export of a legal guardian nor given to AI assistants (MCP); two locks
+  at the same time cannot leave nobody who can log in.
+- The update of the merged login runs without a transaction (SQLite rebuilds the table of people for its foreign keys and cannot
+  switch off their checks inside one, which would delete the contact data and roles of everybody). It raises the numbers first, so
+  moving them never collides with a unique index, records its progress and continues where it stopped if it was cut off; an
+  address that several people had with *Login* stays the login of the person of the old account.
 
 ## [0.33.1] - 2026-11-29
 

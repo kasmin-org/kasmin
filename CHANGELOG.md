@@ -50,6 +50,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Validation messages in German: a German installation showed every message of a form in English (*The name field is
   required.*), as Laravel brings them only in English – in the admin interface, the portal, the public forms and the
   installer. `lang/de/validation.php` has all rules now.
+- Import wizard with *Use children and legal guardians* off: the columns of legal guardians and *family* were still offered
+  and guessed from the file (every such row was then refused), and the section *Families* was shown.
 
 ### Security
 

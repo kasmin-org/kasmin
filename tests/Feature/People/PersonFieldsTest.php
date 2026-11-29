@@ -25,6 +25,7 @@ use App\Support\People\Duplicates;
 use App\Support\People\PersonFields;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Validation\ValidationException;
@@ -316,7 +317,7 @@ class PersonFieldsTest extends TestCase
             try {
                 $badge->refresh()->update($change);
                 $this->fail('changed '.(string) array_key_first($change));
-            } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            } catch (AuthorizationException) {
             }
         }
         $badge->refresh()->update(['name' => 'Lifeguard until', 'help' => 'From the card']); // the rest of the field stays editable

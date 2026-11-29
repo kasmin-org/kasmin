@@ -27,8 +27,8 @@ use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use RuntimeException;
 use Illuminate\Support\Facades\DB;
+use RuntimeException;
 use Tests\TestCase;
 
 /** Price 450, deposit 100 (not refundable), balance 350 with sibling discount 20 per position (cap 3). */

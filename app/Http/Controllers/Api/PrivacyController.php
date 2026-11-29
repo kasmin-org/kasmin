@@ -2,8 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use Illuminate\Support\Facades\DB;
-use App\Support\People\PersonFields;
 use App\Models\Consent;
 use App\Models\EmergencyContact;
 use App\Models\FormField;
@@ -12,10 +10,12 @@ use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\PersonFields;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Data protection: consents, deletion requests, the data export of a person and anonymising. Scopes: audit:read to

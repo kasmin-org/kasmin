@@ -323,7 +323,7 @@ class Forms
         // Admin notification with field labels only, never values (NT03).
         if ($changed !== []) {
             $labels = $form->fields->whereIn('key', $changed)->map(fn (FormField $f) => $f->labelText())->implode(', ');
-            app(Notifier::class)->event($form->key === 'safety_sheet' ? 'safety_updates' : 'profile_updates',
+            app(Notifier::class)->event($form->key === 'safety_sheet' || $form->family_emergency_contacts ? 'safety_updates' : 'profile_updates',
                 __('forms.notify_changed', ['form' => $form->label(), 'name' => $person->fullName(), 'fields' => $labels]), url('/admin/people/'.$person->id));
         }
 

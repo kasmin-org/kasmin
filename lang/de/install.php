@@ -22,4 +22,10 @@ return [
     'innodb_missing' => 'Der Datenbankserver kann keine Tabellen mit InnoDB anlegen. Kasmin braucht InnoDB (Transaktionen, Zeilensperren, Fremdschlüssel) und wurde nicht installiert. Fragen Sie Ihr Hosting nach einer Datenbank mit InnoDB – bei MariaDB und MySQL ist es der Standard.',
     'disclaimer_hint' => 'Bitte lesen Sie den Haftungsausschluss und bestätigen Sie ihn. Die Bestätigung wird mit der Installation gespeichert.',
     'disclaimer_required' => 'Bitte bestätigen Sie den Haftungsausschluss.',
+    'template' => 'Vorlage', 'template_hint' => 'Wofür die Standardinhalte gemacht sind. Beides lässt sich später ändern: alles sind normale Einstellungen und Datensätze.',
+    'templates' => ['camp' => 'Kinder- und Jugendlager', 'club' => 'Verein ohne Kinder'],
+    'templates_hint' => [
+        'camp' => 'Kinder und Erziehungsberechtigte, Sicherheitsblatt, die Rollen Kind und Nachwuchs-Betreuung, Geschwisterrabatt und die Automationen eines Lagers.',
+        'club' => 'Keine Kinder und Erziehungsberechtigten; ein Formular „Notfallkontakt und Gesundheit“, das Erwachsene selbst ausfüllen, Mitgliedsnummer und Eintrittsdatum als Stammdatenfelder, Mitgliedsbeiträge und Erinnerungen.',
+    ],
 ];

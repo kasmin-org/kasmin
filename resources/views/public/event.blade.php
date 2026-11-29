@@ -19,7 +19,7 @@
     @endif
     <div class="mt-6 grid gap-3">
         @if ($event->status === 'open')
-            @if ($event->roles->contains('registered_by', 'guardian'))<a class="block rounded-lg bg-kasmin-600 px-4 py-3 text-center font-semibold text-white" href="{{ route('register') }}" target="_top">{{ __('public.register_child') }}</a>@endif
+            @if (\App\Support\People\Children::used() && $event->roles->contains('registered_by', 'guardian'))<a class="block rounded-lg bg-kasmin-600 px-4 py-3 text-center font-semibold text-white" href="{{ route('register') }}" target="_top">{{ __('public.register_child') }}</a>@endif
             @foreach ($forms as $f)<a class="block rounded-lg bg-kasmin-600 px-4 py-3 text-center font-semibold text-white" href="{{ route('public.form', [$f->slug] + (request()->boolean('embed') ? ['embed' => 1] : [])) }}">{{ $f->titleText() }}</a>@endforeach
         @else
             <p role="status">{{ __($event->status === 'announced' ? 'public.not_open' : 'public.closed_event') }}@if ($event->status === 'announced' && $event->registration_opens_at) {{ $event->registration_opens_at->isoFormat('LLL') }}@endif</p>

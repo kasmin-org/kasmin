@@ -27,6 +27,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - The tabs *Memberships* and *Emergency contacts* of the person page and *Roles* of the group page named their records by the
   class in the German interface (*Keine memberships*, *Group Role Assignment erstellen*); they have names in both languages
   now.
+- With *Use children and legal guardians* switched off, some forms still offered choices about children: *What a child
+  registers itself* in the organisation settings (under the heading *Children and legal guardians*), forms *for children*,
+  *One mail per recipient (all children in one)* in mailings, *Legal guardians* as recipients of automations, the waitlist
+  priority *Sibling takes part* and *Register a child* on the public page of an event. A choice stored before stays
+  selectable.
 
 ### Security
 

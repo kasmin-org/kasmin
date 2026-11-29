@@ -6,6 +6,7 @@ use App\Models\GroupWaitlistEntry;
 use App\Models\Participation;
 use App\Support\Audit\Audit;
 use App\Support\Events\Waitlist;
+use App\Support\People\Children;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Textarea;
@@ -28,7 +29,8 @@ class WaitlistActions
             Action::make('flags')->label(__('events.waitlist_flags_title'))->icon('heroicon-o-flag')->visible($waiting)
                 ->fillForm(fn (Participation|GroupWaitlistEntry $record) => ['flags' => $record->waitlist_flags ?? [], 'note' => $record->waitlist_note])
                 ->schema([
-                    CheckboxList::make('flags')->label(__('events.waitlist_flags_title'))->options(__('events.waitlist_flags')),
+                    // Without children and legal guardians (V6) there are no siblings to take part.
+                    CheckboxList::make('flags')->label(__('events.waitlist_flags_title'))->options(fn () => collect(__('events.waitlist_flags'))->when(! Children::used(), fn ($c) => $c->except('sibling'))->all()),
                     TextInput::make('note')->label(__('events.waitlist_note'))->maxLength(250)->helperText(__('events.waitlist_note_hint')),
                 ])
                 ->action(function (Participation|GroupWaitlistEntry $record, array $data) {

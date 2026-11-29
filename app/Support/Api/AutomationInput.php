@@ -234,6 +234,7 @@ class AutomationInput
             'conditions.rules.*.min' => ['nullable', 'integer'],
             'conditions.rules.*.max' => ['nullable', 'integer'],
             'conditions.rules.*.not' => ['nullable', 'boolean'],
+            ...GroupMembers::fieldRuleValidation('conditions.rules'),
             'once' => ['nullable', 'boolean'],
             'steps' => ['required', 'array', 'min:1', 'max:20'],
             'steps.*.type' => ['required', Rule::in(array_keys(self::STEP_KEYS))],
@@ -258,8 +259,9 @@ class AutomationInput
         if ($source === 'people' && $rules === []) {
             $errors['config.conditions.rules'][] = 'All people need at least one condition.';
         }
+        app(GroupMembers::class)->checkFieldRules($rules, 'config.conditions.rules');
         foreach ($rules as $i => $rule) {
-            if (! in_array($rule['field'], ['age', 'events'], true) && ($rule['value'] ?? null) === null) {
+            if (! in_array($rule['field'], ['age', 'events', 'person_field'], true) && ($rule['value'] ?? null) === null) {
                 $errors["config.conditions.rules.{$i}.value"][] = 'The value is missing.';
             }
         }

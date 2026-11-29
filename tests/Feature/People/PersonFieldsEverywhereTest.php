@@ -3,10 +3,12 @@
 namespace Tests\Feature\People;
 
 use App\Filament\Pages\EventListsPage;
+use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
+use App\Models\Group;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
@@ -14,6 +16,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
+use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use App\Support\Settings;
@@ -32,6 +35,8 @@ use Tests\TestCase;
 class PersonFieldsEverywhereTest extends TestCase
 {
     use RefreshDatabase;
+
+    private int $tokens = 0;
 
     protected function setUp(): void
     {
@@ -71,7 +76,7 @@ class PersonFieldsEverywhereTest extends TestCase
     /** @param  list<string>  $scopes */
     private function token(array $scopes, bool $mcp = false): string
     {
-        return ApiToken::issue($this->user('administrator', 'api'.count($scopes).($mcp ? 'm' : '').'@example.org'), 'test', $scopes, $mcp)['plain'];
+        return ApiToken::issue($this->user('administrator', 'api'.(++$this->tokens).'@example.org'), 'test', $scopes, $mcp)['plain'];
     }
 
     /**
@@ -220,5 +225,85 @@ class PersonFieldsEverywhereTest extends TestCase
         $mcp = $this->token(['events:read', 'people:read'], true);
         $text = (string) $this->mcp($mcp, 'get_event_list', ['id' => $event->public_id, 'key' => 'participants', 'fields' => ['Size']])->assertOk()->json('result.content.0.text');
         $this->assertSame('S', json_decode($text, true)['data']['rows'][0][9]);
+    }
+
+    // --- Rules of groups ---------------------------------------------------------------------------------------------
+
+    /** @param  list<array<string, mixed>>  $rules */
+    private function members(array $rules, string $match = 'all'): array
+    {
+        $group = Group::query()->create(['name' => 'By rules '.uniqid(), 'kind' => 'dynamic', 'filter' => ['match' => $match, 'rules' => $rules]]);
+
+        return Person::query()->whereIn('id', app(GroupMembers::class)->matching($group))->orderBy('first_name')->pluck('first_name')->all();
+    }
+
+    public function test_rules_of_groups_on_custom_fields(): void
+    {
+        $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal', 'Sergeant']]);
+        $plot = $this->field('Plot', 'number');
+        $course = $this->field('First aid course until', 'date');
+        $spirit = $this->field('Spirit name', 'text');
+        $duties = $this->field('Duties', 'choices', ['choices' => ['Kitchen', 'Tents']]);
+        $fields = app(PersonFields::class);
+        foreach ([
+            'Ann' => [$rank->id => 'Corporal', $plot->id => 17, $course->id => '2027-03-20', $spirit->id => 'Swift Otter', $duties->id => ['Kitchen', 'Tents']],
+            'Ben' => [$rank->id => 'Private', $plot->id => 4.5, $course->id => '2029-01-01', $duties->id => ['Tents']],
+            'Cid' => [],
+        ] as $first => $values) {
+            $fields->setMany(Person::factory()->create(['first_name' => $first, 'last_name' => 'Doe']), $values);
+        }
+
+        $this->assertSame(['Ann', 'Ben'], $this->members([['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'filled']]));
+        $this->assertSame(['Cid'], $this->members([['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'filled', 'not' => true]]));
+        $this->assertSame(['Ann'], $this->members([['field' => 'person_field', 'person_field' => 'Rank', 'op' => 'equals', 'field_value' => 'corporal']]));
+        $this->assertSame(['Ann', 'Ben'], $this->members([['field' => 'person_field', 'person_field' => $duties->key, 'op' => 'equals', 'field_value' => 'Tents']]));
+        $this->assertSame(['Ann'], $this->members([['field' => 'person_field', 'person_field' => $spirit->id, 'op' => 'contains', 'field_value' => 'otter']]));
+        $this->assertSame(['Ben'], $this->members([['field' => 'person_field', 'person_field' => $plot->id, 'op' => 'range', 'to' => '10']]));
+        $this->assertSame(['Ben'], $this->members([['field' => 'person_field', 'person_field' => $plot->id, 'op' => 'equals', 'field_value' => '4,5']]));
+        // Relative dates: whose first aid course runs out within the next 30 days.
+        $this->assertSame(['Ann'], $this->members([['field' => 'person_field', 'person_field' => $course->id, 'op' => 'range', 'from' => 'today', 'to' => 'today+30']]));
+        $this->assertSame(['Ann', 'Ben'], $this->members([['field' => 'person_field', 'person_field' => $course->id, 'op' => 'range', 'from' => '2027-01-01']]));
+        // Combined with other rules; a field that is switched off fits nobody.
+        $this->assertSame(['Ann', 'Ben', 'Cid'], $this->members([['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'filled'], ['field' => 'person_field', 'person_field' => $spirit->id, 'op' => 'filled', 'not' => true]], 'any'));
+        $rank->update(['active' => false]);
+        $this->assertSame([], $this->members([['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'filled']]));
+    }
+
+    public function test_rules_on_custom_fields_via_rest_mcp_and_the_page(): void
+    {
+        $rank = $this->field('Rank', 'text');
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $fields = app(PersonFields::class);
+        $fields->setMany(Person::factory()->create(['first_name' => 'Ann']), [$rank->id => 'Corporal']);
+
+        $token = $this->token(['people:read', 'people:write']);
+        $id = $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'Corporals', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'person_field', 'person_field' => 'Rank', 'op' => 'equals', 'field_value' => 'Corporal']]]])
+            ->assertCreated()->json('data.id');
+        $this->assertSame(1, Group::query()->findOrFail($id)->people()->count());
+        $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'X', 'kind' => 'dynamic', 'filter' => ['rules' => [['field' => 'person_field', 'person_field' => 'Shoe size']]]])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'Y', 'kind' => 'dynamic', 'filter' => ['rules' => [['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'bigger']]]])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'Z', 'kind' => 'dynamic', 'filter' => ['rules' => [['field' => 'person_field', 'person_field' => $badge->id, 'op' => 'filled']]]])->assertForbidden();
+        $this->withToken($this->token(['people:read', 'people:write', 'health:read']))->postJson('/api/v1/groups', ['name' => 'Z', 'kind' => 'dynamic', 'filter' => ['rules' => [['field' => 'person_field', 'person_field' => $badge->id, 'op' => 'filled']]]])->assertCreated();
+
+        // Conditions of own automations are the same rules.
+        $automations = $this->token(['automations:read', 'automations:write', 'people:read']);
+        $own = ['name' => 'Corporal reminder', 'trigger' => 'daily', 'trigger_config' => ['time' => '07:00'], 'config' => ['target' => ['source' => 'people'], 'conditions' => ['match' => 'all', 'rules' => [['field' => 'person_field', 'person_field' => 'Rank', 'op' => 'filled']]], 'steps' => [['type' => 'notify_team', 'text' => 'Check']]]];
+        $this->withToken($automations)->postJson('/api/v1/automations', $own)->assertCreated();
+        $own['name'] = 'Badges';
+        $own['config']['conditions']['rules'][0]['person_field'] = $badge->id;
+        $this->withToken($automations)->postJson('/api/v1/automations', $own)->assertForbidden();
+
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = $this->token(['people:read', 'people:write'], true);
+        $this->mcp($mcp, 'create_group', ['name' => 'Corporals by MCP', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'person_field', 'person_field' => 'Rank', 'op' => 'filled']]]])->assertOk()->assertJsonPath('result.isError', false);
+        $this->assertTrue(Group::query()->where('name', 'Corporals by MCP')->exists());
+
+        $this->actingAs($this->user('administrator', 'boss@example.org'));
+        Livewire::test(CreateGroup::class)->fillForm(['name' => 'By page', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'equals', 'field_value' => 'Corporal']]]])
+            ->call('create')->assertHasNoFormErrors();
+        $group = Group::query()->where('name', 'By page')->firstOrFail();
+        $this->assertSame(['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'equals', 'field_value' => 'Corporal'], array_intersect_key($group->filter['rules'][0] ?? [], array_flip(['field', 'person_field', 'op', 'field_value'])));
+        app(GroupMembers::class)->update($group);
+        $this->assertSame(1, $group->people()->count());
     }
 }

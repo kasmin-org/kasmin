@@ -100,11 +100,13 @@ class GroupsController extends ApiController
             'filter.rules.*.min' => ['nullable', 'integer'],
             'filter.rules.*.max' => ['nullable', 'integer'],
             'filter.rules.*.not' => ['nullable', 'boolean'],
+            ...GroupMembers::fieldRuleValidation('filter.rules'),
             'filter.statuses' => ['nullable', 'array'],
             'filter.statuses.*' => ['string', 'max:20'],
             'filter.roles' => ['nullable', 'array'],
             'filter.roles.*' => ['string', 'max:32'],
         ]);
+        app(GroupMembers::class)->checkFieldRules((array) ($data['filter']['rules'] ?? []), 'filter.rules');
         if (array_key_exists('event', $data)) {
             $data['event_id'] = $data['event'] !== null ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null;
         }

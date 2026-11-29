@@ -167,7 +167,7 @@ class ParticipationsRelationManager extends RelationManager
                             $user = auth()->user();
                             $safety = $user instanceof User && EventLists::mayViewSafety($user);
 
-                            return $form === null ? [] : $form->fields->reject(fn (FormField $f) => $f->isConfidential() && ! $safety)
+                            return $form === null ? [] : $form->fields->reject(fn (FormField $f) => ($f->isConfidential() && ! $safety) || ! EventLists::visibleQuestion($f))
                                 ->map(fn (FormField $f) => TextEntry::make('a_'.$f->key)->label($f->labelText())->state(FormValue::text($f, $values[$f->key] ?? null))->placeholder('–'))->values()->all();
                         }),
                     Action::make('confirmation')->label(__('events.confirmation.title'))->icon('heroicon-o-document-check')->openUrlInNewTab()

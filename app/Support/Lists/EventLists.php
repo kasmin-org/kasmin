@@ -431,7 +431,7 @@ class EventLists
     }
 
     /** A question on a custom field (V8) shows its answers only to who may see the field. */
-    private static function visibleQuestion(FormField $field): bool
+    public static function visibleQuestion(FormField $field): bool
     {
         $custom = $field->type === 'person_field' ? $field->personField() : null;
 

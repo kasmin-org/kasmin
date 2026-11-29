@@ -96,7 +96,8 @@ class DisclaimerAndInnoDbTest extends TestCase
                 return true;
             }
 
-            public function tablesNotInnoDb(): ?array
+            /** @return array<string, string> */
+            public function tablesNotInnoDb(): array
             {
                 return $this->converted === [] ? ['people' => 'MyISAM', 'groups' => 'MyISAM'] : [];
             }

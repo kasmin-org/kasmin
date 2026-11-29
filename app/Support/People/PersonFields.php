@@ -703,11 +703,6 @@ class PersonFields
     }
 
     /**
-     * Every value of the person, also of fields that are switched off – for the copy of the own data (Art. 15 GDPR).
-     *
-     * @return list<array{field: string, value: string|int|float|list<string>}>
-     */
-    /**
      * The areas of the fields (also switched off) in which these people have a value – what a copy of their data shows.
      *
      * @param  list<int>  $people
@@ -725,6 +720,11 @@ class PersonFields
         return $areas;
     }
 
+    /**
+     * Every value of the person, also of fields that are switched off – for the copy of the own data (Art. 15 GDPR).
+     *
+     * @return list<array{field: string, value: string|int|float|list<string>}>
+     */
     public function export(Person $person): array
     {
         $fields = $this->fields(true);

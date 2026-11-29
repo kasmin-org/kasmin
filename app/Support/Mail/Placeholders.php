@@ -87,7 +87,7 @@ class Placeholders
     private static function inMails(FormField $field): bool
     {
         return ! $field->isConfidential()
-            && ($field->type !== 'person_field' || ($field->personField()?->view_area ?? PersonFields::MAIL_AREA) === PersonFields::MAIL_AREA);
+            && ($field->type !== 'person_field' || ($field->personField()->view_area ?? PersonFields::MAIL_AREA) === PersonFields::MAIL_AREA);
     }
 
     /**

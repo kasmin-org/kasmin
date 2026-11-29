@@ -69,7 +69,7 @@ class PrivacyController extends ApiController
             $this->scope('health:read');
         }
         // Custom fields with a value: the scope of each area (e.g. health:read for the area safety), as for the values themselves.
-        $people = [$model->id, ...DB::table('guardianships')->where('guardian_id', $model->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all()];
+        $people = array_values([$model->id, ...DB::table('guardianships')->where('guardian_id', $model->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all()]);
         foreach (app(PersonFields::class)->areasWithValues($people) as $area) {
             $this->scope(PersonFields::apiScope($area));
         }

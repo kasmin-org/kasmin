@@ -187,7 +187,7 @@ class DocumentBookingsTest extends TestCase
         Person::query()->findOrFail($ann->person_id)->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => '2027-01-01']);
         $fees = app(MembershipFees::class);
         Settings::set('default_locale', 'de'); // the journal speaks the language of the installation
-        $membership = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()));
+        $membership = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()) ?? throw new \RuntimeException('nothing owed'));
         $this->assertSame(['receivables: +5000', 'membership_fees: -5000 [Camp]'], $this->lines($this->entry($membership, 'invoice')));
         $this->assertSame('Rechnung '.$membership->number.' – Alex Ash', $this->entry($membership, 'invoice')->text);
 

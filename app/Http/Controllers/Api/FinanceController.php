@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\Account;
 use App\Models\ArchivedInvoice;
 use App\Models\Invoice;
 use App\Models\Payment;
@@ -11,10 +12,12 @@ use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Payments;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -42,6 +45,38 @@ class FinanceController extends ApiController
         $this->scope('finance:read');
 
         return response()->json(['data' => Presenter::invoice(Invoice::query()->with('event', 'lines', 'payments')->findOrFail($invoice), true)]);
+    }
+
+    /**
+     * A single invoice (AD24, R20), as "Single invoice" in the admin interface: a draft for one person (payer = public
+     * id), independent of events. Every line has a description, an amount and what it is booked on: revenue_account (id
+     * or exact name of an income account; default "Other income") and cost_center (id or exact name; default the
+     * standard cost centre of the account, else the standard cost centre). Check it, then POST /invoices/{id}/issue.
+     */
+    public function store(Request $request): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate([
+            'payer' => ['required', 'string', 'max:40'], 'lines' => ['required', 'array', 'min:1', 'max:50'],
+            'lines.*.description' => ['required', 'string', 'max:250'], 'lines.*.amount' => ['required', 'numeric', 'min:0.01', 'max:1000000'],
+            'lines.*.revenue_account' => ['sometimes', 'nullable'], 'lines.*.cost_center' => ['sometimes', 'nullable'],
+        ]);
+        $payer = $this->person((string) $data['payer']);
+        $lines = [];
+        foreach (array_values($data['lines']) as $i => $line) {
+            $account = $this->revenueAccountRef($line['revenue_account'] ?? null, "lines.{$i}.revenue_account");
+            if ($account !== null && ! Account::query()->whereKey($account)->value('active')) {
+                // As in the form: an account that is switched off is not offered for new documents.
+                throw ValidationException::withMessages(["lines.{$i}.revenue_account" => 'This income account is switched off.']);
+            }
+            $lines[] = [
+                'description' => (string) $line['description'], 'amount_cents' => (int) round(((float) $line['amount']) * 100),
+                'revenue_account_id' => $account, 'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
+            ];
+        }
+        $invoice = app(Invoices::class)->single($payer, $lines);
+
+        return response()->json(['data' => Presenter::invoice($invoice->refresh()->load('event', 'lines', 'payments'), true)], 201);
     }
 
     /** The invoice as PDF. */
@@ -110,6 +145,8 @@ class FinanceController extends ApiController
         $data = $request->validate(['reason' => ['required', 'string', 'max:120']]);
         try {
             $credit = app(Invoices::class)->cancel($model, $data['reason']);
+        } catch (QueryException $e) {
+            throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -117,15 +154,19 @@ class FinanceController extends ApiController
         return response()->json(['data' => Presenter::invoice($credit->refresh()->load('event', 'lines', 'payments'), true), 'cancelled' => Presenter::invoice($model->refresh()->load('event'))], 201);
     }
 
-    /** Payments, newest first; filter by match (auto, manual, suggested, unmatched, credit, refunded). In pages. */
+    /**
+     * Payments, newest first; filter by match (auto, manual, suggested, unmatched, credit, refunded, other = booked on
+     * another account). suggested and unmatched are unclear payments: booked on "Unclear payments" until they are assigned.
+     * In pages.
+     */
     public function payments(Request $request): JsonResponse
     {
         $this->scope('finance:read');
         $data = $request->validate(['match' => ['sometimes', 'nullable', 'string', 'max:20']]);
-        $page = Payment::query()->with('invoice', 'suggestedInvoice', 'household')->when($data['match'] ?? null, fn ($q, $m) => $q->where('match', $m))
+        $page = Payment::query()->with('invoice', 'suggestedInvoice', 'household', 'bookedAccount')->when($data['match'] ?? null, fn ($q, $m) => $q->where('match', $m))
             ->orderByDesc('paid_on')->orderByDesc('id')->paginate($this->perPage());
 
-        return response()->json(['data' => $page->getCollection()->map(fn (Payment $p) => $this->presentPayment($p))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
+        return response()->json(['data' => $page->getCollection()->map(fn (Payment $p) => self::payment($p))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
     /**
@@ -138,7 +179,7 @@ class FinanceController extends ApiController
         $this->scope('finance:write');
         $model = Payment::query()->with('suggestedInvoice')->findOrFail($payment);
         $data = $request->validate(['invoice' => ['sometimes', 'nullable', 'integer']]);
-        abort_unless(in_array($model->match, ['suggested', 'unmatched'], true), 422, 'This payment is already assigned.');
+        abort_unless($model->invoice_id === null && in_array($model->match, [...Payment::UNCLEAR, 'other'], true), 422, 'This payment is already assigned.');
         $invoice = isset($data['invoice']) ? Invoice::query()->find((int) $data['invoice']) : ($model->match === 'suggested' ? $model->suggestedInvoice : null);
         abort_if($invoice === null, 422, isset($data['invoice']) ? 'Unknown invoice.' : 'The payment has no suggested invoice; send "invoice".');
         try {
@@ -147,7 +188,7 @@ class FinanceController extends ApiController
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['data' => $this->presentPayment($model->refresh()->load('invoice', 'suggestedInvoice', 'household'))]);
+        return response()->json(['data' => self::payment($model->refresh()->load('invoice', 'suggestedInvoice', 'household', 'bookedAccount'))]);
     }
 
     /** Refund proposals, newest first; filter by status (proposed, done, declined). In pages. */
@@ -204,12 +245,17 @@ class FinanceController extends ApiController
     }
 
     /** @return array<string, mixed> */
-    private function presentPayment(Payment $p): array
+    public static function payment(Payment $p): array
     {
         return [
             'id' => $p->id, 'amount' => $p->amount_cents / 100, 'paid_on' => $p->paid_on->toDateString(), 'method' => $p->method, 'payer' => $p->payer_name,
-            'reference' => $p->reference, 'note' => $p->note, 'match' => $p->match, 'invoice' => $p->invoice_id, 'invoice_number' => $p->invoice?->number,
+            'reference' => $p->reference, 'note' => $p->note, 'match' => $p->match, 'unclear' => $p->invoice_id === null && in_array($p->match, Payment::UNCLEAR, true),
+            'invoice' => $p->invoice_id, 'invoice_number' => $p->invoice?->number,
             'suggested_invoice' => $p->suggested_invoice_id, 'suggested_invoice_number' => $p->suggestedInvoice?->number, 'family' => $p->household?->public_id,
+            'booked_elsewhere' => $p->match === 'other' && $p->bookedAccount !== null ? [
+                'account' => ['id' => $p->bookedAccount->id, 'name' => $p->bookedAccount->name], 'cost_center' => $p->booked_cost_center_id,
+                'date' => $p->booked_on?->toDateString(), 'text' => $p->booked_text,
+            ] : null,
         ];
     }
 

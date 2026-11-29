@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Refunds;
 
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
 use App\Models\Invoice;
@@ -11,7 +12,6 @@ use App\Support\Finance\Credits;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
-use Filament\Forms\Components\DatePicker;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Support\Icons\Heroicon;
@@ -78,7 +78,7 @@ class RefundResource extends Resource
             ActionGroup::make([
                 Action::make('done')->label(__('admin.finance.refund_done'))->icon('heroicon-o-check')->color('success')
                     ->visible(fn (Refund $record) => Money::canManage() && $record->status === 'proposed')
-                    ->schema([DatePicker::make('on')->label(__('admin.finance.paid_on'))->default(now())->maxDate(now())->required()])
+                    ->schema([BookingDate::make('on', __('admin.finance.paid_on'), document: true)->default(now())->maxDate(now())->required()])
                     ->action(function (Refund $record, array $data) {
                         try {
                             app(Credits::class)->markRefunded($record, Carbon::parse((string) $data['on']));

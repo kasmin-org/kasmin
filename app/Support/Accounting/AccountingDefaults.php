@@ -10,26 +10,33 @@ use App\Support\Settings;
 /**
  * The standard chart of accounts, the cost centre "General" and the "General fund" (E1). Every installation gets them;
  * the names are in the language of the installation and can be changed. System accounts (receivables, open expenses,
- * funds, allocations …) are known to the code by an internal key that is never shown.
+ * unclear payments, funds, allocations …) are known to the code by an internal key that is never shown.
  */
 class AccountingDefaults
 {
     /** key => [type, money, system] in the order of the chart */
     public const ACCOUNTS = [
         'bank' => ['asset', 'bank', true], 'cash' => ['asset', 'cash', true], 'receivables' => ['asset', null, true], 'advances' => ['asset', null, true],
-        'open_expenses' => ['liability', null, true], 'credits' => ['liability', null, true], 'payables' => ['liability', null, false],
+        'fixed_assets' => ['asset', null, true], 'prepaid_expenses' => ['asset', null, true],
+        'open_expenses' => ['liability', null, true], 'credits' => ['liability', null, true], 'suspense' => ['liability', null, true], 'supplier_payables' => ['liability', null, true],
+        'deferred_income' => ['liability', null, true],
+        'payables' => ['liability', null, false],
         'funds' => ['equity', null, true],
         'membership_fees' => ['income', null, true], 'event_income' => ['income', null, true], 'donations' => ['income', null, true],
         'reminder_fees' => ['income', null, true], 'cancellation_fees' => ['income', null, true], 'interest' => ['income', null, false],
-        'other_income' => ['income', null, true], 'discounts' => ['income', null, true],
+        'other_income' => ['income', null, true], 'asset_sales' => ['income', null, true], 'discounts' => ['income', null, true],
         'accommodation' => ['expense', null, false], 'food' => ['expense', null, false], 'travel' => ['expense', null, false],
         'material' => ['expense', null, false], 'activities' => ['expense', null, false], 'team' => ['expense', null, false],
         'advertising' => ['expense', null, false], 'insurance' => ['expense', null, false], 'software' => ['expense', null, false],
         'postage' => ['expense', null, false], 'bank_fees' => ['expense', null, false], 'other_expenses' => ['expense', null, false],
-        'allocations' => ['expense', null, true],
+        'depreciation' => ['expense', null, true], 'asset_disposals' => ['expense', null, true], 'allocations' => ['expense', null, true],
     ];
 
-    /** Creates what is missing; names in the language of the installation. Safe to call again. */
+    /**
+     * Creates what is missing; names in the language of the installation. Safe to call again. In an existing chart a system
+     * account that is missing is first looked for among the own accounts: one with its standard name (in either language)
+     * and its type becomes the system account (e.g. an own "Prepaid expenses" before 0.33), so no second one is made.
+     */
     public static function install(): void
     {
         $previous = app()->getLocale();
@@ -48,7 +55,7 @@ class AccountingDefaults
             $sort = 0;
             foreach (self::ACCOUNTS as $key => [$type, $money, $system]) {
                 $sort += 10;
-                if (Account::query()->where('system_key', $key)->exists() || (! $system && ! $fresh)) {
+                if (Account::query()->where('system_key', $key)->exists() || (! $system && ! $fresh) || ($system && ! $fresh && self::adopt($key, $type))) {
                     continue;
                 }
                 Account::query()->create(['name' => self::free(Account::class, __('accounting.defaults.accounts.'.$key)), 'type' => $type, 'money' => $money, 'system_key' => $system ? $key : null, 'sort' => $sort]);
@@ -56,6 +63,19 @@ class AccountingDefaults
         } finally {
             app()->setLocale($previous);
         }
+    }
+
+    /** An own account with the standard name (in either language) and the type becomes the system account; false if none. */
+    private static function adopt(string $key, string $type): bool
+    {
+        $names = [trans('accounting.defaults.accounts.'.$key, [], 'de'), trans('accounting.defaults.accounts.'.$key, [], 'en')];
+        $id = Account::query()->whereNull('system_key')->where('type', $type)->whereNull('money')->whereIn('name', $names)->orderBy('id')->value('id');
+        if ($id === null) {
+            return false;
+        }
+        Account::query()->whereKey($id)->update(['system_key' => $key, 'updated_at' => now()]);
+
+        return true;
     }
 
     /** While only the standard records exist, their names follow the language chosen at the installation. */

@@ -4,9 +4,9 @@ namespace App\Filament\Resources\ExpenseClaims\Pages;
 
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
+use App\Filament\Support\AccountingFields;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money as MoneyInput;
-use App\Http\Controllers\PortalExpensesController;
 use App\Models\Account;
 use App\Models\Advance;
 use App\Models\CostCenter;
@@ -37,11 +37,12 @@ class ManageExpenseClaims extends ManageRecords
         return [...$this->listTools(), $this->enterAction()];
     }
 
-    /** A claim entered centrally for a person (E1d.3): the receipt is optional, approval and payout follow as usual. */
+    /**
+     * A claim entered centrally for a person (E1d.3): the receipt is optional, approval and payout follow as usual. Flat
+     * rates are assigned at the event (R39).
+     */
     private function enterAction(): Action
     {
-        $flat = fn (Get $get) => filled($get('flat_rate'));
-
         return Action::make('enter')->label(__('accounting.expenses.admin.enter'))->icon('heroicon-o-plus')->visible(fn () => ExpenseClaimResource::canCreate())
             ->modalDescription(__('accounting.expenses.admin.enter_hint'))->modalWidth('3xl')
             ->schema([
@@ -49,14 +50,11 @@ class ManageExpenseClaims extends ManageRecords
                     ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
                     ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
                 DatePicker::make('date')->label(__('accounting.expenses.admin.date'))->required()->default(now())->maxDate(now()),
-                Select::make('flat_rate')->label(__('accounting.expenses.admin.flat_rate'))->live()->visible(fn () => ExpenseClaims::flatRates() !== [])
-                    ->options(fn () => collect(ExpenseClaims::flatRates())->mapWithKeys(fn (array $r) => [$r['name'] => $r['name'].' ('.Money::format($r['cents']).')'])->all()),
-                TextInput::make('quantity')->label(__('accounting.expenses.admin.quantity'))->numeric()->minValue(0.01)->default(1)->visible($flat),
-                MoneyInput::input('amount_cents', __('accounting.expenses.admin.amount'))->required(fn (Get $get) => ! $flat($get))->visible(fn (Get $get) => ! $flat($get)),
-                TextInput::make('purpose')->label(__('accounting.expenses.admin.purpose'))->maxLength(250)->required(fn (Get $get) => ! $flat($get)),
+                MoneyInput::input('amount_cents', __('accounting.expenses.admin.amount'))->required()->minValue(0.01),
+                TextInput::make('purpose')->label(__('accounting.expenses.admin.purpose'))->maxLength(250)->required(),
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->default(fn () => ExpenseClaims::defaultAccount()?->id)
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
-                Select::make('event_id')->label(__('accounting.expenses.admin.event'))->searchable()->options(fn () => PortalExpensesController::events()->all()),
+                Select::make('event_id')->label(__('accounting.expenses.admin.event'))->searchable()->options(fn () => AccountingFields::events()),
                 Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('advance_id')->label(__('accounting.expenses.admin.advance'))
@@ -83,7 +81,7 @@ class ManageExpenseClaims extends ManageRecords
 
                     return app(ExpenseClaims::class)->submit($person, [
                         'date' => (string) $data['date'], 'amount_cents' => isset($data['amount_cents']) ? (int) $data['amount_cents'] : null, 'purpose' => $data['purpose'] ?? null,
-                        'flat_rate' => $data['flat_rate'] ?? null, 'quantity' => $data['quantity'] ?? null, 'account_id' => $data['account_id'] ?? null,
+                        'account_id' => $data['account_id'] ?? null,
                         'event_id' => $data['event_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null, 'advance_id' => $data['advance_id'] ?? null,
                         'waived' => (bool) ($data['waived'] ?? false), 'receipt' => is_string($data['receipt'] ?? null) ? $data['receipt'] : null,
                     ], $user instanceof User ? $user : null);

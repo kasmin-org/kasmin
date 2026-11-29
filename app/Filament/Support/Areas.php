@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Filament\Pages;
 use App\Filament\Resources;
+use App\Support\Accounting\Accounting;
 use Filament\Pages\Page;
 use Filament\Resources\Pages\Page as ResourcePage;
 use Filament\Resources\Resource;
@@ -56,18 +57,24 @@ final class Areas
 
         Resources\Invoices\InvoiceResource::class => ['finance', null, 10],
         Resources\Payments\PaymentResource::class => ['finance', null, 20],
+        Resources\OutgoingPayments\OutgoingPaymentResource::class => ['finance', null, 25],
         Resources\Refunds\RefundResource::class => ['finance', null, 30],
         Resources\ArchivedInvoices\ArchivedInvoiceResource::class => ['finance', null, 40],
         Resources\JournalEntries\JournalEntryResource::class => ['finance', null, 50],
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['finance', null, 60],
         Resources\Advances\AdvanceResource::class => ['finance', null, 65],
+        Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 66],
+        Resources\Suppliers\SupplierResource::class => ['finance', null, 67],
+        Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 68],
         Pages\MoneyAccountsPage::class => ['finance', null, 70],
+        Pages\DeferralsPage::class => ['finance', null, 75],
         Pages\AccountingReportsPage::class => ['finance', null, 80],
         Resources\Accounts\AccountResource::class => ['finance', 'finance_settings', 10],
         Resources\CostCenters\CostCenterResource::class => ['finance', 'finance_settings', 20],
         Resources\Funds\FundResource::class => ['finance', 'finance_settings', 30],
         Resources\Periods\PeriodResource::class => ['finance', 'finance_settings', 40],
         Pages\InvoiceSettingsPage::class => ['finance', 'finance_settings', 50],
+        Pages\AccountingSettingsPage::class => ['finance', 'finance_settings', 60],
 
         Pages\GlobalSettingsPage::class => ['administration', null, 10],
         Pages\OrganisationSettingsPage::class => ['administration', null, 20],
@@ -81,6 +88,26 @@ final class Areas
         Pages\BackupsPage::class => ['administration', 'system', 20],
         Pages\UpdatePage::class => ['administration', 'system', 30],
     ];
+
+    /**
+     * The pages of the accounting (0.33): while "Use accounting" is off they are gone – only invoices, payments, refunds,
+     * the invoice archive and the invoice and accounting settings stay in the area Accounting.
+     *
+     * @var list<class-string>
+     */
+    public const NEEDS_ACCOUNTING = [
+        Resources\OutgoingPayments\OutgoingPaymentResource::class, Resources\JournalEntries\JournalEntryResource::class,
+        Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\Advances\AdvanceResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
+        Resources\Suppliers\SupplierResource::class, Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,
+        Pages\AccountingReportsPage::class, Resources\Accounts\AccountResource::class, Resources\CostCenters\CostCenterResource::class,
+        Resources\Funds\FundResource::class, Resources\Periods\PeriodResource::class,
+    ];
+
+    /** Whether the page or resource is hidden because "Use accounting" is off. */
+    public static function withoutAccounting(string $class): bool
+    {
+        return in_array($class, self::NEEDS_ACCOUNTING, true) && ! Accounting::used();
+    }
 
     /** The area of a page or resource, or null (dashboard, user menu). */
     public static function of(string $class): ?string

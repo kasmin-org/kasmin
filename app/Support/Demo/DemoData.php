@@ -2,6 +2,7 @@
 
 namespace App\Support\Demo;
 
+use App\Models\Account;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Household;
@@ -132,6 +133,12 @@ class DemoData
             ['key' => 'balance', 'label' => ['de' => 'Restbetrag', 'en' => 'Balance'], 'kind' => 'rest', 'due_date' => now()->addYear()->setDate($year, 6, 1)->toDateString(), 'discounts_apply' => true, 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2],
         ]);
         $next->prices()->create(['role_key' => 'child', 'until_date' => now()->subDay()->toDateString(), 'price_cents' => 39000, 'sort' => 1]);
+        // Flat rates of the camp (R39), on the accounts of the standard chart when they are there.
+        $account = fn (string $key) => Account::query()->where('name', trans('accounting.defaults.accounts.'.$key, [], $de ? 'de' : 'en'))->value('id');
+        $next->flatRates()->createMany([
+            ['name' => $de ? 'Kilometergeld' : 'Mileage', 'amount_cents' => 42, 'unit' => 'km', 'account_id' => $account('travel'), 'sort' => 1],
+            ['name' => $de ? 'Zusätzliche Nacht' : 'Extra night', 'amount_cents' => 2500, 'unit' => 'night', 'account_id' => $account('accommodation'), 'sort' => 2],
+        ]);
         Event::query()->create([
             'event_series_id' => $alumni->id, 'title' => ($de ? 'Alumni-Wochenende ' : 'Alumni weekend ').$year,
             'starts_at' => now()->addYear()->setDate($year, 7, 4)->setTime(15, 0), 'ends_at' => now()->addYear()->setDate($year, 7, 6)->setTime(14, 0),

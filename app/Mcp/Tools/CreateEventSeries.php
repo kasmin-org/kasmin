@@ -28,7 +28,7 @@ class CreateEventSeries extends ApiTool
     {
         return [
             'name' => $schema->string()->description('name')->required(),
-            'cost_center' => $schema->string()->description('cost centre the invoices of its events are booked on, unless an event has its own: id or exact name'),
+            'cost_center' => $schema->string()->description('cost centre its events book on (there is none per event): id or exact name of an existing one; leave out for a new one with the name of the series'),
         ];
     }
 }

@@ -14,19 +14,50 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 | Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Lagerleitung | Rechnungsprüfung |
 |---|---|---|---|---|---|---|
 | Personen, Familien, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – |
-| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | nur Liste |
+| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen |
 | Formulare | bearbeiten | bearbeiten | – | – | – | – |
 | Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen |
 | Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – |
 | Mailkonten und Absender | bearbeiten | – | – | – | – | – |
 | Automatisierungen | bearbeiten | bearbeiten | – | – | – | – |
 | Einstellungen | bearbeiten | bearbeiten | Rechnungsdaten | – | – | – |
-| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | ansehen |
+| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – |
 | Sicherheitsblätter und Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – |
-| Protokoll | bearbeiten | – | – | – | – | ansehen |
+| Protokoll | bearbeiten | – | – | – | – | – |
 
 Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
 öffentliche Adresse, Websites für die Einbettung, Zeitzone und KI-Einstellungen.
+
+*Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt – auch kein Löschen –, und der Server lehnt eine Änderung ohnehin ab.
+
+## Rechnungsprüfung
+
+Die Rolle **Rechnungsprüfung** ist für die Rechnungsprüfer:innen eines Vereins gedacht, die jedes Jahr die Finanzen prüfen (siehe
+[Buchhaltung](accounting.md#welche-abschlüsse-braucht-eine-organisation)). Sie hat *Finanzen: ansehen* und sonst nichts – wer prüft, liest
+die ganze Buchhaltung und ändert nichts:
+
+| Kann lesen | Wo |
+|---|---|
+| jede Buchung mit ihren Zeilen, wer sie wann gebucht hat, und ihre **Belegdatei** (Foto oder PDF) | *Buchhaltung → Buchungen* (*Anzeigen*, *Beleg*) |
+| die Perioden: Daten, Stand, abgeschlossen am und von, Grund der letzten Wiedereröffnung, aktive Kostenstellen, Umlageschlüssel und – solange eine Periode offen ist – was ein Abschluss jetzt buchen würde | *Buchhaltung → Einstellungen → Buchungsperioden → Details* |
+| jeden Bericht als Excel, CSV oder PDF, das **Berichtspaket** und den **Export für die Steuerberatung** | *Buchhaltung → Berichte* |
+| Auslagen mit ihren Belegen, Vorschüsse, Bank- und Kassakonten, Kontenplan, Kostenstellen, Fonds | *Buchhaltung* |
+| Rechnungen (auch als PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv | *Buchhaltung* |
+| Veranstaltungen mit Preisen, Raten und Teilnehmenden, um sie mit den Rechnungen zu vergleichen | *Veranstaltungen* |
+
+**Personenbezogene Daten** sieht die Rechnungsprüfung so weit, wie diese Seiten sie zeigen: Namen der Zahlenden und ihre Adresse im PDF
+der Rechnung, Zahlungen, wie sie von der Bank kamen (Name, IBAN, Verwendungszweck), Namen und IBANs bei Rückzahlungen, Namen, Zwecke und
+Belege von Auslagen und Vorschüssen, Namen in den offenen Posten und im Journal, Teilnehmende von Veranstaltungen mit Stand und ermäßigten
+Plätzen. Die Rechnungsprüfung sieht **nicht** die Personenseiten mit Kontaktdaten, Familien, Gruppen, Formulare und Sicherheitsblätter,
+Gesundheitsdaten, Mails und Aussendungen, das Protokoll, die Datenschutzseiten (Löschanträge, Einwilligungen) und die Einstellungen, und
+sie kann nicht nach Personen suchen.
+
+Jede Ansicht eines Belegs und jeder Download – Bericht, Berichtspaket, Export – wird im Protokoll vermerkt. Wie die anderen Rollen der
+Verwaltung verlangt die Rolle beim Anmelden den zweiten Faktor, wo die Installation ihn verwendet.
+
+Bis Version 0.32 konnte die Rolle auch das Protokoll und die Datenschutzseiten lesen; das Update auf 0.33 gibt bestehenden Installationen die
+neue Voreinstellung. Hat eine Administratorin oder ein Administrator die Rechte der Rolle geändert, bleiben sie – prüfen Sie sie unter
+*Administration → Rollen*.
 
 ## Geschützte Zugänge
 

@@ -113,9 +113,47 @@ Installed with the standard content, **switched off** except *Payment reminders*
 
 An invoice run does not name one instalment, as it runs for whatever event it is started with: its setting
 *Instalment* is the position in the payment plan of that event – *1st instalment*, *2nd instalment*, *3rd instalment*
-or *Last instalment*, in the order of the plan. Installations from before 0.31 keep their setting (the key of an
-instalment, e.g. `deposit`) and it keeps working; it is offered as *Previous setting* until you choose a position.
-The safety sheet reminders choose their form by its name.
+or *Last instalment*, in the order of the plan. The safety sheet reminders choose their form by its name.
+
+### Invoice runs of installations from before 0.31
+
+Up to version 0.30 the setting *Instalment* was the internal key of an instalment: the standard automation *Deposit
+invoices* had `deposit`, *Balance invoices* had `balance`. Since 0.31 every new instalment gets its key from its name (an
+instalment *First payment* gets `first_payment`), so in a payment plan made since then the old setting finds nothing and
+the automation plans no invoice. The setting is shown as *Previous setting (deposit)*.
+
+**The update to 0.33 changes this by itself:** where *Deposit invoices* still has `deposit` and *Balance invoices* still has
+`balance` – exactly the setting the installation came with –, the setting becomes *1st instalment* and *Last instalment*,
+as in a new installation. Nothing else of the automation changes (trigger, mode, *Send*, switched on or off).
+
+```text
+Standard automation "Deposit invoices", setting Instalment
+        │
+        ├── still "deposit" (as installed before 0.31) ──► 1st instalment   (changed by the update)
+        ├── another key you chose, e.g. "second" ───────► stays, shown as "Previous setting (second)"
+        └── already a position (1st, 2nd … last) ───────► stays
+
+"Balance invoices": "balance" ──► Last instalment; everything else stays.
+Own automations with an invoice run always stay as they are.
+```
+
+Example: the summer camp has the payment plan *First payment* 100.00, *Second payment* 100.00 and *Rest*. Before the
+update *Deposit invoices* (`deposit`) and *Balance invoices* (`balance`) found no instalment of this plan. After the update
+they invoice *First payment* and *Rest*.
+
+Good to know:
+
+- **Why only the unchanged default:** a setting you chose yourself says what you wanted; Kasmin does not guess which
+  position of a plan it means. Own automations are never changed. Such settings keep working as long as an instalment with
+  that key exists; choose a position in the automation to make them work for every event.
+- **Limitation:** the position counts in the order of the plan. If a plan of yours starts with another instalment – e.g. a
+  membership fee before the deposit –, *1st instalment* is that one: choose *2nd instalment* in *Deposit invoices* then.
+  The same at the end: if an instalment follows the balance (e.g. a bus fee), *Last instalment* is that one – check
+  *Balance invoices* after the update if a plan of yours looks like that. By default both automations ask for approval before they
+  send anything, and the approval shows the instalment of every invoice.
+- **Advantage:** one automation fits every event and every language, whatever the instalments are called.
+
+The update makes the change once; running it again changes nothing.
 
 ## Offers in the portal
 

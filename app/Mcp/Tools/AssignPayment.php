@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('assign_payment')]
-#[Description('Assigns a payment that is not assigned yet (match suggested or unmatched) to an open invoice; without invoice the suggested invoice is confirmed. More than the open amount becomes a credit of the family with a refund proposal; a fully paid invoice sends the payment confirmation to the family. Ask the human first.')]
+#[Description('Assigns a payment that is not assigned yet (match suggested or unmatched, or booked on another account before) to an open invoice: Kasmin books it from Unclear payments to the receivables on the day of the assignment; without invoice the suggested invoice is confirmed. More than the open amount becomes a credit of the family with a refund proposal; a fully paid invoice sends the payment confirmation to the family. Ask the human first.')]
 class AssignPayment extends ApiTool
 {
     public const ENDPOINT = ['POST', '/payments/{payment}/assign'];

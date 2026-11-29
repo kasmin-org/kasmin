@@ -54,12 +54,12 @@ class Credits
     /** A payment that belongs to no invoice (e.g. paid twice) becomes a credit, with a proposal to pay it back. */
     public function makeCredit(Payment $payment, string $reason): ?Refund
     {
-        if ($payment->invoice_id !== null || ! in_array($payment->match, ['credit', 'unmatched', 'suggested'], true)) {
+        if ($payment->invoice_id !== null || ! in_array($payment->match, ['credit', 'unmatched', 'suggested', 'other'], true)) {
             throw new RuntimeException(__('finance.not_a_credit'));
         }
 
         return DB::transaction(function () use ($payment, $reason) {
-            $payment->forceFill(['match' => 'credit', 'suggested_invoice_id' => null])->save();
+            $payment->forceFill(['match' => 'credit', 'suggested_invoice_id' => null] + Payments::NOT_ELSEWHERE)->save();
             $this->bookings->paymentChanged($payment);
 
             return $this->proposeRefund($payment, $reason);

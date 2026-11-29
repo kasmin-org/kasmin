@@ -16,6 +16,7 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Tests\TestCase;
 
 /** The core of the accounting (E1): periods as date ranges, balanced bookings, closing into the funds. */
@@ -76,11 +77,15 @@ class JournalTest extends TestCase
     {
         $this->periods->create('2027', '2027-01-01', '2027-12-31');
         $first = $this->book('2027-12-30', ['bank' => 500, 'donations' => -500]);
-        // Typed-in bookings need an existing period; documents make the next one (but not years ahead).
+        // Kasmin never makes a period by itself (R12): a day after the last period is refused with its dates.
+        try {
+            $this->book('2028-01-02', ['bank' => 700, 'donations' => -700]);
+            $this->fail('no period');
+        } catch (AccountingException $e) {
+            $this->assertSame(__('accounting.errors.after_last', ['date' => Carbon::parse('2028-01-02')->isoFormat('L'), 'period' => '2027', 'from' => Carbon::parse('2027-01-01')->isoFormat('L'), 'to' => Carbon::parse('2027-12-31')->isoFormat('L')]), $e->getMessage());
+        }
         $this->assertNull(Period::of('2028-01-02'));
-        $this->assertNotNull($this->periods->ensureFor('2028-01-02'));
-        $this->assertSame('2028', Period::query()->whereDate('starts_on', '2028-01-01')->value('name'));
-        $this->assertNull($this->periods->ensureFor('2035-01-01'));
+        $this->periods->create('2028', '2028-01-01', '2028-12-31');
         $second = $this->book('2028-01-02', ['bank' => 700, 'donations' => -700]);
         $this->assertSame([1, 2], [$first->number, $second->number]);
         $reversal = $this->journal->reverse($first);
@@ -141,5 +146,18 @@ class JournalTest extends TestCase
         $this->assertSame(2, $next->allocationRules()->count(), 'the key is taken over');
         $this->assertCount(1, $this->periods->reopen($period, 'correction'));
         $this->assertSame(0, app(Balances::class)->fund(Fund::query()->where('name', 'Weekend fund')->sole(), '2026-10-18'));
+    }
+
+    public function test_amounts_in_the_booking_details_and_the_closing_preview_are_right_aligned(): void
+    {
+        // The class text-end is not in the compiled styles: the alignment is inline, as in the reports.
+        $period = $this->periods->create('2027', '2027-01-01', '2027-12-31');
+        $entry = $this->book('2027-03-01', ['bank' => 4250, 'donations' => -4250]);
+        $details = view('filament.accounting.entry', ['entry' => $entry->load('lines.account')])->render();
+        $preview = view('filament.accounting.closing-preview', ['preview' => app(Closing::class)->preview($period)])->render();
+        foreach ([$details, $preview] as $html) {
+            $this->assertStringNotContainsString('text-end', $html);
+            $this->assertMatchesRegularExpression('/<td class="py-1[^"]*" style="text-align:end;white-space:nowrap">42[.,]50/', $html);
+        }
     }
 }

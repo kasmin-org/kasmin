@@ -12,7 +12,9 @@ safety sheets, mails, family and group links) and what must be kept, with the re
   name** (e.g. a name change); database backups contain the data until they are deleted.
 
 Names are also removed from import records, automation plans, notifications, webhook deliveries, replies and from
-invoices whose retention period is over. People with an active role must lose it first.
+invoices whose retention period is over – as are name, IBAN and reference of the lines of bank statements that paid the
+person (expense claims, advances, refunds) once their retention period is over. People with an active role must lose
+it first.
 
 **Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest. It cannot be
 undone. Inform the person yourself.
@@ -24,11 +26,23 @@ person's last event ended more than the configured number of years ago (default 
 Retention*), unless the person is registered for an upcoming event. The page shows what is due and can
 run it at once; every deletion is logged. Command line: `php artisan kasmin:privacy:retention [--dry-run]`.
 
+## Receipts and IBAN copies of the accounting
+
+Receipt files of expense claims and typed bookings (default 7 years) and the IBAN copies in paid expense claims (default:
+the night after the payout) have retention periods of their own in *Accounting → Settings → Accounting settings*; only the
+files and copies are deleted, never bookings. See [Accounting](accounting.md#retention-of-receipts-and-iban-copies).
+
 ## Audit log
 
-*Administration → Audit log* (administrators and auditors): every change, login, mail, export, API/MCP call that
-writes, automation run and anonymisation, with time, actor (person, API token, MCP, automation, system), object,
+*Administration → Audit log* (administrators, and roles with the permission *Audit log*): every change, login, mail, export,
+API/MCP call that writes, automation run and anonymisation, with time, actor (person, API token, MCP, automation, system), object,
 IP address and request id. Filter by action (e.g. `login.`), actor and date. The log cannot be changed or deleted.
+
+Reading the accounting is logged where data leaves Kasmin or a receipt is opened: `accounting.report_exported` (a report as Excel,
+CSV or PDF), `accounting.report_pack_created` (the report pack for the audit), `accounting.journal_exported` (the export for the tax
+adviser, with its layout and whether names were included), `journal.receipt_viewed` and `expense_claim.receipt_viewed`. The role
+*Auditor* no longer reads the log itself: it holds logins, IP addresses and changes of people that are not part of the accounting
+(see [Roles and permissions](roles.md#auditors)).
 
 The log itself holds personal data, so it is kept short: after 30 days the IP address is cut to its network part and the browser to
 its kind (e.g. "Firefox, Windows"), and entries older than 10 years are deleted by the nightly job. Both periods are set under

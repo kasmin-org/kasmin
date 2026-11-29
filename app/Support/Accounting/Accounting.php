@@ -3,17 +3,29 @@
 namespace App\Support\Accounting;
 
 use App\Models\CostCenter;
+use App\Models\ExpenseClaim;
 use App\Models\Fund;
+use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
+use App\Models\SupplierInvoice;
+use App\Support\Audit\Audit;
 use App\Support\Settings;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Switches of the accounting (E1e.5, E1f.1, E1h.2): "use cost centres" and "use funds". Internally every booking always
- * has a cost centre and every fund line a fund; the switches only show or hide them.
+ * Switches of the accounting (E1e.5, E1f.1, E1h.2): "use accounting" (0.33: off = only invoicing), "use cost centres" and
+ * "use funds". Internally every booking always has a cost centre and every fund line a fund; the switches only show or
+ * hide them.
  */
 final class Accounting
 {
+    /** "Use accounting" (0.33): off, Kasmin only invoices – no periods, no bookings, no expense claims, no reports. */
+    public static function used(): bool
+    {
+        return Settings::bool('use_accounting');
+    }
+
     public static function costCenters(): bool
     {
         return Settings::bool('use_cost_centers');
@@ -44,6 +56,46 @@ final class Accounting
     public static function whyFundsStay(): ?string
     {
         return Fund::query()->count() > 1 ? (string) __('accounting.switch.one_fund') : null;
+    }
+
+    /**
+     * Why "use accounting" cannot be switched off now, or null (0.33): never once something is booked – the books must stay
+     * complete –, and not while expense claims or supplier invoices are still open (nobody could handle them while it is
+     * off). Periods without bookings stay and are used again when it is switched on.
+     */
+    public static function whyAccountingStays(): ?string
+    {
+        $bookings = JournalEntry::query()->count();
+        if ($bookings > 0) {
+            return trans_choice('accounting.switch.has_bookings', $bookings, ['count' => $bookings]);
+        }
+        $claims = ExpenseClaim::query()->whereIn('status', ['submitted', 'approved'])->count();
+        $invoices = SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->count();
+        if ($claims + $invoices > 0) {
+            return (string) __('accounting.switch.open_documents', ['claims' => $claims, 'invoices' => $invoices]);
+        }
+
+        return null;
+    }
+
+    /**
+     * Switches "use accounting" (checked with whyAccountingStays() before), with the old and the new value in the audit log.
+     * Switched on while periods exist already (they had no bookings when it was switched off), the documents of their
+     * days are booked and the opening is made, as when the first period is created.
+     */
+    public static function set(bool $on, string $section): void
+    {
+        $before = self::used();
+        if ($before && ! $on && ($why = self::whyAccountingStays()) !== null) {
+            throw new AccountingException($why);
+        }
+        Settings::set('use_accounting', $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('accounting.use_changed', null, ['use_accounting' => ['old' => $before, 'new' => $on]], ['section' => $section]);
+            if ($on && self::started()) {
+                DB::afterCommit(fn () => app(DocumentBookings::class)->backfill());
+            }
+        }
     }
 
     /** Whether the accounting has started (a first period exists). */

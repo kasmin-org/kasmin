@@ -4,12 +4,15 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\AllocationRule;
-use App\Models\Budget;
 use App\Models\CostCenter;
+use App\Models\EventFlatRate;
+use App\Models\ExpenseClaim;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
+use App\Models\SupplierInvoice;
 use App\Support\Audit\Audit;
 use App\Support\Backup\DatabaseBackup;
 use Illuminate\Support\Facades\DB;
@@ -25,6 +28,28 @@ use Illuminate\Support\Facades\DB;
  */
 class CostCenters
 {
+    /**
+     * The cost centre of a new event series (0.33): one with the name of the series – an existing one with that name, else
+     * a new one that carries its result into the general fund and is active in every open period. Its events book on it;
+     * there is no cost centre per event.
+     */
+    public function forSeries(string $name): CostCenter
+    {
+        $name = mb_substr(trim($name), 0, 120);
+
+        return DB::transaction(function () use ($name) {
+            // Names are unique without case on MariaDB/MySQL: the same name in another case is the same cost centre.
+            $existing = CostCenter::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->lockForUpdate()->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+            $center = CostCenter::query()->create(['name' => $name, 'carries' => true]);
+            $center->periods()->syncWithoutDetaching(Period::query()->where('status', 'open')->pluck('id')->all());
+
+            return $center; // in the audit log as every new cost centre
+        });
+    }
+
     /**
      * Reasons that keep a cost centre from being deleted (empty = may be deleted).
      *
@@ -69,9 +94,41 @@ class CostCenters
         return ['count' => $entries->count(), 'manual_only' => $entries->every(fn (JournalEntry $e) => $e->kind === 'manual')];
     }
 
+    /**
+     * Everything that names a cost centre and books on it later: moved with the bookings when a cost centre is deleted. Lines
+     * of single invoices (R20) and the start states of documents from before the start move too; the cost centre of an
+     * invoice line is not printed, an issued invoice looks the same.
+     */
+    public const DOCUMENTS = ['event_series', 'event_installments', 'membership_types', 'invoice_lines', 'opening_items',
+        'expense_claims', 'supplier_invoices', 'fixed_assets', 'event_flat_rates'];
+
+    /**
+     * The open documents that name the cost centre and will still book on it, e.g. ["2 expense claims", "1 fixed asset"].
+     *
+     * @return list<string>
+     */
+    public function openDocuments(CostCenter $center): array
+    {
+        $counts = [
+            'claims' => ExpenseClaim::query()->where('cost_center_id', $center->id)->whereIn('status', ExpenseClaim::OPEN)->count(),
+            'supplier_invoices' => SupplierInvoice::query()->where('cost_center_id', $center->id)->whereIn('status', SupplierInvoice::OPEN)->count(),
+            'assets' => FixedAsset::query()->where('cost_center_id', $center->id)->whereNull('disposed_on')->count(),
+            'flat_rates' => EventFlatRate::query()->where('cost_center_id', $center->id)->count(),
+        ];
+        $open = [];
+        foreach ($counts as $key => $count) {
+            if ($count > 0) {
+                $open[] = trans_choice('accounting.cost_centers.open_documents.'.$key, $count, ['count' => $count]);
+            }
+        }
+
+        return $open;
+    }
+
+    /** The sentence to type before deleting the bookings of a cost centre, e.g. "3 bookings shall be deleted for good." */
     public static function confirmation(int $count): string
     {
-        return (string) __('accounting.cost_centers.confirm_sentence', ['count' => $count]);
+        return trans_choice('accounting.cost_centers.confirm_sentence', $count, ['count' => $count]);
     }
 
     /** Deletes a cost centre; its bookings move to $target or (manual only) are deleted. */
@@ -82,6 +139,17 @@ class CostCenters
             throw new AccountingException(implode(' ', $reasons));
         }
         $info = $this->deletable($center);
+        // A payment booked elsewhere on it, or the start state of a document from before the start, keeps the cost centre:
+        // they need a cost centre to move to, like bookings.
+        $kept = DB::table('payments')->where('booked_cost_center_id', $center->id)->exists() || DB::table('opening_items')->where('cost_center_id', $center->id)->exists();
+        if ($target === null && $kept) {
+            throw AccountingException::because('cost_center_bookings');
+        }
+        // Documents that still book (open expense claims and supplier invoices, assets not disposed of, flat rates) would fall
+        // back to another cost centre: they move with the bookings, and without a target the cost centre stays.
+        if ($target === null && ($open = $this->openDocuments($center)) !== []) {
+            throw AccountingException::because('cost_center_documents', ['what' => implode(', ', $open)]);
+        }
         if ($target === null && $info['count'] > 0) {
             if (! $deleteBookings || ! $info['manual_only']) {
                 throw AccountingException::because('cost_center_bookings');
@@ -99,26 +167,24 @@ class CostCenters
         DB::transaction(function () use ($center, $target, $info) {
             if ($target !== null) {
                 JournalLine::query()->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
-                foreach (['events', 'event_series', 'event_installments', 'membership_types'] as $table) {
+                foreach (self::DOCUMENTS as $table) {
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
                 }
+                DB::table('payments')->where('booked_cost_center_id', $center->id)->update(['booked_cost_center_id' => $target->id]);
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => $target->id]);
-                foreach (Budget::query()->where('cost_center_id', $center->id)->get() as $budget) {
-                    $existing = Budget::query()->where(['period_id' => $budget->period_id, 'cost_center_id' => $target->id, 'account_id' => $budget->account_id])->first();
-                    $existing !== null ? $existing->increment('amount_cents', $budget->amount_cents) : $budget->update(['cost_center_id' => $target->id]);
-                    $existing?->exists && $budget->delete();
-                }
+                app(Budgets::class)->moveTo($center, $target); // planned per account or as a result (R41)
                 foreach ($center->periods()->pluck('periods.id') as $periodId) {
                     $target->periods()->syncWithoutDetaching([$periodId]);
                 }
             } else {
                 JournalEntry::query()->whereHas('lines', fn ($q) => $q->where('cost_center_id', $center->id))->get()
                     ->each(function (JournalEntry $e) {
+                        BankReconciliation::released($e); // a line of the bank statement it confirmed is open again
                         $e->lines()->delete();
                         $e->delete();
                     });
-                foreach (['events', 'event_series', 'event_installments', 'membership_types'] as $table) {
-                    DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => null]);
+                foreach (array_diff(self::DOCUMENTS, ['opening_items']) as $table) {
+                    DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => null]); // only finished documents are left
                 }
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => null]);
             }

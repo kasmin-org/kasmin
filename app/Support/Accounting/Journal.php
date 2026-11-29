@@ -4,6 +4,8 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\Event;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Period;
@@ -14,12 +16,17 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Books entries (E1): balanced lines, the period of the date must be open, income and expenses get a cost centre (the
- * one given, else the account's standard one, else the standard cost centre), the equity account of the funds gets a
- * fund. Numbers run over all years. Entries are reversed, never changed.
+ * one given, else the one of the event of the line, else the account's standard one, else the standard cost centre), the
+ * equity account of the funds gets a fund. A line can name the event it is for (0.33); in a typed booking only a line of
+ * income or expenses, and only an event of its cost centre. Numbers run over all years. Entries are reversed, never
+ * changed.
  */
 class Journal
 {
-    /** Kinds that people type in: they need an existing period (a typing error must not create periods). */
+    /**
+     * Kinds that people type in or the closing makes – no document behind them. Every booking needs an open period now
+     * (R12); the list says which bookings keep a receipt file of their own (retention of receipt files, R38).
+     */
     public const TYPED = ['manual', 'fund_transfer', 'opening', 'allocation', 'closing'];
 
     /**
@@ -32,25 +39,71 @@ class Journal
     /** Accounts kept per person (open items): receivables, credits, expenses to pay back, advances. */
     public const PERSONAL = ['receivables', 'credits', 'open_expenses', 'advances'];
 
-    /** Whether the booking can be reversed in the journal now. */
+    /** Accounts kept per supplier (open items): the payables of supplier invoices. */
+    public const PER_SUPPLIER = ['supplier_payables'];
+
+    /** The folders of receipt files: typed bookings, expense claims and supplier invoices. */
+    public const RECEIPT_FOLDERS = ['receipts', ExpenseClaims::RECEIPTS, SupplierInvoices::RECEIPTS];
+
+    /**
+     * Whether a stored path is a receipt file: in one of the folders of receipt files, with no way out of them. Every other
+     * file of the installation (backups, imports, mail attachments) is never booked or served as the receipt of a booking.
+     *
+     * @param  list<string>  $folders
+     */
+    public static function isReceiptFile(string $path, array $folders = self::RECEIPT_FOLDERS): bool
+    {
+        if ($path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_starts_with($path, '/') || str_contains($path, "\0")) {
+            return false;
+        }
+        foreach ($folders as $folder) {
+            if (str_starts_with($path, $folder.'/') && strlen($path) > strlen($folder) + 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    /**
+     * Whether the booking can be reversed in the journal now. The opening of the open items and the bookings Kasmin adds to
+     * it come from documents (a source): they are corrected through the documents, never reversed here.
+     */
     public static function reversible(JournalEntry $entry): bool
     {
-        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->reverses_id === null && ! $entry->reversal()->exists();
+        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->source_type === null && $entry->reverses_id === null && ! $entry->reversal()->exists()
+            && self::assetOf($entry) === null;
+    }
+
+    /**
+     * The fixed asset whose purchase Kasmin typed in with this booking: the booking goes with the asset (deleting the asset
+     * reverses it), never alone – the register would keep an asset whose purchase is no longer in the books.
+     */
+    public static function assetOf(JournalEntry $entry): ?FixedAsset
+    {
+        return FixedAsset::query()->where('acquisition_entry_id', $entry->id)->first();
     }
 
     public function __construct(private readonly Periods $periods) {}
 
     /**
      * @param  array{date: \DateTimeInterface|string, text: string, receipt?: string|null, receipt_path?: string|null, kind?: string, source?: Model|null, once?: bool, reversal?: bool, period_closing_id?: int|null, created_by_id?: int|null}  $entry  once: false for a document that gets several entries of a kind (the money of a payment moving between receivables and credits); reversal: the counter-entry of a booking, which may use accounts and cost centres that are no longer active
-     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, text?: string|null}>  $lines
+     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves)
      */
     public function post(array $entry, array $lines, bool $closing = false): JournalEntry
     {
+        if (! Accounting::used()) {
+            throw AccountingException::because('accounting_off'); // "use accounting" is off: nothing is booked
+        }
         $kind = $entry['kind'] ?? 'manual';
         $date = Carbon::parse($entry['date'])->startOfDay();
         $source = $entry['source'] ?? null;
+        $receiptPath = ($entry['receipt_path'] ?? null) === '' ? null : ($entry['receipt_path'] ?? null);
+        if ($receiptPath !== null && ! self::isReceiptFile($receiptPath)) {
+            throw AccountingException::because('receipt_file'); // only an uploaded receipt, never another file of the installation
+        }
 
-        return DB::transaction(function () use ($entry, $lines, $kind, $date, $source, $closing) {
+        return DB::transaction(function () use ($entry, $lines, $kind, $date, $source, $closing, $receiptPath) {
             if ($source !== null && ($entry['once'] ?? true)) {
                 // Locked, so that two requests booking the same document at once cannot both find it unbooked.
                 $source->newQuery()->whereKey($source->getKey())->lockForUpdate()->first();
@@ -60,15 +113,16 @@ class Journal
                     return $existing; // already booked (documents are booked once)
                 }
             }
-            // Documents may open the next period by themselves; what people type in (bookings, fund transfers) needs one.
-            $period = in_array($kind, self::TYPED, true) ? Period::of($date) : $this->periods->ensureFor($date);
-            if ($period === null) {
-                throw AccountingException::because('no_period', ['date' => $date->isoFormat('L')]);
+            // Every booking needs an open period on its day; Kasmin never creates one by itself (R12). The refusal names the
+            // period in the way with its dates, so the documents wait and people see what to do.
+            // Read with a shared lock: a closing of the period (which locks it for update) waits for the bookings in progress,
+            // and a booking waits for a closing in progress – so nothing is booked into a period while it is being closed.
+            $period = Period::of($date);
+            $period = $period !== null ? Period::query()->whereKey($period->id)->sharedLock()->first() : null;
+            if ($period === null || ($period->isClosed() && ! $closing)) {
+                throw new AccountingException((string) $this->periods->refusal($date));
             }
-            if ($period->isClosed() && ! $closing) {
-                throw AccountingException::because('closed', ['period' => $period->name]);
-            }
-            $rows = $this->lines($lines, $period, $kind === 'manual' && ! ($entry['reversal'] ?? false));
+            $rows = $this->lines($lines, $period, $kind === 'manual' && ! ($entry['reversal'] ?? false), $kind);
             $debit = array_sum(array_column($rows, 'debit_cents'));
             $credit = array_sum(array_column($rows, 'credit_cents'));
             if (count($rows) < 2 || $debit !== $credit || $debit <= 0) {
@@ -82,12 +136,22 @@ class Journal
             DB::table('system_meta')->where('key', 'journal_last_number')->update(['value' => (string) $number, 'updated_at' => now()]);
             $model = JournalEntry::query()->create([
                 'number' => $number, 'date' => $date->toDateString(), 'text' => mb_substr(trim($entry['text']), 0, 250),
-                'receipt' => $entry['receipt'] ?? null, 'receipt_path' => $entry['receipt_path'] ?? null, 'kind' => $kind,
+                'receipt' => $entry['receipt'] ?? null, 'receipt_path' => $receiptPath, 'kind' => $kind,
                 'source_type' => $source?->getMorphClass(), 'source_id' => $source?->getKey(),
-                'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => $entry['created_by_id'] ?? auth()->id(),
+                // Made by the system (e.g. the opening) when created_by_id is given as null.
+                'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => array_key_exists('created_by_id', $entry) ? $entry['created_by_id'] : auth()->id(),
             ]);
             foreach ($rows as $row) {
                 $model->lines()->create($row);
+            }
+            // A deposit for an event whose period has begun already (e.g. an old receipt booked late) is moved at once.
+            if (! in_array($kind, Deferrals::KINDS, true)) {
+                foreach (array_unique(array_filter(array_map(fn (array $r) => $r['deferred_account_id'] !== null ? $r['event_id'] : null, $rows))) as $eventId) {
+                    $event = Event::query()->find($eventId);
+                    if ($event !== null && Deferrals::dueDay($event)?->lte(today()) === true) {
+                        DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
+                    }
+                }
             }
             if ($kind === 'manual') {
                 Audit::record('journal.posted', $model, null, ['number' => $number, 'total' => $debit]);
@@ -100,16 +164,18 @@ class Journal
     /** A counter-entry with the opposite sides; dated on the original date while its period is open, else today. */
     public function reverse(JournalEntry $entry, ?string $text = null, \DateTimeInterface|string|null $date = null): JournalEntry
     {
-        if (! in_array($entry->kind, self::REVERSIBLE, true)) {
-            throw AccountingException::because('not_reversible');
+        if (! in_array($entry->kind, self::REVERSIBLE, true) || $entry->source_type !== null) {
+            throw AccountingException::because($entry->kind === 'opening' ? 'opening_not_reversible' : 'not_reversible');
         }
         $original = Period::of($entry->date);
+        // On the day of the booking while its period is open, else today; that day needs an open period as well.
         $date ??= $original !== null && ! $original->isClosed() ? $entry->date : now();
-        $this->periods->ensureFor($date); // a reversal of a closed year is booked today, also if today's period is still missing
+        $this->periods->open($date);
         $lines = [];
         foreach ($entry->lines as $l) {
-            $lines[] = ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
-                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'text' => $l->text];
+            // A deferred line goes back to its real account: the rule of the deferral applies again on the day of the reversal.
+            $lines[] = ['account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
+                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id];
         }
         $reversal = DB::transaction(function () use ($entry, $text, $date, $lines) {
             // Locked and checked again inside the transaction: two clicks at once give one reversal.
@@ -117,9 +183,13 @@ class Journal
             if ($locked->reverses_id !== null || $locked->reversal()->exists()) {
                 throw AccountingException::because('reversed');
             }
+            if (($asset = self::assetOf($locked)) !== null) {
+                throw AccountingException::because('asset_acquisition_reverse', ['name' => $asset->name]);
+            }
             $reversal = $this->post(['date' => $date, 'text' => $text ?? __('accounting.reversal_of', ['number' => $entry->number, 'text' => $entry->text]),
                 'kind' => $entry->kind, 'reversal' => true], $lines);
             $reversal->forceFill(['reverses_id' => $entry->id])->save();
+            BankReconciliation::released($locked); // a reversed booking no longer confirms a line of the bank statement
 
             return $reversal;
         });
@@ -130,9 +200,9 @@ class Journal
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, text: string|null}>
+     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, text: string|null, event_id: int|null, deferred_account_id: int|null}>
      */
-    private function lines(array $lines, Period $period, bool $manual): array
+    private function lines(array $lines, Period $period, bool $manual, string $kind): array
     {
         $rows = [];
         foreach ($lines as $line) {
@@ -140,6 +210,10 @@ class Journal
                 ? Account::query()->find((int) $line['account']) : Account::query()->where('system_key', $line['account'])->first());
             if ($account === null || ($manual && ! $account->active)) {
                 throw AccountingException::because('account');
+            }
+            if ($manual && $account->system_key === 'suspense') {
+                // Kept by Kasmin from the payments, so it always is what is not assigned yet (R18).
+                throw AccountingException::because('suspense_typed', ['account' => $account->name]);
             }
             $debit = max(0, (int) ($line['debit'] ?? 0));
             $credit = max(0, (int) ($line['credit'] ?? 0));
@@ -149,17 +223,43 @@ class Journal
                 }
                 throw AccountingException::because('both_sides');
             }
+            $event = $this->event($line['event'] ?? null);
+            if ($manual && $event !== null && ! $account->isResult()) {
+                throw AccountingException::because('event_line', ['account' => $account->name]); // an event goes on income and expenses
+            }
+            // The real account of a line on "Prepaid expenses" or "Deferred income" (0.33): only Kasmin books there.
+            $real = null;
+            if (Deferrals::isDeferral($account)) {
+                if ($manual) {
+                    throw AccountingException::because('deferral_typed', ['account' => $account->name]);
+                }
+                $real = $this->realAccount($line['deferred_account'] ?? null);
+                if ($event === null) {
+                    throw AccountingException::because('account');
+                }
+            }
             $costCenter = null;
-            if ($account->isResult()) {
+            if ($account->isResult() || $real !== null) {
                 $id = $line['cost_center'] ?? null;
                 $costCenter = $id instanceof CostCenter ? $id : ($id !== null ? CostCenter::query()->find((int) $id) : null);
-                $costCenter ??= $account->defaultCostCenter ?? CostCenter::default();
-                if (! $period->costCenters()->whereKey($costCenter->id)->exists()) {
-                    if ($manual) {
-                        throw AccountingException::because('inactive_cost_center', ['name' => $costCenter->name, 'period' => $period->name]);
-                    }
-                    $period->costCenters()->syncWithoutDetaching([$costCenter->id]); // a document of a project brings it back into the period
+                $eventCenter = $event?->costCenterId();
+                if ($manual && $event !== null && $costCenter !== null && Accounting::costCenters() && $costCenter->id !== ($eventCenter ?? CostCenter::default()->id)) {
+                    // Typed in: only an event of the cost centre of the line (the one of its series, else the standard one).
+                    throw AccountingException::because('event_cost_center', ['event' => $event->title, 'name' => $costCenter->name]);
                 }
+                $costCenter ??= ($eventCenter !== null ? CostCenter::query()->find($eventCenter) : null) ?? $account->defaultCostCenter ?? CostCenter::default();
+            }
+            // A deposit: income or expenses for an event in a later period wait on the deferral account (0.33) and are moved
+            // into the period of the event when it starts (Deferrals). The line keeps its real account and cost centre.
+            if ($event !== null && $account->isResult() && ! in_array($kind, Deferrals::NOT_DEFERRED, true) && Deferrals::later($event, $period)) {
+                $real = $account;
+                $account = Deferrals::accountFor($account);
+            }
+            if ($costCenter !== null && $account->isResult() && ! $period->costCenters()->whereKey($costCenter->id)->exists()) {
+                if ($manual) {
+                    throw AccountingException::because('inactive_cost_center', ['name' => $costCenter->name, 'period' => $period->name]);
+                }
+                $period->costCenters()->syncWithoutDetaching([$costCenter->id]); // a document of a project brings it back into the period
             }
             $fund = null;
             if ($account->system_key === 'funds') {
@@ -170,10 +270,36 @@ class Journal
             $rows[] = [
                 'account_id' => $account->id, 'debit_cents' => $debit, 'credit_cents' => $credit, 'cost_center_id' => $costCenter?->id,
                 'fund_id' => $fund?->id, 'person_id' => isset($line['person_id']) ? (int) $line['person_id'] : null,
+                'supplier_id' => isset($line['supplier_id']) ? (int) $line['supplier_id'] : null,
                 'text' => isset($line['text']) ? mb_substr((string) $line['text'], 0, 250) : null,
+                'event_id' => $event?->id, 'deferred_account_id' => $real?->id,
             ];
         }
 
         return $rows;
+    }
+
+    /** The real income or expense account of a deferred line. */
+    private function realAccount(mixed $account): Account
+    {
+        $model = $account instanceof Account ? $account : ($account !== null ? Account::query()->find((int) $account) : null);
+        if ($model === null || ! $model->isResult()) {
+            throw AccountingException::because('account');
+        }
+
+        return $model;
+    }
+
+    /** The event of a line: a model or an id; an unknown one is refused. */
+    private function event(mixed $event): ?Event
+    {
+        if ($event === null || $event === '') {
+            return null;
+        }
+        if ($event instanceof Event) {
+            return $event;
+        }
+
+        return Event::query()->find((int) $event) ?? throw AccountingException::because('event');
     }
 }

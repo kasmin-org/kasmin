@@ -48,7 +48,7 @@ return [
     ],
     'dry_run' => 'Dry run', 'dry_run_empty' => 'Nothing to do at the moment.', 'dry_run_title' => 'This would happen now (:count)',
     'run_now' => 'Run now', 'run_now_hint' => 'Shows what would happen. As an approver you start it directly; otherwise the approvers are asked.',
-    'event' => 'Event', 'event_needed' => 'This automation needs an event.',
+    'event' => 'Event',
     'started' => 'Run started (:status).', 'nothing' => 'Nothing to do.',
     'approve' => 'Approve', 'approve_selected' => 'Approve the selected items', 'deny' => 'Deny', 'comment' => 'Comment',
     'planned' => 'Planned actions', 'results' => 'Results', 'decided_by' => 'Decided by', 'excluded' => 'Not carried out',

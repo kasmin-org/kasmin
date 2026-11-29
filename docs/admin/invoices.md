@@ -87,18 +87,88 @@ a **structured creditor reference** (RF reference, ISO 11649, e.g. `RF32R2`) and
 The PDF contains an **EPC QR code** ("GiroCode"/"Scan to pay") for euro invoices: banking apps fill in recipient,
 IBAN, amount and reference automatically.
 
+### Single invoices
+
+For anything that is not an instalment of an event – a camp T-shirt, a lost key, tents lent to another group –
+*Accounting → Invoices → Single invoice* writes a **draft** for one person: the recipient and any number of lines, each
+with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same through REST
+(`POST /invoices`) and MCP (`create_invoice`).
+
+Every line also says **what it is booked on** in the accounting (section 7):
+
+| Field | Suggested | Meaning |
+|---|---|---|
+| **Income account** | *Other income* | the income account of the line: every active income account except *Discounts given* (e.g. *Donations*, or an own account *Sales*) |
+| **Cost centre** – only while *Use cost centres* is on | the standard cost centre of the income account, else the standard cost centre | what the line is booked for |
+
+A field left empty means the suggestion.
+
+The suggested cost centre **follows the income account** as long as you have not chosen another one: choose an income
+account that has a standard cost centre of its own, and that cost centre is suggested; a cost centre you chose stays when
+you change the account. The draft shows below every line what it is booked on (*Booked on Sales · Summer camp*); the PDF
+for the payer does not.
+
+```text
+Line of a single invoice
+  income account:  chosen ──────────────────────────────► that account
+                   empty ───────────────────────────────► Other income
+  cost centre:     chosen ──────────────────────────────► that cost centre
+                   empty ──► standard cost centre of the income account
+                                  └── it has none ──────► the standard cost centre
+```
+
+Example (invented numbers): Alex Ash buys a camp T-shirt and pays for a lost key. *Sales* is an own income account
+whose standard cost centre is *Summer camp*.
+
+| Line | Amount | Income account | Cost centre |
+|---|---|---|---|
+| Camp T-shirt | 15.00 | Sales | Summer camp (the one of the account) |
+| Replacement for a lost key | 20.00 | Other income (suggested) | General (the standard cost centre) |
+
+Issued, the invoice is booked:
+
+| Account | Debit | Credit | Cost centre |
+|---|---|---|---|
+| Receivables (Alex Ash) | 35.00 | | |
+| Sales | | 15.00 | Summer camp |
+| Other income | | 20.00 | General |
+
+Cancelled with the reason *Ordered twice*, the credit note books the same lines the other way round, so *Sales* and
+*Summer camp* are back where they were. This also holds when the invoice was issued before the accounting started: the
+credit note then takes the accounts from the lines of the invoice.
+
+Good to know:
+
+- **Why:** up to 0.32 every single invoice was booked on *Other income* with the standard cost centre, so the income
+  statement and the report *Cost centres* could not show that the T-shirts belong to the summer camp. Now the income goes
+  where it belongs, without a booking typed in by hand.
+- Lines of single invoices written before 0.33 have no account of their own and are booked as before: on *Other income*,
+  with its standard cost centre or the standard cost centre.
+- Invoices of events and membership fees are booked by the rules of section 7 (instalment, membership type, event, event
+  series); their lines have no account of their own.
+- When a cost centre is deleted, the lines of single invoices move with its bookings to the cost centre you choose there
+  (without one: the rule above). An own income account can only be deleted while it has no bookings; a draft line on it
+  is then booked on *Other income*.
+- **Limitation:** a draft cannot be edited – delete it and write it again. The step *Create invoice draft* of an own
+  automation uses the suggestions (*Other income*, standard cost centre).
+
 ## 4. Payments and bank import
 
 - **Record payment** on an invoice for cash or single transfers (partial payments possible).
 - **Bank import** (*Accounting → Payments → Bank import*): upload the CSV or Excel (XLSX) export of your bank account
   and enter which column holds date, amount, reference and (optional) name and IBAN. The mapping is remembered.
-  Only incoming payments are imported; the same row imported twice is detected. The file is deleted afterwards.
+  Incoming payments are matched with the invoices here; outgoing lines (negative amounts) go to *Accounting → Outgoing
+  payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
+  than one bank account the import asks which one the statement belongs to. The same row imported twice is detected. The
+  file is deleted afterwards.
 - Matching:
   - **Matched automatically** – the reference contains the RF reference or the invoice number and the amount is not
     more than the open amount;
   - **Suggestion** – same amount as an open invoice and the payer's last name appears in the name; confirm with one
     click (or select several and *Confirm suggestions*);
-  - **Not matched** – assign by hand or *Ignore* (e.g. other income).
+  - **Not matched** – *Assign* by hand, *Book on another account* (money that is no invoice payment: a donation, a
+    grant, a transfer from an own savings account), *Propose refund* (paid twice or by mistake) or *Ignore* (a row that
+    is no payment of this account at all, e.g. from the statement of another account).
 - **Several invoices in one transfer**: booked automatically if all references are in the text and the sum fits;
   otherwise use *Split*. What is left stays unassigned.
 - **Too much paid**: the rest becomes a **credit** of the family with a refund proposal. Use it for another
@@ -107,6 +177,57 @@ IBAN, amount and reference automatically.
   *Paid back* – or *Keep as credit*. Kasmin never transfers money itself.
 - When an invoice is paid in full, the payer gets the **payment confirmation** (template *Payment confirmation*,
   optionally with the paid invoice attached), and subscribers of the notification topic *payments* are informed.
+
+### Unclear payments
+
+Once the accounting has started, every imported payment is booked **on the day it was paid**, also when nobody knows yet
+what it is for. Until it is assigned, its money is on the system account **Unclear payments** (a liability: the money is in
+the bank, but whose it is, is still open). So the bank balance in Kasmin is always the balance of the statement, and the
+account shows at any time how much is still unclear.
+
+```
+ bank import ──► matched automatically ──────────────────────► Bank to Receivables        (day of payment)
+      │
+      └────────► suggestion / not matched ──► Bank to Unclear payments                      (day of payment)
+                                                    │
+                    Assign / Confirm suggestion ────┼──► Unclear payments to Receivables     (day of the assignment)
+                    Split ──────────────────────────┼──► … to the receivables of each invoice, the rest stays unclear
+                    Propose refund ─────────────────┼──► Unclear payments to Credits of families (refund: Credits to Bank)
+                    Book on another account ────────┼──► Unclear payments to e.g. Donations   (the day chosen)
+                    Ignore ─────────────────────────┴──► booked back: Unclear payments to Bank (not a payment of this account)
+```
+
+What to do with an unclear payment:
+
+| Action | When | Booking |
+|---|---|---|
+| *Confirm suggestion* / *Assign* | it pays an invoice | *Unclear payments* to *Receivables* of the payer, on the day of the assignment |
+| *Split* | it pays several invoices | to the receivables of each invoice; a rest stays on *Unclear payments* |
+| *Propose refund* | paid twice or by mistake | to *Credits of families*; the refund takes it out of the bank |
+| *Book on another account* | money that is no invoice payment: a donation, a grant, interest, a transfer from an own savings account | *Unclear payments* to the account chosen (an income or expense account with its cost centre, a liability, another own bank or cash account – not the accounts Kasmin keeps by itself: per person or supplier, deposits, fixed assets, funds), on the day chosen – by default the day of the payment, never before it; the cost centre of that day is kept |
+| *Ignore* | a row that is no payment of this account (e.g. imported from the wrong statement; for a transfer the bank sent back see [Bank reconciliation](bank-reconciliation.md#5-not-on-the-statement)) | the payment is removed; its booking is booked back on its day (today if that period is closed), so the bank matches the statement again |
+
+A payment booked on another account can still be assigned to an invoice later: Kasmin books it back from that account
+(*Donations* to *Receivables*, on the day of the assignment). A payment is assigned once: when two people assign or split
+the same payment at the same moment, the second one gets *This payment has been assigned to an invoice in the meantime*
+and nothing changes. Nobody types bookings on *Unclear payments* by hand – Kasmin
+keeps it from the payments, so it is always exactly what is not assigned yet. The page *Accounting → Bank and cash
+accounts* shows the open amount and how many payments wait; the report *Open items* lists it as *not assigned yet*, the
+balance sheet under the liabilities. Assign or book them before you close a period, so the year closes with the right
+receivables and income.
+
+Example (invented numbers) – a statement with three incoming payments:
+
+| Day | Payment | Kasmin | Bank | Unclear payments |
+|---|---|---|---|---|
+| 05.03. | 300.00, reference *R12* (invoice of Alex Ash) | matched automatically: *Bank* to *Receivables* | 300.00 | 0.00 |
+| 06.03. | 120.00 from the parish, "Thank you" | not matched: *Bank* to *Unclear payments* | 420.00 | 120.00 |
+| 07.03. | 80.00 from Bo Birch, "Camp Robin" | suggestion: *Bank* to *Unclear payments* | 500.00 | 200.00 |
+| 15.03. | the suggestion is confirmed | *Unclear payments* to *Receivables* (Bo Birch) | 500.00 | 120.00 |
+| 15.03. | the 120.00 are booked on *Donations* (day 06.03.) | *Unclear payments* to *Donations* | 500.00 | 0.00 |
+
+The bank shows 500.00 from the first day on, exactly as the statement. Should the 120.00 turn out to be the payment of an
+invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on that day. This example is a test of Kasmin.
 
 ## 5. Reminders, deadlines, credit notes
 
@@ -119,10 +240,61 @@ IBAN, amount and reference automatically.
   reminder.
 - **Extend deadline** changes the due date of a single invoice.
 - **Cancel (credit note)** creates a credit note with its own number and the negative amount; the invoice stays for
-  traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal.
+  traceability with status *cancelled*. What was already paid becomes a credit with a refund proposal. The credit note
+  mirrors the invoice line by line, see below.
 - **Corrections**: issued invoices never change. When a cancellation, a sibling or a price changes the amount, drafts are
   recalculated at once and the automation *Correct invoices* proposes a credit note and a new invoice. Payments move to
   the new invoice, only the difference is proposed as a refund. The family sees the old and the new document.
+
+### Credit notes
+
+A credit note **mirrors the invoice it cancels**: every line with its amount *before* the discount and the reason in
+brackets, below it its discount as its own position with the opposite sign. It reads like the invoice, line by line,
+and its total is the total of the invoice, negative.
+
+Example (invented numbers): price 450.00, deposit 100.00, so the balance is 350.00 for each of two children, with a
+sibling discount of 25.00 for the second one. The balance invoice is cancelled with the reason *Camp cancelled*:
+
+```text
+Invoice R516                                   Credit note R517 · cancels invoice R516
+Balance – Ann Example              350.00      Balance – Ann Example (Camp cancelled)    -350.00
+Balance – Ben Example              350.00      Balance – Ben Example (Camp cancelled)    -350.00
+  sibling discount (child no. 2)   −25.00        sibling discount (child no. 2)           +25.00
+Total                              675.00      Total                                     -675.00
+```
+
+Up to 0.32 the credit note had *Balance – Ben Example (Camp cancelled) -325.00* in one line: the same total, but nobody
+could see where the 325.00 came from.
+
+```text
+Cancel invoice R516 with a reason
+   ├── credit note R517: the lines of R516 with the opposite sign, each discount as its own position again
+   ├── R516 gets the status "cancelled" (or "corrected", when a correction writes a new invoice)
+   ├── what was paid on R516 becomes a credit of the family, with a refund proposal
+   └── booking (section 7): the booking of R516 the other way round
+```
+
+The PDF of the credit note names the invoice it cancels (*Cancels invoice R516* with its date) and says that it cancels
+it and that amounts already paid are refunded or offset. It has no "paid" stamp and no payment reference: nobody pays a
+credit note.
+
+Good to know:
+
+- **Issued documents never change their look:** credit notes issued before the update to 0.33 keep theirs (amount after the
+  discount in one line, "paid" stamp). A credit note of an invoice from before 0.31 – the discount in a column of the line –
+  looks like that invoice: with the discount column, here *+25.00*.
+- **Booking:** the credit note books the accounts of its invoice the other way round – income with the amount before the
+  discount, *Discounts given* with the discount. Its own lines carry the same amounts and the same accounts, so the
+  document and its booking always agree, also for an invoice that was issued before the accounting started.
+- **Statistics:** *Costs and income* of an event count the valid invoices only: a cancelled or corrected invoice no longer,
+  and its credit note not a second time (up to 0.32 the credit note took the amount off once more). Discounts are counted on
+  the valid invoices as well.
+- The confirmation of participation counts paid invoices, never credit notes.
+- REST and MCP give the lines of a credit note with the opposite sign: `amount` (after the discount), `gross` and `discount`
+  negative, with the `discount_kind` and `discount_label` of the invoice.
+- There are no partial credit notes: a correction cancels the whole invoice and writes a new one (*Corrections* above).
+- Two people who cancel the same invoice at the same moment make one credit note; the second one is told that the invoice
+  is cancelled already.
 
 ## 6. Portal
 
@@ -140,33 +312,45 @@ changed: what changes later is a booking of its own.
 | Invoice issued | *Receivables* of the payer: the total; *Discounts given*: each discount | the income account of each line: the amount before the discount | date of the invoice |
 | Credit note (cancellation, correction) | the accounts of the invoice, the other way round | | date of the credit note |
 | Payment assigned to an invoice | *Bank* (cash payments: *Cash*) | *Receivables* of the payer | day of payment |
+| Payment not assigned yet (bank import) | *Bank* | *Unclear payments* | day of payment |
+| Unclear payment assigned later | *Unclear payments* | *Receivables* of the payer | day of the assignment |
+| Unclear payment booked on another account | *Unclear payments* | the account chosen (with its cost centre) | the day chosen |
+| Unclear payment ignored | *Unclear payments* | *Bank* | day of payment (today if that period is closed) |
 | More paid than open | *Bank* | *Receivables*, the rest *Credits of families* | day of payment |
 | Credit used for an invoice | *Credits of families* | *Receivables* | the day it is used |
 | Invoice cancelled after a payment | *Receivables* | *Credits of families* | date of the credit note |
 | Refund paid back | *Credits of families* | *Bank* | day of the refund |
 
-**Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. Otherwise
-the income account of the instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set;
-membership fees – an instalment of the kind *Membership fee* or the yearly membership fee invoice – go to the account of
-the membership type (*People → Membership types*), otherwise *Membership fees*; other lines of an event to *Income from
-events*; invoices without an event to *Other income*.
+**Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. A line of a
+single invoice goes to its own income account (section 3, *Single invoices*). Otherwise the income account of the
+instalment (*Events → edit → Prices, payment plan and sibling discount*), if one is set; membership fees – an instalment
+of the kind *Membership fee* or the yearly membership fee invoice – go to the account of the membership type (*People →
+Membership types*), otherwise *Membership fees*; other lines of an event to *Income from events*; other invoices without
+an event to *Other income*.
 
-**Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of the instalment, for membership
-fees the one of the membership type (e.g. the camp, if the fee is a fixed part of its costs), the one of the event, the
-one of the event series; without any of these the standard cost centre of the account, else the standard cost centre.
+**Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of a line of a single invoice, the
+one of the instalment, for membership fees the one of the membership type (e.g. the camp, if the fee is a fixed part of
+its costs), the one of the event, the one of the event series; without any of these the standard cost centre of the
+account, else the standard cost centre.
 
 Good to know:
 
-- Payments of the bank import that are **not assigned yet are not booked**. They are booked when you assign them, with
-  the day of payment. Assign them before you close a period.
-- Documents dated **before the first period** are not booked; what is open then (invoices, credits) belongs into the
-  opening booking.
-- A bank account of the chart of accounts with the IBAN or the name that the bank import names gets its payments; all
-  other transfers go to *Bank*.
-- If a booking fails – e.g. because its period is closed –, the invoice or payment is saved anyway, and administrators
-  get a system notification. Remove the cause, then book what is missing with `php artisan kasmin:book-documents`. The
-  same command books the documents of the first period that were made before the accounting started. It books every
-  document only once, so it can run at any time.
+- Payments of the bank import that are **not assigned yet** are booked on *Unclear payments* on the day of payment (see
+  *Unclear payments* above); assigning them books them on to the receivables on the day of the assignment. Assign them
+  before you close a period.
+- Documents dated **before the first period** are not booked one by one: what is open of them on the start day (invoices,
+  credits, unclear payments) is the opening booking Kasmin makes by itself, and later changes of them – a cancellation, a
+  refund, an assignment – are booked from there. See [Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening).
+- The bank account chosen at the bank import (or the one with the IBAN or the name the import names) gets its payments;
+  all other transfers go to *Bank*.
+- If a booking fails – e.g. because no period covers its day yet, or its period is closed –, the invoice or payment is
+  saved anyway and its booking waits; administrators get the system notification *A booking failed*, which names the
+  period in the way and links to the periods. Kasmin never creates a period by itself: create the missing period
+  (*Accounting → Settings → Periods → New period*) – this books the waiting documents of its days at once – or reopen the
+  closed one and use **Book missing documents** on the same page (also REST `POST /accounting/book-documents`, MCP
+  `book_documents`). Kasmin also tries every night. Every document is booked only once, so all of this can run at any
+  time. With a command line, `php artisan kasmin:book-documents` does the same – an alternative only. See
+  [Accounting → Documents wait for their period](accounting.md#documents-wait-for-their-period).
 
 Example (invented numbers): two siblings, price 450.00 each, deposit 100.00 already invoiced, sibling discount 20.00
 for the second child; the event is on the cost centre *Camp*. The balance invoice is 350.00 + 330.00 = 680.00:

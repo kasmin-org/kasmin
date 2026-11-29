@@ -4,12 +4,15 @@ namespace App\Support\Api;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\Event;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\CostCenters;
+use Illuminate\Support\Carbon;
 
 /**
  * Plain arrays of the accounting (E1) for the REST API and MCP. Amounts are decimals in the currency of the
@@ -18,7 +21,7 @@ use App\Support\Accounting\CostCenters;
 final class AccountingPresenter
 {
     /** What booking() shows, to load with the bookings. */
-    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'reversal'];
+    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.event', 'lines.deferredAccount', 'reversal'];
 
     /** @return array{id: int, name: string}|null */
     public static function ref(Account|CostCenter|Fund|Period|null $model): ?array
@@ -103,12 +106,15 @@ final class AccountingPresenter
     {
         $data = [
             'id' => $e->id, 'number' => $e->number, 'date' => $e->date->toDateString(), 'text' => $e->text, 'receipt' => $e->receipt,
-            'has_receipt_file' => $e->receipt_path !== null, 'kind' => $e->kind, 'automatic' => $e->isAutomatic(), 'total' => self::amount($e->totalCents()),
+            'has_receipt_file' => $e->receipt_path !== null, 'receipt_file_deleted_at' => $e->receipt_deleted_at?->toIso8601String(), 'kind' => $e->kind, 'automatic' => $e->isAutomatic(), 'total' => self::amount($e->totalCents()),
             'reverses' => $e->reverses_id, 'reversed_by' => $e->reversal?->id,
             'lines' => $e->lines->map(fn (JournalLine $l) => [
                 'account' => self::ref($l->account), 'debit' => self::amount($l->debit_cents), 'credit' => self::amount($l->credit_cents),
                 'cost_center' => self::ref($l->costCenter), 'fund' => self::ref($l->fund),
-                'person' => $l->person !== null ? ['id' => $l->person->public_id, 'name' => $l->person->fullName()] : null, 'text' => $l->text,
+                'person' => $l->person !== null ? ['id' => $l->person->public_id, 'name' => $l->person->fullName()] : null,
+                'supplier' => $l->supplier !== null ? ['id' => $l->supplier->id, 'name' => $l->supplier->name] : null, 'text' => $l->text,
+                'event' => $l->event !== null ? ['id' => $l->event->public_id, 'title' => $l->event->title] : null,
+                'real_account' => self::ref($l->deferredAccount), // a deposit: the account it is moved to when the period of the event starts
             ])->values()->all(),
         ];
         if ($details) {
@@ -122,7 +128,7 @@ final class AccountingPresenter
     /**
      * The preview of a closing (Closing::preview) with amounts as decimals.
      *
-     * @param  array{rows: list<array{cost_center: CostCenter, before: int, allocation: int, after: int}>, allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>, funds: list<array{fund: Fund, before: int, result: int, after: int}>, errors: list<string>, warnings: list<string>}  $preview
+     * @param  array{rows: list<array{cost_center: CostCenter, before: int, allocation: int, after: int}>, allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>, funds: list<array{fund: Fund, before: int, result: int, after: int}>, depreciation: list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>, deferrals: array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>}, errors: list<string>, warnings: list<string>}  $preview
      * @return array<string, mixed>
      */
     public static function closing(array $preview): array
@@ -144,7 +150,41 @@ final class AccountingPresenter
                 'before' => self::amount($r['before']), 'allocation' => self::amount($r['allocation']), 'after' => self::amount($r['after'])], $preview['rows']),
             'allocations' => $allocations,
             'funds' => array_map(fn (array $f) => ['fund' => self::ref($f['fund']), 'before' => self::amount($f['before']), 'result' => self::amount($f['result']), 'after' => self::amount($f['after'])], $preview['funds']),
+            'depreciation' => array_map(fn (array $d) => ['asset' => ['id' => $d['asset']->id, 'name' => $d['asset']->name], 'amount' => self::amount($d['cents']),
+                'account' => self::ref(Account::query()->find($d['account_id'])), 'cost_center' => $center($d['cost_center_id'])], $preview['depreciation']),
+            // Deposits (0.33): moved into the period (booked, or by the closing), and deferred into later periods at its end.
+            'deferrals' => [
+                'moved' => array_map(fn (array $m) => ['event' => self::event($m['event']), 'date' => $m['date']->toDateString(), 'account' => self::ref(Account::query()->find($m['account_id'])),
+                    'cost_center' => $m['cost_center_id'] !== null ? $center($m['cost_center_id']) : null, 'result' => self::amount($m['cents']), 'booked' => $m['booked']], $preview['deferrals']['moved']),
+                'carried' => array_map(fn (array $c) => self::deferral($c), $preview['deferrals']['carried']),
+            ],
             'errors' => $preview['errors'], 'warnings' => $preview['warnings'],
         ];
+    }
+
+    /**
+     * @return array{id: string, title: string, starts_on: string}
+     */
+    public static function event(Event $event): array
+    {
+        return ['id' => $event->public_id, 'title' => $event->title, 'starts_on' => $event->starts_at->toDateString()];
+    }
+
+    /**
+     * What is deferred for an event (Deferrals::overview): amounts, the day it is moved, the hold.
+     *
+     * @param  array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int, keys?: list<array{deferral_id: int, account_id: int, cost_center_id: int|null, balance: int, moved: int, last: string}>}  $row
+     * @return array<string, mixed>
+     */
+    public static function deferral(array $row): array
+    {
+        $data = ['event' => self::event($row['event']), 'held' => $row['held'], 'moves_on' => $row['due']?->toDateString(), 'period' => self::ref($row['due'] !== null ? Period::of($row['due']) : null),
+            'prepaid_expenses' => self::amount($row['prepaid']), 'deferred_income' => self::amount($row['deferred_income'])];
+        if (isset($row['keys'])) {
+            $data['lines'] = array_map(fn (array $k) => ['account' => self::ref(Account::query()->find($k['deferral_id'])), 'real_account' => self::ref(Account::query()->find($k['account_id'])),
+                'cost_center' => self::ref($k['cost_center_id'] !== null ? CostCenter::query()->find($k['cost_center_id']) : null), 'amount' => self::amount(abs($k['balance']))], $row['keys']);
+        }
+
+        return $data;
     }
 }

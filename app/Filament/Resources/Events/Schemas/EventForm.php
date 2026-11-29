@@ -116,7 +116,6 @@ class EventForm
                     ->dehydrateStateUsing(fn ($state) => is_array($state) && $state !== [] ? array_values(array_map('intval', $state)) : null),
                 Money::input('cancellation_fee_cents', __('admin.finance.cancellation_fee'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.cancellation_fee_hint')),
                 Textarea::make('cancellation_text')->label(__('admin.finance.cancellation_text'))->rows(2),
-                AccountingFields::costCenter(__('accounting.fields.event_cost_center_hint')),
                 Repeater::make('prices')->relationship()->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, 'xl' => 6])
                     ->orderColumn('sort')->addActionLabel(__('admin.finance.add_price'))->defaultItems(0)->helperText(__('admin.finance.prices_hint'))
                     ->schema([
@@ -162,14 +161,6 @@ class EventForm
                         DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at')->required($offers),
                         TextInput::make('min_events')->label(__('admin.event.round_min_events'))->numeric()->minValue(0)->maxValue(20)->default(0)->visible(fn ($get) => $get('kind') === 'selection')->dehydrateStateUsing(fn ($state) => (int) $state),
                         Select::make('group_id')->label(__('admin.event.round_group'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible($offers),
-                    ]),
-            ]),
-            Section::make(__('admin.finance.costs'))->collapsible()->collapsed()->columnSpanFull()->schema([
-                Repeater::make('costs')->relationship()->label(__('admin.finance.costs'))->hiddenLabel()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.finance.add_cost'))
-                    ->schema([
-                        TextInput::make('label')->label(__('admin.finance.cost_label'))->required()->maxLength(200),
-                        Select::make('category')->label(__('admin.finance.cost_category'))->options(__('admin.finance.cost_categories')),
-                        Money::input('amount_cents', __('admin.finance.amount')),
                     ]),
             ]),
         ]);

@@ -1,0 +1,54 @@
+<?php
+
+namespace App\Http\Controllers\Api;
+
+use App\Models\User;
+use App\Support\Accounting\Deferrals;
+use App\Support\Api\AccountingPresenter;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
+
+/**
+ * Deposits for later events (0.33): what is deferred per event on "Prepaid expenses" and "Deferred income", and the day
+ * Kasmin moves it into the period of the event. Scopes: finance:read, finance:write. Events by their public id.
+ */
+class DeferralsController extends AccountingController
+{
+    /**
+     * Every event with something deferred: its amounts per account and cost centre (lines), the day they are moved
+     * (moves_on, null while the period of the event does not exist) and whether they are held.
+     */
+    public function index(): JsonResponse
+    {
+        $this->scope('finance:read');
+
+        return response()->json(['data' => array_map(fn (array $row) => AccountingPresenter::deferral($row), app(Deferrals::class)->overview())]);
+    }
+
+    /**
+     * Holds the deferrals of an event (hold true, e.g. it is cancelled) – Kasmin no longer moves them – or takes the hold
+     * back (hold false: moved at once if the period of the event has begun).
+     */
+    public function hold(Request $request, string $event): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate(['hold' => ['required', 'boolean']]);
+        $model = app(Deferrals::class)->hold($this->event($event), (bool) $data['hold']);
+
+        return response()->json(['data' => ['event' => AccountingPresenter::event($model), 'held' => (bool) $model->deferrals_held]]);
+    }
+
+    /**
+     * Books everything deferred for the event into the result now (date in an open period, default today; reason) – e.g.
+     * the lost deposit of a cancelled event. Final. The answer is the booking.
+     */
+    public function writeOff(Request $request, string $event): JsonResponse
+    {
+        $this->scope('finance:write');
+        $data = $request->validate(['date' => ['sometimes', 'nullable', 'date'], 'reason' => ['required', 'string', 'max:200']]);
+        $user = auth()->user();
+        $entry = app(Deferrals::class)->writeOff($this->event($event), $data['date'] ?? null, (string) $data['reason'], $user instanceof User ? $user : null);
+
+        return response()->json(['data' => AccountingPresenter::booking($entry->load(AccountingPresenter::BOOKING_WITH), true)], 201);
+    }
+}

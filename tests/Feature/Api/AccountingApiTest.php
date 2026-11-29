@@ -20,6 +20,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Route;
 use Illuminate\Testing\TestResponse;
 use Tests\TestCase;
@@ -78,7 +79,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(32, $routes);
+        $this->assertCount(63, $routes);
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {
@@ -266,7 +267,7 @@ class AccountingApiTest extends TestCase
         $this->assertCount(1, (array) $closed->json('data.bookings'));
         $this->assertSame(5750, app(Balances::class)->fund(Fund::default(), '2027-12-31'));
         $this->withToken($token)->postJson($this->url("/periods/$first/close"))->assertUnprocessable();
-        $this->book($token, '2027-07-01', [['account' => 'Bank', 'debit' => 1], ['account' => 'Donations', 'credit' => 1]])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.closed', ['period' => 'Year 2027']));
+        $this->book($token, '2027-07-01', [['account' => 'Bank', 'debit' => 1], ['account' => 'Donations', 'credit' => 1]])->assertUnprocessable()->assertJsonPath('message', __('accounting.errors.closed_period', ['period' => 'Year 2027', 'from' => Carbon::parse('2027-01-01')->isoFormat('L'), 'to' => Carbon::parse('2027-12-31')->isoFormat('L')]));
         $this->withToken($token)->patchJson($this->url("/periods/$first"), ['name' => 'Locked'])->assertUnprocessable();
         $closing = JournalEntry::query()->where('kind', 'closing')->sole();
         $this->withToken($token)->postJson($this->url("/bookings/{$closing->id}/reverse"))->assertUnprocessable();
@@ -334,7 +335,10 @@ class AccountingApiTest extends TestCase
         Settings::set('use_funds', '1');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->book($token, '2027-05-01', [['account' => 'Bank', 'debit' => 80], ['account' => 'Membership fees', 'credit' => 80]])->assertCreated();
-        foreach (['balance' => 'Balance sheet', 'income' => 'Income statement', 'cost_centers' => 'Cost centres', 'funds' => 'Statement of funds', 'open_items' => 'Open items'] as $report => $title) {
+        $titles = ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres',
+            'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'];
+        $this->assertEqualsCanonicalizing(array_keys(__('accounting.reports.kinds')), [...array_keys($titles), 'ledger'], 'every report is tested here');
+        foreach ($titles as $report => $title) {
             $answer = $this->withToken($token)->getJson($this->url("/reports/$report?period=2027&date=2027-12-31"))->assertOk()->assertJsonPath('data.report', $report);
             $this->assertStringStartsWith($title, (string) $answer->json('data.title'));
             $this->assertNotSame([], $answer->json('data.headers'));
@@ -343,7 +347,7 @@ class AccountingApiTest extends TestCase
         $this->withToken($token)->getJson($this->url('/reports/ledger'))->assertJsonValidationErrors('account');
         $ledger = $this->withToken($token)->getJson($this->url('/reports/ledger?account=Bank&from=2027-01-01&to=2027-12-31'))->assertOk();
         $this->assertCount(2, (array) $ledger->json('data.rows'), 'opening and one line');
-        $this->withToken($token)->getJson($this->url('/reports/budget'))->assertNotFound();
+        $this->withToken($token)->getJson($this->url('/reports/forecast'))->assertNotFound();
         $this->withToken($token)->getJson($this->url('/reports/balance?format=docx'))->assertJsonValidationErrors('format');
         foreach (['csv' => 'text/csv; charset=UTF-8', 'xlsx' => 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', 'pdf' => 'application/pdf'] as $format => $type) {
             $this->withToken($token)->get($this->url("/reports/ledger?account=Bank&format=$format"))->assertOk()->assertHeader('Content-Type', $type);

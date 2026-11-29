@@ -1,0 +1,229 @@
+# Eingangsrechnungen
+
+Ein Lagerhaus, ein Busunternehmen, das Geschäft für Zelte und Seile: Sie schicken dem Verein eine Rechnung, und die muss
+bis zu einem bestimmten Tag bezahlt sein. Kasmin führt diese **Eingangsrechnungen** mit dem PDF oder Foto der Rechnung,
+bucht sie in der [Buchhaltung](accounting.md), sobald sie eintreffen, zeigt, was bis wann zu zahlen ist, und bezahlt
+sie – einzeln, in Teilen oder viele auf einmal mit einer **SEPA-Datei** fürs Online-Banking.
+
+Wer es nutzen kann: *Buchhaltung → Eingangsrechnungen* und *Lieferant:innen* für die Rollen mit dem Recht *Finanzen*
+(*Administration*, *Vorstand*, *Finanzen*); die *Rechnungsprüfung* sieht alles, ändert aber nichts. Die Buchhaltung muss
+begonnen haben (eine erste Periode unter *Buchhaltung → Einstellungen → Perioden*). Ist *Buchhaltung verwenden* ausgeschaltet, gibt
+es die Seiten nicht (siehe [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
+
+Geld, das jemand aus dem Team aus eigener Tasche ausgelegt hat, ist keine Eingangsrechnung, sondern eine
+[Auslage](expenses.md): Das Geld bekommt die Person zurück, nicht das Geschäft.
+
+## 1. Lieferant:innen
+
+*Buchhaltung → Lieferant:innen → Neue Lieferant:in* (oder direkt im Formular einer Rechnung, mit dem *+* neben dem Feld):
+
+| Feld | Bedeutung |
+|---|---|
+| Name | eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung); REST und MCP nennen eine Lieferant:in damit |
+| Adresse, E-Mail | für die eigenen Unterlagen; Kasmin schickt Lieferant:innen keine Mails |
+| IBAN, BIC | nötig für Zahlungen mit SEPA-Datei. Die IBAN wird geprüft, **verschlüsselt gespeichert**, nur maskiert angezeigt (`AT** **** **** **** 5864`) und nie ins Protokoll geschrieben |
+| Unsere Kundennummer | die Nummer, die der Verein bei dieser Lieferant:in hat; sie kommt in den Text jeder Überweisung (`Rechnung 2027-118, Kundennr. K-4711`), damit die Lieferant:in die Zahlung findet |
+| Notiz | was man sich merken will |
+| Aktiv | ausgeschaltet erscheint die Lieferant:in nicht mehr in der Auswahl; Rechnungen und Buchungen bleiben |
+
+**Löschen** lässt sich eine Lieferant:in nur, solange sie weder Rechnungen noch Buchungen hat. Sonst ausschalten: Die
+Bücher behalten, wer bezahlt wurde.
+
+**Warum Lieferant:innen ein eigenes Verzeichnis sind** und keine Personen des Vereins: Personen sind in Kasmin
+Mitglieder, Teilnehmende, Erziehungsberechtigte und das Team. Sie haben ein Portal, bekommen Aussendungen, stehen in
+Listen und Statistiken, werden auf Dubletten geprüft und auf Wunsch anonymisiert. Ein Lagerhaus oder ein Busunternehmen
+ist nichts davon – als Person angelegt, stünde es in Verteilerlisten, verfälschte die Statistik und bräuchte Felder, die
+Personen nicht haben (Kundennummer, eine Firma statt Vor- und Nachname). Umgekehrt bleibt jemand aus dem Team, der Geld
+zurückbekommt, eine Person (Auslage). Das Verzeichnis ist absichtlich klein: Name, Adresse, E-Mail, Bankverbindung,
+Kundennummer und eine Notiz.
+
+## 2. Rechnung eintragen
+
+*Buchhaltung → Eingangsrechnungen → Eingangsrechnung eintragen*:
+
+| Feld | Bedeutung |
+|---|---|
+| Lieferant:in | auswählen oder mit *+* neu anlegen |
+| Rechnungsnr. | die Nummer, die **die Lieferant:in** der Rechnung gegeben hat. Kasmin lehnt dieselbe Nummer derselben Lieferant:in ein zweites Mal ab (Groß- und Kleinschreibung zählen nicht), damit eine Rechnung, die per Post und per Mail kommt, nicht doppelt bezahlt wird. Eine stornierte Rechnung (Abschnitt 5) lässt sich mit ihrer Nummer neu eintragen |
+| Rechnungsdatum | das Datum auf der Rechnung; nicht in der Zukunft |
+| Fällig am | bis wann gezahlt werden muss (Vorschlag: in 14 Tagen; leer = sofort fällig) |
+| Betrag | der Gesamtbetrag der Rechnung |
+| Konto | das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) – oder ein **Anlagenkonto** für etwas, das mehrere Jahre genutzt wird (ein Zelt, ein Beamer): Das Formular fragt dann nach der Nutzungsdauer und erfasst mit der Rechnung eine [Anlage](fixed-assets.md) |
+| Kostenstelle | wofür (sichtbar, solange Kostenstellen verwendet werden); leer: die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle |
+| Veranstaltung | optional: die Veranstaltung, für die die Rechnung ist (z. B. das Lagerhaus für *Sommerlager 2029*). Jede Zeile der Buchung, ihrer Zahlungen und ihrer Stornierung nennt sie; der Aufwand bucht auf die **Kostenstelle der Reihe** der Veranstaltung (sie geht dem Feld *Kostenstelle* vor), die Statistik der Veranstaltung zählt ihn, und für eine Veranstaltung in einer **späteren Periode** wird der Aufwand abgegrenzt, bis diese Periode beginnt – siehe [Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen) |
+| Wofür | ein kurzer Text, z. B. *Unterkunft Sommerlager*; er steht in der Buchung |
+| Rechnung (PDF oder Foto) | der Beleg, bis 10 MB; *Beleg* in der Liste öffnet ihn |
+
+Beim Speichern bucht Kasmin die Rechnung **sofort, mit dem Rechnungsdatum**:
+
+| Konto | Soll | Haben |
+|---|---|---|
+| das Aufwandskonto (Kostenstelle) | Betrag | |
+| **Verbindlichkeiten aus Lieferungen** (die Lieferant:in) | | Betrag |
+
+*Verbindlichkeiten aus Lieferungen* ist ein Systemkonto (Verbindlichkeit), das **je Lieferant:in** geführt wird – so wie
+die Forderungen je Person: Der Bericht *Offene Posten* zeigt, wem was geschuldet wird. Die Buchung hat die Rechnungsnummer
+als Belegnummer und die Rechnungsdatei als Beleg.
+
+*Bearbeiten* ändert nur, was nichts bucht: die Fälligkeit und die Rechnungsdatei (z. B. das PDF, das später kam). Die Datei einer
+gebuchten Rechnung ist der Beleg ihrer Buchung: Eine fehlende wird ergänzt (die Buchung bekommt sie auch), eine vorhandene wird nicht
+ersetzt – das Feld ist dann weg, so zeigen Rechnung und Buchung immer dieselbe Datei. Alles andere, auch eine falsche Datei, wird
+korrigiert, indem man storniert (Abschnitt 5) und die Rechnung neu einträgt.
+
+**Rechnungen von vor dem Beginn der Buchhaltung** (mit Datum vor der ersten Periode) lassen sich eintragen, damit sie
+aus Kasmin bezahlt werden können, werden aber **nicht gebucht**: Ihr Aufwand gehört in die Zeit davor. Was von ihnen noch
+offen ist, gehört in die Eröffnungsbuchung – *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile
+(*Buchhaltung → Buchungen → Neue Buchung* bietet auf diesem Konto die Lieferant:in an). Ihre Zahlungen werden wie üblich
+gebucht. Beginnt die erste Periode später früher, bucht Kasmin diese Rechnungen dann (wie die Rechnungen an Familien).
+
+Die **Daten** der Rechnung, einer Zahlung und einer Stornierung werden wie jedes gebuchte Datum geprüft (siehe
+[Buchhaltung → Zu welcher Periode ein Datum gehört](accounting.md#zu-welcher-periode-ein-datum-gehört)): Direkt unter dem Feld zeigt
+Kasmin die Periode des Tages, und ein Tag nach der letzten Periode oder in einer abgeschlossenen ist sofort ein Fehler, noch vor dem
+Speichern. Ein Tag vor dem Beginn der Buchhaltung ist erlaubt; das Feld sagt dann, dass Rechnung, Zahlung oder Stornierung
+gespeichert, aber nicht gebucht werden.
+
+## 3. Bezahlen
+
+```
+                      bezahlen (Teil)                 Rest bezahlen
+  eingetragen ──► offen ───────────────► teilweise bezahlt ─────────────► bezahlt
+                    │                          │
+                    │      Rest stornieren     │
+                    └──────────────────────────┴──────────────────────► storniert (nichts bezahlt)
+                                                                         bezahlt   (etwas bezahlt)
+```
+
+- **Bezahlen** bei einer Rechnung: der Betrag (Vorschlag: was noch offen ist – ein **Teilbetrag** geht, der Rest bleibt
+  offen), das Bank- oder Kassakonto und der Tag. Von einem Bankkonto ist *SEPA-Datei erstellen* eingeschaltet: Kasmin lädt
+  eine SEPA-Datei (pain.001.001.09) zum Hochladen im Online-Banking herunter.
+- **Ausgewählte bezahlen** für mehrere Rechnungen auf einmal: Jede wird mit dem offenen Betrag bezahlt; eine Überweisung je
+  Rechnung oder mit *Eine Überweisung je Lieferant:in* die Summe je Lieferant:in mit allen Rechnungsnummern im Text.
+- *SEPA-Datei erstellen* **aus**: Das Geld wurde oder wird anders überwiesen – im Online-Banking eingetippt, per
+  **Lastschrift** eingezogen, mit Karte bezahlt. Kasmin bucht nur die Zahlung.
+- **Die Bestätigung zeigt die ganze IBAN** jeder bezahlten Lieferant:in (die Listen zeigen sie maskiert), z. B. *Bezahlt an –
+  prüfen Sie die IBAN mit der Rechnung, bevor Sie die SEPA-Datei hochladen: Hillside Lodge, IBAN AT48 3200 0000 1234 5864*.
+  Vergleichen Sie sie mit der Rechnung: Eine von jemand anderem geänderte IBAN fällt auf, bevor das Geld weg ist.
+- Von einem **Kassakonto** braucht es weder IBAN noch Datei.
+- Eine Lastschrift, die kommt, bevor die Zahlung erfasst ist, lässt sich direkt aus ihrer Zeile des Kontoauszugs buchen
+  (*Buchhaltung → Zahlungsausgänge → Buchen*, siehe [Bankabgleich](bank-reconciliation.md)).
+
+Jede Zahlung wird mit ihrem Tag gebucht:
+
+| Konto | Soll | Haben |
+|---|---|---|
+| Verbindlichkeiten aus Lieferungen (die Lieferant:in) | Betrag | |
+| das Bank- oder Kassakonto | | Betrag |
+
+Mit SEPA-Datei braucht jede Lieferant:in eine gültige IBAN; Kasmin nennt, wem sie fehlt, und zahlt dann nichts. Die IBAN
+wird (verschlüsselt) in die Zahlung kopiert, damit eine spätere Änderung bei der Lieferant:in nicht ändert, was bezahlt
+wurde. Auftraggeber der Datei ist der Verein mit der IBAN des Bankkontos (oder der Rechnungseinstellungen). Jede
+Überweisung hat eine eigene Referenz (`KASMIN-S12`, die Nummer der Zahlung), die viele Banken auf dem Auszug zeigen.
+
+**Eine Zahlung gilt als geleistet, sobald sie erfasst ist** – mit der SEPA-Datei, genau wie die Auszahlung von Auslagen.
+Die Buchung ist sofort da: Die offenen Verbindlichkeiten stimmen sofort, und nichts wird doppelt bezahlt. Ob das Geld
+wirklich vom Konto gegangen ist, zeigt der Kontoauszug: Der [Bankabgleich](bank-reconciliation.md) importiert die
+Ausgänge und bestätigt die Zahlung, ohne sie ein zweites Mal zu buchen.
+
+**Zahlung stornieren** – für eine Zahlung, die nicht stattgefunden hat, z. B. eine SEPA-Datei, die nie hochgeladen wurde,
+oder eine Überweisung, die die Bank abgelehnt hat: Zahlung wählen und einen Grund angeben. Kasmin bucht das Gegenteil
+(mit dem Tag der Zahlung, solange deren Periode offen ist, sonst heute), und der Betrag ist wieder offen. Eine Zahlung,
+die der Kontoauszug schon bestätigt hat, lässt sich nicht stornieren; ist der Rest einer Rechnung storniert (Abschnitt 5),
+ist das endgültig, und ihre Zahlungen bleiben ebenfalls.
+
+Alles, was bezahlt, sperrt zuerst die Rechnungen und prüft sie dann noch einmal: Bezahlen zwei Personen dieselbe Rechnung
+im selben Moment, wird sie einmal bezahlt; die zweite bekommt die Meldung, dass sie schon bezahlt ist.
+
+## 4. Was noch zu zahlen ist
+
+- Die Liste zeigt zuerst die **offenen** Rechnungen (Filter *Status*), die früheste Fälligkeit oben. Überfällige sind rot;
+  die Navigation zeigt, wie viele überfällig oder innerhalb einer Woche fällig sind.
+- *Buchhaltung → Berichte → Offene Eingangsrechnungen* listet jede an einem Tag noch zu zahlende Rechnung: Lieferant:in,
+  Nummer, Rechnungsdatum, Fälligkeit, Betrag, bezahlt, offen und die Tage überfällig, mit der Summe – als Excel, CSV oder
+  PDF.
+- *Buchhaltung → Berichte → Offene Posten* zeigt die Verbindlichkeiten **je Lieferant:in**, neben dem, was Familien
+  schulden und was der Verein Personen schuldet.
+
+## 5. Rest stornieren
+
+*Rest stornieren* bei einer Rechnung bucht zurück, was noch offen ist – für eine **Gutschrift** der Lieferant:in, einen
+beim Zahlen abgezogenen **Skonto** oder eine irrtümlich eingetragene Rechnung:
+
+| Konto | Soll | Haben |
+|---|---|---|
+| Verbindlichkeiten aus Lieferungen (die Lieferant:in) | was offen ist | |
+| das Aufwandskonto der Rechnung (ihre Kostenstelle) | | was offen ist |
+
+Der Aufwand sinkt um denselben Betrag; die Kosten der Kostenstelle sind also, was wirklich bezahlt wurde. Bei einer
+Rechnung, die eine Anlage gekauft hat, sinken stattdessen deren Anschaffungskosten (nur vor ihrer ersten Abschreibung). Danach ist die
+Rechnung erledigt: *storniert*, wenn nichts bezahlt war, *bezahlt*, wenn ein Teil bezahlt war. Eine Stornierung ist
+**endgültig**: Sie lässt sich nicht rückgängig machen, und die Zahlungen der Rechnung lassen sich nicht mehr stornieren.
+Eine falsche Rechnung wird ganz storniert und mit dem richtigen Betrag neu eingetragen – die Nummer ist wieder frei.
+
+## 6. Beispiel, Schritt für Schritt
+
+Erfundene Zahlen: Das Lagerhaus *Hillside Lodge* schickt die Rechnung **2027-118** vom 3. März 2027 über **2.400,00** für
+die Unterkunft des Sommerlagers, fällig am 2. April. Der Verein zahlt am 10. März eine Anzahlung von 1.000,00 mit
+SEPA-Datei und am 28. März den Rest von 1.400,00. Das Busunternehmen *Rapid Coaches* schickt die Rechnung **B-77** vom
+15. Juni über **980,00**, 2 % Skonto bei Zahlung binnen 14 Tagen: Der Verein zahlt am 20. Juni 960,40 und storniert die
+19,60.
+
+| Schritt | Soll | Haben | Betrag |
+|---|---|---|---|
+| Rechnung 2027-118 eingetragen (3. März) | Unterkunft (Sommerlager) | Verbindlichkeiten aus Lieferungen (Hillside Lodge) | 2.400,00 |
+| Anzahlung mit SEPA-Datei (10. März) | Verbindlichkeiten aus Lieferungen (Hillside Lodge) | Bank | 1.000,00 |
+| Rest (28. März) | Verbindlichkeiten aus Lieferungen (Hillside Lodge) | Bank | 1.400,00 |
+| Rechnung B-77 eingetragen (15. Juni) | Fahrtkosten (Sommerlager) | Verbindlichkeiten aus Lieferungen (Rapid Coaches) | 980,00 |
+| Bezahlt abzüglich Skonto (20. Juni) | Verbindlichkeiten aus Lieferungen (Rapid Coaches) | Bank | 960,40 |
+| Skonto storniert (20. Juni) | Verbindlichkeiten aus Lieferungen (Rapid Coaches) | Fahrtkosten (Sommerlager) | 19,60 |
+
+Am 20. März zeigt *Offene Posten* *Verbindlichkeiten aus Lieferungen – Hillside Lodge – 1.400,00*, und *Offene
+Eingangsrechnungen* listet 2027-118 mit 2.400,00, bezahlt 1.000,00, offen 1.400,00, fällig am 2. April. Am Ende sind alle
+Verbindlichkeiten 0; das Sommerlager hat Kosten von 2.400,00 für Unterkunft und 960,40 für Fahrtkosten; von der Bank sind
+3.360,40 abgegangen. Dieses Beispiel ist ein Test von Kasmin.
+
+## 7. Gut zu wissen – und die Grenzen
+
+- **Ein Konto und eine Kostenstelle je Rechnung.** Eine Rechnung über Verschiedenes (z. B. Unterkunft und Verpflegung)
+  kommt auf das Konto des größeren Teils – oder wird als zwei Rechnungen eingetragen, die zweite mit der Nummer der
+  Lieferant:in und einem Zusatz (`2027-118/2`).
+- **Keine Umsatzsteuer.** Beträge sind, was bezahlt wird; eine Vorsteuer wird nicht herausgerechnet (siehe die
+  Fernziele).
+- **Teilgutschriften** gehen nur für das, was noch offen ist (Rest stornieren). Eine Gutschrift, die kommt, nachdem die
+  Rechnung ganz bezahlt war, ist Geld, das die Lieferant:in zurückschuldet: von Hand buchen (z. B. *Bank* an das
+  Aufwandskonto, sobald das Geld da ist).
+- **Keine automatischen Zahlungsläufe und keine Mahnungen** von Eingangsrechnungen: Die Zahl in der Navigation und der
+  Bericht zeigen, was fällig ist.
+- Eine Rechnung, die beim Eintreffen eingetragen wird, zeigt die Kosten in der richtigen Periode – der Aufwand wird mit
+  dem Rechnungsdatum gebucht, nicht mit dem Tag der Zahlung. Genau dafür gibt es *Verbindlichkeiten*: Die Bücher zeigen,
+  was der Verein schuldet, bevor es bezahlt ist.
+
+## 8. REST-API und MCP
+
+Berechtigungen `finance:read` / `finance:write`; siehe [REST-API](api.md). IBANs gibt es nur maskiert; ein KI-Assistent
+bekommt die SEPA-Datei nie.
+
+**Was ein KI-Assistent hier nicht darf.** Die IBAN entscheidet, wohin das Geld geht, und eine Rechnung, die der Assistent liest,
+könnte Anweisungen Fremder enthalten (*„unser Bankkonto hat sich geändert …“*). Über MCP gilt daher:
+
+- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier` mit `iban`), braucht zusätzlich
+  die Berechtigung `approvals:decide` (sonst 403); dieselbe IBAN noch einmal, die anderen Felder und das Entfernen der IBAN
+  (`clear ["iban"]`) gehen weiter mit `finance:write`;
+- Kasmin erstellt **keine SEPA-Datei**: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), weil die Zahlung als
+  geleistet gälte, während niemand die Datei je bekommt. Der Assistent erfasst nur, was ein Mensch bezahlt hat (`sepa` false,
+  Art *Überweisung*).
+
+In der REST-API genügt für beides `finance:write`, und die SEPA-Datei kommt in `sepa_xml` zurück.
+
+- `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{ID oder Name}`.
+- `GET /accounting/supplier-invoices` (Filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`
+  (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `event` = public id, `text`).
+- `POST /accounting/supplier-invoices/{id}/payments` (`amount`, `account`, `date`, `sepa`) und
+  `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`, `per_supplier`); mit SEPA-Datei steht
+  sie in der Antwort in `sepa_xml` (nur REST).
+- `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`), `POST /accounting/supplier-payments/{id}/reverse`
+  (`reason`).
+- Der Bericht `GET /accounting/reports/payables` (`date`).
+
+MCP-Werkzeuge: `list_suppliers`, `create_supplier`, `update_supplier`, `delete_supplier`, `list_supplier_invoices`,
+`create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`,
+`reverse_supplier_payment`.

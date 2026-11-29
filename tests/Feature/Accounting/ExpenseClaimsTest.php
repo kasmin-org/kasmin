@@ -312,9 +312,9 @@ class ExpenseClaimsTest extends TestCase
 
         try {
             $advances->settle($advance, 5000, Account::system('cash'), now());
-            $this->fail('settled with a part of the rest');
+            $this->fail('settled with a part of the rest and no write-off');
         } catch (AccountingException $e) {
-            $this->assertStringContainsString('72,50', $e->getMessage());
+            $this->assertStringContainsString('22,50', $e->getMessage());
         }
         $advances->settle($advance, 7250, Account::system('cash'), now(), $this->treasurer);
         $this->assertTrue($advance->refresh()->isSettled());
@@ -341,20 +341,6 @@ class ExpenseClaimsTest extends TestCase
         $this->claims->pay([$rest], Account::system('cash'), now());
         $this->assertSame(0, $this->balance('open_expenses'));
         $this->assertSame(-10000 - 2500, $this->balance('bank') + $this->balance('cash'));
-    }
-
-    public function test_flat_rates_from_the_setting_need_no_receipt_and_are_claimed_once_per_event(): void
-    {
-        Settings::set('expense_flat_rates', "Travel allowance per event: 90\nMileage: 0,42");
-        $this->assertSame([['name' => 'Travel allowance per event', 'cents' => 9000], ['name' => 'Mileage', 'cents' => 42]], ExpenseClaims::flatRates());
-        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->subDays(20), 'ends_at' => now()->subDays(13), 'status' => 'open']);
-        $claim = $this->claim(['flat_rate' => 'Travel allowance per event', 'amount_cents' => null, 'purpose' => '', 'event_id' => $event->id]);
-        $this->assertSame([9000, 'Travel allowance per event', true], [$claim->amount_cents, $claim->purpose, $claim->flat]);
-        $miles = $this->claim(['flat_rate' => 'Mileage', 'quantity' => '120', 'purpose' => 'Vienna – camp', 'event_id' => $event->id]);
-        $this->assertSame(5040, $miles->amount_cents);
-        $this->assertSame('Mileage (120 × 0,42 €): Vienna – camp', $miles->purpose);
-        $this->expectException(AccountingException::class);
-        $this->claim(['flat_rate' => 'Travel allowance per event', 'event_id' => $event->id]);
     }
 
     /** The table "Bookings, step by step" of docs/admin/expenses.md. */

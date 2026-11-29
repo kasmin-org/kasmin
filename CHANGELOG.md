@@ -6,6 +6,284 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Switch "Use accounting"** (R10 a1) in *Accounting → Settings → Accounting settings* and in REST/MCP (`use_accounting` in
+  `GET|PATCH /settings`, `update_settings`); on by default. Off, Kasmin only invoices: invoices, payments, refunds, the invoice
+  archive and the invoice settings stay; periods, bookings, chart of accounts, cost centres, funds, reports, bank and cash accounts,
+  expense claims (also in the portal), advances, flat rates, suppliers, fixed assets, deposits and outgoing payments are gone, nothing
+  is booked in the background, the statistics show no costs, and their REST endpoints answer 409 with the reason (MCP the same).
+  Switching on later: the first period books from its start and makes the opening; periods that exist already book what waits at
+  once. Switching off only while nothing is booked and no expense claim or supplier invoice is open (422 with the reason otherwise);
+  every change is in the audit log.
+- **Deposits for later events are deferred automatically.** A line of expenses or income whose event starts after the end of the
+  period of the booking goes on the new system accounts *Prepaid expenses* (asset) or *Deferred income* (liability), with its real
+  account, cost centre and event; on the first day of the period of the event – as soon as that period exists – Kasmin moves it there
+  (kind *Deposit moved*, by the nightly run, *Book missing documents*, a new period, at the latest the closing). An event that moves
+  is followed (moved earlier: moved at once; postponed after the move: taken back, dated today); a cancelled event is held on the new
+  page *Accounting → Deposits*, a refund booked with the event takes the deposit back, and the rest is booked into the result by hand.
+  The closing preview shows the deposits moved into the period and those deferred into later ones; the statistics of an event count a
+  deposit once it is moved. REST `GET /accounting/deferrals`, `POST /accounting/deferrals/{event}/hold` and `…/write-off`, MCP
+  `list_deferrals`, `hold_deferrals`, `write_off_deferrals`; `real_account` on the lines of a booking; existing charts get the two
+  accounts in the language of the installation (an account of the same name and type becomes the system account). The
+  documentation has a worked example with a timeline: a deposit of 1,000.00 for the camp house two years ahead.
+- **The event of a booking.** Every line of a booking can name its event: Kasmin fills it in from invoices, credit notes and reminder
+  fees (the event of the invoice), payments and refunds (the event of the invoices paid, when there is one), expense claims, flat
+  rates and supplier invoices – which now have an optional field *Event* (the expense then books on the cost centre of the series of
+  the event). In a typed booking the field *Event* is offered on lines of income and expenses, only with the events of the cost
+  centre of the line; without a cost centre the line gets the one of the event. Shown in the details of a booking, a filter of the
+  bookings, the ledger, the journal and the report pack, the export for the tax adviser (new last column *Event* in both layouts),
+  REST (`event` on every line, `GET /accounting/bookings?event=…`, `lines.*.event` in `POST /accounting/bookings`, `event` of
+  `POST /accounting/supplier-invoices`) and MCP (`create_booking`, `list_bookings`, `create_supplier_invoice`). An event that bookings
+  name can no longer be deleted (archive it).
+- **Single invoices: income account and cost centre per line.** Every line of a single invoice says what it is booked on –
+  suggested *Other income* and the standard cost centre of the account, else the standard cost centre; the cost centre
+  field only while cost centres are used. The draft shows it below each line, the booking and the credit note use it
+  (R20). REST `POST /invoices` and the MCP tool `create_invoice` write single invoices with `revenue_account` and
+  `cost_center` per line; every invoice line in the API has them.
+- **Budget per account** (R41): *Periods → Budget* plans a cost centre either with its planned result or per income and
+  expense account (e.g. food 2,000.00, participation fees 9,000.00, as the income statement shows them); the planned result
+  is then their sum – planned income minus planned costs. The new report *Budget (plan and actual)* shows plan, actual and
+  difference per account, the totals and the result per cost centre (difference positive = better than planned); the
+  report *Cost centres* compares the same planned result. REST `PUT /accounting/periods/{id}/budgets` takes `account`,
+  `GET` answers with `per_account` and `accounts`; the report `budget` in `GET /accounting/reports/{report}` and the MCP
+  tools `save_budgets`, `get_budgets` and `get_report`.
+- Accounting: **income and expenditure account** and **statement of assets**, the statements of small associations (in Austria up to
+  1 million euros of ordinary income or expenses, § 21 VerG). The income and expenditure account is derived from the bookings on a
+  cash basis: money in and out of the bank and cash accounts by what it was for – open items are followed back to their documents (a
+  payment is income of the accounts and cost centres of its invoice, a payout an expense of its claim), money waiting in an advance or a
+  credit takes the categories of what settles it, transfers between own accounts are left out, the rest is shown as other receipts and
+  payments, and it always adds up from the money at the start to the money at the end; optionally of one cost centre. The statement of
+  assets shows money, receivables and other assets, debts, net assets and the funds on a day, optionally next to a second day. Both on
+  the report page, as Excel, CSV and PDF, in REST (`cash`, `assets` with `compare`) and MCP (`get_report`). The documentation explains
+  which statements an organisation needs by its size, with a worked example of cash basis against accrual.
+- Accounting: the **journal** of a period as a report (Excel, CSV; the PDF in aligned columns of text, so that a whole year fits into the
+  memory of a small hosting).
+- Accounting: **report pack for the audit** – one PDF per period with a cover page (period and status, created at and by, key figures,
+  checks that must add up) and every report: income and expenditure account, statement of assets, balance sheet, income statement, cost
+  centres, budget, statement of funds, fixed assets, open items, open supplier invoices and journal (a report without anything in it is
+  left out). REST `GET /accounting/report-pack` (JSON or PDF), MCP `get_report_pack`; logged.
+- Accounting: **export for the tax adviser** – the journal of a period as CSV in two documented layouts: *Kasmin* (one row per line,
+  every column, stable) and one for accounting software (account against counter account, close to the imports of BMD and DATEV, in
+  Windows-1252). Persons only by their public id unless names are chosen. REST `GET /accounting/journal-export`, MCP `export_journal`;
+  every export is logged.
+- Accounting: the **receipt file of a booking** can be opened in *Bookings* (and `GET /accounting/bookings/{id}/receipt`; logged); a
+  booking shows who booked it when; periods have **Details** (status, closed on and by, reason of the last reopening, active cost
+  centres, allocation keys, and what a closing would book now) – also for roles that may only view.
+- **Advances: returns in parts and write-offs.** *Record return* books what a person gives back of an advance – a part or
+  all of it, several times, never more than is open; the advance stays open with the rest. *Settle* no longer needs the
+  exact rest: what comes back now may be less or nothing, and a rest that does not come back is **written off** as an
+  expense with a reason, on an expense account (default *Other expenses*) and a cost centre (default the one of the
+  receipts). The advances list, the portal and the API show receipts, returns, the write-off and what is open. REST
+  `POST /advances/{id}/returns`, `write_off_reason`, `write_off_account` and `write_off_cost_center` in
+  `POST /advances/{id}/settle`; new MCP tool `record_advance_return`. New kind of booking *Write-off*. With the four-eyes
+  principle on, a second person writes off – not the person who has the advance, not the one who handed it out. A return can
+  carry a receipt number (`reference`), unique per advance: sent twice, it is booked once.
+- **Retention of receipt files and IBAN copies** in *Accounting → Settings → Accounting settings*: receipt files of expense
+  claims that are done and of typed bookings are deleted 7 years (by default) after the end of the calendar year in which
+  the period of their booking ends, the IBAN copied into a claim at a payout by bank in the night after the payout (by
+  default); each period can be switched off (kept for good). Only the files and the copies are deleted, never bookings,
+  amounts or texts; claims and bookings say when the receipt was deleted. A change that lets the nightly run delete more
+  shows the numbers (*38 receipt files and 12 IBAN copies*) and needs the typed sentence; in REST and MCP
+  (`retention_receipt_years`, `retention_iban_days` in `PATCH /settings`) the numbers repeated in `confirm_receipt_files` and
+  `confirm_iban_copies`. IBAN copies count from the moment the payout was recorded; only files in the folders of receipts are
+  deleted, and none that another record still needs. The deletion runs every night (`kasmin:accounting:retention`, with
+  `--dry-run`) and is in the audit log. **Existing installations** that already have receipt files or paid claims keep
+  everything: the update switches both periods off and asks the administrators with a system notification to choose them; new
+  installations start with 7 years and 0 days.
+- **Flat rates belong to the event.** Every event has its own list of flat rates (tab *Flat rates*: name, amount per unit,
+  unit – per km, day, night, hour, piece or once –, expense account and cost centre), copied from the latest event of the
+  same series if wanted and with every copy of the event. Only the administration – who may edit the event, and the
+  finance roles – assigns a rate to a person, once per rate, with a quantity; that makes an expense claim of rate ×
+  quantity without a receipt, approved and booked at once when the person who assigns may approve it (never with the
+  four-eyes principle on), and paid out or donated like every other. REST `GET|PUT /events/{id}/flat-rates`,
+  `POST /events/{id}/flat-rates/copy`, `POST /flat-rates/{id}/assign`; MCP tools `list_event_flat_rates`,
+  `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate`. A rate whose expense account is no longer active is
+  refused instead of booked on *Other expenses*; who got which amount is shown only to who manages the event and the finance
+  roles.
+- **Accounting: the period next to every booked date.** Wherever a date that is booked is typed in – new booking, fund
+  transfer, reversal, approving and paying out expense claims, handing out and settling advances – the field shows the
+  period of the day (name and dates) while you type, and a day before the first period, after the last one or in a closed
+  one is an error at once that names the period in the way with its start and end; saving checks the same. For the day of
+  a payment or a refund, which is saved anyway, it is a warning. Approving an expense claim and reversing a booking now
+  have a date field (*Booked on*, default as before). REST `GET /accounting/booking-date` and MCP `check_booking_date` say
+  whether a day can be booked; `POST /expense-claims/{id}/approve` and MCP `approve_expense_claim` take `date`.
+- **Accounting: unclear payments** (R18). A payment that is not assigned to an invoice yet – from the bank import, or the
+  rest of a split – is booked from the bank to the new system account *Unclear payments* (*Ungeklärte Zahlungen*, a
+  liability) on the day it was paid, so the bank in the books always matches the statement. Assigning it books it on to
+  the receivables on the day of the assignment; a split, a credit and a refund follow the same idea. New on the payments
+  page: **Book on another account** for money that is no invoice payment (a donation, a grant, a transfer from an own
+  account), on the day chosen; also REST `POST /payments/{id}/book-elsewhere` and MCP `book_payment_elsewhere`, and the
+  payments have `unclear` and `booked_elsewhere`. *Ignore* now books an already booked row back before it removes it. The
+  bank and cash accounts page shows the open amount and how many payments wait; the open items list them as *not assigned
+  yet*. Nothing is typed in on the account by hand. Existing installations get the account in their language; their
+  payments that are not assigned yet are booked by the next *Book missing documents* (every night).
+- **Accounting: the opening of the open items is made by Kasmin** (R21, R47, R36). When the first period starts, what is
+  still open of the documents from before it is one opening booking on the start day against the general fund: the open
+  amounts of invoices (receivables per payer), unused credits (per person), payments not assigned yet (unclear payments)
+  and expense claims with a receipt from before the start that are still owed (expenses to pay back per person). Kasmin
+  records the start state of every such document, so later changes are booked from there on the day they happen: a payment
+  that becomes a credit after a cancellation, a refund, a credit used for an invoice, the assignment of an unclear payment,
+  the payout of an old expense claim (only the payment; approving it books nothing, rejecting it takes it out of the
+  opening). Documents from before the start that are recorded only later are added to the opening. A first period that
+  starts in the future gets its opening on the start day; moving the start of the first period (while it is open) makes the
+  opening anew. The opening is corrected through the documents, not reversed in the journal; in the statement of funds it
+  counts as the opening. See *Accounting → Start of the accounting: the opening*.
+- **BREAKING:** an installation whose accounting started with 0.32 gets this opening automatically with the next run of
+  *Book missing documents* (every night), unless its first period is closed. If an opening of the open items was typed in
+  by hand, reverse it before.
+- **Supplier invoices** (*Accounting → Supplier invoices* and *Suppliers*): invoices of camp houses, bus companies and shops with the PDF or photo, booked on the invoice date against the new system account *Payables to suppliers* (kept per supplier, shown in *Open items*); paid in full or in parts from a bank or cash account, several at once with a **SEPA file** (one transfer per invoice or per supplier, the customer number in the text), or recorded without a file for a transfer made elsewhere or a direct debit; a payment that did not happen is reversed, what is still open is cancelled (credit note, cash discount). The same invoice number of a supplier is refused twice. New report *Open supplier invoices* by due date. Suppliers are a small register of their own (IBAN stored encrypted, shown masked). See the new documentation page *Supplier invoices*.
+- **Fixed assets and depreciation** (*Accounting → Fixed assets*): an asset register (tents, a projector, a trailer) with straight-line depreciation by months, booked at every closing before the allocation and removed again by reopening; the acquisition by a supplier invoice on an asset account, booked by Kasmin from a bank or cash account, or already booked (also assets bought before the start, with their value then); disposal and sale with the rest of the book value and the proceeds, undone while the period is open. New system accounts *Equipment (fixed assets)*, *Depreciation*, *Book value of disposed assets* and *Income from the sale of assets* (added to existing installations by the update); new report: the asset schedule. See the new documentation page *Fixed assets and depreciation*.
+- **Bank reconciliation of outgoing payments** (*Accounting → Outgoing payments*): the bank import now also takes the outgoing lines of the statement (before, they were skipped) and matches each with the booking that already paid it – a payout of expense claims, a payment of a supplier invoice, a refund, an advance, a typed booking: automatically by Kasmin's own transfer or SEPA file in the reference, by IBAN and amount or by the invoice numbers in the reference; as a suggestion by the total of a SEPA file or the amount alone. A payout still counts as paid when it is triggered; a matched line only confirms its booking and books nothing. Lines without a booking are booked from the list on their day – on an account with cost centre and text, as the payment of a supplier invoice (a direct debit), or as the payout of approved expense claims or a refund that were transferred in online banking (no SEPA file) – or matched by hand, ignored with a reason, reset. *Not on the statement* lists the payouts and typed bookings no imported line confirms. With more than one bank account the import asks which one the statement belongs to. A payment of a supplier invoice that the statement confirms cannot be reversed (reset the line first). The IBAN of a line is stored encrypted and shown masked; anonymising a person removes name, IBAN and reference of the lines that paid them once their retention period is over. See the new documentation page *Bank reconciliation*.
+- **REST API and MCP:** `/accounting/suppliers`, `/accounting/supplier-invoices` (pay one or several, cancel the rest, reverse a payment; the SEPA file via REST only), `/accounting/assets` (register, change, delete, dispose, undo a disposal), the reports `payables` and `fixed_assets`, and `/accounting/outgoing-payments` (list, candidates, match, book, ignore, reset, match again, not on the statement). 24 new MCP tools such as `create_supplier_invoice`, `pay_supplier_invoices`, `dispose_fixed_asset`, `match_outgoing_payment` and `book_outgoing_payment`.
+
+### Changed
+
+- **BREAKING – no list of costs on the event any more** (R10 B). The section *Costs* of the event form, its table, the REST endpoints
+  `GET|POST /events/{id}/costs`, `PATCH|DELETE /costs/{id}` and the MCP tools `list_event_costs`, `add_event_cost`, `update_event_cost`,
+  `delete_event_cost` are gone, with what was entered there. *Statistics → Costs and income* takes the costs from the bookings: every
+  expense line that names the event (expense claims, flat rates, supplier invoices, typed bookings, deposits once moved into the
+  period of the event), per expense account – only while the accounting is used; income as before from the invoices. REST and MCP
+  `get_statistics`: `costs_by_account` instead of `costs_by_category`, `costs` and `result` are `null` without the accounting.
+- **BREAKING – a cost centre per event series, none per event.** A new event series gets a cost centre with its name (or the one that
+  has this name; *New cost centre with the name of the series* is suggested, an existing one can be chosen), active in the open
+  periods; every event of the series books on it – invoices, expense claims, flat rates and supplier invoices. The field *Cost centre*
+  of the event is gone: the update gives a series without a cost centre the one of its latest event that had one and drops the column.
+  REST `POST /event-series` without `cost_center` creates the cost centre (MCP `create_event_series` the same); `cost_center` on an
+  event is refused (422), the answer shows the one of its series; MCP `update_event` no longer has `cost_center`.
+- **Standard invoice runs of older installations:** the update turns the setting *Instalment* of the standard automations
+  *Deposit invoices* and *Balance invoices* from the old key `deposit` / `balance` (installations from before 0.31) into
+  *1st instalment* / *Last instalment*, so they find the instalments of new payment plans again. Only where the setting is
+  still that default; a setting chosen by hand and own automations stay (R13).
+- **Credit notes mirror the invoice** (R5): every line with its amount before the discount and the reason, below it the
+  discount as its own position with the opposite sign (e.g. *sibling discount (child no. 2) +25.00*); the total stays the
+  same. The PDF names the cancelled invoice and says that it cancels it, without the "paid" stamp and without a payment
+  reference. Credit notes issued before keep their look; one of an invoice from before 0.31 looks like that invoice. In
+  REST and MCP the lines of a credit note have `amount`, `gross` and `discount` with the opposite sign.
+- **Breaking:** the standard role **Auditor** reads the accounting and nothing else (*Finance: view*): bookings with receipts, periods,
+  reports, report pack and export, expense claims, advances, invoices, payments and refunds. It no longer sees the audit log and the
+  privacy pages. The update gives the new standard to the role if it still had the old one (a role changed by an administrator keeps
+  its permissions) and creates the role where it is missing. See *Roles and permissions → Auditors*.
+- **BREAKING – no flat rates in the portal and no global list any more.** People no longer choose flat rates when they
+  submit a claim; the list *Flat rates* of the invoice settings is gone, and `POST /expense-claims` (MCP
+  `create_expense_claim`) refuses `flat_rate` and `quantity`. Existing installations that had such a list get a system
+  notification with its lines, to enter them at the events; claims made with it keep their amounts.
+- **Expense claims: approval by a second person needs two people who can approve.** The switch moved to the new page
+  *Accounting → Settings → Accounting settings* (for the roles that may edit *Finance*) and can be switched on only while
+  at least two people can approve expense claims – administrators and roles with *Finance – Edit*; otherwise the page says
+  why. When later fewer remain (a role ends or is removed, a login is removed), the administrators get a system
+  notification until two can approve again or the switch is off. REST and MCP: `expense_four_eyes` in `GET|PATCH /settings`
+  with the same rule; via MCP changing it needs `approvals:decide`. Every change of the switch is in the audit log with the old
+  and the new value.
+- **Accounting: Kasmin never creates a period by itself** (R12). Invoices, payments and refunds dated after the last period
+  no longer make the next period: they are saved as always, their booking waits and administrators get the system
+  notification *A booking failed*, which now names the period in the way with its dates, says what to do and links to the
+  periods. Creating a period – any period, not only the first one – books the waiting documents of its days at once, and so
+  does moving the last period's end later or the first period's start earlier. Typed-in bookings, fund transfers,
+  reversals, expense claims and advances on a day without an open period are refused with the same message, which names
+  the closed period, or the first or last period, with its start and end date (REST and MCP: HTTP 422).
+
+### Fixed
+
+- **Assigning a payment** did not lock it: two people assigning (or splitting) the same payment at the same moment could move it
+  to a second invoice while the first one already counted it as paid. The payment is locked and read again; the second one is
+  refused.
+- **Supplier invoices:** *Edit* replaced the invoice file of a booked invoice while its booking kept the old one (or none). A file
+  added to a booked invoice without one now goes on its booking as well; an existing one is no longer replaced (the field is
+  hidden, the service refuses it).
+- **Bank import with the accounting switched off** still recorded the outgoing lines for a bank reconciliation that is not there;
+  they are skipped now (importing the file again after switching it on brings them in).
+- *Accounting → Deposits*: **Hold** / **Take back the hold** switched the stored state when clicked, so a page shown before somebody
+  else held the event released it again. The button now does what it said when the page was shown.
+- **Update to 0.33:** an own account with the standard name and type of a new system account (e.g. *Prepaid expenses*) was meant
+  to become the system account, but the first migration of the update already added all new system accounts, so a second one
+  (*Prepaid expenses 2*) was made. Installing the standard accounts now takes over such an own account, whichever migration runs
+  first.
+- **Deleting an event** was refused only while bookings named it; a supplier invoice or an expense claim that named it but was not
+  booked yet (entered before the start of the accounting, a claim not decided) was left with an event that no longer existed, and
+  its booking failed later. Such documents keep the event as well (archive it instead).
+- **Bank reconciliation: transfers between own accounts** – a payment booked on another own bank account (money from the savings
+  account) could never be confirmed by the outgoing line of that account, and *Book* would have booked it twice. Such a move is now
+  a candidate like a payout (suggested by its amount).
+- **SEPA files:** the end-to-end id of one transfer for many expense claims or supplier invoices was cut at 35 characters, often
+  in the middle of a number, which the bank reconciliation then read as the id of another payment. The id keeps only whole numbers
+  and ends with `+` when not all fit; such a line is matched with the payments named and the others of the same file to the same
+  IBAN.
+- **Split payments for a later event:** the part booked on another account (e.g. the rest of the payment as a donation) got the
+  event of the invoice, was deferred like a deposit and could then never be booked as wanted – the booking of the payment failed
+  from then on. Only the money, the receivables and the credits of a payment name the event now.
+- **Book on another account** (an unclear payment) offered *Payables to suppliers*, *Prepaid expenses*, *Deferred income* and
+  *Equipment (fixed assets)*, and *Book* on an outgoing line of the statement offered the equipment (and the deferral accounts and
+  *Unclear payments*, which it then refused): a booking there had no supplier invoice, event or asset behind it. They are no longer
+  offered and are refused (also in REST and MCP).
+- **Reversing a supplier payment** could miss a line of the bank statement matched with it at the same moment (on MariaDB/MySQL
+  the check read the snapshot of before) and reverse a payment the bank had confirmed. The booking is locked before anything else is
+  read and the statement is read with a lock; a reversed payment releases its statement line like every reversed booking.
+- **Closing:** the depreciation, the allocations and the deposits were taken from the preview worked out before the period was
+  locked, so a booking made in that moment was not allocated, and a booking could still slip into a period while it was being
+  closed. The closing works them out again under the lock, and bookings read the period with a shared lock (they wait for a closing
+  in progress).
+- **Deposits: a postponed event** took back only what Kasmin had moved for it; income and expenses booked with the event straight
+  into the result while it was still in that period (e.g. the house paid in March for a camp in July, then postponed by a year)
+  stayed in the result of the old year. Kasmin now defers them in their open period (new kind *Deferred: event postponed*) and moves
+  them into the period of the event like a deposit; a closed period keeps its result.
+- **Fixed assets:** moving the start of the accounting (an earlier first period, other dates of the first one) kept the *book value
+  at the start* of assets, which then meant the value on another day – or, for an asset now bought within the accounting, gave a
+  wrong depreciation. Moving the start is refused while an asset has one; the message names the assets.
+- **Fixed assets:** the booking of the purchase that Kasmin types in for an asset (*booked now from a bank or cash account*) could
+  be reversed under *Bookings* (and `reverse_booking`) while the asset stayed in the register. It is refused now with the name of
+  the asset; deleting the asset reverses it.
+- **Fixed assets: depreciation of closed periods** was never booked for an asset registered after the year of its purchase was
+  closed – the closing and a disposal booked only the months of their own period, so the asset account stayed too high for good.
+  Both now book everything due since the start of the accounting that is not booked yet (see *Fixed assets → Catching up*).
+- **Deleting a cost centre** moved its bookings but not the expense claims, supplier invoices, fixed assets and flat rates that
+  name it: they lost it and booked their payments, cancellations, depreciation and claims on the standard cost centre later. They
+  move with the bookings now; deleting the cost centre together with its bookings is refused while open documents name it (open
+  claims and supplier invoices, assets not disposed of, flat rates).
+- **Statistics:** *Costs and income* of an event subtracted a cancelled or corrected invoice twice – the invoice was left
+  out and its credit note counted as well. Only valid invoices count now, for income and discounts.
+- Two people cancelling the same invoice at the same moment could make two credit notes and two refund proposals; the
+  invoice is now locked and checked again, the second one gets a message.
+- Accounting reports: the amounts were left-aligned under right-aligned headings and broke before the currency on a phone;
+  they are right-aligned now and stay on one line.
+- Cancelling an invoice whose line has a long text with a long reason failed on MariaDB/MySQL (more than 255 characters);
+  the text is shortened, the reason stays. A failure of the database while cancelling is no longer reported as "already
+  cancelled" (admin interface) or with its SQL message (REST).
+- The reminder fee of a single invoice is booked on the cost centre of the invoice's line instead of the standard one.
+- Deleting a cost centre together with its bookings asked to type both forms of the sentence with the plural syntax of the
+  translation (`{1} 1 booking shall be deleted for good.|[2,*] …`); it asks for the one sentence, e.g. *3 bookings shall be
+  deleted for good.*
+- *Record payment* on an invoice that was no longer open (e.g. paid in another window at the same moment) left the payment
+  behind as not assigned; it is now refused as a whole.
+- The amounts in the details of a booking and in the closing preview were left-aligned (the class for it is not in the compiled
+  styles); they are right-aligned now and stay on one line, as in the reports.
+- The dates of a supplier invoice, of its payment and of its cancellation are checked like every other date that is booked: the
+  field shows the period of the day at once, and a day after the last period or in a closed one is an error before saving (a day
+  before the start of the accounting is allowed and says that it is not booked).
+- The German and English text *automations.event_needed* was defined twice; the unused one is gone, and a test makes sure that no
+  key of the language files is given twice.
+- **Bank import:** rows that are exactly alike within one file (e.g. two fees of the same amount on one day) were taken as one, and the second was lost. Every one of them is imported now; importing the same file again still skips them.
+
+### Security
+
+- **Flat rates:** the person field of *Assign* searched all people of the organisation, also for somebody who may only edit the
+  event (e.g. the leader of one camp) and may not see the people. Without *People – View* (or *Finance – Edit*) it offers and accepts
+  only the team of the event, in the admin interface, REST and MCP.
+- **BREAKING (MCP) – supplier IBANs and SEPA files via MCP:** an AI assistant with `finance:write` could give a supplier another IBAN (e.g. after a
+  prompt injection in an invoice it read) and trigger payments "with a SEPA file" that nobody ever got, while the invoices counted
+  as paid. Via MCP a new or other IBAN (`create_supplier`, `update_supplier`) now also needs `approvals:decide` (403), `sepa` in
+  `pay_supplier_invoice(s)` is refused (422) and `pay_expense_claims` only records the payout without a file; the tools no longer
+  offer `sepa`, `per_supplier` and `per_person`. The confirmation of *Pay* and *Pay selected* shows the whole IBAN of every
+  supplier paid. The REST API is unchanged.
+- **Receipt files of typed bookings:** the file field of *New booking* took any path sent instead of an upload, and the receipt
+  download (admin and `GET /accounting/bookings/{id}/receipt`) served it – a role that may book could download any private file of
+  the installation, e.g. a database backup. A booking now keeps only a file of the receipt folders (`receipts/`, `expense-receipts/`,
+  `supplier-invoices/`, no `..`; otherwise it is refused), the form refuses a path that was not uploaded, and the downloads of
+  bookings, expense claims and supplier invoices serve only files of their receipt folder (404 otherwise).
+- **Delete buttons ask the permission to delete.** The admin interface did not check it for its delete buttons: a role that may only
+  view the accounting (e.g. auditors) could delete an unused account or an empty fund, and a treasurer, who may edit the prices of an
+  event, could delete the event.
+
 ## [0.32.2] - 2026-11-28
 
 ### Changed

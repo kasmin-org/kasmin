@@ -14,7 +14,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, families, contact data, legal guardians, memberships, groups and membership types; read roles; list / merge duplicates; read / decide public submissions |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan), series, templates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances and the costs of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports) / issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out and settle advances, change the costs of an event; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the costs and the flat rates of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports, outgoing payments of the bank statement) / write single invoices, issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the costs and the flat rates of an event and assign flat rates; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys, match and book the outgoing payments of the bank statement |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses and sender profiles / change and restore templates, create, prepare and release mailings |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. Via MCP, changes to an approval also need `approvals:decide` |
@@ -163,14 +163,13 @@ Scopes `events:read` / `events:write`.
   creates a new one, and the instalments that are not listed are removed. As in the event form, prices can be changed while invoices exist: invoices
   that are issued stay as they are. An instalment that already has invoices cannot
   be removed (422). The currency is shown but cannot be changed, as in the form.
-- Accounting: `cost_center` of the event and `revenue_account` / `cost_center` of an instalment say what its invoices are
-  booked on (see [Invoices – Bookings](invoices.md)). Send the id or the exact name; `null` empties the field. The answer
-  has the name and the id (`cost_center_id`, `revenue_account_id`). An unknown name is refused (422).
+- Accounting: `revenue_account` / `cost_center` of an instalment say what its invoices are booked on (see
+  [Invoices – Bookings](invoices.md)). Send the id or the exact name; `null` empties the field. The answer has the name and
+  the id (`cost_center_id`, `revenue_account_id`). An unknown name is refused (422). The event itself books on the cost
+  centre of its **series**: `cost_center` of an event is only in the answer (BREAKING 0.33: sending it is refused, 422).
 - Registration rounds: `GET|PUT /events/{id}/rounds`. `PUT` sends `rounds` (`id` for an existing round, `role`,
   `kind` = `returning`, `selection`, `waitlist` or `open`, `mode` = `accept` or `payment`, `opens_at`, `closes_at`,
   `min_events`, `group`) and replaces the list; rounds that are not listed are removed.
-- Costs (`finance:read` / `finance:write`): `GET|POST /events/{id}/costs` (`label`, `category`, `amount`),
-  `PATCH /costs/{number}`, `DELETE /costs/{number}`.
 - Documents: `GET /events/{id}/documents`; `POST /events/{id}/documents` as `multipart/form-data` with `title`,
   `visibility` (`participants` or `public`) and `file` (PDF, JPEG or PNG, at most 10 MB, as in the form);
   `GET /event-documents/{number}/download` (`events:read`); `DELETE /event-documents/{number}`.
@@ -178,9 +177,10 @@ Scopes `events:read` / `events:write`.
   template (or send the fields of an event to create one from scratch); `PATCH /event-templates/{id}`,
   `DELETE /event-templates/{id}`. `POST /events` with `template` (or `copy_of` = an event), `title` and
   `starts_at` creates an event as a copy with everything that is configured and all dates moved, as
-  *From a template* and *Copy* do; people, invoices and costs are not copied.
+  *From a template* and *Copy* do; people, invoices and bookings are not copied.
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
-  booked on), `PATCH /event-series/{number}`.
+  booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
+  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
@@ -229,7 +229,14 @@ Scopes `finance:read` / `finance:write`.
 
 - `GET /invoices` (`status`, `event`), `GET /invoices/{number}`, `GET /invoices/{number}/pdf`. `installment` is the
   id of the instalment of the payment plan (`null` for single invoices and membership fees), `installment_name`
-  what it is for.
+  what it is for. Every line has `revenue_account` and `cost_center` (name and `…_id`) – what a line of a single
+  invoice is booked on; `null` for lines that are booked by the rules of events and membership fees. The lines of a
+  credit note mirror its invoice: `amount`, `gross` and `discount` with the opposite sign.
+- `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person)
+  and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
+  account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
+  else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
+  `create_invoice`.
 - `POST /invoices/{number}/issue` issues a draft (number, reference, due date) and sends it to the payer, as
   *Issue and send* does; with `send` `false` it is only issued. `POST /invoices/{number}/send` sends an issued
   invoice again. Only drafts can be issued, and drafts cannot be sent.
@@ -237,17 +244,26 @@ Scopes `finance:read` / `finance:write`.
   invoice with a credit note. Payments of the invoice become a credit of the family with a refund proposal. The
   answer is the credit note.
 - `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`, `note`) records a payment.
-- `GET /payments` (`match` = `auto`, `manual`, `suggested`, `unmatched`, `credit`, `refunded`).
-  `POST /payments/{number}/assign` assigns a payment that is not assigned yet to an open invoice (`invoice` = its
-  number; without it the suggested invoice is confirmed). What is paid too much becomes a credit with a refund
-  proposal.
+- `GET /payments` (`match` = `auto`, `manual`, `suggested`, `unmatched`, `credit`, `refunded`, `other`). `unclear` `true`
+  marks a payment that is not assigned yet: it is booked on the account *Unclear payments* until it is assigned.
+  `POST /payments/{number}/assign` assigns a payment that is not assigned yet (or was booked on another account) to an
+  open invoice (`invoice` = its number; without it the suggested invoice is confirmed); the accounting books it from
+  *Unclear payments* to the receivables on the day of the assignment. What is paid too much becomes a credit with a
+  refund proposal.
+- `POST /payments/{number}/book-elsewhere` books a payment that is no invoice payment – a donation, a grant, a transfer
+  from an own account – on another account: `account` (id, exact name or account number; income, expense, liability,
+  other asset or another own bank or cash account), `cost_center` (for income and expenses), `text` and `date` (default
+  the day of the payment, or today when its period is closed; it needs an open period). The answer has
+  `booked_elsewhere`. MCP: `book_payment_elsewhere`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` with `date` (the day of
   the bank transfer, not in the future), `POST /refunds/{number}/keep` when the family keeps the credit.
 - `GET /invoice-archive` (`search`, `status`) – the invoices of the system used before, read-only.
 - Interface only: the bank import from a file, splitting one payment over several invoices, using a credit for
-  another invoice, the reduced price of a place and single invoices.
+  another invoice and the reduced price of a place.
 
-Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`.
+Example: `POST /invoices/{number}/cancel` with `{"reason": "Camp cancelled"}`. A single invoice: `POST /invoices` with
+`{"payer": "<public id>", "lines": [{"description": "Camp T-shirt", "amount": 15, "revenue_account": "Sales"},
+{"description": "Replacement for a lost key", "amount": 20}]}`.
 
 ### Accounting
 
@@ -277,12 +293,20 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   cost centre uses can be deleted, never the general fund. Creating cost centres and funds needs the switches below.
 - **Periods:** `GET|POST /accounting/periods` (`name`, `starts_on` – only for the first period, later the day after the last –,
   `ends_on`). `PATCH /accounting/periods/{id}` changes `name`, `starts_on` and `ends_on` of an open period; `moved` says how
-  many bookings now belong to another period, with `dry_run` `true` nothing is saved.
+  many bookings now belong to another period, with `dry_run` `true` nothing is saved. Kasmin never creates a period by itself.
+- **Booking date:** `GET /accounting/booking-date?date=2028-01-03` says whether something can be booked on the day, as the date
+  fields of the admin interface show it: `bookable`, the `period` (the one of the day, else the first or last one in the way) and
+  the `message` a booking on that day gets (`null` when it can be booked). Every endpoint that books on a day without an open
+  period answers `422` with this message. MCP: `check_booking_date`.
 - **Missing documents:** `POST /accounting/book-documents` books every invoice, credit note, payment and refund from the start of
   the first period on that has no booking yet; the answer has `booked` (how many) and `failures`. MCP: `book_documents`.
-- **Budget:** `GET /accounting/periods/{id}/budgets` (the planned result per cost centre) and `PUT /accounting/periods/{id}/budgets`
-  with `budgets` (`cost_center` = id or exact name, `amount` = planned result, negative for costs; `0` removes it). Cost centres that
-  are not listed keep their budget; closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
+- **Budget:** `GET /accounting/periods/{id}/budgets` – per cost centre `amount` (the planned result), `per_account` and `accounts`
+  (`account`, `type`, `amount`: the budget per account, as the income statement shows it – income and costs positive).
+  `PUT /accounting/periods/{id}/budgets` with `budgets`: `cost_center` (id or exact name) and `amount` sets the planned result
+  (negative for a planned loss); with `account` (id, exact name or account number of an income or expense account) it sets the
+  budget of that account, e.g. `{"cost_center": "Summer camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
+  listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
+  one is refused with `422`. Closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
 - **Allocation keys:** `GET /accounting/periods/{id}/allocation-keys` (one per allocated cost centre),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` with `rules` (`target`, `kind` = `fixed`, `percent`, `rest` or
   `share`, `amount` for `fixed`, `percent` for `percent`) replaces the key of one allocated cost centre in an open period, with the
@@ -291,19 +315,47 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `allocations`, `funds` (`before`, `result`, `after`), `warnings`, `errors` and `can_close`. `POST /accounting/periods/{id}/close`
   closes as the preview shows. `POST /accounting/periods/{id}/reopen` with `reason` and `confirm` `true` reopens the period and
   every later closed one; without `confirm` the answer is `422` with the `periods` that would be reopened.
-- **Bookings:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `kind`, `search`; in pages, with
-  the lines), `GET /accounting/bookings/{id}` (the `id`, not the booking `number`), `POST /accounting/bookings` (`date`,
+- **Bookings:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `event` = public id, `kind`, `search`;
+  in pages, with the lines – every line has `event` with `id` and `title`, or `null`), `GET /accounting/bookings/{id}` (the `id`, not
+  the booking `number`), `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` with `account`, `debit` or `credit`, `cost_center`, `fund`, `person` = public id, for receivables,
-  credits, expenses to pay back and advances, `text`),
-  `POST /accounting/bookings/{id}/reverse` (`text`, `date`; only typed-in bookings, fund transfers and opening bookings – a booking of
-  a document is corrected through the document, allocations and closings by reopening).
-- **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cost_centers`
-  (`period`), `funds` (`period`), `ledger` (`account`, `from`, `to`) or `open_items` (`date`); the date is today and the period
-  the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf`
-  it is the file of *Export* (logged).
+  credits, expenses to pay back and advances, `supplier` = id or exact name, for the payables to suppliers, `event` = public id of
+  the event, only on income and expenses and only an event of the cost centre of the line, `text`),
+  `POST /accounting/bookings/{id}/reverse` (`text`, `date` in an open period; only typed-in bookings, fund transfers and opening
+  bookings typed in – a booking of a document, and the opening of the open items Kasmin makes, is corrected through the documents,
+  allocations and closings by reopening). The opening of the open items is a booking of the kind `opening` with `automatic`
+  `true`, dated on the start day (see [Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening)).
+- **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cash` (the income and
+  expenditure account, `period`, `cost_center`), `assets` (the statement of assets, `date`, `compare` = a second day),
+  `cost_centers` (`period`), `budget` (`period`, `cost_center`: plan, actual and difference per account), `funds` (`period`),
+  `ledger` (`account`, `from`, `to`), `open_items` (`date`), `payables` (open supplier invoices, `date`), `fixed_assets` (asset
+  schedule, `period`) or `journal` (`period`); the date is today and the period the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf` it is the file
+  of *Export* (logged).
+- **Report pack for the audit:** `GET /accounting/report-pack` (`period`, default the current one): the cover (`period`, `status`,
+  `created_at`, `created_by`, `figures` – income, expenditure, surplus, result, money at the start and at the end, net assets,
+  bookings – and `checks`, which must all be 0) and every report of the pack in `reports`; with `format` `pdf` the PDF of the
+  admin interface. Every pack is logged (`accounting.report_pack_created`).
+- **Export for the tax adviser:** `GET /accounting/journal-export` (`period`, or `from` and `to`; `layout` = `kasmin` or
+  `bmd_datev`; `names` = `true` for names of persons and the notes of the lines, otherwise public ids): the CSV file of the admin
+  interface, with `format` `json` its `headers` and `rows`. The layouts are described in [Accounting](accounting.md#export-for-the-tax-adviser).
+  Every export is logged (`accounting.journal_exported`).
+- **Use accounting:** `use_accounting` in `GET|PATCH /settings` (`settings:write`, MCP `update_settings`): `false` = only invoicing
+  (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)); switched off only while nothing is booked and no
+  expense claim or supplier invoice is open, else `422` with the reason. While it is off, every endpoint under `/accounting/` and
+  those of expense claims, advances, flat rates and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
+  error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
-  settings.
-- Interface only: the receipt file (photo or PDF) of a booking; the answer says `has_receipt_file`.
+  settings; `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
+  people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
+- **Retention:** `retention_receipt_years` (1–30) and `retention_iban_days` (0–3650; `null` = kept for good) in
+  `GET|PATCH /settings`. A change that lets the next nightly run delete more receipt files or IBAN copies than the saved periods
+  answers `422` with `receipt_files`, `iban_copies` and a message, and is saved only when the request repeats these numbers in
+  `confirm_receipt_files` and `confirm_iban_copies` – the counterpart of the typed sentence on the page; other numbers are no
+  confirmation (see [Retention](accounting.md#retention-of-receipts-and-iban-copies)). MCP: `update_settings` with the same two
+  fields; `clear` keeps them for good.
+- **Receipt file** of a booking: `GET /accounting/bookings/{id}/receipt` (photo or PDF as it was uploaded; logged as
+  `journal.receipt_viewed`; 404 without a file or after its retention period). The booking says `has_receipt_file` and, once
+  the file was deleted after the retention period, `receipt_file_deleted_at`.
 
 Example: `POST /accounting/bookings` with `{"date": "2027-03-01", "text": "Shop", "lines": [{"account": "Food", "debit": 30},
 {"account": "Material", "debit": 12.5}, {"account": "Cash", "credit": 42.5}]}`.
@@ -314,16 +366,116 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 
 - `GET /expense-claims` (`status` = `submitted`, `approved`, `rejected`, `paid`, `donated`, `settled`; `person`).
 - `POST /expense-claims` enters a claim for a person, as *Enter expense claim* does: `person`, `date`, `amount` and
-  `purpose`, or `flat_rate` (name from the settings) with `quantity`; optional `account`, `cost_center`, `event`,
-  `advance`, `waived` and `iban` (stored for the refunds of the person). Receipt files only in the interface.
-- `POST /expense-claims/{id}/approve` (optional `account`, `cost_center`), `POST /expense-claims/{id}/reject` with
+  `purpose`; optional `account`, `cost_center`, `event`, `advance`, `waived` and `iban` (stored for the refunds of the
+  person). Receipt files only in the interface. Flat rates are assigned at the event instead (below); `flat_rate` and
+  `quantity` are refused here.
+- **Flat rates of an event:** `GET /events/{id}/flat-rates` – the rates (`name`, `amount` per unit, `unit`, `rate` as text,
+  `account`, `cost_center`) with the claims made from each (`assignments`: person, quantity, amount, status).
+  `PUT /events/{id}/flat-rates` with `rates` replaces the list in the order sent: `id` for an existing rate, `name` (unique in
+  the event), `amount` in euro per unit, `unit` = `km`, `day`, `night`, `hour`, `piece` or `once`, `account` and
+  `cost_center` by id or exact name (default: *Other expenses* and the cost centre of the event); a rate somebody has cannot
+  be left out. `POST /events/{id}/flat-rates/copy` copies the rates of the latest event of the same series (`copied`,
+  `from`). `POST /flat-rates/{id}/assign` (`person`, `quantity`, optional `note` and `date`) assigns a rate to a person once
+  and answers with the expense claim – approved at once when the owner of the token may approve it.
+- `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` and `date` – the day of the booking, by default the date
+  of the receipt or today when its period is closed), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
 - `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date` and `per_person`: books
   the payout and mails the people. From a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).
-- `GET /advances` (`settled`, `person`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`),
-  `POST /advances/{id}/settle` (`returned` – exactly what is still open –, `account`, `date`).
+- `GET /advances` (`settled`, `person`; each with `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
+  and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
+- `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) books a return in parts: the advance stays
+  open with the rest; never more than is open. `reference` (e.g. the number of the cash receipt) is unique per advance: the
+  same return sent again is booked once and answered with the advance as it is; the same reference with another amount is
+  refused. Without it, use the `Idempotency-Key` header against repeated requests (MCP: give a `reference`).
+- `POST /advances/{id}/settle` (`returned` – what comes back now, also less or 0 –, `account`, `date`). A rest after that is
+  written off as an expense and needs `write_off_reason`; `write_off_account` and `write_off_cost_center` (id or exact name)
+  default to *Other expenses* and the cost centre of the receipts. With the four-eyes principle on, the owner of the token may
+  not write off an advance they have or handed out (`422`). Receipts above the advance become an approved claim.
 
 Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
+
+### Suppliers and supplier invoices
+
+Scopes `finance:read` / `finance:write`. See [Supplier invoices](supplier-invoices.md). Suppliers are named by id or exact
+name; IBANs are only shown masked.
+
+- `GET /accounting/suppliers` (`active`, `search`): with `open` (what is still owed) and `invoices` (their number),
+  `POST /accounting/suppliers` (`name`, `address`, `email`, `iban`, `bic`, `customer_number`, `note`, `active`),
+  `PATCH /accounting/suppliers/{id}` (only the fields sent; `iban` `null` removes it), `DELETE /accounting/suppliers/{id}` (only
+  without invoices and bookings – otherwise `active` `false`).
+- `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in
+  pages, the earliest due first, with the `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
+  `due_on`, `amount`, `account`, `cost_center`, `event` = public id of the event it is for, `text`; booked at once, without the file).
+- `POST /accounting/supplier-invoices/{id}/payments` (`amount` – default what is open, a part is possible –, `account` = id,
+  name, `bank` or `cash`, `date`, `sepa`) and `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`,
+  `per_supplier`): book the payments; with `sepa` from a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).
+- `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`: cancels what is still open, final) and
+  `POST /accounting/supplier-payments/{id}/reverse` (`reason`: a payment that did not happen).
+
+A supplier invoice on an asset account registers the fixed asset it buys: add `asset` with `useful_life_years`, `name` and
+`depreciation_account`.
+
+Example: `POST /accounting/supplier-invoices` with `{"supplier": "Hillside Lodge", "number": "2027-118", "issued_on":
+"2027-03-03", "due_on": "2027-04-02", "amount": 2400, "account": "Accommodation", "cost_center": "Summer camp", "text":
+"Accommodation summer camp"}`.
+
+### Fixed assets
+
+Scopes `finance:read` / `finance:write`. See [Fixed assets and depreciation](fixed-assets.md).
+
+- `GET /accounting/assets` (`disposed`, `account`): with `book_value` (today, by the plan), `start_value` (at the start of the
+  accounting, for older assets), `depreciation_per_year`, `acquisition` and `has_bookings`.
+- `POST /accounting/assets` (`name`, `acquired_on`, `cost`, `useful_life_years`, `account`, `depreciation_account`, `cost_center`,
+  `acquisition` = `existing` or `booking` with `paid_from`, `opening_value`, `note`), `PATCH /accounting/assets/{id}` (with the
+  rules of the admin interface) and `DELETE /accounting/assets/{id}` (only without bookings).
+- `POST /accounting/assets/{id}/dispose` (`date`, `proceeds`, `account`, `note`) and `POST /accounting/assets/{id}/undo-disposal`.
+- The depreciation of a period is in the closing preview (`GET /accounting/periods/{id}/closing`, `depreciation`) and booked by
+  `POST /accounting/periods/{id}/close`; the asset schedule is the report `fixed_assets` (`period`).
+
+Example: `POST /accounting/assets` with `{"name": "Tent", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
+"cost_center": "Summer camp", "acquisition": "booking", "paid_from": "bank"}`.
+
+### Deposits for later events
+
+Scopes `finance:read` / `finance:write`. See [Accounting → Deposits for later events](accounting.md#deposits-for-later-events).
+Events by their public id.
+
+- `GET /accounting/deferrals`: every event with something deferred – `event` (`id`, `title`, `starts_on`), `held`, `moves_on` (the
+  first day of the period of the event; `null` while that period does not exist), `period`, `prepaid_expenses`, `deferred_income`
+  and `lines` (`account`, `real_account`, `cost_center`, `amount`).
+- `POST /accounting/deferrals/{event}/hold` with `hold` = `true` (Kasmin no longer moves them, e.g. the event is cancelled) or
+  `false` (moved at once if the period of the event has begun).
+- `POST /accounting/deferrals/{event}/write-off` with `reason` and `date` (in an open period, default today, not before the latest
+  booking of the deposit): books everything deferred into the result on its real accounts; final. The answer is the booking.
+- Every line of a booking has `real_account` (the account a deferred line is moved to, else `null`); the closing preview has
+  `deferrals` with `moved` (into the period: `booked` or by the closing) and `carried` (into later periods).
+
+### Outgoing payments (bank reconciliation)
+
+Scopes `finance:read` / `finance:write`. See [Bank reconciliation](bank-reconciliation.md). The statement is imported in the
+admin interface (a file); its outgoing lines are matched with the bookings that paid them – a payout counts as paid when it is
+triggered, a matched line only confirms its booking. Bookings are named by their id; IBANs are only shown masked.
+
+- `GET /accounting/outgoing-payments` (`status` = `unmatched`, `suggested`, `matched`, `ignored` or `open`; `account` = a bank
+  account; `from`, `to`; in pages, the newest first): each line with `amount`, `name`, `iban`, `reference`, `account`, `status`,
+  `match` (`auto`, `confirmed`, `manual`, `booked`), `bookings` (the bookings it confirms, with the amount each takes out of the
+  account) and `suggestion`.
+- `GET /accounting/outgoing-payments/{id}/candidates`: the bookings the line can be matched with (from a year before to a month
+  after it, not more than the line, the nearest first) and the ids of the `suggestion`.
+- `POST /accounting/outgoing-payments/{id}/match` with `bookings` (ids; together exactly the amount of the line) – without them the
+  suggestion is confirmed. Nothing is booked.
+- `POST /accounting/outgoing-payments/{id}/book` books a line Kasmin has no booking for, on its day and from its bank account:
+  `kind` = `account` (`account`, `cost_center`, `text`), `supplier_invoice` (id of an open supplier invoice, e.g. a direct
+  debit), `expense_claims` (ids of approved claims transferred in online banking, together the amount; no SEPA file) or `refund`
+  (id of a proposed refund with the same amount).
+- `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and `POST /accounting/outgoing-payments/{id}/reset` (open again;
+  the bookings stay, the line is only suggested from then on).
+- `POST /accounting/outgoing-payments/match` (`account`): every open line once more; the answer has `matched`.
+- `GET /accounting/outgoing-payments/not-on-statement` (`account`): payouts and typed bookings up to the last imported line that
+  no line confirms, with `days_before_last_line`.
+
+Example: `POST /accounting/outgoing-payments/41/book` with `{"kind": "account", "account": "Bank fees", "text": "Account fees June"}`.
 
 ### Mail
 
@@ -376,7 +528,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 ### Reports
 
 - `GET /statistics` (`event`, `role`, `groups`) – what the page *Statistics* shows: age distribution, age groups,
-  participants per year, and with `finance:read` costs and discounts. Scope `events:read`.
+  participants per year, and with `finance:read` income, discounts and the costs (`costs` = the expense lines booked for the event,
+  `costs_by_account` per expense account; `null` while the accounting is switched off; BREAKING 0.33: `costs_by_category` is gone).
+  Scope `events:read`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – the members of the age groups, one row per person
   with the chosen fields (`group`, `first_name`, `last_name`, `age`, `birth_date`, `gender`, `role`; default all), as
   `headers` and `rows` – what *Export* on the page *Statistics* holds. Scopes `events:read` and `people:read`; logged.
@@ -460,16 +614,20 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Events | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (whole event form: bus, prices, payment plan) | `events:read` / `events:write` |
 | Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Registration rounds, documents | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
-| Costs of an event | `list_event_costs` / `add_event_cost`, `update_event_cost`, `delete_event_cost` | `finance:read` / `finance:write` |
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
-| Invoices | `list_invoices`, `get_invoice` / `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
+| Invoices | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
-| Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
-| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `settle_advance` | `finance:read` / `finance:write` |
+| Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
+| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
+| Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
+| Suppliers, supplier invoices | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
+| Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
+| Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
+| Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
 | Forms | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (confidential answers: `health:read`, `health:write`) |
@@ -486,9 +644,9 @@ destructive, so that an MCP client can ask before it calls them. Optional fields
 
 Not available via MCP, on purpose:
 
-- **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the files of an
-  accounting report (`get_report` answers with the table). A tool call carries JSON only; use the admin interface or the
-  REST API.
+- **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the receipt file of a booking,
+  the files of an accounting report, of the report pack and of the export for the tax adviser (`get_report`, `get_report_pack` and
+  `export_journal` answer with the tables). A tool call carries JSON only; use the admin interface or the REST API.
 - **Creating a webhook, a new signing secret, a new address of a webhook**: the secret is shown once and belongs
   to the person who sets up the receiving system, and an assistant must not send data of the organisation to an
   address of its choice. `update_webhook` renames, changes the events and switches a webhook on or off.
@@ -507,13 +665,17 @@ change the name, trigger and settings of an automation and to switch it on or of
   way around an approval;
 - change the trigger or the settings of an automation in the mode *automatic* (it runs without approval), or
   switch such an automation on. Switching off and renaming stay possible;
-- change the setting `mailing_approval_above` (from how many recipients a mailing needs an approval) with
-  `update_settings`;
+- change the setting `mailing_approval_above` (from how many recipients a mailing needs an approval) or
+  `expense_four_eyes` (approval of expense claims by a second person) with `update_settings`;
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin
   interface. The two tools are only offered with `roles:write` **and** `approvals:decide`. The role
-  *administrator* can never be given or taken with a token, as in the REST API.
+  *administrator* can never be given or taken with a token, as in the REST API;
+- give a supplier an IBAN or another one (`create_supplier`, `update_supplier`): the IBAN decides where money goes.
 
-These limits apply to MCP only; in the REST API `automations:write`, `settings:write` and `roles:write` are enough.
+Kasmin also makes no SEPA file via MCP: `pay_supplier_invoice(s)` with `sepa` is refused (422), and `pay_expense_claims` from a
+bank account only records the payout – the assistant records what a human has paid, as nobody would get a file made for it.
+
+These limits apply to MCP only; in the REST API `automations:write`, `settings:write`, `roles:write` and `finance:write` are enough.
 
 **Health and safety data follow the setting "AI processing allowed".** With "Non-confidential data" the scopes
 `health:read` and `health:write` do not count via MCP, whatever the token has:
@@ -617,7 +779,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Event series, event templates | yes | yes | yes | – |
 | Events: basic data, roles | yes | yes | yes | – |
 | Events: bus booked, seats | yes | yes | yes | – |
-| Events: prices, instalments, rounds, costs, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
+| Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
 | Registration, participants, travel | yes | yes | yes | – |
 | Offers, reserve places, waitlist flags | yes | part (offers, reserve places) | part (as REST) | REST and MCP: waitlist flags and skipping |
 | Groups, rooms, duties of an event | yes | yes | yes | – |
@@ -627,16 +789,20 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Forms: answers of a person | yes | yes | yes (confidential answers only with "All data") | – |
 | Public forms and their submissions | yes | part (read, accept, reject) | part (as REST) | REST and MCP: creating and changing a public form |
 | Invoices: list, read, PDF, record payment | yes | yes | yes (no PDF) | n/a for MCP: files |
-| Invoices: issue, send, cancel/credit note, reduced place | yes | part (issue, send, cancel) | part (as REST) | REST and MCP: reduced place, single invoice |
+| Invoices: issue, send, cancel/credit note, single invoice, reduced place | yes | part (single invoice, issue, send, cancel) | part (as REST) | REST and MCP: reduced place |
 | Payments: list, bank import, assign | yes | part (list, assign) | part (as REST) | REST and MCP: bank import, split, use a credit |
 | Refunds, credits | yes | yes | yes | – |
 | Invoice archive | yes | yes (read; import in the interface) | yes (read) | – |
 | Accounting: chart of accounts, cost centres, funds, fund transfers | yes | yes | yes | – |
 | Accounting: periods, allocation keys, closing, reopening | yes | yes | yes | – |
-| Accounting: bookings (type in, reverse), journal | yes | yes (receipt file in the interface) | yes (no receipt file) | REST and MCP: receipt file |
+| Accounting: bookings (type in, reverse), journal | yes | yes (receipt file as a download) | yes (no receipt file) | n/a for MCP: files |
 | Accounting: bank and cash accounts, reports | yes | yes (JSON, CSV, XLSX, PDF) | yes (table) | n/a for MCP: files |
-| Accounting: switches (cost centres, funds) | yes | yes | yes (`update_settings`) | – |
+| Accounting: report pack, export for the tax adviser | yes | yes (JSON, PDF, CSV) | yes (tables) | n/a for MCP: files |
+| Accounting: switches (cost centres, funds), four-eyes principle of expense claims | yes | yes | yes (`update_settings`; four-eyes only with `approvals:decide`) | – |
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text) | yes (no SEPA file, IBAN masked) | MCP: no files |
+| Suppliers, supplier invoices | yes | yes (no invoice files; SEPA file as text) | yes (no SEPA file, IBAN masked) | REST and MCP: invoice file |
+| Fixed assets, depreciation | yes | yes | yes | – |
+| Outgoing payments of the bank statement: match, book, ignore, not on the statement | yes | yes (the statement is imported in the interface) | yes | REST and MCP: bank import (a file) |
 | Mail templates: read, preview, change | yes | yes | yes | – |
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |

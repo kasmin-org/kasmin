@@ -57,6 +57,8 @@ class DocumentBookingsTest extends TestCase
 
     private CostCenter $camp;
 
+    private EventSeries $series;
+
     protected function setUp(): void
     {
         parent::setUp();
@@ -64,8 +66,10 @@ class DocumentBookingsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->camp = CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
+        // The event books on the cost centre of its series (0.33: there is none per event).
+        $this->series = EventSeries::query()->create(['name' => 'Camps', 'cost_center_id' => $this->camp->id]);
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open',
-            'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3, 'cost_center_id' => $this->camp->id]);
+            'sibling_mode' => 'staggered', 'sibling_amount_cents' => 2000, 'sibling_cap_position' => 3, 'event_series_id' => $this->series->id]);
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
@@ -156,7 +160,7 @@ class DocumentBookingsTest extends TestCase
             $this->balance('event_income', $this->camp->id), $this->balance('discounts', $this->camp->id)]);
     }
 
-    public function test_income_account_and_cost_centre_come_from_the_instalment_the_membership_type_the_event_or_the_series(): void
+    public function test_income_account_and_cost_centre_come_from_the_instalment_the_membership_type_or_the_series_of_the_event(): void
     {
         $this->start();
         $fees = Account::query()->create(['name' => 'Camp contributions', 'type' => 'income']);
@@ -166,13 +170,13 @@ class DocumentBookingsTest extends TestCase
         $type = MembershipType::query()->where('key', 'child')->firstOrFail();
         $type->forceFill(['fee_cents' => 8000, 'cost_center_id' => $this->camp->id])->save();
         $this->event->installments()->create(['key' => 'fee', 'label' => ['en' => 'Fee'], 'kind' => 'member', 'membership_type_id' => $type->id, 'sort' => 0, 'discounts_apply' => false]);
-        $this->event->update(['cost_center_id' => null]);
+        $this->event->update(['event_series_id' => null]);
         $this->child('Ann', '2014-01-01');
 
         $this->assertSame(['receivables: +10000', 'Camp contributions: -10000 [Deposits]'], $this->lines($this->entry($this->invoice('deposit'), 'invoice')));
         $this->assertSame(['receivables: +8000', 'membership_fees: -8000 [Camp]'], $this->lines($this->entry($this->invoice('fee'), 'invoice')));
-        // Without a cost centre of the event, the one of the series; without that, the standard one.
-        $series = EventSeries::query()->create(['name' => 'Camps', 'cost_center_id' => $own->id]);
+        // Otherwise the cost centre of the series (there is none per event); without that, the standard one.
+        $series = EventSeries::query()->create(['name' => 'Deposit series', 'cost_center_id' => $own->id]);
         $this->event->update(['event_series_id' => $series->id]);
         $this->assertSame(['receivables: +27000', 'event_income: -27000 [Deposits]'], $this->lines($this->entry($this->invoice('balance'), 'invoice')), '450 − 100 − 80');
         $series->update(['cost_center_id' => null]);
@@ -239,9 +243,10 @@ class DocumentBookingsTest extends TestCase
         $savings = Account::query()->create(['name' => 'Savings', 'type' => 'asset', 'money' => 'bank', 'iban' => 'AT61 1904 3002 3457 3201']);
         $import = BankImport::query()->create(['account' => 'AT611904300234573201', 'file_name' => 'x.csv', 'mapping' => []]);
         $imported = Payment::query()->create(['amount_cents' => 35000, 'paid_on' => '2027-01-22', 'method' => 'bank', 'match' => 'unmatched', 'bank_import_id' => $import->id]);
-        $this->assertSame(0, JournalEntry::query()->where('source_id', $imported->id)->where('source_type', $imported->getMorphClass())->count(), 'not assigned: not booked');
+        app(DocumentBookings::class)->bookPayment($imported);
+        $this->assertSame(['Savings: +35000', 'suspense: -35000'], $this->lines($this->entry($imported, 'payment')), 'not assigned yet: unclear (R18)');
         app(Payments::class)->assign($imported, $balance);
-        $this->assertSame(['Savings: +35000', 'receivables: -35000'], $this->lines($this->entry($imported, 'payment')));
+        $this->assertSame(['suspense: +35000', 'receivables: -35000'], $this->lines($this->entry($imported, 'credit')), 'assigned: on to the receivables');
         $this->assertSame(0, $this->balance('receivables'), 'invoice and payment: nothing owed');
         $this->assertSame([4000, 6000, 35000], [$this->balance('bank'), $this->balance('cash'), app(Balances::class)->account($savings, '2027-12-31')]);
     }
@@ -358,13 +363,14 @@ class DocumentBookingsTest extends TestCase
         $fees = Account::query()->create(['name' => 'Camp contributions', 'type' => 'income']);
         $id = $this->event->public_id;
 
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['cost_center' => 'Nowhere'])->assertUnprocessable()->assertJsonValidationErrors('cost_center');
+        // BREAKING (0.33): an event has no cost centre of its own.
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['cost_center' => 'Camp'])->assertUnprocessable()->assertJsonValidationErrors('cost_center');
         $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['key' => 'deposit', 'revenue_account' => 'Bank']]])
             ->assertUnprocessable()->assertJsonValidationErrors('installments.0.revenue_account'); // not an income account
-        $this->withToken($token)->patchJson("/api/v1/events/$id", ['cost_center' => null, 'installments' => [['key' => 'deposit', 'revenue_account' => 'Camp contributions', 'cost_center' => (string) $this->camp->id], ['key' => 'balance']]])
-            ->assertOk()->assertJsonPath('data.cost_center', null)->assertJsonPath('data.installments.0.revenue_account', 'Camp contributions')
+        $this->withToken($token)->patchJson("/api/v1/events/$id", ['installments' => [['key' => 'deposit', 'revenue_account' => 'Camp contributions', 'cost_center' => (string) $this->camp->id], ['key' => 'balance']]])
+            ->assertOk()->assertJsonPath('data.cost_center', 'Camp')->assertJsonPath('data.installments.0.revenue_account', 'Camp contributions')
             ->assertJsonPath('data.installments.0.revenue_account_id', $fees->id)->assertJsonPath('data.installments.0.cost_center', 'Camp')->assertJsonPath('data.installments.1.cost_center', null);
-        $this->assertSame([null, $fees->id, $this->camp->id], [$this->event->refresh()->cost_center_id, $this->event->installments()->where('key', 'deposit')->value('revenue_account_id'), $this->event->installments()->where('key', 'deposit')->value('cost_center_id')]);
+        $this->assertSame([$fees->id, $this->camp->id], [$this->event->installments()->where('key', 'deposit')->value('revenue_account_id'), $this->event->installments()->where('key', 'deposit')->value('cost_center_id')]);
 
         $series = $this->withToken($token)->postJson('/api/v1/event-series', ['name' => 'Camps', 'cost_center' => 'Camp'])->assertCreated()->assertJsonPath('data.cost_center', 'Camp')->json('data.id');
         $this->withToken($token)->patchJson("/api/v1/event-series/$series", ['cost_center' => $this->camp->id])->assertOk()->assertJsonPath('data.cost_center_id', $this->camp->id);
@@ -376,10 +382,7 @@ class DocumentBookingsTest extends TestCase
         $mcp = ApiToken::issue($user, 'assistant', ['events:read', 'events:write', 'people:read', 'people:write'], true)['plain'];
         $tool = fn (string $name, array $arguments) => (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk()->json('result.content.0.text'), true);
-        $this->assertSame('Camp', $tool('update_event', ['id' => $id, 'cost_center' => 'Camp'])['data']['cost_center'] ?? null);
-        $this->assertSame($this->camp->id, $this->event->refresh()->cost_center_id);
-        $tool('update_event', ['id' => $id, 'clear' => ['cost_center']]);
-        $this->assertNull($this->event->refresh()->cost_center_id);
+        $this->assertSame('Camp', $tool('get_event', ['id' => $id])['data']['cost_center'] ?? null, 'the cost centre of the series');
         $this->assertSame('Camp', $tool('update_event_series', ['id' => $series, 'cost_center' => 'Camp'])['data']['cost_center'] ?? null);
         $this->assertSame('General', $tool('update_membership_type', ['key' => 'child', 'cost_center' => 'General'])['data']['cost_center'] ?? null);
     }
@@ -393,16 +396,14 @@ class DocumentBookingsTest extends TestCase
         $type = MembershipType::query()->where('key', 'child')->firstOrFail();
         $series = EventSeries::query()->create(['name' => 'Camps']);
 
-        Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->assertFormFieldHidden('cost_center_id');
+        Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->assertFormFieldDoesNotExist('cost_center_id');
         Livewire::test(EditEventSeries::class, ['record' => $series->getRouteKey()])->assertFormFieldHidden('cost_center_id');
         Livewire::test(ManageMembershipTypes::class)->callTableAction('edit', $type, data: ['name' => 'Child', 'pays_fee' => true, 'fee_cents' => '80', 'revenue_account_id' => $fees->id])
             ->assertHasNoTableActionErrors();
         $this->assertSame([$fees->id, null], [$type->refresh()->revenue_account_id, $type->cost_center_id]);
 
         Settings::set('use_cost_centers', '1');
-        Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->assertFormFieldVisible('cost_center_id')
-            ->fillForm(['cost_center_id' => null])->call('save')->assertHasNoFormErrors();
-        $this->assertNull($this->event->refresh()->cost_center_id);
+        Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->assertFormFieldDoesNotExist('cost_center_id');
         Livewire::test(EditEventSeries::class, ['record' => $series->getRouteKey()])->fillForm(['cost_center_id' => $this->camp->id])->call('save')->assertHasNoFormErrors();
         $this->assertSame($this->camp->id, $series->refresh()->cost_center_id);
         Livewire::test(ManageMembershipTypes::class)->callTableAction('edit', $type, data: ['name' => 'Child', 'pays_fee' => true, 'fee_cents' => '80', 'cost_center_id' => $this->camp->id])

@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Accounting\Journal;
 use App\Support\Auth\PortalPerson;
 use App\Support\Finance\Iban;
 use Illuminate\Http\RedirectResponse;
@@ -24,7 +25,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * Expense claims in the portal (E1d.3): team members submit their receipts (photo or PDF from the phone), see the
  * status of their own claims and advances and keep the IBAN for refunds. Nobody sees the claims of others, and not
- * in the preview of somebody else's portal either.
+ * in the preview of somebody else's portal either. Flat rates are not chosen here: the administration assigns them at
+ * the event (R39), and the claims appear in the list.
  */
 class PortalExpensesController extends Controller
 {
@@ -33,8 +35,9 @@ class PortalExpensesController extends Controller
     /** Team members (an active role) and everybody who already has claims or advances. */
     public static function mayUse(Person $person): bool
     {
-        return $person->activeRoleKeys() !== [] || ExpenseClaim::query()->where('person_id', $person->id)->exists()
-            || Advance::query()->where('person_id', $person->id)->exists();
+        // Expense claims belong to the accounting: without it the portal has no page for them (0.33).
+        return Accounting::used() && ($person->activeRoleKeys() !== [] || ExpenseClaim::query()->where('person_id', $person->id)->exists()
+            || Advance::query()->where('person_id', $person->id)->exists());
     }
 
     public function index(Request $request): View
@@ -49,7 +52,6 @@ class PortalExpensesController extends Controller
             'openAdvances' => Advance::query()->where('person_id', $person->id)->whereNull('settled_on')->orderBy('paid_on')->get(),
             'accounts' => ExpenseClaims::expenseAccounts(),
             'defaultAccount' => ExpenseClaims::defaultAccount()?->id,
-            'flatRates' => ExpenseClaims::flatRates(),
             'events' => self::events(),
             'costCenters' => Accounting::costCenters() ? CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id') : collect(),
         ]);
@@ -58,26 +60,23 @@ class PortalExpensesController extends Controller
     public function store(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $flat = $request->input('kind') !== null && $request->input('kind') !== 'receipt';
         $data = $request->validate([
-            'kind' => ['nullable', 'string', 'max:80'],
             'date' => ['required', 'date', 'before_or_equal:today'],
-            'amount' => [$flat ? 'nullable' : 'required', 'numeric', 'min:0.01', 'max:100000'],
-            'quantity' => ['nullable', 'numeric', 'min:0.01', 'max:100000'],
-            'purpose' => [$flat ? 'nullable' : 'required', 'string', 'max:250'],
+            'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'],
+            'purpose' => ['required', 'string', 'max:250'],
             'account_id' => ['nullable', 'integer'],
             'event_id' => ['nullable', 'integer', Rule::in(self::events()->keys()->all())],
             'cost_center_id' => ['nullable', 'integer'],
             'advance_id' => ['nullable', 'integer'],
             'waived' => ['nullable', 'boolean'],
-            'receipt' => [$flat ? 'nullable' : 'required', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
+            'receipt' => ['required', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
         ], ['receipt.required' => __('accounting.expenses.portal.receipt_needed')]);
         /** @var User $user */
         $user = $request->user();
         try {
             $this->claims->submit($person, [
-                'date' => (string) $data['date'], 'amount_cents' => $flat ? null : (int) round(((float) $data['amount']) * 100), 'purpose' => $data['purpose'] ?? null,
-                'flat_rate' => $flat ? (string) $data['kind'] : null, 'quantity' => $data['quantity'] ?? null, 'account_id' => $data['account_id'] ?? null,
+                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => $data['purpose'],
+                'account_id' => $data['account_id'] ?? null,
                 'event_id' => $data['event_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null, 'advance_id' => $data['advance_id'] ?? null,
                 'waived' => (bool) ($data['waived'] ?? false), 'receipt' => $request->file('receipt'),
             ], $user);
@@ -126,7 +125,7 @@ class PortalExpensesController extends Controller
     public static function download(ExpenseClaim $claim): StreamedResponse
     {
         $path = (string) $claim->receipt_path;
-        abort_unless($path !== '' && Storage::disk('local')->exists($path), 404);
+        abort_unless(Journal::isReceiptFile($path, [ExpenseClaims::RECEIPTS]) && Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->download($path, 'receipt-'.$claim->id.'.'.pathinfo($path, PATHINFO_EXTENSION), ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);
     }

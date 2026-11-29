@@ -99,7 +99,8 @@ class Presenter
                 'currency' => $e->currency, 'sibling_mode' => $e->sibling_mode, 'sibling_order' => $e->sibling_order, 'sibling_amount' => $e->sibling_amount_cents / 100,
                 'sibling_cap_position' => $e->sibling_cap_position, 'sibling_min_children' => $e->sibling_min_children, 'reminder_days_before' => $e->getAttribute('reminder_days_before'),
                 'cancellation_fee' => ((int) $e->getAttribute('cancellation_fee_cents')) / 100, 'cancellation_text' => $e->getAttribute('cancellation_text'),
-                'cost_center' => $e->cost_center_id !== null ? $centers->get($e->cost_center_id) : null, 'cost_center_id' => $e->cost_center_id,
+                // The cost centre of the series (read only: there is no cost centre per event).
+                'cost_center' => $e->costCenterId() !== null ? $centers->get($e->costCenterId()) : null, 'cost_center_id' => $e->costCenterId(),
             ];
         }
 
@@ -126,8 +127,13 @@ class Presenter
             'payer' => $i->payer_name, 'event' => $i->event?->public_id, 'installment' => $i->installment_id, 'installment_name' => $i->installmentName(),
         ];
         if ($details) {
+            // What a line of a single invoice is booked on (R20); null for lines booked by the rules of events and membership fees.
+            $accounts = Account::query()->whereIn('id', $i->lines->pluck('revenue_account_id')->filter()->unique()->all())->pluck('name', 'id');
+            $centers = CostCenter::query()->whereIn('id', $i->lines->pluck('cost_center_id')->filter()->unique()->all())->pluck('name', 'id');
             $data['lines'] = $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'gross' => ($l->amount_cents + $l->discount_cents) / 100,
-                'discount' => $l->discount_cents / 100, 'discount_kind' => $l->discount_kind, 'discount_label' => $l->discount_label])->values()->all();
+                'discount' => $l->discount_cents / 100, 'discount_kind' => $l->discount_kind, 'discount_label' => $l->discount_label,
+                'revenue_account' => $accounts->get((int) $l->revenue_account_id), 'revenue_account_id' => $l->revenue_account_id,
+                'cost_center' => $centers->get((int) $l->cost_center_id), 'cost_center_id' => $l->cost_center_id])->values()->all();
             $data['payments'] = $i->payments->map(fn ($p) => ['amount' => $p->amount_cents / 100, 'paid_on' => $p->paid_on->toDateString(), 'method' => $p->method])->values()->all();
         }
 

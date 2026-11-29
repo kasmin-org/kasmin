@@ -40,7 +40,7 @@ use Tests\TestCase;
 
 /**
  * X01: what the admin interface can do is also available via REST – families, memberships, duplicates, roles,
- * offers, prices and payment plan, rounds, costs, documents, templates, groups and rooms, lists, finance, mail log, public forms, privacy, reports, own automations, webhooks.
+ * offers, prices and payment plan, rounds, documents, templates, groups and rooms, lists, finance, mail log, public forms, privacy, reports, own automations, webhooks.
  */
 class ApiParityTest extends TestCase
 {
@@ -116,7 +116,7 @@ class ApiParityTest extends TestCase
         // Reading is not enough to write.
         $read = $this->token(['people:read', 'events:read', 'finance:read', 'mail:read', 'automations:read', 'audit:read', 'health:read']);
         foreach ([['post', '/households'], ['patch', "/households/$h"], ['post', "/households/$h/members/$p"], ['post', "/people/$p/memberships"], ['post', '/duplicates/merge'],
-            ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['put', "/events/$e/rounds"], ['post', "/events/$e/costs"], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
+            ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['put', "/events/$e/rounds"], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
             ['post', '/invoices/1/issue'], ['post', '/invoices/1/cancel'], ['post', '/payments/1/assign'], ['post', '/refunds/1/done'], ['post', '/mail-templates/invoice/versions/1/restore'],
             ['post', '/sender-profiles'], ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/deposit_invoices'],
             ['get', '/webhooks'], ['post', '/webhooks']] as [$method, $path]) {
@@ -188,7 +188,7 @@ class ApiParityTest extends TestCase
         $this->assertNotEmpty(array_filter($schedule, fn (array $i) => $i['kind'] === 'automation' && is_int($i['automation'])));
     }
 
-    public function test_event_prices_payment_plan_rounds_costs_documents_and_templates(): void
+    public function test_event_prices_payment_plan_rounds_documents_and_templates(): void
     {
         Storage::fake('local');
         $token = $this->token(['events:read', 'events:write']);
@@ -252,18 +252,10 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->putJson($rounds, ['rounds' => [['id' => $saved[1]['id'], 'role' => 'child', 'kind' => 'open', 'opens_at' => '2027-02-02 08:00']]])->assertOk()->assertJsonCount(1, 'data')->assertJsonPath('data.0.id', $saved[1]['id']);
         $this->withToken($token)->getJson($rounds)->assertOk()->assertJsonCount(1, 'data');
 
-        // Costs need the finance scopes.
-        $costs = "/api/v1/events/$id/costs";
-        $this->withToken($token)->getJson($costs)->assertForbidden();
-        $this->withToken($this->token(['finance:read']))->postJson($costs, ['label' => 'Bus'])->assertForbidden();
+        // The list of costs is gone (0.33): the costs of an event come from its bookings.
         $finance = $this->token(['finance:read', 'finance:write']);
-        $this->withToken($finance)->postJson($costs, ['label' => 'Bus', 'category' => 'fuel', 'amount' => 900])->assertUnprocessable()->assertJsonValidationErrors('category');
-        $cost = $this->withToken($finance)->postJson($costs, ['label' => 'Bus', 'category' => 'transport', 'amount' => 900])->assertCreated()->assertJsonPath('total', 900)->json('data.0.id');
-        $this->withToken($finance)->postJson($costs, ['label' => 'Food', 'amount' => 1200.5])->assertCreated()->assertJsonPath('total', 2100.5);
-        $this->withToken($finance)->patchJson("/api/v1/costs/$cost", ['amount' => -1])->assertUnprocessable();
-        $this->withToken($finance)->patchJson("/api/v1/costs/$cost", ['amount' => 950])->assertOk()->assertJsonPath('data.0.amount', 950)->assertJsonPath('data.0.category', 'transport');
-        $this->withToken($finance)->deleteJson("/api/v1/costs/$cost")->assertOk()->assertJsonCount(1, 'data');
-        $this->withToken($finance)->getJson($costs)->assertOk()->assertJsonPath('total', 1200.5);
+        $this->withToken($finance)->getJson("/api/v1/events/$id/costs")->assertNotFound();
+        $this->withToken($finance)->postJson("/api/v1/events/$id/costs", ['label' => 'Bus'])->assertNotFound();
 
         // Documents: the file types and the size limit of the form.
         $documents = "/api/v1/events/$id/documents";

@@ -19,4 +19,12 @@
             <p class="text-sm text-gray-500">{{ __('accounting.no_money_accounts') }}</p>
         @endforelse
     </div>
+    @if ($unclear !== null)
+        <x-filament::section :heading="$unclear['name']" data-unclear-payments>
+            <p class="text-2xl font-semibold">{{ $unclear['balance'] }}</p>
+            <p class="mt-1 text-sm">{{ trans_choice('accounting.unclear.count', $unclear['count'], ['count' => $unclear['count']]) }}</p>
+            <p class="mt-1 text-sm text-gray-500">{{ __('accounting.unclear.hint') }}</p>
+            <p class="mt-3 text-sm"><a class="underline" href="{{ $unclear['url'] }}">{{ __('accounting.unclear.link') }}</a></p>
+        </x-filament::section>
+    @endif
 </x-filament-panels::page>

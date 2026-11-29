@@ -11,25 +11,26 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
-#[Name('list_event_costs')]
-#[Description('The costs of an event with their total, for the report "costs and income".')]
+#[Name('list_suppliers')]
+#[Description('Suppliers of the organisation by name: address, e-mail, the IBAN only masked, BIC, customer number, note, whether active, what is still owed to them (open) and their number of invoices.')]
 #[IsReadOnly]
-class ListEventCosts extends ApiTool
+class ListSuppliers extends ApiTool
 {
-    public const ENDPOINT = ['GET', '/events/{event}/costs'];
+    public const ENDPOINT = ['GET', '/accounting/suppliers'];
 
     protected string $scope = 'finance:read';
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->args($request), ['event' => 'id']);
+        return $this->callEndpoint($this->args($request));
     }
 
     /** @return array<string, Type> */
     public function schema(JsonSchema $schema): array
     {
         return [
-            'id' => $schema->string()->description('event id')->required(),
+            'active' => $schema->boolean()->description('only active (true) or switched off (false) suppliers'),
+            'search' => $schema->string()->description('part of the name'),
         ];
     }
 }

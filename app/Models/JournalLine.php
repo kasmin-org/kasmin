@@ -16,7 +16,10 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $cost_center_id
  * @property int|null $fund_id
  * @property int|null $person_id
+ * @property int|null $supplier_id
  * @property string|null $text
+ * @property int|null $event_id the event the line is for (0.33)
+ * @property int|null $deferred_account_id for a line on prepaid expenses or deferred income: the real account it is moved to (0.33)
  */
 class JournalLine extends Model
 {
@@ -52,5 +55,23 @@ class JournalLine extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<Account, $this> the real account of a deferred line */
+    public function deferredAccount(): BelongsTo
+    {
+        return $this->belongsTo(Account::class, 'deferred_account_id');
+    }
+
+    /** @return BelongsTo<Event, $this> */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
+    }
+
+    /** @return BelongsTo<Supplier, $this> */
+    public function supplier(): BelongsTo
+    {
+        return $this->belongsTo(Supplier::class);
     }
 }

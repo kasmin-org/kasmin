@@ -6,7 +6,11 @@ Templates, dates, public pages and rounds: [Event planning](event-planning.md).
 
 ## Event series and events
 
-Events of the same kind form a **series** (e.g. the camp series, the alumni-event series). An event has dates,
+Events of the same kind form a **series** (e.g. the camp series, the alumni-event series). While the accounting and cost
+centres are used, a series books on a **cost centre** (field *Cost centre* of the series; a new series suggests a new cost
+centre with its name) – every event of the series books on it, an event has none of its own; see
+[Accounting → A cost centre per event series](accounting.md#a-cost-centre-per-event-series). An event that bookings, expense
+claims or supplier invoices name cannot be deleted – archive it instead. An event has dates,
 place, meeting point, a status (draft → announced → registration open → registration closed → running → finished
 → archived) and one or more **participant roles** (child, junior counsellor, team, guest). Per role:
 

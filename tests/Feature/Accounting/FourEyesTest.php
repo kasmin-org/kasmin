@@ -155,6 +155,10 @@ class FourEyesTest extends TestCase
         $decider = ApiToken::issue($ada, 'decider', ['settings:write', 'approvals:decide'], true)['plain'];
         $this->assertFalse((bool) $call($decider)->json('result.isError'));
         $this->assertFalse(FourEyes::on());
+        // Sent again unchanged (e.g. all settings echoed back) it is no change: also without approvals:decide.
+        $this->assertSame('0', Settings::get(FourEyes::SETTING));
+        $this->assertFalse((bool) $call($mcp)->json('result.isError'), (string) $call($mcp)->json('result.content.0.text'));
+        $this->assertFalse(FourEyes::on());
     }
 
     public function test_switching_is_in_the_audit_log_with_the_old_and_the_new_value(): void

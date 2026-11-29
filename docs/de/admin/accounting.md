@@ -4,7 +4,9 @@ Kasmin führt eine doppelte Buchhaltung: Jede Buchung hat Zeilen mit Soll und Ha
 Rechnungen, Zahlungen, Rückzahlungen und Auslagen werden automatisch gebucht; alles andere geben Sie unter *Buchhaltung →
 Buchungen* ein. Alles finden Sie im Bereich **Buchhaltung**.
 
-Auslagen des Teams und Vorschüsse: siehe [Auslagen und Vorschüsse](expenses.md).
+Auslagen des Teams und Vorschüsse: siehe [Auslagen und Vorschüsse](expenses.md). Rechnungen von Lieferant:innen (Lagerhäuser,
+Busunternehmen, Geschäfte): siehe [Eingangsrechnungen](supplier-invoices.md). Zelte, ein Beamer, ein Anhänger: siehe [Anlagen und
+Abschreibungen](fixed-assets.md). Zahlungsausgänge des Kontoauszugs zuordnen: siehe [Bankabgleich](bank-reconciliation.md).
 
 ## Buchhaltung verwenden – oder nur Rechnungen
 
@@ -29,7 +31,7 @@ Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Au
  Buchhaltung verwenden: aus ───────► Rechnungen, Zahlungen, Rückzahlungen wie immer; nichts wird gebucht
         │ einschalten
         ▼
- Buchhaltung → Einstellungen → Perioden → Neue Periode (z. B. ab 01.04.2027)
+ Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode (z. B. ab 01.04.2027)
         │  Kasmin bucht jeden Beleg ab dem 01.04.2027
         │  und legt die Eröffnung an, was an diesem Tag offen war
         ▼
@@ -120,6 +122,7 @@ Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es
 |---|---|---|
 | Sie geben es ein: eine Buchung, eine Fonds-Umbuchung, ein Storno, Freigeben oder Auszahlen einer Auslage, Ausgeben oder Abrechnen eines Vorschusses | sofort abgelehnt, nichts ändert sich; die Meldung nennt die betroffene Periode mit ihren Daten | einen anderen Tag wählen oder zuerst die Periode anlegen (wiedereröffnen) |
 | Kasmin, aus einem Beleg: Rechnung, Gutschrift, Zahlung, Rückzahlung | der Beleg wird **trotzdem gespeichert** (eine Rechnung wird ausgestellt, eine Zahlung macht die Rechnung bezahlt), seine Buchung **wartet**; die Administration bekommt die Systemmeldung *Eine Buchung ist fehlgeschlagen* mit dem Grund und einem Link zu den Buchungsperioden | die fehlende Periode anlegen (oder die abgeschlossene wiedereröffnen): Kasmin bucht die wartenden Belege |
+| Sie erfassen eine Eingangsrechnung, ihre Zahlung oder ihre Stornierung | nach der letzten Periode oder in einer abgeschlossenen: sofort abgelehnt; **vor der ersten Periode**: gespeichert, nicht gebucht (gehört in die Zeit davor, siehe [Eingangsrechnungen](supplier-invoices.md)) | einen anderen Tag wählen oder zuerst die Periode anlegen (wiedereröffnen) |
 
 ```
  03.01.2028  Zahlung über 300,00 wird erfasst
@@ -170,6 +173,10 @@ Starttag noch **offen** ist, bucht Kasmin selbst als eine **Eröffnungsbuchung**
 Die Gegenzeile ist der **Allgemeine Fonds** (das freie Eigenkapital). Jede Zeile nennt die Belege, aus denen sie kommt, z. B.
 *Rechnung R12, Zahlung 15.09.2026 Alex Ash*. Nicht in der Eröffnung: die Stände der Bank- und Kassakonten, die Fonds und alles, wofür
 Kasmin keine Belege hat – geben Sie sie selbst als Buchung am Starttag ein (z. B. *Bank* 6.000,00 an *Fonds (Eigenkapital)* 6.000,00).
+Ebenfalls nicht darin, obwohl Kasmin sie kennt: was von [Eingangsrechnungen](supplier-invoices.md) von vor dem Start noch offen ist,
+und der Buchwert zu Beginn der [Anlagen](fixed-assets.md) – geben Sie auch sie als Buchung am Starttag ein (z. B. *Fonds
+(Eigenkapital)* mit dem *Allgemeinen Fonds* an *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile; *Ausstattung (Anlagen)* an *Fonds (Eigenkapital)*).
+Auslagen gegen einen Vorschuss sind nicht in der Eröffnung (der Vorschuss rechnet sie ab).
 
 **Wann:** gleich beim Anlegen der ersten Periode, wenn ihr Starttag gekommen ist; bei einer ersten Periode, die in der Zukunft
 beginnt, am Starttag (durch den Nachtlauf, *Fehlende Belege buchen* oder die nächste Buchung). Die Eröffnung wird über die Belege
@@ -558,7 +565,7 @@ Die Perioden sind Kalenderjahre. *Sommerlager 2029* beginnt am 22. Juli 2029, se
    │10.03. Eingangsrechnung 1.000   │ nichts wird umgebucht:   │01.01. Kasmin bucht die Anzahlungen um
    │       Geleistete Anzahlungen   │ die Periode 2029 gibt    │       Unterkunft 1.000 (Sommerlager)
    │       1.000 → Unterkunft       │ es noch nicht            │         an Geleistete Anzahlungen 1.000
-   │       an Verbindlichkeiten     │                          │       Erhaltene Anzahlungen 400 an
+   │       an Verbindl. 1.000       │                          │       Erhaltene Anzahlungen 400 an
    │15.03. von der Bank bezahlt     │ Abschluss 2028:          │         Einnahmen aus Veranstaltungen 400
    │15.11. Rechnung an Familie 400  │  noch abgegrenzt         │22.07. das Lager
    │       Forderungen an           │                          │31.12. Abschluss 2029: beides im Ergebnis
@@ -609,7 +616,7 @@ Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin fü
 - **Nur mit Veranstaltung:** Die Veranstaltung muss es geben, wenn die Anzahlung gebucht wird – legen Sie die Veranstaltung des
   übernächsten Jahres früh an, als Entwurf. Eine Anzahlung ohne Veranstaltung ist Aufwand ihres Jahres.
 - **Nach Zahlung:** Die Einnahmen-Ausgaben-Rechnung zählt Geld, wenn es fließt: Die Anzahlung ist Geld, das 2027 gegangen ist, und steht
-  dort unter *sonstige Einnahmen und Ausgaben* (bei einer Eingangsrechnung als *Verbindlichkeiten aus Lieferungen*, bei einer
+  dort unter *sonstige Ein- und Auszahlungen* (bei einer Eingangsrechnung als *Verbindlichkeiten aus Lieferungen*, bei einer
   eingegebenen Buchung als *Geleistete Anzahlungen*) – nicht als Ausgabe von 2029, weil sich die Rechnung eines abgeschlossenen Jahres nie
   ändert.
 - **Daten der Perioden:** Ändern sich die Daten einer Periode, nachdem Kasmin Anzahlungen in sie umgebucht hat, behält die Umbuchung
@@ -836,7 +843,7 @@ Organisation braucht (siehe Tabelle oben).
    (Einnahmen-Ausgaben-Rechnung, Vermögensübersicht, Journal: Soll = Haben), und dem Inhalt;
 2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz, der Erfolgsrechnung, den
    Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
-   **Anlagenverzeichnis** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
+   **Anlagenspiegel** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
    Eingangsrechnungen gibt) und dem Journal.
 
 Ein Bericht ohne Inhalt bleibt weg, damit das Paket eines kleinen Vereins kurz bleibt; der Inhalt auf dem Deckblatt sagt, was drin ist.
@@ -978,7 +985,8 @@ Eine Auslage, die auf eine Entscheidung oder die Auszahlung wartet, behält ihre
 eingegebener Buchungen zählen mit: Sie sind Belege der Buchhaltung wie die Belege der Auslagen, und eine Regel für alle ist
 leichter einzuhalten. Jede Frist lässt sich ausschalten – dann bleiben die Dateien oder Kopien unbegrenzt. Gelöscht werden
 nur Dateien in den Ordnern der Belege, und eine Datei, die eine andere Auslage oder Buchung noch braucht, bleibt, bis auch
-diese fällig ist.
+diese fällig ist. Nicht Teil der Aufbewahrung (bleiben unbegrenzt): die Dateien von [Eingangsrechnungen](supplier-invoices.md) und die
+IBAN-Kopien von Zahlungen an Lieferant:innen.
 
 **Wie lange.** Eine Belegdatei bleibt die eingestellten Jahre, gezählt ab dem **Ende des Kalenderjahres, in dem die
 Buchungsperiode ihrer Buchung endet** – so wird die gesetzliche Aufbewahrung von Buchhaltungsbelegen in vielen Ländern
@@ -1024,14 +1032,15 @@ Nachtlauf am Tag danach: Datei gelöscht, Buchung und Auslage bleiben
 |---|---|---|---|---|
 | Kims Bastelmaterial, 61,70, ausbezahlt per Bank am 5. November 2026 – IBAN-Kopie | 5.11.2026 | – | 5.11.2026 (0 Tage) | 6.11.2026 |
 | Kims Bastelmaterial – Belegdatei | 5.11.2026 (Auszahlung) | 18.10.2027 | 31.12.2034 | 1.1.2035 |
-| Eingegebene Buchung *Einkauf*, 42,50 bar, mit Beleg | 15.3.2027 | 18.10.2027 | 31.12.2034 | 1.1.2035 |
+| Eine eingegebene Buchung, 42,50 bar, mit Beleg | 15.3.2027 | 18.10.2027 | 31.12.2034 | 1.1.2035 |
 | Robins Porto, 18,30, ausbezahlt am 26. Oktober 2027 – Belegdatei | 26.10.2027 | 18.10.2028 | 31.12.2035 | 1.1.2036 |
 | Eine abgelehnte Auslage vom 2. November 2027 | 2.11.2027 | 18.10.2028 | 31.12.2035 | 1.1.2036 |
 | Eine Auslage vom 10. November 2027, die noch auf die Entscheidung wartet | – | – | solange sie offen ist | – |
 
-Am 2. Jänner 2030 verkürzt die Kassierin die Frist der Belegdateien von 7 auf 2 Jahre und schaltet die IBAN-Kopien wieder
-ein (sie waren unbegrenzt aufbewahrt): Die Seite nennt *2 Belegdateien und 2 IBAN-Kopien* – Kims Beleg und die eingegebene
-Buchung (Periode endet 2027, also aufbewahrt bis 31. Dezember 2029) und die zwei IBAN-Kopien – und speichert erst, wenn *2
+Ein anderer Fall mit denselben Belegen: Die IBAN-Kopien wurden bisher unbegrenzt aufbewahrt (ausgeschaltet, z. B. nach einem
+Update). Am 2. Jänner 2030 verkürzt die Kassierin die Frist der Belegdateien von 7 auf 2 Jahre und schaltet die IBAN-Kopien
+mit 0 Tagen ein: Die Seite nennt *2 Belegdateien und 2 IBAN-Kopien* – Kims Beleg und die eingegebene Buchung (Periode endet
+2027, also aufbewahrt bis 31. Dezember 2029) und die IBAN-Kopien der Auszahlungen an Kim und Robin – und speichert erst, wenn *2
 Belegdateien und 2 IBAN-Kopien werden gelöscht.* eingetippt ist. Gelöscht wird in der folgenden Nacht. Diese Beispiele sind
 Tests von Kasmin.
 

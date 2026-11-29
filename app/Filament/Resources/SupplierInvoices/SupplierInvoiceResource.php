@@ -149,7 +149,7 @@ class SupplierInvoiceResource extends Resource
                         // A receipt of a booked invoice belongs to its booking: added when missing, never replaced.
                         self::receiptUpload()->visible(fn (SupplierInvoice $record) => app(SupplierInvoices::class)->receiptReplaceable($record)),
                     ])
-                    ->action(fn (SupplierInvoice $record, array $data) => CostCenterResource::attempt(fn () => app(SupplierInvoices::class)->update($record, [
+                    ->action(fn (SupplierInvoice $record, array $data) => CostCenterResource::attemptOrStay(fn () => app(SupplierInvoices::class)->update($record, [
                         'due_on' => (string) $data['due_on'], 'receipt' => is_string($data['receipt'] ?? null) ? $data['receipt'] : null,
                     ]))),
             ]),

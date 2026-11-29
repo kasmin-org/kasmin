@@ -158,7 +158,7 @@ Gut zu wissen:
   und geben Sie an, in welcher Spalte Datum, Betrag, Verwendungszweck und (optional) Name und IBAN stehen. Die Zuordnung der Spalten wird gemerkt.
   Eingänge werden hier den Rechnungen zugeordnet; Ausgänge (negative Beträge) kommen zu *Buchhaltung → Zahlungsausgänge*
   und werden den schon gebuchten Auszahlungen zugeordnet, siehe [Bankabgleich](bank-reconciliation.md). Gibt es mehr als ein
-  Bankkonto, fragt der Import, zu welchem der Auszug gehört. Dieselbe Zeile wird beim zweiten Import erkannt. Die Datei wird
+  Bankkonto, fragt der Import, zu welchem der Auszug gehört. Eine Zeile wird übersprungen, wenn dieselbe Datei noch einmal importiert wird (gleiche Zeilen in einer Datei werden alle importiert). Die Datei wird
   danach gelöscht.
 - Zuordnung:
   - **Automatisch zugeordnet** – der Verwendungszweck enthält die RF-Referenz oder die Rechnungsnummer, und der Betrag ist nicht
@@ -302,7 +302,7 @@ und Status (offen, teilweise bezahlt, bezahlt, überfällig) und können das PDF
 
 ## 7. Buchungen
 
-Sobald die Buchhaltung begonnen hat – mit ihrer ersten Periode (*Buchhaltung → Einstellungen → Perioden*) –, bucht
+Sobald die Buchhaltung begonnen hat – mit ihrer ersten Periode (*Buchhaltung → Einstellungen → Buchungsperioden*) –, bucht
 Kasmin die Belege dieser Seite selbst in der doppelten Buchhaltung. Niemand tippt diese Buchungen, und sie werden nie
 geändert: Was sich später ändert, ist eine eigene Buchung.
 
@@ -329,8 +329,8 @@ ohne Veranstaltung auf *Sonstige Einnahmen*.
 
 **Kostenstelle einer Zeile** (das Feld erscheint, solange *Kostenstellen verwenden* eingeschaltet ist): die einer Position einer
 Einzelrechnung, die der Rate, bei Mitgliedsbeiträgen die der Mitgliedsart (z. B. das Lager, wenn der Beitrag ein fixer Teil seiner
-Kosten ist), die der Veranstaltung, die der Veranstaltungsreihe; ohne all das die Standard-Kostenstelle des Kontos, sonst die
-Standard-Kostenstelle.
+Kosten ist), die der Reihe der Veranstaltung (eine Veranstaltung hat keine eigene); ohne all das die Standard-Kostenstelle des
+Kontos, sonst die Standard-Kostenstelle.
 
 Gut zu wissen:
 
@@ -354,7 +354,7 @@ Gut zu wissen:
   [Buchhaltung → Belege warten auf ihre Periode](accounting.md#belege-warten-auf-ihre-periode).
 
 Beispiel (erfundene Zahlen): zwei Geschwister, Preis je 450,00, Anzahlung 100,00 schon verrechnet, Geschwisterermäßigung
-20,00 für das zweite Kind; die Veranstaltung hat die Kostenstelle *Lager*. Die Restzahlung ist 350,00 + 330,00 = 680,00:
+20,00 für das zweite Kind; die Reihe der Veranstaltung bucht auf die Kostenstelle *Lager*. Die Restzahlung ist 350,00 + 330,00 = 680,00:
 
 | Konto | Soll | Haben | Kostenstelle |
 |---|---|---|---|

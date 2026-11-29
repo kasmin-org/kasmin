@@ -24,6 +24,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - `PUT /people/{id}/newsletter` (MCP `set_person_newsletter`) subscribed a person without an e-mail address (the person page
   offers it only with one): now 422. `PATCH /newsletter` with only `ask` changed the setting without an entry in the audit
   log.
+- The tabs *Memberships* and *Emergency contacts* of the person page and *Roles* of the group page named their records by the
+  class in the German interface (*Keine memberships*, *Group Role Assignment erstellen*); they have names in both languages
+  now.
 
 ### Security
 

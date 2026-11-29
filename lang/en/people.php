@@ -20,7 +20,7 @@ return [
         'none' => 'No legal guardians.', 'no_children' => 'No children.',
     ],
     'payer' => ['label' => 'Pays', 'make' => 'Pays from now on', 'not_a_guardian' => 'Only a legal guardian of the child can pay for it.', 'credit_of' => 'Credit of'],
-    'emergency' => ['add' => 'Add emergency contact', 'none' => 'No further emergency contacts.', 'hint' => 'The legal guardians are emergency contacts of their children anyway. Further contacts apply to the person and to its children.'],
+    'emergency' => ['singular' => 'emergency contact', 'plural' => 'emergency contacts', 'add' => 'Add emergency contact', 'none' => 'No further emergency contacts.', 'hint' => 'The legal guardians are emergency contacts of their children anyway. Further contacts apply to the person and to its children.'],
     'revoke_links' => 'Make links in mails invalid', 'revoke_links_hint' => 'All links in earlier mails to this person become invalid (e.g. when a mail was forwarded). The person can log in again at any time.',
     // The login of a person (0.34): who may log in, the emergency lock (V17), children before the minimum age (R26).
     'login' => [

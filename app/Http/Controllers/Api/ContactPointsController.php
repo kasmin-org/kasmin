@@ -26,7 +26,8 @@ class ContactPointsController extends ApiController
     /**
      * Adds an e-mail address or a phone number. The first one of its type becomes the primary one; with is_primary
      * it replaces the primary one. An e-mail address with the purpose "login" is an address the person logs in with
-     * (0.34); it may not be the login address of another person (422). It counts as confirmed with the first login.
+     * (0.34); it may not be the login address of another person (422). It counts as confirmed with the first login – unless
+     * the person has a confirmed login address already: then it opens the login only after the person confirmed it in the portal.
      */
     public function store(Request $request, string $person): JsonResponse
     {

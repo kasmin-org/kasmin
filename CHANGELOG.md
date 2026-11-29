@@ -237,6 +237,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   switch off their checks inside one, which would delete the contact data and roles of everybody). It raises the numbers first, so
   moving them never collides with a unique index, records its progress and continues where it stopped if it was cut off; an
   address that several people had with *Login* stays the login of the person of the old account.
+- Once a person has a confirmed login address, a further login address entered by somebody else (person form, REST/MCP,
+  import) opens the login only after the person confirmed it in the portal: whoever may edit people cannot log in as a legal
+  guardian with an address of their own. A changed address is no longer confirmed because the old one was.
 
 ## [0.33.1] - 2026-11-29
 

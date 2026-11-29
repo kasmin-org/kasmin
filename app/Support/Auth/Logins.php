@@ -191,10 +191,27 @@ final class Logins
         // While the upgrade is pending, the old account decides first, as before 0.34 (several people may still have the
         // purpose "login" on the address; the upgrade leaves it at the person of the account).
         $id = LegacyLogins::active() ? LegacyLogins::personWithAddress($email) : null;
-        $id ??= self::ordered(self::loginPoints(ContactPoint::query())->where('value', $email))
+        $id ??= self::usable(self::ordered(self::loginPoints(ContactPoint::query())->where('value', $email)))
             ->whereHas('person', fn (Builder $q) => $q->whereNull('anonymised_at'))->value('person_id');
 
         return $id !== null ? Person::query()->find((int) $id) : null;
+    }
+
+    /**
+     * Login addresses that open the login: a confirmed one, or any while the person has no confirmed login address yet (the
+     * first login with it confirms it). Once the person has proved an address, a further one entered by somebody else (admin
+     * interface, API, import) logs in only after the person confirmed it in the portal – otherwise whoever may edit people
+     * could give a person a second address of their own and log in as that person (its children, their safety sheets).
+     *
+     * @param  Builder<ContactPoint>  $query
+     * @return Builder<ContactPoint>
+     */
+    private static function usable(Builder $query): Builder
+    {
+        return $query->where(fn (Builder $q) => $q->whereNotNull('contact_points.verified_at')
+            ->orWhereNotExists(fn (QueryBuilder $confirmed) => $confirmed->from('contact_points as confirmed')
+                ->whereColumn('confirmed.person_id', 'contact_points.person_id')->where('confirmed.type', 'email')
+                ->whereJsonContains('confirmed.purposes', 'login')->whereNotNull('confirmed.verified_at')));
     }
 
     /** Whether another person (not anonymised) already logs in with this address. */

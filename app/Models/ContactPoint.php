@@ -44,6 +44,10 @@ class ContactPoint extends Model
             }
             if ($point->isDirty('value')) {
                 $point->forceFill(['bounced_at' => null, 'bounce_reason' => null]);
+                // A new address is not confirmed because the old one was (only a confirmation sets both at once).
+                if ($point->exists && ! $point->isDirty('verified_at')) {
+                    $point->forceFill(['verified_at' => null]);
+                }
             }
             Permissions::guardContact($point);
             if ($point->type === 'email' && in_array('login', $point->purposes ?? [], true) && $point->isDirty(['value', 'purposes', 'person_id'])) {

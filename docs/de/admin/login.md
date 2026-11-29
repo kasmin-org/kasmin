@@ -195,6 +195,26 @@ Tag anmelden; die Seite der Person sagt *noch nicht bestätigt (mit der ersten A
 Anmeldeseite ein und tippt den Code aus der Mail ein, ist die Adresse bestätigt. Die anderen 249 bleiben unbestätigt, bis sie sich
 zum ersten Mal anmelden – und die Verwaltung kann einen Tippfehler in ihrer Adresse noch ausbessern.
 
+**Nur die erste Adresse gilt mit der ersten Anmeldung.** Hat eine Person schon eine bestätigte Anmelde-Adresse, öffnet eine weitere
+Anmelde-Adresse, die jemand anderes einträgt (Formular der Person, REST/MCP, Import), die Anmeldung **erst**, wenn die Person sie
+bestätigt hat – indem sie die Adresse im Portal ändert (Link an die neue Adresse). Sonst könnte, wer Personen bearbeiten darf, einer
+erziehungsberechtigten Person eine zweite, eigene Adresse geben, sich als diese Person anmelden und die Sicherheitsblätter ihrer
+Kinder lesen. Die Seite der Person zeigt eine solche Adresse als *noch nicht bestätigt*; die Anmeldeseite behandelt sie wie eine
+unbekannte Adresse (keine Mail).
+
+```
+Robin: robin@example.org (bestätigt)      + robin.neu@example.org vom Büro eingetragen (nicht bestätigt)
+  Anmeldung mit robin@example.org         → Mail mit Code, angemeldet
+  Anmeldung mit robin.neu@example.org     → keine Mail (dieselbe Antwort wie bei einer unbekannten Adresse)
+  Robin ändert die Adresse im Portal      → Link an robin.neu@example.org → bestätigt → Anmeldung damit
+Kim:   kim@example.org (nicht bestätigt, importiert, Kim war noch nie angemeldet)
+  Anmeldung mit kim@example.org           → Mail mit Code; die erste Anmeldung bestätigt sie
+```
+
+Ist das alte Postfach verloren (oder übernommen), sperrt eine Administratorin oder ein Administrator die Anmeldung, ersetzt die
+bestätigte Adresse im Formular der Person und hebt die Sperre auf: Dann hat die Person keine bestätigte Adresse, und die erste
+Anmeldung mit der neuen bestätigt sie. Eine geänderte Adresse gilt nie als bestätigt, weil es die alte war.
+
 ## Eine Person je Adresse
 
 Eine Adresse kann die Anmeldung **einer** Person sein (anonymisierte Personen zählen nicht). Wer sich mit einer Adresse anmeldet,

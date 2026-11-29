@@ -189,6 +189,25 @@ the person page says *not confirmed yet (with the first login)*. When Toni types
 the code from the mail, the address is confirmed. The 249 others stay unconfirmed until they log in for the first time – and the
 administration can still correct a typo in their address.
 
+**Only the first address counts by the first login.** Once a person has a confirmed login address, a further login address that
+somebody else enters (person form, REST/MCP, import) does **not** open the login until the person has confirmed it – by changing
+the address in the portal (link to the new address). Otherwise whoever may edit people could give a legal guardian a second address
+of their own, log in as that person and read the safety sheets of its children. The person page shows such an address as *not
+confirmed yet*; the login page answers it as an unknown address (no mail).
+
+```
+Robin: robin@example.org (confirmed)      + robin.new@example.org entered by the office (not confirmed)
+  login with robin@example.org            → code mail, login
+  login with robin.new@example.org        → no mail (same answer as for an unknown address)
+  Robin changes the address in the portal → link to robin.new@example.org → confirmed → login with it
+Kim:   kim@example.org (not confirmed, imported, Kim never logged in)
+  login with kim@example.org              → code mail; the first login confirms it
+```
+
+When the old mailbox is lost (or taken over), an administrator locks the login, replaces the confirmed address in the person form
+and lifts the lock: the person then has no confirmed address, and the first login with the new one confirms it. A changed address
+is never confirmed because the old one was.
+
 ## One person per address
 
 An address can be the login of **one** person only (anonymised people do not count). Who logs in with an address is never a

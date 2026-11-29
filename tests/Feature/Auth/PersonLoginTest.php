@@ -611,7 +611,8 @@ class PersonLoginTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/people/{$bea->public_id}/contact-points", ['type' => 'email', 'value' => 'bea.info@example.org', 'purposes' => ['information']])->assertCreated();
         // For people without a role for the admin interface a token may.
         $this->withToken($token)->postJson("/api/v1/people/{$robin->public_id}/contact-points", ['type' => 'email', 'value' => 'robin.new@example.org', 'purposes' => ['login']])->assertCreated();
-        $this->assertSame($robin->id, Logins::find('robin.new@example.org')?->id);
+        $this->assertTrue(in_array('login', ContactPoint::query()->where('value', 'robin.new@example.org')->sole()->purposes ?? [], true));
+        $this->assertNull(Logins::find('robin.new@example.org'), 'Robin has a confirmed address: a further one counts once Robin confirmed it');
         // An import through the API gives such an address without "login".
 
         ApiContext::set(ApiToken::query()->firstOrFail());
@@ -621,7 +622,7 @@ class PersonLoginTest extends TestCase
         // In the admin interface an administrator may.
         $this->actingAs($ada);
         $bea->contactPoints()->create(['type' => 'email', 'value' => 'bea.second@example.org', 'purposes' => ['login']]);
-        $this->assertSame($bea->id, Logins::find('bea.second@example.org')?->id);
+        $this->assertTrue(in_array('login', ContactPoint::query()->where('value', 'bea.second@example.org')->sole()->purposes ?? [], true));
         // The address confirmed first stays the one for mails about the login.
         $this->assertSame('bea@example.org', $bea->refresh()->loginEmail());
     }
@@ -691,5 +692,46 @@ class PersonLoginTest extends TestCase
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_login', 'arguments' => ['person' => $kim->public_id]]])->json('result.content.0.text');
         $this->assertStringContainsString('"refusal":"locked"', $answer);
         $this->assertStringNotContainsString('Secret reason', $answer, 'not to AI assistants');
+    }
+
+    public function test_a_further_login_address_from_somebody_else_opens_no_confirmed_login(): void
+    {
+        $ada = $this->admin();
+        $board = $this->role($this->person('Bo', 'bo@example.org'), 'board'); // people (edit), not an administrator
+        $robin = $this->person('Robin', 'robin@example.org'); // a legal guardian who logged in before: address confirmed
+        // Somebody who may edit people gives Robin a second login address of their own (admin interface, API or import) …
+        $this->actingAs($board);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'bo.private@example.org', 'purposes' => ['login', 'information']]);
+        Auth::logout();
+        $token = ApiToken::issue($ada, 'people', ['people:read', 'people:write'])['plain'];
+        $this->withToken($token)->postJson("/api/v1/people/{$robin->public_id}/contact-points", ['type' => 'email', 'value' => 'ai.inbox@example.org', 'purposes' => ['login']])->assertCreated();
+        $this->freshRequest();
+        // … but it opens no login as Robin: no mail, no code.
+        foreach (['bo.private@example.org', 'ai.inbox@example.org'] as $address) {
+            $this->assertNull(Logins::find($address), $address);
+            Mail::fake();
+            $this->post('/login', ['email' => $address])->assertRedirect('/login/code');
+            Mail::assertNothingSent();
+        }
+        $this->assertSame('robin@example.org', $robin->refresh()->loginEmail());
+        $this->assertTrue($robin->mayLogIn());
+        // Once the person confirmed it (portal: change of the address), it is a login address like the first one.
+        $robin->contactPoints()->where('value', 'bo.private@example.org')->firstOrFail()->forceFill(['verified_at' => now()])->save();
+        $this->assertTrue(Logins::find('bo.private@example.org')?->is($robin));
+        // A person without a confirmed address still logs in with an address the administration entered (the first login confirms it).
+        $kim = $this->person('Kim', 'kim@example.org', confirmed: false);
+        $this->assertTrue(Logins::find('kim@example.org')?->is($kim));
+    }
+
+    public function test_a_changed_address_is_no_longer_confirmed(): void
+    {
+        $robin = $this->person('Robin', 'robin@example.org');
+        $point = $robin->contactPoints()->sole();
+        $this->assertNotNull($point->getAttribute('verified_at'));
+        $point->update(['value' => 'robin.new@example.org']);
+        $this->assertNull($point->refresh()->getAttribute('verified_at'), 'the new address was never confirmed');
+        // A confirmation sets both at once.
+        $point->update(['value' => 'robin.third@example.org', 'verified_at' => now()]);
+        $this->assertNotNull($point->refresh()->getAttribute('verified_at'));
     }
 }

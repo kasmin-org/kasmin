@@ -65,4 +65,16 @@
     <h2 class="mb-2 text-lg font-semibold">{{ __('portal.my_data') }}</h2>
     <p class="mb-2 text-sm">{{ __('portal.export_hint') }}</p>
     <a class="inline-block rounded-lg bg-white px-4 py-2 text-sm font-semibold ring-1 ring-kasmin-200" href="{{ route('portal.profile.export') }}">{{ __('portal.export') }}</a>
+
+    {{-- Asking for the deletion of the own data (V17), also possible by the link in every mail and by mail or letter. --}}
+    <h2 class="mb-2 mt-6 text-lg font-semibold">{{ __('portal.deletion_title') }}</h2>
+    @if ($deletionRequested)
+        <p class="mb-2 text-sm" data-deletion-requested>{{ __('portal.deletion_pending', ['date' => $deletionRequested->isoFormat('LL')]) }}</p>
+    @else
+        <p class="mb-2 text-sm">{{ __('portal.deletion_hint') }}</p>
+        <form method="post" action="{{ route('portal.profile.deletion') }}" class="mb-6 space-y-2" data-deletion-form>@csrf
+            <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" value="1" required class="mt-1"> <span>{{ __('portal.deletion_confirm') }}</span></label>
+            <button class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-200">{{ __('portal.deletion_request') }}</button>
+        </form>
+    @endif
 @endsection

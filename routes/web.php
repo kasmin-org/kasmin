@@ -151,6 +151,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/links', [PortalProfileController::class, 'revokeLinks'])->name('portal.profile.links');
             Route::post('/newsletter', [PortalNewsletterController::class, 'update'])->name('portal.profile.newsletter');
             Route::get('/export', [PortalProfileController::class, 'export'])->middleware('throttle:login-send')->name('portal.profile.export');
+            Route::post('/deletion', [PortalProfileController::class, 'requestDeletion'])->middleware('throttle:login-send')->name('portal.profile.deletion');
         });
         Route::get('/team/{event}/{list?}', [PortalTeamController::class, 'show'])->middleware(RequireFullLogin::class)->name('portal.team');
         // Expense claims of team members (E1d.3): money and the IBAN need a full login.

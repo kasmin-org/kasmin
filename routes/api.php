@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\GroupRolesController;
 use App\Http\Controllers\Api\GroupsController;
 use App\Http\Controllers\Api\GuardiansController;
 use App\Http\Controllers\Api\ImportsController;
+use App\Http\Controllers\Api\LoginsController;
 use App\Http\Controllers\Api\MailController;
 use App\Http\Controllers\Api\MailLogController;
 use App\Http\Controllers\Api\MeController;
@@ -87,6 +88,11 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/people/{person}/roles', [RolesController::class, 'ofPerson']);
     Route::post('/people/{person}/roles', [RolesController::class, 'store']);
     Route::delete('/people/{person}/roles/{assignment}', [RolesController::class, 'destroy'])->whereNumber('assignment');
+    // The login of a person (0.34): status, emergency lock (V17), child before the minimum age (R26).
+    Route::get('/people/{person}/login', [LoginsController::class, 'show']);
+    Route::post('/people/{person}/login/lock', [LoginsController::class, 'lock']);
+    Route::post('/people/{person}/login/unlock', [LoginsController::class, 'unlock']);
+    Route::post('/people/{person}/login/early', [LoginsController::class, 'early']);
     Route::get('/duplicates', [DuplicatesController::class, 'index']);
     Route::post('/duplicates/merge', [DuplicatesController::class, 'merge']);
     Route::post('/duplicates/dismiss', [DuplicatesController::class, 'dismiss']);

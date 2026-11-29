@@ -46,7 +46,7 @@ final class LoginLock
             if ($locked->login_locked_at !== null) {
                 throw ValidationException::withMessages(['reason' => __('people.login.already_locked')]);
             }
-            if ($locked->isAdministrator() && array_diff(Permissions::administrators(), [$locked->id]) === []) {
+            if (self::leavesNoAdministrator($locked)) {
                 throw new AuthorizationException(__('people.login.lock_last_administrator'));
             }
             $locked->forceFill(['login_locked_at' => now(), 'login_locked_reason' => $reason, 'login_locked_by_id' => $by->id])->save();
@@ -72,6 +72,12 @@ final class LoginLock
         });
     }
 
+    /** Locking this person would leave no administrator who can log in. */
+    public static function leavesNoAdministrator(Person $person): bool
+    {
+        return $person->isAdministrator() && array_diff(Permissions::administrators(), [$person->id]) === [];
+    }
+
     /**
      * Ends every way of the person into Kasmin: sessions, remembered devices, login and mail links, approval links, a
      * pending change of the address and API tokens. Also used for anonymising and for merging duplicates.
@@ -81,7 +87,7 @@ final class LoginLock
     public static function endEverything(Person $person): array
     {
         $sessions = Sessions::available() ? DB::table('sessions')->where('user_id', $person->id)->delete() : 0;
-        if ($person->getRememberToken() !== null) {
+        if (filled($person->getRememberToken())) {
             $person->forceFill(['remember_token' => Str::random(60)]);
             $person->timestamps = false;
             $person->saveQuietly();

@@ -12,6 +12,7 @@ use App\Support\Auth\Sessions;
 use App\Support\Mail\Notifier;
 use App\Support\People\Addresses;
 use App\Support\Privacy\DataExport;
+use App\Support\Privacy\Privacy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -31,6 +32,7 @@ class PortalProfileController extends Controller
         return view('portal.profile.edit', [
             'person' => $person, 'points' => $person->contactPoints()->orderByDesc('is_primary')->get(),
             'sessions' => PortalPerson::previewing($request) || ! $request->user() instanceof Person ? [] : Sessions::of($request->user(), $request),
+            'deletionRequested' => $this->privacy()->requestedOn($person),
         ]);
     }
 
@@ -126,6 +128,27 @@ class PortalProfileController extends Controller
         return response()->json(app(DataExport::class)->for($person), 200, [
             'Content-Disposition' => 'attachment; filename="kasmin-data.json"', 'Cache-Control' => 'private, no-store',
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Asks for the deletion of the own data (V17: also in the portal, not only by the link in a mail). A task for the
+     * administrators, as by mail (CO04); asked once until it is done.
+     */
+    public function requestDeletion(Request $request): RedirectResponse
+    {
+        abort_unless($request->user() instanceof Person && ! PortalPerson::previewing($request), 403);
+        $person = $this->person($request);
+        $request->validate(['confirm' => ['accepted']]);
+        if ($this->privacy()->requestedOn($person) === null) {
+            $this->privacy()->requestDeletion($person, 'portal');
+        }
+
+        return back()->with('status', __('portal.deletion_requested'));
+    }
+
+    private function privacy(): Privacy
+    {
+        return app(Privacy::class);
     }
 
     public function confirmation(string $token): View

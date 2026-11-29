@@ -20,6 +20,7 @@ use App\Models\Refund;
 use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
+use App\Support\Mail\Notifier;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
@@ -175,6 +176,28 @@ class Privacy
 
         return Person::query()->whereIn('id', Consent::query()->where('kind', 'deletion_request')->where('granted', true)->pluck('person_id'))
             ->whereNotIn('id', $done)->whereNull('anonymised_at')->get();
+    }
+
+    /**
+     * A person asks for the deletion of its data (CO04): by the link in a mail or in the portal (V17). It is not carried
+     * out automatically but becomes a task for the administrators, who see what is deleted and what must be kept.
+     */
+    public function requestDeletion(Person $person, string $source): void
+    {
+        Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_request', 'granted' => true, 'source' => $source]);
+        Audit::record('privacy.deletion_requested', $person, null, ['source' => $source]);
+        app(Notifier::class)->event('deletion_requests', __('mail.notify_deletion', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
+    }
+
+    /** When the person asked for the deletion of its data and it is still open, or null. */
+    public function requestedOn(Person $person): ?Carbon
+    {
+        if (Consent::query()->where('person_id', $person->id)->where('kind', 'deletion_done')->exists()) {
+            return null;
+        }
+        $at = Consent::query()->where('person_id', $person->id)->where('kind', 'deletion_request')->where('granted', true)->latest('id')->value('created_at');
+
+        return $at !== null ? Carbon::parse($at) : null;
     }
 
     /**

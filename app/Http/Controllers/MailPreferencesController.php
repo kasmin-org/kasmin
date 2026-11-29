@@ -2,12 +2,10 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Consent;
 use App\Models\Person;
-use App\Support\Audit\Audit;
 use App\Support\Mail\Newsletter;
-use App\Support\Mail\Notifier;
 use App\Support\Mail\Optouts;
+use App\Support\Privacy\Privacy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Http\Response;
@@ -65,8 +63,6 @@ class MailPreferencesController extends Controller
 
     private function deletionRequest(Person $person): void
     {
-        Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_request', 'granted' => true, 'source' => 'mail_link']);
-        Audit::record('privacy.deletion_requested', $person, null, ['source' => 'mail_link']);
-        app(Notifier::class)->event('deletion_requests', __('mail.notify_deletion', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
+        app(Privacy::class)->requestDeletion($person, 'mail_link');
     }
 }

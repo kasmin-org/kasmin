@@ -4,11 +4,13 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Event;
+use App\Models\PersonField;
 use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
+use App\Support\People\PersonFields;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -37,6 +39,10 @@ class EventListsPage extends Page
 
     #[Url]
     public string $role = '';
+
+    /** @var list<int|string> custom fields as further columns of the list of participants (V8) */
+    #[Url]
+    public array $fields = [];
 
     public static function getNavigationLabel(): string
     {
@@ -104,10 +110,18 @@ class EventListsPage extends Page
         return [
             'events' => $this->events()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
             'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => $event?->roles->pluck('role_key')->all() ?? [],
-            'table' => $event !== null && in_array($key, $keys, true) ? app(EventLists::class)->build($event, $key, $this->role ?: null) : null,
+            'table' => $event !== null && in_array($key, $keys, true) ? app(EventLists::class)->build($event, $key, $this->role ?: null, $key === 'participants' ? $this->chosenFields() : []) : null,
+            'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($user, $f))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
+            'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
             'safety' => $event !== null && EventLists::mayViewSafety($user, $event->id),
             'families' => $event !== null && $key === 'missing' && $this->mayRemind($event) ? app(MissingSheets::class)->labels($event, $this->role ?: null) : [],
         ];
+    }
+
+    /** @return list<int> */
+    private function chosenFields(): array
+    {
+        return array_values(array_unique(array_map('intval', array_filter($this->fields, fn ($id) => is_scalar($id) && ctype_digit((string) $id)))));
     }
 
     /** @return Builder<Event> */

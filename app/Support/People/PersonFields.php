@@ -127,6 +127,42 @@ class PersonFields
         return self::apiMayView($field) && ApiContext::allows(self::apiScope($field->edit_area, 'edit'));
     }
 
+    /**
+     * Whether whoever asks now may see the field: the token of a REST/MCP call, else the logged-in user. Without either
+     * (scheduled jobs, the console) the field counts as visible – they work for the organisation, not for a person.
+     */
+    public static function visibleNow(PersonField $field): bool
+    {
+        if (ApiContext::token() !== null) {
+            return self::apiMayView($field);
+        }
+        $user = auth()->user();
+
+        return $user === null ? true : self::mayView($user instanceof User ? $user : null, $field);
+    }
+
+    /** Whether whoever asks now may change the field (see visibleNow()). */
+    public static function editableNow(PersonField $field): bool
+    {
+        if (ApiContext::token() !== null) {
+            return self::apiMayEdit($field);
+        }
+        $user = auth()->user();
+
+        return $user === null ? true : self::mayEdit($user instanceof User ? $user : null, $field);
+    }
+
+    /**
+     * The field named by its internal key, id or exact name, if it is active.
+     */
+    public function findActive(mixed $ref): ?PersonField
+    {
+        $field = is_string($ref) && $ref !== '' ? PersonField::query()->where('key', $ref)->first() : null;
+        $field ??= $this->find($ref);
+
+        return $field !== null && $field->active ? $field : null;
+    }
+
     // --- Values ------------------------------------------------------------------------------------------------------
 
     /**

@@ -12,4 +12,5 @@ return [
     ],
     'remind' => 'Erinnerung senden', 'remind_families' => 'Ausgewählte Familien erinnern', 'remind_confirm' => 'Den ausgewählten Familien eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
     'total' => 'Gesamt', 'returning' => 'Schon dabei gewesen', 'new' => 'Neu',
+    'custom_fields' => 'Stammdatenfelder als Spalten',
 ];

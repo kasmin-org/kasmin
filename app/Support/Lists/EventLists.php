@@ -31,7 +31,7 @@ class EventLists
 {
     /** Key => confidential. */
     public const LISTS = [
-        'participants' => false, 'figures' => false, 'contacts' => false, 'bus' => false, 'cars' => false, 'groups' => false, 'birthdays' => false, 'answers' => false, 'missing' => false,
+        'participants' => false, 'attendance' => false, 'figures' => false, 'contacts' => false, 'bus' => false, 'cars' => false, 'groups' => false, 'birthdays' => false, 'answers' => false, 'missing' => false,
         'emergency' => true, 'kitchen' => true, 'medical' => true, 'medication' => true, 'insurance' => true, 'swimmers' => true, 'consents' => true, 'changes' => true,
     ];
 
@@ -77,6 +77,7 @@ class EventLists
 
         return match ($key) {
             'participants' => $this->participantList($event, $participants, $this->customFields($fields, $event->id)),
+            'attendance' => app(AttendanceList::class)->build($event, $role), // with chosen columns: AttendanceList::build() (V12)
             'figures' => $this->figures($event, $participants),
             'contacts' => $this->contacts($participants),
             'bus' => $this->bus($participants->filter(fn (Participation $p) => Bus::travel($p) === 'bus')->values()),

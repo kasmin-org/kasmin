@@ -164,6 +164,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::delete('/people/{person}/calendar-link', [CalendarController::class, 'destroy']);
     Route::get('/events/{event}/lists', [EventListsController::class, 'index']);
     Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show'])->where('key', '[a-z_]+');
+    Route::get('/events/{event}/lists/{key}/export', [EventListsController::class, 'export'])->where('key', '[a-z_]+');
 
     Route::get('/invoices', [FinanceController::class, 'index']);
     Route::post('/invoices', [FinanceController::class, 'store']);

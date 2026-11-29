@@ -81,4 +81,12 @@ return [
         'revoke' => 'Kalender-Adresse beenden', 'revoke_hint' => 'Die persönliche Kalender-Adresse der Person funktioniert sofort nicht mehr (zuletzt abgerufen: :date). Die Person kann im Portal eine neue erstellen.', 'revoked' => 'Die Kalender-Adresse von :name funktioniert nicht mehr.',
     ],
     'public' => ['cancelled' => 'Diese Veranstaltung ist abgesagt.'],
+    'attendance' => [
+        'columns' => ['role' => 'Rolle', 'status' => 'Status', 'birth_date' => 'Geburtsdatum', 'age' => 'Alter', 'gender' => 'Geschlecht', 'guardians' => 'Erziehungsberechtigte', 'phone' => 'Telefon', 'email' => 'E-Mail', 'address' => 'Adresse'],
+        'signature' => 'Unterschrift', 'group' => 'Gruppe', 'other' => 'In keiner dieser Gruppen', 'not_registered' => 'nicht angemeldet',
+        'count' => '{0} Niemand|{1} 1 Person|[2,*] :count Personen',
+        'choose' => 'Spalten', 'choose_hint' => 'Leer: die Rolle und die Fragen, die im Formular für die „Anwesenheitsliste“ markiert sind (z. B. eine Vollmacht). Vertrauliche Fragen stehen nie auf der Liste.',
+        'groups' => 'Ein Teil je Gruppe', 'groups_hint' => 'Jede Gruppe auf einer eigenen Seite; angemeldete Personen, die in keiner davon sind, kommen zuletzt.',
+        'members' => 'Auch Mitglieder dieser Gruppen, die nicht angemeldet sind', 'blank' => 'Leere Zeilen für Personen, die unangemeldet kommen',
+    ],
 ];

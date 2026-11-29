@@ -104,7 +104,7 @@ return [
         'choices' => 'Choices', 'choice_value' => 'Value', 'choice_label' => 'Label',
         'types' => ['text' => 'Text', 'textarea' => 'Long text', 'select' => 'Choice', 'multiselect' => 'Multiple choice', 'yes_no' => 'Yes/no', 'date' => 'Date', 'number' => 'Number', 'year_or_no' => 'Year or no/unknown', 'phone' => 'Phone', 'email' => 'E-mail', 'none_or_text' => 'None or text', 'repeater' => 'Repeatable group', 'person' => 'Person (legal guardian or other)', 'consent' => 'Consent', 'person_field' => 'Custom field (writes into the field)'],
         'sensitivities' => ['normal' => 'Normal', 'health' => 'Health (confidential)', 'identity' => 'ID/insurance number (confidential)'],
-        'lists' => ['kitchen' => 'Kitchen', 'medical' => 'Medical', 'insurance' => 'Insurance', 'emergency' => 'Emergency'],
+        'lists' => ['kitchen' => 'Kitchen', 'medical' => 'Medical', 'insurance' => 'Insurance', 'emergency' => 'Emergency', 'attendance' => 'Attendance list'],
         'applies_to' => 'For', 'applies_to_options' => ['all' => 'Everybody', 'children' => 'Children (filled in by the legal guardians)', 'adults' => 'Adults (filled in by the person itself)'],
         'hints' => ['kind' => 'Questions of an event are chosen per role in the event and answered when registering.',
             'applies_to' => 'Children are people with a running legal guardian; their legal guardians fill in the form. Adults – everybody else – fill in their own form in the portal and confirm it.',

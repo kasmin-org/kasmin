@@ -104,7 +104,7 @@ return [
         'choices' => 'Auswahlmöglichkeiten', 'choice_value' => 'Wert', 'choice_label' => 'Bezeichnung',
         'types' => ['text' => 'Text', 'textarea' => 'Langer Text', 'select' => 'Auswahl', 'multiselect' => 'Mehrfachauswahl', 'yes_no' => 'Ja/Nein', 'date' => 'Datum', 'number' => 'Zahl', 'year_or_no' => 'Jahr oder nein/unbekannt', 'phone' => 'Telefon', 'email' => 'E-Mail', 'none_or_text' => 'Keine oder Text', 'repeater' => 'Wiederholbare Gruppe', 'person' => 'Person (erziehungsberechtigt oder andere)', 'consent' => 'Einwilligung', 'person_field' => 'Stammdatenfeld (schreibt in das Feld)'],
         'sensitivities' => ['normal' => 'Normal', 'health' => 'Gesundheit (vertraulich)', 'identity' => 'Ausweis-/Versicherungsnummer (vertraulich)'],
-        'lists' => ['kitchen' => 'Küche', 'medical' => 'Medizin', 'insurance' => 'Versicherung', 'emergency' => 'Notfall'],
+        'lists' => ['kitchen' => 'Küche', 'medical' => 'Medizin', 'insurance' => 'Versicherung', 'emergency' => 'Notfall', 'attendance' => 'Anwesenheitsliste'],
         'applies_to' => 'Für', 'applies_to_options' => ['all' => 'Alle', 'children' => 'Kinder (füllen die Erziehungsberechtigten aus)', 'adults' => 'Erwachsene (füllt die Person selbst aus)'],
         'hints' => ['kind' => 'Fragen einer Veranstaltung werden dort pro Rolle gewählt und bei der Anmeldung beantwortet.',
             'applies_to' => 'Kinder sind Personen mit einer laufenden Erziehungsberechtigung; ihre Erziehungsberechtigten füllen das Formular aus. Erwachsene – alle anderen – füllen ihr Formular im Portal selbst aus und bestätigen es.',

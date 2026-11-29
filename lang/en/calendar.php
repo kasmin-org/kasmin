@@ -81,4 +81,12 @@ return [
         'revoke' => 'End the calendar address', 'revoke_hint' => 'The personal calendar address of the person stops working at once (last used: :date). The person can make a new one in the portal.', 'revoked' => 'The calendar address of :name no longer works.',
     ],
     'public' => ['cancelled' => 'This event is cancelled.'],
+    'attendance' => [
+        'columns' => ['role' => 'Role', 'status' => 'Status', 'birth_date' => 'Date of birth', 'age' => 'Age', 'gender' => 'Gender', 'guardians' => 'Legal guardians', 'phone' => 'Phone', 'email' => 'E-mail', 'address' => 'Address'],
+        'signature' => 'Signature', 'group' => 'Group', 'other' => 'Not in these groups', 'not_registered' => 'not registered',
+        'count' => '{0} Nobody|{1} 1 person|[2,*] :count people',
+        'choose' => 'Columns', 'choose_hint' => 'Empty: the role and the questions marked "Attendance list" in the form (e.g. a proxy). Confidential questions are never on the list.',
+        'groups' => 'One part per group', 'groups_hint' => 'Each group on a page of its own; registered people who are in none of them come last.',
+        'members' => 'Also members of these groups who are not registered', 'blank' => 'Empty rows for people who come unannounced',
+    ],
 ];

@@ -36,6 +36,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **REST: a failure of the database** while booking a payment on another account, assigning a payment, issuing an invoice or
   marking a refund as done was answered as a refusal (422) with its SQL message; it is an error of the server now (500, the
   message stays in the log), as for cancelling an invoice.
+- **Documentation (de/en):** the cost centre of a line is the one of the series of the event (no longer "of the event"); the
+  scopes of the API tokens without the gone list of costs and with suppliers, supplier invoices, fixed assets, deposits and
+  budgets; the opening of the accounting does not contain supplier invoices and fixed assets from before the start (type them in
+  on the start day); the parity table of interface, REST and MCP for deposits, flat rates, budgets and the switches; what the
+  retention does not delete; links to the new pages; German menu names (*Buchungsperioden*, *Anlagenspiegel*).
 
 ### Security
 

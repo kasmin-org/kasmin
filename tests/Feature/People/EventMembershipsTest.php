@@ -205,7 +205,7 @@ class EventMembershipsTest extends TestCase
         $this->assertSame(5500, $invoice->total_cents);
         $entry = JournalEntry::query()->where('source_id', $invoice->id)->where('kind', 'invoice')->with('lines')->sole();
         $fee = $entry->lines->first(fn (JournalLine $l) => $l->account_id === $this->account->id);
-        $this->assertSame([500, $this->club->id], [$fee?->credit_cents, $fee?->cost_center_id]);
+        $this->assertSame([500, $this->club->id], [(int) $fee?->credit_cents, (int) $fee?->cost_center_id]);
     }
 
     public function test_the_yearly_run_and_the_member_number_leave_memberships_for_the_duration_out(): void

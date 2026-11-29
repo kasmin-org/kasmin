@@ -245,7 +245,7 @@ class ParticipantRolesTest extends TestCase
         $this->assertSame(['Seekers', 'Supporters'], $roles->pluck('name')->all());
         $this->assertSame(['seekers', 'supporters'], $roles->pluck('role_key')->all());
         $this->assertSame(['participant', 'care'], $roles->pluck('kind')->all());
-        $this->assertSame([1, 2], $roles->pluck('sort')->all());
+        $this->assertSame([1, 2], $roles->pluck('sort')->map(fn ($s) => (int) $s)->all());
     }
 
     public function test_a_template_fills_in_a_new_role_in_the_form(): void

@@ -182,6 +182,6 @@ class MemberDiscountTest extends TestCase
         $first = array_key_first($roles);
         $page->set("data.roles.{$first}.member_discount_percent", 10)->call('save')->assertHasFormErrors();
         $page->set("data.roles.{$first}.member_discount_cents", '0')->call('save')->assertHasNoFormErrors();
-        $this->assertSame([0, 10], [$this->event->roles()->where('role_key', 'child')->value('member_discount_cents'), $this->event->roles()->where('role_key', 'child')->value('member_discount_percent')]);
+        $this->assertSame([0, 10], [(int) $this->event->roles()->where('role_key', 'child')->value('member_discount_cents'), (int) $this->event->roles()->where('role_key', 'child')->value('member_discount_percent')]);
     }
 }

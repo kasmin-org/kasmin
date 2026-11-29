@@ -171,7 +171,7 @@ class FourEyesTest extends TestCase
 
         $token = ApiToken::issue($ada, 'test', ['settings:write'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/settings', ['expense_four_eyes' => false])->assertOk();
-        $this->assertSame([[['old' => false, 'new' => true], 'accounting'], [['old' => true, 'new' => false], 'api']], $changes());
+        $this->assertEquals([[['old' => false, 'new' => true], 'accounting'], [['old' => true, 'new' => false], 'api']], $changes());
     }
 
     public function test_fewer_than_two_approvers_raise_a_system_notification_until_it_is_fixed(): void

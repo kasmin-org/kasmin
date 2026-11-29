@@ -92,7 +92,7 @@ class OwnEventsTest extends TestCase
         $this->get('/admin/events/'.$this->mine->id.'/schedule')->assertOk();
         $this->get('/admin/events/'.$this->other->id.'/schedule')->assertNotFound();
         $this->get('/admin')->assertOk()->assertSee('My camp')->assertDontSee('Other camp')->assertDontSee('To do');
-        foreach (['events/create', 'event-series', 'event-templates', 'season', 'reports', 'households', 'groups', 'duplicates', 'import/people', 'invoices', 'mailings', 'outgoing-mails', 'bad-addresses', 'automations', 'forms', 'audit-events', 'roles', 'settings/organisation'] as $page) {
+        foreach (['events/create', 'event-series', 'event-templates', 'season', 'reports', 'groups', 'duplicates', 'import/people', 'invoices', 'mailings', 'outgoing-mails', 'bad-addresses', 'automations', 'forms', 'audit-events', 'roles', 'settings/organisation'] as $page) {
             $this->assertSame(403, $this->get('/admin/'.$page)->getStatusCode(), $page);
         }
         $this->get(route('admin.lists.export', [$this->mine, 'contacts', 'csv']))->assertOk();

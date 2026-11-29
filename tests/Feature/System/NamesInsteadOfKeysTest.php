@@ -16,7 +16,6 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\Form;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Membership;
@@ -30,6 +29,7 @@ use App\Support\Automations\InstallmentPosition;
 use App\Support\Finance\Invoices;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -256,16 +256,13 @@ class NamesInsteadOfKeysTest extends TestCase
         $this->assertSame(['Deposit', 'Membership fee 2027', null], [Invoice::query()->findOrFail($issued)->installmentName(), Invoice::query()->findOrFail($fee)->installmentName(), Invoice::query()->findOrFail($gone)->installmentName()]);
 
         // New invoices get the id; a new name of the instalment does not change what an invoice belongs to.
-        $household = Household::query()->create(['name' => 'Birch']);
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch']);
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Birch', 'birth_date' => now()->subYears(10)->toDateString()]);
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
-        $household->members()->attach($child->id, ['role' => 'child']);
-        $child->guardians()->attach($guardian->id);
+        app(Guardianships::class)->add($child, $guardian, 'test');
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         $invoices = app(Invoices::class);
         $this->assertSame(1, $invoices->draftRun($event, $deposit));
-        $made = Invoice::query()->where('household_id', $household->id)->sole();
+        $made = Invoice::query()->where('payer_id', $guardian->id)->sole();
         $this->assertSame([$deposit->id, 'deposit'], [$made->installment_id, $made->installment_key]);
         $deposit->update(['label' => 'First payment']);
         $this->assertSame(0, $invoices->pendingGroups($event, $deposit->refresh())->count(), 'already invoiced');

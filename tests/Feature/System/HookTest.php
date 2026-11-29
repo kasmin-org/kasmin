@@ -3,8 +3,8 @@
 namespace Tests\Feature\System;
 
 use App\Models\ContactPoint;
-use App\Models\Household;
 use App\Models\MailTemplate;
+use App\Models\Person;
 use App\Models\User;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
@@ -49,7 +49,10 @@ class HookTest extends TestCase
         $this->app['env'] = 'demo';
         $this->postJson('/system/hooks/demo', [], $headers)->assertOk()->assertJson(['installed' => true]);
         $this->assertTrue(User::query()->where('email', 'admin@demo.example.org')->exists());
-        $this->assertTrue(Household::query()->where('name', 'like', 'Familie %')->exists());
+        // Families of the demo: children with their legal guardians, the first one pays; every person has its own address.
+        $child = Person::query()->whereNotNull('payer_id')->firstOrFail();
+        $this->assertTrue($child->guardians()->whereKey($child->payer_id)->exists());
+        $this->assertTrue($child->hasAddress());
         $this->assertSame(0, ContactPoint::query()->where('type', 'email')->where('value', 'not like', '%demo.example.org')->count());
 
         $this->assertSame('1', Settings::get('auto_update_days'), 'demos follow a release after one day');

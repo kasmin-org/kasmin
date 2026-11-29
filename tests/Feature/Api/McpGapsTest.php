@@ -172,7 +172,7 @@ class McpGapsTest extends TestCase
 
         $added = $this->tool($token, 'add_guardian', ['person' => $child->public_id, 'guardian' => $guardian->public_id]);
         $this->assertSame($guardian->public_id, $added['data'][0]['id'] ?? null);
-        $this->assertSame([['id' => $guardian->public_id, 'name' => 'Robin Birch']], $this->tool($token, 'list_guardians', ['person' => $child->public_id])['data'] ?? null);
+        $this->assertSame([['id' => $guardian->public_id, 'name' => 'Robin Birch', 'pays' => true]], $this->tool($token, 'list_guardians', ['person' => $child->public_id])['data'] ?? null, 'the first legal guardian pays');
 
         $error = $this->refused($token, 'add_guardian', ['person' => $child->public_id, 'guardian' => $child->public_id]);
         $this->assertStringContainsString('HTTP 422', $error);

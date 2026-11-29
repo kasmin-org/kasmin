@@ -52,10 +52,10 @@ class AreasTest extends TestCase
     public static function areaPages(): array
     {
         return [
-            'people' => ['/admin/people', ['/admin/households', '/admin/duplicates', '/admin/membership-types'], ['/admin/roles', '/admin/refunds']],
+            'people' => ['/admin/people', ['/admin/groups', '/admin/duplicates', '/admin/membership-types'], ['/admin/roles', '/admin/refunds', '/admin/households']],
             'events' => ['/admin/events', ['/admin/event-series', '/admin/forms', '/admin/automations', '/admin/event-templates', '/admin/reports'], ['/admin/refunds']],
             'communication' => ['/admin/mailings', ['/admin/mail-templates', '/admin/outgoing-mails', '/admin/consents'], ['/admin/event-series']],
-            'finance' => ['/admin/invoices', ['/admin/refunds', '/admin/settings/invoices'], ['/admin/households']],
+            'finance' => ['/admin/invoices', ['/admin/refunds', '/admin/settings/invoices'], ['/admin/groups']],
             'administration' => ['/admin/roles', ['/admin/settings/global', '/admin/settings/organisation', '/admin/system', '/admin/backups', '/admin/updates', '/admin/api-tokens'], ['/admin/refunds']],
         ];
     }

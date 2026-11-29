@@ -18,6 +18,8 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\People\Children;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -141,6 +143,20 @@ class ApiCompleteTest extends TestCase
             $this->assertArrayNotHasKey($key, (array) $this->withToken($token)->getJson('/api/v1/settings')->json('data'));
         }
         $this->assertSame('4', Settings::get('max_guardians'));
+
+        // "Use children and legal guardians" (V6) is switched off only while nobody has a running legal guardian.
+        $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1');
+        $child = Person::factory()->create(['birth_date' => now()->subYears(9)->toDateString()]);
+        $guardian = Person::factory()->create(['birth_date' => '1980-02-02']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_children' => false])->assertUnprocessable()->assertJsonValidationErrors('use_children');
+        $this->assertTrue(Children::used());
+        app(Guardianships::class)->end($child, $guardian, 'test');
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_children' => false])->assertOk()->assertJsonPath('data.use_children', '0');
+        $this->assertFalse(Children::used());
+        $this->assertSame(1, AuditEvent::query()->where('action', 'settings.use_children_changed')->where('actor_type', 'api')->count());
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_children' => true])->assertOk();
+        $this->assertTrue(Children::used());
     }
 
     public function test_public_endpoints_show_only_public_things(): void

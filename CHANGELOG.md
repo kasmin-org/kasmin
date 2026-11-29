@@ -6,6 +6,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **REST/MCP: the cost centre of an event series could be emptied** (`PATCH /event-series/{id}` with `cost_center: null`,
+  `update_event_series` with `clear`) while the accounting and cost centres are used, although the form requires it; the events
+  of the series then booked on the standard cost centre. It is refused now (422), as when a series is created.
+
 ### Security
 
 - **Update to 0.33: auditors kept the audit log and the privacy pages** when an administrator had once saved the standard role

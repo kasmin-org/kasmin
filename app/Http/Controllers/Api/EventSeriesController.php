@@ -16,6 +16,8 @@ use Illuminate\Validation\ValidationException;
  */
 class EventSeriesController extends ApiController
 {
+    private const NEEDS_COST_CENTER = 'A series books on a cost centre: leave cost_center out for a new one with the name of the series, or name one.';
+
     /** All series with the number of their events. */
     public function index(): JsonResponse
     {
@@ -36,7 +38,7 @@ class EventSeriesController extends ApiController
             if (! array_key_exists('cost_center_id', $data)) {
                 $data['cost_center_id'] = app(CostCenters::class)->forSeries((string) $data['name'])->id;
             } elseif ($data['cost_center_id'] === null) {
-                throw ValidationException::withMessages(['cost_center' => ['A series books on a cost centre: leave cost_center out for a new one with the name of the series, or name one.']]);
+                throw ValidationException::withMessages(['cost_center' => [self::NEEDS_COST_CENTER]]);
             }
         }
         $series = EventSeries::query()->create($data);
@@ -44,12 +46,16 @@ class EventSeriesController extends ApiController
         return response()->json(['data' => $this->present($series->loadCount('events'))], 201);
     }
 
-    /** Changes the name or the cost centre. */
+    /** Changes the name or the cost centre; while cost centres are used, a series keeps one (as in the form). */
     public function update(Request $request, int $series): JsonResponse
     {
         $this->scope('events:write');
         $model = EventSeries::query()->findOrFail($series);
-        $model->update($this->data($request, false));
+        $data = $this->data($request, false);
+        if (EventSeriesForm::shown() && array_key_exists('cost_center_id', $data) && $data['cost_center_id'] === null) {
+            throw ValidationException::withMessages(['cost_center' => [self::NEEDS_COST_CENTER]]);
+        }
+        $model->update($data);
 
         return response()->json(['data' => $this->present($model->loadCount('events'))]);
     }

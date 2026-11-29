@@ -97,6 +97,13 @@ class EventSeriesCostCentersTest extends TestCase
         $this->withToken($token)->postJson('/api/v1/event-series', ['name' => 'Juniors', 'cost_center' => 'Summer camp'])->assertCreated()->assertJsonPath('data.cost_center_id', $center->id);
         $this->withToken($token)->postJson('/api/v1/event-series', ['name' => 'Elsewhere', 'cost_center' => 'Nowhere'])->assertUnprocessable()->assertJsonValidationErrors('cost_center');
         $this->withToken($token)->postJson('/api/v1/event-series', ['name' => 'None', 'cost_center' => null])->assertUnprocessable()->assertJsonValidationErrors('cost_center');
+        // Changing it keeps one, as the form does: emptying it is refused, another one and the name alone are fine.
+        $id = (int) $camp->json('data.id');
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$id, ['cost_center' => null])->assertUnprocessable()->assertJsonValidationErrors('cost_center');
+        $this->assertSame($center->id, EventSeries::query()->findOrFail($id)->cost_center_id);
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$id, ['name' => 'Summer camps'])->assertOk()->assertJsonPath('data.cost_center_id', $center->id);
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$id, ['cost_center' => 'General'])->assertOk()->assertJsonPath('data.cost_center', 'General');
+        $this->withToken($token)->patchJson('/api/v1/event-series/'.$id, ['cost_center' => 'Summer camp'])->assertOk()->assertJsonPath('data.cost_center_id', $center->id);
 
         // An event has no cost centre of its own (BREAKING): REST refuses it, the event shows the one of its series.
         $event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'event_series_id' => (int) $camp->json('data.id')]);

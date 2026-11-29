@@ -211,7 +211,7 @@ offenen Posten, und auch die Bank und das Ergebnis der neuen Periode:
 | eine Auslage von vor dem Start wird freigegeben | nichts: der Aufwand gehört zur Zeit davor |
 | … ausbezahlt / gespendet | nur die Zahlung: *Offene Auslagen* an *Bank* oder *Kasse* / an *Spenden* (ab dem Start) |
 | … mit einem Tag vor dem Start ausbezahlt (erst nach der Eröffnung erfasst) | die Auszahlung gehört zur Zeit davor und wird nicht gebucht; die Auslage war am Starttag also doch nicht offen: *Offene Auslagen* an *Allgemeiner Fonds*, am Starttag, solange die erste Periode offen ist, sonst heute |
-| … abgelehnt | *Offene Auslagen* an *Allgemeiner Fonds* (Tag der Ablehnung): sie war in der Eröffnung und ist nicht mehr offen |
+| … abgelehnt | *Offene Auslagen* an *Allgemeiner Fonds* (Tag der Ablehnung): sie war in der Eröffnung und ist nicht mehr offen. Gegen den Fonds, nicht ins Ergebnis: Die Auslage gehört in die Zeit davor, das Ergebnis der neuen Periode bleibt unberührt (z. B. eine abgelehnte Auslage über 15,00: Der Allgemeine Fonds wächst um 15,00, die Erfolgsrechnung zeigt nichts) |
 | eine Zahlung oder Rückzahlung mit Datum vor dem Start wird erst nach der Eröffnung erfasst (z. B. ein alter Auszug später importiert) | sie wird zur Eröffnung **ergänzt**: ihr offener Posten gegen den *Allgemeinen Fonds*, am Starttag, solange die erste Periode offen ist, sonst heute |
 | eine Auslage mit einem Beleg von vor dem Start wird erst nach der Eröffnung eingereicht | wie üblich: der Aufwand am Tag der Freigabe – und sie bleibt aus jeder später angelegten Eröffnung draußen, weil sie gebucht ist |
 

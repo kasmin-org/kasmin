@@ -210,7 +210,7 @@ the bank and the result of the new period too:
 | an expense claim from before the start is approved | nothing: the expense belongs to the time before |
 | … paid out / waived | only the payment: *Expenses to pay back* to *Bank* or *Cash* / to *Donations* (from the start on) |
 | … paid out with a day before the start (recorded only after the opening was made) | the payout belongs to the time before and is not booked; the claim was not owed on the start day after all: *Expenses to pay back* to *General fund*, on the start day while the first period is open, else today |
-| … rejected | *Expenses to pay back* to *General fund* (day of the rejection): it was in the opening, it is no longer owed |
+| … rejected | *Expenses to pay back* to *General fund* (day of the rejection): it was in the opening, it is no longer owed. Against the fund, not the result: the claim belongs to the time before, so the result of the new period stays untouched (e.g. a rejected claim of 15.00: the general fund grows by 15.00, the income statement shows nothing) |
 | a payment or refund dated before the start is recorded only after the opening was made (e.g. an old statement imported later) | it is **added** to the opening: its open item against the *General fund*, on the start day while the first period is open, else today |
 | an expense claim with a receipt from before the start is submitted only after the opening was made | as usual: the expense on the day of the approval – and it stays out of every opening made later, because it is booked |
 

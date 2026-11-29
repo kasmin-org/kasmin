@@ -47,6 +47,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Texts of the API (OpenAPI and MCP): the import no longer speaks of families, a request acts for the person of the token,
   `GET /people/{id}/login` and MCP `get_login` no longer promise a confirmation date, the refusal `anonymised` (an anonymised
   person answers 404) or the reason of a lock to AI assistants.
+- Validation messages in German: a German installation showed every message of a form in English (*The name field is
+  required.*), as Laravel brings them only in English – in the admin interface, the portal, the public forms and the
+  installer. `lang/de/validation.php` has all rules now.
 
 ### Security
 

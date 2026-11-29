@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Portal;
 
+use App\Filament\Resources\Forms\Pages\EditForm;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
@@ -9,6 +10,7 @@ use App\Models\Form;
 use App\Models\FormResponse;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Models\PersonField;
 use App\Models\RegistrationAnswer;
 use App\Models\Role;
 use App\Models\User;
@@ -21,9 +23,11 @@ use App\Support\People\Children;
 use App\Support\People\Guardianships;
 use App\Support\People\Tasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -250,5 +254,22 @@ class AdultSelfServiceTest extends TestCase
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $adult->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         $rows = app(EventLists::class)->build($event, 'missing')->rows;
         $this->assertSame(['Sam Doe', 'Safety sheet', __('forms.status.missing'), '–', '+43 660 111'], $rows[0]);
+    }
+
+    public function test_the_form_builder_sets_whom_a_form_is_for_and_questions_on_custom_fields(): void
+    {
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(User::query()->create(['name' => 'A', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => $admin->id]));
+        $this->withoutMiddleware(AuthenticateSession::class);
+        Livewire::test(EditForm::class, ['record' => $this->sheet->id])->fillForm(['applies_to' => 'adults'])->call('save')->assertHasNoFormErrors();
+        $this->assertSame('adults', $this->sheet->refresh()->applies_to);
+
+        $rank = new PersonField;
+        $rank->fill(['name' => 'Rank', 'type' => 'text'])->save();
+        $questions = Form::query()->create(['kind' => 'registration', 'name' => 'Questions']);
+        $questions->fields()->create(['key' => 'rank', 'type' => 'person_field', 'label' => 'Rank', 'options' => ['person_field' => $rank->key], 'sort' => 10]);
+        Livewire::test(EditForm::class, ['record' => $questions->id])->assertOk()->call('save')->assertHasNoFormErrors();
+        $this->assertSame(['person_field' => $rank->key], array_filter((array) $questions->fields()->firstOrFail()->options));
     }
 }

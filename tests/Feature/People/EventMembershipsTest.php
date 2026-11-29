@@ -23,6 +23,7 @@ use App\Support\Events\PublicForms;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
+use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
 use App\Support\People\EventMemberships;
@@ -32,6 +33,7 @@ use App\Support\Reports\Statistics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -236,6 +238,28 @@ class EventMembershipsTest extends TestCase
         Memberships::add($robin, $this->member, '2027-02-01');
         $this->assertSame('M-001', app(PersonFields::class)->values($robin)[$field->id] ?? null, 'the first membership of a yearly type');
         $this->assertCount(1, app(MembershipFees::class)->pending(2027));
+    }
+
+    public function test_a_type_for_the_duration_comes_only_from_registrations_never_from_an_application_or_an_import(): void
+    {
+        $robin = $this->adult('Robin');
+        try {
+            Memberships::add($robin, $this->type);
+            $this->fail('a membership for the duration without an event');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('type', $e->errors());
+        }
+
+        // An application form named such a type: the person applies, but gets no membership without an end.
+        $form = PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join', 'membership_type_id' => $this->type->id, 'needs_approval' => false, 'active' => true]);
+        $data = ['first_name' => 'Fran', 'last_name' => 'Free', 'email' => 'fran@example.org', 'birth_date' => '1991-01-01', 'privacy' => '1', 'website' => ''];
+        $this->post(route('public.form.store', $form->slug), $data)->assertRedirect();
+        app(PublicForms::class)->confirm(PublicSubmission::query()->sole());
+        $this->assertSame(0, Membership::query()->count());
+
+        // An import names it: unknown, like a type that is not there.
+        $plan = app(PeopleImporter::class)->plan([['source_id' => '1', 'first_name' => 'Ivo', 'last_name' => 'Import', 'email' => 'ivo@example.org', 'membership_type' => 'Extraordinary (event)']], 'old');
+        $this->assertContains('unknown membership_type Extraordinary (event)', $plan['rows'][0]['messages']);
     }
 
     public function test_the_consent_is_required_in_the_portal_and_kept_with_the_registration(): void

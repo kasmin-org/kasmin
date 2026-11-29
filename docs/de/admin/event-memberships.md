@@ -43,7 +43,8 @@ angenommen            ersten Rate             der Veranstaltung         der Vera
 
 Jede Mitgliedschaft steht im Protokoll (*Membership.created*, *membership.for_event*, *.updated*, *.deleted*). Die Personenseite
 zeigt sie im Reiter *Mitgliedschaften* mit *für <Veranstaltung>*; eine solche Art lässt sich dort nicht von Hand wählen –
-Mitgliedschaften dieser Art entstehen nur durch Anmeldungen.
+Mitgliedschaften dieser Art entstehen nur durch Anmeldungen (ein Mitgliedsantrag und der Import von Personen nehmen nur Arten für
+ein Kalenderjahr).
 
 Mitgliedschaften für die Dauer einer Veranstaltung kommen **nie** in den Jahreslauf der Mitgliedsbeiträge, schulden **keine
 Beitrittsgebühr** (die Art hat keine) und zählen **nicht** als *erste Mitgliedschaft* für eine automatische Mitgliedsnummer. Zwei

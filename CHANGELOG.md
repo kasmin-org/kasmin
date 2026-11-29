@@ -57,7 +57,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   public forms, the dashboard and the statistics answer with the **name** in `role` and the id in `role_id`. Automations and
   groups take and show roles of all events by name. `POST /events/{id}/registrations`, offers and released reserve places accept
   the id or the name.
-- An instalment of the kind *Membership fee* only takes membership types for a calendar year.
+- An instalment of the kind *Membership fee*, an application form and the import of people only take membership types for a
+  calendar year.
 
 ## [0.34.0] - 2026-11-29
 

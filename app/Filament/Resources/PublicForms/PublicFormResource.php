@@ -88,7 +88,7 @@ class PublicFormResource extends Resource
                 ->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all()),
             Select::make('group_id')->label(__('public.group'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_group_hint') : null)->options(fn () => Group::query()->where('kind', 'manual')->whereDoesntHave('roleAssignments')->orderBy('name')->pluck('name', 'id')->all()), // never a group with roles (V17)
             Select::make('membership_type_id')->label(__('admin.finance.membership_type'))->visible($is('application'))
-                ->options(fn () => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
+                ->options(fn () => MembershipType::query()->where('validity', 'year')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()), // V3: types for a calendar year
             Toggle::make('needs_approval')->label(__('public.needs_approval'))->default(true)->visible($is('application')),
             DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false),
             DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at'),

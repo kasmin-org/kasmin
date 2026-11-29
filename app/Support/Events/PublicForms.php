@@ -148,7 +148,8 @@ class PublicForms
         if ($form->kind === 'application') {
             // A member whose membership of the type still runs (also one that ends later, e.g. after giving notice) gets no
             // second one – and no second joining fee; otherwise a new one from today, checked like every other (V2).
-            $type = $form->membership_type_id !== null ? MembershipType::query()->find($form->membership_type_id) : null;
+            // Only a type for a calendar year: one for the duration of an event comes from registrations (V3).
+            $type = $form->membership_type_id !== null ? MembershipType::query()->whereKey($form->membership_type_id)->where('validity', 'year')->first() : null;
             if ($type !== null && ! Memberships::overlaps($person, $type->id, now()->toDateString(), null)) {
                 Memberships::add($person, $type);
             }

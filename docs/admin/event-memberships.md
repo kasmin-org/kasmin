@@ -41,7 +41,7 @@ accepted              first instalment        of the event              of the e
 
 Every membership is in the audit log (*Membership.created*, *membership.for_event*, *.updated*, *.deleted*). The person page
 shows it in the tab *Memberships* with *for <event>*; such a type cannot be chosen there by hand – memberships of it only come
-from registrations.
+from registrations (an application form and the import of people take types for a calendar year only).
 
 Memberships for the duration of an event are **never** part of the yearly run of the membership fees, owe **no joining fee**
 (the type has none) and do **not** count as the *first membership* for an automatic member number. Two memberships of the same

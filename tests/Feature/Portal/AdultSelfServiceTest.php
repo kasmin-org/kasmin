@@ -137,6 +137,22 @@ class AdultSelfServiceTest extends TestCase
         $this->assertTrue(AuditEvent::query()->where('action', 'form.confirmed_unchanged')->exists());
     }
 
+    public function test_a_form_that_no_longer_applies_cannot_be_confirmed_either(): void
+    {
+        $this->sheet->update(['applies_until_age' => 16]);
+        [$guardian] = $this->adult('Alex');
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2011-06-01']);
+        app(Guardianships::class)->add($kim, $guardian, 'test');
+        $this->actingAs($guardian);
+        $this->post('/portal/children/'.$kim->public_id.'/forms/'.$this->sheet->id, ['values' => $this->answers()])->assertRedirect();
+        // Kim is 16 a year later: the safety sheet no longer applies – neither filled in nor confirmed (nor its summary mailed).
+        $this->travelTo(Carbon::parse('2028-07-01 10:00'));
+        $this->assertSame('not_applicable', app(Forms::class)->status($this->sheet, $kim));
+        $this->get('/portal/children/'.$kim->public_id.'/forms/'.$this->sheet->id)->assertNotFound();
+        $this->post('/portal/children/'.$kim->public_id.'/forms/'.$this->sheet->id.'/confirm', ['summary' => 'without_numbers'])->assertNotFound();
+        $this->assertSame(1, FormResponse::query()->where('person_id', $kim->id)->count());
+    }
+
     public function test_a_child_only_reads_its_own_forms_and_the_legal_guardian_fills_them_in(): void
     {
         [$guardianUser, $guardian] = $this->adult('Robin');

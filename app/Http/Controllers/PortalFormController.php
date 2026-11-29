@@ -69,6 +69,8 @@ class PortalFormController extends Controller
     public function confirm(Request $request, string $child, string $form): RedirectResponse
     {
         [$person, $model] = [$this->child($request, $child), $this->form($form)];
+        // As for editing: a form that does not apply (any more), e.g. above its age limit or only for adults, is not confirmed.
+        abort_if($this->forms->status($model, $person) === 'not_applicable', 404);
         $current = $this->forms->current($model, $person);
         abort_if($current === null, 404);
         // Confirming unchanged data only works if all required fields are still filled.

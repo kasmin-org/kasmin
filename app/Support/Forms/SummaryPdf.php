@@ -30,7 +30,7 @@ class SummaryPdf
         if ($response === null || $form === null || $receiver === null || $person === null
             || $response->confirmed_by_id !== $receiver->id
             || $response->created_at->lt(now()->subHours(self::HOURS))
-            || ! $person->guardians()->whereKey($receiver->id)->exists()
+            || ! $person->guardians()->whereKey($receiver->id)->exists() || $this->forms->status($form, $person) === 'not_applicable'
             || ! $receiver->contactPoints()->where('type', 'email')->where('value', $mail->to_address)->exists()) {
             return null;
         }

@@ -137,8 +137,8 @@ the same time, so the numbers are a guide):
 
 The gain is smaller than the number of processes because the computer was busy with other work at the same time (load
 about 8 on 6 cores), every process migrates its own database first and a test class always stays in one process (the
-slowest one, `PermissionsTest`, takes about 40 seconds). On an idle computer and on the runners of the CI (4 cores, one
-job each) the share of the processes is larger.
+slowest one, `PermissionsTest`, takes about 40 seconds). On an idle computer and on a runner of the CI (4 cores, one
+job at a time) the gain is closer to the number of processes.
 
 ## Running the tests locally
 

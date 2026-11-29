@@ -20,7 +20,7 @@ class ManageSuppliers extends ManageRecords
         return [...$this->listTools(),
             Action::make('create')->label(__('accounting.suppliers.create'))->icon('heroicon-o-plus')->visible(fn () => SupplierResource::canCreate())
                 ->schema(SupplierResource::fields())
-                ->action(fn (array $data) => CostCenterResource::attempt(fn () => app(Suppliers::class)->create(SupplierResource::values($data)))),
+                ->action(fn (array $data) => CostCenterResource::attemptOrStay(fn () => app(Suppliers::class)->create(SupplierResource::values($data)))),
         ];
     }
 }

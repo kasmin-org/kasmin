@@ -162,7 +162,7 @@ class FixedAssetResource extends Resource
 
                         return self::fields(false, $booked || $record->acquisition !== 'existing', $booked);
                     })
-                    ->action(fn (FixedAsset $record, array $data) => CostCenterResource::attempt(fn () => app(FixedAssets::class)->update($record, self::values($data)))),
+                    ->action(fn (FixedAsset $record, array $data) => CostCenterResource::attemptOrStay(fn () => app(FixedAssets::class)->update($record, self::values($data)))),
                 Action::make('dispose')->label(__('accounting.assets.dispose'))->icon('heroicon-o-arrow-right-start-on-rectangle')->color('warning')
                     ->visible(fn (FixedAsset $record) => self::canCreate() && ! $record->isDisposed())
                     ->modalDescription(fn (FixedAsset $record) => __('accounting.assets.dispose_hint', ['amount' => Money::format($plan->bookValue($record, today()))]))

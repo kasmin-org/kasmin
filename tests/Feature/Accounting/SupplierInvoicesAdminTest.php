@@ -141,6 +141,25 @@ class SupplierInvoicesAdminTest extends TestCase
         Livewire::test(ManageSupplierInvoices::class)->removeTableFilters()->assertTableActionHidden('reverse', $bus);
     }
 
+    public function test_a_refused_invoice_keeps_the_form_open_with_what_was_typed(): void
+    {
+        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $this->invoice($lodge, '2027-118', 2400);
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        // The same number of the supplier again: the reason is shown and nothing typed is lost, so it can be corrected.
+        $page = Livewire::test(ManageSupplierInvoices::class)->mountAction('enter')->fillForm([
+            'supplier_id' => $lodge->id, 'number' => '2027-118', 'issued_on' => now()->subDays(3)->toDateString(), 'due_on' => now()->addDays(10)->toDateString(),
+            'amount_cents' => '980.00', 'account_id' => Account::query()->where('name', 'Accommodation')->value('id'), 'text' => 'Bus to the camp',
+        ])->callMountedAction()->assertNotified()->assertActionMounted('enter');
+        $this->assertSame(1, SupplierInvoice::query()->count());
+        $page->fillForm(['number' => '2027-119'])->callMountedAction()->assertHasNoActionErrors()->assertActionNotMounted('enter');
+        $this->assertSame(['2027-118', '2027-119'], SupplierInvoice::query()->orderBy('id')->pluck('number')->all());
+
+        // The same for a supplier whose name is taken.
+        Livewire::test(ManageSuppliers::class)->callAction('create', ['name' => 'hillside lodge'])->assertActionMounted('create');
+        $this->assertSame(1, Supplier::query()->count());
+    }
+
     /** The receipt of a booked invoice is the receipt of its booking: added when missing, never replaced. */
     public function test_the_receipt_of_a_booked_invoice_is_added_but_not_replaced(): void
     {

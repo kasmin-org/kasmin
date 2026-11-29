@@ -19,6 +19,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **Deleting an event series** whose events book on its cost centre moved those events to the standard cost centre unnoticed:
   their later invoices, expense claims and supplier invoices booked there. Such a series has no delete button any more (also not
   in the bulk action) and is refused; move its events to another series first.
+- **Supplier invoices, suppliers, fixed assets:** a form that Kasmin refused (e.g. the same invoice number of a supplier twice, a
+  supplier name that is taken) closed with the message, and everything typed in was lost. The form stays open now, so it can be
+  corrected.
 
 ### Security
 

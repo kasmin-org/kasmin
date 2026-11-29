@@ -120,15 +120,19 @@ class PersonFields
 
     // --- Who sees and edits ------------------------------------------------------------------------------------------
 
-    public static function mayView(?Person $user, PersonField $field): bool
+    /**
+     * Whether the user may see the field: by the roles for all events and people, or – in the lists of one event ($eventId) –
+     * also by a role for the own events that has the area for this event. A role for one camp never shows the field of
+     * everybody (person page, list of people, other events).
+     */
+    public static function mayView(?Person $user, PersonField $field, ?int $eventId = null): bool
     {
-        return $user instanceof Person && (Permissions::allows($user, $field->view_area) || Permissions::ownEvents($user, $field->view_area) !== []);
+        return $user instanceof Person && ($eventId !== null ? Permissions::allowsEvent($user, $eventId, 'view', $field->view_area) : Permissions::allows($user, $field->view_area));
     }
 
     public static function mayEdit(?Person $user, PersonField $field): bool
     {
-        return $user instanceof Person && self::mayView($user, $field)
-            && (Permissions::allows($user, $field->edit_area, 'edit') || Permissions::ownEvents($user, $field->edit_area, 'edit') !== []);
+        return $user instanceof Person && self::mayView($user, $field) && Permissions::allows($user, $field->edit_area, 'edit');
     }
 
     /** The scope of the API that stands for an area of the permissions. */
@@ -153,14 +157,14 @@ class PersonFields
      * Whether whoever asks now may see the field: the token of a REST/MCP call, else the logged-in user. Without either
      * (scheduled jobs, the console) the field counts as visible – they work for the organisation, not for a person.
      */
-    public static function visibleNow(PersonField $field): bool
+    public static function visibleNow(PersonField $field, ?int $eventId = null): bool
     {
         if (ApiContext::token() !== null) {
             return self::apiMayView($field);
         }
         $user = auth()->user();
 
-        return $user === null || self::mayView($user, $field);
+        return $user === null || self::mayView($user, $field, $eventId);
     }
 
     /** Whether whoever asks now may change the field (see visibleNow()). */

@@ -76,7 +76,7 @@ class EventLists
         $participants = $this->participants($event, $role);
 
         return match ($key) {
-            'participants' => $this->participantList($event, $participants, $this->customFields($fields)),
+            'participants' => $this->participantList($event, $participants, $this->customFields($fields, $event->id)),
             'figures' => $this->figures($event, $participants),
             'contacts' => $this->contacts($participants),
             'bus' => $this->bus($participants->filter(fn (Participation $p) => Bus::travel($p) === 'bus')->values()),
@@ -146,14 +146,14 @@ class EventLists
      * @param  list<int|string>  $refs
      * @return EloquentCollection<int, PersonField>
      */
-    public function customFields(array $refs): EloquentCollection
+    public function customFields(array $refs, ?int $eventId = null): EloquentCollection
     {
         if ($refs === []) {
             return new EloquentCollection;
         }
         $refs = array_map('strval', $refs);
 
-        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => (in_array((string) $f->id, $refs, true) || in_array($f->key, $refs, true)) && PersonFields::visibleNow($f))->values();
+        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => (in_array((string) $f->id, $refs, true) || in_array($f->key, $refs, true)) && PersonFields::visibleNow($f, $eventId))->values();
     }
 
     /**
@@ -311,7 +311,7 @@ class EventLists
         $forms = [];
         foreach ($participants as $p) {
             $forms[$p->role_key] ??= $p->event !== null ? $this->answers->form($p->event, $p->role_key) : null;
-            foreach ($forms[$p->role_key]?->fields->reject(fn (FormField $f) => $f->isConfidential() || ! self::visibleQuestion($f)) ?? [] as $field) {
+            foreach ($forms[$p->role_key]?->fields->reject(fn (FormField $f) => $f->isConfidential() || ! self::visibleQuestion($f, $p->event_id)) ?? [] as $field) {
                 $questions[$field->form_id.':'.$field->key] = $field;
             }
         }
@@ -430,11 +430,11 @@ class EventLists
     }
 
     /** A question on a custom field (V8) shows its answers only to who may see the field. */
-    public static function visibleQuestion(FormField $field): bool
+    public static function visibleQuestion(FormField $field, ?int $eventId = null): bool
     {
         $custom = $field->type === 'person_field' ? $field->personField() : null;
 
-        return $custom === null || PersonFields::visibleNow($custom);
+        return $custom === null || PersonFields::visibleNow($custom, $eventId);
     }
 
     /**
@@ -453,7 +453,7 @@ class EventLists
                 $forms[$p->role_key] = $p->event !== null ? $this->answers->form($p->event, $p->role_key) : null;
             }
             foreach ($forms[$p->role_key]->fields ?? [] as $field) {
-                if (in_array($list, $field->list_use ?? [], true) && $field->type !== 'repeater' && self::visibleQuestion($field)) {
+                if (in_array($list, $field->list_use ?? [], true) && $field->type !== 'repeater' && self::visibleQuestion($field, $p->event_id)) {
                     $questions[$field->form_id.':'.$field->key] = $field;
                 }
             }

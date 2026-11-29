@@ -111,7 +111,8 @@ class PublicSubmissionResource extends Resource
         $form = $record->publicForm !== null ? app(PublicForms::class)->questions($record->publicForm) : null;
         foreach ($form->fields ?? [] as $field) {
             /** @var FormField $field */
-            if (! $field->isConfidential() || $safety) {
+            // A question that is a custom field shows its answer only to who may see the field (V8).
+            if ((! $field->isConfidential() || $safety) && EventLists::visibleQuestion($field, $record->publicForm?->event_id)) {
                 $entries[] = TextEntry::make('v_'.$field->key)->label($field->labelText())->state(FormValue::text($field, $data['values'][$field->key] ?? null))->placeholder('–');
             }
         }

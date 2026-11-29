@@ -111,7 +111,7 @@ class EventListsPage extends Page
             'events' => $this->events()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
             'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => $event?->roles->pluck('role_key')->all() ?? [],
             'table' => $event !== null && in_array($key, $keys, true) ? app(EventLists::class)->build($event, $key, $this->role ?: null, $key === 'participants' ? $this->chosenFields() : []) : null,
-            'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
+            'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event?->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
             'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
             'safety' => $event !== null && EventLists::mayViewSafety($person, $event->id),
             'families' => $event !== null && $key === 'missing' && $this->mayRemind($event) ? app(MissingSheets::class)->labels($event, $this->role ?: null) : [],

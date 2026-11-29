@@ -82,8 +82,10 @@ Administrator:innen sehen und bearbeiten immer jedes Feld. Beispiel mit drei Fel
 Ein Feld, das eine Rolle nicht sieht, fehlt für sie überall: auf der Personenseite, in Spalten und Filtern, im Export
 und in den Benachrichtigungen. Ein Feld, das sie sieht, aber nicht bearbeiten darf, steht gesperrt im Formular; Kasmin
 übernimmt keinen geänderten Wert eines gesperrten Feldes, egal, was der Browser schickt. Bearbeiten braucht das
-Personenformular, also das Recht, *Personen* zu bearbeiten. Rollen für die eigenen Veranstaltungen sehen die Felder
-nur bei den Personen ihrer Veranstaltungen.
+Personenformular, also das Recht, *Personen* zu bearbeiten. Rollen für die eigenen Veranstaltungen sehen ein Feld ihres
+Bereichs nur in den Listen ihrer Veranstaltungen (Teilnehmerliste und deren Fragen), nicht auf der Seite der Person und nicht in der
+Personenliste. Beispiel: Wer im Vorstand ist (ohne *Sicherheit*) und für das Sommerlager eine Rolle mit *Sicherheit* hat, sieht das
+Feld *Rettungsschwimmer bis* in der Teilnehmerliste des Sommerlagers, aber nicht in der eines anderen Lagers.
 
 ## 2. Auf der Personenseite
 

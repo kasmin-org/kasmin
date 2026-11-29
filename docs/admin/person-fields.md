@@ -81,7 +81,10 @@ Administrators always see and edit every field. Example with three fields and fo
 A field that a role does not see is missing for it everywhere: on the person page, in the columns and filters, in the
 export and in the notifications. A field it sees but may not edit is shown locked in the form; Kasmin does not take a
 changed value of a locked field, whatever the browser sends. Editing needs the person form, i.e. the right to edit
-*People*. Roles for their own events only see the fields of the people of their events.
+*People*. Roles for their own events see a field of their area only in the
+lists of their events (the list of participants and its questions), not on the person page and not in the list of people.
+Example: a board member (without *Safety*) with a role with *Safety* for the summer camp sees *Lifeguard badge until* in the
+list of participants of the summer camp, but not in the one of another camp.
 
 ## 2. On the person page
 

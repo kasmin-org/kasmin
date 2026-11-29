@@ -210,6 +210,30 @@ class PersonFieldsEverywhereTest extends TestCase
             ->assertSee('Size')->assertDontSee('Lifeguard badge until')->set('fields', [(string) $size->id])->assertSee('M');
     }
 
+    public function test_a_role_for_the_own_events_shows_a_field_only_in_the_lists_of_those_events(): void
+    {
+        $mine = $this->event();
+        $other = $this->event();
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        [, $sam] = $this->member();
+        foreach ([$mine, $other] as $event) {
+            Participation::query()->create(['event_id' => $event->id, 'person_id' => $sam->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
+        }
+        app(PersonFields::class)->setMany($sam, [$badge->id => '2028-05-31']);
+        // The board (all people and events, no safety) leads one camp with a role for the own events that has safety.
+        $board = $this->user('board', 'board@example.org');
+        $leader = Role::query()->create(['key' => 'camp_safety', 'name' => 'Camp safety', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['events' => 'view', 'safety' => 'view']]);
+        $board->roleAssignments()->create(['role_id' => $leader->id, 'event_id' => $mine->id]);
+        $this->actingAs($board);
+
+        $this->assertFalse(PersonFields::mayView($board, $badge), 'not for everybody (person page, list of people)');
+        $this->assertTrue(PersonFields::mayView($board, $badge, $mine->id));
+        $this->assertContains('Lifeguard badge until', app(EventLists::class)->build($mine, 'participants', null, [$badge->id])->headers);
+        $this->assertNotContains('Lifeguard badge until', app(EventLists::class)->build($other, 'participants', null, [$badge->id])->headers, 'not in the list of another event');
+        $csv = (string) $this->get(route('admin.lists.export', ['event' => $other->id, 'key' => 'participants', 'format' => 'csv', 'fields' => [$badge->id]]))->assertOk()->getContent();
+        $this->assertStringNotContainsString('2028', $csv);
+    }
+
     public function test_the_list_of_participants_with_fields_via_rest_and_mcp(): void
     {
         $event = $this->event();

@@ -83,7 +83,8 @@ The text of the type (empty = the standard text *By registering I am a member of
 (…). I have received the statutes.*) is a **required checkbox** wherever somebody registers who is no member on the first day:
 
 - in the **portal** (registering oneself or a child – then the legal guardian consents),
-- in **public forms** of the kind *Event*,
+- in **public forms** of the kind *Event* – always, because the person is not known yet; for somebody who turns out to be a
+  member, no consent is kept (and no membership made),
 - in the form of an **invited guest**, if the role of the guests names such a type,
 - in the public API (`GET /public/forms/{slug}` shows `membership_consent`, `POST` needs `"membership_consent": true`).
 

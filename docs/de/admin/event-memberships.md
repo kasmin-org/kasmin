@@ -87,7 +87,8 @@ Die Statuten habe ich erhalten.*) ist ein **Pflicht-Häkchen** überall, wo sich
 ist:
 
 - im **Portal** (sich selbst oder ein Kind anmelden – dann stimmt die erziehungsberechtigte Person zu),
-- in **öffentlichen Formularen** der Art *Veranstaltung*,
+- in **öffentlichen Formularen** der Art *Veranstaltung* – immer, weil die Person noch nicht bekannt ist; für jemanden, der sich als
+  Mitglied herausstellt, wird keine Zustimmung gespeichert (und keine Mitgliedschaft angelegt),
 - im Formular eines **eingeladenen Gastes**, wenn die Rolle der Gäste eine solche Art nennt,
 - in der öffentlichen API (`GET /public/forms/{slug}` zeigt `membership_consent`, `POST` braucht `"membership_consent": true`).
 

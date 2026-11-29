@@ -8,6 +8,37 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Added
 
+- **Custom fields for people (V8)** – *People → Custom fields* (roles that edit the settings): text, number, date, a choice of one
+  or of several, and an **automatic number** (member number) with an own format (`M-{number:4}`, `{year}-{number}`), given out to
+  every new person, with the first membership or only by hand – under a lock of the field and a unique index, so never twice, also
+  not by two requests at the same moment; numbers typed in by hand are skipped. Per field: required, unique, order, who sees and
+  who edits it (an area of the permissions, e.g. *Safety*), and for dates a **reminder before expiry** (a notification of the new
+  topic *Expiring dates* N days before, only to subscribers who may see the field; the person page colours the date). On the person
+  page (section *More details*), as columns and filter conditions of the list of people (and so in its export), as placeholders in
+  mails (`{{ recipient.fields.<key>|default('') }}`, listed by name in the editor), in the copy of a person's data, deleted when a
+  person is anonymised, kept when duplicates are merged. Unencrypted on purpose – confidential data stay in forms. REST
+  `GET|POST /person-fields`, `PATCH|DELETE /person-fields/{field}`, `POST /person-fields/{field}/numbers`,
+  `GET|PATCH /people/{id}/fields`, `fields` in `GET /people/{id}`, filter `field`/`field_value`/`field_from`/`field_to` of
+  `GET /people`; MCP `list_person_fields`, `create_person_field`, `update_person_field`, `delete_person_field`,
+  `assign_person_numbers`, `get_person_field_values`, `set_person_field_values` (fields of the area *Safety* need `health:read` /
+  `health:write`). Documentation: *Custom fields* (en, de) with examples.
+- **Save the key of the installation (S1)** – *Administration → System → System status → Save the key* (administrators only): after
+  confirming again (code of the authenticator app, or a one-time code by mail), the `APP_KEY` is shown once or downloaded as a JSON
+  file encrypted with an own password (Argon2id + XChaCha20-Poly1305 of libsodium; the documentation shows how to open it with PHP or
+  Python, without Kasmin). Kasmin remembers when the key in use was saved (by its fingerprint – a new key counts as not saved),
+  shows it in the system status and reminds the administrators with a system notification while it was never saved; every saving,
+  code and failed confirmation is in the audit log. Deliberately not in the REST API or MCP (documented why). The documentation says
+  what the encryption protects and what not, and how to restore with backup and key.
+- **Disclaimer (N4)** in the README, on the installation page of the documentation, in the set-up script, in the web installer
+  (confirmed before installing; who, when and where is stored with the installation), in `kasmin:install` (asked, or
+  `--accept-disclaimer`) and on the system page under *About Kasmin*, where administrators confirm it when a script or a container
+  installed Kasmin without the confirmation.
+- **InnoDB is checked (R26):** the installers (`kasmin-setup.php`, `/install`, `kasmin:install`) refuse a database server without
+  InnoDB with a clear message; the system status reports every table that is not InnoDB as an error (with a system notification)
+  and converts them after a backup with *Convert the tables to InnoDB*. SQLite skips the checks.
+- Notifications can need a right besides their topic (column `area` of `notification_events`); the PHP extension `sodium` is listed
+  as recommended.
+
 - **Switch "Use accounting"** (R10 a1) in *Accounting → Settings → Accounting settings* and in REST/MCP (`use_accounting` in
   `GET|PATCH /settings`, `update_settings`); on by default. Off, Kasmin only invoices: invoices, payments, refunds, the invoice
   archive and the invoice settings stay; periods, bookings, chart of accounts, cost centres, funds, reports, bank and cash accounts,
@@ -138,6 +169,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **REST API and MCP:** `/accounting/suppliers`, `/accounting/supplier-invoices` (pay one or several, cancel the rest, reverse a payment; the SEPA file via REST only), `/accounting/assets` (register, change, delete, dispose, undo a disposal), the reports `payables` and `fixed_assets`, and `/accounting/outgoing-payments` (list, candidates, match, book, ignore, reset, match again, not on the statement). 24 new MCP tools such as `create_supplier_invoice`, `pay_supplier_invoices`, `dispose_fixed_asset`, `match_outgoing_payment` and `book_outgoing_payment`.
 
 ### Changed
+
+- **BREAKING:** a database server without **InnoDB** is no longer supported: MariaDB and MySQL always create tables with InnoDB
+  (`engine` in `config/database.php`, no longer the default of the server), and the installers refuse a server without it.
+- README and documentation: Kasmin is an association management for organisations with events, especially children's and youth
+  camps (V1).
 
 - **BREAKING – no list of costs on the event any more** (R10 B). The section *Costs* of the event form, its table, the REST endpoints
   `GET|POST /events/{id}/costs`, `PATCH|DELETE /costs/{id}` and the MCP tools `list_event_costs`, `add_event_cost`, `update_event_cost`,

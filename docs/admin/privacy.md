@@ -4,7 +4,7 @@
 
 People can request the deletion of their data with the link in every mail. *Administration → Deletion and
 retention* lists the open requests. **Review** shows what will be deleted (contact data, login, form answers incl.
-safety sheets, mails, family and group links) and what must be kept, with the reason:
+safety sheets, [custom fields](person-fields.md) incl. the member number, mails, family and group links) and what must be kept, with the reason:
 
 - invoices within the legal retention period (setting, default 7 years) – the name stays on the invoice;
 - participations, anonymised, for statistics (year of birth, role, year);

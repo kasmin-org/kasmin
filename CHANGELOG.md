@@ -21,6 +21,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   page says that the phone number is missing).
 - MCP `save_emergency_contacts` without the argument `contacts` removed all further emergency contacts of the person (which
   also apply to its children); it is now refused like the REST call. An empty list still removes them.
+- `PUT /people/{id}/newsletter` (MCP `set_person_newsletter`) subscribed a person without an e-mail address (the person page
+  offers it only with one): now 422. `PATCH /newsletter` with only `ask` changed the setting without an entry in the audit
+  log.
 
 ### Security
 

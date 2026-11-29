@@ -9,6 +9,7 @@ use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\Payment;
 use App\Models\Period;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
@@ -238,8 +239,10 @@ class Payments
      * Imports a CSV or XLSX bank export. $mapping: column numbers (0-based) for date, amount, reference, name, iban;
      * optional "skip_rows" (header lines), "delimiter", "date_format". $account: the IBAN or name of the bank account.
      * Incoming lines become payments; outgoing lines (negative amounts) go to the bank reconciliation, which matches
-     * them with the payouts already booked (0.33). Returns the counts of both. The same row imported again is skipped;
-     * identical rows within one file are all imported (e.g. two fees of the same amount on one day).
+     * them with the payouts already booked (0.33) – not while the accounting is switched off: there is nothing to match
+     * them with, and importing the file again after switching it on takes them in. Returns the counts of both. The same
+     * row imported again is skipped; identical rows within one file are all imported (e.g. two fees of the same amount
+     * on one day).
      *
      * @param  array<string, mixed>  $mapping
      * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int}
@@ -250,6 +253,7 @@ class Payments
         $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0];
         $skip = (int) ($mapping['skip_rows'] ?? 1);
         $reconciliation = app(BankReconciliation::class);
+        $outgoing = Accounting::used();
         // A statement of another bank account than the standard one: the same row there is another payment (the hashes
         // of the standard bank stay as before, so its older imports are still recognised).
         $bank = BankReconciliation::accountOf($import);
@@ -269,6 +273,9 @@ class Payments
             $iban = Str::upper(str_replace(' ', '', (string) ($row[(int) ($mapping['iban'] ?? -1)] ?? '')));
             $key = implode('|', [$date?->toDateString(), $amount, $reference, $name, $iban]);
             $occurrence = $seen[$key] = ($seen[$key] ?? 0) + 1;
+            if ($amount < 0 && ! $outgoing) {
+                continue; // only invoicing: no bank reconciliation
+            }
             if ($amount < 0) {
                 $line = $reconciliation->record($import, $date ?? now(), -$amount, $reference, $name, $iban, $occurrence);
                 $line === null ? $result['duplicates']++ : $result['outgoing']++;

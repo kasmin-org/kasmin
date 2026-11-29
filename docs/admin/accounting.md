@@ -18,6 +18,9 @@ program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
 - **Nothing is booked, also not in the background**: no period, no opening, no nightly booking. The income account and cost centre
   fields of instalments, membership types, single invoices and series are hidden; the statistics show income and discounts, but no
   costs (they come from the bookings).
+- The **bank import** takes the incoming payments only; the outgoing lines of the statement are skipped (there is no bank
+  reconciliation to match them with). Switched on later, importing the same file again brings them in – the payments are not taken
+  twice.
 - Invoice numbers are set freely in the invoice settings (format, next number, a counter per year), so they can follow the numbers of
   the other program.
 - The switches *Use cost centres* and *Use funds* of the global settings are hidden while it is off.

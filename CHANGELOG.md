@@ -185,6 +185,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Bank import with the accounting switched off** still recorded the outgoing lines for a bank reconciliation that is not there;
+  they are skipped now (importing the file again after switching it on brings them in).
 - *Accounting → Deposits*: **Hold** / **Take back the hold** switched the stored state when clicked, so a page shown before somebody
   else held the event released it again. The button now does what it said when the page was shown.
 - **Update to 0.33:** an own account with the standard name and type of a new system account (e.g. *Prepaid expenses*) was meant

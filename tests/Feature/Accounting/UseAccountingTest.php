@@ -10,6 +10,7 @@ use App\Models\AuditEvent;
 use App\Models\ExpenseClaim;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
+use App\Models\OutgoingPayment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
@@ -84,6 +85,28 @@ class UseAccountingTest extends TestCase
         $this->assertSame(['paid', 0], [$invoice->refresh()->status, JournalEntry::query()->count()]);
         $this->expectException(AccountingException::class);
         app(Journal::class)->post(['date' => '2027-03-10', 'text' => 'Gift'], [['account' => 'bank', 'debit' => 100], ['account' => 'donations', 'credit' => 100]]);
+    }
+
+    /** Off, the bank import takes the incoming payments only: the outgoing lines have nothing to be matched with. */
+    public function test_without_accounting_the_bank_import_skips_the_outgoing_lines(): void
+    {
+        Settings::set('use_accounting', '0');
+        $path = tempnam(sys_get_temp_dir(), 'statement');
+        $this->assertIsString($path);
+        file_put_contents($path, "Date;Amount;Reference;Name\n05.03.2027;25,00;T-shirt;Alex Ash\n06.03.2027;-3,00;Fees;\n");
+        $mapping = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
+        try {
+            $result = app(Payments::class)->import($path, 'statement.csv', $mapping);
+            $this->assertSame([1, 0], [$result['imported'], $result['outgoing']]);
+            $this->assertSame(0, OutgoingPayment::query()->count());
+            // Switched on: the same file brings the outgoing line, the payment is not taken twice.
+            Settings::set('use_accounting', '1');
+            app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+            $again = app(Payments::class)->import($path, 'statement.csv', $mapping);
+            $this->assertSame([0, 1, 1], [$again['imported'], $again['duplicates'], $again['outgoing']]);
+        } finally {
+            @unlink($path);
+        }
     }
 
     public function test_without_accounting_rest_mcp_and_the_portal_refuse_its_parts(): void

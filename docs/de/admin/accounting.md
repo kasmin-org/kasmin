@@ -18,6 +18,9 @@ Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Au
 - **Es wird nichts gebucht, auch nicht im Hintergrund**: keine Periode, keine Eröffnung, keine nächtliche Buchung. Die Felder Ertragskonto
   und Kostenstelle von Raten, Mitgliedschaftsarten, Einzelrechnungen und Reihen sind ausgeblendet; die Statistik zeigt Einnahmen und
   Ermäßigungen, aber keine Kosten (die kommen aus den Buchungen).
+- Der **Bankimport** übernimmt nur die Zahlungseingänge; die Ausgangszeilen des Auszugs werden übersprungen (es gibt keinen
+  Bankabgleich, dem sie zugeordnet werden könnten). Später eingeschaltet, bringt ein neuer Import derselben Datei sie herein – die
+  Zahlungen werden nicht doppelt übernommen.
 - Rechnungsnummern sind in den Rechnungseinstellungen frei einstellbar (Format, nächste Nummer, Zähler je Jahr), so passen sie zu den
   Nummern des anderen Programms.
 - Die Schalter *Kostenstellen verwenden* und *Fonds verwenden* der globalen Einstellungen sind ausgeblendet, solange sie aus ist.

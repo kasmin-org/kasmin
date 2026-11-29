@@ -20,7 +20,7 @@ its own (two roles cannot have the same name). Defaults:
 | Mailings and mail log | edit | edit | – | – | – | – |
 | Mail accounts and senders | edit | – | – | – | – | – |
 | Automations | edit | edit | – | – | – | – |
-| Settings | edit | edit | invoice data | – | – | – |
+| Settings | edit | edit | invoice and accounting settings | – | – | – |
 | Privacy and consents | edit | edit | – | – | – | – |
 | Safety sheets and health data | edit | – | – | edit | – | – |
 | Audit log | edit | – | – | – | – | – |

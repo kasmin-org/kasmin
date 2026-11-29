@@ -10,7 +10,7 @@ umgekehrt zeigt Kasmin die Auszahlungen, die noch auf keinem Auszug stehen.
 
 Wer es nutzen kann: *Buchhaltung → Zahlungsausgänge* für die Rollen mit dem Recht *Finanzen* (*Administration*,
 *Vorstand*, *Finanzen*); die *Rechnungsprüfung* sieht alles, ändert aber nichts. Die Buchhaltung muss begonnen haben
-(eine erste Periode unter *Buchhaltung → Einstellungen → Perioden*). Eingänge desselben Auszugs werden Rechnungen
+(eine erste Periode unter *Buchhaltung → Einstellungen → Buchungsperioden*). Eingänge desselben Auszugs werden Rechnungen
 zugeordnet, siehe [Rechnungen und Zahlungen](invoices.md).
 
 ## 1. Bezahlt, sobald ausgelöst – bestätigt durch den Auszug
@@ -94,7 +94,8 @@ Reihenfolge:
 - Banken buchen eine ganze SEPA-Datei oft als **eine Zeile** mit ihrer Summe (Kasmins Dateien verlangen das). Zeigt der
   Auszug die Kennung der Datei, wird die Zeile automatisch zugeordnet; mit nur der Summe ist es ein Vorschlag, weil
   derselbe Betrag auch etwas anderes sein könnte.
-- IBANs kennt Kasmin bei Auszahlungen von Auslagen (bei der Auszahlung kopiert), Zahlungen an Lieferant:innen (die der
+- IBANs kennt Kasmin bei Auszahlungen von Auslagen (bei der Auszahlung kopiert; hat die Aufbewahrung diese Kopie gelöscht –
+  standardmäßig in der Nacht nach der Auszahlung –, die IBAN, die die Person für Erstattungen gespeichert hat), Zahlungen an Lieferant:innen (die der
   Zahlung, sonst die der Lieferant:in), Rückzahlungen (die IBAN, von der das Geld kam) und Vorschüssen (die IBAN für
   Erstattungen der Person).
 - Eine Buchung wird von **einer** Zeile bestätigt; eine Zeile kann **mehrere** Buchungen bestätigen (eine SEPA-Datei, eine

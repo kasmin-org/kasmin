@@ -104,11 +104,12 @@ Die Abschreibung einer Periode wird **beim Abschluss** gebucht, eine Buchung je 
 | das Abschreibungskonto (Kostenstelle der Anlage) | Betrag | |
 | das Anlagenkonto | | Betrag |
 
-Die **Abschlussvorschau** (*Perioden → Abschließen*) zeigt sie zuerst – jede Anlage mit Betrag und Kostenstelle –, und
+Die **Abschlussvorschau** (*Buchungsperioden → Abschließen*) zeigt sie zuerst – jede Anlage mit Betrag und Kostenstelle –, und
 die Ergebnisse der Kostenstellen in der Vorschau enthalten sie schon:
 
 ```
 Periode abschließen
+  0. Anzahlungen der Veranstaltungen       zuerst in die Periode umgebucht (siehe Buchhaltung → Anzahlungen)
   1. Abschreibung der Anlagen              gebucht auf die Kostenstelle jeder Anlage
   2. Umlage der umgelegten Kostenstellen   auch die Abschreibung der Verwaltung wird umgelegt
   3. Ergebnisse in die Fonds               Erträge und Aufwände wieder auf 0
@@ -158,7 +159,8 @@ Was der Verein schon besitzt, wenn er mit Kasmin beginnt, wird mit dem echten An
 Anschaffungskosten erfasst und *schon gebucht*:
 
 - **Nach dem Plan** (*Buchwert zu Beginn* leer): Was vor der ersten Periode fällig war, gilt als damals abgeschrieben; das
-  Verzeichnis zeigt den **Buchwert zu Beginn**, der in die Eröffnungsbuchung gehört (*Ausstattung* an *Fonds*).
+  Verzeichnis zeigt den **Buchwert zu Beginn**, den Sie als Buchung am Starttag eingeben (*Ausstattung* an *Fonds*; die
+  Eröffnung, die Kasmin anlegt, enthält ihn nicht).
 - **Mit Eröffnungswert**: Wenn die bisherigen Bücher einen anderen Wert zeigen (z. B. eine andere Software, die
   Halbjahresregel), tragen Sie ihn als *Buchwert zu Beginn der Buchhaltung* ein. Kasmin schreibt diesen Wert gleichmäßig
   über die restlichen Monate der Nutzungsdauer ab.

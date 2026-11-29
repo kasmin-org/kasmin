@@ -40,7 +40,8 @@ IP address and request id. Filter by action (e.g. `login.`), actor and date. The
 
 Reading the accounting is logged where data leaves Kasmin or a receipt is opened: `accounting.report_exported` (a report as Excel,
 CSV or PDF), `accounting.report_pack_created` (the report pack for the audit), `accounting.journal_exported` (the export for the tax
-adviser, with its layout and whether names were included), `journal.receipt_viewed` and `expense_claim.receipt_viewed`. The role
+adviser, with its layout and whether names were included), `journal.receipt_viewed`, `expense_claim.receipt_viewed` and
+`supplier_invoice.receipt_viewed`. The role
 *Auditor* no longer reads the log itself: it holds logins, IP addresses and changes of people that are not part of the accounting
 (see [Roles and permissions](roles.md#auditors)).
 

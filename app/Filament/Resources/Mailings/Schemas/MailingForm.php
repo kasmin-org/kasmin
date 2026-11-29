@@ -45,7 +45,7 @@ class MailingForm
                 Select::make('recipients.event_id')->label(__('admin.event.singular'))->live()->options(fn () => Event::query()->orderByDesc('starts_at')->pluck('title', 'id')),
                 Select::make('recipients.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status')),
                 Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required()->hidden(fn ($get) => (bool) $get('is_newsletter')),
-                Toggle::make('one_per_family')->label(__('admin.mail.one_per_family'))->default(true)->hidden(fn ($get) => (bool) $get('is_newsletter')),
+                Toggle::make('one_per_family')->label(__('admin.mail.one_per_family'))->default(true)->hidden(fn ($get) => (bool) $get('is_newsletter') || ! Children::used()),
                 Toggle::make('edit_before_sending')->label(__('admin.mail.edit_before_sending')),
             ]),
         ]);

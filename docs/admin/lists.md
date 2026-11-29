@@ -33,9 +33,10 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 
 Clubs without a safety sheet – or camps that ask something only for one event – ask *Diet* or *Allergies* as a question
 of the event. In the form builder of the questions, *Used in lists* says on which list a question appears (*Kitchen*,
-*Medical*, *Insurance*); it then appears as a column of that list, after the columns of the safety sheet, for the roles
+*Medical*, *Insurance*, *Swimmers*); it then appears as a column of that list, after the columns of the safety sheet, for the roles
 whose registration asks it (others show "–"). The kitchen list shows a person when one of its columns says something –
-"no restrictions" and "none" do not count:
+an empty answer and the choice *None* (the "nothing to say" answer of a choice, e.g. *Anything* or *No restrictions*) do not
+count:
 
 ```
   Kitchen – Retreat 2027                Safety sheet          Questions of the event

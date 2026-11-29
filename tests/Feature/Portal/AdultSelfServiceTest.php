@@ -275,6 +275,11 @@ class AdultSelfServiceTest extends TestCase
         $this->assertSame('Asthma', array_column($medical->rows, null, 0)['Sam Doe'][count($medical->headers) - 1]);
         $this->assertNotContains('Arrival', $medical->headers, 'only questions marked for the list');
 
+        // 0.34.1: the form builder offers the swimmers list too (before only REST/MCP could mark a question for it).
+        $this->assertArrayHasKey('swimmers', (array) __('admin.form.lists'));
+        $questions->fields()->create(['key' => 'swims', 'type' => 'text', 'label' => 'Can swim', 'list_use' => ['swimmers'], 'sort' => 40]);
+        $this->assertContains('Can swim', $lists->build($event, 'swimmers')->headers);
+
         // With the sheet only for children, the questions alone fill the list.
         $this->sheet->update(['applies_to' => 'children']);
         $kitchen = $lists->build($event, 'kitchen');

@@ -47,7 +47,8 @@ Der Import folgt den Regeln der Verwaltung: Eine erziehungsberechtigte Person zu
 Alter* erreicht hat; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
 aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung abgelehnt. Importierte E-Mail-Adressen gelten als
 *noch nicht bestätigt*, bis sich die Person zum ersten Mal mit einer davon anmeldet ([Anmelden](login.md#bestätigte-adressen)); eine
-eigene Bestätigungsmail ist nicht nötig.
+eigene Bestätigungsmail ist nicht nötig. Wer schon eine bestätigte Anmelde-Adresse hat, meldet sich mit einer weiteren importierten
+erst an, wenn sie im Portal bestätigt ist.
 
 ### Stammdatenfelder
 

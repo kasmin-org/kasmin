@@ -58,7 +58,7 @@ and every person has its own address and emergency contacts – see [Families, l
 | Setting | Default |
 |---|---|
 | Legal guardians per child (at most) | 3 – the same for every child, no exception for a single child; guardians invite each other in the portal; administrators are notified |
-| Own login from age | 14 (6 to 18) – from this age the legal guardians give their child an own login address in the portal; the child sees its safety sheet but cannot change it. The administration can allow the login of one child earlier ([Login](login.md#children-and-the-minimum-age)) |
+| Own login from age | 14 (6 to 18) – from this age the legal guardians give their child an own login address in the portal; the child sees its safety sheet but cannot change it, and does not cancel or change the registrations its legal guardians made. The administration can allow the login of one child earlier ([Login](login.md#children-and-the-minimum-age)) |
 | Guardianship ends at age | 18 – both sides get a mail; future invoices go to the person |
 | What a child registers itself | hidden; or the legal guardians are told that there is a registration; or visible |
 

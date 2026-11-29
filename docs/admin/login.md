@@ -256,7 +256,8 @@ Children and legal guardians → Own login from age*, 6 to 18, default **14**). 
 
 - **From the minimum age** the legal guardians can give their child an own login address in the portal, on the page of the
   child, if it has none yet. The child gets a login mail at once; its first login confirms the address. A child with an own
-  login reads its forms (also the safety sheet) but does not change them; the legal guardians keep seeing everything.
+  login reads its forms (also the safety sheet) but does not change them, and it does not cancel or change registrations its legal
+  guardians made, nor answer a place offered for them; the legal guardians keep seeing everything.
 - **Before the minimum age** the child cannot log in, even with a login address: the person page says *No login yet: younger than
   the minimum age for an own login*.
 - **An exception for one child:** people with *People – Edit* can press *Allow the login before the minimum age* on the person
@@ -396,7 +397,7 @@ Whoever may log in sees in the portal:
 - ***Delete my data***: the person asks for the deletion in the portal, with the checkbox "Yes, I ask for the deletion of my data.".
   The request becomes a task for the administrators, as with the link in every mail; afterwards the portal says "You asked for
   the deletion of your data on …". It needs a full login, not the link of a mail;
-- the **newsletter** switch, while the newsletter is on ([Newsletter](newsletter.md)).
+- the **newsletter** switch, while the newsletter is on – while it is off only to people who are still subscribed, to unsubscribe ([Newsletter](newsletter.md)).
 
 More comes from links, not from the login: **members** see their memberships (type, since, until – on the start page) and their
 invoices; **legal guardians** their children; members of a **group** get the offers of a registration round meant for that group

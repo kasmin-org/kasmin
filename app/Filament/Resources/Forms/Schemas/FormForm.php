@@ -11,6 +11,7 @@ use App\Support\Forms\Audience;
 use App\Support\Forms\ChoiceLists;
 use App\Support\Forms\FieldLabels;
 use App\Support\Forms\Formats;
+use App\Support\People\Children;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
 use Filament\Forms\Components\DatePicker;
@@ -40,7 +41,9 @@ class FormForm
                 Select::make('kind')->label(__('admin.form.kind'))->options(__('admin.form.kinds'))->default('person')->required()->live()->disabledOn('edit')->hintIcon(...$hint('kind')),
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200)->rule(fn (?Form $record) => new UniqueName(Form::query(), $record?->getKey())),
                 Textarea::make('description')->label(__('admin.form.description')),
-                Select::make('applies_to')->label(__('admin.form.applies_to'))->options(Audience::options())->default('all')->required()->visible(fn ($get) => $get('kind') !== 'registration')
+                Select::make('applies_to')->label(__('admin.form.applies_to'))
+                    // Without children and legal guardians (V6) a form for children applies to nobody: not offered (kept if chosen before).
+                    ->options(fn (?Form $record) => Children::used() || $record?->getAttribute('applies_to') === 'children' ? Audience::options() : array_diff_key(Audience::options(), ['children' => true]))->default('all')->required()->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('applies_to')),
                 TextInput::make('applies_until_age')->label(__('admin.form.applies_until_age'))->numeric()->minValue(1)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('applies_until_age')),

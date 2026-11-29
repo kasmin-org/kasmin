@@ -4,6 +4,11 @@ namespace Tests\Feature\People;
 
 use App\Filament\Pages\GlobalSettingsPage;
 use App\Filament\Pages\OrganisationSettingsPage;
+use App\Filament\Resources\Automations\Pages\CreateAutomation;
+use App\Filament\Resources\Events\Pages\EditEvent;
+use App\Filament\Resources\Events\RelationManagers\WaitlistRelationManager;
+use App\Filament\Resources\Forms\Pages\CreateForm;
+use App\Filament\Resources\Mailings\Pages\CreateMailing;
 use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\Participation;
@@ -15,6 +20,7 @@ use App\Support\Install\Defaults;
 use App\Support\People\Children;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
+use Filament\Forms\Components\Select;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
@@ -121,12 +127,36 @@ class ChildrenSwitchTest extends TestCase
         Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsVisible('max_guardians')->assertFormFieldIsVisible('gender_note_female');
         Settings::set(Children::SETTING, '0');
         Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsHidden('max_guardians')->assertFormFieldIsHidden('min_login_age')
-            ->assertFormFieldIsHidden('guardian_until_age')->assertFormFieldIsHidden('gender_note_female')->assertFormFieldIsVisible('own_event_days');
+            ->assertFormFieldIsHidden('guardian_until_age')->assertFormFieldIsHidden('gender_note_female')->assertFormFieldIsVisible('own_event_days')
+            ->assertFormFieldIsHidden('own_registrations')->assertSee('Own events')->assertDontSee('Children and legal guardians'); // 0.34.1
         // Saving keeps the hidden values.
         Settings::set('max_guardians', '4');
         Livewire::test(OrganisationSettingsPage::class)->call('save')->assertHasNoFormErrors();
         Settings::flush();
         $this->assertSame('4', Settings::get('max_guardians'));
+    }
+
+    /** 0.34.1: off, the forms of the admin interface and the public event page offered choices about children. */
+    public function test_off_the_forms_offer_no_choices_about_children(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Settings::set(Children::SETTING, '0');
+        $event = Event::query()->create(['title' => 'Assembly', 'starts_at' => '2027-07-01 18:00', 'ends_at' => '2027-07-01 21:00', 'status' => 'open', 'public_page' => true]);
+        $event->roles()->create(['role_key' => 'child', 'capacity' => 1, 'registered_by' => 'guardian']);
+        $waiting = Participation::query()->create(['event_id' => $event->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
+
+        Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'adults']);
+        Livewire::test(CreateMailing::class)->assertFormFieldIsHidden('one_per_family');
+        Livewire::test(CreateAutomation::class)->fillForm(['action' => 'send_template'])
+            ->assertFormFieldExists('config.to', fn (Select $field) => array_keys($field->getOptions()) === ['person']);
+        Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class])->mountTableAction('flags', $waiting)
+            ->assertTableActionDataSet(['flags' => []])->assertDontSee(__('events.waitlist_flags.sibling'));
+        $this->get('/events/'.$event->public_id)->assertOk()->assertDontSee(__('public.register_child'));
+
+        Settings::set(Children::SETTING, '1');
+        Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'children', 'adults']);
+        Livewire::test(CreateMailing::class)->assertFormFieldIsVisible('one_per_family');
+        $this->get('/events/'.$event->public_id)->assertOk()->assertSee(__('public.register_child'));
     }
 
     public function test_rest_reads_and_sets_the_switch(): void

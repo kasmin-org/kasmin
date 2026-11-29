@@ -11,7 +11,7 @@ to people who subscribed, and everybody can subscribe and unsubscribe in several
 
 | Setting | Meaning |
 |---|---|
-| *Use the newsletter* | Off: nobody can subscribe, no newsletter mailing is prepared, the portal shows no switch. People who subscribed stay subscribed for later. |
+| *Use the newsletter* | Off: nobody can subscribe, no newsletter mailing is prepared, and newsletter mails still waiting are not sent. The portal shows the switch only to people who are still subscribed, so that they can unsubscribe. People who subscribed stay subscribed for later. |
 | *Sign-up form* | The public form of the kind **Newsletter** where people subscribe. Needed to switch on; only active forms of that kind are offered. |
 | *Ask for the newsletter on other public forms* | Public forms of other kinds (event, application, sign-up of legal guardians) show the question *I would like to receive the newsletter by e-mail. I can unsubscribe at any time.* where their switch *Ask for the newsletter* is on. |
 
@@ -70,8 +70,13 @@ Example: 240 people are in the group *Members*, 95 of them subscribed. A newslet
 145 people as *not subscribed*. A newsletter without recipients goes to all subscribers, e.g. 95 members and 60 people from
 outside who subscribed with the public form: 155 mails.
 
-Ordinary mailings (switch off) are not affected by the newsletter: they respect *Receive no more information about events* and the opt-outs per
-event series and group, as before.
+Ordinary mailings (switch off) respect *Receive no more information about events* and the opt-outs per event series and group, as
+before – and with a template of the category *Newsletter* also a refusal of the newsletter: who unsubscribed does not get it.
+
+**Changes after preparing:** a newsletter checks the subscription again when each mail is sent. Who unsubscribes while the mails
+wait in the queue – or everybody, when the newsletter is switched off meanwhile – does not get it; the mail is cancelled (*not
+subscribed to the newsletter (any more)*). A prepared mailing that is changed (e.g. switched to a newsletter, other recipients or
+template) is a draft again: the held mails are deleted and it is prepared anew.
 
 ## The link to unsubscribe
 

@@ -2,8 +2,11 @@
 
 namespace Tests\Feature\People;
 
+use App\Filament\Resources\Groups\Pages\EditGroup;
+use App\Filament\Resources\Groups\RelationManagers\RolesRelationManager;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\Pages\ViewPerson;
+use App\Filament\Resources\People\RelationManagers\EmergencyContactsRelationManager;
 use App\Filament\Resources\People\RelationManagers\MembershipsRelationManager;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
@@ -89,6 +92,22 @@ class MembershipsTest extends TestCase
     {
         $this->expectException(ValidationException::class);
         Memberships::add($this->person('Ben'), $this->member, '2027-03-01', '2027-02-28');
+    }
+
+    /** 0.34.1: the new tables of the person and group pages named their records by the class ("Keine memberships"). */
+    public function test_the_new_tables_name_their_records_in_the_language_of_the_installation(): void
+    {
+        $this->login('administrator');
+        app()->setLocale('de');
+        $ann = $this->person('Ann');
+        $group = Group::query()->create(['name' => 'Team', 'kind' => 'manual']);
+
+        Livewire::test(MembershipsRelationManager::class, ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class])->assertOk()
+            ->assertSee('Keine Mitgliedschaften')->assertDontSee('memberships');
+        Livewire::test(EmergencyContactsRelationManager::class, ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class])->assertOk()
+            ->assertDontSee('emergency contact');
+        Livewire::test(RolesRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditGroup::class])->assertOk()
+            ->assertSee('Keine Rollen der Gruppe')->assertDontSee('Group Role Assignment');
     }
 
     public function test_person_page_adds_ends_corrects_and_shows_the_history(): void

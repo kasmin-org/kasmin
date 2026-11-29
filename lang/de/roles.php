@@ -20,5 +20,5 @@ return [
     'group_keeps_manual' => 'Diese Gruppe hat Rollen und bleibt deshalb von Hand gepflegt. Um die Art zu ändern, zuerst ihre Rollen entfernen.',
     'group_keeps_no_waitlist' => 'Diese Gruppe hat Rollen und kann deshalb keine Warteliste haben.',
     'group_members_protected' => 'Diese Gruppe gibt ihren Mitgliedern Rollen: Nur Administrator:innen können Mitglieder aufnehmen oder entfernen.',
-    'via_groups' => 'Über Gruppen: :roles',
+    'via_groups' => 'Über Gruppen: :roles', 'group_role' => 'Rolle der Gruppe', 'group_roles' => 'Rollen der Gruppe',
 ];

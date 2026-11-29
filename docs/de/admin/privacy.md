@@ -26,7 +26,8 @@ einer aktiven Rolle müssen sie zuerst verlieren.
 ihrer Felder (gemerktes Gerät, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung), und alle Sitzungen, Links in Mails,
 Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Für Kinder,
 für die die Person gezahlt hat, zahlt ab dann ihre nächste erziehungsberechtigte Person; Antworten, die einmal für die Familie
-gegeben wurden, gehen an ein Geschwisterkind bei derselben Veranstaltung (siehe [Familien](families.md)).
+gegeben wurden, gehen an ein Geschwisterkind bei derselben Veranstaltung mit genau denselben Erziehungsberechtigten – nie an ein
+Halbgeschwister –, sonst werden sie gelöscht (siehe [Familien](families.md)).
 
 Die **Kopie der Daten** (*Personen → (Person) → Daten herunterladen*, im Portal *Kopie meiner Daten*) enthält die Person und die
 Kinder, für die sie erziehungsberechtigt ist, jeweils mit Adresse und zahlender erziehungsberechtigter Person, ihre
@@ -73,7 +74,7 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 
 | Nr. | Kategorie (Schlüssel) | Was dazugehört – Beispiele für Aktionen |
 |---|---|---|
-| 1 | Anmeldung und Sicherheit (`security`) | An- und Abmeldungen (`login.succeeded`, `login.failed`, `logout`), zweiter Faktor, Anmeldeadressen (`address.changed`), API-Tokens (`api.token_created`, `api.auth_failed`), Rollen und wer sie hat (`Role.updated`, `RoleAssignment.created`), *Ansehen als* im Portal, der Schlüssel der Sicherungen (`system.key_shown`) |
+| 1 | Anmeldung und Sicherheit (`security`) | An- und Abmeldungen (`login.succeeded`, `login.failed`, `logout`), zweiter Faktor, Anmeldeadressen (`address.changed`), API-Tokens (`api.token_created`, `api.auth_failed`), Rollen und wer sie hat (`Role.updated`, `RoleAssignment.created`), *Ansehen als* im Portal, das Sichern des Schlüssels der Installation (`system.key_shown`, `system.key_downloaded`) |
 | 2 | Personen und Mitgliedschaften (`people`) | Personen und ihre Kontaktdaten (`Person.updated`, `ContactPoint.created`), Erziehungsberechtigte und Gäste, Gruppen und ihre Mitglieder, Mitgliedschaften und Mitgliedsarten, eigene Felder, zusammengeführte Doppelte, Importe von Personen |
 | 3 | Veranstaltungen und Anmeldungen (`events`) | Veranstaltungen, Reihen, Preise und Raten, Anmelderunden, Anmeldungen und ihr Stand (`Participation.updated`, `participation.offered`), Wartelisten, Einteilungen, Listen ohne Gesundheitsdaten (`list.exported`), Statistiken |
 | 4 | Formulare (`forms`) | Formulare und ihre Felder, ausgefüllte Formulare ohne vertrauliche Felder (`form.saved`), öffentliche Formulare |

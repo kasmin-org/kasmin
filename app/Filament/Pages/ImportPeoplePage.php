@@ -10,6 +10,7 @@ use App\Models\PersonField;
 use App\Support\Auth\Permissions;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
+use App\Support\People\Children;
 use App\Support\People\PersonFields;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
@@ -78,10 +79,21 @@ class ImportPeoplePage extends Page
         $this->form->fill($this->data);
     }
 
+    /**
+     * The fields a column can be mapped to. Without children and legal guardians (V6) not the columns of legal guardians and
+     * the family: they are neither offered nor guessed (the import would refuse such rows).
+     *
+     * @return list<string>
+     */
+    private static function fields(): array
+    {
+        return Children::used() ? PeopleImporter::FIELDS : array_values(array_filter(PeopleImporter::FIELDS, fn (string $f) => $f !== 'family' && ! str_starts_with($f, 'guardian')));
+    }
+
     public function form(Schema $schema): Schema
     {
         $fieldSelects = array_map(fn (string $field) => Select::make('mapping.'.$field)->label($field)->options(fn () => array_combine($this->columns, $this->columns) ?: [])
-            ->placeholder('–'), PeopleImporter::FIELDS);
+            ->placeholder('–'), self::fields());
 
         return $schema->statePath('data')->components([
             Section::make(__('import.step_source'))->columns(2)->schema([
@@ -132,8 +144,9 @@ class ImportPeoplePage extends Page
             return;
         }
         // Guess: a column named like a field, or like the Webling standard property.
+        /** @var array<string, mixed> $mapping */
         $mapping = [];
-        foreach (PeopleImporter::FIELDS as $field) {
+        foreach (self::fields() as $field) {
             $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null));
             $mapping[$field] = $guess;
         }

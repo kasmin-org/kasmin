@@ -112,6 +112,12 @@ class SystemStatus
             'detail' => $backup === null ? __('system.status.backup_none') : __('system.status.backup_last', ['time' => $backup['at']->diffForHumans(), 'size' => number_format($backup['size'] / 1048576, 1)]),
             'url' => self::docsUrl('admin/upgrading'),
         ];
+        // S1: the key of the installation is not in any backup.
+        $saved = app(KeyBackup::class)->lastSaved();
+        $checks[] = [
+            'key' => 'app_key', 'label' => __('system.key_backup.title'), 'status' => $saved === null ? 'warning' : 'ok', 'url' => self::docsUrl('admin/system').'#saving-the-key',
+            'detail' => $saved === null ? __('system.key_backup.never_short') : __('system.key_backup.saved_short', ['date' => $saved['at']->isoFormat('LL')]),
+        ];
         $remote = RemoteBackup::configured() ? RemoteBackup::state() : null;
         $checks[] = [
             'key' => 'backup_remote', 'label' => __('system.backup.remote'), 'url' => self::docsUrl('admin/upgrading'),
@@ -158,6 +164,16 @@ class SystemStatus
                 self::docsUrl('development/versioning'));
         } else {
             $notifications->resolve('php_lowest:');
+        }
+
+        // S1: reminded until the key is saved; a new key has to be saved again.
+        if (app(KeyBackup::class)->isSaved()) {
+            $notifications->resolve('app_key_not_saved');
+        } else {
+            $notifications->raise('app_key_not_saved', 'warning',
+                ['de' => (string) __('system.key_backup.notification_title', [], 'de'), 'en' => (string) __('system.key_backup.notification_title', [], 'en')],
+                ['de' => (string) __('system.key_backup.notification', [], 'de'), 'en' => (string) __('system.key_backup.notification', [], 'en')],
+                url('/admin/system').'#key-backup');
         }
 
         $other = app(DatabaseEngine::class)->tablesNotInnoDb();

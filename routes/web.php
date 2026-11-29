@@ -25,6 +25,7 @@ use App\Http\Controllers\PublicRegistrationController;
 use App\Http\Controllers\StatisticsExportController;
 use App\Http\Controllers\SupplierInvoiceReceiptController;
 use App\Http\Controllers\System\BackupController;
+use App\Http\Controllers\System\KeyBackupController;
 use App\Http\Controllers\System\SystemPageController;
 use App\Http\Controllers\System\UpgradeController;
 use App\Http\Controllers\ViewAsController;
@@ -114,8 +115,10 @@ Route::middleware('auth')->group(function () {
         Route::post('/restore', [BackupController::class, 'restore'])->middleware('throttle:install')->name('admin.backups.restore');
         Route::get('/{name}', [BackupController::class, 'download'])->where('name', '[A-Za-z0-9_.-]+')->name('admin.backups.download');
     });
-    // System page (0.34): tables to InnoDB (R26), disclaimer (N4).
+    // System page (0.34): save the key (S1), tables to InnoDB (R26), disclaimer (N4).
     Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->prefix('admin/system')->group(function () {
+        Route::post('/key/code', [KeyBackupController::class, 'code'])->middleware('throttle:login-send')->name('admin.system.key.code');
+        Route::post('/key', [KeyBackupController::class, 'store'])->middleware('throttle:two-factor')->name('admin.system.key');
         Route::post('/tables', [SystemPageController::class, 'convertTables'])->middleware('throttle:install')->name('admin.system.tables');
         Route::post('/disclaimer', [SystemPageController::class, 'acceptDisclaimer'])->name('admin.system.disclaimer');
     });

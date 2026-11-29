@@ -69,15 +69,16 @@ class SystemStatusTest extends TestCase
         $this->assertTrue(SystemNotification::query()->where('key', 'cron_missing')->exists());
         $this->assertTrue(SystemNotification::query()->where('key', 'like', 'php_lowest:%')->exists());
         $this->assertTrue(SystemNotification::query()->where('key', 'kasmin_update:99.0.0')->exists());
-        $this->assertSame(3, OutgoingMail::query()->where('to_address', 'admin@example.org')->count());
+        $this->assertTrue(SystemNotification::query()->where('key', 'app_key_not_saved')->exists(), 'S1: the key was never saved');
+        $this->assertSame(4, OutgoingMail::query()->where('to_address', 'admin@example.org')->count());
         $this->assertSame(0, OutgoingMail::query()->where('to_address', 'board@example.org')->count());
 
         $open = app(SystemNotifications::class)->openFor($admin);
-        $this->assertCount(3, $open);
+        $this->assertCount(4, $open);
         $first = $open->first();
         $this->assertNotNull($first);
         app(SystemNotifications::class)->dismiss($first, $admin);
-        $this->assertCount(2, app(SystemNotifications::class)->openFor($admin));
+        $this->assertCount(3, app(SystemNotifications::class)->openFor($admin));
 
         // Scheduler runs → cron notification resolved.
         SystemStatus::heartbeat();

@@ -367,6 +367,9 @@ class DocumentBookings
             if ($line->discount_cents !== 0) {
                 $rows[] = $this->side($discounts, $line->discount_cents) + ['cost_center' => $center, 'text' => $line->discount_label ?? $line->description, 'event' => $event];
             }
+            if ((int) $line->member_discount_cents !== 0) { // V5: on the account of the discounts, like the others
+                $rows[] = $this->side($discounts, (int) $line->member_discount_cents) + ['cost_center' => $center, 'text' => $line->member_discount_label ?? $line->description, 'event' => $event];
+            }
         }
 
         return $rows;

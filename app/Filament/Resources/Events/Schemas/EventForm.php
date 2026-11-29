@@ -128,6 +128,15 @@ class EventForm
                         Money::input('price_cents', __('admin.finance.price')),
                         Money::input('role_discount_cents', __('admin.finance.role_discount'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.role_discount_hint')),
+                        // V5: member discount as an amount or a percentage, not both.
+                        Money::input('member_discount_cents', __('event_memberships.member_discount_cents'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.member_discount_hint'))
+                            ->rule(fn ($get) => function (string $attribute, mixed $value, Closure $fail) use ($get): void {
+                                if ((float) $value > 0 && (int) $get('member_discount_percent') > 0) {
+                                    $fail((string) __('event_memberships.member_discount_one'));
+                                }
+                            }),
+                        TextInput::make('member_discount_percent')->label(__('event_memberships.member_discount_percent'))->numeric()->integer()->minValue(0)->maxValue(100)->default(0)->suffix('%')
+                            ->dehydrateStateUsing(fn ($state) => (int) $state),
                         Toggle::make('counts_as_sibling')->label(__('admin.finance.counts_as_sibling'))->default(true)->inline(false)->visible(fn () => Children::used())
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.counts_as_sibling_hint')),
                         Toggle::make('for_guests')->label(__('participant_roles.for_guests'))->default(false)->inline(false)

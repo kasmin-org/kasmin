@@ -72,6 +72,7 @@ class Presenter
                 'id' => $r->id, 'name' => $r->label(), 'kind' => $r->kind, 'for_guests' => $r->for_guests, 'capacity' => $r->capacity, 'reserve_places' => $r->reserve_places, 'occupied' => $r->occupied(),
                 'bookable_left' => $r->bookableLeft(), 'waitlist' => $r->waitlistLength(), 'min_age' => $r->min_age, 'max_age' => $r->max_age,
                 'price' => $r->price_cents / 100, 'role_discount' => $r->role_discount_cents / 100, 'registered_by' => $r->registered_by,
+                'member_discount' => $r->member_discount_cents / 100, 'member_discount_percent' => $r->member_discount_percent, // V5
                 'counts_as_sibling' => $r->counts_as_sibling, 'waitlist_order' => $r->waitlist_order ?? [],
                 'registration_form' => $r->registration_form_id,
                 'event_membership_type' => $r->event_membership_type_id, // V3
@@ -126,8 +127,9 @@ class Presenter
             // What a line of a single invoice is booked on (R20); null for lines booked by the rules of events and membership fees.
             $accounts = Account::query()->whereIn('id', $i->lines->pluck('revenue_account_id')->filter()->unique()->all())->pluck('name', 'id');
             $centers = CostCenter::query()->whereIn('id', $i->lines->pluck('cost_center_id')->filter()->unique()->all())->pluck('name', 'id');
-            $data['lines'] = $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'gross' => ($l->amount_cents + $l->discount_cents) / 100,
+            $data['lines'] = $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'gross' => $l->grossCents() / 100,
                 'discount' => $l->discount_cents / 100, 'discount_kind' => $l->discount_kind, 'discount_label' => $l->discount_label,
+                'member_discount' => (int) $l->member_discount_cents / 100, 'member_discount_label' => $l->member_discount_label, 'kind' => $l->kind, // V5, V3
                 'revenue_account' => $accounts->get((int) $l->revenue_account_id), 'revenue_account_id' => $l->revenue_account_id,
                 'cost_center' => $centers->get((int) $l->cost_center_id), 'cost_center_id' => $l->cost_center_id])->values()->all();
             $data['payments'] = $i->payments->map(fn ($p) => ['amount' => $p->amount_cents / 100, 'paid_on' => $p->paid_on->toDateString(), 'method' => $p->method])->values()->all();

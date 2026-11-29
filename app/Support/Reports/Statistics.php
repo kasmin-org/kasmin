@@ -180,7 +180,7 @@ class Statistics
     {
         $invoices = Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected'])->get();
         $income = (int) $invoices->sum('total_cents');
-        $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->sum('discount_cents');
+        $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->selectRaw('COALESCE(SUM(discount_cents + member_discount_cents), 0) AS cents')->value('cents'); // V5 too
         $participants = $this->participants($event)->count();
         $byAccount = Accounting::used() ? $this->costsByAccount($event) : null;
         $costs = $byAccount !== null ? (int) array_sum($byAccount) : null;
@@ -225,14 +225,15 @@ class Statistics
     }
 
     /**
-     * Sibling and role discounts of an event (AD65): how many lines got which discount, and the sums.
+     * Sibling, role and member discounts of an event (AD65, V5): how many lines got which discount, and the sums.
      *
-     * @return array{sibling: array<int, array{count: int, cents: int}>, role: array{count: int, cents: int}}
+     * @return array{sibling: array<int, array{count: int, cents: int}>, role: array{count: int, cents: int}, member: array{count: int, cents: int}}
      */
     public function discounts(Event $event): array
     {
-        $lines = InvoiceLine::query()->whereHas('invoice', fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']))
-            ->where('discount_cents', '>', 0)->get();
+        $valid = fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']);
+        $members = InvoiceLine::query()->whereHas('invoice', $valid)->where('member_discount_cents', '>', 0)->get();
+        $lines = InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get();
         $sibling = [];
         foreach ($lines->where('discount_kind', 'sibling') as $line) {
             $position = $line->discount_position ?? (preg_match('/(\d+)\./', $line->description, $m) === 1 ? (int) $m[1] : (preg_match('/no\. (\d+)/', $line->description, $m) === 1 ? (int) $m[1] : 0));
@@ -242,7 +243,8 @@ class Statistics
         ksort($sibling);
         $role = $lines->where('discount_kind', 'role');
 
-        return ['sibling' => $sibling, 'role' => ['count' => $role->count(), 'cents' => (int) $role->sum('discount_cents')]];
+        return ['sibling' => $sibling, 'role' => ['count' => $role->count(), 'cents' => (int) $role->sum('discount_cents')],
+            'member' => ['count' => $members->count(), 'cents' => (int) $members->sum('member_discount_cents')]];
     }
 
     /**

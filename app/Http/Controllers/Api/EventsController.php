@@ -326,6 +326,7 @@ class EventsController extends ApiController
             'roles.*.kind' => ['sometimes', Rule::in(EventRole::KINDS)],
             'roles.*.for_guests' => ['sometimes', 'boolean'],
             'roles.*.event_membership_type' => ['sometimes', 'nullable'], // V3: id or exact name of a type for the duration of an event
+            'roles.*.member_discount' => ['nullable', 'numeric', 'min:0', 'max:1000000'], 'roles.*.member_discount_percent' => ['nullable', 'integer', 'between:0,100'], // V5
             'membership_fee' => ['sometimes', Rule::in(['included', 'extra'])],
             'roles.*.capacity' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.reserve_places' => ['nullable', 'integer', 'min:0', 'max:100000'],
@@ -433,6 +434,9 @@ class EventsController extends ApiController
         }
         $roles = $roles !== null ? $this->knownRoles($event, $roles, $errors) : null;
         foreach ($roles ?? [] as $i => $role) {
+            if ((float) ($role['member_discount'] ?? 0) > 0 && (int) ($role['member_discount_percent'] ?? 0) > 0) {
+                $errors["roles.{$i}.member_discount"][] = 'Give the member discount as an amount or as a percentage, not both.';
+            }
             if (($role['event_membership_type'] ?? null) !== null) {
                 $type = Records::require(MembershipType::query(), $role['event_membership_type'], "roles.{$i}.event_membership_type");
                 $type->validity === 'event' ? $roles[$i]['event_membership_type'] = $type->id : $errors["roles.{$i}.event_membership_type"][] = (string) __('event_memberships.event_types_only');
@@ -598,12 +602,12 @@ class EventsController extends ApiController
                     $values[$key] = $key === 'registered_by' && $template[$key] === 'guardian' && ! Children::used() ? 'self' : $template[$key];
                 }
             }
-            foreach (['kind', 'for_guests', 'reserve_places', 'registered_by', 'counts_as_sibling', 'waitlist_order'] as $key) {
+            foreach (['kind', 'for_guests', 'reserve_places', 'registered_by', 'counts_as_sibling', 'waitlist_order', 'member_discount_percent'] as $key) {
                 if (isset($role[$key])) {
                     $values[$key] = $role[$key];
                 }
             }
-            foreach (['price' => 'price_cents', 'role_discount' => 'role_discount_cents'] as $key => $column) {
+            foreach (['price' => 'price_cents', 'role_discount' => 'role_discount_cents', 'member_discount' => 'member_discount_cents'] as $key => $column) {
                 if (isset($role[$key])) {
                     $values[$column] = (int) round(((float) $role[$key]) * 100);
                 }

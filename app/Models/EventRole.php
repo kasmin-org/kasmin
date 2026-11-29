@@ -26,6 +26,8 @@ use Illuminate\Validation\ValidationException;
  * @property string $kind participant, care or team
  * @property bool $for_guests guests of participants register in this role (PA05)
  * @property int $sort
+ * @property int $member_discount_cents member discount as an amount (V5), 0 = none
+ * @property int $member_discount_percent member discount as a percentage of the price (V5), 0 = none
  * @property int|null $event_membership_type_id who is no member at the start becomes a member of this type for the duration (V3)
  * @property int|null $capacity
  * @property int $reserve_places
@@ -65,7 +67,7 @@ class EventRole extends Model
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['reserve_places' => 0, 'registered_by' => 'guardian', 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0];
+    protected $attributes = ['reserve_places' => 0, 'registered_by' => 'guardian', 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0, 'member_discount_cents' => 0, 'member_discount_percent' => 0];
 
     protected static function booted(): void
     {
@@ -98,7 +100,7 @@ class EventRole extends Model
 
     protected function casts(): array
     {
-        return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array', 'for_guests' => 'boolean'];
+        return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array', 'for_guests' => 'boolean', 'member_discount_cents' => 'integer', 'member_discount_percent' => 'integer'];
     }
 
     /** The name of a template in the language of the installation, or null for a key that is no template. */

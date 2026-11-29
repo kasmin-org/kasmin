@@ -102,6 +102,7 @@
                             <li>{{ __('reports.no_sibling') }}</li>
                         @endforelse
                         <li>{{ __('reports.role_discounts') }}: {{ $discounts['role']['count'] }} × ({{ $money($discounts['role']['cents']) }})</li>
+                        <li>{{ __('event_memberships.member_discount') }}: {{ $discounts['member']['count'] }} × ({{ $money($discounts['member']['cents']) }})</li>
                     </ul>
                 </x-filament::section>
             @endif

@@ -91,8 +91,11 @@ class InvoiceResource extends Resource
                         ->formatStateUsing(fn (InvoiceLine $record, $state) => self::lineText($record, (string) $state)),
                     // A credit note mirrors its invoice: the amount before the discount, the discount with the opposite sign (R5).
                     TextEntry::make('amount_cents')->hiddenLabel()->alignEnd()
-                        ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasOwnDiscountLine()
-                            ? new HtmlString(e(Invoice::money($record->grossCents())).'<br><span class="text-gray-500">'.e($record->discountText()).'</span>')
+                        ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasOwnDiscountLine() || $record->hasMemberDiscountLine()
+                            ? new HtmlString(e(Invoice::money($record->grossCents()))
+                                .($record->hasOwnDiscountLine() ? '<br><span class="text-gray-500">'.e($record->discountText()).'</span>' : '')
+                                // The member discount (V5), after the other discount.
+                                .($record->hasMemberDiscountLine() ? '<br><span class="text-gray-500">'.e((string) $record->member_discount_label).' '.e($record->memberDiscountText()).'</span>' : ''))
                             : Invoice::money((int) $state).($record->discount_cents !== 0 ? ' ('.__('finance.discount').' '.$record->discountText().')' : '')),
                 ]),
             ]),

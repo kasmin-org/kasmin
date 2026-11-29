@@ -24,6 +24,7 @@ use App\Http\Controllers\Api\GroupRolesController;
 use App\Http\Controllers\Api\GroupsController;
 use App\Http\Controllers\Api\GuardiansController;
 use App\Http\Controllers\Api\ImportsController;
+use App\Http\Controllers\Api\LettersController;
 use App\Http\Controllers\Api\LoginsController;
 use App\Http\Controllers\Api\MailController;
 use App\Http\Controllers\Api\MailLogController;
@@ -298,6 +299,11 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/mailings/{mailing}/prepare', [MailController::class, 'prepareMailing'])->whereNumber('mailing');
     Route::post('/mailings/{mailing}/release', [MailController::class, 'releaseMailing'])->whereNumber('mailing');
     Route::get('/outgoing-mails', [MailLogController::class, 'outgoing']);
+    // Letters for people without e-mail (V10): the print queue and address labels.
+    Route::get('/letters', [LettersController::class, 'index']);
+    Route::get('/letters/pdf', [LettersController::class, 'pdf']);
+    Route::post('/letters/printed', [LettersController::class, 'printed']);
+    Route::get('/labels', [LettersController::class, 'labels']);
     Route::get('/bad-addresses', [MailLogController::class, 'badAddresses']);
     Route::post('/bad-addresses/{address}/clear', [MailLogController::class, 'clearBadAddress'])->whereNumber('address');
     Route::get('/sender-profiles', [MailLogController::class, 'senderProfiles']);

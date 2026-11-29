@@ -1,0 +1,193 @@
+<?php
+
+namespace App\Support\Mail;
+
+use App\Models\Invoice;
+use App\Models\Organisation;
+use App\Models\OutgoingMail;
+use App\Models\Person;
+use App\Support\Audit\Audit;
+use App\Support\Finance\InvoicePdf;
+use App\Support\Settings;
+use Barryvdh\DomPDF\Facade\Pdf;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Letters for people without e-mail (V10, 0.35). What Kasmin would mail to a person or an organisation "by post" – an
+ * invoice, a reminder, an invitation, a mailing, a mail of an automation – is an entry of the mail log on the channel
+ * "post" with the status "print": the page "To print" collects them. They are printed together as one PDF – every letter
+ * on its own pages with the address in the window of a window envelope (DIN 5008 form B / ÖNORM A 1080: 20 mm from the
+ * left, 45 mm from the top), its invoices behind it – and then marked as printed. The address is the one the person or
+ * organisation has when the letter is printed, so a corrected address is on the letter.
+ */
+class Letters
+{
+    /**
+     * The letters waiting to be printed, the oldest first.
+     *
+     * @return Builder<OutgoingMail>
+     */
+    public static function waiting(): Builder
+    {
+        return OutgoingMail::query()->where('channel', 'post')->where('status', 'print')->orderBy('id');
+    }
+
+    /**
+     * The address of a letter on the envelope, as it is now: name and lines, or null when there is none to print.
+     *
+     * @return array{name: string, lines: list<string>}|null
+     */
+    public static function address(OutgoingMail $mail): ?array
+    {
+        if ($mail->organisation_id !== null) {
+            $organisation = $mail->relationLoaded('organisation') ? $mail->organisation : Organisation::query()->find($mail->organisation_id);
+
+            return $organisation !== null ? self::ofOrganisation($organisation) : null;
+        }
+        $person = $mail->relationLoaded('person') ? $mail->person : Person::query()->find($mail->person_id);
+
+        return $person !== null ? self::ofPerson($person) : null;
+    }
+
+    /**
+     * A person's address for an envelope or a label: street, postal code and town, and the country in capitals when it is
+     * not the country of the organisation (the country of its IBAN). Null without street and town.
+     *
+     * @return array{name: string, lines: list<string>}|null
+     */
+    public static function ofPerson(Person $person): ?array
+    {
+        if (! $person->hasAddress() || $person->getAttribute('anonymised_at') !== null) {
+            return null;
+        }
+        $lines = [trim((string) $person->street), trim($person->postal_code.' '.$person->city)];
+        $country = self::foreignCountry($person->country);
+        if ($country !== null) {
+            $lines[] = $country;
+        }
+
+        return ['name' => $person->fullName(), 'lines' => array_values(array_filter($lines, fn (string $l) => $l !== ''))];
+    }
+
+    /**
+     * An organisation's address: "Attn." the contact person and the lines as entered. Null without an address.
+     *
+     * @return array{name: string, lines: list<string>}|null
+     */
+    public static function ofOrganisation(Organisation $organisation): ?array
+    {
+        if (! $organisation->hasAddress()) {
+            return null;
+        }
+
+        return ['name' => $organisation->name, 'lines' => array_values(array_filter(explode("\n", $organisation->addressLines()), fn (string $l) => trim($l) !== ''))];
+    }
+
+    /** The name of a country in capitals for the last line, when it is not the country of the organisation. */
+    private static function foreignCountry(?string $code): ?string
+    {
+        $code = strtoupper(trim((string) $code));
+        $home = strtoupper(substr(str_replace(' ', '', (string) Settings::get('organisation_iban')), 0, 2));
+        if ($code === '' || $home === '' || $code === $home) {
+            return null;
+        }
+        $name = class_exists(\Locale::class) ? (string) \Locale::getDisplayRegion('-'.$code, app()->getLocale()) : '';
+
+        return mb_strtoupper($name !== '' && $name !== $code ? $name : $code);
+    }
+
+    /**
+     * One PDF of the letters, in the order given; letters without an address are left out (they stay in the queue).
+     *
+     * @param  Collection<int, OutgoingMail>  $mails
+     */
+    public function pdf(Collection $mails): string
+    {
+        $letters = [];
+        foreach ($mails as $mail) {
+            $address = self::address($mail);
+            if ($address === null || ! $mail->isLetter()) {
+                continue;
+            }
+            $invoices = [];
+            $enclosures = [];
+            foreach ($mail->attachments ?? [] as $attachment) {
+                if (isset($attachment['invoice_id'])) {
+                    $invoice = Invoice::query()->with('lines', 'event', 'corrects')->find((int) $attachment['invoice_id']);
+                    if ($invoice !== null) {
+                        $invoices[] = ['invoice' => $invoice, 'paid' => (bool) ($attachment['paid'] ?? false)];
+                        $enclosures[] = app(InvoicePdf::class)->fileName($invoice, (bool) ($attachment['paid'] ?? false));
+                    }
+                } elseif (isset($attachment['name']) || isset($attachment['file']) || isset($attachment['document_id']) || isset($attachment['form_response_id'])) {
+                    $enclosures[] = (string) ($attachment['name'] ?? basename((string) ($attachment['file'] ?? __('letters.enclosure'))));
+                }
+            }
+            $letters[] = ['mail' => $mail, 'address' => $address, 'body' => self::printable($mail->html), 'invoices' => $invoices, 'enclosures' => $enclosures];
+        }
+        if ($letters === []) {
+            throw new RuntimeException((string) __('letters.nothing'));
+        }
+
+        return Pdf::loadView('pdf.letters', ['letters' => $letters, 'org' => InvoicePdf::organisation(), 'locale' => app()->getLocale(), 'pdf' => app(InvoicePdf::class)])
+            ->setPaper('a4')->output();
+    }
+
+    /**
+     * The body of a mail for paper: links are written out ("the portal (https://…)"), images from elsewhere and scripts
+     * are left out.
+     */
+    public static function printable(string $html): string
+    {
+        $html = (string) preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', '', $html);
+        $html = (string) preg_replace('#<img\b(?![^>]*src="data:)[^>]*>#i', '', $html);
+
+        return (string) preg_replace_callback('#<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>#is', function (array $m): string {
+            $url = html_entity_decode($m[1]);
+            $text = trim(strip_tags($m[2]));
+            if (! preg_match('#^https?://#i', $url)) {
+                return $m[2];
+            }
+
+            return $text === '' || $text === $url ? e($url) : $m[2].' ('.e($url).')';
+        }, $html);
+    }
+
+    /**
+     * Marks letters as printed (they leave "To print"; the mail log shows when and by whom). Returns the number marked.
+     *
+     * @param  array<int>  $ids
+     */
+    public function markPrinted(array $ids, ?Person $by): int
+    {
+        return DB::transaction(function () use ($ids, $by) {
+            $count = OutgoingMail::query()->whereIn('id', $ids)->where('channel', 'post')->where('status', 'print')
+                ->update(['status' => 'printed', 'printed_at' => now(), 'printed_by_id' => $by?->id, 'sent_at' => now(), 'updated_at' => now()]);
+            if ($count > 0) {
+                Audit::record('letters.printed', null, null, ['count' => $count]);
+            }
+
+            return $count;
+        });
+    }
+
+    /**
+     * Puts printed letters back into "To print" (printed by mistake, a paper jam). Returns the number.
+     *
+     * @param  array<int>  $ids
+     */
+    public function unmark(array $ids): int
+    {
+        return DB::transaction(function () use ($ids) {
+            $count = OutgoingMail::query()->whereIn('id', $ids)->where('channel', 'post')->where('status', 'printed')
+                ->update(['status' => 'print', 'printed_at' => null, 'printed_by_id' => null, 'sent_at' => null, 'updated_at' => now()]);
+            if ($count > 0) {
+                Audit::record('letters.unmarked', null, null, ['count' => $count]);
+            }
+
+            return $count;
+        });
+    }
+}

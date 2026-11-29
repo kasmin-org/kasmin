@@ -159,7 +159,7 @@ return [
         'audiences' => ['guardians' => 'Erziehungsberechtigte', 'person' => 'Die Person selbst', 'both' => 'Beide'],
         'categories' => ['registration' => 'Anmeldung', 'waitlist' => 'Warteliste', 'invoice' => 'Rechnung', 'reminder' => 'Erinnerung', 'safety_sheet' => 'Sicherheitsblatt', 'event_information' => 'Veranstaltungsinfo', 'newsletter' => 'Newsletter', 'notification' => 'Benachrichtigung', 'system' => 'System'],
         'mailing_status' => ['paused' => 'Angehalten', 'waiting' => 'Wartet auf Freigabe', 'draft' => 'Entwurf', 'prepared' => 'Vorbereitet', 'sending' => 'Wird gesendet', 'sent' => 'Gesendet', 'cancelled' => 'Abgebrochen'],
-        'statuses' => ['paused' => 'Angehalten', 'held' => 'Zurückgehalten', 'queued' => 'Warteschlange', 'sending' => 'Wird gesendet', 'sent' => 'Gesendet', 'failed' => 'Fehlgeschlagen', 'bounced' => 'Unzustellbar', 'cancelled' => 'Abgebrochen'],
+        'statuses' => ['paused' => 'Angehalten', 'held' => 'Zurückgehalten', 'queued' => 'Warteschlange', 'sending' => 'Wird gesendet', 'sent' => 'Gesendet', 'failed' => 'Fehlgeschlagen', 'bounced' => 'Unzustellbar', 'cancelled' => 'Abgebrochen', 'print' => 'Zu drucken', 'printed' => 'Gedruckt'],
         'kinds' => ['transactional' => 'Einzelmail', 'mailing' => 'Aussendung', 'newsletter' => 'Newsletter', 'notification' => 'Benachrichtigung'],
         'hints' => [
             'is_default' => 'Wird für Mails ohne eigenes Absenderprofil verwendet.', 'reply_to' => 'Wohin Antworten gehen, wenn nicht an die Absenderadresse. Leer = an die Absenderadresse.',

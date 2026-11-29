@@ -95,12 +95,14 @@ class Mailings
 
                     continue;
                 }
-                if ($target->primaryEmail() === null) {
+                // By post (V10): a letter of the print queue; a newsletter is never a letter.
+                $letter = $target->postal_mail && $subscribed === null;
+                if ($target->primaryEmail() === null && ! $letter) {
                     $excluded[] = ['person' => $target, 'reason' => 'no_email'];
 
                     continue;
                 }
-                if ($target->contactPoints()->where('type', 'email')->where('value', $target->primaryEmail())->whereNotNull('bounced_at')->exists()) {
+                if (! $letter && $target->contactPoints()->where('type', 'email')->where('value', $target->primaryEmail())->whereNotNull('bounced_at')->exists()) {
                     $excluded[] = ['person' => $target, 'reason' => 'bad_address'];
 
                     continue;
@@ -197,7 +199,9 @@ class Mailings
 
     public function send(Mailing $mailing): int
     {
-        $count = $mailing->mails()->where('status', 'held')->update(['status' => 'queued', 'send_after' => $mailing->getAttribute('scheduled_at')]);
+        // Letters go to the print queue (V10), mails to the queue of the mail account.
+        $letters = $mailing->mails()->where('status', 'held')->where('channel', 'post')->update(['status' => 'print']);
+        $count = $letters + $mailing->mails()->where('status', 'held')->update(['status' => 'queued', 'send_after' => $mailing->getAttribute('scheduled_at')]);
         $mailing->forceFill(['status' => 'sending', 'sent_at' => now()])->save();
 
         return $count;

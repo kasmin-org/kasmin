@@ -33,6 +33,7 @@ class Presenter
         $data = [
             'id' => $p->public_id, 'first_name' => $p->first_name, 'last_name' => $p->last_name,
             'birth_date' => $p->birth_date?->toDateString(), 'age' => $p->ageAt(), 'gender' => $p->gender,
+            'postal_mail' => (bool) $p->postal_mail, // letters instead of mails (V10)
             'updated_at' => $p->updated_at?->toIso8601String(),
         ];
         if ($details) {

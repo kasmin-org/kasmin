@@ -1,0 +1,180 @@
+<?php
+
+namespace App\Filament\Resources\Letters;
+
+use App\Filament\Resources\Letters\Pages\ListLetters;
+use App\Filament\Support\AreaAccess;
+use App\Filament\Support\InArea;
+use App\Models\OutgoingMail;
+use App\Models\Person;
+use App\Support\Auth\Permissions;
+use App\Support\Mail\Labels;
+use App\Support\Mail\Letters;
+use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Field;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Filters\SelectFilter;
+use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Collection;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
+
+/**
+ * "To print" (V10): the letters of the people and organisations that get their mails by post – invoices, reminders,
+ * invitations, mailings, mails of automations. Printed together as one PDF for window envelopes, with address labels if
+ * wanted, then marked as printed. Seen by who may see the mail log, printed and marked by who may change mailings.
+ */
+class LetterResource extends Resource
+{
+    use AreaAccess;
+    use InArea;
+
+    protected static ?string $model = OutgoingMail::class;
+
+    protected static ?string $slug = 'letters';
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedPrinter;
+
+    public static function area(): string
+    {
+        return 'mailings';
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('letters.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('letters.plural');
+    }
+
+    public static function getNavigationBadge(): ?string
+    {
+        $count = Letters::waiting()->count();
+
+        return $count > 0 ? (string) $count : null;
+    }
+
+    public static function canCreate(): bool
+    {
+        return false;
+    }
+
+    public static function getEloquentQuery(): Builder
+    {
+        return parent::getEloquentQuery()->where('channel', 'post')->with('person', 'organisation');
+    }
+
+    /**
+     * The download of the letters: one PDF; marked as printed if asked (and allowed).
+     *
+     * @param  Collection<int, OutgoingMail>  $letters
+     */
+    public static function download(Collection $letters, bool $mark): ?StreamedResponse
+    {
+        try {
+            $pdf = app(Letters::class)->pdf($letters);
+        } catch (RuntimeException $e) {
+            Notification::make()->title($e->getMessage())->warning()->send();
+
+            return null;
+        }
+        $printable = $letters->filter(fn (OutgoingMail $m) => Letters::address($m) !== null);
+        if ($mark && Permissions::current('mailings', 'edit')) {
+            $person = auth()->user();
+            app(Letters::class)->markPrinted($printable->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
+        }
+        $skipped = $letters->count() - $printable->count();
+        if ($skipped > 0) {
+            Notification::make()->title(__('letters.without_address', ['count' => $skipped]))->warning()->send();
+        }
+
+        return response()->streamDownload(fn () => print ($pdf), __('letters.file').'-'.now()->format('Y-m-d').'.pdf', ['Content-Type' => 'application/pdf']);
+    }
+
+    /**
+     * Address labels of letters.
+     *
+     * @param  Collection<int, OutgoingMail>  $letters
+     * @param  array<string, mixed>  $data
+     */
+    public static function labels(Collection $letters, array $data): ?StreamedResponse
+    {
+        $found = Labels::ofLetters($letters);
+        try {
+            $pdf = app(Labels::class)->pdf($found['addresses'], (string) ($data['layout'] ?? '3x8'), (int) ($data['start'] ?? 1), 'letters');
+        } catch (RuntimeException $e) {
+            Notification::make()->title($e->getMessage())->warning()->send();
+
+            return null;
+        }
+
+        return response()->streamDownload(fn () => print ($pdf), __('letters.labels.file').'.pdf', ['Content-Type' => 'application/pdf']);
+    }
+
+    /** @return list<Field> the choice of the sheet of labels */
+    public static function labelFields(): array
+    {
+        return [
+            Select::make('layout')->label(__('letters.labels.sheet'))->options(Labels::options())->default('3x8')->required(),
+            TextInput::make('start')->label(__('letters.labels.start'))->helperText(__('letters.labels.start_hint'))->integer()->minValue(1)->maxValue(24)->default(1),
+        ];
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table->defaultSort('id')->columns([
+            TextColumn::make('created_at')->label(__('admin.mail.created_at'))->dateTime()->sortable(),
+            TextColumn::make('to_name')->label(__('letters.recipient'))->searchable()
+                ->description(fn (OutgoingMail $record) => ($address = Letters::address($record)) !== null ? implode(', ', $address['lines']) : __('letters.address_missing'))
+                ->color(fn (OutgoingMail $record) => Letters::address($record) === null ? 'danger' : null),
+            TextColumn::make('subject')->label(__('admin.mail.subject'))->limit(60)->searchable(),
+            TextColumn::make('kind')->label(__('admin.mail.kind'))->formatStateUsing(fn ($state) => __('admin.mail.kinds.'.$state))->badge(),
+            TextColumn::make('enclosures')->label(__('letters.enclosures'))
+                ->state(fn (OutgoingMail $record) => count($record->attachments ?? []) ?: null)->placeholder('–'),
+            TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn ($state) => __('admin.mail.statuses.'.$state))->badge()
+                ->color(fn ($state) => match ($state) {
+                    'printed' => 'success', 'print' => 'warning', default => 'gray'
+                })->description(fn (OutgoingMail $record) => $record->printed_at?->isoFormat('L LT')),
+        ])->filters([
+            SelectFilter::make('status')->label(__('admin.event.status'))->default('print')
+                ->options(['print' => __('admin.mail.statuses.print'), 'printed' => __('admin.mail.statuses.printed'), 'held' => __('admin.mail.statuses.held'), 'cancelled' => __('admin.mail.statuses.cancelled')]),
+        ])->recordActions([
+            Action::make('pdf')->label(__('letters.pdf_one'))->icon('heroicon-o-document-arrow-down')
+                ->action(fn (OutgoingMail $record) => self::download(collect([$record]), false)),
+        ])->toolbarActions([
+            BulkAction::make('print')->label(__('letters.pdf'))->icon('heroicon-o-printer')
+                ->schema([Toggle::make('mark')->label(__('letters.mark_after'))->default(true)->visible(fn () => Permissions::current('mailings', 'edit'))])
+                ->action(fn (Collection $records, array $data) => self::download($records, (bool) ($data['mark'] ?? false))),
+            BulkAction::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->schema(self::labelFields())
+                ->action(fn (Collection $records, array $data) => self::labels($records, $data)),
+            BulkAction::make('printed')->label(__('letters.mark'))->icon('heroicon-o-check')->visible(fn () => Permissions::current('mailings', 'edit'))->requiresConfirmation()
+                ->action(function (Collection $records) {
+                    $person = auth()->user();
+                    $count = app(Letters::class)->markPrinted($records->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
+                    Notification::make()->title(__('letters.marked', ['count' => $count]))->success()->send();
+                }),
+            BulkAction::make('back')->label(__('letters.unmark'))->icon('heroicon-o-arrow-uturn-left')->color('gray')->visible(fn () => Permissions::current('mailings', 'edit'))
+                ->requiresConfirmation()->action(function (Collection $records) {
+                    $count = app(Letters::class)->unmark($records->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
+                    Notification::make()->title(__('letters.unmarked', ['count' => $count]))->success()->send();
+                }),
+        ]);
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ListLetters::route('/')];
+    }
+}

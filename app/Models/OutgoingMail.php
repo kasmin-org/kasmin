@@ -29,16 +29,20 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $send_after
  * @property Carbon|null $sent_at
  * @property string|null $message_id
+ * @property int|null $organisation_id a mail to an organisation of the address book (V11)
+ * @property string $channel "mail", or "post": a letter of the print queue (V10), never sent by the queue
+ * @property Carbon|null $printed_at
+ * @property int|null $printed_by_id
  */
 class OutgoingMail extends Model
 {
     use HasUuids;
 
-    public const STATUSES = ['held', 'queued', 'paused', 'sending', 'sent', 'failed', 'bounced', 'cancelled'];
+    public const STATUSES = ['held', 'queued', 'paused', 'sending', 'sent', 'failed', 'bounced', 'cancelled', 'print', 'printed'];
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['status' => 'queued', 'kind' => 'transactional', 'attempts' => 0, 'edited' => false];
+    protected $attributes = ['status' => 'queued', 'kind' => 'transactional', 'attempts' => 0, 'edited' => false, 'channel' => 'mail'];
 
     /** @return list<string> */
     public function uniqueIds(): array
@@ -48,7 +52,7 @@ class OutgoingMail extends Model
 
     protected function casts(): array
     {
-        return ['attachments' => 'array', 'edited' => 'boolean', 'send_after' => 'datetime', 'sent_at' => 'datetime', 'imap_copied_at' => 'datetime'];
+        return ['attachments' => 'array', 'edited' => 'boolean', 'send_after' => 'datetime', 'sent_at' => 'datetime', 'imap_copied_at' => 'datetime', 'printed_at' => 'datetime'];
     }
 
     /** @return BelongsTo<SenderProfile, $this> */
@@ -61,6 +65,24 @@ class OutgoingMail extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<Organisation, $this> */
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class);
+    }
+
+    /** @return BelongsTo<Person, $this> who marked the letter as printed */
+    public function printedBy(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'printed_by_id');
+    }
+
+    /** A letter of the print queue (V10). */
+    public function isLetter(): bool
+    {
+        return $this->channel === 'post';
     }
 
     /** @return BelongsTo<Mailing, $this> */

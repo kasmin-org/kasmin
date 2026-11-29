@@ -64,6 +64,7 @@ class Docs
         'resources.roles' => 'admin/roles',
         'resources.mail' => 'admin/mail',
         'resources.outgoing-mails' => 'admin/mail',
+        'resources.letters' => 'admin/letters',
         'resources.bad-addresses' => 'admin/mail',
     ];
 

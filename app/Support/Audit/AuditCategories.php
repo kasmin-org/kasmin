@@ -48,7 +48,7 @@ final class AuditCategories
         'expense_claims' => 'finance', 'fixed_asset' => 'finance', 'invoice' => 'finance', 'invoice_archive' => 'finance', 'journal' => 'finance',
         'payment' => 'finance', 'period' => 'finance', 'refund' => 'finance', 'supplier_invoice' => 'finance', 'supplier_invoices' => 'finance',
         'supplier_payment' => 'finance',
-        'mail' => 'mail', 'newsletter' => 'mail',
+        'mail' => 'mail', 'newsletter' => 'mail', 'letters' => 'mail', 'labels' => 'people',
         'automation' => 'automations',
         'privacy' => 'privacy',
         'settings' => 'system', 'system' => 'system', 'backup' => 'system', 'config' => 'system', 'table' => 'system',

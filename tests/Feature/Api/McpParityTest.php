@@ -67,6 +67,8 @@ class McpParityTest extends TestCase
         'GET /event-documents/{document}/download' => 'binary file download',
         'GET /invoices/{invoice}/pdf' => 'binary PDF; the data of the invoice is in get_invoice',
         'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
+        'GET /letters/pdf' => 'binary PDF of the letters to print; the letters are in list_letters',
+        'GET /labels' => 'binary PDF of address labels',
         // The signing secret is shown exactly once and belongs to the human who sets up the receiving system; an
         // assistant must also not be able to send data of the organisation to an address of its choice.
         'POST /webhooks' => 'answers with the signing secret, shown once; creates a new address that receives data',
@@ -138,6 +140,8 @@ class McpParityTest extends TestCase
     private const POST_TOOLS = [
         'finance:read' => ['list_organisations', 'get_organisation'],
         'finance:write' => ['create_organisation', 'update_organisation', 'delete_organisation'],
+        'mail:read' => ['list_letters'],
+        'mail:write' => ['mark_letters_printed'],
     ];
 
     private Person $user;

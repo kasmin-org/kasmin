@@ -58,7 +58,7 @@ class EventMemberships
 
     /**
      * The fee of the membership as a line on the invoice of the first instalment (V3): the fee of the type, for who is no
-     * member on the first day, never for a place of 0.
+     * member on the first day, never for a place of 0; part of the price, never more than the price.
      */
     public static function fee(Event $event, Participation $participation, int $price): int
     {
@@ -69,8 +69,10 @@ class EventMemberships
         if ($type === null || ! (bool) $type->getAttribute('pays_fee') || self::isMember($participation->person_id, $event->starts_at)) {
             return 0;
         }
+        $fee = max(0, (int) $type->fee_cents);
 
-        return max(0, (int) $type->fee_cents);
+        // Part of the price: at most the price, e.g. a reduced place of 3.00 with a fee of 5.00 costs 3.00 (all of it the fee).
+        return $event->getAttribute('membership_fee') === 'extra' ? $fee : min($fee, $price);
     }
 
     /**

@@ -176,6 +176,20 @@ class EventMembershipsTest extends TestCase
         $this->assertSame(['Balance – Sam Quest: 10000'], $this->invoice('Balance', $sam), '150 − 50: the fee is in addition');
     }
 
+    public function test_a_fee_that_is_part_of_the_price_is_never_more_than_the_price(): void
+    {
+        // A reduced place of 3.00 (e.g. a fund pays the rest) with a fee of 5.00: 3.00 in all, all of it the fee.
+        $robin = $this->adult('Robin');
+        $this->register($robin)->forceFill(['price_cents' => 300, 'price_reason' => 'fund'])->save();
+        $this->assertSame(['Deposit – Robin Quest: 0', 'Membership fee for the duration of the event (Extraordinary (event)) – Robin Quest: 300'], $this->invoice('Deposit', $robin));
+
+        // In addition to the price it stays the fee of the type.
+        $this->event->update(['membership_fee' => 'extra']);
+        $sam = $this->adult('Sam');
+        $this->register($sam)->forceFill(['price_cents' => 300, 'price_reason' => 'fund'])->save();
+        $this->assertSame(['Deposit – Sam Quest: 300', 'Membership fee for the duration of the event (Extraordinary (event)) – Sam Quest: 500'], $this->invoice('Deposit', $sam));
+    }
+
     public function test_no_line_for_members_and_for_a_place_of_nothing(): void
     {
         $this->event->roles()->where('role_key', 'vision_seekers')->update(['capacity' => null]);

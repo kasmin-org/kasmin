@@ -74,6 +74,8 @@ Robin pays in all                   150.00                      155.00
   duration all the same.
 - A free evening with a fee of 5.00: price of the role 5.00, *part of the price*, one instalment *rest*: the invoice holds only
   the membership fee (5.00).
+- *Part of the price* is **never more than the price**: a reduced place of 3.00 with a fee of 5.00 costs 3.00, all of it the fee
+  (deposit 0.00, fee 3.00). *In addition to the price* it is always the fee of the type (3.00 + 5.00).
 - **Cancelled**: the line stays as long as the instalment is not paid back; with a refundable first instalment it goes with it.
 - The fee of a type is changed in *Membership types*; lines already invoiced stay.
 

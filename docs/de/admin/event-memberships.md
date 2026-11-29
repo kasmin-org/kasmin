@@ -77,6 +77,8 @@ Robin zahlt insgesamt               150,00                      155,00
   Person ist trotzdem für die Dauer Mitglied.
 - Ein offener Abend mit 5,00 Beitrag: Preis der Rolle 5,00, *im Preis enthalten*, eine Rate *Rest*: Die Rechnung enthält nur
   den Mitgliedsbeitrag (5,00).
+- *Im Preis enthalten* ist **nie mehr als der Preis**: Ein reduzierter Platz um 3,00 mit 5,00 Beitrag kostet 3,00, alles davon
+  Beitrag (Anzahlung 0,00, Beitrag 3,00). *Zusätzlich zum Preis* ist es immer der Beitrag der Art (3,00 + 5,00).
 - **Storno**: Die Zeile bleibt, solange die Rate nicht zurückgezahlt wird; mit einer erstattbaren ersten Rate geht sie mit ihr.
 - Den Beitrag einer Art ändern Sie unter *Mitgliedsarten*; schon verrechnete Zeilen bleiben.
 

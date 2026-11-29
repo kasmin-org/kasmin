@@ -23,8 +23,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   (not on the waitlist, as an offer or an open request), deleted when cancelled before the start, ended on the day of a later
   cancellation, moved with the event, made anew at every event. Never in the yearly run of the fees, no joining fee, not the
   *first membership* of an automatic member number. The fee is a line of its own on the invoice of the first instalment,
-  booked on the income account and cost centre of the type; per event *part of the price* (rest = price − fee) or *in
-  addition*; no line for members and for a place of 0. The **consent** is required in the portal, public forms, the form of a
+  booked on the income account and cost centre of the type; per event *part of the price* (rest = price − fee; the fee never more than the price,
+  e.g. of a reduced place) or *in addition*; no line for members and for a place of 0. The **consent** is required in the portal, public forms, the form of a
   guest and the public API, and kept with the registration (when, by whom, the text); the team records a consent given on
   paper. New list *Members for the duration of the event*, the filter *Kind of membership* in the list of people and *Members on
   a day* on the statistics page (members for the duration only when asked for). REST/MCP: `validity`, `consent_text` of

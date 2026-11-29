@@ -83,6 +83,11 @@ Rules, so that nobody becomes the legal guardian of a stranger:
 - **A minor that already has legal guardians gets none from a form.** Kasmin asks nobody, notes it in the audit log and tells
   the administration (notification *Registrations*) – add the legal guardian on the person page if it is right. The same when
   the minor cannot get another legal guardian (the most legal guardians per child, a role for the admin interface).
+- **Only a person the form made new gets a legal guardian from it.** If the form finds a person who was known before (same
+  e-mail address and name), Kasmin asks nobody either and tells the administration. The link of the form proves only that
+  somebody reads the mailbox – a shared family mailbox or an old address –, not that it is this person. Example: Mia (13) was
+  imported without legal guardians with the family address `lee@example.org`; somebody else who reads that mailbox sends the
+  form as "Mia Lee" and names themselves – Mia keeps no new legal guardian, the administration checks and links on Mia's page.
 - When the legal guardian confirms, the rules of every link count again: if the date of birth was corrected meanwhile so that
   the person is of age, or the minor got a legal guardian in another way, the page says why nothing is linked.
 - A minor's registration does not wait for the legal guardian: it is made when the minor confirms, under the rules of the

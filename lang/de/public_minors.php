@@ -18,7 +18,7 @@ return [
     'mail_ignore' => 'Wenn das nicht stimmt, ignorieren Sie diese E-Mail – es wird nichts verknüpft.',
     'page_text' => ':child hat Sie als erziehungsberechtigte Person genannt. Bestätigen Sie, dass Sie erziehungsberechtigt und mit der Anmeldung einverstanden sind; Sie werden dann mit :child verknüpft.',
     'accept' => 'Bestätigen',
-    'notify_check' => ':child (Formular „:form“) hat :guardian als erziehungsberechtigte Person genannt. Kasmin hat die beiden nicht verknüpft, weil :child schon Erziehungsberechtigte hat oder keine weitere bekommen kann – bitte prüfen.',
+    'notify_check' => ':child (Formular „:form“) hat :guardian als erziehungsberechtigte Person genannt. Kasmin hat die beiden nicht verknüpft, weil :child schon bekannt war, schon Erziehungsberechtigte hat oder keine weitere bekommen kann – bitte prüfen und, wenn es stimmt, auf der Seite von :child verknüpfen.',
     'attributes' => ['guardian_first_name' => 'Vorname der erziehungsberechtigten Person', 'guardian_last_name' => 'Nachname der erziehungsberechtigten Person',
         'guardian_email' => 'E-Mail-Adresse der erziehungsberechtigten Person', 'guardian_consent' => 'Zustimmung der erziehungsberechtigten Person'],
 ];

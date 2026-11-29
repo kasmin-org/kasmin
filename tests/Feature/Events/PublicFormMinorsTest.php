@@ -195,6 +195,25 @@ class PublicFormMinorsTest extends TestCase
         $this->assertSame('has_guardians', AuditEvent::query()->where('action', 'guardian.consent_not_asked')->sole()->meta['reason'] ?? null);
     }
 
+    /**
+     * F1 (0.36): the form found a known person by e-mail address and name; the link proves only that somebody reads that
+     * mailbox (a shared family address). Whoever reads it must not become the legal guardian of that person.
+     */
+    public function test_a_known_person_found_by_the_form_gets_no_legal_guardian_from_it(): void
+    {
+        $this->form();
+        $mia = Person::factory()->create(['first_name' => 'Mia', 'last_name' => 'Lee', 'birth_date' => null, 'locale' => 'en']); // imported, no legal guardians
+        $mia->contactPoints()->create(['type' => 'email', 'value' => 'mia@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+
+        $this->submit(['guardian_first_name' => 'Rob', 'guardian_last_name' => 'Stranger', 'guardian_email' => 'rob@example.org', 'guardian_consent' => '1'])->assertSessionHasNoErrors();
+        $this->confirmSubmission();
+        $this->assertSame($mia->id, Person::query()->where('first_name', 'Mia')->sole()->id, 'found, not made twice');
+        Mail::assertNotSent(GuardianConsentMail::class);
+        $this->assertSame(0, GuardianInvitation::query()->count());
+        $this->assertSame([], $mia->guardians()->pluck('people.id')->all());
+        $this->assertSame('existing_person', AuditEvent::query()->where('action', 'guardian.consent_not_asked')->sole()->meta['reason'] ?? null);
+    }
+
     public function test_adults_and_installations_without_children_name_no_legal_guardian(): void
     {
         $this->form();

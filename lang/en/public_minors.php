@@ -18,7 +18,7 @@ return [
     'mail_ignore' => 'If this is not right, ignore this e-mail – nothing will be linked.',
     'page_text' => ':child named you as legal guardian. Confirm that you are the legal guardian and agree to the registration; you will then be linked with :child.',
     'accept' => 'Confirm',
-    'notify_check' => ':child (form “:form”) named :guardian as legal guardian. Kasmin did not link them because :child has legal guardians already or cannot get another one – please check.',
+    'notify_check' => ':child (form “:form”) named :guardian as legal guardian. Kasmin did not link them because :child was known already, has legal guardians already or cannot get another one – please check and link them on the page of :child if it is right.',
     'attributes' => ['guardian_first_name' => 'first name of the legal guardian', 'guardian_last_name' => 'last name of the legal guardian',
         'guardian_email' => 'e-mail address of the legal guardian', 'guardian_consent' => 'consent of the legal guardian'],
 ];

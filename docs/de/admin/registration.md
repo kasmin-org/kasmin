@@ -89,6 +89,12 @@ Regeln, damit niemand erziehungsberechtigt für ein fremdes Kind wird:
   vermerkt es im Protokoll und benachrichtigt die Verwaltung (Benachrichtigung *Anmeldungen*) – tragen Sie die
   erziehungsberechtigte Person auf der Personenseite ein, wenn es stimmt. Ebenso, wenn die minderjährige Person keine weitere
   erziehungsberechtigte Person bekommen kann (die meisten je Kind, eine Rolle für die Verwaltung).
+- **Erziehungsberechtigte über ein Formular nur für eine Person, die das Formular neu angelegt hat.** Findet das Formular eine
+  schon bekannte Person (gleiche E-Mail-Adresse und gleicher Name), fragt Kasmin ebenfalls niemanden und benachrichtigt die
+  Verwaltung. Der Link des Formulars beweist nur, dass jemand das Postfach liest – ein gemeinsames Familienpostfach oder eine
+  alte Adresse –, nicht, dass es diese Person ist. Beispiel: Mia (13) wurde ohne Erziehungsberechtigte mit der Familienadresse
+  `lee@example.org` importiert; jemand anderer, der dieses Postfach liest, schickt das Formular als „Mia Lee“ und nennt sich
+  selbst – Mia bekommt keine neue erziehungsberechtigte Person, die Verwaltung prüft und verknüpft auf Mias Seite.
 - Wenn die erziehungsberechtigte Person bestätigt, gelten wieder die Regeln jeder Verknüpfung: Wurde inzwischen das Geburtsdatum
   so korrigiert, dass die Person volljährig ist, oder hat sie auf anderem Weg Erziehungsberechtigte bekommen, sagt die Seite,
   warum nichts verknüpft wird.

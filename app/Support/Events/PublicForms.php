@@ -178,9 +178,10 @@ class PublicForms
             }
             app(Composer::class)->queue('application_welcome', $person);
         }
-        // A minor named a legal guardian (V9): it is asked by mail; only its confirmation links the two.
+        // A minor named a legal guardian (V9): it is asked by mail; only its confirmation links the two. Only for a person this
+        // submission made: the link of the form proves a mailbox, not that its reader is a known person (F1, 0.36).
         if (isset($data['guardian']) && is_array($data['guardian']) && Children::used()) {
-            app(Guardians::class)->requestConsent($person, $data['guardian'], $form);
+            app(Guardians::class)->requestConsent($person, $data['guardian'], $form, $person->wasRecentlyCreated);
         }
         $submission->forceFill(['status' => 'done', 'data' => null])->save();
         Audit::record('public_form.done', $person, null, ['form' => $form->slug], 'system');

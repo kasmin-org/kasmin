@@ -96,11 +96,13 @@ class Guardians
      * A minor named a legal guardian on a public form (V9): the legal guardian is asked by mail to confirm (double opt-in);
      * only then the two are linked (acceptConsent). Nothing is asked when the named person is a legal guardian of the
      * minor already. A minor that has legal guardians gets none from a public form – the administration is told and decides
-     * (a stranger must not become the legal guardian of somebody else's child by a form).
+     * (a stranger must not become the legal guardian of somebody else's child by a form). The same for a person that was
+     * known before the form ($new false): the form found it by e-mail address and name, and the link proves the mailbox,
+     * not that its reader is that person – whoever reads a shared or an old mailbox must not become its legal guardian.
      *
      * @param  array<string, mixed>  $guardian  first_name, last_name, email, consent (the text the minor agreed to)
      */
-    public function requestConsent(Person $child, array $guardian, PublicForm $form): void
+    public function requestConsent(Person $child, array $guardian, PublicForm $form, bool $new = true): void
     {
         $email = Str::lower(trim((string) ($guardian['email'] ?? '')));
         $name = trim(($guardian['first_name'] ?? '').' '.($guardian['last_name'] ?? ''));
@@ -113,8 +115,11 @@ class Guardians
         }
         // The consent the minor gave in the form, with the text it saw (proof, CO05).
         Consent::query()->create(['person_id' => $child->id, 'kind' => 'guardian_consent', 'granted' => true, 'source' => 'public_form', 'text' => mb_substr((string) ($guardian['consent'] ?? ''), 0, 1000)]);
-        if ($running->isNotEmpty() || Permissions::administrative($child) || $this->leftFor($child) < 1) {
-            Audit::record('guardian.consent_not_asked', $child, null, ['form' => $form->slug, 'reason' => $running->isNotEmpty() ? 'has_guardians' : 'not_possible'], 'system');
+        if (! $new || $running->isNotEmpty() || Permissions::administrative($child) || $this->leftFor($child) < 1) {
+            $reason = match (true) {
+                $running->isNotEmpty() => 'has_guardians', ! $new => 'existing_person', default => 'not_possible',
+            };
+            Audit::record('guardian.consent_not_asked', $child, null, ['form' => $form->slug, 'reason' => $reason], 'system');
             app(Notifier::class)->event('registrations', __('public_minors.notify_check', ['child' => $child->fullName(), 'guardian' => $name, 'form' => $form->titleText()]), url('/admin/people/'.$child->id));
 
             return;

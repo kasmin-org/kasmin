@@ -4,6 +4,7 @@ namespace Tests\Feature\Accounting;
 
 use App\Filament\Resources\EventSeries\Pages\CreateEventSeries;
 use App\Filament\Resources\EventSeries\Pages\EditEventSeries;
+use App\Filament\Resources\EventSeries\Pages\ListEventSeries;
 use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
 use App\Models\ApiToken;
 use App\Models\CostCenter;
@@ -12,6 +13,7 @@ use App\Models\EventSeries;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
@@ -85,6 +87,33 @@ class EventSeriesCostCentersTest extends TestCase
         Livewire::test(CreateEventSeries::class)->assertFormFieldHidden('cost_center_id')->fillForm(['name' => 'Alumni weekend'])->call('create')->assertHasNoFormErrors();
         $this->assertSame([null, null], EventSeries::query()->orderBy('id')->pluck('cost_center_id')->all());
         $this->assertSame(1, CostCenter::query()->count());
+    }
+
+    public function test_a_series_whose_events_book_on_its_cost_centre_is_not_deleted(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Hiking'])->call('create')->assertHasNoFormErrors();
+        Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Empty'])->call('create')->assertHasNoFormErrors();
+        $hiking = EventSeries::query()->where('name', 'Hiking')->sole();
+        $empty = EventSeries::query()->where('name', 'Empty')->sole();
+        $event = Event::query()->create(['title' => 'Hike 2027', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-02 16:00', 'event_series_id' => $hiking->id]);
+
+        // Its events would book on the standard cost centre from then on, unnoticed: no delete button, and refused anyway.
+        Livewire::test(EditEventSeries::class, ['record' => $hiking->id])->assertActionHidden('delete');
+        Livewire::test(ListEventSeries::class)->callTableBulkAction('delete', [$hiking, $empty]);
+        $this->assertSame(['Hiking'], EventSeries::query()->pluck('name')->all(), 'only the one without events is deleted');
+        try {
+            $hiking->delete();
+            $this->fail('refused');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('move them to another series first', $e->getMessage());
+        }
+        $this->assertSame($hiking->cost_center_id, $event->refresh()->costCenterId());
+
+        // Once its events are in another series, it can go.
+        $event->update(['event_series_id' => null]);
+        Livewire::test(EditEventSeries::class, ['record' => $hiking->id])->assertActionVisible('delete')->callAction('delete');
+        $this->assertFalse(EventSeries::query()->whereKey($hiking->id)->exists());
     }
 
     public function test_rest_and_mcp_create_the_cost_centre_or_use_the_one_named(): void

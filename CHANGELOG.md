@@ -16,6 +16,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **Fixed assets: disposing of an asset after the last period** showed the raw text `accounting.errors.no_period`. It names the
   last period with its dates now, and the date field of *Dispose* shows the period of the day while it is typed, as every booked
   date does.
+- **Deleting an event series** whose events book on its cost centre moved those events to the standard cost centre unnoticed:
+  their later invoices, expense claims and supplier invoices booked there. Such a series has no delete button any more (also not
+  in the bulk action) and is refused; move its events to another series first.
 
 ### Security
 

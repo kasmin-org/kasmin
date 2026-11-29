@@ -20,7 +20,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `--cost-centers`, `--funds` with `yes`/`no`, asked otherwise) and the container (`KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
   `KASMIN_COST_CENTERS`, `KASMIN_FUNDS`) ask *Use accounting?* and, with it, for budgets (off by default), cost centres and
   funds (funds need cost centres). Without an answer – a script without a terminal – Kasmin is installed as before: accounting on,
-  the others off.
+  the others off. Without the accounting the variables of its parts are ignored (no warning at the start of the container).
+- **The variables of a container fill the web installer:** organisation, language, template, standard content, administrator and
+  the answers about the accounting (`KASMIN_*`) are filled in on `/install`; what is changed there counts.
 
 ### Changed
 

@@ -57,7 +57,9 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 ## How the variables work
 
 - **At the set-up** (empty database) the variables marked *database* are written to the database – with
-  `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` automatically, otherwise when you finish `/install` in the browser.
+  `KASMIN_ORGANISATION` and `KASMIN_ADMIN_EMAIL` automatically, otherwise when you finish `/install` in the browser. There the
+  variables of the set-up (organisation, language, template, standard content, administrator, accounting) fill the form; what
+  you change in the form counts.
 - **Afterwards only the database counts.** A new container with an existing database never overwrites anything.
 - If a variable **differs from the database**, every start writes a warning to the log (`docker logs kasmin`), e.g.
   `WARNING: KASMIN_INVOICE_DUE_DAYS is "30", but the database contains "21". The variable is ignored …`.
@@ -72,7 +74,7 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 | `KASMIN_ORGANISATION`, `KASMIN_ADMIN_EMAIL`, `KASMIN_ADMIN_NAME` | name of the organisation, first administrator |
 | `KASMIN_LOCALE` (`de`/`en`), `KASMIN_DEFAULTS` | the language of the installation; `KASMIN_DEFAULTS=none` installs no standard content, any other value installs it in this language |
 | `KASMIN_TEMPLATE` (`camp`/`club`) | the [template](installation.md#templates) of the standard content: children's and youth camp (default) or club without children |
-| `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | the [accounting](installation.md#accounting): used (default `true`), with budgets, cost centres and funds (default `false`; funds need cost centres) |
+| `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`, `KASMIN_COST_CENTERS`, `KASMIN_FUNDS` (`true`/`false`) | the [accounting](installation.md#accounting): used (default `true`), with budgets, cost centres and funds (default `false`; funds need cost centres). With `KASMIN_ACCOUNTING=false`, or once the accounting is switched off, the three others are ignored – no warning |
 | `KASMIN_ORGANISATION_ADDRESS`, `_EMAIL`, `_WEBSITE`, `_IBAN`, `_BIC`, `_BANK`, `_LEGAL_FOOTER` | data on invoices |
 | `KASMIN_INVOICE_NUMBER_FORMAT`, `KASMIN_INVOICE_DUE_DAYS`, `KASMIN_INVOICE_ATTACH_PAID`, `KASMIN_INVOICE_REMINDER_DAYS_BEFORE`, `KASMIN_INVOICE_OVERDUE_DAYS` | [invoices](invoices.md) |
 | `KASMIN_RETENTION_SAFETY_YEARS`, `KASMIN_RETENTION_INVOICE_YEARS` | [retention](privacy.md) |

@@ -21,7 +21,8 @@ use Tests\TestCase;
  */
 class AccountingChoiceTest extends TestCase
 {
-    private const VARIABLES = ['KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS'];
+    private const VARIABLES = ['KASMIN_ACCOUNTING', 'KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS', 'KASMIN_ORGANISATION', 'KASMIN_LOCALE',
+        'KASMIN_TEMPLATE', 'KASMIN_DEFAULTS', 'KASMIN_ADMIN_NAME', 'KASMIN_ADMIN_EMAIL'];
 
     private const QUESTIONS = [
         'accounting' => 'Use the accounting (periods, bookings, expense claims, reports)? No: Kasmin only invoices',
@@ -161,5 +162,49 @@ class AccountingChoiceTest extends TestCase
                 $this->addToAssertionCount(1);
             }
         }
+    }
+
+    public function test_without_the_accounting_the_variables_of_its_parts_are_ignored_without_a_warning(): void
+    {
+        putenv('KASMIN_ACCOUNTING=false');
+        putenv('KASMIN_BUDGETS=maybe');
+        putenv('KASMIN_FUNDS=true');
+        $this->assertSame([], EnvConfig::problems());
+        $this->assertSame(['accounting' => false], EnvConfig::accounting());
+        app(Installer::class)->install('Example Camp', 'en', 'none', 'Alex Example', 'admin@example.org', 'camp', EnvConfig::accounting());
+        Settings::flush();
+        $this->assertSame(['accounting' => '0', 'budgets' => '0', 'cost_centers' => '0', 'funds' => '0'], $this->switches());
+        $this->assertSame([], app(EnvConfig::class)->differences());
+
+        // Switched off later in the admin interface: the variables of the parts no longer warn either.
+        putenv('KASMIN_ACCOUNTING=true');
+        putenv('KASMIN_BUDGETS=true');
+        putenv('KASMIN_FUNDS');
+        $this->assertSame(['KASMIN_ACCOUNTING is "1", but the database contains "0".'], app(EnvConfig::class)->differences());
+    }
+
+    public function test_the_variables_fill_the_web_installer(): void
+    {
+        foreach (['KASMIN_ORGANISATION=Example Club', 'KASMIN_LOCALE=en', 'KASMIN_TEMPLATE=club', 'KASMIN_DEFAULTS=none', 'KASMIN_ADMIN_NAME=Alex Example',
+            'KASMIN_ADMIN_EMAIL=alex@example.org', 'KASMIN_ACCOUNTING=yes', 'KASMIN_BUDGETS=true', 'KASMIN_COST_CENTERS=false'] as $variable) {
+            putenv($variable);
+        }
+        $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'club', 'defaults' => 'none', 'admin_name' => 'Alex Example',
+            'admin_email' => 'alex@example.org', 'accounting' => 'yes', 'budgets' => '1', 'cost_centers' => ''], EnvConfig::form());
+        $page = $this->get('/install')->assertOk()->assertSee('Install Kasmin'); // the language of the variable
+        foreach (['value="Example Club"', 'value="Alex Example"', 'value="alex@example.org"'] as $html) {
+            $page->assertSee($html, false);
+        }
+        $this->assertMatchesRegularExpression('/name="template" value="club" checked/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/name="defaults" value="none" checked/', (string) $page->getContent());
+        $this->assertMatchesRegularExpression('/name="budgets" value="1" checked/', (string) $page->getContent());
+        $this->assertDoesNotMatchRegularExpression('/name="cost_centers" value="1" checked/', (string) $page->getContent());
+
+        // Without variables nothing is filled in, as before.
+        foreach (self::VARIABLES as $name) {
+            putenv($name);
+        }
+        $this->assertSame([], EnvConfig::form());
+        $this->get('/install')->assertOk()->assertSee('Kasmin installieren')->assertDontSee('value="Example Club"', false);
     }
 }

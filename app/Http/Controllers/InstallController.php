@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Install\Defaults;
+use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
 use App\Support\Install\Requirements;
 use App\Support\System\DatabaseEngine;
@@ -23,12 +24,14 @@ class InstallController extends Controller
         if ($this->installer->isInstalled()) {
             return redirect('/');
         }
-        app()->setLocale($request->query('lang') === 'en' ? 'en' : 'de');
+        $lang = $request->query('lang', EnvConfig::value('KASMIN_LOCALE')); // a container may give the language
+        app()->setLocale($lang === 'en' ? 'en' : 'de');
 
         return view('install.show', [
             'checks' => $this->requirements->check(),
             'passes' => $this->requirements->passes(),
             'innodb' => app(DatabaseEngine::class)->innoDbAvailable() !== false,
+            'given' => EnvConfig::form(), // in a container: the KASMIN_* variables fill the form (0.35)
         ]);
     }
 

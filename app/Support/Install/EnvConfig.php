@@ -81,6 +81,9 @@ class EnvConfig
     /** Variable => answer of the installer about the accounting (Installer::ACCOUNTING). */
     public const ACCOUNTING = ['KASMIN_ACCOUNTING' => 'accounting', 'KASMIN_BUDGETS' => 'budgets', 'KASMIN_COST_CENTERS' => 'cost_centers', 'KASMIN_FUNDS' => 'funds'];
 
+    /** The parts of the accounting (budgets, cost centres, funds): ignored without the accounting. */
+    private const PARTS = ['KASMIN_BUDGETS', 'KASMIN_COST_CENTERS', 'KASMIN_FUNDS'];
+
     private const MAIL_ACCOUNT = 'env_mail_account';
 
     private const SENDER_PROFILE = 'env_sender_profile';
@@ -132,6 +135,9 @@ class EnvConfig
         $check('KASMIN_DEFAULTS', $oneOf(['de', 'en', 'none']), 'must be de, en or none');
         $check('KASMIN_TEMPLATE', $oneOf(Defaults::TEMPLATES), 'must be camp or club');
         foreach (array_keys(self::ACCOUNTING) as $name) {
+            if (in_array($name, self::PARTS, true) && self::withoutAccounting()) {
+                continue; // ignored without the accounting
+            }
             $raw = self::raw($name);
             if ($raw !== null && ! in_array(Str::lower($raw), ['1', 'true', 'yes', 'on', '0', 'false', 'no', 'off'], true)) {
                 $problems[] = $name.': must be true or false';
@@ -160,12 +166,16 @@ class EnvConfig
     }
 
     /**
-     * The answers about the accounting given by variables (0.35); the installer uses its defaults for the others.
+     * The answers about the accounting given by variables (0.35); the installer uses its defaults for the others. With
+     * KASMIN_ACCOUNTING=false the variables of its parts are ignored (they are off without the accounting).
      *
      * @return array<string, bool>
      */
     public static function accounting(): array
     {
+        if (self::withoutAccounting()) {
+            return ['accounting' => false];
+        }
         $answers = [];
         foreach (self::ACCOUNTING as $name => $answer) {
             if (($value = self::value($name)) !== null) {
@@ -174,6 +184,32 @@ class EnvConfig
         }
 
         return $answers;
+    }
+
+    /** Whether the variable says that the accounting is not used: then budgets, cost centres and funds are ignored. */
+    private static function withoutAccounting(): bool
+    {
+        return self::value('KASMIN_ACCOUNTING') === '0';
+    }
+
+    /**
+     * What the variables answer in the web installer (0.35): the fields of the form are filled with them, everything can
+     * still be changed there.
+     *
+     * @return array<string, string>
+     */
+    public static function form(): array
+    {
+        $fields = ['organisation' => self::value('KASMIN_ORGANISATION'), 'locale' => self::value('KASMIN_LOCALE'), 'template' => self::value('KASMIN_TEMPLATE'),
+            'defaults' => match (self::value('KASMIN_DEFAULTS')) {
+                null => null, 'none' => 'none', default => 'yes',
+            },
+            'admin_name' => self::value('KASMIN_ADMIN_NAME'), 'admin_email' => self::value('KASMIN_ADMIN_EMAIL')];
+        foreach (self::accounting() as $answer => $on) {
+            $fields[$answer] = $answer === 'accounting' ? ($on ? 'yes' : 'no') : ($on ? '1' : '');
+        }
+
+        return array_filter($fields, fn (?string $value) => $value !== null);
     }
 
     /** Writes the variables to the database; only called once by the installer. */
@@ -225,8 +261,12 @@ class EnvConfig
                 ? "{$name} differs from the value in the database."
                 : "{$name} is \"{$value}\", but the database contains \"{$stored}\".";
         };
+        // Without the accounting (variable or database) its parts are off whatever the variables say: no warning (0.35).
+        $ignored = self::withoutAccounting() || Settings::get('use_accounting') === '0' ? self::PARTS : [];
         foreach (self::SETTINGS as $name => $key) {
-            $compare($name, Settings::get($key));
+            if (! in_array($name, $ignored, true)) {
+                $compare($name, Settings::get($key));
+            }
         }
         $account = MailAccount::query()->find((int) Settings::get(self::MAIL_ACCOUNT));
         foreach (self::MAIL as $name => $column) {

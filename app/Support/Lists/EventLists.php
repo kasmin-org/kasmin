@@ -8,6 +8,7 @@ use App\Models\EventRole;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
+use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
@@ -18,6 +19,7 @@ use App\Support\Events\Divisions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\EventMemberships;
 use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
@@ -34,6 +36,7 @@ class EventLists
     public const LISTS = [
         'participants' => false, 'figures' => false, 'contacts' => false, 'bus' => false, 'cars' => false, 'groups' => false, 'birthdays' => false, 'answers' => false, 'missing' => false,
         'emergency' => true, 'kitchen' => true, 'medical' => true, 'medication' => true, 'insurance' => true, 'swimmers' => true, 'consents' => true, 'changes' => true,
+        'event_members' => false, // V3
     ];
 
     /** Participants that take part. */
@@ -94,6 +97,7 @@ class EventLists
             'swimmers' => $this->fields($event, $participants, $key, fn (FormField $f) => $f->key === 'swimmer' || in_array('swimmers', $f->list_use ?? [], true), onlyFilled: false),
             'consents' => $this->fields($event, $participants, $key, fn (FormField $f) => $f->type === 'consent', onlyFilled: false),
             'changes' => $this->changes($event, $participants),
+            'event_members' => $this->eventMembers($event, $participants),
             default => throw new InvalidArgumentException('Unknown list '.$key),
         };
     }
@@ -180,6 +184,31 @@ class EventLists
         }
 
         return $this->table('participants', [__('lists.no'), __('admin.person.last_name'), __('admin.person.first_name'), __('admin.person.gender'), __('admin.person.birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('admin.person.guardians'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows);
+    }
+
+    /**
+     * Members for the duration of the event (V3): everybody in a role that makes non-members members, with the membership
+     * (or that the person is a member already) and who consented when, with the text as it was shown – instead of a list on paper.
+     *
+     * @param  Collection<int, Participation>  $participants
+     */
+    private function eventMembers(Event $event, Collection $participants): ListTable
+    {
+        $roles = $event->roles()->whereNotNull('event_membership_type_id')->pluck('role_key')->all();
+        $listed = $participants->filter(fn (Participation $p) => in_array($p->role_key, $roles, true))->values();
+        $memberships = Membership::query()->whereIn('participation_id', $listed->pluck('id'))->with('type')->get()->keyBy('participation_id');
+        $by = Person::query()->whereIn('id', $listed->pluck('membership_consent_by_id')->filter()->unique())->get()->keyBy('id');
+        $rows = [];
+        foreach ($listed as $i => $p) {
+            $m = $memberships->get($p->id);
+            $membership = $m !== null ? $m->type?->label().', '.$this->date($m->getAttribute('starts_on')).' – '.$this->date($m->getAttribute('ends_on'))
+                : (EventMemberships::isMember($p->person_id, $event->starts_at) ? (string) __('event_memberships.list_member') : (string) __('event_memberships.list_none'));
+            $rows[] = [(string) ($i + 1), $this->person($p)->fullName(), $p->roleName(), $membership,
+                $p->membership_consent_at !== null ? $p->membership_consent_at->isoFormat('L LT') : '–', $by->get((int) $p->membership_consent_by_id)?->fullName() ?? '–', $p->membership_consent_text ?? '–'];
+        }
+
+        return $this->table('event_members', [__('lists.no'), __('lists.name'), __('admin.event.role'), __('event_memberships.list_membership'), __('event_memberships.list_consent'),
+            __('event_memberships.list_consent_by'), __('event_memberships.list_consent_text')], $rows);
     }
 
     /**

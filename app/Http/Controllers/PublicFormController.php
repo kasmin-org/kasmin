@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Event;
 use App\Models\Form;
 use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
@@ -10,6 +11,7 @@ use App\Support\Events\PublicForms;
 use App\Support\Events\RegistrationException;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Newsletter;
+use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,6 +58,7 @@ class PublicFormController extends Controller
             'fields' => $this->forms->questions($form)->fields ?? collect(), 'action' => route('public.form.store', [$form->slug] + (request()->boolean('embed') ? ['embed' => 1] : [])),
             'askNewsletter' => Newsletter::asks($form),
             'askEmail' => true, 'askBirthDate' => $form->kind !== 'newsletter', 'places' => $this->places($form),
+            'membershipConsent' => $this->membershipConsent($form->event, (string) $form->role_key, $form->kind === 'event'),
         ]);
     }
 
@@ -75,6 +78,10 @@ class PublicFormController extends Controller
                 }
                 if (Newsletter::asks($form) && $request->boolean('newsletter')) {
                     $data['newsletter'] = (string) __('public.newsletter_consent');
+                }
+                if (($consent = $this->membershipConsent($form->event, (string) $form->role_key, $form->kind === 'event')) !== null) {
+                    $request->validate(['membership_consent' => ['accepted']], ['membership_consent.accepted' => __('event_memberships.consent_required')]);
+                    $data['membership_consent'] = $consent; // the text as it was shown (V3)
                 }
             } catch (ValidationException $e) {
                 if ($request->boolean('embed')) { // no cookies in frames, so errors cannot wait for the next page
@@ -124,6 +131,7 @@ class PublicFormController extends Controller
             'title' => $event->title, 'intro' => __('public.guest_intro', ['host' => $invitation->participation->person?->fullName()]), 'state' => 'open', 'form' => null,
             'fields' => $this->answers->form($event, Guests::roleKey($event))->fields ?? collect(), 'action' => route('public.guest.store', $token),
             'askNewsletter' => false, 'askEmail' => false, 'askBirthDate' => true, 'places' => null, 'sent' => false,
+            'membershipConsent' => $this->membershipConsent($event, Guests::roleKey($event), true),
         ]);
     }
 
@@ -134,8 +142,13 @@ class PublicFormController extends Controller
         if ($event === null) {
             return view('public.confirm', ['token' => $token, 'form' => null]);
         }
+        $data = $this->data($request, $this->answers->form($event, Guests::roleKey($event)), false, true);
+        if (($consent = $this->membershipConsent($event, Guests::roleKey($event), true)) !== null) {
+            $request->validate(['membership_consent' => ['accepted']], ['membership_consent.accepted' => __('event_memberships.consent_required')]);
+            $data['membership_consent'] = $consent;
+        }
         try {
-            $this->guests->accept($invitation, $this->data($request, $this->answers->form($event, Guests::roleKey($event)), false, true));
+            $this->guests->accept($invitation, $data);
         } catch (RegistrationException $e) {
             return back()->withInput()->withErrors(['event' => $e->getMessage()]);
         }
@@ -158,6 +171,12 @@ class PublicFormController extends Controller
         ] + ($email ? ['email' => ['required', 'email', 'max:254']] : [])
           + ($birthDate ? ['birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01']] : [])
           + ($questions !== null ? $this->answers->rules($questions) : []));
+    }
+
+    /** The text of the required consent when the role makes people members for the duration of the event (V3), else null. */
+    private function membershipConsent(?Event $event, string $roleKey, bool $forEvent): ?string
+    {
+        return $forEvent && $event !== null ? EventMemberships::forRegistration($event, $roleKey)?->consentText() : null;
     }
 
     private function form(string $slug): PublicForm

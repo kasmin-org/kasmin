@@ -12,6 +12,7 @@
             <p class="font-medium">{{ $left === null || $left > 0 ? __('events.places_left', ['count' => $left ?? '∞']) : __('events.waitlist_only') }}</p>
             @if ($price > 0)<p class="mt-1">{{ __('portal.price', ['amount' => \App\Models\Invoice::money($price, $event->currency)]) }}</p>
                 @foreach ($installments as $i)<p>{{ $i['label'] }}: {{ \App\Models\Invoice::money($i['amount'], $event->currency) }}</p>@endforeach
+                @if (($membership ?? null) && ($membershipFee ?? 0) > 0)<p>{{ __('event_memberships.line', ['type' => $membership->label(), 'name' => $child->fullName()]) }}: {{ \App\Models\Invoice::money($membershipFee, $event->currency) }}</p>@endif
                 <p class="mt-1 text-kasmin-700">{{ __('portal.price_hint') }}</p>@endif
             @if ($terms !== [])<h2 class="mt-3 font-semibold">{{ __('portal.terms') }}</h2>@foreach ($terms as $term)<p>{{ $term }}</p>@endforeach @endif
         </section>
@@ -24,6 +25,10 @@
         @foreach ($fields as $field)
             @include('portal.forms.field', ['field' => $field, 'values' => $values])
         @endforeach
+        @if ($participation === null && ($membership ?? null))
+            {{-- Membership for the duration of the event (V3): required, kept with the registration. --}}
+            <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="membership_consent" value="1" required class="mt-1" @checked(old('membership_consent'))> <span>{{ $membership->consentText() }}</span></label>
+        @endif
         @if ($editable)
             <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ $participation !== null ? __('portal.save_answers') : ($left === 0 ? __('portal.join_waitlist') : __('portal.register_child')) }}</button>
         @else

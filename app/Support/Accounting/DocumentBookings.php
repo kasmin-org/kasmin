@@ -381,10 +381,12 @@ class DocumentBookings
     private function revenue(Invoice $invoice, InvoiceLine $line, ?EventInstallment $installment, ?MembershipType $type, ?Invoice $feeFor): array
     {
         $event = $invoice->event ?? $feeFor?->event;
+        // The fee of a membership for the duration of an event (V3): on the account and cost centre of its type, not of the instalment.
+        $member = $line->kind === 'event_membership';
         // Membership fees can belong to a project, e.g. as a fixed part of the costs of the camp (E1a, E1d.5).
-        $center = $line->cost_center_id ?? $installment->cost_center_id ?? $type->cost_center_id ?? $event?->costCenterId()
+        $center = $line->cost_center_id ?? ($member ? null : $installment?->cost_center_id) ?? $type->cost_center_id ?? $event?->costCenterId()
             ?? $feeFor?->lines->first()?->cost_center_id;
-        $configured = $line->revenue_account_id ?? $installment->revenue_account_id ?? $type?->revenue_account_id;
+        $configured = $line->revenue_account_id ?? ($member ? null : $installment?->revenue_account_id) ?? $type?->revenue_account_id;
         $configured = $configured !== null ? Account::query()->find($configured) : null; // an account deleted since: by the rules below
         $account = match (true) {
             $invoice->fee_for_id !== null => Account::system('reminder_fees'),

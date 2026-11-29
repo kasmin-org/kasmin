@@ -137,6 +137,10 @@ class EventForm
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
                         Select::make('registration_form_id')->label(__('admin.event.registration_form'))->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all())
                             ->columnSpanFull(),
+                        // V3: who is no member at the start becomes a member of this type for the duration.
+                        Select::make('event_membership_type_id')->label(__('event_memberships.role_type'))->columnSpanFull()
+                            ->options(fn () => MembershipType::query()->where('validity', 'event')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
+                            ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.role_type_hint')),
                     ]),
             ]),
             Section::make(__('admin.finance.pricing'))->disabled(fn (?Event $record) => ! self::mayEdit($record) && ! Permissions::current('finance', 'edit'))->collapsible()->columnSpanFull()->columns(['md' => 3])->schema([
@@ -152,6 +156,8 @@ class EventForm
                 TagsInput::make('reminder_days_before')->label(__('admin.finance.reminder_days'))->placeholder('3')
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.reminder_days_hint'))
                     ->dehydrateStateUsing(fn ($state) => is_array($state) && $state !== [] ? array_values(array_map('intval', $state)) : null),
+                Select::make('membership_fee')->label(__('event_memberships.fee_mode'))->options(__('event_memberships.fee_modes'))->default('included')->required()
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('event_memberships.fee_mode_hint')),
                 Money::input('cancellation_fee_cents', __('admin.finance.cancellation_fee'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.cancellation_fee_hint')),
                 Textarea::make('cancellation_text')->label(__('admin.finance.cancellation_text'))->rows(2),
                 Repeater::make('prices')->relationship()->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, 'xl' => 6])
@@ -175,7 +181,7 @@ class EventForm
                         DatePicker::make('due_date')->label(__('admin.finance.due_date'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.due_date_hint')),
                         TextInput::make('due_days')->label(__('admin.finance.due_days'))->numeric()->minValue(0),
-                        Select::make('membership_type_id')->label(__('admin.finance.membership_type'))->options(fn () => MembershipType::query()->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
+                        Select::make('membership_type_id')->label(__('admin.finance.membership_type'))->options(fn () => MembershipType::query()->where('validity', 'year')->orderBy('sort')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                             ->visible(fn ($get) => $get('kind') === 'member')->required(fn ($get) => $get('kind') === 'member'),
                         Toggle::make('refundable')->label(__('admin.finance.refundable'))->inline(false)->live(),
                         TextInput::make('refund_until_days')->label(__('admin.finance.refund_until_days'))->numeric()->minValue(0)->visible(fn ($get) => (bool) $get('refundable'))

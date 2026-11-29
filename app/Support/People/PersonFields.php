@@ -3,6 +3,7 @@
 namespace App\Support\People;
 
 use App\Models\Membership;
+use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
@@ -78,7 +79,9 @@ class PersonFields
         Person::created(fn (Person $person) => app(self::class)->assignOnEvent($person, 'new'));
         Membership::created(function (Membership $membership): void {
             $person = Person::query()->whereKey($membership->getAttribute('person_id'))->first();
-            if ($person instanceof Person) {
+            // A membership for the duration of an event does not count as the first membership (V3).
+            $forEvent = MembershipType::query()->whereKey((int) $membership->getAttribute('membership_type_id'))->value('validity') === 'event';
+            if ($person instanceof Person && ! $forEvent) {
                 app(self::class)->assignOnEvent($person, 'members');
             }
         });
@@ -609,7 +612,8 @@ class PersonFields
         $count = 0;
         Person::query()->whereNull('anonymised_at')
             ->when($personIds !== null, fn (Builder $q) => $q->whereKey($personIds ?? []))
-            ->when($personIds === null && $field->auto_assign === 'members', fn (Builder $q) => $q->whereHas('memberships'))
+            // Members of a yearly type: a membership for the duration of an event does not count (V3).
+            ->when($personIds === null && $field->auto_assign === 'members', fn (Builder $q) => $q->whereHas('memberships', fn ($m) => $m->whereHas('type', fn ($t) => $t->where('validity', 'year'))))
             ->whereNotIn('id', PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id))
             ->orderBy('id')->chunkById(200, function ($people) use ($field, &$count): void {
                 foreach ($people as $person) {

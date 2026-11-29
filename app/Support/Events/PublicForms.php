@@ -18,6 +18,7 @@ use App\Support\Language;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
+use App\Support\People\EventMemberships;
 use App\Support\People\GroupMembers;
 use App\Support\People\Memberships;
 use Illuminate\Support\Facades\DB;
@@ -122,6 +123,10 @@ class PublicForms
             $questions = $this->questions($form);
             if ($questions !== null) {
                 $this->answers->save($participation, $questions, $values, $person);
+            }
+            // The consent to the membership for the duration of the event, given when the form was sent (V3).
+            if (is_string($data['membership_consent'] ?? null) && EventMemberships::forRegistration($event, (string) $form->role_key, $person) !== null) {
+                EventMemberships::recordConsent($participation, $data['membership_consent'], $person, $submission->created_at);
             }
             $submission->setAttribute('participation_id', $participation->id);
         }

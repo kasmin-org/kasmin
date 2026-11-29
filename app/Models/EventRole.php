@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Events\Rounds;
+use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
@@ -25,6 +26,7 @@ use Illuminate\Validation\ValidationException;
  * @property string $kind participant, care or team
  * @property bool $for_guests guests of participants register in this role (PA05)
  * @property int $sort
+ * @property int|null $event_membership_type_id who is no member at the start becomes a member of this type for the duration (V3)
  * @property int|null $capacity
  * @property int $reserve_places
  * @property int|null $min_age
@@ -69,6 +71,12 @@ class EventRole extends Model
     {
         static::saving(function (EventRole $role) {
             $role->name = trim((string) preg_replace('/\s+/u', ' ', (string) $role->getAttribute('name')));
+        });
+        // A new membership type for the duration of the event: the registrations of the role follow (V3).
+        static::saved(function (EventRole $role) {
+            if (! $role->wasRecentlyCreated && $role->wasChanged('event_membership_type_id')) {
+                app(EventMemberships::class)->syncRole($role);
+            }
         });
         // A role made without a name or key (older clients, demo data, tests) gets them from its template or its name.
         static::creating(function (EventRole $role) {

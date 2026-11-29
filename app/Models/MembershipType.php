@@ -18,6 +18,8 @@ use Illuminate\Database\Eloquent\Model;
  * @property string $first_year full, cutoff or monthly: the fee in the year of joining (FirstYearFees)
  * @property string $first_year_from MM-DD, for cutoff
  * @property int $first_year_percent share for cutoff
+ * @property string $validity year (a calendar year, the yearly run of the fees) or event (the duration of an event, V3)
+ * @property string|null $consent_text what people consent to when they become members for the duration of an event; null = the standard text
  */
 class MembershipType extends Model
 {
@@ -26,7 +28,29 @@ class MembershipType extends Model
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'first_year' => 'full', 'first_year_from' => '07-01', 'first_year_percent' => 50];
+    protected $attributes = ['joining_fee_cents' => 0, 'joining_fee_installments' => 1, 'first_year' => 'full', 'first_year_from' => '07-01', 'first_year_percent' => 50, 'validity' => 'year'];
+
+    public const VALIDITIES = ['year', 'event'];
+
+    protected static function booted(): void
+    {
+        // Valid for the duration of an event (V3): never a joining fee or a rule for the year of joining.
+        static::saving(function (MembershipType $type): void {
+            if ($type->validity === 'event') {
+                $type->joining_fee_cents = 0;
+                $type->joining_fee_installments = 1;
+                $type->first_year = 'full';
+            }
+        });
+    }
+
+    /** The consent to the membership for the duration of an event, as it is shown in the forms (V3). */
+    public function consentText(): string
+    {
+        $text = trim((string) $this->consent_text);
+
+        return $text !== '' ? $text : (string) __('event_memberships.consent_default', ['type' => $this->label()]);
+    }
 
     protected function casts(): array
     {

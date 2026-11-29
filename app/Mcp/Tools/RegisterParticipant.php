@@ -34,6 +34,7 @@ class RegisterParticipant extends ApiTool
             'id' => $schema->string()->description('event id')->required(),
             'person' => $schema->string()->description('person id')->required(),
             'role' => $schema->string()->description('role of the event: its id or exact name')->required(),
+            'membership_consent' => $schema->boolean()->description('the person consented to the membership for the duration of the event elsewhere (e.g. on paper); recorded with the text of the type'),
         ];
     }
 }

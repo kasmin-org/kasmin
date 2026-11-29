@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
+use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -46,6 +47,7 @@ use Illuminate\Support\Facades\DB;
  * @property int $sibling_min_children
  * @property string $sibling_order
  * @property list<int>|null $reminder_days_before
+ * @property string $membership_fee included or extra: the fee of a membership for the duration of the event (V3)
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
  */
 class Event extends Model
@@ -57,7 +59,7 @@ class Event extends Model
     protected $guarded = ['id', 'public_id'];
 
     /** Defaults like in the database, also before the model is reloaded. */
-    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false];
+    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false, 'membership_fee' => 'included'];
 
     protected static function booted(): void
     {
@@ -85,6 +87,12 @@ class Event extends Model
         static::updated(function (Event $event) {
             if ($event->wasChanged('starts_at') && ! $event->is_template) {
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
+            }
+        });
+        // Memberships for the duration of the event move with it (V3).
+        static::updated(function (Event $event) {
+            if ($event->wasChanged(['starts_at', 'ends_at']) && ! $event->is_template) {
+                app(EventMemberships::class)->moved($event);
             }
         });
     }

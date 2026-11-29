@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
@@ -12,6 +13,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $membership_type_id
  * @property int $joining_fee_cents what the member owes for joining, taken from the type when the membership is added (V18)
  * @property int $joining_fee_installments
+ * @property int|null $participation_id the registration a membership for the duration of an event belongs to (V3)
  */
 class Membership extends Model
 {
@@ -21,8 +23,16 @@ class Membership extends Model
 
     protected static function booted(): void
     {
+        // A member on the first day of an event needs no membership for its duration (V3).
+        static::saved(fn (Membership $m) => app(EventMemberships::class)->memberChanged($m));
+        static::deleted(fn (Membership $m) => app(EventMemberships::class)->memberChanged($m));
         // A new membership owes the joining fee of its type as it is today (V18); changing the type later changes nothing.
         static::creating(function (Membership $membership): void {
+            // A membership for the duration of an event owes no joining fee (V3).
+            if (MembershipType::query()->whereKey((int) $membership->getAttribute('membership_type_id'))->value('validity') === 'event') {
+                $membership->setAttribute('joining_fee_cents', 0);
+                $membership->setAttribute('joining_fee_installments', 1);
+            }
             if ($membership->getAttribute('joining_fee_cents') === null) {
                 $type = MembershipType::query()->find((int) $membership->getAttribute('membership_type_id'));
                 $membership->setAttribute('joining_fee_cents', $type !== null && (bool) $type->getAttribute('pays_fee') ? (int) $type->getAttribute('joining_fee_cents') : 0);
@@ -40,6 +50,12 @@ class Membership extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<Participation, $this> the registration of a membership for the duration of an event (V3) */
+    public function participation(): BelongsTo
+    {
+        return $this->belongsTo(Participation::class);
     }
 
     /** @return BelongsTo<MembershipType, $this> */

@@ -9,11 +9,13 @@ use App\Models\EventSeries;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\JournalLine;
+use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Lists\ListTable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -241,6 +243,28 @@ class Statistics
         $role = $lines->where('discount_kind', 'role');
 
         return ['sibling' => $sibling, 'role' => ['count' => $role->count(), 'cents' => (int) $role->sum('discount_cents')]];
+    }
+
+    /**
+     * Members on a day by membership type (V3): running memberships, each person once per type. Members for the duration of an
+     * event can be left out.
+     *
+     * @return array{on: string, types: list<array{type: string, validity: string, count: int}>, total: int}
+     */
+    public function members(?Carbon $on = null, bool $withEventMembers = false): array
+    {
+        $day = ($on ?? now())->toDateString();
+        $rows = Membership::query()->whereDate('starts_on', '<=', $day)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
+            ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))
+            ->when(! $withEventMembers, fn ($q) => $q->whereHas('type', fn ($t) => $t->where('validity', 'year')))->with('type')->get();
+        $types = [];
+        foreach ($rows->groupBy('membership_type_id') as $group) {
+            $type = $group->first()?->type;
+            $types[] = ['type' => (string) $type?->label(), 'validity' => (string) ($type->validity ?? 'year'), 'count' => $group->unique('person_id')->count()];
+        }
+        usort($types, fn (array $a, array $b) => [$a['validity'] === 'event', $a['type']] <=> [$b['validity'] === 'event', $b['type']]);
+
+        return ['on' => $day, 'types' => $types, 'total' => $rows->unique('person_id')->count()];
     }
 
     /**

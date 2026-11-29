@@ -74,6 +74,7 @@ class Presenter
                 'price' => $r->price_cents / 100, 'role_discount' => $r->role_discount_cents / 100, 'registered_by' => $r->registered_by,
                 'counts_as_sibling' => $r->counts_as_sibling, 'waitlist_order' => $r->waitlist_order ?? [],
                 'registration_form' => $r->registration_form_id,
+                'event_membership_type' => $r->event_membership_type_id, // V3
             ])->values()->all();
             $centers = CostCenter::query()->pluck('name', 'id');
             $accounts = Account::query()->where('type', 'income')->pluck('name', 'id');
@@ -92,6 +93,7 @@ class Presenter
                 'currency' => $e->currency, 'sibling_mode' => $e->sibling_mode, 'sibling_order' => $e->sibling_order, 'sibling_amount' => $e->sibling_amount_cents / 100,
                 'sibling_cap_position' => $e->sibling_cap_position, 'sibling_min_children' => $e->sibling_min_children, 'reminder_days_before' => $e->getAttribute('reminder_days_before'),
                 'cancellation_fee' => ((int) $e->getAttribute('cancellation_fee_cents')) / 100, 'cancellation_text' => $e->getAttribute('cancellation_text'),
+                'membership_fee' => $e->membership_fee, // V3: included or extra
                 // The cost centre of the series (read only: there is no cost centre per event).
                 'cost_center' => $e->costCenterId() !== null ? $centers->get($e->costCenterId()) : null, 'cost_center_id' => $e->costCenterId(),
             ];
@@ -107,6 +109,7 @@ class Presenter
             'id' => $p->id, 'event' => $p->event?->public_id, 'event_title' => $p->event?->title, 'person' => $p->person?->public_id,
             'name' => $p->person?->fullName(), 'role' => $p->roleName(), 'role_id' => $p->eventRole()?->id, 'status' => $p->status, 'waitlist_position' => $p->waitlistPosition(),
             'travel' => Bus::travel($p), 'registered_at' => $p->registered_at->toIso8601String(), 'offer_expires_at' => $p->offer_expires_at?->toIso8601String(),
+            'membership_consent_at' => $p->membership_consent_at?->toIso8601String(), // V3
         ];
     }
 

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_statistics')]
-#[Description('Statistics of one event (default: the next event with participants): age distribution, age groups for activities and participants per year; with finance:read also income, discounts and – while the accounting is used – the costs from the bookings that name the event, per expense account. Counts only, no names.')]
+#[Description('Statistics of one event (default: the next event with participants): age distribution, age groups for activities and participants per year; with finance:read also income, discounts and – while the accounting is used – the costs from the bookings that name the event, per expense account; with people:read the members on a day by type (members for the duration of an event only with event_members). Counts only, no names.')]
 #[IsReadOnly]
 class GetStatistics extends ApiTool
 {
@@ -30,6 +30,8 @@ class GetStatistics extends ApiTool
     {
         return [
             'event' => $schema->string()->description('event id'),
+            'members_on' => $schema->string()->description('day of the member figures, YYYY-MM-DD (default today)'),
+            'event_members' => $schema->boolean()->description('also count members for the duration of an event (default false)'),
             'role' => $schema->string()->description('participants (default: the roles of the kind participant), all, or one role of the event by its id or exact name'),
             'groups' => $schema->integer()->description('number of age groups, default 3'),
         ];

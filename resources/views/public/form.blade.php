@@ -35,6 +35,8 @@
             @endforeach
             <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="privacy" value="1" required class="mt-1"> <span>{{ __('portal.privacy_consent') }}</span></label>
             @if ($askNewsletter)<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="newsletter" value="1" class="mt-1"> <span>{{ __('public.newsletter_consent') }}</span></label>@endif
+            {{-- Membership for the duration of the event (V3): a required consent, kept with the registration. --}}
+            @if (! empty($membershipConsent))<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="membership_consent" value="1" required class="mt-1" @checked(old('membership_consent'))> <span>{{ $membershipConsent }}</span></label>@endif
             @if ($askEmail)<x-proof-of-work />@endif
             <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('public.submit') }}</button>
         </form>

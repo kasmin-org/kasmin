@@ -58,8 +58,10 @@ class MembershipsRelationManager extends RelationManager
     public function form(Schema $schema): Schema
     {
         return $schema->components([
+            // Types for the duration of an event come only from registrations (V3); on edit the type of the record is shown.
             Select::make('membership_type_id')->label(__('memberships.type'))->required()->disabledOn('edit')->live()
-                ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
+                ->options(fn (?Membership $record) => MembershipType::query()->where(fn ($q) => $q->where('validity', 'year')->when($record !== null, fn ($q) => $q->orWhere('id', $record?->membership_type_id)))
+                    ->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                 // The joining fee of the type, which can be waived or changed for this membership (V18).
                 ->afterStateUpdated(function ($state, $set): void {
                     $type = MembershipType::query()->find((int) $state);
@@ -75,8 +77,10 @@ class MembershipsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->description(__('memberships.history_hint'))->defaultSort('starts_on', 'desc')->modifyQueryUsing(fn ($query) => $query->with('type'))->columns([
-            TextColumn::make('membership_type_id')->label(__('memberships.type'))->formatStateUsing(fn (Membership $record) => $record->type?->label()),
+        return $table->description(__('memberships.history_hint'))->defaultSort('starts_on', 'desc')->modifyQueryUsing(fn ($query) => $query->with('type', 'participation.event'))->columns([
+            TextColumn::make('membership_type_id')->label(__('memberships.type'))->formatStateUsing(fn (Membership $record) => $record->type?->label())
+                // For the duration of an event (V3): which event.
+                ->description(fn (Membership $record) => $record->participation?->event !== null ? __('event_memberships.for_event', ['event' => $record->participation->event->title]) : null),
             TextColumn::make('starts_on')->label(__('memberships.starts_on'))->date()->sortable(),
             TextColumn::make('ends_on')->label(__('memberships.ends_on'))->date()->placeholder('–')->sortable(),
             TextColumn::make('joining_fee_cents')->label(__('memberships.joining_fee'))->toggleable(isToggledHiddenByDefault: true)->alignEnd()

@@ -22,6 +22,7 @@ use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
 use App\Support\Finance\Corrections;
 use App\Support\People\Children;
+use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -185,12 +186,17 @@ class EventsController extends ApiController
     public function register(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');
-        $data = $request->validate(['person' => ['required', 'string'], 'role' => ['required', 'max:100']]);
+        $data = $request->validate(['person' => ['required', 'string'], 'role' => ['required', 'max:100'], 'membership_consent' => ['sometimes', 'boolean']]);
         $person = $this->person($data['person']);
         $model = $this->event($event);
         $role = EventRole::requireIn($model, $data['role']); // id or exact name (V4)
         try {
             $participation = app(Registrations::class)->register($model, $person, $role->role_key);
+            // V3: the consent to the membership for the duration, given elsewhere (e.g. on paper) and recorded here.
+            $type = ($data['membership_consent'] ?? false) ? EventMemberships::forRegistration($model->load('roles'), $role->role_key, $person) : null;
+            if ($type !== null) {
+                EventMemberships::recordConsent($participation, $type->consentText(), $person);
+            }
         } catch (RegistrationException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -319,6 +325,8 @@ class EventsController extends ApiController
             'roles.*.role' => ['sometimes', 'nullable', 'string', 'max:100'], // older clients: the old key (child, junior_counsellor, staff, guest) or the name
             'roles.*.kind' => ['sometimes', Rule::in(EventRole::KINDS)],
             'roles.*.for_guests' => ['sometimes', 'boolean'],
+            'roles.*.event_membership_type' => ['sometimes', 'nullable'], // V3: id or exact name of a type for the duration of an event
+            'membership_fee' => ['sometimes', Rule::in(['included', 'extra'])],
             'roles.*.capacity' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.reserve_places' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.min_age' => ['nullable', 'integer', 'between:0,120'],
@@ -425,6 +433,10 @@ class EventsController extends ApiController
         }
         $roles = $roles !== null ? $this->knownRoles($event, $roles, $errors) : null;
         foreach ($roles ?? [] as $i => $role) {
+            if (($role['event_membership_type'] ?? null) !== null) {
+                $type = Records::require(MembershipType::query(), $role['event_membership_type'], "roles.{$i}.event_membership_type");
+                $type->validity === 'event' ? $roles[$i]['event_membership_type'] = $type->id : $errors["roles.{$i}.event_membership_type"][] = (string) __('event_memberships.event_types_only');
+            }
             if (($role['registration_form'] ?? null) !== null) {
                 $roles[$i]['registration_form'] = Records::require(Form::query()->where('kind', 'registration'), $role['registration_form'], "roles.{$i}.registration_form")->id;
             }
@@ -447,7 +459,11 @@ class EventsController extends ApiController
             }
             $names[] = $name;
             if (($installment['membership_type'] ?? null) !== null) {
-                $installments[$i]['membership_type'] = Records::require(MembershipType::query(), $installment['membership_type'], "installments.{$i}.membership_type")->id;
+                $type = Records::require(MembershipType::query(), $installment['membership_type'], "installments.{$i}.membership_type");
+                $installments[$i]['membership_type'] = $type->id;
+                if ($type->validity !== 'year') { // V3: a type for the duration of an event is charged by its role
+                    $errors["installments.{$i}.membership_type"][] = (string) __('event_memberships.year_types_only');
+                }
             }
             if (($installment['kind'] ?? $known->kind ?? 'fixed') === 'member' && ! isset($installment['membership_type']) && $known?->membership_type_id === null) {
                 $errors["installments.{$i}.membership_type"][] = 'An instalment for the membership fee needs the membership type.';
@@ -594,6 +610,9 @@ class EventsController extends ApiController
             }
             if (array_key_exists('registration_form', $role)) {
                 $values['registration_form_id'] = $role['registration_form']; // the id, see data()
+            }
+            if (array_key_exists('event_membership_type', $role)) {
+                $values['event_membership_type_id'] = $role['event_membership_type']; // the id, see data()
             }
             $model = $event->roles()->firstOrNew(['role_key' => $role['_key']]);
             $model->fill($values)->save();

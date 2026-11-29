@@ -9,6 +9,7 @@ return [
         'groups' => 'Groups, rooms, duties', 'cars' => 'Travel by car', 'figures' => 'Figures for the team meeting', 'participants' => 'Participants', 'contacts' => 'Contacts', 'bus' => 'Bus list', 'birthdays' => 'Birthdays during the event', 'answers' => 'Answers (e.g. T-shirt sizes)',
         'missing' => 'Safety sheets still missing', 'emergency' => 'Emergency contacts', 'kitchen' => 'Kitchen', 'medical' => 'Medical needs', 'medication' => 'Medication',
         'insurance' => 'Insurance', 'swimmers' => 'Swimmers', 'consents' => 'Consents', 'changes' => 'Changes since the last event',
+        'event_members' => 'Members for the duration of the event', // V3: who became a member for the duration and who consented when
     ],
     'remind' => 'Send reminder', 'remind_families' => 'Remind selected families', 'remind_confirm' => 'Send a reminder to the selected families?', 'reminded' => ':sent reminders sent, :skipped skipped (already reminded today or no e-mail address).',
     'total' => 'Total', 'returning' => 'Were there before', 'new' => 'New',

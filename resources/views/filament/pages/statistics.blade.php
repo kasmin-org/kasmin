@@ -124,6 +124,21 @@
             </table>
         </div>
     </x-filament::section>
+    @if ($members !== null)
+        {{-- Members on a day (V3); members for the duration of an event only when asked for. --}}
+        <x-filament::section :heading="__('reports.members')">
+            <div style="display:flex;flex-wrap:wrap;gap:1rem;align-items:end" class="text-sm">
+                <label>{{ __('reports.members_on') }}<br><input type="date" wire:model.live="membersOn" class="rounded-lg border-gray-300 dark:bg-white/5"></label>
+                <label style="display:flex;align-items:center;gap:.4rem"><input type="checkbox" wire:model.live="eventMembers"> {{ __('reports.members_with_event') }}</label>
+            </div>
+            <table class="mt-2 w-full text-sm" data-members>
+                @foreach ($members['types'] as $t)
+                    <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4">{{ $t['type'] }}@if ($t['validity'] === 'event') <span class="text-gray-500">({{ __('event_memberships.validities.event') }})</span>@endif</td><td class="py-1 ps-4" style="text-align:right">{{ $t['count'] }}</td></tr>
+                @endforeach
+                <tr class="border-t border-gray-200 dark:border-white/10"><td class="py-1 pe-4"><strong>{{ __('reports.members_total') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong>{{ $members['total'] }}</strong></td></tr>
+            </table>
+        </x-filament::section>
+    @endif
     <style>
         details.kasmin-export[open]{display:block;margin-left:0;margin-top:.5rem}
         .kasmin-hint{position:relative;display:inline-flex;align-items:center;justify-content:center;width:1.15rem;height:1.15rem;border-radius:999px;border:1px solid currentColor;font-size:.75rem;font-weight:600;cursor:help;opacity:.75;vertical-align:middle;user-select:none}

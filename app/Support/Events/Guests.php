@@ -9,6 +9,7 @@ use App\Models\Participation;
 use App\Support\Audit\Audit;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\EventMemberships;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -75,6 +76,9 @@ class Guests
             $person = $this->forms->person(['email' => (string) $invitation->email] + $data);
             $participation = $this->registrations->register($event, $person, self::roleKey($event), $person);
             $participation->forceFill(['guest_of_id' => $host->id])->save();
+            if (is_string($data['membership_consent'] ?? null) && EventMemberships::forRegistration($event, self::roleKey($event), $person) !== null) {
+                EventMemberships::recordConsent($participation, $data['membership_consent'], $person); // V3
+            }
             $form = $this->answers->form($event, self::roleKey($event));
             if ($form !== null) {
                 $this->answers->save($participation, $form, (array) ($data['values'] ?? []), $person);

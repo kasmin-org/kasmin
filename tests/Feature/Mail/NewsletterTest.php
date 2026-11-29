@@ -218,6 +218,36 @@ class NewsletterTest extends TestCase
         app(Mailings::class)->prepare($some);
     }
 
+    public function test_who_unsubscribes_meanwhile_gets_no_newsletter_and_a_changed_mailing_is_prepared_again(): void
+    {
+        $this->on();
+        $ann = $this->person('Ann');
+        $ben = $this->person('Ben');
+        Newsletter::set($ann, true, 'test');
+        Newsletter::set($ben, true, 'test');
+        $template = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();
+        $news = Mailing::query()->create(['name' => 'March', 'mail_template_id' => $template->id, 'recipients' => [], 'is_newsletter' => true]);
+        $this->assertSame(2, app(Mailings::class)->prepare($news));
+        OutgoingMail::query()->where('mailing_id', $news->id)->update(['status' => 'queued']); // released, waiting for the rate limits
+        // Ben unsubscribes while the newsletter waits in the queue: his mail is cancelled, Ann's goes out.
+        Newsletter::set($ben, false, 'test');
+        app(Sender::class)->process();
+        $this->assertSame('cancelled', OutgoingMail::query()->where('mailing_id', $news->id)->where('person_id', $ben->id)->value('status'));
+        $this->assertNotSame('cancelled', OutgoingMail::query()->where('mailing_id', $news->id)->where('person_id', $ann->id)->value('status'));
+
+        // An ordinary mailing with the newsletter template leaves out who refused the newsletter (as before 0.34).
+        $group = Group::query()->create(['name' => 'Readers', 'kind' => 'manual']);
+        $group->people()->attach([$ann->id => ['starts_on' => now()->toDateString()], $ben->id => ['starts_on' => now()->toDateString()]]);
+        $plain = Mailing::query()->create(['name' => 'Plain', 'mail_template_id' => $template->id, 'routing' => 'person', 'recipients' => ['group_ids' => [$group->id]]]);
+        $this->assertSame([$ann->id], array_map(fn (array $m) => $m['to']->id, app(Mailings::class)->plan($plain)['mails']));
+
+        // A prepared mailing that is changed afterwards is a draft again: its held mails were made for the old version.
+        $this->assertSame(1, app(Mailings::class)->prepare($plain));
+        $plain->refresh()->update(['is_newsletter' => true]);
+        $this->assertSame('draft', $plain->refresh()->status);
+        $this->assertSame(0, OutgoingMail::query()->where('mailing_id', $plain->id)->count());
+    }
+
     public function test_the_link_to_unsubscribe(): void
     {
         $this->on();

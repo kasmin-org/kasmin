@@ -29,6 +29,21 @@ class Mailing extends Model
 
     protected $attributes = ['status' => 'draft', 'routing' => 'guardians', 'one_per_family' => true, 'edit_before_sending' => false, 'is_newsletter' => false];
 
+    /** What makes the prepared mails: changing it after preparing them makes them out of date. */
+    public const CONTENT = ['mail_template_id', 'sender_profile_id', 'recipients', 'routing', 'one_per_family', 'is_newsletter', 'attachments', 'document_ids'];
+
+    protected static function booted(): void
+    {
+        // A prepared mailing that is changed (e.g. switched to a newsletter, other recipients) is a draft again: the held
+        // mails were made for the old version and would go out as they are, also to people who are not subscribed.
+        static::updating(function (Mailing $mailing): void {
+            if ($mailing->getOriginal('status') === 'prepared' && $mailing->status === 'prepared' && $mailing->isDirty(self::CONTENT)) {
+                $mailing->mails()->where('status', 'held')->delete();
+                $mailing->forceFill(['status' => 'draft', 'prepared_at' => null]);
+            }
+        });
+    }
+
     protected function casts(): array
     {
         return ['attachments' => 'array', 'document_ids' => 'array', 'recipients' => 'array', 'one_per_family' => 'boolean', 'edit_before_sending' => 'boolean', 'is_newsletter' => 'boolean', 'scheduled_at' => 'datetime', 'prepared_at' => 'datetime', 'sent_at' => 'datetime'];

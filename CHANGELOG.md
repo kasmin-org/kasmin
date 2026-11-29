@@ -186,7 +186,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **BREAKING – who gets a newsletter.** Before, a mailing with a template of the category *Newsletter* went to all chosen recipients
   except those who had unsubscribed. Now a mailing is a newsletter only by its switch *Newsletter* and goes only to people who
   **subscribed** (their latest newsletter consent); mailings of earlier versions with such a template get the switch. Ordinary
-  mailings respect *Receive no more information about events* and the opt-outs per series and group, as before, but not the newsletter choice.
+  mailings respect *Receive no more information about events* and the opt-outs per series and group, as before, and with a
+  template of the category *Newsletter* also a refusal of the newsletter. Who unsubscribes while a newsletter waits in the queue
+  (or everybody when it is switched off) does not get it; a prepared mailing that is changed is a draft again.
 - **BREAKING – portal addresses of forms use the number of the form** (R15): `/portal/children/{child}/forms/12` instead of
   `…/forms/safety_sheet`. Old addresses are not forwarded.
 - **BREAKING – memberships of one type never overlap.** The API refused only a second *running* membership of a type; now any overlap

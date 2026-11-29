@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.34.1] - 2026-11-30
+
 ### Fixed
 
 - **Invoice runs of an event with many paying people are fast again.** 0.34.0 loaded all participations and families of the
@@ -1418,7 +1420,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.34.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.34.1...develop
+[0.34.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.1
 [0.34.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.0
 [0.33.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.1
 [0.33.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.0

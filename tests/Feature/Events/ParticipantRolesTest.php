@@ -24,6 +24,7 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -206,7 +207,7 @@ class ParticipantRolesTest extends TestCase
         $this->assertSame([], Statistics::roleKeys($event, 'all'));
         $this->assertSame(['helpers'], Statistics::roleKeys($event, 'Helpers'));
         $this->assertSame(['helpers'], Statistics::roleKeys($event, (string) $event->roles->firstWhere('role_key', 'helpers')?->id));
-        $this->expectException(\Illuminate\Validation\ValidationException::class);
+        $this->expectException(ValidationException::class);
         Statistics::roleKeys($event, 'Nobody');
     }
 

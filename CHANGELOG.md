@@ -33,6 +33,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   answer 409 while the accounting is switched off. All of them are described now.
 - **Development:** tests run in the development container (`compose.dev.yaml`, which sets `MAIL_MAILER=smtp`) tried to send real
   mails; `phpunit.xml` now forces the array mailer.
+- **REST: a failure of the database** while booking a payment on another account, assigning a payment, issuing an invoice or
+  marking a refund as done was answered as a refusal (422) with its SQL message; it is an error of the server now (500, the
+  message stays in the log), as for cancelling an invoice.
 
 ### Security
 

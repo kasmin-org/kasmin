@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Payment;
 use App\Support\Finance\Payments;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use RuntimeException;
@@ -34,6 +35,8 @@ class UnclearPaymentsController extends AccountingController
         $center = $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center');
         try {
             app(Payments::class)->bookElsewhere($model, $account, $center?->getKey(), $data['text'] ?? null, $data['date'] ?? null);
+        } catch (QueryException $e) {
+            throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

@@ -2,6 +2,8 @@
 
 namespace App\Http\Controllers\Api;
 
+use Illuminate\Support\Facades\DB;
+use App\Support\People\PersonFields;
 use App\Models\Consent;
 use App\Models\EmergencyContact;
 use App\Models\FormField;
@@ -65,6 +67,11 @@ class PrivacyController extends ApiController
         // assistant only gets them when all data may be processed (MI12).
         if ($this->hasEmergencyContacts($model)) {
             $this->scope('health:read');
+        }
+        // Custom fields with a value: the scope of each area (e.g. health:read for the area safety), as for the values themselves.
+        $people = [$model->id, ...DB::table('guardianships')->where('guardian_id', $model->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all()];
+        foreach (app(PersonFields::class)->areasWithValues($people) as $area) {
+            $this->scope(PersonFields::apiScope($area));
         }
         Audit::record('privacy.data_exported', $model, null, ['source' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 

@@ -109,6 +109,11 @@ class GroupMembers
     /** @param  array<string, mixed>  $rule */
     private function fits(Person $person, array $rule, ?Event $event, Group $group): bool
     {
+        // A rule on a custom field that is deleted or switched off fits nobody – also as "not": otherwise switching a field
+        // off would put everybody into the group (and into the steps of automations with this condition).
+        if ($rule['field'] === 'person_field' && $this->ruleField($rule) === null) {
+            return false;
+        }
         $value = $rule['value'] ?? null;
         $fits = match ($rule['field']) {
             'age' => $this->between($person->ageAt($event?->ageReferenceDate()), $rule),

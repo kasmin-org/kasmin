@@ -696,6 +696,24 @@ class PersonFields
      *
      * @return list<array{field: string, value: string|int|float|list<string>}>
      */
+    /**
+     * The areas of the fields (also switched off) in which these people have a value – what a copy of their data shows.
+     *
+     * @param  list<int>  $people
+     * @return list<string>
+     */
+    public function areasWithValues(array $people): array
+    {
+        if (! self::ready() || $people === []) {
+            return [];
+        }
+        /** @var list<string> $areas */
+        $areas = PersonField::query()->whereIn('id', PersonFieldValue::query()->select('person_field_id')->whereIn('person_id', $people))
+            ->distinct()->pluck('view_area')->map(fn ($area) => (string) $area)->values()->all();
+
+        return $areas;
+    }
+
     public function export(Person $person): array
     {
         $fields = $this->fields(true);

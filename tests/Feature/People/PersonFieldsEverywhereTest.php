@@ -304,6 +304,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame(['Ann', 'Ben', 'Cid'], $this->members([['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'filled'], ['field' => 'person_field', 'person_field' => $spirit->id, 'op' => 'filled', 'not' => true]], 'any'));
         $rank->update(['active' => false]);
         $this->assertSame([], $this->members([['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'filled']]));
+        $this->assertSame([], $this->members([['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'filled', 'not' => true]]), 'also as "not": never everybody');
     }
 
     public function test_rules_on_custom_fields_via_rest_mcp_and_the_page(): void

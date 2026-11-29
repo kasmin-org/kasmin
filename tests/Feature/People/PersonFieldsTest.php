@@ -333,6 +333,21 @@ class PersonFieldsTest extends TestCase
         $this->assertSame('people', $badge->refresh()->view_area);
     }
 
+    public function test_the_copy_of_the_data_through_the_api_needs_the_scope_of_each_field(): void
+    {
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $spirit = $this->field('Spirit name', 'text');
+        $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']);
+        app(PersonFields::class)->setMany($alex, [$spirit->id => 'Owl']);
+        $admin = $this->user('administrator', 'admin@example.org');
+        $plain = ApiToken::issue($admin, 'export', ['audit:read', 'people:read'])['plain'];
+        $this->withToken($plain)->getJson("/api/v1/people/{$alex->public_id}/export")->assertOk();
+        app(PersonFields::class)->setMany($alex, [$badge->id => '2028-05-31']);
+        $this->withToken($plain)->getJson("/api/v1/people/{$alex->public_id}/export")->assertForbidden();
+        $health = ApiToken::issue($admin, 'export', ['audit:read', 'people:read', 'health:read'])['plain'];
+        $this->assertStringContainsString('Lifeguard badge until', (string) $this->withToken($health)->getJson("/api/v1/people/{$alex->public_id}/export")->assertOk()->getContent());
+    }
+
     public function test_fields_of_another_area_than_people_are_never_in_mails(): void
     {
         $spirit = $this->field('Spirit name', 'text');

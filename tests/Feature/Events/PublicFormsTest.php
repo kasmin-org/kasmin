@@ -114,7 +114,7 @@ class PublicFormsTest extends TestCase
     public function test_age_rule_and_closed_forms(): void
     {
         $form = $this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff']);
-        $this->send($form, ['birth_date' => '2016-01-01']);
+        $this->send($form, ['birth_date' => '2016-01-01', 'guardian_first_name' => 'Gil', 'guardian_last_name' => 'Example', 'guardian_email' => 'gil@example.org', 'guardian_consent' => '1']); // a minor names a legal guardian (V9)
         $this->post('/confirm/'.$this->token())->assertSee('did not work');
         $this->assertSame('failed', PublicSubmission::query()->sole()->status);
 

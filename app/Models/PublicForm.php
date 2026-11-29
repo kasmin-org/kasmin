@@ -30,12 +30,16 @@ use Illuminate\Support\Str;
  * @property bool $active
  * @property bool $on_start_page
  * @property list<string>|null $old_slugs
+ * @property string $ask_address "no", "optional" or "required": the address of the person (V9)
  */
 class PublicForm extends Model
 {
     use Auditable;
 
     public const KINDS = ['event', 'application', 'newsletter', 'signup'];
+
+    /** Whether the form asks for the address (V9). */
+    public const ADDRESS = ['no', 'optional', 'required'];
 
     /** The active sign-up form for family accounts (B16), the open one first. */
     public static function signUp(): ?self
@@ -57,7 +61,7 @@ class PublicForm extends Model
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['needs_approval' => true, 'active' => false, 'ask_newsletter' => false, 'on_start_page' => false];
+    protected $attributes = ['needs_approval' => true, 'active' => false, 'ask_newsletter' => false, 'on_start_page' => false, 'ask_address' => 'no'];
 
     protected function casts(): array
     {
@@ -112,6 +116,12 @@ class PublicForm extends Model
     public function form(): BelongsTo
     {
         return $this->belongsTo(Form::class);
+    }
+
+    /** Whether the form asks for an address: only forms with a person of their own (event, application). */
+    public function asksAddress(): bool
+    {
+        return in_array($this->kind, ['event', 'application'], true) && in_array($this->ask_address, ['optional', 'required'], true);
     }
 
     public function titleText(): string

@@ -24,6 +24,12 @@ return new class extends Migration
         if (Schema::hasTable('suppliers') && ! Schema::hasTable('organisations')) {
             Schema::rename('suppliers', 'organisations');
         }
+        // The unique index of the names keeps the name of the old table; on SQLite index names are global, so it is renamed.
+        if (Schema::hasTable('organisations') && in_array('suppliers_name_unique', array_column(Schema::getIndexes('organisations'), 'name'), true)) {
+            Schema::table('organisations', function (Blueprint $table) {
+                $table->renameIndex('suppliers_name_unique', 'organisations_name_unique');
+            });
+        }
         if (Schema::hasTable('organisations') && ! Schema::hasColumn('organisations', 'is_supplier')) {
             Schema::table('organisations', function (Blueprint $table) {
                 $table->boolean('is_supplier')->default(false);

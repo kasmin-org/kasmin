@@ -2,15 +2,19 @@
 
 namespace App\Support\People;
 
+use App\Mail\GuardianConsentMail;
 use App\Mail\GuardianInvitationMail;
 use App\Mail\LoginLinkMail;
+use App\Models\Consent;
 use App\Models\GuardianInvitation;
 use App\Models\Person;
+use App\Models\PublicForm;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Events\PublicForms;
+use App\Support\Language;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\Settings;
@@ -88,6 +92,43 @@ class Guardians
         Mail::to($data['email'])->locale($by->locale)->send(new GuardianInvitationMail($by->fullName(), route('guardian.invitation', $token), self::INVITATION_DAYS));
     }
 
+    /**
+     * A minor named a legal guardian on a public form (V9): the legal guardian is asked by mail to confirm (double opt-in);
+     * only then the two are linked (acceptConsent). Nothing is asked when the named person is a legal guardian of the
+     * minor already. A minor that has legal guardians gets none from a public form – the administration is told and decides
+     * (a stranger must not become the legal guardian of somebody else's child by a form).
+     *
+     * @param  array<string, mixed>  $guardian  first_name, last_name, email, consent (the text the minor agreed to)
+     */
+    public function requestConsent(Person $child, array $guardian, PublicForm $form): void
+    {
+        $email = Str::lower(trim((string) ($guardian['email'] ?? '')));
+        $name = trim(($guardian['first_name'] ?? '').' '.($guardian['last_name'] ?? ''));
+        if ($email === '' || $name === '') {
+            return;
+        }
+        $running = $child->guardians()->get();
+        if ($running->contains(fn (Person $g) => in_array($email, $g->contactPoints()->where('type', 'email')->pluck('value')->map(fn ($v) => Str::lower((string) $v))->all(), true))) {
+            return; // linked already
+        }
+        // The consent the minor gave in the form, with the text it saw (proof, CO05).
+        Consent::query()->create(['person_id' => $child->id, 'kind' => 'guardian_consent', 'granted' => true, 'source' => 'public_form', 'text' => mb_substr((string) ($guardian['consent'] ?? ''), 0, 1000)]);
+        if ($running->isNotEmpty() || Permissions::administrative($child) || $this->leftFor($child) < 1) {
+            Audit::record('guardian.consent_not_asked', $child, null, ['form' => $form->slug, 'reason' => $running->isNotEmpty() ? 'has_guardians' : 'not_possible'], 'system');
+            app(Notifier::class)->event('registrations', __('public_minors.notify_check', ['child' => $child->fullName(), 'guardian' => $name, 'form' => $form->titleText()]), url('/admin/people/'.$child->id));
+
+            return;
+        }
+        $token = Str::random(48);
+        GuardianInvitation::query()->create([
+            'invited_by_id' => null, 'token_hash' => hash('sha256', $token), 'expires_at' => now()->addDays(self::INVITATION_DAYS),
+            'data' => ['source' => 'public_form', 'form' => $form->slug, 'first_name' => trim((string) $guardian['first_name']), 'last_name' => trim((string) $guardian['last_name']),
+                'email' => $email, 'child_ids' => [$child->id], 'consent' => (string) ($guardian['consent'] ?? '')],
+        ]);
+        Audit::record('guardian.consent_requested', $child, null, ['form' => $form->slug], 'system');
+        Mail::to($email)->locale(Language::current())->send(new GuardianConsentMail($child->fullName(), $form->titleText(), route('guardian.invitation', $token), self::INVITATION_DAYS));
+    }
+
     public function find(string $token): ?GuardianInvitation
     {
         return GuardianInvitation::query()->where('token_hash', hash('sha256', $token))->whereNull('used_at')->where('expires_at', '>', now())->with('invitedBy')->first();
@@ -99,6 +140,10 @@ class Guardians
      */
     public function accept(GuardianInvitation $invitation): Person
     {
+        if (($invitation->data['source'] ?? null) === 'public_form') {
+            return $this->acceptConsent($invitation);
+        }
+
         return DB::transaction(function () use ($invitation) {
             $invitation = GuardianInvitation::query()->whereKey($invitation->id)->whereNull('used_at')->lockForUpdate()->with('invitedBy')->firstOrFail();
             $by = $invitation->invitedBy;
@@ -131,6 +176,40 @@ class Guardians
             app(Notifier::class)->event('registrations', __('portal.notify_guardian_added', ['name' => $person->fullName(), 'children' => $children->map(fn (Person $c) => $c->fullName())->implode(', ')]), url('/admin/people/'.$person->id));
 
             return $person;
+        });
+    }
+
+    /**
+     * The legal guardian a minor named on a public form confirms (V9): the link proves the mailbox. The legal guardian is
+     * found by e-mail address and name or made new (the rules of public forms: never another person's login address, an
+     * existing person's data is never overwritten) and linked with the minor – still under the rules of every link (at most
+     * max_guardians, not too old, never over a person with a role for the admin interface, never while the minor got another
+     * legal guardian meanwhile). It pays for the minor from now on, as the first legal guardian does.
+     */
+    private function acceptConsent(GuardianInvitation $invitation): Person
+    {
+        return DB::transaction(function () use ($invitation) {
+            $invitation = GuardianInvitation::query()->whereKey($invitation->id)->whereNull('used_at')->lockForUpdate()->firstOrFail();
+            $data = $invitation->data;
+            $child = Person::query()->whereKey((int) (($data['child_ids'] ?? [])[0] ?? 0))->whereNull('anonymised_at')->lockForUpdate()->first();
+            if ($data === null || $child === null || ! Children::used() || Permissions::administrative($child) || $child->guardians()->exists()) {
+                throw new RuntimeException(__('public.invalid'));
+            }
+            $guardian = $this->forms->person(['first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email']]);
+            if ($guardian->is($child)) {
+                throw new RuntimeException(__('public.invalid'));
+            }
+            $invitation->forceFill(['used_at' => now(), 'data' => null])->save();
+            app(Guardianships::class)->add($child, $guardian, 'public_form');
+            if (! $guardian->hasAddress() && $child->hasAddress()) {
+                $guardian->forceFill(['street' => $child->street, 'postal_code' => $child->postal_code, 'city' => $child->city, 'country' => $child->country])->saveQuietly();
+            }
+            Consent::query()->create(['person_id' => $guardian->id, 'kind' => 'guardian_consent', 'granted' => true, 'source' => 'link',
+                'text' => mb_substr(trim((string) ($data['consent'] ?? '')).' ('.$child->fullName().')', 0, 1000)]);
+            Audit::record('guardian.consent_confirmed', $child, null, ['guardian' => $guardian->id, 'form' => $data['form'] ?? null], 'system');
+            app(Notifier::class)->event('registrations', __('portal.notify_guardian_added', ['name' => $guardian->fullName(), 'children' => $child->fullName()]), url('/admin/people/'.$child->id));
+
+            return $guardian;
         });
     }
 

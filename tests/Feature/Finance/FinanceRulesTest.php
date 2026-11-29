@@ -299,7 +299,7 @@ class FinanceRulesTest extends TestCase
         }
         $fees = app(MembershipFees::class);
         $this->assertCount(1, $fees->pending(2027), 'one paying legal guardian');
-        $invoice = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()) ?? throw new \RuntimeException('nothing owed'));
+        $invoice = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()) ?? throw new RuntimeException('nothing owed'));
         $this->assertSame([10000, 2], [$invoice->total_cents, $invoice->lines()->count()]);
         $this->assertCount(0, $fees->pending(2027));
         $this->assertCount(1, $fees->pending(2028));

@@ -16,6 +16,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   7 s for refreshing), with the same invoices and discounts.
 - The step *Create invoice draft* of an own automation made the draft out to any legal guardian of a child (the first the
   database gave), not to its paying legal guardian (R2).
+- Portal *Emergency contacts*: saving the contacts again deleted the note the administration had written for a contact (the
+  page had no field for it; now it has), and a contact with a name but no phone number was left out without a word (now the
+  page says that the phone number is missing).
 
 ### Security
 

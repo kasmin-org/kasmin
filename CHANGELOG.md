@@ -15,6 +15,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
   invoice automation worked out every pending payer again for every item. Now the event is loaded once per run (10 s,
   7 s for refreshing), with the same invoices and discounts.
 
+### Security
+
+- The list of public submissions in REST (`GET /public-submissions`, accept, reject) and MCP (`list_public_submissions`)
+  showed the answer to a question on a custom field of a protected area (e.g. *Safety*) to every token with `people:read`; it
+  is now listed under `hidden` unless the token has the scope of the field, as on the page of the submissions.
+
 ## [0.34.0] - 2026-11-29
 
 ### Added

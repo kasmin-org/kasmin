@@ -7,6 +7,7 @@ use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\FormValue;
+use App\Support\Lists\EventLists;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -77,7 +78,8 @@ class PublicFormsController extends ApiController
             $form = $s->publicForm !== null ? app(PublicForms::class)->questions($s->publicForm) : null;
             foreach ($form->fields ?? [] as $field) {
                 /** @var FormField $field */
-                if ($field->isConfidential()) {
+                // As on the page of the submissions: a question that is a custom field only for a token that may see the field.
+                if ($field->isConfidential() || ! EventLists::visibleQuestion($field, $s->publicForm?->event_id)) {
                     $hidden[] = $field->key;
                 } else {
                     $answers['values'][$field->key] = FormValue::text($field, $data['values'][$field->key] ?? null);

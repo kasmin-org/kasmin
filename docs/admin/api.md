@@ -431,6 +431,21 @@ Scopes `finance:read` / `finance:write`. See [Fixed assets and depreciation](fix
 Example: `POST /accounting/assets` with `{"name": "Tent", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
 "cost_center": "Summer camp", "acquisition": "booking", "paid_from": "bank"}`.
 
+### Deposits for later events
+
+Scopes `finance:read` / `finance:write`. See [Accounting → Deposits for later events](accounting.md#deposits-for-later-events).
+Events by their public id.
+
+- `GET /accounting/deferrals`: every event with something deferred – `event` (`id`, `title`, `starts_on`), `held`, `moves_on` (the
+  first day of the period of the event; `null` while that period does not exist), `period`, `prepaid_expenses`, `deferred_income`
+  and `lines` (`account`, `real_account`, `cost_center`, `amount`).
+- `POST /accounting/deferrals/{event}/hold` with `hold` = `true` (Kasmin no longer moves them, e.g. the event is cancelled) or
+  `false` (moved at once if the period of the event has begun).
+- `POST /accounting/deferrals/{event}/write-off` with `reason` and `date` (in an open period, default today, not before the latest
+  booking of the deposit): books everything deferred into the result on its real accounts; final. The answer is the booking.
+- Every line of a booking has `real_account` (the account a deferred line is moved to, else `null`); the closing preview has
+  `deferrals` with `moved` (into the period: `booked` or by the closing) and `carried` (into later periods).
+
 ### Outgoing payments (bank reconciliation)
 
 Scopes `finance:read` / `finance:write`. See [Bank reconciliation](bank-reconciliation.md). The statement is imported in the
@@ -606,6 +621,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Suppliers, supplier invoices | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
+| Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
 | Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |

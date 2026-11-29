@@ -66,6 +66,7 @@ final class Areas
         Resources\Suppliers\SupplierResource::class => ['finance', null, 67],
         Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 68],
         Pages\MoneyAccountsPage::class => ['finance', null, 70],
+        Pages\DeferralsPage::class => ['finance', null, 75],
         Pages\AccountingReportsPage::class => ['finance', null, 80],
         Resources\Accounts\AccountResource::class => ['finance', 'finance_settings', 10],
         Resources\CostCenters\CostCenterResource::class => ['finance', 'finance_settings', 20],

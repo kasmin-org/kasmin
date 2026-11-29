@@ -17,8 +17,9 @@ class AccountingDefaults
     /** key => [type, money, system] in the order of the chart */
     public const ACCOUNTS = [
         'bank' => ['asset', 'bank', true], 'cash' => ['asset', 'cash', true], 'receivables' => ['asset', null, true], 'advances' => ['asset', null, true],
-        'fixed_assets' => ['asset', null, true],
+        'fixed_assets' => ['asset', null, true], 'prepaid_expenses' => ['asset', null, true],
         'open_expenses' => ['liability', null, true], 'credits' => ['liability', null, true], 'suspense' => ['liability', null, true], 'supplier_payables' => ['liability', null, true],
+        'deferred_income' => ['liability', null, true],
         'payables' => ['liability', null, false],
         'funds' => ['equity', null, true],
         'membership_fees' => ['income', null, true], 'event_income' => ['income', null, true], 'donations' => ['income', null, true],

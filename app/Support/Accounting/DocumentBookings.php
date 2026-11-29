@@ -131,6 +131,10 @@ class DocumentBookings
         $suppliers = app(SupplierInvoices::class);
         $made += $suppliers->backfill($start);
         $this->failures = [...$this->failures, ...$suppliers->failures];
+        // Deposits for later events whose period has begun are moved into it (0.33).
+        $deferrals = app(Deferrals::class);
+        $made += $deferrals->run();
+        $this->failures = [...$this->failures, ...$deferrals->failures];
         if (! $this->hasFailures()) {
             app(SystemNotifications::class)->resolve(self::NOTIFICATION);
         }
@@ -390,8 +394,10 @@ class DocumentBookings
         $original = $credit->corrects_id !== null ? Invoice::query()->with('lines', 'event.series', 'event.installments')->find($credit->corrects_id) : null;
         $entry = $original !== null ? $this->booked($original, 'invoice') : null;
         if ($entry !== null) {
+            // A deferred line (an invoice for a later event) is mirrored on its real account: the credit note is deferred
+            // again if the event is still in a later period, else it takes the income back where it is now.
             return array_values($entry->lines->map(fn (JournalLine $l) => [
-                'account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text,
+                'account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text,
                 'event' => $l->event_id,
             ])->all());
         }

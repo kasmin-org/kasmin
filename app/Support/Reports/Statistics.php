@@ -2,6 +2,7 @@
 
 namespace App\Support\Reports;
 
+use App\Models\Account;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Invoice;
@@ -10,6 +11,7 @@ use App\Models\JournalLine;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\Deferrals;
 use App\Support\Lists\ListTable;
 use Illuminate\Support\Collection;
 
@@ -149,7 +151,9 @@ class Statistics
      * event), debit minus credit, so a refund or a cancellation takes its part back. Allocations are not in it: they go to
      * cost centres, not to events. Without the accounting there are no costs (null) and no result.
      *
-     * @return array{income: int, discounts: int, open: int, costs: int|null, costs_by_account: array<string, int>, result: int|null, participants: int, per_participant: int|null}
+     * What is paid in advance for the event and still deferred (deferred) is not a cost yet: it is, once Kasmin moves it.
+     *
+     * @return array{income: int, discounts: int, open: int, costs: int|null, costs_by_account: array<string, int>, deferred: int, result: int|null, participants: int, per_participant: int|null}
      */
     public function costs(Event $event): array
     {
@@ -162,9 +166,18 @@ class Statistics
 
         return [
             'income' => $income, 'discounts' => $discounts, 'open' => (int) $invoices->sum(fn (Invoice $i) => max(0, $i->openCents())),
-            'costs' => $costs, 'costs_by_account' => $byAccount ?? [], 'result' => $costs !== null ? $income - $costs : null,
+            'costs' => $costs, 'costs_by_account' => $byAccount ?? [], 'deferred' => $byAccount !== null ? $this->prepaid($event) : 0, 'result' => $costs !== null ? $income - $costs : null,
             'participants' => $participants, 'per_participant' => $costs !== null && $participants > 0 ? intdiv($costs, $participants) : null,
         ];
+    }
+
+    /** What is paid in advance for the event and waits on "Prepaid expenses" (0.33). */
+    private function prepaid(Event $event): int
+    {
+        $prepaid = Account::query()->where('system_key', Deferrals::ACCOUNTS['expense'])->value('id');
+        $q = JournalLine::query()->where('event_id', $event->id)->where('account_id', $prepaid);
+
+        return (int) $q->sum('debit_cents') - (int) $q->sum('credit_cents');
     }
 
     /**

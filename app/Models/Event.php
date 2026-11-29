@@ -4,12 +4,14 @@ namespace App\Models;
 
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
+use App\Support\Accounting\Deferrals;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -66,6 +68,13 @@ class Event extends Model
                 $event->reserve_reminded_at = null;
             }
         });
+        // A deposit follows the event (0.33): moved to a period that has begun, it is moved into it; moved back into a later
+        // one, the move is taken back. After the change is saved; a failure waits for the nightly run.
+        static::updated(function (Event $event) {
+            if ($event->wasChanged('starts_at') && ! $event->is_template) {
+                DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
+            }
+        });
     }
 
     /** @return list<string> */
@@ -76,7 +85,7 @@ class Event extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class, 'deferrals_held' => 'boolean'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */

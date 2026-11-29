@@ -446,6 +446,22 @@ Scopes `finance:read` / `finance:write`. Siehe [Anlagen und Abschreibungen](fixe
 Beispiel: `POST /accounting/assets` mit `{"name": "Zelt", "acquired_on": "2027-03-15", "cost": 1200, "useful_life_years": 5,
 "cost_center": "Sommerlager", "acquisition": "booking", "paid_from": "bank"}`.
 
+### Anzahlungen für spätere Veranstaltungen
+
+Scopes `finance:read` / `finance:write`. Siehe [Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen).
+Veranstaltungen über ihre öffentliche ID.
+
+- `GET /accounting/deferrals`: jede Veranstaltung mit Abgrenzungen – `event` (`id`, `title`, `starts_on`), `held`, `moves_on` (der
+  erste Tag der Periode der Veranstaltung; `null`, solange es diese Periode nicht gibt), `period`, `prepaid_expenses`,
+  `deferred_income` und `lines` (`account`, `real_account`, `cost_center`, `amount`).
+- `POST /accounting/deferrals/{event}/hold` mit `hold` = `true` (Kasmin bucht sie nicht mehr um, z. B. weil die Veranstaltung
+  abgesagt ist) oder `false` (sofort umgebucht, wenn die Periode der Veranstaltung begonnen hat).
+- `POST /accounting/deferrals/{event}/write-off` mit `reason` und `date` (in einer offenen Periode, Vorschlag heute, nicht vor der
+  letzten Buchung der Anzahlung): bucht alles Abgegrenzte auf seine eigentlichen Konten ins Ergebnis; endgültig. Die Antwort ist die
+  Buchung.
+- Jede Zeile einer Buchung hat `real_account` (das Konto, auf das eine abgegrenzte Zeile umgebucht wird, sonst `null`); die
+  Abschlussvorschau hat `deferrals` mit `moved` (in die Periode: `booked` oder beim Abschluss) und `carried` (in spätere Perioden).
+
 ### Zahlungsausgänge (Bankabgleich)
 
 Scopes `finance:read` / `finance:write`. Siehe [Bankabgleich](bank-reconciliation.md). Der Auszug wird in der Verwaltung
@@ -622,6 +638,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Lieferant:innen, Eingangsrechnungen | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Anlagen | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
+| Anzahlungen für spätere Veranstaltungen | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
 | Zahlungsausgänge des Kontoauszugs | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automatisierungen | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Importe | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |

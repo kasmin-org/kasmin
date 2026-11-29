@@ -31,6 +31,52 @@
             <p class="text-gray-500">{{ __('accounting.assets.depreciation_explain') }}</p>
         </div>
     @endif
+    @php($deferrals = $preview['deferrals'] ?? ['moved' => [], 'carried' => []])
+    @if ($deferrals['moved'] !== [])
+        <div class="overflow-x-auto" data-deferrals-moved>
+            <table class="w-full">
+                <thead><tr>
+                    <th class="py-1" style="text-align:start">{{ __('accounting.deferrals.closing_moved') }}</th>
+                    <th class="py-1" style="text-align:start">{{ __('accounting.account') }}</th>
+                    <th class="py-1" style="text-align:start">{{ __('accounting.date') }}</th>
+                    <th class="py-1" style="text-align:end">{{ __('accounting.closing.result') }}</th>
+                </tr></thead>
+                <tbody>
+                @foreach ($deferrals['moved'] as $row)
+                    <tr class="border-t border-gray-200 dark:border-white/10">
+                        <td class="py-1">{{ $row['event']->title }}</td>
+                        <td class="py-1">{{ \App\Models\Account::query()->find($row['account_id'])?->label() }}@if (\App\Support\Accounting\Accounting::costCenters() && $row['cost_center_id']) <span class="text-gray-500">· {{ \App\Models\CostCenter::query()->find($row['cost_center_id'])?->name }}</span>@endif</td>
+                        <td class="py-1">{{ $row['date']->isoFormat('L') }} <span class="text-gray-500">({{ $row['booked'] ? __('accounting.deferrals.booked') : __('accounting.deferrals.when_closing') }})</span></td>
+                        <td class="py-1" style="text-align:end;white-space:nowrap">{{ $money($row['cents']) }}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+    @if ($deferrals['carried'] !== [])
+        <div class="overflow-x-auto" data-deferrals-carried>
+            <table class="w-full">
+                <thead><tr>
+                    <th class="py-1" style="text-align:start">{{ __('accounting.deferrals.closing_carried') }}</th>
+                    <th class="py-1" style="text-align:start">{{ __('accounting.deferrals.moves_on') }}</th>
+                    <th class="py-1" style="text-align:end">{{ __('accounting.deferrals.prepaid') }}</th>
+                    <th class="py-1" style="text-align:end">{{ __('accounting.deferrals.deferred_income') }}</th>
+                </tr></thead>
+                <tbody>
+                @foreach ($deferrals['carried'] as $row)
+                    <tr class="border-t border-gray-200 dark:border-white/10">
+                        <td class="py-1">{{ $row['event']->title }} <span class="text-gray-500">({{ $row['event']->starts_at->isoFormat('L') }})</span></td>
+                        <td class="py-1">{{ $row['held'] ? __('accounting.deferrals.held') : ($row['due']?->isoFormat('L') ?? __('accounting.deferrals.waits')) }}</td>
+                        <td class="py-1" style="text-align:end;white-space:nowrap">{{ $row['prepaid'] !== 0 ? $money($row['prepaid']) : '' }}</td>
+                        <td class="py-1" style="text-align:end;white-space:nowrap">{{ $row['deferred_income'] !== 0 ? $money($row['deferred_income']) : '' }}</td>
+                    </tr>
+                @endforeach
+                </tbody>
+            </table>
+        </div>
+    @endif
+    @if ($deferrals['moved'] !== [] || $deferrals['carried'] !== [])<p class="text-gray-500">{{ __('accounting.deferrals.closing_explain') }}</p>@endif
     <div class="overflow-x-auto">
         <table class="w-full">
             <thead><tr class="text-start">

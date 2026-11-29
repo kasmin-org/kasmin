@@ -443,13 +443,102 @@ Good to know:
 
 These examples are tests of Kasmin.
 
+## Deposits for later events
+
+A camp house is often booked one to three years ahead, with a deposit. Booked as an expense in the year it is paid, it would make
+that year look worse and the year of the camp better than they are – and the fund of the camp would carry costs of the wrong year.
+The same happens the other way round when families pay for an event of a later year. Kasmin therefore **defers** such amounts by
+itself:
+
+- A line on an **expense account** whose **event** starts after the end of the period of the booking is booked on the system account
+  **Prepaid expenses** (an asset) instead. A line on an **income account** goes on **Deferred income** (a liability). The line keeps its
+  real account, its cost centre and its event (the journal shows *Prepaid expenses → Accommodation*).
+- On the **first day of the period of the event** – as soon as that period exists – Kasmin moves it to the real account and cost
+  centre: one booking per event, of the kind *Deposit moved*, made by the system, dated on that first day. The result, the fund and
+  the statistics of the event then have it in the year of the event.
+
+It does not matter where the line comes from: a supplier invoice or an expense claim with the event, a typed booking with the event
+on an expense line, an invoice of families for the event. Without an event nothing is deferred – choose the event (see
+[The event of a booking](#the-event-of-a-booking)).
+
+### The example: a deposit of 1,000.00 two years ahead (a test of Kasmin)
+
+Periods are calendar years. *Summer camp 2029* starts on 22 July 2029, its series books on the cost centre *Summer camp*.
+
+```text
+ 2027                              2028                       2029
+ ──┬───────────────────────────────┬──────────────────────────┬──────────────────────────────────────
+   │10.03. supplier invoice 1,000   │ nothing moves: the       │01.01. Kasmin moves the deposits
+   │       Prepaid expenses 1,000   │ period 2029 does not     │       Accommodation 1,000 (Summer camp)
+   │         → Accommodation        │ exist yet                │         to Prepaid expenses 1,000
+   │       to Payables 1,000        │                          │       Deferred income 400 to
+   │15.03. paid from the bank       │ closing 2028:            │         Income from events 400
+   │15.11. invoice to a family 400  │  still deferred          │22.07. the camp
+   │       Receivables to           │                          │31.12. closing 2029: both in the result
+   │       Deferred income 400      │                          │       of 2029, the fund of the camp
+   │closing 2027: result 0          │                          │       carries them
+   │       balance sheet: prepaid   │                          │
+   │       1,000, deferred 400      │                          │
+```
+
+| Day | Booking | Debit | Credit |
+|---|---|---|---|
+| 10.03.2027 | supplier invoice *Hillside Lodge* with the event | *Prepaid expenses* (→ Accommodation, Summer camp) 1,000.00 | *Payables to suppliers* 1,000.00 |
+| 15.03.2027 | payment | *Payables to suppliers* 1,000.00 | *Bank* 1,000.00 |
+| 15.11.2027 | invoice of a family for the camp 2029 | *Receivables* 400.00 | *Deferred income* (→ Income from events) 400.00 |
+| 01.01.2029 | deposit moved (Kasmin) | *Accommodation* (Summer camp) 1,000.00 | *Prepaid expenses* 1,000.00 |
+| 01.01.2029 | deposit moved (Kasmin, same booking) | *Deferred income* 400.00 | *Income from events* (Summer camp) 400.00 |
+
+Result: the income statements of 2027 and 2028 have neither the 1,000.00 nor the 400.00; their balance sheets show *Prepaid
+expenses* 1,000.00 and *Deferred income* 400.00. 2029 has the expense and the income, and the statistics of *Summer camp 2029* count
+the 1,000.00 as accommodation. In this example the period 2029 was created on 5 January 2029: creating it moved the deposits at once,
+dated 1 January. Created in advance (e.g. in November 2028), the nightly run moves them on 1 January.
+
+### When Kasmin moves them
+
+| Situation | What happens |
+|---|---|
+| The period of the event exists and its first day has come | moved by the nightly run, by *Book missing documents*, by creating the period – and at the latest by the **closing** of that period, which moves what is due before it books anything |
+| The period of the event does not exist yet | they wait; the page *Deposits* says *when its period is created* |
+| The event is **moved** before they were moved | they follow the new date (nothing is booked) |
+| The event is moved into a period that **has begun** (or into the year of the payment) | moved at once, dated on the first day of that period – never before the latest booking of the deposit |
+| The event is **postponed** into a later period after they were moved | the move is taken back, dated today (*Deposit … deferred again*), and they wait for the new period |
+| The event is **cancelled** | *Accounting → Deposits → Hold*: Kasmin no longer moves them. A refund booked **with the event** while it is still in a later period takes the deposit back by itself (the credit goes on *Prepaid expenses* too). What is lost: **Book into the result now** (date and reason) – on the real account and cost centre, final |
+| A booking for an event whose period has begun already (an old receipt booked late) | deferred in its own year and moved at once into the year of the event |
+
+*Accounting → Deposits* lists every event with something deferred: the amounts on both accounts, the day they will be moved and the
+hold. The **closing preview** shows *Deposits moved into this period* (booked, or *when closing*) and *Deposits deferred into later
+periods*, and warns when an event of the period is held.
+
+**Corrections go through the documents**, as always: the credit note of a deferred invoice is deferred as well (or, once the
+deposits were moved, takes the income back in the year of the event), the reversal of a typed booking goes back through the real
+account. Nothing is typed in on the two system accounts – Kasmin keeps them.
+
+### Limits and advantages
+
+- **Advantages:** the result of every year, the funds and the statistics per event are right without any booking by hand; the
+  balance sheet shows the claim (prepaid) and the obligation (deferred income) in between.
+- **Only with an event:** the event must exist when the deposit is booked – create the event of the year after next early, as a
+  draft. A deposit booked without the event is an expense of its year.
+- **Cash basis:** the income and expenditure account counts money when it moves: the deposit is money that left in 2027 and appears
+  there under *other receipts and payments* (for a supplier invoice as *Payables to suppliers*, for a typed booking as *Prepaid
+  expenses*) – not as an expenditure of 2029, because the account of a closed year never changes.
+- **Dates of periods:** if the dates of a period are changed after Kasmin moved deposits into it, the move keeps its day.
+- Documents from before the start of the accounting are not deferred (they belong to the time before, see the opening). Fixed
+  assets, allocations and closings are never deferred.
+- REST and MCP: `GET /accounting/deferrals` (`list_deferrals`), `POST /accounting/deferrals/{event}/hold` with `hold` true or false
+  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` with `date` and `reason` (`write_off_deferrals`); every line of a
+  booking has `real_account`; the closing preview has `deferrals` with `moved` and `carried`.
+
 ## Closing
 
 *Periods → Close* first shows a preview: per cost centre the result, the allocation and the result after it; per fund the value
 before, the result and the value after; and every warning (cut fixed amounts, a cost centre with income that is in no key, a fund
-that becomes negative). Errors (an allocated cost centre without a key, an earlier period still open) block the closing. Closing books
-the allocations, carries every result into its fund, sets income and expenses back to 0 and locks the period. Periods are closed in
-the order of their dates.
+that becomes negative, an event of the period whose deposits are held); the deposits moved into the period and those deferred into
+later ones (see [Deposits for later events](#deposits-for-later-events)). Errors (an allocated cost centre without a key, an earlier
+period still open) block the closing. Closing first moves the deposits for events of the period into it, then books the depreciation
+and the allocations, carries every result into its fund, sets income and expenses back to 0 and locks the period. Periods are closed
+in the order of their dates.
 
 ## Bank and cash accounts
 

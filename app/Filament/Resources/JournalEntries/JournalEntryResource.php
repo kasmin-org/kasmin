@@ -19,6 +19,7 @@ use App\Models\Person;
 use App\Models\Supplier;
 use App\Models\User;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
 use BackedEnum;
@@ -84,8 +85,8 @@ class JournalEntryResource extends Resource
      */
     public static function entrySchema(): array
     {
-        // Not "Unclear payments": Kasmin keeps it from the payments (R18).
-        $accounts = fn () => Account::query()->where('active', true)->where(fn ($query) => $query->whereNull('system_key')->orWhere('system_key', '!=', 'suspense'))
+        // Not "Unclear payments": Kasmin keeps it from the payments (R18); not the deferrals of deposits: Kasmin keeps them (0.33).
+        $accounts = fn () => Account::query()->where('active', true)->where(fn ($query) => $query->whereNull('system_key')->orWhereNotIn('system_key', ['suspense', ...array_values(Deferrals::ACCOUNTS)]))
             ->orderBy('sort')->get()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all();
         $isResult = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('type'), ['income', 'expense'], true);
         $isFund = fn ($get) => Account::query()->whereKey((int) $get('account'))->value('system_key') === 'funds';
@@ -141,7 +142,7 @@ class JournalEntryResource extends Resource
                 ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
         ])->recordActions([
             Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
-                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.event'),
+                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.event', 'lines.deferredAccount'),
                     'by' => User::query()->with('person')->find($record->created_by_id)])->render())),
             // Auditors too: the receipt belongs to the booking (the view is logged).
             Action::make('receipt')->label(__('statements.receipt.show'))->icon('heroicon-o-paper-clip')->color('gray')

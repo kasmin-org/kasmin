@@ -4,21 +4,25 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\Event;
 use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\Period;
 use App\Support\Audit\Audit;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Closing of a period (E1d.8, E1e–E1h): first the depreciation of the fixed assets is booked (0.33), then every cost
- * centre that is allocated is spread over others by the key of the period; then the result of every cost centre goes
- * into its fund and income and expense accounts start again at 0. The preview shows everything before – the results
- * already with the depreciation; reopening removes these bookings again (Periods::reopen).
+ * Closing of a period (E1d.8, E1e–E1h): first the deposits for events of the period are moved into it and the
+ * depreciation of the fixed assets is booked (0.33), then every cost centre that is allocated is spread over others by
+ * the key of the period; then the result of every cost centre goes into its fund and income and expense accounts start
+ * again at 0. The preview shows everything before – the results already with the deposits and the depreciation, and the
+ * deposits that stay deferred into later periods; reopening removes the closing bookings again (Periods::reopen), the moved
+ * deposits stay.
  */
 class Closing
 {
-    public function __construct(private readonly Balances $balances, private readonly Journal $journal, private readonly FixedAssets $assets) {}
+    public function __construct(private readonly Balances $balances, private readonly Journal $journal, private readonly FixedAssets $assets, private readonly Deferrals $deferrals) {}
 
     /**
      * @return array{
@@ -26,6 +30,7 @@ class Closing
      *   allocations: array<int, array{cost: int, amounts: array<int, int>, cut: array<int, array{0: int, 1: int}>}>,
      *   funds: list<array{fund: Fund, before: int, result: int, after: int}>,
      *   depreciation: list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>,
+     *   deferrals: array{moved: list<array{event: Event, date: Carbon, account_id: int, cost_center_id: int|null, cents: int, booked: bool}>, carried: list<array{event: Event, held: bool, due: Carbon|null, prepaid: int, deferred_income: int}>},
      *   errors: list<string>, warnings: list<string>
      * }
      */
@@ -45,7 +50,19 @@ class Closing
         foreach ($depreciation as $row) {
             $results[$row['cost_center_id']] = ($results[$row['cost_center_id']] ?? 0) - $row['cents'];
         }
+        // The deposits the closing moves into the period first (0.33) count as well.
+        $deferrals = $this->deferrals->forClosing($period);
         $income = $this->balances->income($period);
+        $types = Account::query()->pluck('type', 'id');
+        foreach ($deferrals['moved'] as $row) {
+            if (! $row['booked'] && $row['cost_center_id'] !== null) {
+                $results[$row['cost_center_id']] = ($results[$row['cost_center_id']] ?? 0) + $row['cents'];
+                if (($types[$row['account_id']] ?? null) === 'income') {
+                    $income[$row['cost_center_id']] = ($income[$row['cost_center_id']] ?? 0) + $row['cents'];
+                }
+            }
+        }
+        $warnings = [...$warnings, ...$deferrals['warnings']];
         $centers = CostCenter::query()->orderBy('sort')->orderBy('name')->get()->keyBy('id');
         $allocated = array_fill_keys($centers->keys()->all(), 0);
         $allocations = [];
@@ -115,7 +132,8 @@ class Closing
             }
         }
 
-        return ['rows' => $rows, 'allocations' => $allocations, 'funds' => $funds, 'depreciation' => $depreciation, 'errors' => array_values(array_unique($errors)), 'warnings' => $warnings];
+        return ['rows' => $rows, 'allocations' => $allocations, 'funds' => $funds, 'depreciation' => $depreciation,
+            'deferrals' => ['moved' => $deferrals['moved'], 'carried' => $deferrals['carried']], 'errors' => array_values(array_unique($errors)), 'warnings' => $warnings];
     }
 
     /**
@@ -125,6 +143,14 @@ class Closing
      */
     public function close(Period $period): array
     {
+        // The deposits for events of the period are moved into it first, so that the closing finds them booked.
+        if (! $period->isClosed()) {
+            $this->deferrals->run();
+            $pending = array_filter($this->deferrals->forClosing($period)['moved'], fn (array $row) => ! $row['booked']);
+            if ($pending !== []) {
+                throw new AccountingException(implode(' ', $this->deferrals->failures) ?: (string) __('accounting.errors.deferral_pending'));
+            }
+        }
         $preview = $this->preview($period);
         if ($preview['errors'] !== []) {
             throw new AccountingException(implode(' ', $preview['errors']));

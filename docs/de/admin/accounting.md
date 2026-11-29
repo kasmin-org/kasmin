@@ -461,13 +461,105 @@ Gut zu wissen:
 
 Diese Beispiele sind Tests von Kasmin.
 
+## Anzahlungen für spätere Veranstaltungen
+
+Ein Lagerhaus wird oft ein bis drei Jahre im Voraus gebucht, mit einer Anzahlung. Als Aufwand im Jahr der Zahlung gebucht, ließe sie
+dieses Jahr schlechter und das Lagerjahr besser aussehen, als sie sind – und der Fonds des Lagers trüge Kosten des falschen Jahres.
+Umgekehrt passiert dasselbe, wenn Familien für eine Veranstaltung eines späteren Jahres bezahlen. Kasmin **grenzt** solche Beträge
+deshalb selbst **ab**:
+
+- Eine Zeile auf einem **Aufwandskonto**, deren **Veranstaltung** nach dem Ende der Periode der Buchung beginnt, wird stattdessen auf das
+  Systemkonto **Geleistete Anzahlungen** (Vermögen) gebucht. Eine Zeile auf einem **Ertragskonto** kommt auf **Erhaltene Anzahlungen**
+  (Verbindlichkeit). Die Zeile behält ihr eigentliches Konto, ihre Kostenstelle und ihre Veranstaltung (das Journal zeigt
+  *Geleistete Anzahlungen → Unterkunft*).
+- Am **ersten Tag der Periode der Veranstaltung** – sobald es diese Periode gibt – bucht Kasmin sie auf das eigentliche Konto und die
+  Kostenstelle um: eine Buchung je Veranstaltung, der Art *Anzahlung umgebucht*, vom System, mit dem Datum dieses ersten Tages. Ergebnis,
+  Fonds und Statistik der Veranstaltung haben sie dann im Jahr der Veranstaltung.
+
+Woher die Zeile kommt, ist gleich: eine Eingangsrechnung oder eine Auslage mit der Veranstaltung, eine eingegebene Buchung mit der
+Veranstaltung in einer Aufwandszeile, eine Rechnung an Familien für die Veranstaltung. Ohne Veranstaltung wird nichts abgegrenzt –
+wählen Sie die Veranstaltung (siehe [Die Veranstaltung einer Buchung](#die-veranstaltung-einer-buchung)).
+
+### Das Beispiel: eine Anzahlung von 1.000,00 zwei Jahre im Voraus (ein Test von Kasmin)
+
+Die Perioden sind Kalenderjahre. *Sommerlager 2029* beginnt am 22. Juli 2029, seine Reihe bucht auf die Kostenstelle *Sommerlager*.
+
+```text
+ 2027                              2028                       2029
+ ──┬───────────────────────────────┬──────────────────────────┬──────────────────────────────────────
+   │10.03. Eingangsrechnung 1.000   │ nichts wird umgebucht:   │01.01. Kasmin bucht die Anzahlungen um
+   │       Geleistete Anzahlungen   │ die Periode 2029 gibt    │       Unterkunft 1.000 (Sommerlager)
+   │       1.000 → Unterkunft       │ es noch nicht            │         an Geleistete Anzahlungen 1.000
+   │       an Verbindlichkeiten     │                          │       Erhaltene Anzahlungen 400 an
+   │15.03. von der Bank bezahlt     │ Abschluss 2028:          │         Einnahmen aus Veranstaltungen 400
+   │15.11. Rechnung an Familie 400  │  noch abgegrenzt         │22.07. das Lager
+   │       Forderungen an           │                          │31.12. Abschluss 2029: beides im Ergebnis
+   │       Erhaltene Anzahlungen 400│                          │       von 2029, der Fonds des Lagers
+   │Abschluss 2027: Ergebnis        │                          │       trägt es
+   │       0, Bilanz: geleistete    │                          │
+   │       1.000, erhaltene 400     │                          │
+```
+
+| Tag | Buchung | Soll | Haben |
+|---|---|---|---|
+| 10.03.2027 | Eingangsrechnung *Hillside Lodge* mit der Veranstaltung | *Geleistete Anzahlungen* (→ Unterkunft, Sommerlager) 1.000,00 | *Verbindlichkeiten aus Lieferungen* 1.000,00 |
+| 15.03.2027 | Zahlung | *Verbindlichkeiten aus Lieferungen* 1.000,00 | *Bank* 1.000,00 |
+| 15.11.2027 | Rechnung an eine Familie für das Lager 2029 | *Forderungen* 400,00 | *Erhaltene Anzahlungen* (→ Einnahmen aus Veranstaltungen) 400,00 |
+| 01.01.2029 | Anzahlung umgebucht (Kasmin) | *Unterkunft* (Sommerlager) 1.000,00 | *Geleistete Anzahlungen* 1.000,00 |
+| 01.01.2029 | Anzahlung umgebucht (Kasmin, dieselbe Buchung) | *Erhaltene Anzahlungen* 400,00 | *Einnahmen aus Veranstaltungen* (Sommerlager) 400,00 |
+
+Ergebnis: Die Erfolgsrechnungen 2027 und 2028 haben weder die 1.000,00 noch die 400,00; ihre Bilanzen zeigen *Geleistete Anzahlungen*
+1.000,00 und *Erhaltene Anzahlungen* 400,00. 2029 hat Aufwand und Ertrag, und die Statistik von *Sommerlager 2029* zählt die 1.000,00
+als Unterkunft. In diesem Beispiel wurde die Periode 2029 am 5. Jänner 2029 angelegt: Das Anlegen hat die Anzahlungen sofort umgebucht,
+mit Datum 1. Jänner. Im Voraus angelegt (z. B. im November 2028), bucht der Nachtlauf sie am 1. Jänner um.
+
+### Wann Kasmin umbucht
+
+| Lage | Was passiert |
+|---|---|
+| Die Periode der Veranstaltung gibt es, und ihr erster Tag ist gekommen | umgebucht vom Nachtlauf, von *Fehlende Belege buchen*, beim Anlegen der Periode – und spätestens beim **Abschluss** dieser Periode, der zuerst umbucht, was fällig ist |
+| Die Periode der Veranstaltung gibt es noch nicht | sie warten; die Seite *Anzahlungen* sagt *wenn ihre Periode angelegt wird* |
+| Die Veranstaltung wird **verschoben**, bevor umgebucht wurde | sie folgen dem neuen Datum (gebucht wird nichts) |
+| Die Veranstaltung wird in eine Periode verschoben, die **begonnen hat** (oder ins Jahr der Zahlung) | sofort umgebucht, mit dem ersten Tag dieser Periode – nie vor der letzten Buchung der Anzahlung |
+| Die Veranstaltung wird nach dem Umbuchen in eine spätere Periode **verschoben** | die Umbuchung wird zurückgenommen, mit Datum heute (*Anzahlung … wieder abgegrenzt*), und sie warten auf die neue Periode |
+| Die Veranstaltung wird **abgesagt** | *Buchhaltung → Anzahlungen → Anhalten*: Kasmin bucht sie nicht mehr um. Eine Rückzahlung, **mit der Veranstaltung** gebucht, solange sie noch in einer späteren Periode liegt, nimmt die Anzahlung von selbst zurück (die Gutschrift kommt auch auf *Geleistete Anzahlungen*). Was verloren ist: **Jetzt ins Ergebnis buchen** (Datum und Grund) – auf das eigentliche Konto und die Kostenstelle, endgültig |
+| Eine Buchung für eine Veranstaltung, deren Periode schon begonnen hat (ein alter Beleg, spät gebucht) | in ihrem eigenen Jahr abgegrenzt und sofort ins Jahr der Veranstaltung umgebucht |
+
+*Buchhaltung → Anzahlungen* zeigt jede Veranstaltung mit Abgrenzungen: die Beträge auf beiden Konten, den Tag der Umbuchung und das
+Anhalten. Die **Abschlussvorschau** zeigt *In diese Periode umgebuchte Anzahlungen* (gebucht oder *beim Abschluss*) und *In spätere
+Perioden abgegrenzte Anzahlungen* und warnt, wenn eine Veranstaltung der Periode angehalten ist.
+
+**Korrigiert wird über die Belege**, wie immer: Die Gutschrift einer abgegrenzten Rechnung wird ebenfalls abgegrenzt (oder nimmt, wenn
+schon umgebucht wurde, den Ertrag im Jahr der Veranstaltung zurück), das Storno einer eingegebenen Buchung geht über das eigentliche
+Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin führt sie.
+
+### Grenzen und Vorteile
+
+- **Vorteile:** Das Ergebnis jedes Jahres, die Fonds und die Statistik je Veranstaltung stimmen ohne eine Buchung von Hand; die Bilanz
+  zeigt dazwischen den Anspruch (geleistete) und die Verpflichtung (erhaltene Anzahlungen).
+- **Nur mit Veranstaltung:** Die Veranstaltung muss es geben, wenn die Anzahlung gebucht wird – legen Sie die Veranstaltung des
+  übernächsten Jahres früh an, als Entwurf. Eine Anzahlung ohne Veranstaltung ist Aufwand ihres Jahres.
+- **Nach Zahlung:** Die Einnahmen-Ausgaben-Rechnung zählt Geld, wenn es fließt: Die Anzahlung ist Geld, das 2027 gegangen ist, und steht
+  dort unter *sonstige Einnahmen und Ausgaben* (bei einer Eingangsrechnung als *Verbindlichkeiten aus Lieferungen*, bei einer
+  eingegebenen Buchung als *Geleistete Anzahlungen*) – nicht als Ausgabe von 2029, weil sich die Rechnung eines abgeschlossenen Jahres nie
+  ändert.
+- **Daten der Perioden:** Ändern sich die Daten einer Periode, nachdem Kasmin Anzahlungen in sie umgebucht hat, behält die Umbuchung
+  ihren Tag.
+- Belege von vor dem Beginn der Buchhaltung werden nicht abgegrenzt (sie gehören in die Zeit davor, siehe die Eröffnung). Anlagen,
+  Umlagen und Abschlüsse werden nie abgegrenzt.
+- REST und MCP: `GET /accounting/deferrals` (`list_deferrals`), `POST /accounting/deferrals/{event}/hold` mit `hold` true oder false
+  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` mit `date` und `reason` (`write_off_deferrals`); jede Zeile einer
+  Buchung hat `real_account`; die Abschlussvorschau hat `deferrals` mit `moved` und `carried`.
+
 ## Abschluss
 
 *Buchungsperioden → Abschließen* zeigt zuerst eine Vorschau: je Kostenstelle das Ergebnis, die Umlage und das Ergebnis danach; je Fonds
 den Wert vorher, das Ergebnis und den Wert danach; und jede Warnung (gekürzte Fixbeträge, eine Kostenstelle mit Erträgen, die in keinem
-Schlüssel vorkommt, ein Fonds, der negativ wird). Fehler (eine umgelegte Kostenstelle ohne Schlüssel, eine frühere Periode noch offen)
-verhindern den Abschluss. Das Abschließen bucht die Umlagen, überträgt jedes Ergebnis in seinen Fonds, stellt Erträge und Aufwände auf 0
-und sperrt die Periode. Perioden werden in der Reihenfolge ihrer Daten abgeschlossen.
+Schlüssel vorkommt, ein Fonds, der negativ wird, eine Veranstaltung der Periode, deren Anzahlungen angehalten sind); die in die Periode
+umgebuchten und die in spätere abgegrenzten Anzahlungen (siehe [Anzahlungen für spätere Veranstaltungen](#anzahlungen-für-spätere-veranstaltungen)).
+Fehler (eine umgelegte Kostenstelle ohne Schlüssel, eine frühere Periode noch offen) verhindern den Abschluss. Das Abschließen bucht zuerst
+die Anzahlungen für Veranstaltungen der Periode in sie um, dann die Abschreibungen und die Umlagen, überträgt jedes Ergebnis in seinen
+Fonds, stellt Erträge und Aufwände auf 0 und sperrt die Periode. Perioden werden in der Reihenfolge ihrer Daten abgeschlossen.
 
 ## Bank- und Kassakonten
 

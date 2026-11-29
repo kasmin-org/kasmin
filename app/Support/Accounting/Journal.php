@@ -54,7 +54,7 @@ class Journal
 
     /**
      * @param  array{date: \DateTimeInterface|string, text: string, receipt?: string|null, receipt_path?: string|null, kind?: string, source?: Model|null, once?: bool, reversal?: bool, period_closing_id?: int|null, created_by_id?: int|null}  $entry  once: false for a document that gets several entries of a kind (the money of a payment moving between receivables and credits); reversal: the counter-entry of a booking, which may use accounts and cost centres that are no longer active
-     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, text?: string|null, event?: Event|int|null}>  $lines
+     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves)
      */
     public function post(array $entry, array $lines, bool $closing = false): JournalEntry
     {
@@ -78,7 +78,7 @@ class Journal
             if ($period === null || ($period->isClosed() && ! $closing)) {
                 throw new AccountingException((string) $this->periods->refusal($date));
             }
-            $rows = $this->lines($lines, $period, $kind === 'manual' && ! ($entry['reversal'] ?? false));
+            $rows = $this->lines($lines, $period, $kind === 'manual' && ! ($entry['reversal'] ?? false), $kind);
             $debit = array_sum(array_column($rows, 'debit_cents'));
             $credit = array_sum(array_column($rows, 'credit_cents'));
             if (count($rows) < 2 || $debit !== $credit || $debit <= 0) {
@@ -100,6 +100,15 @@ class Journal
             foreach ($rows as $row) {
                 $model->lines()->create($row);
             }
+            // A deposit for an event whose period has begun already (e.g. an old receipt booked late) is moved at once.
+            if (! in_array($kind, Deferrals::KINDS, true)) {
+                foreach (array_unique(array_filter(array_map(fn (array $r) => $r['deferred_account_id'] !== null ? $r['event_id'] : null, $rows))) as $eventId) {
+                    $event = Event::query()->find($eventId);
+                    if ($event !== null && Deferrals::dueDay($event)?->lte(today()) === true) {
+                        DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
+                    }
+                }
+            }
             if ($kind === 'manual') {
                 Audit::record('journal.posted', $model, null, ['number' => $number, 'total' => $debit]);
             }
@@ -120,7 +129,8 @@ class Journal
         $this->periods->open($date);
         $lines = [];
         foreach ($entry->lines as $l) {
-            $lines[] = ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
+            // A deferred line goes back to its real account: the rule of the deferral applies again on the day of the reversal.
+            $lines[] = ['account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
                 'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id];
         }
         $reversal = DB::transaction(function () use ($entry, $text, $date, $lines) {
@@ -143,9 +153,9 @@ class Journal
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, text: string|null, event_id: int|null}>
+     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, text: string|null, event_id: int|null, deferred_account_id: int|null}>
      */
-    private function lines(array $lines, Period $period, bool $manual): array
+    private function lines(array $lines, Period $period, bool $manual, string $kind): array
     {
         $rows = [];
         foreach ($lines as $line) {
@@ -170,8 +180,19 @@ class Journal
             if ($manual && $event !== null && ! $account->isResult()) {
                 throw AccountingException::because('event_line', ['account' => $account->name]); // an event goes on income and expenses
             }
+            // The real account of a line on "Prepaid expenses" or "Deferred income" (0.33): only Kasmin books there.
+            $real = null;
+            if (Deferrals::isDeferral($account)) {
+                if ($manual) {
+                    throw AccountingException::because('deferral_typed', ['account' => $account->name]);
+                }
+                $real = $this->realAccount($line['deferred_account'] ?? null);
+                if ($event === null) {
+                    throw AccountingException::because('account');
+                }
+            }
             $costCenter = null;
-            if ($account->isResult()) {
+            if ($account->isResult() || $real !== null) {
                 $id = $line['cost_center'] ?? null;
                 $costCenter = $id instanceof CostCenter ? $id : ($id !== null ? CostCenter::query()->find((int) $id) : null);
                 $eventCenter = $event?->costCenterId();
@@ -180,12 +201,18 @@ class Journal
                     throw AccountingException::because('event_cost_center', ['event' => $event->title, 'name' => $costCenter->name]);
                 }
                 $costCenter ??= ($eventCenter !== null ? CostCenter::query()->find($eventCenter) : null) ?? $account->defaultCostCenter ?? CostCenter::default();
-                if (! $period->costCenters()->whereKey($costCenter->id)->exists()) {
-                    if ($manual) {
-                        throw AccountingException::because('inactive_cost_center', ['name' => $costCenter->name, 'period' => $period->name]);
-                    }
-                    $period->costCenters()->syncWithoutDetaching([$costCenter->id]); // a document of a project brings it back into the period
+            }
+            // A deposit: income or expenses for an event in a later period wait on the deferral account (0.33) and are moved
+            // into the period of the event when it starts (Deferrals). The line keeps its real account and cost centre.
+            if ($event !== null && $account->isResult() && ! in_array($kind, Deferrals::NOT_DEFERRED, true) && Deferrals::later($event, $period)) {
+                $real = $account;
+                $account = Deferrals::accountFor($account);
+            }
+            if ($costCenter !== null && $account->isResult() && ! $period->costCenters()->whereKey($costCenter->id)->exists()) {
+                if ($manual) {
+                    throw AccountingException::because('inactive_cost_center', ['name' => $costCenter->name, 'period' => $period->name]);
                 }
+                $period->costCenters()->syncWithoutDetaching([$costCenter->id]); // a document of a project brings it back into the period
             }
             $fund = null;
             if ($account->system_key === 'funds') {
@@ -198,11 +225,22 @@ class Journal
                 'fund_id' => $fund?->id, 'person_id' => isset($line['person_id']) ? (int) $line['person_id'] : null,
                 'supplier_id' => isset($line['supplier_id']) ? (int) $line['supplier_id'] : null,
                 'text' => isset($line['text']) ? mb_substr((string) $line['text'], 0, 250) : null,
-                'event_id' => $event?->id,
+                'event_id' => $event?->id, 'deferred_account_id' => $real?->id,
             ];
         }
 
         return $rows;
+    }
+
+    /** The real income or expense account of a deferred line. */
+    private function realAccount(mixed $account): Account
+    {
+        $model = $account instanceof Account ? $account : ($account !== null ? Account::query()->find((int) $account) : null);
+        if ($model === null || ! $model->isResult()) {
+            throw AccountingException::because('account');
+        }
+
+        return $model;
     }
 
     /** The event of a line: a model or an id; an unknown one is refused. */

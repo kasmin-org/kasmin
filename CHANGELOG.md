@@ -8,6 +8,17 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Added
 
+- **Deposits for later events are deferred automatically.** A line of expenses or income whose event starts after the end of the
+  period of the booking goes on the new system accounts *Prepaid expenses* (asset) or *Deferred income* (liability), with its real
+  account, cost centre and event; on the first day of the period of the event – as soon as that period exists – Kasmin moves it there
+  (kind *Deposit moved*, by the nightly run, *Book missing documents*, a new period, at the latest the closing). An event that moves
+  is followed (moved earlier: moved at once; postponed after the move: taken back, dated today); a cancelled event is held on the new
+  page *Accounting → Deposits*, a refund booked with the event takes the deposit back, and the rest is booked into the result by hand.
+  The closing preview shows the deposits moved into the period and those deferred into later ones; the statistics of an event count a
+  deposit once it is moved. REST `GET /accounting/deferrals`, `POST /accounting/deferrals/{event}/hold` and `…/write-off`, MCP
+  `list_deferrals`, `hold_deferrals`, `write_off_deferrals`; `real_account` on the lines of a booking; existing charts get the two
+  accounts in the language of the installation (an account of the same name and type becomes the system account). The
+  documentation has a worked example with a timeline: a deposit of 1,000.00 for the camp house two years ahead.
 - **The event of a booking.** Every line of a booking can name its event: Kasmin fills it in from invoices, credit notes and reminder
   fees (the event of the invoice), payments and refunds (the event of the invoices paid, when there is one), expense claims, flat
   rates and supplier invoices – which now have an optional field *Event* (the expense then books on the cost centre of the series of

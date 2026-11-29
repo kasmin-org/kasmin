@@ -7,6 +7,7 @@ use App\Http\Controllers\Api\AutomationsController;
 use App\Http\Controllers\Api\BookingsController;
 use App\Http\Controllers\Api\ContactPointsController;
 use App\Http\Controllers\Api\CostCentersController;
+use App\Http\Controllers\Api\DeferralsController;
 use App\Http\Controllers\Api\DivisionsController;
 use App\Http\Controllers\Api\DuplicatesController;
 use App\Http\Controllers\Api\EventListsController;
@@ -207,6 +208,9 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::delete('/assets/{asset}', [FixedAssetsController::class, 'destroy'])->whereNumber('asset');
         Route::post('/assets/{asset}/dispose', [FixedAssetsController::class, 'dispose'])->whereNumber('asset');
         Route::post('/assets/{asset}/undo-disposal', [FixedAssetsController::class, 'undo'])->whereNumber('asset');
+        Route::get('/deferrals', [DeferralsController::class, 'index']);
+        Route::post('/deferrals/{event}/hold', [DeferralsController::class, 'hold']);
+        Route::post('/deferrals/{event}/write-off', [DeferralsController::class, 'writeOff']);
         Route::get('/outgoing-payments', [OutgoingPaymentsController::class, 'index']);
         Route::post('/outgoing-payments/match', [OutgoingPaymentsController::class, 'rematch']);
         Route::get('/outgoing-payments/not-on-statement', [OutgoingPaymentsController::class, 'unconfirmed']);

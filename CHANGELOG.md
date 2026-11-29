@@ -12,6 +12,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   *Auditor* unchanged: the role form stores every area (the ones without access as empty), and the update recognised only the
   three areas of the old standard. Such a role now gets the new standard (*Finance: view*) as well; a role an administrator
   changed keeps its permissions.
+- **MCP: the IBAN for refunds of a person** could be changed by an AI assistant with `finance:write` alone: `create_expense_claim`
+  passed an `iban` that is not one of its arguments on to `POST /expense-claims`, which stored it for the next payout (e.g. after
+  a prompt injection in a receipt it read). Via MCP a new or other IBAN now needs `approvals:decide` (403), as for suppliers; the
+  same IBAN again and the REST API are unchanged.
 
 ## [0.33.0] - 2026-11-29
 

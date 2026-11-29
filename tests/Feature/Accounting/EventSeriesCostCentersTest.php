@@ -63,7 +63,10 @@ class EventSeriesCostCentersTest extends TestCase
         // A second series can share the cost centre; the same name in another case is the same cost centre.
         Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'Summer camp juniors', 'cost_center_id' => $center->id])->call('create')->assertHasNoFormErrors();
         Livewire::test(CreateEventSeries::class)->fillForm(['name' => 'SUMMER CAMP'])->call('create')->assertHasNoFormErrors();
-        $this->assertSame([$center->id, $center->id], EventSeries::query()->where('name', '!=', 'Summer camp')->orderBy('id')->pluck('cost_center_id')->all());
+        // The names compared in PHP: MariaDB/MySQL compare text without upper and lower case ("SUMMER CAMP" = "Summer camp").
+        $others = EventSeries::query()->orderBy('id')->get()->filter(fn (EventSeries $s) => $s->name !== 'Summer camp');
+        $this->assertSame(['Summer camp juniors', 'SUMMER CAMP'], $others->pluck('name')->values()->all());
+        $this->assertSame([$center->id, $center->id], $others->pluck('cost_center_id')->values()->all());
         $this->assertSame(2, CostCenter::query()->count(), 'General and Summer camp');
 
         // Editing: "new" makes the cost centre of the name, or another one is chosen.

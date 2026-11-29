@@ -293,10 +293,17 @@ class BankReconciliationTest extends TestCase
         }
         $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $invoices = array_map(fn (int $n) => app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-'.$n, 'issued_on' => '2027-07-01', 'amount_cents' => 1000, 'text' => 'Night '.$n]), range(1, 15));
-        $xml = (string) app(SupplierInvoices::class)->pay($invoices, Account::system('bank'), '2027-07-05', true, true)['sepa'];
-        $this->assertSame(1, preg_match('#<EndToEndId>([^<]+)</EndToEndId>#', $xml, $m));
-        $this->assertSame('KASMIN-S10-11-12-13-14-15-16-17-18+', $m[1], '35 characters, no id cut in two');
-        $this->assertSame(['S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18'], BankReconciliation::tokens($m[1]));
+        $paid = app(SupplierInvoices::class)->pay($invoices, Account::system('bank'), '2027-07-05', true, true);
+        $ids = array_map(fn ($p) => 'S'.$p->id, $paid['payments']);
+        $this->assertSame(1, preg_match('#<EndToEndId>([^<]+)</EndToEndId>#', (string) $paid['sepa'], $m));
+        $this->assertLessThanOrEqual(35, strlen($m[1]));
+        $this->assertStringEndsWith('+', $m[1], 'not all ids fit');
+        $named = BankReconciliation::tokens($m[1]);
+        $this->assertSame(array_slice($ids, 0, count($named)), $named, 'only whole ids, the first ones of the transfer');
+        $this->assertLessThan(15, count($named));
+        if ($ids[0] === 'S10') { // a fresh database (SQLite): the ids of the documentation
+            $this->assertSame('KASMIN-S10-11-12-13-14-15-16-17-18+', $m[1]);
+        }
 
         $this->import([['06.07.2027', '-150,00', $m[1].' Invoices L-1 to L-15', 'Hillside Lodge', '']]);
         $line = $this->line('150,00');

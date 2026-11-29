@@ -241,16 +241,14 @@ class SupplierInvoices
             if ($invoice->cancelled_cents > 0) {
                 throw AccountingException::because('supplier_final');
             }
-            $original = Period::of($payment->paid_on);
-            $date = $original !== null && ! $original->isClosed() ? $payment->paid_on->copy() : today();
-            $entry = $this->bookedPayment($payment);
-            if ($entry !== null) {
-                // Locked before the statement is looked at: a line matched with it at the same moment is seen (or waits).
-                JournalEntry::query()->whereKey($entry->id)->lockForUpdate()->first();
-            }
-            if ($entry !== null && BankReconciliation::confirms($entry)) {
+            // The booking locked first, before anything else is read, and the statement read with a lock: a line matched with
+            // it at the same moment is seen (or waits) – a plain read could come from the snapshot of before (MariaDB/MySQL).
+            $entry = $this->bookedPayment($payment, true);
+            if ($entry !== null && BankReconciliation::confirms($entry, true)) {
                 throw AccountingException::because('supplier_confirmed');
             }
+            $original = Period::of($payment->paid_on);
+            $date = $original !== null && ! $original->isClosed() ? $payment->paid_on->copy() : today();
             if ($entry !== null) {
                 $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
                     'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id])->all());
@@ -260,6 +258,7 @@ class SupplierInvoices
                     'created_by_id' => $this->userId($by),
                 ], $lines);
                 $reversal->forceFill(['reverses_id' => $entry->id])->save();
+                BankReconciliation::released($entry); // as every reversed booking: it confirms no line of the statement
             }
             $payment->forceFill(['reversed_on' => $date->toDateString(), 'reversal_reason' => mb_substr($reason, 0, 1000)])->save();
             $invoice->paid_cents -= $payment->amount_cents;
@@ -324,10 +323,10 @@ class SupplierInvoices
     }
 
     /** The booking of a payment, if it has one that is not reversed. */
-    public function bookedPayment(SupplierPayment $payment): ?JournalEntry
+    public function bookedPayment(SupplierPayment $payment, bool $lock = false): ?JournalEntry
     {
         return JournalEntry::query()->with('lines')->where('kind', 'supplier_payment')->where('source_type', $payment->getMorphClass())->where('source_id', $payment->id)
-            ->whereNull('reverses_id')->whereDoesntHave('reversal')->first();
+            ->whereNull('reverses_id')->whereDoesntHave('reversal')->when($lock, fn ($query) => $query->lockForUpdate())->first();
     }
 
     /**

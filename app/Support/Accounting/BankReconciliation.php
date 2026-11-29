@@ -380,10 +380,15 @@ class BankReconciliation
         return (string) trans('accounting.bank.'.$key, [], in_array($locale, ['de', 'en'], true) ? $locale : app()->getLocale());
     }
 
-    /** Whether a statement line confirms the booking. */
-    public static function confirms(JournalEntry $entry): bool
+    /**
+     * Whether a statement line confirms the booking. $locked: read with a lock, i.e. what is committed now – inside a
+     * transaction that decides by it (a plain read on MariaDB/MySQL sees the snapshot of its first read).
+     */
+    public static function confirms(JournalEntry $entry, bool $locked = false): bool
     {
-        return DB::table('outgoing_payment_entries')->where('journal_entry_id', $entry->id)->exists();
+        $query = DB::table('outgoing_payment_entries')->where('journal_entry_id', $entry->id);
+
+        return $locked ? $query->sharedLock()->value('outgoing_payment_id') !== null : $query->exists(); // no lock inside EXISTS (MariaDB)
     }
 
     /**

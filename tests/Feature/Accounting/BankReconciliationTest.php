@@ -33,6 +33,7 @@ use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -278,6 +279,35 @@ class BankReconciliationTest extends TestCase
         app(Journal::class)->reverse($paper);
         $this->assertSame(['unmatched', []], [$post->refresh()->status, $this->numbers($post)]);
         $this->assertFalse(BankReconciliation::confirms($other));
+    }
+
+    /**
+     * Reversing a supplier payment locks its booking before it reads anything else and reads the statement with a lock: on
+     * MariaDB/MySQL a plain read would come from the snapshot of the first read, so a line matched with the payment while
+     * the reversal waited for the lock was not seen and a confirmed payment was reversed.
+     */
+    public function test_reversing_a_supplier_payment_locks_its_booking_first(): void
+    {
+        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $house = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-07-01', 'amount_cents' => 100000, 'text' => 'House']);
+        $payment = app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-05')['payments'][0];
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = strtolower($query->sql);
+        });
+        app(SupplierInvoices::class)->reversePayment($payment, 'Did not happen');
+        $entry = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "journal_entries"') || str_contains($sql, 'from `journal_entries`')));
+        $period = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'from "periods"') || str_contains($sql, 'from `periods`')));
+        $statement = array_key_first(array_filter($queries, fn (string $sql) => str_contains($sql, 'outgoing_payment_entries')));
+        $this->assertNotNull($entry);
+        $this->assertNotNull($period);
+        $this->assertLessThan($period, $entry, 'the booking is read (and locked) before the period');
+        $this->assertLessThan($period, $statement, 'and the statement before anything else is read');
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->assertStringContainsString('for update', $queries[$entry]);
+            $this->assertMatchesRegularExpression('/lock in share mode|for share/', $queries[$statement]);
+        }
+        $this->assertSame('open', SupplierInvoice::query()->findOrFail($house->id)->status);
     }
 
     public function test_a_confirmed_supplier_payment_cannot_be_reversed_and_lines_before_the_start_are_ignored(): void

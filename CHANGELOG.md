@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Reversing a supplier payment** could miss a line of the bank statement matched with it at the same moment (on MariaDB/MySQL
+  the check read the snapshot of before) and reverse a payment the bank had confirmed. The booking is locked before anything else is
+  read and the statement is read with a lock; a reversed payment releases its statement line like every reversed booking.
 - **Closing:** the depreciation, the allocations and the deposits were taken from the preview worked out before the period was
   locked, so a booking made in that moment was not allocated, and a booking could still slip into a period while it was being
   closed. The closing works them out again under the lock, and bookings read the period with a shared lock (they wait for a closing

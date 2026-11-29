@@ -15,7 +15,7 @@ class EventStatus
     {
         $changed = 0;
         $now = now();
-        foreach (Event::query()->whereNotIn('status', ['finished', 'archived'])->get() as $event) {
+        foreach (Event::query()->whereNotIn('status', ['finished', 'archived', 'cancelled'])->get() as $event) {
             $since = $event->status_checked_at ?? $event->created_at ?? $now;
             $status = $event->status;
             foreach ($this->steps($event) as [$date, $from, $to]) {

@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
+use App\Support\Events\Organisers;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -47,12 +48,14 @@ use Illuminate\Support\Facades\DB;
  * @property string $sibling_order
  * @property list<int>|null $reminder_days_before
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
+ * @property int|null $organiser_id the person who organises the event (V14)
  */
 class Event extends Model
 {
     use Auditable, HasUlids;
 
-    public const STATUSES = ['draft', 'announced', 'open', 'closed', 'running', 'finished', 'archived'];
+    /** cancelled (V14): the event does not take place; it stays in lists and calendars, marked as cancelled. */
+    public const STATUSES = ['draft', 'announced', 'open', 'closed', 'running', 'finished', 'archived', 'cancelled'];
 
     protected $guarded = ['id', 'public_id'];
 
@@ -63,6 +66,8 @@ class Event extends Model
     {
         // Templates (ET01) are never shown or used as events.
         static::addGlobalScope('template', fn (Builder $query) => $query->where('events.is_template', static::class === EventTemplate::class));
+        // Who is entered as organiser (V14): only itself, unless the person may edit all events.
+        static::saving(fn (Event $event) => Organisers::guard($event));
         // A new date for the reserve places means a new reminder (WL06).
         static::updating(function (Event $event) {
             if ($event->isDirty('reserve_reminder_on')) {
@@ -115,6 +120,12 @@ class Event extends Model
     public function series(): BelongsTo
     {
         return $this->belongsTo(EventSeries::class, 'event_series_id');
+    }
+
+    /** @return BelongsTo<Person, $this> the person who organises the event (V14) */
+    public function organiser(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'organiser_id');
     }
 
     /** @return HasMany<EventRole, $this> */

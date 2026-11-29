@@ -19,7 +19,7 @@ return [
     ],
     'event_status' => [
         'draft' => 'Draft', 'announced' => 'Announced', 'open' => 'Registration open', 'closed' => 'Registration closed',
-        'running' => 'Running', 'finished' => 'Finished', 'archived' => 'Archived',
+        'running' => 'Running', 'finished' => 'Finished', 'archived' => 'Archived', 'cancelled' => 'Cancelled',
     ],
     'roles' => ['child' => 'Child', 'junior_counsellor' => 'Junior counsellor', 'staff' => 'Team', 'guest' => 'Guest'],
     'waitlist_position' => 'Position :position of :total on the waitlist',

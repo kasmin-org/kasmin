@@ -19,7 +19,7 @@ return [
     ],
     'event_status' => [
         'draft' => 'Entwurf', 'announced' => 'Angekündigt', 'open' => 'Anmeldung offen', 'closed' => 'Anmeldung geschlossen',
-        'running' => 'Läuft', 'finished' => 'Beendet', 'archived' => 'Archiviert',
+        'running' => 'Läuft', 'finished' => 'Beendet', 'archived' => 'Archiviert', 'cancelled' => 'Abgesagt',
     ],
     'roles' => ['child' => 'Kind', 'junior_counsellor' => 'Nachwuchs-Betreuung', 'staff' => 'Team', 'guest' => 'Gast'],
     'waitlist_position' => 'Platz :position von :total auf der Warteliste',

@@ -57,7 +57,7 @@ class ListInvoices extends ListRecords
                     $invoice = app(Invoices::class)->single(Person::query()->whereNull('anonymised_at')->findOrFail((int) $data['payer_id']), $lines);
                     $this->redirect(InvoiceResource::getUrl('view', ['record' => $invoice]));
                 }),
-            // Invoice run (AD40, IN01): drafts per family for one instalment; review, then "issue and send".
+            // Invoice run (AD40, IN01): drafts per paying person for one instalment; review, then "issue and send".
             Action::make('run')->label(__('admin.finance.invoice_run'))->icon('heroicon-o-document-duplicate')
                 ->visible(fn () => Money::canManage())
                 ->modalDescription(__('admin.finance.invoice_run_hint'))

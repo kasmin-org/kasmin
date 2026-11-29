@@ -11,7 +11,7 @@ use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
 
 /**
- * A02/A07: invoices for one instalment per family, issued and sent with the PDF. The setting "installment" is the
+ * A02/A07: invoices for one instalment per paying person (R2), issued and sent with the PDF. The setting "installment" is the
  * position of the instalment in the payment plan of the event (pos:1, pos:2 … pos:last, see InstallmentPosition).
  */
 class InvoiceRun implements Action

@@ -240,7 +240,7 @@ class Reports
     }
 
     /**
-     * What families owe (receivables) and what the organisation owes people (open expenses, credits), per person; what
+     * What people owe (receivables) and what the organisation owes people (open expenses, credits), per person; what
      * it owes suppliers (payables), per supplier; and the payments that came in but are not assigned yet (unclear
      * payments, R18), which belong to nobody yet.
      */

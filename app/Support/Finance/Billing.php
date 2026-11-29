@@ -73,11 +73,14 @@ class Billing
         }
         $all ??= Participation::query()->where('event_id', $event->id)->whereIn('status', self::BILLED)->with('person')->get()
             ->each(fn (Participation $p) => $p->setRelation('event', $event))->toBase();
-        $all = $all->whereIn('status', self::BILLED)->filter(fn (Participation $p) => self::byGuardian($p));
+        $all = $all->whereIn('status', self::BILLED);
         $keys ??= Families::keys([...$all->pluck('person_id')->all(), ...$mine->pluck('person_id')->all()], $event->starts_at);
         $wanted = array_unique(array_map(fn (Participation $p) => $keys[$p->person_id] ?? -$p->person_id, $mine->all()));
 
+        // The family first (a lookup), then who is registered by legal guardians (an age): a run asks this for every paying
+        // person, so the age is worked out only for the own families, not for every participation of the event again.
         return $all->filter(fn (Participation $p) => in_array($keys[$p->person_id] ?? -$p->person_id, $wanted, true))
+            ->filter(fn (Participation $p) => self::byGuardian($p))
             ->concat($mine)->unique('id')->values();
     }
 

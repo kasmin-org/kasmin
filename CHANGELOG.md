@@ -6,6 +6,15 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Invoice runs of an event with many paying people are fast again.** 0.34.0 loaded all participations and families of the
+  event again for every paying person and worked out the age of every participant each time: 400 children with 162 paying
+  people took 115 s instead of 5 s (the button *Create invoice drafts* ran into the time limit of the web server).
+  Refreshing the drafts after a change of a registration (portal, list of participants, REST) took over 100 s, and the
+  invoice automation worked out every pending payer again for every item. Now the event is loaded once per run (10 s,
+  7 s for refreshing), with the same invoices and discounts.
+
 ## [0.34.0] - 2026-11-29
 
 ### Added

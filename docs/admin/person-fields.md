@@ -172,10 +172,15 @@ when it is already within the days is reminded of the next morning; a date that 
 
 ## 6. In mails
 
-Every field is a placeholder: `{{ recipient.fields.member_number|default('') }}` for the recipient,
+Every field of the area *People* (*Who sees it: People*, the default) is a placeholder: `{{ recipient.fields.member_number|default('') }}` for the recipient,
 `{{ children[0].fields.spirit_name|default('') }}` for the first child. *Insert placeholder* in the editor lists them as
 *Field: Member number* – nobody has to know the internal key. With `|default('')` a template still works when the field
 is deleted later. Conditions work too: *Insert condition → Field: Rank equals Corporal*.
+
+**Fields of other areas are never in mails** (e.g. *Safety*, *Finance*), nor answers to questions that are such a field.
+A mail is seen by more people than its recipient – the preview of the editor, the review of a prepared mailing, the mail log
+and REST/MCP – and the area limits who sees a field everywhere. A badge of the area *Safety* in a mail of the board would show
+it to the board.
 
 Values in mails: dates as `01.03.2027` (German) or `1 March 2027` (English), numbers with the decimal separator of the
 language (`42,5` / `42.5`), several choices with commas (`Kitchen, Tents`). Example:

@@ -305,6 +305,23 @@ class PersonFieldsTest extends TestCase
         $this->assertSame('{% if recipient.fields.spirit_name|default(\'\') == \'Owl\' %}Hi Owl{% endif %}', TemplateCatalogue::condition("recipient.fields.spirit_name|default('')", 'equals', 'Owl', 'Hi Owl'));
     }
 
+    public function test_fields_of_another_area_than_people_are_never_in_mails(): void
+    {
+        $spirit = $this->field('Spirit name', 'text');
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1980-01-01']);
+        app(PersonFields::class)->setMany($alex, [$spirit->id => 'Owl', $badge->id => '2027-03-01']);
+
+        // The preview of the editor, a prepared mailing and the mail log are seen by people without the area Safety.
+        $context = app(Placeholders::class)->for($alex, 'en');
+        $this->assertSame(['spirit_name' => 'Owl'], $context['recipient']['fields']);
+        $mail = app(TemplateRenderer::class)->renderStrings('Hi', '<p>{{ recipient.fields.lifeguard_badge_until|default(\'–\') }} {{ recipient.fields|join(\',\') }}</p>', null, $context);
+        $this->assertStringNotContainsString('2027', $mail['html']);
+        $all = array_merge(...array_values(TemplateCatalogue::placeholders()));
+        $this->assertArrayNotHasKey("{{ recipient.fields.lifeguard_badge_until|default('') }}", $all);
+        $this->assertArrayHasKey("{{ recipient.fields.spirit_name|default('') }}", $all);
+    }
+
     public function test_reminders_before_a_date_expires_go_to_who_may_see_the_field(): void
     {
         $aid = $this->field('First aid course until', 'date', ['reminder_days' => 30]);

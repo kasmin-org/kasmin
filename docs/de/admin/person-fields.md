@@ -178,11 +178,16 @@ schon innerhalb der Tage eingetragen wird, wird am nächsten Morgen erinnert; ei
 
 ## 6. In Mails
 
-Jedes Feld ist ein Platzhalter: `{{ recipient.fields.mitgliedsnummer|default('') }}` für die Empfänger:in,
+Jedes Feld des Bereichs *Personen* (*Wer sieht es: Personen*, die Voreinstellung) ist ein Platzhalter: `{{ recipient.fields.mitgliedsnummer|default('') }}` für die Empfänger:in,
 `{{ children[0].fields.kraftname|default('') }}` für das erste Kind. *Platzhalter einfügen* im Editor führt sie als
 *Feld: Mitgliedsnummer* an – niemand muss die interne Kennung kennen. Mit `|default('')` funktioniert eine Vorlage auch
 noch, wenn das Feld später gelöscht wird. Bedingungen gehen ebenso: *Bedingung einfügen → Feld: Dienstgrad ist gleich
 Korporal*.
+
+**Felder anderer Bereiche stehen nie in Mails** (z. B. *Sicherheit*, *Finanzen*), ebenso wenig Antworten auf Fragen, die ein
+solches Feld sind. Eine Mail sehen mehr Personen als ihre Empfänger:in – die Vorschau im Editor, die Durchsicht einer vorbereiteten
+Aussendung, das Mail-Protokoll und REST/MCP –, und der Bereich begrenzt überall, wer ein Feld sieht. Ein Abzeichen des Bereichs
+*Sicherheit* in einer Mail des Vorstands würde es dem Vorstand zeigen.
 
 Werte in Mails: Datum als `01.03.2027` (Deutsch) oder `1 March 2027` (Englisch), Zahlen mit dem Dezimalzeichen der
 Sprache (`42,5` / `42.5`), mehrere Möglichkeiten mit Beistrichen (`Küche, Zelte`). Beispiel:

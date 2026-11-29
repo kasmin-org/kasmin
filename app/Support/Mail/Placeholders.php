@@ -81,6 +81,16 @@ class Placeholders
     }
 
     /**
+     * Whether an answer can be in a mail: not confidential, and a question that is a custom field only of the area people
+     * (as the field itself, PersonFields::MAIL_AREA).
+     */
+    private static function inMails(FormField $field): bool
+    {
+        return ! $field->isConfidential()
+            && ($field->type !== 'person_field' || ($field->personField()?->view_area ?? PersonFields::MAIL_AREA) === PersonFields::MAIL_AREA);
+    }
+
+    /**
      * The questions of the events that a mail can name (B8): the fields of the forms with questions that are not
      * confidential, by their internal key, with their label. A field of several forms with the same key is listed once.
      *
@@ -91,7 +101,7 @@ class Placeholders
         $fields = [];
         $forms = Form::query()->where('kind', 'registration')->where('active', true)->with('fields')->orderBy('sort')->orderBy('id')->get();
         foreach ($forms as $form) {
-            foreach ($form->fields->reject(fn (FormField $f) => $f->isConfidential()) as $field) {
+            foreach ($form->fields->filter(fn (FormField $f) => self::inMails($f)) as $field) {
                 $fields[$field->key] ??= $field->labelText();
             }
         }
@@ -184,7 +194,7 @@ class Placeholders
         }
         $values = $service->values($p, $form);
         $result = [];
-        foreach ($form->fields->reject(fn (FormField $f) => $f->isConfidential()) as $field) {
+        foreach ($form->fields->filter(fn (FormField $f) => self::inMails($f)) as $field) {
             $result[$field->key] = FormValue::text($field, $values[$field->key] ?? null) ?? '';
         }
 

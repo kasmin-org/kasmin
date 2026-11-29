@@ -80,7 +80,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   who edits it (an area of the permissions, e.g. *Safety*), and for dates a **reminder before expiry** (a notification of the new
   topic *Expiring dates* N days before, only to subscribers who may see the field; the person page colours the date). On the person
   page (section *More details*), as columns and filter conditions of the list of people (and so in its export), as placeholders in
-  mails (`{{ recipient.fields.<key>|default('') }}`, listed by name in the editor), in the copy of a person's data, deleted when a
+  mails (`{{ recipient.fields.<key>|default('') }}`, listed by name in the editor; only fields of the area *People*: a mail is
+  also seen in the preview, the review of a mailing and the mail log), in the copy of a person's data, deleted when a
   person is anonymised, kept when duplicates are merged. Unencrypted on purpose – confidential data stay in forms. REST
   `GET|POST /person-fields`, `PATCH|DELETE /person-fields/{field}`, `POST /person-fields/{field}/numbers`,
   `GET|PATCH /people/{id}/fields`, `fields` in `GET /people/{id}`, filter `field`/`field_value`/`field_from`/`field_to` of

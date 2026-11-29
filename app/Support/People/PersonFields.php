@@ -623,13 +623,19 @@ class PersonFields
 
     // --- Mails, export, API, privacy ---------------------------------------------------------------------------------
 
-    /** @return array<string, string> internal key => text, for {{ recipient.fields.key }} in mails */
+    /**
+     * Only fields of the area people are placeholders in mails: a mail is seen by more than its recipient (the preview of the
+     * editor, the review of a prepared mailing, the mail log, REST/MCP), and the area of a field limits who sees it everywhere.
+     */
+    public const MAIL_AREA = 'people';
+
+    /** @return array<string, string> internal key => text, for {{ recipient.fields.key }} in mails (fields of the area people) */
     public function placeholders(Person $person): array
     {
         if (! self::ready()) {
             return [];
         }
-        $fields = $this->fields();
+        $fields = $this->mailFields();
         $values = $this->values($person, null, $fields->keyBy('id'));
         $result = [];
         foreach ($fields as $field) {
@@ -654,7 +660,13 @@ class PersonFields
             return [];
         }
 
-        return $this->fields()->mapWithKeys(fn (PersonField $f) => [$f->key => '['.$f->name.']'])->all();
+        return $this->mailFields()->mapWithKeys(fn (PersonField $f) => [$f->key => '['.$f->name.']'])->all();
+    }
+
+    /** @return Collection<int, PersonField> the fields mails can name (MAIL_AREA) */
+    private function mailFields(): Collection
+    {
+        return $this->fields()->where('view_area', self::MAIL_AREA)->values();
     }
 
     /**

@@ -1,1 +1,286 @@
 # Wiederkehrende Termine, Kalender und veranstaltende Personen
+
+Diese Seite handelt von Veranstaltungen, die immer wieder stattfinden (ein offener Abend jeden Monat, ein Training jede
+Woche), von den Personen, die sie veranstalten, und von den Kalendern zum Abonnieren und für die Website des Vereins. Die
+Anwesenheitsliste zum Unterschreiben steht unter [Listen](lists.md#anwesenheitsliste-zum-unterschreiben), die
+Generalversammlung als Veranstaltung unter [Veranstaltungen](events.md#beispiel-die-generalversammlung).
+
+## Die veranstaltende Person
+
+Jede Veranstaltung hat das Feld **Veranstaltet von** (*Veranstaltungen → Veranstaltung*, neben dem Status): die Person, die sie
+veranstaltet. Sie steht
+
+- in der Liste der Veranstaltungen (Spalte *Veranstaltet von*, ausblendbar),
+- auf der öffentlichen Seite der Veranstaltung und in der [Terminliste für die Website](#terminliste-auf-der-website),
+- in den [Kalender-Feeds](#kalender-feeds) (im Text des Eintrags),
+- im Kopf der [Anwesenheitsliste](lists.md#anwesenheitsliste-zum-unterschreiben).
+
+Öffentlich erscheint nur der Name, nie E-Mail-Adresse oder Telefonnummer – dafür gibt es die Felder *Kontakt*, *E-Mail* und
+*Telefon* der Veranstaltung. Veranstaltungen früherer Versionen haben keine veranstaltende Person; wird die Person gelöscht,
+bleibt die Veranstaltung ohne.
+
+**Wer wen eintragen darf:**
+
+| Wer die Veranstaltung speichert | Veranstaltet von |
+|---|---|
+| Administrator:innen und Rollen mit *Veranstaltungen: Bearbeiten*, die für **alles** gelten (z. B. Vorstand) | jede Person, auch niemand; jederzeit änderbar |
+| Rollen mit dem Recht **Darf eigene Veranstaltungen anlegen** | immer die Person selbst: eine neue Veranstaltung bekommt sie, das Feld ist nicht änderbar |
+| Rollen für die eigenen Veranstaltungen (z. B. Lagerleitung einer Veranstaltung) | dürfen sich selbst eintragen, solange niemand eingetragen ist; eine eingetragene Person bleibt |
+
+Die Regel gilt bei jedem Speichern einer Veranstaltung – im Formular, beim Kopieren, aus einer Vorlage, bei wiederkehrenden
+Terminen und über REST-API und MCP –, nicht nur im Formular. Ein Token der API handelt für seine Person, eine Administratorin
+oder einen Administrator, und darf daher jede Person eintragen (`organiser` = die ID einer Person, `null` leert das Feld).
+
+## Delegieren: das Recht „Darf eigene Veranstaltungen anlegen“
+
+Ein Verein kann Mitglieder ihre eigenen Veranstaltungen eintragen lassen, z. B. die Leitungen der Abendkreise, ohne ihnen die
+Veranstaltungen aller anderen zu geben. *Administration → Rollen → Rolle* hat den Schalter **Darf eigene Veranstaltungen
+anlegen** (für Rollen mit Verwaltungsoberfläche). Wer eine solche Rolle hat:
+
+| Kann | Kann nicht |
+|---|---|
+| Veranstaltungen anlegen – mit *Neue Veranstaltung*, *Aus Vorlage* oder *Kopieren* –, immer mit sich selbst als veranstaltender Person | eine andere Person eintragen oder den eigenen Namen entfernen |
+| die Veranstaltungen, die sie oder er veranstaltet, sehen und bearbeiten, mit Teilnehmenden, Warteliste, Listen und Ablauf | Veranstaltungen anderer bearbeiten (außer eine andere Rolle erlaubt es) |
+| die eigenen Veranstaltungen [wiederholen](#wiederkehrende-termine) und für mehrere Termine ändern | eine Veranstaltung löschen, sobald jemand angemeldet ist |
+| eine eigene Veranstaltung löschen, solange niemand angemeldet ist und keine Buchung sie nennt | Vorlagen, Reihen, Einstellungen ändern |
+
+Wie jedes Recht gilt es **bis 180 Tage nach dem Ende einer Veranstaltung** (*Administration → Organisation → Eigene
+Veranstaltungen: Tage Zugriff nach dem Ende*), danach ist die Veranstaltung keine eigene mehr.
+
+Die Installation hat die Standardrolle **Veranstalter:in**: *gilt nur für eigene Veranstaltungen*, *Personen: Ansehen*,
+*Veranstaltungen: Bearbeiten*, *Darf eigene Veranstaltungen anlegen*. Das Update auf 0.35 legt sie in bestehenden
+Installationen an (eine eigene Rolle mit demselben Namen behält ihn, die neue bekommt eine Nummer). Wie jede Rolle lässt sie
+sich ändern oder über eine [Gruppe](roles.md#rollen-über-gruppen) vergeben:
+
+```
+ Gruppe „Abendkreise“ (von Hand gepflegt)       Rolle der Gruppe: Veranstalter:in
+ ┌──────────────────────────────┐
+ │ Alex  │ Bo  │ Cleo          │ ───────▶  alle in der Gruppe tragen Veranstaltungen mit sich
+ └──────────────────────────────┘            selbst ein und bearbeiten nur diese
+
+ Alex legt „Trommelkreis, 5. März“ an   → veranstaltet von Alex, Alex bearbeitet ihn, Bo sieht ihn nicht
+ Bo legt „Erzählabend, 9. März“ an      → veranstaltet von Bo
+ der Vorstand trägt Cleo ein            → jetzt bearbeitet ihn Cleo, Bo nicht mehr
+```
+
+Kombinationen:
+
+- *Gilt für: alles* mit *Veranstaltungen: Ansehen* und *Darf eigene Veranstaltungen anlegen*: die Person **sieht alle
+  Veranstaltungen** (z. B. um Überschneidungen zu vermeiden) und **bearbeitet nur die eigenen**.
+- *Gilt für: nur eigene Veranstaltungen* (Lagerleitung, Veranstalter:in): die Veranstaltungen, die die Person veranstaltet,
+  **zählen als ihre eigenen** – zusammen mit den Veranstaltungen, für die die Rolle vergeben wurde, und denen, an denen sie im
+  Team teilnimmt –, mit allem, was die Rolle dort darf (Teilnehmende, Listen, Sicherheitsdaten mit dem Recht *Sicherheit*).
+- *Alle Veranstaltungen*: *Veranstaltungen: Bearbeiten* mit *Gilt für: alles* (Vorstand) – das ist das Recht „alle
+  Veranstaltungen bearbeiten“.
+
+**Grenzen:** Das Recht öffnet keine Personen außerhalb der eigenen Veranstaltungen; Vorlagen und Reihen bleiben bei den vollen
+Rechten; die Rechnungen der Veranstaltung sieht die veranstaltende Person nicht (das ist der Bereich *Finanzen*).
+
+## Wiederkehrende Termine
+
+### Eine Veranstaltung wiederholen
+
+Legen Sie den ersten Termin als normale Veranstaltung an – mit Rollen, Preisen, Zahlungsplan, Fragen und allem anderen – und
+wählen Sie auf ihrer Seite **Wiederholen**. Dann die Regel:
+
+| Wiederholung | Auswahl | Beispiel |
+|---|---|---|
+| alle … Tage | der Abstand | alle 3 Tage |
+| alle … Wochen | der Abstand und die Wochentage | jede Woche am Montag und Donnerstag; jede zweite Woche am Mittwoch |
+| alle … Monate | ein Wochentag (ersten, zweiten, dritten, vierten oder **letzten** Montag … Sonntag) oder ein Tag des Monats (1–31) | jeden ersten Dienstag; jeden Monat am 15.; am letzten Freitag jedes zweiten Monats |
+
+und das Ende: **ein letzter Tag** oder **eine Anzahl von Terminen** (mit dem ersten). Der Dialog zeigt die Termine, bevor etwas
+angelegt wird. Beispiele, alle mit einer Veranstaltung am Dienstag, 5. Jänner 2027, 19:00–21:30:
+
+```
+ jeden Monat am ersten Dienstag, 6 Termine
+   5. Jän · 2. Feb · 2. März · 6. Apr · 4. Mai · 1. Juni 2027
+
+ alle 2 Wochen am Montag und Donnerstag, bis 31. Jän 2027
+   Di 5. Jän (die Veranstaltung selbst) · Do 7. Jän · Mo 18. Jän · Do 21. Jän
+
+ jeden Monat am 31. (eine Veranstaltung am 31. Jän), 3 Termine
+   31. Jän · 31. März · 31. Mai      ← Februar und April haben keinen 31.: ausgelassen, wie in Kalenderprogrammen
+```
+
+- **Der erste Termin ist immer die Veranstaltung selbst**, auch wenn sie nicht zum Muster passt (ein Dienstag, wiederholt am
+  Montag).
+- Höchstens **200 Termine** und höchstens **5 Jahre** im Voraus. Mehr nötig? Später vom letzten Termin aus eine neue
+  Wiederholung anlegen.
+- Jeder weitere Termin ist eine **Kopie** der Veranstaltung, wie *Kopieren* sie macht: Rollen, Preise, Zahlungsplan, Fragen,
+  Anmelderunden, Dokumente und Pauschalen, alle Daten (Anmeldung öffnet, schließt, Erinnerungen) um dieselbe Zahl an Tagen
+  verschoben. Die Uhrzeit bleibt – 19:00 ist 19:00 im Winter wie im Sommer.
+- **Der Status eines neuen Termins** ist der Status der Veranstaltung, solange das Entwurf, angekündigt oder Anmeldung offen
+  ist – aber nicht früher, als seine eigenen Daten es erlauben: Ein Termin, dessen Anmeldung später öffnet, ist *angekündigt*
+  und öffnet an seinem Tag (Status nach Datum); ein Termin, der erst später angekündigt wird, ist ein *Entwurf*. Eine
+  Veranstaltung, deren Anmeldung geschlossen ist, die läuft oder vorbei ist, ergibt *angekündigt*.
+- Personen, Anmeldungen, Rechnungen und Buchungen werden nie kopiert.
+
+### Nur ein Termin: verschieben, ändern, absagen
+
+Jeder Termin ist eine eigene Veranstaltung. Ändern Sie ihn wie gewohnt in seinem Formular – **nur dieser Termin** ändert sich:
+
+- **Verschieben**: Beginn und Ende ändern. Kasmin merkt sich den Tag nach der Regel; die Seite der Termine zeigt *verschoben
+  vom 2.2.*
+- **Absagen**: *Diesen Termin absagen* (siehe [Eine Veranstaltung absagen](#eine-veranstaltung-absagen)). Die anderen Termine
+  finden statt.
+- Anmeldungen, Warteliste, Rechnungen und Listen gelten je Termin: Wer am 2. Februar kommt, ist für den 2. Februar angemeldet.
+
+### Dieser und die folgenden Termine, oder alle Termine
+
+Ändern Sie den Termin in seinem Formular und wählen Sie statt *Speichern* **Für weitere Termine speichern**:
+
+- **Für**: *diesen und die folgenden Termine* (ab diesem Termin) oder *alle Termine der Wiederholung*.
+- **Was**: *was ich jetzt geändert habe* (z. B. nur den Ort) oder *alle Angaben dieses Termins* – Titel, Ort, Adresse,
+  Treffpunkt, Kontakt, Beschreibung, Uhrzeit und Dauer, öffentliche Seite, Einstellungen der Anmeldung, Stornobedingungen. Der
+  Tag jedes Termins bleibt; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins.
+- **Auch Rollen, Preise, Zahlungsplan, Fragen, Anmelderunden, Dokumente und Pauschalen**: in die Termine, für die noch niemand
+  angemeldet ist und die keine Rechnungen haben. Termine mit Anmeldungen behalten ihre – mit ihnen haben sich die Leute
+  angemeldet.
+
+Abgesagte und vergangene Termine werden nie geändert, ebenso Termine, die die Person nicht bearbeiten darf (z. B. weil sie jetzt
+jemand anderer veranstaltet). Die Meldung nennt, welche Termine unverändert blieben und warum. Beispiel: sechs Abende im Monat,
+der Abend am 4. Mai hat schon zwei Anmeldungen, der 6. April ist abgesagt. Am Termin vom 2. März ändern sich der Ort auf
+*Garten*, die Zeit auf 18:30–22:00 und der Preis von 5,00 auf 6,00, gespeichert für *diesen und die folgenden Termine* mit
+Rollen und Preisen:
+
+```
+ Termin    Status        Ort            Zeit          Preis   warum
+ 5. Jän    beendet       Vereinshaus    19:00–21:30   5,00    vor dem 2. März: unverändert
+ 2. Feb    beendet       Vereinshaus    19:00–21:30   5,00    vor dem 2. März: unverändert
+ 2. März   offen         Garten         18:30–22:00   6,00    der geänderte Termin
+ 6. Apr    abgesagt      Vereinshaus    19:00–21:30   5,00    abgesagt: bleibt, wie er ist
+ 4. Mai    offen         Garten         18:30–22:00   5,00    Anmeldungen: Angaben ja, Preis nein
+ 1. Juni   angekündigt   Garten         18:30–22:00   6,00
+```
+
+### Die Regel ab einem Tag ändern
+
+Auf der Seite der Termine (*Wiederkehrende Termine* bei der Veranstaltung) nimmt **Regel ändern** einen Tag und eine neue Regel –
+zum Verlängern, früher Beenden oder für ein anderes Muster. Ab diesem Tag:
+
+- beginnt die neue Regel an ihrem ersten passenden Tag („ab 1. April jeden zweiten Mittwoch“ beginnt am 7. April);
+- werden Termine, die nicht mehr passen, **entfernt, solange niemand angemeldet ist** und keine Rechnung oder Buchung sie nennt;
+- **bleiben** Termine mit Anmeldungen, Rechnungen oder Buchungen – die Meldung nennt sie, damit Sie sie von Hand absagen und die
+  Leute informieren;
+- bekommen Tage ohne Termin einen, kopiert vom **letzten Termin vor** dem Tag (mit dessen Änderungen).
+
+Der Dialog zeigt *Neu*, *Entfernt* und *Geblieben*, bevor etwas geschieht. Beispiel: die Abende von oben, ab 1. April jeden
+zweiten Mittwoch bis 31. Mai; der 4. Mai hat Anmeldungen:
+
+```
+ vorher:   5. Jän · 2. Feb · 2. März · 6. Apr · 4. Mai · 1. Juni
+ nachher:  5. Jän · 2. Feb · 2. März · 7. Apr · 21. Apr · 4. Mai (geblieben) · 5. Mai · 19. Mai
+           neu: 7. Apr, 21. Apr, 5. Mai, 19. Mai (Kopien vom 2. März)   entfernt: 6. Apr, 1. Juni   geblieben: 4. Mai
+```
+
+**In einzelne Veranstaltungen auflösen** beendet die Wiederholung: Die Termine bleiben, wie sie sind, aber nichts ändert sich mehr
+für mehrere Termine.
+
+### Eine Reihe mit Vorlage
+
+Für Veranstaltungen, die jedes Jahr mit derselben Einrichtung wiederkommen (die Generalversammlung, eine Ferienwoche), nehmen
+Sie eine [Veranstaltungsreihe](events.md#veranstaltungsreihen-und-veranstaltungen) und eine
+[Vorlage](event-planning.md#vorlagen-und-kopien) dieser Reihe: *Aus Vorlage* legt die Veranstaltung dieses Jahres in der Reihe an,
+mit ihren Rollen, Preisen und ihrem Anmeldeformular. Wiederkehrende Termine sind für Veranstaltungen, die sich innerhalb einer
+Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage anlegen, dann wiederholen.
+
+### REST-API und MCP
+
+- `POST /api/v1/recurrences` mit `event` (die ID des ersten Termins), `frequency` (`daily`, `weekly`, `monthly`),
+  `interval`, `weekdays` (ISO 1–7), `monthly_by` (`weekday` oder `day`), `month_day`, `week_of_month` (1–4, −1 = letzter),
+  `weekday` und `until` oder `count`; `dry_run: true` antwortet nur mit den Tagen.
+- `GET /api/v1/recurrences`, `GET /api/v1/recurrences/{id}` – die Regel (auch in Worten) und die Termine mit `day` (nach der
+  Regel), `moved` und `registrations`. `GET /events/{id}` nennt die Wiederholung eines Termins.
+- `POST /api/v1/recurrences/{id}/apply` mit `event`, `scope` (`following` oder `all`), `fields` (wie `GET /events/{id}` sie
+  nennt, `time` für Uhrzeit und Dauer, oder `["*"]`), `configuration` und `dry_run`.
+- `PATCH /api/v1/recurrences/{id}` mit `from` und den Feldern der Regel (was nicht geschickt wird, bleibt) – antwortet `added`,
+  `removed`, `kept`; zuerst mit `dry_run`. `DELETE /api/v1/recurrences/{id}` löst in einzelne Veranstaltungen auf.
+- Ein Termin allein: `PATCH /api/v1/events/{id}` (verschoben: `starts_at`, `ends_at`; abgesagt: `status` `cancelled`).
+- MCP: `list_recurrences`, `get_recurrence` (`events:read`), `create_recurrence`, `update_recurrence`,
+  `apply_to_recurrence`, `delete_recurrence` (`events:write`).
+
+## Eine Veranstaltung absagen
+
+*Veranstaltung absagen* (bei einem Termin einer Wiederholung: *Diesen Termin absagen*) setzt den Status **Abgesagt**:
+
+- die Veranstaltung bleibt in den Listen, auf ihrer öffentlichen Seite (mit *Diese Veranstaltung ist abgesagt.*), in der
+  Terminliste (durchgestrichen) und in den Kalender-Feeds (`STATUS:CANCELLED`, damit Kalenderprogramme sie markieren oder
+  entfernen);
+- anmelden ist nicht mehr möglich, und der Status nach Datum ändert sie nicht mehr;
+- **Anmeldungen bleiben, wie sie sind.** Der Dialog sagt, wie viele Personen angemeldet sind: Informieren Sie sie, z. B. mit
+  einer [Aussendung](mail.md) an die Teilnehmenden der Veranstaltung, und stornieren oder erstatten Sie nach Bedarf;
+- *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*).
+
+Über die API: `PATCH /api/v1/events/{id}` mit `status` `cancelled`.
+
+## Kalender-Feeds
+
+Ein Kalender-Feed (iCal, `.ics`) ist eine Adresse, die Kalenderprogramme abonnieren: Handy, Outlook, Google Kalender,
+Apple Kalender und Thunderbird zeigen dann die Termine und holen Änderungen von selbst (Kasmin schlägt alle sechs Stunden vor;
+Google entscheidet selbst und braucht bis zu einem Tag).
+
+| | Öffentlicher Feed | Persönlicher Feed |
+|---|---|---|
+| Adresse | `https://ihr-kasmin.example/calendar.ics` | eine geheime Adresse je Person, im Portal erstellt |
+| Zeigt | Veranstaltungen mit öffentlicher Seite – keine Entwürfe, keine archivierten; auch abgesagte | eigene Anmeldungen, die der eigenen Kinder, Veranstaltungen, die die Person veranstaltet oder für die sie eine Rolle hat – auch ohne öffentliche Seite |
+| Filter | `?series=3` (mehrere: `?series=3,5`), `?recurrence=7` | – |
+| Wer | alle | wer die Adresse hat |
+
+Die Adressen des öffentlichen Feeds, für alle Veranstaltungen und je Reihe, stehen unter *Veranstaltungen → Kalender und
+Website*.
+
+**Was ein Eintrag zeigt:** Titel, Ort und Adresse, die veranstaltende Person, die Beschreibung, den Link zur öffentlichen Seite
+(oder zum Portal), und im persönlichen Feed, was die Person damit zu tun hat (*Ihre Anmeldung: Angemeldet*, *Anmeldung von Kit:
+Bestätigt*, *Sie veranstalten diese Veranstaltung.*, *Ihre Rolle: Lagerleitung*). Eine Anmeldung, die erst angefragt, angeboten
+oder auf der Warteliste ist, ist *vorläufig*. Veranstaltungen, die vor mehr als 90 Tagen endeten, fallen heraus; höchstens 500
+Veranstaltungen je Feed.
+
+**Zeitzone:** Kasmin speichert Zeiten in der Zeitzone der Einstellungen (*Administration → Globale Einstellungen*). Der Feed
+schreibt sie in UTC und nennt die Zeitzone (`X-WR-TIMEZONE`), damit jedes Kalenderprogramm sie in seiner eigenen Zeitzone
+richtig zeigt:
+
+```
+ Veranstaltung 5. Jän 2027 19:00 (Europe/Vienna, Winter: UTC+1)   →  DTSTART:20270105T180000Z
+ Veranstaltung 6. Juli 2027 19:00 (Europe/Vienna, Sommer: UTC+2)  →  DTSTART:20270706T170000Z
+ in Wien angezeigt: beide Male 19:00; in London: beide Male 18:00
+```
+
+Jede Veranstaltung behält ihren Eintrag (ihre ID ist die `UID`): Ein verschobener Termin wandert im Kalender, ein abgesagter wird
+markiert – nichts kommt doppelt dazu.
+
+### Persönlicher Feed
+
+Im Portal unter *Profil → Kalender-Abo → Kalender-Adresse erstellen*. Die Adresse wird **nur einmal** angezeigt – kopieren Sie
+sie in das Kalenderprogramm (*Kalender hinzufügen → Per URL*). Kasmin speichert nur einen Fingerabdruck (Hash) davon, wie bei
+einem Passwort.
+
+- **Neue Adresse erstellen** beendet die alte (z. B. bei einem verlorenen Handy); **Kalender-Adresse beenden** beendet sie ohne
+  neue.
+- Die Seite zeigt, seit wann es die Adresse gibt und wann ein Kalenderprogramm sie zuletzt abgerufen hat.
+- Administrator:innen und *Personen: Bearbeiten* beenden sie auf der Personenseite (*Kalender-Adresse beenden*), z. B. wenn sie
+  weitergegeben wurde; REST `DELETE /api/v1/people/{id}/calendar-link`, MCP `revoke_calendar_link`.
+  `GET /api/v1/people/{id}/calendar-link` (MCP `get_calendar_link`) sagt, ob es eine gibt und wann sie zuletzt abgerufen wurde.
+- Die [Notfall-Sperre](login.md#notfall-sperre) der Anmeldung und das Anonymisieren beenden sie sofort.
+- Jedes Erstellen und Beenden steht im Protokoll (Kategorie *Anmeldung und Sicherheit*), nie die Adresse selbst.
+
+**Warum die API keine erstellen kann:** Wer die Adresse hat, liest die Anmeldungen der Person und ihrer Kinder ohne Anmeldung.
+Nur die Person entscheidet, wer sie bekommt; deshalb wird sie nur im Portal erstellt und nie wieder angezeigt.
+
+## Terminliste auf der Website
+
+`https://ihr-kasmin.example/calendar` ist eine Seite mit den kommenden öffentlichen Veranstaltungen nach Monaten – Datum und
+Uhrzeit, Titel (verlinkt auf die öffentliche Seite), Ort, veranstaltende Person, *Anmeldung offen*, abgesagte durchgestrichen –
+und einem Link zum Abonnieren des Feeds. Filter wie beim Feed (`?series=3`, `?recurrence=7`) und `?limit=20` (bis 200, Standard
+50).
+
+Um sie auf der Website des Vereins zu zeigen, tragen Sie die Website unter *Administration → Globale Einstellungen → Websites, die
+öffentliche Seiten einbetten dürfen* ein (wie bei [öffentlichen Formularen](event-planning.md#öffentliche-seite-und-einbettung))
+und fügen den Code aus *Veranstaltungen → Kalender und Website* ein:
+
+```html
+<iframe src="https://ihr-kasmin.example/calendar?series=3&embed=1" style="width:100%;height:700px;border:0"></iframe>
+```
+
+Die Links der Liste öffnen im ganzen Fenster (`target="_top"`), wie die Anmeldung. Für ein eigenes Layout gibt es dieselben
+Daten als JSON ohne Token: `GET /api/v1/public/events?series=3` mit `organiser`, `series`, `recurrence` und `status`.

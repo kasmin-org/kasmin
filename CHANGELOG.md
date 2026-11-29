@@ -6,6 +6,59 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Recurring dates** (V14): *Repeat* on an event makes its further dates by a rule – every n days; every n weeks on chosen
+  weekdays; every n months on a day of the month or on the first, second, third, fourth or last weekday – until a day or for a
+  number of dates (at most 200, at most 5 years; a month without the day is left out). Every date is a copy of the event with
+  roles, prices, payment plan, questions, registration rounds, documents and flat rates at the same time of day, and an event
+  of its own: moved, changed or cancelled alone, with its own registrations; the status of a new date follows the event but not
+  before its own dates. *Save for other dates* carries the changes (or all details: title, place, times, texts, settings) to
+  *this and the following* or *all* dates, and on request roles, prices, payment plan and questions to the dates without
+  registrations; cancelled and finished dates and dates the person may not edit stay. *Change the rule* from a day on extends,
+  ends earlier or changes the pattern: dates that no longer fit are removed while nobody is registered and no invoice or booking
+  names them, the others stay and are named; new days are copied from the last date before. *Make single events* dissolves it.
+  Page *Recurring dates* with every date (moved, cancelled, registrations). REST `GET|POST /recurrences`,
+  `GET|PATCH|DELETE /recurrences/{id}`, `POST /recurrences/{id}/apply` (all with `dry_run`), `recurrence` of an event; MCP
+  `list_recurrences`, `get_recurrence`, `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence`.
+- **Cancelling an event**: the status *Cancelled* (*Cancel the event*, *Cancel this date*; *Take place after all*). The event
+  stays in the lists, on its public page (marked), in the list of dates and in the calendar feeds (`STATUS:CANCELLED`); nobody
+  can register, the status by date leaves it alone, registrations stay (the dialog says how many people to tell).
+- **Calendar feeds and the list of dates for websites** (V14): `/calendar.ics` – the events with a public page (not drafts or
+  archived; also cancelled ones), filters `series` and `recurrence`, times in UTC with the time zone of the settings
+  (`X-WR-TIMEZONE`), a stable `UID` per event, from 90 days back, at most 500. `/calendar` – the upcoming public events by month
+  with organiser and cancellations, to embed with `?embed=1` on the websites of the settings (like the public forms), the same
+  filters and `limit`. Page *Events → Calendar and website* with the addresses per series and the code to embed.
+  `GET /api/v1/public/events` has `organiser`, `series`, `series_id`, `recurrence` and the filters `series`, `recurrence`.
+- **Personal calendar feed** (V14): in the portal (*Profile → Calendar subscription*) every person makes a secret address
+  with its own registrations, those of its children, the events it organises and those it has a role for (tentative while
+  requested, offered or on the waitlist). Shown once, only its hash is stored; a new address ends the old one; the person ends it
+  in the portal, administrators and *People: edit* on the person page, REST `DELETE /people/{id}/calendar-link`, MCP
+  `revoke_calendar_link`; the emergency lock and anonymising end it. `GET /people/{id}/calendar-link`, `GET /calendar`; MCP
+  `get_calendar_link`, `get_calendar_addresses`. Every change in the audit log (category *Login and security*).
+- **Organiser of an event and delegation** (V14): the field *Organiser* (a person) in the event form, the list of events, the
+  public page, the list of dates, the calendar feeds and the attendance list. New right of a role **May create own events**: whoever
+  has it enters events (new, from a template, as a copy) only with itself as organiser and sees and edits only the events it
+  organises (with participants and lists), deletes them while nobody is registered; administrators and roles with *Events: edit*
+  for everything enter any person. Checked whenever an event is saved, also via REST/MCP (`organiser` on events, filters
+  `organiser` and `series` of `GET /events`, `create_own_events` in `GET /roles`). Also through roles of groups. New standard role
+  **Event organiser** (own events, *People: view*, *Events: edit*, may create own events), also added to existing installations.
+- **Attendance list to sign** (V12) for every event (*Lists → Attendance list (to sign)*): number, name, chosen columns – role,
+  status, date of birth, age, gender, legal guardians, phone, e-mail, address, custom fields with the rights of their area,
+  questions of the event (never confidential ones) – and a column *Signature*; by default the role and the questions marked
+  *Attendance list* in the form (e.g. a proxy for the general meeting). Optionally one part per group of people (members on the day
+  of the event) with the members who are not registered, and empty rows. PDF with a page per part, XLSX, CSV; REST
+  `GET /events/{id}/lists/attendance` (`columns`, `groups`, `members`, `blank`, `sections`) and
+  `GET /events/{id}/lists/{key}/export?format=pdf|xlsx|csv` for every list; MCP `get_event_list` with the choices.
+- Documentation: *Recurring dates, calendars and organisers* (new page, de/en, with examples and drawings), the attendance list
+  in *Lists*, the general meeting as an event in *Events*, delegation in *Roles*, the API.
+
+### Changed
+
+- Roles that count for the own events also count for the events the person **organises** (besides the events they were given
+  for and those it takes part in as team member).
+- *Copy* and *Save as template* of a date of a recurring event make a single event.
+
 ## [0.34.0] - 2026-11-29
 
 ### Added

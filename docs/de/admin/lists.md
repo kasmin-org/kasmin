@@ -8,6 +8,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 | Liste | Inhalt | Sichtbar für |
 |---|---|---|
 | Teilnehmende | Name, Geschlecht, Geburtsdatum, Alter, Rolle, Status, Erziehungsberechtigte – und die [Stammdatenfelder](person-fields.md), die Sie wählen | Administration, Vorstand, Lagerleitung, Sicherheitsdaten |
+| Anwesenheitsliste (zum Unterschreiben) | Nummer, Name, die Spalten, die Sie wählen (z. B. eine Vollmacht), und eine Spalte zum Unterschreiben – siehe [unten](#anwesenheitsliste-zum-unterschreiben) | ebenso |
 | Kennzahlen für die Teambesprechung | pro Rolle: Anzahl nach Geschlecht, gesamt, schon dabei gewesen, neu, Warteliste – nur Zahlen, keine Namen | dieselben |
 | Kontakte | Erziehungsberechtigte mit Telefon und E-Mail; bei Personen ohne Erziehungsberechtigte ihre eigenen | dieselben |
 | Busliste | alle, die mit dem Bus fahren: erziehungsberechtigte Person mit Telefon, Kästchen zum Abhaken für Hin- und Rückfahrt | dieselben |
@@ -55,6 +56,56 @@ weitere Spalten, auch im PDF, XLSX und CSV. Angeboten und exportiert werden nur 
 Feld des Bereichs *Sicherheit* fehlt für den Vorstand. Beispiel: *Größe* und *Mitgliedsnummer* für die T-Shirt-Bestellung
 eines Treffens. REST: `GET /api/v1/events/{id}/lists/participants?fields=Größe,Mitgliedsnummer` (mit den Scopes der
 Felder), MCP `get_event_list` mit `fields`.
+
+## Anwesenheitsliste zum Unterschreiben
+
+Für **jede Veranstaltung** – die Generalversammlung, einen Kurs, das Sommerlager – druckt *Veranstaltungen → Listen →
+Anwesenheitsliste (zum Unterschreiben)* die Teilnehmenden mit einer Spalte **Unterschrift**: als PDF (eine Zeile mit 8 mm je
+Person, damit Platz zum Unterschreiben ist), XLSX oder CSV.
+
+**Spalten.** Nummer und Name immer; unter *Spalten* wählen Sie weitere (mehrere auf einmal):
+
+| Spalte | Zeigt |
+|---|---|
+| Rolle, Status | wie in der Liste der Teilnehmenden (*nicht angemeldet* für Mitglieder einer Gruppe, siehe unten) |
+| Geburtsdatum, Alter, Geschlecht, Erziehungsberechtigte | der Person; das Alter bei der Veranstaltung |
+| Telefon, E-Mail, Adresse | der Person selbst |
+| Stammdatenfelder | nur Felder, die Sie sehen dürfen – ein Feld des Bereichs *Sicherheit* nur mit dem Recht *Sicherheit* |
+| Fragen der Veranstaltung | die Antworten der Anmeldung, z. B. *Ich bevollmächtige … für mich abzustimmen* |
+
+Ohne Auswahl hat die Liste die **Rolle** und die Fragen, die im Formular-Editor der Fragen für die **Anwesenheitsliste** markiert
+sind (*In Listen verwendet*) – z. B. die Vollmacht der Generalversammlung. **Vertrauliche Fragen** (Gesundheit, Ausweis) werden
+nie angeboten: Die Liste geht durch den Saal.
+
+**Ein Teil je Gruppe.** Unter *Ein Teil je Gruppe* wählen Sie Gruppen von Personen (z. B. *Gruppe Nord*, *Gruppe Süd* einer
+Kleingartenanlage): Jede Gruppe bekommt eine eigene Seite mit ihren Mitgliedern, die teilnehmen – Mitglieder am Tag der
+Veranstaltung –, und angemeldete Personen, die in keiner dieser Gruppen sind, kommen zuletzt (*In keiner dieser Gruppen*). *Auch
+Mitglieder dieser Gruppen, die nicht angemeldet sind* fügt sie mit dem Status *nicht angemeldet* dazu – so steht auf der Liste
+einer Generalversammlung jedes stimmberechtigte Mitglied, und die Anmeldung bringt nur die Vollmacht dazu. **Leere Zeilen** (bis
+50) am Ende jedes Teils lassen Platz für Personen, die unangemeldet kommen. Gruppen und ihre Mitglieder brauchen den Bereich
+*Personen* (für alles); eine Lagerleitung einer Veranstaltung bekommt nur die Liste ihrer Teilnehmenden.
+
+```
+ Anwesenheitsliste (zum Unterschreiben)
+ Generalversammlung 2027 · 20. März 2027 18:00 · Vereinshaus · Veranstaltet von: Robin Birch
+
+ Gruppe Nord
+ Nr.  Name          Rolle   Ich bevollmächtige …   Unterschrift
+ 1    Example Ash   Gast    Bo Birch               ______________
+ 2    Example Bo    Gast                           ______________
+ 3    Absent Fay            (nicht angemeldet)     ______________
+ 4                                                 ______________   ← leere Zeile
+ 3 Personen
+                                         ─── Seitenumbruch ───
+ Gruppe Süd
+ 1    Example Cy    Gast                           ______________
+```
+
+Downloads stehen im Protokoll (`list.exported`). REST: `GET /api/v1/events/{id}/lists/attendance` mit `columns` (`role`,
+`status`, `birth_date`, `age`, `gender`, `guardians`, `phone`, `email`, `address`, `field:<id>`, `question:<form>:<key>` – die
+Antwort nennt sie in `columns`), `groups` und `members` (mit `people:read`) und `blank`; die Teile stehen in `sections`. Die Datei:
+`GET /api/v1/events/{id}/lists/attendance/export?format=pdf` (auch `xlsx`, `csv`, und für jede andere Liste). MCP:
+`get_event_list` mit denselben Auswahlen (keine Dateien).
 
 ## Lagermappe
 

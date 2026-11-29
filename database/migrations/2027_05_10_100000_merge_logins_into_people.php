@@ -68,13 +68,15 @@ return new class extends Migration
         }
         $this->moveRemaining($map);
         $this->moveLoginTokenAddress();
-        $this->moveAuditLog($map);
-        $this->moveKeyBackupMarker($map);
-
-        // Sessions keep Laravel's column "user_id", which now holds the person. Sessions of the versions before are no
-        // longer logged in (PersonGuard); emptying the column keeps them out of the list of devices of a person.
-        if (Schema::hasTable('sessions') && Schema::hasColumn('sessions', 'user_id')) {
-            DB::table('sessions')->update(['user_id' => null]);
+        // Only while the logins are still there: once they are gone, numbers in the log are numbers of people already.
+        if (Schema::hasTable('users')) {
+            $this->moveAuditLog($map);
+            $this->moveKeyBackupMarker($map);
+            // Sessions keep Laravel's column "user_id", which now holds the person. Sessions of the versions before are no
+            // longer logged in (PersonGuard); emptying the column keeps them out of the list of devices of a person.
+            if (Schema::hasTable('sessions') && Schema::hasColumn('sessions', 'user_id')) {
+                DB::table('sessions')->update(['user_id' => null]);
+            }
         }
 
         // Who read or got a system notification: the person.
@@ -207,7 +209,8 @@ return new class extends Migration
         }
         DB::table('audit_events')->where('actor_type', 'user')->update(['actor_type' => 'person', 'actor_id' => null]);
         DB::table('audit_events')->where('subject_type', 'App\\Models\\User')->update(['subject_type' => null, 'subject_id' => null]);
-        DB::table('audit_events')->whereIn('actor_type', ['api', 'mcp'])->where('meta', 'like', '%on_behalf_of%')->orderBy('id')
+        // Read in PHP: comparing JSON columns with LIKE differs between the databases.
+        DB::table('audit_events')->whereIn('actor_type', ['api', 'mcp'])->whereNotNull('meta')->orderBy('id')
             ->chunkById(500, function ($rows) use ($map): void {
                 foreach ($rows as $row) {
                     $meta = json_decode((string) $row->meta, true);

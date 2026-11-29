@@ -214,5 +214,7 @@ class MergeLoginsUpgradeTest extends TestCase
         DB::table('migrations')->where('migration', self::MIGRATION)->delete();
         $this->artisan('migrate', ['--force' => true])->assertExitCode(0); // @phpstan-ignore method.nonObject
         $this->assertSame([$gil->id, $ada->id, null], Invoice::query()->orderBy('id')->pluck('created_by_id')->map(fn ($id) => $id !== null ? (int) $id : null)->all());
+        $this->assertSame($ada->id, json_decode((string) DB::table('audit_events')->where('action', 'test.api')->value('meta'), true)['on_behalf_of'] ?? null);
+        $this->assertSame(['person', $gil->id], [DB::table('audit_events')->where('action', 'test.by_gil')->value('actor_type'), (int) DB::table('audit_events')->where('action', 'test.by_gil')->value('actor_id')]);
     }
 }

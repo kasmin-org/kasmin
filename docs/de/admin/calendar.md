@@ -69,7 +69,18 @@ Kombinationen:
   Veranstaltungen** (z. B. um Überschneidungen zu vermeiden) und **bearbeitet nur die eigenen**.
 - *Gilt für: nur eigene Veranstaltungen* (Lagerleitung, Veranstalter:in): die Veranstaltungen, die die Person veranstaltet,
   **zählen als ihre eigenen** – zusammen mit den Veranstaltungen, für die die Rolle vergeben wurde, und denen, an denen sie im
-  Team teilnimmt –, mit allem, was die Rolle dort darf (Teilnehmende, Listen, Sicherheitsdaten mit dem Recht *Sicherheit*).
+  Team teilnimmt –, aber nur für die Bereiche **Veranstaltungen** und **Personen** (Teilnehmende, Listen, Kontaktdaten).
+  *Sicherheit*, *Finanzen* und die anderen Bereiche einer solchen Rolle zählen für eine veranstaltete Veranstaltung nur, wenn die
+  Rolle für diese Veranstaltung vergeben ist (*Person → Rollen → Veranstaltung*) oder die Person bestätigt im Team ist: Wer
+  eigene Veranstaltungen anlegen darf, soll nicht die Gesundheitsdaten aller bekommen, die sich für eine selbst eingetragene
+  Veranstaltung anmelden.
+
+  ```
+  Lee: Rolle „Lager-Sicherheit“ (nur eigene: Veranstaltungen bearbeiten, Personen ansehen, Sicherheit ansehen) + „Veranstalter:in“
+                              Veranstaltungen   Personen   Sicherheit
+  Lee legt „Wanderung“ an      ja                ja         nein   (nur veranstaltet)
+  Lager 2027, Rolle dafür      ja                ja         ja     (Person → Rollen → Veranstaltung: Lager 2027)
+  ```
 - *Alle Veranstaltungen*: *Veranstaltungen: Bearbeiten* mit *Gilt für: alles* (Vorstand) – das ist das Recht „alle
   Veranstaltungen bearbeiten“.
 
@@ -211,6 +222,11 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
 - anmelden ist nicht mehr möglich, und der Status nach Datum ändert sie nicht mehr;
 - **Anmeldungen bleiben, wie sie sind.** Der Dialog sagt, wie viele Personen angemeldet sind: Informieren Sie sie, z. B. mit
   einer [Aussendung](mail.md) an die Teilnehmenden der Veranstaltung, und stornieren oder erstatten Sie nach Bedarf;
+- **Rechnungen bleiben, aber automatische Zahlungserinnerungen und Mahngebühren ruhen** für die Rechnungen der Veranstaltung,
+  solange sie abgesagt ist; der Dialog nennt die Zahl der offenen Rechnungen. Mit *Findet doch statt* laufen sie weiter (eine
+  inzwischen fällige Erinnerung geht dann hinaus). Beispiel: Anzahlung fällig am 29. Jänner, abgesagt am 2. Februar – keine
+  Erinnerung am 5. Februar (7 Tage) und keine am 19. Februar (21 Tage, mit Gebühr); am 20. Februar findet sie doch statt, die
+  Erinnerung nach 21 Tagen geht beim nächsten Lauf hinaus.
 - *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*).
 - Absagen und *Findet doch statt* brauchen *Veranstaltungen: bearbeiten* für die Veranstaltung (auch für die eigenen); Rollen
   der Finanzen, die jede Veranstaltung für ihre Preise öffnen, ändern ihren Status nicht.

@@ -56,7 +56,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 ### Changed
 
 - Roles that count for the own events also count for the events the person **organises** (besides the events they were given
-  for and those it takes part in as team member).
+  for and those it takes part in as team member) – for the areas *Events* and *People* only; *Safety*, *Finance* and the
+  other areas need the role for the event or a confirmed place in the team.
+- **Payment reminders of cancelled events**: while an event is cancelled, its invoices get no automatic payment reminders and
+  no reminder fees (the invoices stay; the cancel dialog names the open ones); with *Take place after all* they go on.
 - *Copy* and *Save as template* of a date of a recurring event make a single event.
 
 ## [0.34.0] - 2026-11-29

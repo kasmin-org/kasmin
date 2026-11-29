@@ -8,6 +8,7 @@ use App\Models\EventRecurrence;
 use App\Support\Auth\Permissions;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
+use App\Support\Finance\Reminders;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -104,7 +105,10 @@ final class RecurrenceActions
             ->modalDescription(function () use ($event) {
                 $people = $event()->participations()->whereIn('status', ['requested', 'registered', 'confirmed', 'waitlist', 'offered'])->count();
 
-                return __('calendar.recurrence.cancel_hint').($people > 0 ? ' '.trans_choice('calendar.recurrence.cancel_people', $people, ['count' => $people]) : '');
+                $invoices = Reminders::heldFor($event());
+
+                return __('calendar.recurrence.cancel_hint').($people > 0 ? ' '.trans_choice('calendar.recurrence.cancel_people', $people, ['count' => $people]) : '')
+                    .($invoices > 0 ? ' '.trans_choice('calendar.recurrence.cancel_invoices', $invoices, ['count' => $invoices]) : '');
             })
             ->action(function () use ($event) {
                 abort_unless(self::mayEdit($event()), 403);

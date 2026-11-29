@@ -65,8 +65,18 @@ Combinations:
 - *Counts for: everything* with *Events: view* and *May create own events*: the person **sees all events** (e.g. to avoid
   clashes) and **edits only the own ones**.
 - *Counts for: own events only* (camp leader, event organiser): the events the person organises **count as its own events**,
-  together with the events the role was given for and the events it takes part in as team member – with everything the
-  role allows there (participants, lists, safety data with the right *Safety*).
+  together with the events the role was given for and the events it takes part in as team member – but for the areas
+  **Events** and **People** only (participants, lists, contact data). *Safety*, *Finance* and the other areas of such a role
+  count for an organised event only when the role is given for that event (*Person → Roles → Event*) or the person is a
+  confirmed team member: whoever may create own events must not get the health data of everybody who registers for an event
+  it entered itself.
+
+  ```
+  Lee: role "Camp safety" (own events: Events edit, People view, Safety view) + "Event organiser"
+                         Events   People   Safety
+  Lee creates "Hike"      yes      yes      no     (organised only)
+  Camp 2027, role for it  yes      yes      yes    (Person → Roles → Event: Camp 2027)
+  ```
 - *All events*: give *Events: edit* with *Counts for: everything* (board) – that is the right "edit all events".
 
 **Limits:** the right gives no access to people outside the own events; templates and series stay with the full rights; an
@@ -197,6 +207,10 @@ are for events that repeat within a season; both work together – create the fi
 - registration is no longer possible, and the status by date no longer changes it;
 - **registrations stay as they are.** The dialog says how many people are registered: tell them, e.g. with a
   [mailing](mail.md) to the participants of the event, and cancel registrations or refund as needed;
+- **invoices stay, but automatic payment reminders and reminder fees stop** for the invoices of the event while it is
+  cancelled; the dialog names the number of open invoices. With *Take place after all* they go on (a reminder that became
+  due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
+  (7 days) nor on 19 February (21 days, with fee); reinstated on 20 February, the reminder of 21 days goes out the next run.
 - *Take place after all* gives it a status again (e.g. *Registration open*).
 - Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
   open every event for its prices, cannot change its status.

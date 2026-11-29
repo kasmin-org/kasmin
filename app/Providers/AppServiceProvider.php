@@ -3,7 +3,6 @@
 namespace App\Providers;
 
 use App\Http\Middleware\RequiresAccounting;
-use App\Http\Middleware\RequiresBudgets;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Api\Presenter;
@@ -134,9 +133,7 @@ class AppServiceProvider extends ServiceProvider
             // The endpoints of the accounting answer 409 while "Use accounting" is off (0.33).
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
                 if (in_array(RequiresAccounting::class, $route->route->gatherMiddleware(), true)) {
-                    $operation->addResponse(ScrambleResponse::make(409)->setDescription(in_array(RequiresBudgets::class, $route->route->gatherMiddleware(), true)
-                        ? 'The accounting or the budgets are not used ("Use accounting" or "Use budgets" is off); the message says so.'
-                        : 'The accounting is not used ("Use accounting" is off); the message says so.'));
+                    $operation->addResponse(ScrambleResponse::make(409)->setDescription('The accounting is not used ("Use accounting" is off); the message says so.'));
                 }
             });
 

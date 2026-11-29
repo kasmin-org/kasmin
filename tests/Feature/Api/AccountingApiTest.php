@@ -39,6 +39,7 @@ class AccountingApiTest extends TestCase
         parent::setUp();
         app(Defaults::class)->install('en');
         app()->setLocale('en');
+        Settings::set('use_budgets', '1'); // 0.35: every endpoint, also those of the budgets (off: BudgetsOptionalTest)
         $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');

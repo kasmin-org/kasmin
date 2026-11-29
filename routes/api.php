@@ -48,7 +48,6 @@ use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\Idempotency;
 use App\Http\Middleware\RequiresAccounting;
-use App\Http\Middleware\RequiresBudgets;
 use Illuminate\Support\Facades\Route;
 
 // REST API v1 (X01–X05). Bearer token with scopes; see docs/admin/api.md and /api/openapi.json.
@@ -207,10 +206,10 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::patch('/periods/{period}', [PeriodsController::class, 'update']);
         Route::get('/periods/{period}/allocation-keys', [PeriodsController::class, 'keys']);
         Route::put('/periods/{period}/allocation-keys/{center}', [PeriodsController::class, 'saveKey']);
-        Route::get('/periods/{period}/budgets', [PeriodsController::class, 'budgets'])->middleware(RequiresBudgets::class);
+        Route::get('/periods/{period}/budgets', [PeriodsController::class, 'budgets']);
         Route::post('/book-documents', [PeriodsController::class, 'bookDocuments']);
-        Route::put('/periods/{period}/budgets', [PeriodsController::class, 'saveBudgets'])->middleware(RequiresBudgets::class);
-        Route::post('/periods/{period}/budgets/copy', [PeriodsController::class, 'copyBudgets'])->middleware(RequiresBudgets::class);
+        Route::put('/periods/{period}/budgets', [PeriodsController::class, 'saveBudgets']);
+        Route::post('/periods/{period}/budgets/copy', [PeriodsController::class, 'copyBudgets']);
         Route::get('/periods/{period}/closing', [PeriodsController::class, 'closing']);
         Route::post('/periods/{period}/close', [PeriodsController::class, 'close']);
         Route::post('/periods/{period}/reopen', [PeriodsController::class, 'reopen']);

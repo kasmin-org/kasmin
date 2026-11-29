@@ -15,6 +15,7 @@ use App\Support\Accounting\Closing;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Api\AccountingPresenter;
+use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -58,6 +59,17 @@ class PeriodsController extends AccountingController
     }
 
     /**
+     * "Use budgets" (0.35): while it is off, the endpoints of the budgets answer 409 with the reason – after the scope, so a
+     * token without it learns nothing. The budgets stored stay.
+     */
+    private function budgetsUsed(): void
+    {
+        if (! Accounting::budgets()) {
+            throw new HttpResponseException(response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409));
+        }
+    }
+
+    /**
      * Creates a period. The first one starts the accounting; every further one follows the last without a gap
      * (starts_on may be left out then) and takes over its active cost centres and allocation keys. It starts with no
      * budget; with copy_budgets true (default false) it takes over the budget of the last period (Q3) – only while
@@ -71,8 +83,8 @@ class PeriodsController extends AccountingController
             'name' => ['required', 'string', 'max:80'], 'starts_on' => [$last === null ? 'required' : 'sometimes', 'date'], 'ends_on' => ['required', 'date'],
             'copy_budgets' => ['sometimes', 'boolean'],
         ]);
-        if (($data['copy_budgets'] ?? false) && ! Accounting::budgets()) {
-            return response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409);
+        if ($data['copy_budgets'] ?? false) {
+            $this->budgetsUsed();
         }
         $period = app(Periods::class)->create($data['name'], $data['starts_on'] ?? $last?->ends_on->copy()->addDay() ?? now(), $data['ends_on'], (bool) ($data['copy_budgets'] ?? false));
 
@@ -184,11 +196,13 @@ class PeriodsController extends AccountingController
     /**
      * The budget of a period, per cost centre: amount is the planned result (income minus costs, negative for a planned
      * loss); per_account says whether it is the sum of the budgets per account, which accounts lists with the planned
-     * amount of each account as the income statement shows it (income and costs positive).
+     * amount of each account as the income statement shows it (income and costs positive). While "Use budgets" is off
+     * (0.35): 409.
      */
     public function budgets(string $period): JsonResponse
     {
         $this->scope('finance:read');
+        $this->budgetsUsed();
 
         return response()->json(['data' => $this->budgetList($this->find(Period::class, $period, 'period', true))]);
     }
@@ -199,10 +213,12 @@ class PeriodsController extends AccountingController
      * income or the planned costs as the income statement shows them, usually positive. Amount 0 removes one; what is not
      * listed stays. A cost centre with account budgets has their sum as its planned result: a planned result typed in
      * before is removed, and a different one is refused (422). A budget books nothing, so closed periods can be planned too.
+     * While "Use budgets" is off (0.35): 409.
      */
     public function saveBudgets(Request $request, string $period): JsonResponse
     {
         $this->scope('finance:write');
+        $this->budgetsUsed();
         $model = $this->find(Period::class, $period, 'period', true);
         $data = $request->validate([
             'budgets' => ['required', 'array', 'max:500'], 'budgets.*.cost_center' => ['required'], 'budgets.*.account' => ['sometimes', 'nullable'],
@@ -237,10 +253,12 @@ class PeriodsController extends AccountingController
      * has values already, only with confirm_overwrite true – without it the answer is 422 with their number (values), and
      * nothing changes. Then the whole budget of the period is replaced. Refused (422) for a closed period, without a
      * period before, or when that has no budget for the active cost centres.
+     * While "Use budgets" is off (0.35): 409.
      */
     public function copyBudgets(Request $request, string $period): JsonResponse
     {
         $this->scope('finance:write');
+        $this->budgetsUsed();
         $model = $this->find(Period::class, $period, 'period', true);
         $data = $request->validate(['confirm_overwrite' => ['sometimes', 'boolean']]);
         if ($model->isClosed()) {

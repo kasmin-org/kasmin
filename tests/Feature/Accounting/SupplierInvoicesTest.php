@@ -13,7 +13,6 @@ use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Periods;
@@ -38,7 +37,7 @@ class SupplierInvoicesTest extends TestCase
 
     private SupplierInvoices $invoices;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     private CostCenter $camp;
 
@@ -56,7 +55,7 @@ class SupplierInvoicesTest extends TestCase
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
     private function supplier(string $name, ?string $iban = null, ?string $customer = null): Supplier

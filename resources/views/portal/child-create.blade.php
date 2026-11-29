@@ -24,6 +24,13 @@
                 <p data-gender-note="{{ $key }}" @if (old('gender') !== $key) hidden @endif class="mt-2 rounded-lg bg-kasmin-50 p-3 text-sm" role="note">{!! nl2br(e($note)) !!}</p>
             @endforeach
         </div>
+        @if ($coGuardians->isNotEmpty())
+            <fieldset class="space-y-1" data-co-guardians><legend class="mb-1 text-sm font-medium">{{ __('portal.co_guardians') }}</legend>
+                @foreach ($coGuardians as $other)<label class="flex items-center gap-2"><input type="checkbox" name="co_guardians[]" value="{{ $other->public_id }}" @checked(old('co_guardians') === null || in_array($other->public_id, (array) old('co_guardians'), true))> {{ $other->fullName() }}</label>@endforeach
+                <p class="text-sm text-kasmin-700">{{ __('portal.co_guardians_hint', ['max' => \App\Support\Settings::int('max_guardians')]) }}</p>
+            </fieldset>
+        @endif
+        <p class="text-sm text-kasmin-700">{{ __('portal.child_address_hint') }}</p>
         <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
     </form>
 @endsection

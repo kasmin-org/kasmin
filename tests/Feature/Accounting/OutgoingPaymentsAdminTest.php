@@ -12,7 +12,6 @@ use App\Models\OutgoingPayment;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\ExpenseClaims;
@@ -35,7 +34,7 @@ class OutgoingPaymentsAdminTest extends TestCase
 
     private const MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -49,12 +48,12 @@ class OutgoingPaymentsAdminTest extends TestCase
         $this->treasurer = $this->user('treasurer', 'Toni');
     }
 
-    private function user(string $role, string $name): User
+    private function user(string $role, string $name): Person
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $name, 'email' => strtolower($name).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, strtolower($name).'@example.org');
     }
 
     /** @param  list<string>  $lines  date;amount;reference;name;IBAN */

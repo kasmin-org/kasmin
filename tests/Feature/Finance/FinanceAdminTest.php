@@ -9,7 +9,6 @@ use App\Filament\Resources\MembershipTypes\Pages\ManageMembershipTypes;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
 use App\Models\Event;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Participation;
@@ -17,12 +16,12 @@ use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Reminders;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -51,22 +50,19 @@ class FinanceAdminTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2]);
-        $household = Household::query()->create(['name' => 'Ash']);
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
-        $household->members()->attach($this->guardian->id, ['role' => 'guardian']);
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2015-01-01']);
-        $household->members()->attach($child->id, ['role' => 'child']);
-        $child->guardians()->attach($this->guardian->id);
+        app(Guardianships::class)->add($child, $this->guardian, 'admin');
         $this->participation = app(Registrations::class)->register($this->event, $child, 'child');
     }
 
-    private function actAs(string $role): User
+    private function actAs(string $role): Person
     {
         auth()->forgetUser(); // roles are assigned by the system here
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user);
 
         return $user;
@@ -201,7 +197,7 @@ class FinanceAdminTest extends TestCase
 
     public function test_portal_shows_the_cancellation_conditions_before_cancelling(): void
     {
-        $user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
+        $user = self::loginAddress($this->guardian->id, 'alex@example.org');
         $child = $this->participation->person ?? $this->guardian;
         $this->actingAs($user)->get(route('portal.child', $child->public_id))->assertOk()
             ->assertSee('Our conditions')->assertSee('Deposit: not refundable.')->assertSee('Balance: refundable until 2 July 2027.')->assertSee('Cancellation fee: '.Invoice::money(1500));

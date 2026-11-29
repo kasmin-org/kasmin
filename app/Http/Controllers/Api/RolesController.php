@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\GroupRoleAssignment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Support\Api\ApiContext;
+use App\Support\Auth\GroupRoles;
 use App\Support\Records\Records;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
@@ -40,8 +42,8 @@ class RolesController extends ApiController
 
     /**
      * Gives a person a role: role is the id or the name of the role; event (id of an event) only for roles that count for the own events;
-     * starts_on defaults to today. A person who gets a role for the admin interface also gets a login for its
-     * primary e-mail address. The role administrator is refused (403).
+     * starts_on defaults to today. A person who gets a role for the admin interface and has no login address gets
+     * its primary e-mail address as login address. The role administrator is refused (403).
      */
     public function store(Request $request, string $person): JsonResponse
     {
@@ -107,6 +109,10 @@ class RolesController extends ApiController
         return response()->json(['data' => $items->map(fn (RoleAssignment $a) => [
             'id' => (int) $a->getKey(), 'role' => $a->getAttribute('role_id'), 'name' => $a->role?->label(), 'event' => $a->event?->public_id,
             'starts_on' => $a->getAttribute('starts_on')?->toDateString(), 'ends_on' => $a->getAttribute('ends_on')?->toDateString(),
-        ])->values()], $status);
+        ])->values(),
+            // Roles through groups the person is a member of today (V17); they are given and taken at the group.
+            'via_groups' => GroupRoles::assignmentsOf($person)->map(fn (GroupRoleAssignment $a) => [
+                'role' => $a->role_id, 'name' => $a->role?->label(), 'event' => $a->event?->public_id, 'group' => $a->group_id, 'group_name' => $a->group?->name,
+            ])->values()], $status);
     }
 }

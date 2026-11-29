@@ -10,7 +10,6 @@ use App\Models\OutgoingPayment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
@@ -29,7 +28,7 @@ class OutgoingPaymentsApiTest extends TestCase
 
     private const MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -42,7 +41,7 @@ class OutgoingPaymentsApiTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Owner', 'email' => 'owner@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
 
     /** @param  list<string>  $scopes */

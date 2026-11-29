@@ -42,7 +42,8 @@ Without rounds, registration depends on the status only. With rounds for a role:
 | Waitlist | from its start on, free places are offered to the waitlist |
 | Open for all | places are taken directly; before that, new registrations go to the waitlist |
 
-The automation *Registration rounds* runs daily and **asks for approval** before anything is sent; every family gets one mail.
+The automation *Registration rounds* runs daily and **asks for approval** before anything is sent; every recipient gets one mail with
+its own children (and the invoices it pays, see below).
 
 - *Answer in the portal*: accept or decline until the round closes.
 - *Paying the first instalment*: the invoice is sent with the offer, paying it takes the place. Unpaid places are released three

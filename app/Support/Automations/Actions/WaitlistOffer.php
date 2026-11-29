@@ -47,7 +47,7 @@ class WaitlistOffer implements Action
 
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
-        $p = Participation::query()->with('event.roles', 'person.guardians', 'person.households')->find((int) substr($item['key'], 14));
+        $p = Participation::query()->with('event.roles', 'person.guardians')->find((int) substr($item['key'], 14));
         $person = $p?->person;
         $e = $p?->event;
         if ($p === null || $p->status !== 'waitlist' || $p->skipped_at !== null || $e === null || $person === null) {
@@ -61,7 +61,7 @@ class WaitlistOffer implements Action
         Audit::record('participation.offered', $p, null, ['until' => $p->offer_expires_at?->toIso8601String()]);
         foreach (Routing::recipients('waitlist_offer', $person, $p) as $recipient) {
             app(Composer::class)->queue('waitlist_offer', $recipient, [
-                'event' => $e, 'participation' => $p, 'household' => $person->households->first(), 'children' => [$person],
+                'event' => $e, 'participation' => $p, 'children' => [$person],
             ]);
         }
         app(Notifier::class)->event('waitlist', __('automations.notify.offered', ['name' => $person->fullName(), 'event' => $e->title]), url('/admin/events/'.$p->event_id.'/edit'));

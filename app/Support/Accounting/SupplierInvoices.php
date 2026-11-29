@@ -8,10 +8,10 @@ use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
+use App\Models\Person;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Finance\Iban;
 use App\Support\Settings;
@@ -65,7 +65,7 @@ class SupplierInvoices
      *
      * @param  array{number?: string|null, issued_on: \DateTimeInterface|string, due_on?: \DateTimeInterface|string|null, amount_cents?: int|null, account_id?: int|string|null, cost_center_id?: int|string|null, event_id?: int|string|null, text?: string|null, receipt?: UploadedFile|string|null, asset?: array{name?: string|null, useful_life_years?: int|string|null, depreciation_account_id?: int|string|null}|null}  $data  event_id: the event it is for; its expense books on the cost centre of the event  receipt: an upload, or the path of a file already stored in the folder of the supplier invoices; asset: for an invoice on an asset account, the fixed asset it buys
      */
-    public function enter(Supplier $supplier, array $data, ?User $by = null): SupplierInvoice
+    public function enter(Supplier $supplier, array $data, ?Person $by = null): SupplierInvoice
     {
         if (! Accounting::started()) {
             throw AccountingException::because('no_accounting');
@@ -186,7 +186,7 @@ class SupplierInvoices
      * @param  iterable<SupplierInvoice>  $invoices
      * @return array{payments: list<SupplierPayment>, sepa: string|null}
      */
-    public function pay(iterable $invoices, Account $from, \DateTimeInterface|string $on, bool $sepa = true, bool $perSupplier = false, ?User $by = null, ?int $amount = null): array
+    public function pay(iterable $invoices, Account $from, \DateTimeInterface|string $on, bool $sepa = true, bool $perSupplier = false, ?Person $by = null, ?int $amount = null): array
     {
         $list = collect($invoices)->values();
         if ($list->isEmpty()) {
@@ -251,7 +251,7 @@ class SupplierInvoices
      * A payment that did not happen (e.g. a SEPA file never uploaded, a transfer the bank refused): its booking is
      * reversed – on its own date while that period is open, else today – and the amount is open again.
      */
-    public function reversePayment(SupplierPayment $payment, string $reason, ?User $by = null): SupplierPayment
+    public function reversePayment(SupplierPayment $payment, string $reason, ?Person $by = null): SupplierPayment
     {
         $reason = trim($reason);
         if ($reason === '') {
@@ -299,7 +299,7 @@ class SupplierInvoices
      * Cancels what is still open of an invoice – a credit note or a cash discount of the supplier: payables of the
      * supplier back to the account of the invoice, on its cost centre. Final: the invoice is settled afterwards.
      */
-    public function cancel(SupplierInvoice $invoice, \DateTimeInterface|string $on, string $reason, ?User $by = null): SupplierInvoice
+    public function cancel(SupplierInvoice $invoice, \DateTimeInterface|string $on, string $reason, ?Person $by = null): SupplierInvoice
     {
         $reason = trim($reason);
         if ($reason === '') {
@@ -367,7 +367,7 @@ class SupplierInvoices
         return (string) trans('accounting.suppliers.'.$key, $values, in_array($locale, ['de', 'en'], true) ? $locale : app()->getLocale());
     }
 
-    private function bookInvoice(SupplierInvoice $invoice, ?User $by): ?JournalEntry
+    private function bookInvoice(SupplierInvoice $invoice, ?Person $by): ?JournalEntry
     {
         if (! $this->covers($invoice->issued_on)) {
             return null; // before the accounting: its open amount belongs into the opening booking
@@ -384,7 +384,7 @@ class SupplierInvoices
         ]);
     }
 
-    private function bookPayment(SupplierPayment $payment, ?User $by): ?JournalEntry
+    private function bookPayment(SupplierPayment $payment, ?Person $by): ?JournalEntry
     {
         if (! $this->covers($payment->paid_on)) {
             return null;
@@ -401,7 +401,7 @@ class SupplierInvoices
         ]);
     }
 
-    private function bookCancellation(SupplierInvoice $invoice, ?User $by): ?JournalEntry
+    private function bookCancellation(SupplierInvoice $invoice, ?Person $by): ?JournalEntry
     {
         if ($invoice->cancelled_on === null || $invoice->cancelled_cents <= 0 || ! $this->covers($invoice->cancelled_on)) {
             return null;
@@ -438,7 +438,7 @@ class SupplierInvoices
      * @param  Collection<int, SupplierPayment>  $payments
      * @param  list<JournalEntry>  $entries  the bookings of the payments, remembered with the file for the bank reconciliation
      */
-    private function sepa(Collection $payments, Account $from, Carbon $date, bool $perSupplier, array $entries, ?User $by): string
+    private function sepa(Collection $payments, Account $from, Carbon $date, bool $perSupplier, array $entries, ?Person $by): string
     {
         $groups = $perSupplier ? $payments->groupBy(fn (SupplierPayment $p) => $p->invoice->supplier_id)->values() : $payments->map(fn (SupplierPayment $p) => collect([$p]));
         $transfers = $groups->map(function (Collection $group) {
@@ -497,7 +497,7 @@ class SupplierInvoices
         return $first !== null && Carbon::parse($date)->toDateString() >= Carbon::parse((string) $first)->toDateString();
     }
 
-    private function userId(?User $by): ?int
+    private function userId(?Person $by): ?int
     {
         return $by->id ?? (auth()->id() !== null ? (int) auth()->id() : null);
     }

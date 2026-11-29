@@ -11,6 +11,7 @@ use App\Support\Automations\Engine;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Routing;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
@@ -51,6 +52,11 @@ class Registrations
 
             $participation = $existing ?? new Participation(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $role->role_key]);
             $participation->fill(['status' => $status, 'registered_at' => now(), 'registered_by_id' => $registeredBy?->id, 'reserve_place' => false, 'reserve_reason' => null, 'cancelled_at' => null, 'cancel_reason' => null])->save();
+            // Who registers a child pays for it, unless a paying legal guardian is chosen already (R2).
+            if ($registeredBy !== null && ! $registeredBy->is($person) && ($person->payer_id === null || ! in_array((int) $person->payer_id, Guardianships::guardianIds($person->id), true))
+                && in_array($registeredBy->id, Guardianships::guardianIds($person->id), true)) {
+                $person->forceFill(['payer_id' => $registeredBy->id])->saveQuietly();
+            }
 
             return $participation;
         });
@@ -74,7 +80,7 @@ class Registrations
         $recipients = Routing::recipients('registration_confirmation', $person, $participation);
         foreach ($recipients as $recipient) {
             app(Composer::class)->queue('registration_confirmation', $recipient, [
-                'event' => $event, 'participation' => $participation, 'household' => $person->households()->first(), 'children' => [$person],
+                'event' => $event, 'participation' => $participation, 'children' => [$person],
             ]);
         }
         if ($participation->isOwn() && Settings::get('own_registrations') === 'informed') {
@@ -117,7 +123,7 @@ class Registrations
         return $participation;
     }
 
-    /** Confirms to the family what happened to a registration (CA01): cancelled, declined, or an offer that ran out. */
+    /** Confirms to the legal guardians what happened to a registration (CA01): cancelled, declined, or an offer that ran out. */
     public function tell(string $template, Participation $participation): void
     {
         $participation->loadMissing('event', 'person');
@@ -126,7 +132,7 @@ class Registrations
             return;
         }
         foreach (Routing::recipients($template, $person, $participation) as $recipient) {
-            app(Composer::class)->queue($template, $recipient, ['event' => $participation->event, 'participation' => $participation, 'household' => $person->households()->first(), 'children' => [$person]]);
+            app(Composer::class)->queue($template, $recipient, ['event' => $participation->event, 'participation' => $participation, 'children' => [$person]]);
         }
     }
 

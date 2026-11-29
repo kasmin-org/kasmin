@@ -5,8 +5,8 @@ namespace Tests\Feature\Finance;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Invoice;
+use App\Models\InvoiceLine;
 use App\Models\MembershipType;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -14,7 +14,6 @@ use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Engine;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Billing;
@@ -24,9 +23,11 @@ use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -36,8 +37,6 @@ class FinanceRulesTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
-
-    private Household $household;
 
     private Person $guardian;
 
@@ -52,17 +51,14 @@ class FinanceRulesTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
-        $this->household = Household::query()->create(['name' => 'Ash']);
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
-        $this->household->members()->attach($this->guardian->id, ['role' => 'guardian']);
     }
 
     private function child(string $name, string $birth): Participation
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $birth]);
-        $child->guardians()->attach($this->guardian->id);
-        $this->household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $this->guardian, 'admin');
 
         return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
     }
@@ -128,12 +124,12 @@ class FinanceRulesTest extends TestCase
             app(Invoices::class)->draftRun($event, $event->installments->firstWhere('key', $key) ?? throw new RuntimeException);
         }
         $invoices = Invoice::query()->with('lines')->get();
-        $this->assertCount(2, $invoices, 'only the family, nothing for the team');
+        $this->assertCount(2, $invoices, 'only the paying legal guardian, nothing for the team');
         $this->assertSame(0, $invoices->filter(fn (Invoice $i) => $i->lines->contains('person_id', $team->id))->count());
         $lines = $invoices->firstWhere('installment_key', 'deposit')->lines ?? collect();
         $this->assertSame([10000, 0], [$lines->firstWhere('person_id', $paying->person_id)?->amount_cents, $lines->firstWhere('person_id', $free->person_id)?->amount_cents], 'the free place stays visible with 0');
 
-        // A family whose only child has a free place gets no invoice over 0.
+        // A payer whose only child has a free place gets no invoice over 0.
         $paying->update(['status' => 'cancelled']);
         Invoice::query()->get()->each(fn (Invoice $i) => $i->lines()->delete() && $i->delete());
         $this->assertSame(0, app(Invoices::class)->draftRun($event, $deposit));
@@ -165,9 +161,9 @@ class FinanceRulesTest extends TestCase
         app(Payments::class)->record($invoice, 13000, Carbon::now());
         $this->assertSame(['paid', 10000], [$this->state($invoice), $this->cents($invoice)]);
         $credit = Payment::query()->where('match', 'credit')->firstOrFail();
-        $this->assertSame([3000, $this->household->id], [$credit->amount_cents, $credit->household_id]);
+        $this->assertSame([3000, $this->guardian->id], [$credit->amount_cents, $credit->payer_id], 'the credit belongs to the payer of the invoice (R22)');
         $refund = Refund::query()->firstOrFail();
-        $this->assertSame([3000, 'proposed'], [$refund->amount_cents, $refund->status]);
+        $this->assertSame([3000, 'proposed', $this->guardian->id], [$refund->amount_cents, $refund->status, $refund->payer_id]);
         $this->assertSame(13000, (int) Payment::query()->sum('amount_cents'), 'no money appears or disappears');
 
         // Used for the next invoice: the proposal is gone.
@@ -286,6 +282,8 @@ class FinanceRulesTest extends TestCase
         $this->child('Ann', '2014-01-01');
         $deposit = $this->invoice('deposit');
         $this->child('Ben', '2016-01-01');
+        $event = Event::query()->findOrFail($this->event->id);
+        $this->assertSame(0, app(Invoices::class)->draftRun($event, $event->installments()->where('key', 'deposit')->firstOrFail()), 'one invoice per payer and instalment: no second one');
         $proposals = app(Corrections::class)->proposals(Event::query()->findOrFail($this->event->id));
         $this->assertSame([[$deposit->id, 10000, 20000]], array_map(fn ($p) => [$p['invoice']->id, $p['old'], $p['new']], $proposals));
     }
@@ -300,8 +298,8 @@ class FinanceRulesTest extends TestCase
             Person::query()->findOrFail($p->person_id)->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => '2027-01-01']);
         }
         $fees = app(MembershipFees::class);
-        $this->assertCount(1, $fees->pending(2027), 'one family');
-        $invoice = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()));
+        $this->assertCount(1, $fees->pending(2027), 'one paying legal guardian');
+        $invoice = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()) ?? throw new RuntimeException('nothing owed'));
         $this->assertSame([10000, 2], [$invoice->total_cents, $invoice->lines()->count()]);
         $this->assertCount(0, $fees->pending(2027));
         $this->assertCount(1, $fees->pending(2028));
@@ -312,6 +310,46 @@ class FinanceRulesTest extends TestCase
         $lines = app(Billing::class)->lines($event, $event->installments->firstWhere('key', 'fee') ?? throw new RuntimeException, collect([$ann, $ben]), 'en');
         $this->assertSame([], $lines);
         $this->assertSame(30000, app(Billing::class)->base($event, $event->installments->firstWhere('key', 'balance') ?? throw new RuntimeException, $ann), '450 - 50 - 100');
+    }
+
+    public function test_an_invoice_run_started_twice_at_the_same_time_invoices_once(): void
+    {
+        $this->child('Ann', '2014-01-01');
+        $this->child('Ben', '2016-01-01');
+        $event = Event::query()->findOrFail($this->event->id);
+        $deposit = $event->installments()->where('key', 'deposit')->firstOrFail();
+        $invoices = app(Invoices::class);
+        // Both runs found the same paying person before either of them invoiced.
+        [$first, $second] = [$invoices->pendingGroups($event, $deposit), $invoices->pendingGroups($event, $deposit)];
+        foreach ($first as $group) {
+            $this->assertNotNull($invoices->draftFor($event, $deposit, $group));
+        }
+        foreach ($second as $group) {
+            $this->assertNull($invoices->draftFor($event, $deposit, $group), 'one invoice per paying person and instalment');
+        }
+        $this->assertSame(1, Invoice::query()->count());
+        $this->assertSame(2, InvoiceLine::query()->whereNotNull('participation_id')->count());
+    }
+
+    public function test_the_sibling_discount_counts_the_family_on_the_first_day_of_the_event(): void
+    {
+        // Kim is the child of Alex and Robin, Sam of Alex only, Lou of Robin only: one family of three children.
+        $kim = $this->child('Kim', '2014-01-01');
+        $this->child('Sam', '2015-01-01');
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => '1984-01-01', 'locale' => 'en']);
+        app(Guardianships::class)->add($kim->person ?? throw new RuntimeException, $robin, 'admin');
+        $lou = Person::factory()->create(['first_name' => 'Lou', 'last_name' => 'Ash', 'birth_date' => '2016-01-01']);
+        app(Guardianships::class)->add($lou, $robin, 'admin');
+        Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $lou->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+        $event = Event::query()->findOrFail($this->event->id);
+        $balance = $event->installments()->where('key', 'balance')->firstOrFail();
+        $robins = fn () => array_sum(array_column(app(Billing::class)->lines($event, $balance, app(Invoices::class)->pendingGroups($event, $balance)->get('payer:'.$robin->id) ?? throw new RuntimeException('no group'), 'en'), 'amount_cents'));
+        $before = $robins();
+        $this->assertSame(35000 - 4000, $before, 'Lou is the third child: 2 × 20.00');
+        // Robin's guardianship of Kim ends after the camp began (e.g. by a decision of the court): the discount stays.
+        DB::table('guardianships')->where(['guardian_id' => $robin->id, 'child_id' => $kim->person_id])->update(['ends_on' => '2027-08-03']);
+        $this->travelTo(Carbon::parse('2027-08-20 10:00'));
+        $this->assertSame($before, $robins(), 'the family on the first day of the event counts');
     }
 
     public function test_numbers_per_year(): void
@@ -331,7 +369,7 @@ class FinanceRulesTest extends TestCase
     {
         $board = Person::factory()->create(['locale' => 'en']);
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $user = User::query()->create(['name' => 'B', 'email' => 'b@example.org', 'password' => 'x', 'person_id' => $board->id]);
+        $user = self::loginAddress($board->id, 'b@example.org');
         $ann = $this->child('Ann', '2014-01-01');
         $deposit = $this->invoice('deposit'); // due 29 January
         $engine = app(Engine::class);

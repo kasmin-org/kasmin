@@ -13,8 +13,8 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Credits of families (overpayments, cancelled invoices) and refunds (PY05, RF02). A credit is a payment without invoice
- * that belongs to a family; it is used for another invoice or paid back.
+ * Credits (overpayments, cancelled invoices) and refunds (PY05, RF02). A credit is a payment without invoice that belongs to
+ * the paying person of its invoice (R22, 0.34); it is used for another invoice or paid back.
  */
 class Credits
 {
@@ -27,7 +27,7 @@ class Credits
             return null;
         }
         $refund = Refund::query()->create([
-            'household_id' => $payment->household_id, 'payer_id' => $payerId, 'payment_id' => $payment->id, 'amount_cents' => $payment->amount_cents,
+            'payer_id' => $payerId ?? $payment->payer_id, 'payment_id' => $payment->id, 'amount_cents' => $payment->amount_cents,
             'iban' => $payment->iban, 'payer_name' => $payment->payer_name, 'reason' => mb_substr($reason, 0, 250),
         ]);
         app(Notifier::class)->event('payments', __('finance.notify_refund', ['amount' => Invoice::money($refund->amount_cents, $refund->currency)]), url('/admin/refunds'));
@@ -66,7 +66,7 @@ class Credits
         });
     }
 
-    /** The family keeps the credit. */
+    /** The payer keeps the credit. */
     public function decline(Refund $refund): void
     {
         if ($refund->status === 'proposed') {
@@ -74,7 +74,7 @@ class Credits
         }
     }
 
-    /** Uses a credit (or part of it) for an invoice of any family. */
+    /** Uses a credit (or part of it) for an invoice of anybody. */
     public function useFor(Payment $credit, Invoice $invoice): void
     {
         if ($credit->match !== 'credit' || $credit->invoice_id !== null) {

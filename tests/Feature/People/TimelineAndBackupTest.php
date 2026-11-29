@@ -6,6 +6,7 @@ use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\People\Pages\PersonTimeline;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Mail\LoginLinkMail;
+use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\Group;
@@ -15,7 +16,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Backup\Backups;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
@@ -51,13 +51,13 @@ class TimelineAndBackupTest extends TestCase
         $this->child->guardians()->attach($this->guardian->id);
     }
 
-    private function user(string $role): User
+    private function user(string $role): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $role.'@example.org');
     }
 
     private function history(): void
@@ -80,8 +80,15 @@ class TimelineAndBackupTest extends TestCase
             ->set('type', 'group')->assertSee('Choir')->assertDontSee('Timeline camp');
         $page('treasurer')->assertSee('12,34')->assertDontSee('Timeline camp')->assertDontSee('Known allergies')->assertSee('My child can swim');
         $leader = $this->user('camp_leader');
-        $leader->person?->roleAssignments()->toBase()->update(['event_id' => Event::query()->where('title', 'Timeline camp')->value('id')]);
-        Livewire::actingAs($leader)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Timeline camp')->assertDontSee('12,34')->assertDontSee('Known allergies')->assertDontSee('Choir');
+        $leader->roleAssignments()->toBase()->update(['event_id' => Event::query()->where('title', 'Timeline camp')->value('id')]);
+        // The changes of registrations and logins come from the audit log: only who may read its categories sees them (Q6).
+        Livewire::actingAs($leader)->test(PersonTimeline::class, ['record' => $this->child->id])->assertDontSee('Timeline camp')->assertDontSee('12,34')->assertDontSee('Known allergies')->assertDontSee('Choir');
+        $events = Role::query()->create(['key' => 'event_log', 'name' => 'Event log', 'is_admin' => true, 'permissions' => ['people' => 'view', 'events' => 'view', 'audit' => 'view'], 'audit_categories' => ['events']]);
+        $reader = $this->user('camp_leader');
+        $reader->roleAssignments()->create(['role_id' => $events->id]);
+        AuditEvent::query()->create(['occurred_at' => now(), 'actor_type' => 'person', 'actor_id' => $this->child->id, 'action' => 'login.succeeded', 'category' => 'security']);
+        Livewire::actingAs($reader)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Timeline camp')->assertDontSee('login.succeeded');
+        $page('administrator')->assertSee('login.succeeded');
         $page('safety_officer')->assertSee('Known allergies')->assertDontSee('12,34');
         $page('auditor')->assertNotFound();
     }
@@ -89,9 +96,9 @@ class TimelineAndBackupTest extends TestCase
     public function test_login_link_goes_only_to_the_known_address(): void
     {
         Mail::fake();
-        $user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
+        $user = self::loginAddress($this->guardian->id, 'alex@example.org');
         Livewire::actingAs($this->user('board'))->test(ViewPerson::class, ['record' => $this->guardian->id])->callAction('login_link')->assertHasNoActionErrors();
-        Mail::assertSent(LoginLinkMail::class, fn (LoginLinkMail $mail) => $mail->hasTo($user->email));
+        Mail::assertSent(LoginLinkMail::class, fn (LoginLinkMail $mail) => $mail->hasTo((string) $user->loginEmail()));
         Livewire::actingAs($this->user('treasurer'))->test(ViewPerson::class, ['record' => $this->guardian->id])->assertActionHidden('login_link');
         Livewire::actingAs($this->user('administrator'))->test(ViewPerson::class, ['record' => $this->child->id])->assertActionHidden('login_link');
     }

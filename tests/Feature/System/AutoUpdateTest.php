@@ -5,7 +5,6 @@ namespace Tests\Feature\System;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use App\Support\System\AutoUpdate;
@@ -33,7 +32,7 @@ class AutoUpdateTest extends TestCase
         config(['kasmin.version' => '1.0.0', 'app.timezone' => 'UTC']);
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        self::loginAddress($person->id, 'admin@example.org');
         Settings::set('auto_update', '1');
         $this->travelTo(Carbon::parse('2027-03-01 12:00'));
     }

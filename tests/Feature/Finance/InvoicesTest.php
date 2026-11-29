@@ -6,13 +6,11 @@ use App\Filament\Pages\InvoiceSettingsPage;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Models\Event;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\ParticipationConfirmation;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
@@ -21,6 +19,7 @@ use App\Support\Finance\Reminders;
 use App\Support\Finance\SiblingDiscounts;
 use App\Support\Install\Defaults;
 use App\Support\Install\MailTemplateDefaults;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -33,8 +32,6 @@ class InvoicesTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
-
-    private Household $household;
 
     private Person $guardian;
 
@@ -57,17 +54,15 @@ class InvoicesTest extends TestCase
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance', 'de' => 'Restbetrag'], 'kind' => 'rest', 'due_date' => now()->addMonths(4)->toDateString(), 'discounts_apply' => true]);
 
-        $this->household = Household::query()->create(['name' => 'Example', 'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna']);
-        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01', 'locale' => 'en']);
+        $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01', 'locale' => 'en',
+            'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
-        $this->household->members()->attach($this->guardian->id, ['role' => 'guardian']);
     }
 
     private function child(string $name, string $birth, string $role = 'child'): Participation
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => $birth]);
-        $child->guardians()->attach($this->guardian->id);
-        $this->household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $this->guardian, 'admin');
 
         return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => $role, 'status' => 'registered', 'registered_at' => now()]);
     }
@@ -116,6 +111,7 @@ class InvoicesTest extends TestCase
         $deposit = Invoice::query()->where('installment_key', 'deposit')->firstOrFail();
         $this->assertSame(20000, $deposit->total_cents);
         $this->assertSame($this->guardian->id, $deposit->payer_id);
+        $this->assertSame(['Alex Example', "Main street 1\n1010 Vienna"], [$deposit->payer_name, $deposit->payer_address], 'the address of the paying legal guardian (R2)');
 
         $this->draftRun('balance');
         $balance = Invoice::query()->where('installment_key', 'balance')->firstOrFail();
@@ -306,11 +302,11 @@ class InvoicesTest extends TestCase
         $this->child('Ann', '2014-01-01');
         $invoice = $this->issuedDeposit();
         $this->withoutMiddleware(AuthenticateSession::class);
-        $make = function (string $role): User {
+        $make = function (string $role): Person {
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, $role.'@example.org');
         };
         $treasurer = $make('treasurer');
         $leader = $make('camp_leader');
@@ -329,7 +325,7 @@ class InvoicesTest extends TestCase
         $this->child('Ann', '2014-01-01');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 't', 'email' => 't@example.org', 'password' => 'x', 'person_id' => $person->id]));
+        $this->actingAs(self::loginAddress($person->id, 't@example.org'));
         $deposit = $this->event->installments()->where('key', 'deposit')->firstOrFail();
 
         Livewire::test(ListInvoices::class)->callAction('run', data: ['event_id' => $this->event->id, 'installment_id' => $deposit->id])->assertHasNoActionErrors();
@@ -350,10 +346,15 @@ class InvoicesTest extends TestCase
 
     public function test_portal_shows_own_invoices_only(): void
     {
-        $this->child('Ann', '2014-01-01');
+        $ann = $this->child('Ann', '2014-01-01');
+        // A second legal guardian of Ann does not pay for her: the invoice carries the payer's name and address (R2).
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1984-01-01', 'locale' => 'en']);
+        app(Guardianships::class)->add(Person::query()->findOrFail($ann->person_id), $robin, 'admin');
         $invoice = $this->issuedDeposit();
-        $user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
-        $other = User::query()->create(['name' => 'Other', 'email' => 'other@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $this->assertSame($this->guardian->id, $invoice->payer_id);
+        $user = self::loginAddress($this->guardian->id, 'alex@example.org');
+        $other = self::loginAddress(Person::factory()->create()->id, 'other@example.org');
+        $coGuardian = self::loginAddress($robin->id, 'robin@example.org');
 
         // English dates are written day first, not in the ambiguous American order.
         $this->assertSame('08/12/2026', Carbon::parse('2026-12-08')->isoFormat('L'));
@@ -361,6 +362,8 @@ class InvoicesTest extends TestCase
         $this->actingAs($user)->get('/portal/invoices/'.$invoice->id.'.pdf')->assertOk()->assertHeader('Content-Type', 'application/pdf');
         $this->actingAs($other)->get('/portal/invoices/'.$invoice->id.'.pdf')->assertNotFound();
         $this->actingAs($other)->get('/portal')->assertDontSee((string) $invoice->reference);
+        $this->actingAs($coGuardian)->get('/portal')->assertOk()->assertDontSee((string) $invoice->reference);
+        $this->actingAs($coGuardian)->get('/portal/invoices/'.$invoice->id.'.pdf')->assertNotFound();
     }
 
     private function draftRun(string $installment): int

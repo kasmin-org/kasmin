@@ -7,7 +7,6 @@ use App\Http\Middleware\SecurityHeaders;
 use App\Models\Event;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
@@ -29,12 +28,12 @@ class SecurityHeadersTest extends TestCase
         app(Defaults::class)->install('en');
     }
 
-    private function admin(): User
+    private function admin(): Person
     {
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
-        return User::query()->create(['name' => 'Alex Example', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, 'admin@example.org');
     }
 
     /**

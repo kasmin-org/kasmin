@@ -52,6 +52,8 @@ class PublicRegistrationController extends Controller
             return $this->confirmation($token);
         }
 
-        return redirect()->route('login.link', $this->signUps->confirm($signUp));
+        $token = $this->signUps->confirm($signUp);
+
+        return $token !== null ? redirect()->route('login.link', $token) : redirect()->route('login');
     }
 }

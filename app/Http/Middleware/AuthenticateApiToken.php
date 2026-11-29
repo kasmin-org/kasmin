@@ -13,7 +13,7 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Bearer token authentication for the REST API and the MCP endpoint (X03, X04). The request acts on behalf of the
- * token's user, limited to the token's scopes. MCP needs a token marked for MCP and the AI setting not "none" (MI12).
+ * token's person (an administrator who may log in), limited to the token's scopes. MCP needs a token marked for MCP and the AI setting not "none" (MI12).
  */
 class AuthenticateApiToken
 {
@@ -35,7 +35,7 @@ class AuthenticateApiToken
         }
         $previous = [ApiContext::token(), ApiContext::viaMcp()];
         ApiContext::set($token, $channel === 'mcp');
-        Auth::setUser($token->user ?? abort(401));
+        Auth::setUser($token->person ?? abort(401));
         if ($token->last_used_at === null || $token->last_used_at->lt(now()->subMinute())) {
             $token->forceFill(['last_used_at' => now(), 'last_used_ip' => $request->ip()])->saveQuietly();
         }

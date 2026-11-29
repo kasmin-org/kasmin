@@ -4,11 +4,13 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Person;
+use App\Models\PersonField;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
+use App\Support\People\PersonFields;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -38,6 +40,10 @@ class EventListsPage extends Page
     #[Url]
     public string $role = '';
 
+    /** @var list<int|string> custom fields as further columns of the list of participants (V8) */
+    #[Url]
+    public array $fields = [];
+
     public static function getNavigationLabel(): string
     {
         return __('lists.title');
@@ -50,9 +56,9 @@ class EventListsPage extends Page
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && EventLists::keysFor($user) !== [];
+        return $person instanceof Person && EventLists::keysFor($person) !== [];
     }
 
     public function mount(): void
@@ -70,8 +76,8 @@ class EventListsPage extends Page
 
     private function logView(): void
     {
-        $user = auth()->user();
-        if ($user instanceof User && (EventLists::LISTS[$this->list] ?? false) && $this->event !== null && EventLists::mayView($user, $this->list, $this->event)) {
+        $person = auth()->user();
+        if ($person instanceof Person && (EventLists::LISTS[$this->list] ?? false) && $this->event !== null && EventLists::mayView($person, $this->list, $this->event)) {
             Audit::record('list.viewed', Event::query()->find($this->event), null, ['list' => $this->list]);
         }
     }
@@ -95,19 +101,27 @@ class EventListsPage extends Page
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        /** @var User $user */
-        $user = auth()->user();
+        /** @var Person $person */
+        $person = auth()->user();
         $event = $this->event !== null ? $this->events()->with('roles')->find($this->event) : null;
-        $keys = $event !== null ? EventLists::keysFor($user, $event->id) : [];
+        $keys = $event !== null ? EventLists::keysFor($person, $event->id) : [];
         $key = in_array($this->list, $keys, true) ? $this->list : 'participants';
 
         return [
             'events' => $this->events()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
             'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => $event?->roles->pluck('role_key')->all() ?? [],
-            'table' => $event !== null && in_array($key, $keys, true) ? app(EventLists::class)->build($event, $key, $this->role ?: null) : null,
-            'safety' => $event !== null && EventLists::mayViewSafety($user, $event->id),
+            'table' => $event !== null && in_array($key, $keys, true) ? app(EventLists::class)->build($event, $key, $this->role ?: null, $key === 'participants' ? $this->chosenFields() : []) : null,
+            'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event?->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
+            'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
+            'safety' => $event !== null && EventLists::mayViewSafety($person, $event->id),
             'families' => $event !== null && $key === 'missing' && $this->mayRemind($event) ? app(MissingSheets::class)->labels($event, $this->role ?: null) : [],
         ];
+    }
+
+    /** @return list<int> */
+    private function chosenFields(): array
+    {
+        return array_values(array_unique(array_map('intval', array_filter($this->fields, fn ($id) => ctype_digit((string) $id)))));
     }
 
     /** @return Builder<Event> */

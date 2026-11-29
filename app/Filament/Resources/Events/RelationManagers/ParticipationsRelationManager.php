@@ -8,7 +8,6 @@ use App\Models\Event;
 use App\Models\FormField;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Offers;
@@ -165,9 +164,9 @@ class ParticipationsRelationManager extends RelationManager
                             $form = $record->event !== null ? $service->form($record->event, $record->role_key) : null;
                             $values = $form !== null ? $service->values($record, $form) : [];
                             $user = auth()->user();
-                            $safety = $user instanceof User && EventLists::mayViewSafety($user);
+                            $safety = $user instanceof Person && EventLists::mayViewSafety($user, $record->event_id);
 
-                            return $form === null ? [] : $form->fields->reject(fn (FormField $f) => $f->isConfidential() && ! $safety)
+                            return $form === null ? [] : $form->fields->reject(fn (FormField $f) => ($f->isConfidential() && ! $safety) || ! EventLists::visibleQuestion($f, $record->event_id))
                                 ->map(fn (FormField $f) => TextEntry::make('a_'.$f->key)->label($f->labelText())->state(FormValue::text($f, $values[$f->key] ?? null))->placeholder('–'))->values()->all();
                         }),
                     Action::make('confirmation')->label(__('events.confirmation.title'))->icon('heroicon-o-document-check')->openUrlInNewTab()

@@ -8,14 +8,16 @@ use App\Models\Person;
 use App\Models\RegistrationRound;
 use App\Support\Automations\Action;
 use App\Support\Events\Rounds;
+use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Routing;
+use App\Support\People\Families;
 use App\Support\Settings;
 use Illuminate\Support\Collection;
 
 /**
- * RR01–RR03: offers of the active rounds, one per family. Accepting in the portal or – mode "payment" – paying the first
+ * RR01–RR03: offers of the active rounds, one per family (everybody linked through legal guardians). Accepting in the portal or – mode "payment" – paying the first
  * instalment by the deadline takes the place; otherwise it goes on to the next ones.
  */
 class RegistrationRounds implements Action
@@ -57,21 +59,35 @@ class RegistrationRounds implements Action
         if ($offered === []) {
             return 'skipped: no free place';
         }
-        $attachments = null;
+        // Mode "payment": the invoice of the first instalment, one per paying person (R2), goes with the offer.
+        $invoices = [];
         $installment = $round->mode === 'payment' ? $e->installments()->first() : null;
         if ($installment !== null) {
-            $group = $this->invoices->pendingGroups($e->refresh(), $installment)->get($key);
-            if ($group !== null) {
-                $invoice = $this->invoices->issue($this->invoices->draftFor($e, $installment, $group, Invoices::household($group)));
-                $attachments = [['invoice_id' => $invoice->id, 'paid' => false]];
+            $groups = $this->invoices->pendingGroups($e->refresh(), $installment);
+            foreach ($offered as $p) {
+                $group = $groups->get($groupKey = Billing::groupKey($p->loadMissing('person', 'event')));
+                if ($group !== null && ! isset($invoices[$groupKey]) && ($draft = $this->invoices->draftFor($e, $installment, $group)) !== null) {
+                    $invoices[$groupKey] = $this->invoices->issue($draft);
+                }
             }
         }
-        $children = array_map(fn ($p) => $people->firstWhere('id', $p->person_id) ?? $people->first(), $offered);
-        $recipients = collect($children)->flatMap(fn (?Person $c) => $c === null ? [] : Routing::recipients('round_offer', $c))->unique('id');
-        foreach ($recipients as $recipient) {
-            app(Composer::class)->queue('round_offer', $recipient, [
-                'event' => $e, 'participation' => $offered[0]->load('event', 'person'), 'household' => $people->first()?->households->first(), 'children' => array_values(array_filter($children)),
-            ], attachments: $attachments);
+        // Each recipient hears about its own children only, with the invoices it pays.
+        $for = [];
+        foreach ($offered as $p) {
+            $child = $people->firstWhere('id', $p->person_id);
+            if ($child === null) {
+                continue;
+            }
+            foreach (Routing::recipients('round_offer', $child) as $recipient) {
+                $for[$recipient->id] ??= ['recipient' => $recipient, 'children' => [], 'participation' => $p];
+                $for[$recipient->id]['children'][] = $child;
+            }
+        }
+        foreach ($for as $mail) {
+            $attachments = array_values(array_map(fn ($invoice) => ['invoice_id' => $invoice->id, 'paid' => false], array_filter($invoices, fn ($invoice) => $invoice->payer_id === $mail['recipient']->id)));
+            app(Composer::class)->queue('round_offer', $mail['recipient'], [
+                'event' => $e, 'participation' => $mail['participation']->load('event', 'person'), 'children' => $mail['children'],
+            ], attachments: $attachments ?: null);
         }
 
         return 'offered: '.count($offered);
@@ -85,14 +101,19 @@ class RegistrationRounds implements Action
             ->filter(fn (RegistrationRound $r) => $r->active());
     }
 
-    /** @return Collection<string, Collection<int, Person>> */
+    /**
+     * Candidates of a round by family (everybody linked through legal guardians, R2); people of legal age on their own.
+     *
+     * @return Collection<string, Collection<int, Person>>
+     */
     private function families(RegistrationRound $round): Collection
     {
         $groups = [];
         $adult = Settings::int('guardian_until_age');
-        foreach ($this->rounds->candidates($round) as $person) {
-            $household = ($person->ageAt($round->event?->starts_at) ?? 0) >= $adult ? null : $person->households->first();
-            $groups[(string) ($household->id ?? 'p'.$person->id)][] = $person;
+        $candidates = $this->rounds->candidates($round);
+        $keys = Families::keys($candidates->filter(fn (Person $p) => ($p->ageAt($round->event?->starts_at) ?? 0) < $adult)->pluck('id')->all());
+        foreach ($candidates as $person) {
+            $groups[isset($keys[$person->id]) ? 'f'.$keys[$person->id] : 'p'.$person->id][] = $person;
         }
 
         return collect($groups)->mapWithKeys(fn (array $g, int|string $k) => [(string) $k => collect($g)]);

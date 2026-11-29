@@ -3,8 +3,9 @@
 namespace App\Http\Controllers\System;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Auth\LegacyLogins;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Http\RedirectResponse;
@@ -62,16 +63,23 @@ class UpgradeController extends Controller
     /** Only administrators with a full login (not a link from an older mail). */
     private function refuse(Request $request): ?RedirectResponse
     {
-        $user = $request->user();
-        if (! $user instanceof User) {
+        $person = $request->user();
+        if (! $person instanceof Person) {
             return redirect()->route('login');
         }
-        if (! $user->hasAnyRole(['administrator']) || $request->session()->get('login_scope') !== 'full') {
+        if (! $person->isAdministrator() || $request->session()->get('login_scope') !== 'full') {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
 
             return redirect()->route('login')->withErrors(['email' => __('system.upgrade.only_administrators')]);
+        }
+        // An administrator who needs a second factor enters it before the upgrade, as for the admin interface (not for the
+        // upgrade to 0.34: the secrets are moved by it).
+        if (! LegacyLogins::active() && $person->requiresSecondFactor() && ! $request->session()->get('two_factor_passed')) {
+            $request->session()->put('url.intended', route('system.upgrade'));
+
+            return redirect()->route('two-factor');
         }
 
         return null;

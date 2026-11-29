@@ -19,6 +19,10 @@
         @endforeach
     </ul>
 
+    @unless ($innodb)
+        <p class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-innodb-missing>{{ __('install.innodb_missing') }}</p>
+    @endunless
+
     @if ($errors->any())
         <div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
             @foreach ($errors->all() as $error)<p>{{ $error }}</p>@endforeach
@@ -39,6 +43,16 @@
             </select>
             <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.locale_hint') }}</span>
         </label>
+        <fieldset data-template>
+            <legend class="mb-1 text-sm font-medium">{{ __('install.template') }}</legend>
+            <p class="mb-2 text-sm text-kasmin-700">{{ __('install.template_hint') }}</p>
+            @foreach (\App\Support\Install\Defaults::TEMPLATES as $template)
+                <label class="flex items-start gap-2 py-1">
+                    <input type="radio" name="template" value="{{ $template }}" @checked(old('template', 'camp') === $template) required class="mt-1">
+                    <span><span class="font-medium">{{ __('install.templates.'.$template) }}</span><br><span class="text-sm text-kasmin-700">{{ __('install.templates_hint.'.$template) }}</span></span>
+                </label>
+            @endforeach
+        </fieldset>
         <fieldset>
             <legend class="mb-1 text-sm font-medium">{{ __('install.defaults') }}</legend>
             <p class="mb-2 text-sm text-kasmin-700">{{ __('install.defaults_hint') }}</p>
@@ -57,6 +71,15 @@
             <span class="mb-1 block text-sm font-medium">{{ __('install.admin_email') }}</span>
             <input type="email" name="admin_email" required maxlength="254" value="{{ old('admin_email') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
         </label>
+        <fieldset class="rounded-lg border border-kasmin-200 p-3" data-disclaimer>
+            <legend class="px-1 text-sm font-semibold">{{ __('system.disclaimer.title') }}</legend>
+            <p class="mb-2 text-sm text-kasmin-700">{{ __('install.disclaimer_hint') }}</p>
+            <p class="mb-3 text-sm">{{ \App\Support\System\Disclaimer::text() }}</p>
+            <label class="flex items-start gap-2 text-sm font-medium">
+                <input type="checkbox" name="disclaimer" value="1" required @checked(old('disclaimer')) class="mt-1">
+                <span>{{ __('system.disclaimer.accept') }}</span>
+            </label>
+        </fieldset>
         <button type="submit" @disabled(! $passes) class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700 disabled:opacity-50">
             {{ __('install.submit') }}
         </button>

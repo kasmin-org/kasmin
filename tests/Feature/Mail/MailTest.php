@@ -7,7 +7,6 @@ use App\Filament\Resources\MailAccounts\Pages\EditMailAccount;
 use App\Models\Consent;
 use App\Models\Event;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\MailAccount;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
@@ -17,7 +16,6 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SenderProfile;
-use App\Models\User;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Mailings;
@@ -25,6 +23,7 @@ use App\Support\Mail\Notifier;
 use App\Support\Mail\Placeholders;
 use App\Support\Mail\Sender;
 use App\Support\Mail\TemplateRenderer;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\URL;
@@ -44,19 +43,16 @@ class MailTest extends TestCase
         app(Defaults::class)->install('en');
     }
 
-    /** @return array{0: Person, 1: Person, 2: Household} guardian, child, household */
+    /** @return array{0: Person, 1: Person} legal guardian, child */
     private function family(): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'de', 'birth_date' => now()->subYears(40)]);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['login'], 'is_primary' => true]);
-        User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        self::loginAddress($guardian->id, 'robin@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->addMonths(6)->subYears(10)]);
-        $child->guardians()->attach($guardian->id);
-        $household = Household::factory()->create(['name' => 'Example']);
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
-        $household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $guardian, 'admin');
 
-        return [$guardian, $child, $household];
+        return [$guardian, $child];
     }
 
     public function test_sandbox_blocks_code_and_unknown_placeholders(): void
@@ -64,6 +60,8 @@ class MailTest extends TestCase
         $renderer = app(TemplateRenderer::class);
         $this->assertSame([], $renderer->validate('Hi {{ recipient.first_name }}', '<p>{{ salutation }} {% if children|length > 0 %}x{% endif %}</p>', null));
         $this->assertNotSame([], $renderer->validate('x', '{{ unknown.placeholder }}', null));
+        $this->assertNotSame([], $renderer->validate('x', '<p>{{ family.name }}</p>', null), 'gone in 0.34: families are not stored any more');
+        $this->assertSame([], $renderer->validate('x', '<p>{{ recipient.last_name }}</p>', null), 'what the update writes instead');
         $this->assertNotSame([], $renderer->validate('x', "{{ include('secret') }}", null));
         $this->assertNotSame([], $renderer->validate('x', '{% macro m() %}{% endmacro %}', null));
         $html = $renderer->renderStrings('s', '<p>{{ recipient.first_name }}</p>', null, ['recipient' => ['first_name' => '<script>x</script>']] + Placeholders::sample())['html'];
@@ -126,8 +124,8 @@ class MailTest extends TestCase
     public function test_mailing_routes_to_guardians_once_per_family_and_respects_opt_outs(): void
     {
         [$guardian, $child] = $this->family();
-        $sibling = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Example']);
-        $sibling->guardians()->attach($guardian->id);
+        $sibling = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Example', 'birth_date' => now()->subYears(8)]);
+        app(Guardianships::class)->add($sibling, $guardian, 'admin');
         $other = Person::factory()->create();
         $otherGuardian = Person::factory()->create();
         $otherGuardian->contactPoints()->create(['type' => 'email', 'value' => 'other@example.org', 'is_primary' => true]);
@@ -137,7 +135,8 @@ class MailTest extends TestCase
 
         $template = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();
         $mailing = Mailing::query()->create(['name' => 'News', 'mail_template_id' => $template->id, 'recipients' => ['group_ids' => [$group->id]]]);
-        Consent::query()->create(['person_id' => $otherGuardian->id, 'kind' => 'newsletter', 'granted' => false]);
+        // An ordinary mailing respects "no more information mails"; the newsletter is a mailing of its own (R26).
+        Consent::query()->create(['person_id' => $otherGuardian->id, 'kind' => 'optout_all', 'granted' => false]);
 
         $plan = app(Mailings::class)->plan($mailing);
         $this->assertCount(1, $plan['mails']);
@@ -167,16 +166,16 @@ class MailTest extends TestCase
 
     public function test_notifications_immediately_and_as_digest(): void
     {
-        $user = function (string $role, string $name): User {
+        $user = function (string $role, string $name): Person {
             $person = Person::factory()->create(['locale' => 'en']);
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $name, 'email' => strtolower($name).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, strtolower($name).'@example.org');
         };
         $admin = $user('administrator', 'Admin');
         $board = $user('board', 'Board');
-        NotificationSubscription::query()->create(['user_id' => $admin->id, 'topic' => 'registrations', 'frequency' => 'immediate']);
-        NotificationSubscription::query()->create(['user_id' => $board->id, 'topic' => 'registrations', 'frequency' => 'daily']);
+        NotificationSubscription::query()->create(['person_id' => $admin->id, 'topic' => 'registrations', 'frequency' => 'immediate']);
+        NotificationSubscription::query()->create(['person_id' => $board->id, 'topic' => 'registrations', 'frequency' => 'daily']);
 
         app(Notifier::class)->event('registrations', 'New sign-up: Robin Example');
         $this->assertSame(1, OutgoingMail::query()->where('to_address', 'admin@example.org')->count());
@@ -192,7 +191,7 @@ class MailTest extends TestCase
         auth()->forgetUser();
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
         $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
 
         // No list: the menu entry leads to the one form.

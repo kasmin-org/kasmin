@@ -9,7 +9,6 @@ use App\Models\Event;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -25,7 +24,7 @@ class ApiGapsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -34,7 +33,7 @@ class ApiGapsTest extends TestCase
         app()->setLocale('en');
         $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Owner', 'email' => 'owner@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
 
     /** @param  list<string>  $scopes */
@@ -102,7 +101,7 @@ class ApiGapsTest extends TestCase
         $birch = Person::factory()->create(['first_name' => 'Bo', 'last_name' => 'Birch', 'birth_date' => '1985-05-05']);
         $login = $birch->contactPoints()->create(['type' => 'email', 'value' => 'bo@example.org', 'purposes' => ['login'], 'is_primary' => true]);
         $second = $birch->contactPoints()->create(['type' => 'email', 'value' => 'birch@example.org']);
-        User::query()->create(['name' => 'Bo Birch', 'email' => 'Bo@example.org', 'password' => 'x', 'person_id' => $birch->id]);
+        self::loginAddress($birch->id, 'Bo@example.org');
         $url = "/api/v1/people/{$birch->public_id}/contact-points";
 
         $this->withToken($token)->deleteJson("$url/{$login->getKey()}")->assertUnprocessable();
@@ -133,7 +132,7 @@ class ApiGapsTest extends TestCase
         $adult = Person::factory()->create(['birth_date' => now()->subYears(30)->toDateString()]);
         $this->withToken($token)->postJson("/api/v1/people/{$adult->public_id}/guardians", ['guardian' => $three->public_id])->assertUnprocessable();
 
-        // Ending keeps the row, so the family page does not bring the guardianship back; a place is free again.
+        // Ending keeps the row (ends_on) for the history; a place is free again.
         $this->withToken($token)->deleteJson("$url/{$one->public_id}")->assertOk()->assertJsonCount(1, 'data');
         $this->assertNotNull(DB::table('guardianships')->where(['guardian_id' => $one->id, 'child_id' => $ann->id])->value('ends_on'));
         $this->withToken($token)->deleteJson("$url/{$one->public_id}")->assertNotFound();

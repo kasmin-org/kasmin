@@ -27,7 +27,7 @@ class Reminders
     public function pending(): array
     {
         $result = [];
-        $invoices = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->whereNotNull('due_on')->with('event', 'payer', 'household')->get();
+        $invoices = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->whereNotNull('due_on')->with('event', 'payer')->get();
         foreach ($invoices as $invoice) {
             $due = $this->due($invoice);
             if ($due !== null && $invoice->payer !== null
@@ -56,7 +56,7 @@ class Reminders
         }
 
         return app(Composer::class)->queue($kind === 'before_due' ? 'payment_reminder' : 'payment_overdue', $payer, [
-            'household' => $invoice->household, 'event' => $invoice->event, 'invoice' => $invoice,
+            'event' => $invoice->event, 'invoice' => $invoice,
         ], attachments: $attachments) !== null;
     }
 
@@ -82,7 +82,7 @@ class Reminders
 
         return DB::transaction(function () use ($invoice, $cents, $locale) {
             $fee = Invoice::query()->create([
-                'household_id' => $invoice->household_id, 'payer_id' => $invoice->payer_id, 'currency' => $invoice->currency, 'total_cents' => $cents,
+                'payer_id' => $invoice->payer_id, 'currency' => $invoice->currency, 'total_cents' => $cents,
                 'payer_name' => $invoice->payer_name, 'payer_address' => $invoice->payer_address, 'fee_for_id' => $invoice->id, 'created_by_id' => auth()->id(),
             ]);
             $fee->lines()->create(['description' => trans('finance.reminder_fee', ['number' => $invoice->number], $locale), 'amount_cents' => $cents, 'discount_cents' => 0, 'sort' => 0]);

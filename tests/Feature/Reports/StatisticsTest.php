@@ -8,7 +8,6 @@ use App\Models\Event;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Demo\DemoData;
@@ -65,7 +64,7 @@ class StatisticsTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $user = User::query()->create(['name' => 't', 'email' => 't@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, 't@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true])->get('/admin/reports')->assertOk()->assertSee('Age distribution')->assertSee('Costs and income');
     }
 
@@ -90,12 +89,12 @@ class StatisticsTest extends TestCase
         $this->assertSame([null, [], null, null, 0], [$costs['costs'], $costs['costs_by_account'], $costs['result'], $costs['per_participant'], $costs['income']]);
     }
 
-    private function user(string $role): User
+    private function user(string $role): Person
     {
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $role.'@example.org');
     }
 
     public function test_the_members_of_the_age_groups_are_a_list_with_the_chosen_fields(): void

@@ -9,8 +9,8 @@ use App\Support\Events\Guests;
 use App\Support\Events\PublicForms;
 use App\Support\Events\RegistrationException;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\Mail\Newsletter;
 use App\Support\People\SignUps;
-use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -46,7 +46,7 @@ class PublicFormController extends Controller
             return view('register', [
                 'title' => $form->titleText(), 'intro' => $form->introText() ?? __('portal.register_intro'), 'state' => $form->state(), 'form' => $form,
                 'action' => route('public.form.store', [$form->slug] + (request()->boolean('embed') ? ['embed' => 1] : [])),
-                'askNewsletter' => $form->ask_newsletter && Settings::bool('newsletter_ask'),
+                'askNewsletter' => Newsletter::asks($form),
             ]);
         }
 
@@ -54,8 +54,8 @@ class PublicFormController extends Controller
             'sent' => $sent || session('sent') === true,
             'title' => $form->titleText(), 'intro' => $form->introText(), 'state' => $form->state(), 'form' => $form,
             'fields' => $this->forms->questions($form)->fields ?? collect(), 'action' => route('public.form.store', [$form->slug] + (request()->boolean('embed') ? ['embed' => 1] : [])),
-            'askNewsletter' => $form->ask_newsletter && $form->kind !== 'interest' && Settings::bool('newsletter_ask'),
-            'askEmail' => true, 'askBirthDate' => $form->kind !== 'interest', 'places' => $this->places($form),
+            'askNewsletter' => Newsletter::asks($form),
+            'askEmail' => true, 'askBirthDate' => $form->kind !== 'newsletter', 'places' => $this->places($form),
         ]);
     }
 
@@ -69,11 +69,11 @@ class PublicFormController extends Controller
         if ((string) $request->input('website') === '') {
             abort_unless($form->state() === 'open', 403);
             try {
-                $data = $this->data($request, $this->forms->questions($form), true, $form->kind !== 'interest');
+                $data = $this->data($request, $this->forms->questions($form), true, $form->kind !== 'newsletter');
                 if (! ProofOfWork::valid($request->input('pow'))) {
                     throw ValidationException::withMessages(['pow' => __('public.check_failed')]);
                 }
-                if ($form->ask_newsletter && Settings::bool('newsletter_ask') && $request->boolean('newsletter')) {
+                if (Newsletter::asks($form) && $request->boolean('newsletter')) {
                     $data['newsletter'] = (string) __('public.newsletter_consent');
                 }
             } catch (ValidationException $e) {

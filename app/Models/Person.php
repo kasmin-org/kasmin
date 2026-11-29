@@ -3,19 +3,35 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Accounting\FourEyes;
+use App\Support\Auth\GroupRoles;
+use App\Support\Auth\LegacyLogins;
+use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
 use Database\Factories\PersonFactory;
+use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasName;
+use Filament\Panel;
+use Illuminate\Auth\Authenticatable;
+use Illuminate\Contracts\Auth\Access\Authorizable as AuthorizableContract;
+use Illuminate\Contracts\Auth\Authenticatable as AuthenticatableContract;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
+use Illuminate\Foundation\Auth\Access\Authorizable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
- * Every human being in Kasmin: child, legal guardian, staff member, alumnus, guest.
+ * Every human being in Kasmin: child, legal guardian, staff member, alumnus, guest. The person is also the login
+ * (0.34): there are no accounts of their own. Who may log in decides App\Support\Auth\Logins (a login address, not
+ * locked, not anonymised, children from the minimum age); there are no passwords, login works with one-time e-mail
+ * links and codes, administrative roles additionally need a second factor (TOTP) where it is switched on.
  *
  * @property int $id
  * @property string $public_id
@@ -24,18 +40,46 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $birth_date
  * @property string $locale
  * @property string|null $payout_iban encrypted; where refunds of expenses go (E1d.3)
+ * @property string|null $street
+ * @property string|null $postal_code
+ * @property string|null $city
+ * @property string|null $country two letters (ISO 3166)
+ * @property int|null $payer_id the paying legal guardian of a child (R2); see Guardianships::payerOf()
+ * @property string|null $two_factor_secret encrypted secret of the authenticator app
+ * @property Carbon|null $two_factor_confirmed_at
+ * @property Carbon|null $last_login_at
+ * @property Carbon|null $login_locked_at emergency lock of the login (V17), set by an administrator
+ * @property string|null $login_locked_reason
+ * @property int|null $login_locked_by_id
+ * @property Carbon|null $early_login_allowed_at a child may log in before the minimum age (R26)
+ * @property int|null $early_login_allowed_by_id
+ * @property Carbon|null $logins_valid_from sessions that began before (a lock) are no longer logged in (PersonGuard)
  */
-class Person extends Model
+class Person extends Model implements AuthenticatableContract, AuthorizableContract, FilamentUser, HasName
 {
     /** @use HasFactory<PersonFactory> */
-    use Auditable, HasFactory, HasUlids;
+    use Auditable, Authenticatable, Authorizable, HasFactory, HasUlids;
 
     protected $table = 'people';
 
-    protected $guarded = ['id', 'public_id'];
+    /** The fields of the login are never filled from input: only the login, the second factor and the lock write them. */
+    public const LOGIN_FIELDS = [
+        'remember_token', 'two_factor_secret', 'two_factor_confirmed_at', 'last_login_at',
+        'login_locked_at', 'login_locked_reason', 'login_locked_by_id', 'early_login_allowed_at', 'early_login_allowed_by_id', 'logins_valid_from',
+    ];
 
-    /** The IBAN for refunds is confidential: never in arrays, JSON, the audit log or exports. */
-    protected $hidden = ['payout_iban'];
+    protected $guarded = ['id', 'public_id', ...self::LOGIN_FIELDS];
+
+    /** The IBAN for refunds and the secrets of the login are confidential: never in arrays, JSON, the audit log or exports. */
+    protected $hidden = ['payout_iban', 'remember_token', 'two_factor_secret'];
+
+    /**
+     * Changes of the login are in the audit log with their own entries (login, second factor, lock), not as a change of
+     * the person.
+     *
+     * @var list<string>
+     */
+    public array $auditIgnored = self::LOGIN_FIELDS;
 
     /** @return list<string> */
     public function uniqueIds(): array
@@ -46,11 +90,117 @@ class Person extends Model
     protected static function booted(): void
     {
         static::deleting(fn (Person $person) => Permissions::guardPerson($person));
+        // Who may log in can change who approves expense claims (R34).
+        static::updated(fn (Person $person) => $person->wasChanged(['login_locked_at', 'anonymised_at']) ? FourEyes::checkAfterCommit() : null);
+        static::deleted(fn () => FourEyes::checkAfterCommit());
     }
 
     protected function casts(): array
     {
-        return ['birth_date' => 'date', 'anonymised_at' => 'datetime', 'payout_iban' => 'encrypted'];
+        return [
+            'birth_date' => 'date', 'anonymised_at' => 'datetime', 'payout_iban' => 'encrypted',
+            'two_factor_secret' => 'encrypted', 'two_factor_confirmed_at' => 'datetime', 'last_login_at' => 'datetime',
+            'login_locked_at' => 'datetime', 'early_login_allowed_at' => 'datetime', 'logins_valid_from' => 'datetime',
+        ];
+    }
+
+    /** Kasmin has no passwords. Remembered devices are bound to the remember token, which a lock or "log out everywhere" renews. */
+    public function getAuthPassword(): string
+    {
+        return '';
+    }
+
+    public function getFilamentName(): string
+    {
+        return $this->fullName();
+    }
+
+    public function canAccessPanel(Panel $panel): bool
+    {
+        return $panel->getId() === 'admin' && $this->isAdministrative();
+    }
+
+    /**
+     * People who may log in now (see Logins).
+     *
+     * @param  Builder<Person>  $query
+     * @return Builder<Person>
+     */
+    public function scopeMayLogIn(Builder $query): Builder
+    {
+        return Logins::scope($query);
+    }
+
+    /** Whether the person may log in now (see Logins). */
+    public function mayLogIn(): bool
+    {
+        return Logins::allows($this);
+    }
+
+    /** The address for mails about the login itself (codes, notices): the first login address, confirmed ones first. */
+    public function loginEmail(): ?string
+    {
+        return Logins::addressOf($this);
+    }
+
+    /** @return HasMany<LoginToken, $this> */
+    public function loginTokens(): HasMany
+    {
+        return $this->hasMany(LoginToken::class);
+    }
+
+    /** @return HasMany<ApiToken, $this> */
+    public function apiTokens(): HasMany
+    {
+        return $this->hasMany(ApiToken::class);
+    }
+
+    /** A role that opens the admin interface, directly or through a group. */
+    public function isAdministrative(): bool
+    {
+        return Role::query()->whereIn('key', $this->activeRoleKeys())->where('is_admin', true)->exists();
+    }
+
+    /**
+     * The role administrator today. It is never given through a group (V17), so the assignments of the person are enough;
+     * this also works while an upgrade of the database is pending (the login of administrators, who run it).
+     */
+    public function isAdministrator(): bool
+    {
+        $today = now()->toDateString();
+
+        return $this->exists && DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')
+            ->where('role_assignments.person_id', $this->id)->where('roles.key', 'administrator')
+            ->where(fn ($q) => $q->whereNull('role_assignments.starts_on')->orWhereDate('role_assignments.starts_on', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))
+            ->exists();
+    }
+
+    public function requiresSecondFactor(): bool
+    {
+        return (bool) config('kasmin.second_factor')
+            && Role::query()->whereIn('key', $this->activeRoleKeys())->where('requires_second_factor', true)->exists();
+    }
+
+    /** @param  list<string>  $roles */
+    public function hasAnyRole(array $roles): bool
+    {
+        if ($roles === ['administrator']) {
+            return $this->isAdministrator();
+        }
+
+        return array_intersect($this->activeRoleKeys(), $roles) !== [];
+    }
+
+    /** Finance (invoices, payments, bank import): administrators, board and treasurers; auditors read only. */
+    public function canManageFinance(): bool
+    {
+        return Permissions::allows($this, 'finance', 'edit');
+    }
+
+    public function canViewFinance(): bool
+    {
+        return Permissions::allows($this, 'finance');
     }
 
     public function fullName(): string
@@ -67,12 +217,6 @@ class Person extends Model
     public function contactPoints(): HasMany
     {
         return $this->hasMany(ContactPoint::class);
-    }
-
-    /** @return HasOne<User, $this> */
-    public function user(): HasOne
-    {
-        return $this->hasOne(User::class);
     }
 
     /**
@@ -97,10 +241,35 @@ class Person extends Model
             ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', now()->toDateString()));
     }
 
-    /** @return BelongsToMany<Household, $this> */
-    public function households(): BelongsToMany
+    /**
+     * The paying legal guardian as stored; Guardianships::payerOf() checks that it is still a legal guardian.
+     *
+     * @return BelongsTo<Person, $this>
+     */
+    public function payer(): BelongsTo
     {
-        return $this->belongsToMany(Household::class, 'household_members')->withPivot('role')->withTimestamps();
+        return $this->belongsTo(Person::class, 'payer_id');
+    }
+
+    /**
+     * Further emergency contacts this person entered; they apply to the person and to its children (R2).
+     *
+     * @return HasMany<EmergencyContact, $this>
+     */
+    public function emergencyContacts(): HasMany
+    {
+        return $this->hasMany(EmergencyContact::class)->orderBy('sort')->orderBy('id');
+    }
+
+    /** Address in lines for invoices and letters: street, postal code and city; empty if none is known. */
+    public function addressLines(): string
+    {
+        return trim(implode("\n", array_filter([trim((string) $this->street), trim($this->postal_code.' '.$this->city)])));
+    }
+
+    public function hasAddress(): bool
+    {
+        return trim((string) $this->street) !== '' && trim((string) $this->city) !== '';
     }
 
     /** @return HasMany<Participation, $this> */
@@ -128,17 +297,19 @@ class Person extends Model
         return $this->hasMany(RoleAssignment::class);
     }
 
-    /** @return list<string> keys of the roles active today */
+    /** @return list<string> keys of the roles active today: given to the person or to a group it is a member of today (V17), one query */
     public function activeRoleKeys(): array
     {
         $today = now()->toDateString();
+        $direct = DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')->where('role_assignments.person_id', $this->id)
+            ->where(fn ($q) => $q->whereNull('role_assignments.starts_on')->orWhereDate('role_assignments.starts_on', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))
+            ->select('roles.key');
 
+        // While the upgrade to 0.34 is pending, the roles of groups may not exist yet; only administrators log in then.
+        $query = LegacyLogins::active() ? $direct : $direct->union(GroupRoles::keysQuery($this->id));
         /** @var list<string> $keys */
-        $keys = $this->roleAssignments()
-            ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))
-            ->join('roles', 'roles.id', '=', 'role_assignments.role_id')
-            ->pluck('roles.key')->all();
+        $keys = array_values(array_unique($query->pluck('key')->map(fn ($key) => (string) $key)->all()));
 
         return $keys;
     }
@@ -151,7 +322,7 @@ class Person extends Model
     }
 
     /**
-     * People and families have no language of their own: the installation has one. The column is a leftover of the
+     * People have no language of their own: the installation has one. The column is a leftover of the
      * versions up to 0.27 and is no longer read.
      */
     public function getLocaleAttribute(): string

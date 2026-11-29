@@ -16,6 +16,13 @@
                 @foreach ($roleOptions as $r)<option value="{{ $r }}">{{ __('events.roles.'.$r) }}</option>@endforeach
             </select>
         </label>
+        @if ($fieldOptions !== [])
+            <label class="text-sm" data-list-fields>{{ __('lists.custom_fields') }}<br>
+                <select wire:model.live="fields" multiple size="{{ min(4, count($fieldOptions)) }}" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%;min-width:12rem">
+                    @foreach ($fieldOptions as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
+                </select>
+            </label>
+        @endif
     </div>
 
     @if ($model && $table)
@@ -23,7 +30,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
                 @foreach (\App\Support\Lists\ListExport::FORMATS as $format)
                     <x-filament::button tag="a" target="_blank" size="sm" color="gray" icon="heroicon-o-arrow-down-tray"
-                        :href="route('admin.lists.export', ['event' => $model->id, 'key' => $key, 'format' => $format, 'role' => $role ?: null])">{{ strtoupper($format) }}</x-filament::button>
+                        :href="route('admin.lists.export', ['event' => $model->id, 'key' => $key, 'format' => $format, 'role' => $role ?: null, 'fields' => $chosenFields ?: null])">{{ strtoupper($format) }}</x-filament::button>
                 @endforeach
                 @if ($safety)
                     <x-filament::button tag="a" target="_blank" size="sm" color="warning" icon="heroicon-o-folder"

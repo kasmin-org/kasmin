@@ -2,8 +2,8 @@
 
 namespace App\Console\Commands;
 
-use App\Models\User;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use Illuminate\Console\Command;
 
 /**
@@ -12,20 +12,20 @@ use Illuminate\Console\Command;
  */
 class LoginLinkCommand extends Command
 {
-    protected $signature = 'kasmin:login-link {email : e-mail address of the user} {--minutes=30 : validity in minutes (max. 1440)}';
+    protected $signature = 'kasmin:login-link {email : login address of the person} {--minutes=30 : validity in minutes (max. 1440)}';
 
-    protected $description = 'Prints a one-time login link for a user';
+    protected $description = 'Prints a one-time login link for a person';
 
     public function handle(LoginLinks $links): int
     {
-        $user = User::query()->where('email', mb_strtolower((string) $this->argument('email')))->first();
-        if ($user === null) {
-            $this->error('No user with this e-mail address.');
+        $person = Logins::find((string) $this->argument('email'));
+        if ($person === null || ! $person->mayLogIn()) {
+            $this->error('Nobody may log in with this e-mail address (none, locked, anonymised or too young).');
 
             return self::FAILURE;
         }
         $minutes = max(1, min(1440, (int) $this->option('minutes')));
-        ['token' => $token] = $links->issue($user, 'cli', 'full', $minutes);
+        ['token' => $token] = $links->issue($person, 'cli', 'full', $minutes);
         $this->line(route('login.link', $token));
 
         return self::SUCCESS;

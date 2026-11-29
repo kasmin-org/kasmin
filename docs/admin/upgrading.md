@@ -14,6 +14,11 @@ half-replaced files; it disappears by itself.
 No command line is needed. Where there is one, `php artisan kasmin:upgrade` does the same, `php artisan kasmin:status` shows the
 versions, and deployment scripts can call `POST /system/hooks/upgrade` (see [Hosting](hosting.md)). Docker upgrades by itself at the start.
 
+**Upgrade to 0.34 (BREAKING): the person is the login.** The table of accounts goes away; its fields and every reference move to
+the people ([Login](login.md#upgrade-from-033-breaking)). Administrators log in during the pending upgrade as usual and stay
+logged in afterwards. All other sessions and remembered devices of the versions before end: everybody else logs in again with a
+new link or code. No command line is needed.
+
 ## Automatic updates
 
 *Administration → Global settings → Automatic updates* (administrators, not in Docker; **on by default**, can be switched off): a new version is installed by
@@ -39,6 +44,8 @@ Kasmin writes a database backup every night (02:30, needs the cron job) to `stor
 (*Administration → Global settings → Keep daily backups*); backups before upgrades are kept. *Administration → System → System status* shows the last one. `php artisan kasmin:backup`
 makes one at once. **Copy the backups to another place too**: they are on the same server, and they contain personal data. Uploaded files
 and the `.env` file with the `APP_KEY` are not included; without this key, encrypted data such as safety sheets cannot be read.
+**Save the key once, apart from the backups**: *Administration → System → System status → Save the key* shows it or downloads it
+as a file encrypted with a password of your choice – see [System → Saving the key](system.md#saving-the-key).
 
 ### Backups in the browser
 
@@ -86,4 +93,5 @@ Backups made before 0.16 need the foreign key checks switched off by hand:
 (echo "SET FOREIGN_KEY_CHECKS=0;"; zcat kasmin-….sql.gz) | mysql -u USER -p DATABASE
 ```
 
-Afterwards run `php artisan kasmin:upgrade`. The `APP_KEY` in `.env` must be the one the backup was made with.
+Afterwards run `php artisan kasmin:upgrade`. The `APP_KEY` in `.env` must be the one the backup was made with – the saved key
+(see [Restoring with backup and key](system.md#restoring-with-backup-and-key)).

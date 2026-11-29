@@ -33,22 +33,9 @@
         <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
     </form>
 
-    @foreach ($households as $household)
-        <h2 class="mb-2 text-lg font-semibold">{{ $household->name }}</h2>
-        <form method="post" action="{{ route('portal.profile.family', $household->public_id) }}" class="mb-6 space-y-2">@csrf
-            <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.household.street') }}</span><input name="street" value="{{ old('street', $household->street) }}" maxlength="200" autocomplete="street-address" class="{{ $input }}"></label>
-            <div class="grid gap-2 sm:grid-cols-3">
-                <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.household.postal_code') }}</span><input name="postal_code" value="{{ old('postal_code', $household->postal_code) }}" maxlength="16" autocomplete="postal-code" class="{{ $input }}"></label>
-                <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.household.city') }}</span><input name="city" value="{{ old('city', $household->city) }}" maxlength="120" autocomplete="address-level2" class="{{ $input }}"></label>
-                <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.household.country') }}</span><input name="country" value="{{ old('country', $household->country ?? 'AT') }}" maxlength="2" autocomplete="country" class="{{ $input }}"></label>
-            </div>
-            <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('portal.invoice_recipient') }}</span>
-                <select name="invoice_recipient_id" class="{{ $input }}">
-                    @foreach ($household->members->where('pivot.role', 'guardian') as $g)<option value="{{ $g->id }}" @selected((int) $household->invoice_recipient_id === $g->id)>{{ $g->fullName() }}</option>@endforeach
-                </select></label>
-            <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>
-        </form>
-    @endforeach
+    <h2 class="mb-2 text-lg font-semibold">{{ __('admin.person.address') }}</h2>
+    @include('portal.profile.address', ['action' => route('portal.profile.address'), 'subject' => $person])
+    @include('portal.fields', ['subject' => $person])
 
     @if ($sessions !== [])
         <h2 class="mb-2 text-lg font-semibold">{{ __('portal.sessions') }}</h2>
@@ -67,6 +54,8 @@
         @endif
     @endif
 
+    @include('portal.profile.newsletter', ['person' => $person])
+
     <h2 class="mb-2 text-lg font-semibold">{{ __('portal.mail_links') }}</h2>
     <p class="mb-2 text-sm">{{ __('portal.mail_links_hint') }}</p>
     <form method="post" action="{{ route('portal.profile.links') }}" class="mb-6" onsubmit="return confirm(this.dataset.confirm)" data-confirm="{{ __('portal.mail_links_confirm') }}">@csrf
@@ -76,4 +65,16 @@
     <h2 class="mb-2 text-lg font-semibold">{{ __('portal.my_data') }}</h2>
     <p class="mb-2 text-sm">{{ __('portal.export_hint') }}</p>
     <a class="inline-block rounded-lg bg-white px-4 py-2 text-sm font-semibold ring-1 ring-kasmin-200" href="{{ route('portal.profile.export') }}">{{ __('portal.export') }}</a>
+
+    {{-- Asking for the deletion of the own data (V17), also possible by the link in every mail and by mail or letter. --}}
+    <h2 class="mb-2 mt-6 text-lg font-semibold">{{ __('portal.deletion_title') }}</h2>
+    @if ($deletionRequested)
+        <p class="mb-2 text-sm" data-deletion-requested>{{ __('portal.deletion_pending', ['date' => $deletionRequested->isoFormat('LL')]) }}</p>
+    @else
+        <p class="mb-2 text-sm">{{ __('portal.deletion_hint') }}</p>
+        <form method="post" action="{{ route('portal.profile.deletion') }}" class="mb-6 space-y-2" data-deletion-form>@csrf
+            <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="confirm" value="1" required class="mt-1"> <span>{{ __('portal.deletion_confirm') }}</span></label>
+            <button class="rounded-lg bg-white px-4 py-2 text-sm font-semibold text-red-700 ring-1 ring-red-200">{{ __('portal.deletion_request') }}</button>
+        </form>
+    @endif
 @endsection

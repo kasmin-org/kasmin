@@ -9,13 +9,16 @@ use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
+use App\Models\PersonField;
+use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\PersonFields;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use InvalidArgumentException;
@@ -38,7 +41,7 @@ class EventLists
     public function __construct(private readonly Forms $forms, private readonly RegistrationAnswers $answers) {}
 
     /** Without an event: whether there is any event for which the list may be seen. */
-    public static function mayView(User $user, string $key, ?int $eventId = null): bool
+    public static function mayView(Person $user, string $key, ?int $eventId = null): bool
     {
         if (! array_key_exists($key, self::LISTS)) {
             return false;
@@ -53,23 +56,27 @@ class EventLists
         return $eventId === null ? $own !== [] : in_array($eventId, $own, true);
     }
 
-    public static function mayViewSafety(User $user, ?int $eventId = null): bool
+    public static function mayViewSafety(Person $user, ?int $eventId = null): bool
     {
         return $eventId === null ? Permissions::allows($user, 'safety') : Permissions::allowsEvent($user, $eventId, 'view', 'safety');
     }
 
     /** @return list<string> */
-    public static function keysFor(User $user, ?int $eventId = null): array
+    public static function keysFor(Person $user, ?int $eventId = null): array
     {
         return array_values(array_filter(array_keys(self::LISTS), fn (string $key) => self::mayView($user, $key, $eventId)));
     }
 
-    public function build(Event $event, string $key, ?string $role = null): ListTable
+    /**
+     * @param  list<int|string>  $fields  custom fields (ids or internal keys) as further columns of the list of participants;
+     *                                    only fields the user (or the token) may see are added
+     */
+    public function build(Event $event, string $key, ?string $role = null, array $fields = []): ListTable
     {
         $participants = $this->participants($event, $role);
 
         return match ($key) {
-            'participants' => $this->participantList($event, $participants),
+            'participants' => $this->participantList($event, $participants, $this->customFields($fields, $event->id)),
             'figures' => $this->figures($event, $participants),
             'contacts' => $this->contacts($participants),
             'bus' => $this->bus($participants->filter(fn (Participation $p) => Bus::travel($p) === 'bus')->values()),
@@ -95,7 +102,7 @@ class EventLists
     {
         return Participation::query()->where('event_id', $event->id)->whereIn('status', self::STATUSES)
             ->when($role !== null && $role !== '', fn ($q) => $q->where('role_key', $role))
-            ->with(['event', 'person.guardians.contactPoints', 'person.contactPoints', 'person.households.emergencyContacts'])->get()
+            ->with(['event', 'person.guardians.contactPoints', 'person.guardians.emergencyContacts', 'person.contactPoints', 'person.emergencyContacts'])->get()
             ->filter(fn (Participation $p) => $p->person !== null)
             ->sortBy(fn (Participation $p) => mb_strtolower($p->person?->last_name.' '.$p->person?->first_name))->values();
     }
@@ -133,16 +140,45 @@ class EventLists
         return $changed;
     }
 
-    /** @param  Collection<int, Participation>  $participants */
-    private function participantList(Event $event, Collection $participants): ListTable
+    /**
+     * The custom fields chosen as columns (V8), in their order; fields the user may not see are left out.
+     *
+     * @param  list<int|string>  $refs
+     * @return EloquentCollection<int, PersonField>
+     */
+    public function customFields(array $refs, ?int $eventId = null): EloquentCollection
     {
+        if ($refs === []) {
+            return new EloquentCollection;
+        }
+        $refs = array_map('strval', $refs);
+
+        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => (in_array((string) $f->id, $refs, true) || in_array($f->key, $refs, true)) && PersonFields::visibleNow($f, $eventId))->values();
+    }
+
+    /**
+     * @param  Collection<int, Participation>  $participants
+     * @param  EloquentCollection<int, PersonField>  $fields
+     */
+    private function participantList(Event $event, Collection $participants, EloquentCollection $fields): ListTable
+    {
+        $service = app(PersonFields::class);
+        $byId = $fields->keyBy('id');
+        $values = $fields->isEmpty() ? collect() : PersonFieldValue::query()->whereIn('person_field_id', $fields->modelKeys())->whereIn('person_id', $participants->pluck('person_id'))->orderBy('id')->get()->groupBy('person_id');
         $rows = [];
         foreach ($participants as $i => $p) {
-            $rows[] = [(string) ($i + 1), $this->person($p)->last_name, $this->person($p)->first_name, $this->gender($this->person($p)), $this->date($this->person($p)->birth_date), (string) ($this->person($p)->ageAt($event->ageReferenceDate()) ?? '–'),
+            $row = [(string) ($i + 1), $this->person($p)->last_name, $this->person($p)->first_name, $this->gender($this->person($p)), $this->date($this->person($p)->birth_date), (string) ($this->person($p)->ageAt($event->ageReferenceDate()) ?? '–'),
                 (string) __('events.roles.'.$p->role_key), (string) __('events.status.'.$p->status), $this->person($p)->guardians->map->fullName()->implode(', ')];
+            if ($fields->isNotEmpty()) {
+                $own = $service->values($this->person($p), $values->get($p->person_id, collect()), $byId);
+                foreach ($fields as $field) {
+                    $row[] = PersonFields::display($field, $own[$field->id] ?? null) ?: '–';
+                }
+            }
+            $rows[] = $row;
         }
 
-        return $this->table('participants', [__('lists.no'), __('admin.person.last_name'), __('admin.person.first_name'), __('admin.person.gender'), __('admin.person.birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('admin.household.guardians')], $rows);
+        return $this->table('participants', [__('lists.no'), __('admin.person.last_name'), __('admin.person.first_name'), __('admin.person.gender'), __('admin.person.birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('admin.person.guardians'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows);
     }
 
     /**
@@ -275,7 +311,7 @@ class EventLists
         $forms = [];
         foreach ($participants as $p) {
             $forms[$p->role_key] ??= $p->event !== null ? $this->answers->form($p->event, $p->role_key) : null;
-            foreach ($forms[$p->role_key]?->fields->reject(fn (FormField $f) => $f->isConfidential()) ?? [] as $field) {
+            foreach ($forms[$p->role_key]?->fields->reject(fn (FormField $f) => $f->isConfidential() || ! self::visibleQuestion($f, $p->event_id)) ?? [] as $field) {
                 $questions[$field->form_id.':'.$field->key] = $field;
             }
         }
@@ -307,8 +343,9 @@ class EventLists
             foreach ($this->safetyForms() as $form) {
                 $status = $this->forms->status($form, $this->person($p));
                 if (in_array($status, ['missing', 'expired'], true)) {
+                    // Adults fill in their own sheet (V7): their own phone instead of a legal guardian's.
                     $guardian = $this->person($p)->guardians->first();
-                    $rows[] = [$this->person($p)->fullName(), $form->label(), (string) __('forms.status.'.$status), $guardian?->fullName() ?? '–', $guardian !== null ? $this->points($guardian, 'phone') : '–'];
+                    $rows[] = [$this->person($p)->fullName(), $form->label(), (string) __('forms.status.'.$status), $guardian?->fullName() ?? '–', $this->points($guardian ?? $this->person($p), 'phone')];
                 }
             }
         }
@@ -340,6 +377,7 @@ class EventLists
                 $columns[] = [$form, $field];
             }
         }
+        [$questions, $questionForms] = $this->questionColumns($participants, $key);
         $rows = [];
         $marks = [];
         foreach ($participants as $p) {
@@ -348,6 +386,10 @@ class EventLists
             $filled = false;
             $changedColumns = [];
             $applies = false;
+            // Questions of the event marked for this list (V7), e.g. "Diet" asked at the registration: only for the
+            // roles whose registration asks them.
+            $own = $questionForms[$p->role_key] ?? null;
+            $answers = $own !== null && $questions !== [] ? $this->answers->values($p, $own) : [];
             foreach ($columns as $i => [$form, $field]) {
                 if ($this->forms->status($form, $person) === 'not_applicable') {
                     $row[] = '–'; // from the age limit on, the sheet is no longer visible (SF20a)
@@ -364,6 +406,17 @@ class EventLists
                     $filled = true;
                 }
             }
+            foreach ($questions as $question) {
+                if ($own === null || $question->form_id !== $own->id) {
+                    $row[] = '–';
+
+                    continue;
+                }
+                $applies = true;
+                $value = $answers[$question->key] ?? null;
+                $row[] = FormValue::text($question, $value) ?? '–';
+                $filled = $filled || ! in_array($value, [null, '', [], FormField::NONE, 'none'], true);
+            }
             if (! $applies || ($onlyFilled && ! $filled)) {
                 continue;
             }
@@ -373,7 +426,40 @@ class EventLists
             $rows[] = $row;
         }
 
-        return $this->table($key, [__('lists.name'), ...array_map(fn (array $c) => $c[1]->labelText(), $columns)], $rows, $marks);
+        return $this->table($key, [__('lists.name'), ...array_map(fn (array $c) => $c[1]->labelText(), $columns), ...array_map(fn (FormField $q) => $q->labelText(), $questions)], $rows, $marks);
+    }
+
+    /** A question on a custom field (V8) shows its answers only to who may see the field. */
+    public static function visibleQuestion(FormField $field, ?int $eventId = null): bool
+    {
+        $custom = $field->type === 'person_field' ? $field->personField() : null;
+
+        return $custom === null || PersonFields::visibleNow($custom, $eventId);
+    }
+
+    /**
+     * The questions of the event (registration forms of its roles) that are marked for this list, and the form of each
+     * role of the participants.
+     *
+     * @param  Collection<int, Participation>  $participants
+     * @return array{0: list<FormField>, 1: array<string, Form|null>}
+     */
+    private function questionColumns(Collection $participants, string $list): array
+    {
+        $forms = [];
+        $questions = [];
+        foreach ($participants as $p) {
+            if (! array_key_exists($p->role_key, $forms)) {
+                $forms[$p->role_key] = $p->event !== null ? $this->answers->form($p->event, $p->role_key) : null;
+            }
+            foreach ($forms[$p->role_key]->fields ?? [] as $field) {
+                if (in_array($list, $field->list_use ?? [], true) && $field->type !== 'repeater' && self::visibleQuestion($field, $p->event_id)) {
+                    $questions[$field->form_id.':'.$field->key] = $field;
+                }
+            }
+        }
+
+        return [array_values($questions), $forms];
     }
 
     /**

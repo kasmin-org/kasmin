@@ -49,7 +49,7 @@ class DuplicatesController extends ApiController
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['data' => Presenter::person($keep->refresh()->load('contactPoints', 'guardians', 'wards', 'households', 'groups', 'participations.event'), true)]);
+        return response()->json(['data' => Presenter::person($keep->refresh()->load('contactPoints', 'guardians', 'wards', 'groups', 'participations.event'), true)]);
     }
 
     /** Marks two people as different; the pair is not proposed again. */

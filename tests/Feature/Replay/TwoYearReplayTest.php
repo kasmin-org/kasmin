@@ -9,7 +9,6 @@ use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Mailing;
@@ -18,8 +17,8 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Automations\Engine;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
@@ -57,7 +56,7 @@ class TwoYearReplayTest extends TestCase
     /** @var array<string, mixed> */
     private array $data;
 
-    private User $admin;
+    private Person $admin;
 
     private EventSeries $series;
 
@@ -160,7 +159,7 @@ class TwoYearReplayTest extends TestCase
         $person = Person::query()->create(['first_name' => 'Demo', 'last_name' => 'Admin', 'birth_date' => '1985-05-05', 'locale' => 'de']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@'.$domain, 'is_primary' => true]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->firstOrCreate(['person_id' => $person->id], ['name' => 'Demo Admin', 'email' => 'admin@'.$domain, 'password' => 'x']);
+        $this->admin = self::loginAddress($person->id, 'admin@'.$domain);
 
         $this->series = EventSeries::query()->create(['name' => 'Sommerlager']);
         Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'safety_sheet_reminders', 'close_event', 'event_information', 'offer_expiry'])->update(['active' => true]);
@@ -342,12 +341,15 @@ class TwoYearReplayTest extends TestCase
             $login = (string) $this->post('/register/confirm/'.($m[1] ?? 'x'))->assertRedirect()->headers->get('Location');
             $this->post($login)->assertRedirect(route('portal'));
             $this->signedUp[$family['id']] = true;
-            $household = Household::query()->latest('id')->first();
-            $household?->update(['street' => $family['street'], 'postal_code' => $family['postal_code'], 'city' => $family['city'], 'country' => $family['country']]);
+            // The address belongs to the legal guardian (R2); children added afterwards get it.
+            $this->post(route('portal.profile.address'), ['street' => $family['street'], 'postal_code' => $family['postal_code'], 'city' => $family['city'], 'country' => $family['country']])
+                ->assertSessionHasNoErrors()->assertRedirect();
+            $person = Logins::find($guardian['email']);
+            $this->check($person?->addressLines() === $family['street']."\n".$family['postal_code'].' '.$family['city'], 'address of '.$family['id'].' not saved');
 
             return;
         }
-        $user = User::query()->where('email', $guardian['email'])->firstOrFail();
+        $user = self::loginOf($guardian['email']);
         $this->post(route('login.link.consume', app(LoginLinks::class)->issue($user)['token']))->assertRedirect(route('portal'));
     }
 
@@ -466,7 +468,7 @@ class TwoYearReplayTest extends TestCase
         $person->contactPoints()->create(['type' => 'email', 'value' => $adult['email'], 'is_primary' => true]);
         $person->contactPoints()->create(['type' => 'phone', 'value' => $adult['phone'], 'is_primary' => true]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
-        User::query()->firstOrCreate(['person_id' => $person->id], ['name' => $person->fullName(), 'email' => $adult['email'], 'password' => 'x']);
+        self::loginAddress($person->id, $adult['email']);
 
         return $this->people[$adult['id']] = $person;
     }
@@ -482,7 +484,7 @@ class TwoYearReplayTest extends TestCase
             return; // above the age limit of the sheet, or confirmed already
         }
         $this->guardianLogsIn($this->families[$this->source[$id]['family']]);
-        $url = '/portal/children/'.$person->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$person->public_id.'/forms/'.self::formId('safety_sheet');
         $this->get($url)->assertOk();
         $status = app(Forms::class)->status($form, $person);
         if ($status === 'confirmed') {
@@ -598,7 +600,7 @@ class TwoYearReplayTest extends TestCase
             }
             $this->on(Carbon::parse($open)->addDays(1 + $n % 8)->toDateString(), function () use ($year, $adult): void {
                 $person = $this->adult($adult);
-                $user = User::query()->where('email', $adult['email'])->firstOrFail();
+                $user = self::loginOf($adult['email']);
                 $this->post(route('login.link.consume', app(LoginLinks::class)->issue($user)['token']))->assertRedirect();
                 $this->post('/portal/children/'.$person->public_id.'/register', ['event' => $this->camps[-$year]->public_id, 'role' => 'guest'])->assertSessionHasNoErrors()->assertRedirect();
                 $this->post('/logout');
@@ -849,7 +851,7 @@ class TwoYearReplayTest extends TestCase
     {
         $resource = explode('.', $route)[3] ?? '';
         $model = match ($resource) {
-            'people' => Person::class, 'events' => Event::class, 'households' => Household::class, 'invoices' => Invoice::class, 'automations' => Automation::class,
+            'people' => Person::class, 'events' => Event::class, 'invoices' => Invoice::class, 'automations' => Automation::class,
             'automation-runs' => AutomationRun::class, 'forms' => Form::class, 'event-series' => EventSeries::class, 'mail-templates' => MailTemplate::class,
             'groups' => Group::class, 'mailings' => Mailing::class, 'event-templates' => Event::class, default => null,
         };
@@ -862,5 +864,11 @@ class TwoYearReplayTest extends TestCase
         }
 
         return $query->max('id');
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

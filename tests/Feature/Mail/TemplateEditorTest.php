@@ -10,7 +10,6 @@ use App\Models\MailTemplateContent;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailException;
@@ -38,13 +37,13 @@ class TemplateEditorTest extends TestCase
         app(Defaults::class)->install('en');
     }
 
-    private function login(string $role = 'administrator'): User
+    private function login(string $role = 'administrator'): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['locale' => 'en']);
         $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'is_primary' => true, 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->firstOrCreate(['email' => $role.'@example.org'], ['name' => $role, 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
         return $user;
@@ -137,7 +136,7 @@ class TemplateEditorTest extends TestCase
         $this->login();
         $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'en']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
-        User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        self::loginAddress($person->id, 'robin@example.org');
         $template = $this->template();
         $template->contents()->where('locale', 'en')->update(['html' => '<p>{{ recipient.full_name }}</p><script>alert(1)</script><p><a href="{{ links.login }}">x</a></p>']);
         $html = Livewire::test(PreviewMailTemplate::class, ['record' => $template->id])->assertOk()->assertSee('Example, Robin')->assertSee('data-preview-person', false)->set('person', $person->id)->assertSee('Robin Example')->html();
@@ -153,7 +152,7 @@ class TemplateEditorTest extends TestCase
         $template = $this->template();
         Livewire::test(PreviewMailTemplate::class, ['record' => $template->id])->call('test')->assertOk();
         $mail = OutgoingMail::query()->sole();
-        $this->assertSame($user->email, $mail->to_address);
+        $this->assertSame($user->loginEmail(), $mail->to_address);
         $this->assertStringStartsWith('[TEST]', $mail->subject);
 
         $this->login('auditor');

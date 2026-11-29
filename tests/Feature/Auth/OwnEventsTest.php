@@ -13,7 +13,6 @@ use App\Models\EventDocument;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
@@ -69,12 +68,12 @@ class OwnEventsTest extends TestCase
         return Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $role, 'status' => $status, 'registered_at' => now(), 'registered_by_id' => $by?->id]);
     }
 
-    private function user(string $role, ?Event $event = null): User
+    private function user(string $role, ?Event $event = null): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['first_name' => 'Team', 'last_name' => ucfirst($role), 'birth_date' => '1990-01-01', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id'), 'event_id' => $event?->id]);
-        $user = User::query()->create(['name' => $role, 'email' => uniqid().'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, uniqid().'@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
         return $user;
@@ -92,7 +91,7 @@ class OwnEventsTest extends TestCase
         $this->get('/admin/events/'.$this->mine->id.'/schedule')->assertOk();
         $this->get('/admin/events/'.$this->other->id.'/schedule')->assertNotFound();
         $this->get('/admin')->assertOk()->assertSee('My camp')->assertDontSee('Other camp')->assertDontSee('To do');
-        foreach (['events/create', 'event-series', 'event-templates', 'season', 'reports', 'households', 'groups', 'duplicates', 'import/people', 'invoices', 'mailings', 'outgoing-mails', 'bad-addresses', 'automations', 'forms', 'audit-events', 'roles', 'settings/organisation'] as $page) {
+        foreach (['events/create', 'event-series', 'event-templates', 'season', 'reports', 'groups', 'duplicates', 'import/people', 'invoices', 'mailings', 'outgoing-mails', 'bad-addresses', 'automations', 'forms', 'audit-events', 'roles', 'settings/organisation'] as $page) {
             $this->assertSame(403, $this->get('/admin/'.$page)->getStatusCode(), $page);
         }
         $this->get(route('admin.lists.export', [$this->mine, 'contacts', 'csv']))->assertOk();
@@ -136,7 +135,7 @@ class OwnEventsTest extends TestCase
     public function test_own_events_by_taking_part_in_the_team_but_not_by_registering_oneself(): void
     {
         $user = $this->user('camp_leader');
-        $person = $user->person ?? $this->fail();
+        $person = $user;
         $seen = [];
         $look = function () use (&$seen, $user): void {
             $seen[] = Permissions::ownEvents($user);
@@ -161,13 +160,13 @@ class OwnEventsTest extends TestCase
         $user = $this->user('camp_leader', $this->mine);
         $own = fn (): string => (string) json_encode(Permissions::ownEvents($user));
         $this->assertStringContainsString((string) $this->mine->id, $own());
-        $user->person?->roleAssignments()->toBase()->update(['ends_on' => now()->subDay()->toDateString()]);
+        $user->roleAssignments()->toBase()->update(['ends_on' => now()->subDay()->toDateString()]);
         $this->assertEmpty(json_decode($own(), true));
-        $user->person?->roleAssignments()->toBase()->update(['ends_on' => null]);
+        $user->roleAssignments()->toBase()->update(['ends_on' => null]);
         auth()->forgetUser();
         $this->mine->delete();
         $this->assertEmpty(json_decode($own(), true));
-        $this->assertSame(0, $user->person?->roleAssignments()->count(), 'the assignment does not become one for all events');
+        $this->assertSame(0, $user->roleAssignments()->count(), 'the assignment does not become one for all events');
     }
 
     public function test_safety_lists_of_the_own_event_only_if_allowed(): void
@@ -185,7 +184,7 @@ class OwnEventsTest extends TestCase
     {
         $this->child($this->mine, 'Mine');
         $user = $this->user('counsellor');
-        $this->take($this->mine, $user->person ?? $this->fail(), 'staff');
+        $this->take($this->mine, $user, 'staff');
         $this->get('/admin')->assertForbidden();
         $this->get('/portal')->assertOk()->assertSee('My events (team)')->assertSee('My camp')->assertDontSee('Other camp');
         $this->get('/portal/team/'.$this->mine->public_id)->assertOk()->assertSee('Mine');
@@ -205,7 +204,7 @@ class OwnEventsTest extends TestCase
     public function test_nobody_else_has_the_team_page_and_documents_follow_the_own_events(): void
     {
         $guardian = $this->child($this->mine, 'Mine')[1];
-        $user = User::query()->create(['name' => 'G', 'email' => 'g@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'g@example.org');
         $this->actingAs($user)->get('/portal')->assertOk()->assertDontSee('My events (team)');
         $this->get('/portal/team/'.$this->mine->public_id)->assertNotFound();
 

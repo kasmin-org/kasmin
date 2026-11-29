@@ -60,16 +60,16 @@ class ExpenseClaim extends Model
         return ['date' => 'date', 'decided_at' => 'datetime', 'paid_on' => 'date', 'paid_at' => 'datetime', 'flat' => 'boolean', 'iban' => 'encrypted', 'waived' => 'boolean', 'advance_rest' => 'boolean', 'receipt_deleted_at' => 'datetime', 'quantity' => 'decimal:2'];
     }
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<Person, $this> */
     public function submittedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'submitted_by_id');
+        return $this->belongsTo(Person::class, 'submitted_by_id');
     }
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<Person, $this> */
     public function decidedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'decided_by_id');
+        return $this->belongsTo(Person::class, 'decided_by_id');
     }
 
     /** @return BelongsTo<Account, $this> */
@@ -81,7 +81,7 @@ class ExpenseClaim extends Model
     /** Entered by somebody else than the person (the treasurer), not submitted in the portal. */
     public function enteredCentrally(): bool
     {
-        return $this->submitted_by_id !== null && $this->submittedBy?->person_id !== $this->person_id;
+        return $this->submitted_by_id !== null && $this->submitted_by_id !== $this->person_id;
     }
 
     public function amount(): string

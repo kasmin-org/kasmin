@@ -6,6 +6,8 @@ use App\Filament\Resources\AuditEvents\Pages\ListAuditEvents;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Models\AuditEvent;
+use App\Models\Person;
+use App\Support\Audit\AuditCategories;
 use BackedEnum;
 use Filament\Actions\ViewAction;
 use Filament\Forms\Components\DatePicker;
@@ -22,7 +24,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Audit log viewer (AD70, AU05): read only, filters by action, actor, object and date.
+ * Audit log viewer (AD70, AU05): read only, filters by category, action, actor, object and date. A role whose permission
+ * "Audit log" counts for some categories only sees the entries of these – in the list, the details and the exports (Q6).
  */
 class AuditEventResource extends Resource
 {
@@ -63,18 +66,35 @@ class AuditEventResource extends Resource
         return false;
     }
 
+    /** Only the categories the person may see; everything else of the page – the table, a record, the export – uses this query. */
+    public static function getEloquentQuery(): Builder
+    {
+        return AuditCategories::visible(parent::getEloquentQuery());
+    }
+
+    /** @return array<string, string> the categories the person logged in sees */
+    private static function categories(): array
+    {
+        $person = auth()->user();
+        $visible = $person instanceof Person ? AuditCategories::visibleTo($person) : [];
+
+        return array_intersect_key(AuditCategories::options(), array_flip($visible ?? AuditCategories::CATEGORIES));
+    }
+
     public static function table(Table $table): Table
     {
         return $table->defaultSort('id', 'desc')->columns([
             TextColumn::make('occurred_at')->label(__('privacy.time'))->dateTime()->sortable(),
+            TextColumn::make('category')->label(__('privacy.category'))->badge()->color('gray')->formatStateUsing(fn (string $state) => AuditCategories::label($state))->toggleable(),
             TextColumn::make('action')->label(__('privacy.action'))->badge()->searchable(),
             TextColumn::make('actor_type')->label(__('privacy.actor'))->state(fn (AuditEvent $r) => $r->actor_type.($r->actor_id ? ' #'.$r->actor_id : '')),
             TextColumn::make('subject_type')->label(__('privacy.object'))->state(fn (AuditEvent $r) => $r->subject_type ? class_basename($r->subject_type).' #'.$r->subject_id : '–')->toggleable(),
             TextColumn::make('ip')->label('IP')->toggleable(isToggledHiddenByDefault: true),
         ])->filters([
+            SelectFilter::make('category')->label(__('privacy.category'))->multiple()->options(fn () => self::categories()),
             Filter::make('action')->schema([TextInput::make('prefix')->label(__('privacy.action_prefix'))->placeholder('login.')])
                 ->query(fn (Builder $q, array $data) => $q->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%'))),
-            SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['user' => 'user', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
+            SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['person' => 'person', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
             Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))])
                 ->query(fn (Builder $q, array $data) => $q->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('occurred_at', '>=', $d))->when($data['to'] ?? null, fn ($q, $d) => $q->whereDate('occurred_at', '<=', $d))),
         ])->recordActions([ViewAction::make()]);
@@ -85,6 +105,7 @@ class AuditEventResource extends Resource
         return $schema->components([
             TextEntry::make('occurred_at')->label(__('privacy.time'))->dateTime(),
             TextEntry::make('action')->label(__('privacy.action')),
+            TextEntry::make('category')->label(__('privacy.category'))->formatStateUsing(fn (string $state) => AuditCategories::label($state)),
             TextEntry::make('actor_type')->label(__('privacy.actor'))->state(fn (AuditEvent $r) => $r->actor_type.($r->actor_id ? ' #'.$r->actor_id : '')),
             TextEntry::make('subject_type')->label(__('privacy.object'))->state(fn (AuditEvent $r) => $r->subject_type ? class_basename($r->subject_type).' #'.$r->subject_id : '–'),
             TextEntry::make('ip')->label('IP')->placeholder('–'),

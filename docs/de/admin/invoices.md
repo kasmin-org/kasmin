@@ -1,11 +1,11 @@
 # Rechnungen und Zahlungen
 
-Kasmin erstellt Rechnungen pro Familie, sendet sie als PDF mit einem QR-Code für Banking-Apps, importiert Kontoauszüge,
+Kasmin erstellt eine Rechnung pro zahlender Person und Rate, sendet sie als PDF mit einem QR-Code für Banking-Apps, importiert Kontoauszüge,
 ordnet Zahlungen zu und sendet Erinnerungen und Zahlungsbestätigungen. Sobald die Buchhaltung begonnen hat, werden
 Rechnungen, Zahlungen und Rückzahlungen darin von selbst gebucht (Abschnitt 7).
 
 Wer damit arbeiten kann: die Rollen *Administration*, *Vorstand* und *Finanzen*; die *Rechnungsprüfung* kann alles ansehen, aber
-nichts ändern. Erziehungsberechtigte sehen die Rechnungen ihrer Familie im Portal.
+nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 
 ## 1. Daten der Organisation
 
@@ -44,6 +44,12 @@ nichts ändern. Erziehungsberechtigte sehen die Rechnungen ihrer Familie im Port
     Ab dem 3. Kind bleibt die Ermäßigung beim doppelten Betrag).
   - *Alle Geschwister gleich*: Jedes Kind bekommt den Betrag, sobald mindestens die Mindestanzahl Kinder teilnimmt.
   - *Wer zahlt den vollen Preis*: das älteste Kind (Voreinstellung), die teuerste Anmeldung oder nach Reihenfolge der Anmeldung.
+
+  Geschwister sind alle Kinder derselben [Familie](families.md) – alle, die über Erziehungsberechtigte verknüpft sind –, die
+  teilnehmen, **egal, wer für sie zahlt**: Jede Rechnung bekommt die Ermäßigung der Stufen ihrer Kinder (siehe das Beispiel
+  unter [Familien](families.md#beispiel-eine-familie-zwei-zahlende-personen)). Wer sich selbst angemeldet hat oder das Alter
+  erreicht hat, mit dem Erziehungsberechtigungen enden, ist kein Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
+  verwenden* aus ist, gibt es keine Geschwisterermäßigung, und diese Felder und *Zählt als Geschwisterkind* sind ausgeblendet.
 - **Erinnerung … Tage vor Fälligkeit** pro Veranstaltung (optional, sonst die globale Einstellung).
 
 Beispiel: Preis 420 €, Anzahlung 100 € (ohne Ermäßigungen), Restbetrag = 320 €, gestaffelt 25 € mit Obergrenze 3. Drei Geschwister zahlen
@@ -71,14 +77,19 @@ verrechnet, wenn eine erstattbare Rate erstattet wird.
 ### Mitgliedsbeiträge pro Jahr
 
 *Personen → Mitgliedsarten* enthält den Namen (eindeutig) und den Jahresbeitrag pro Art. Die Automatisierung *Mitgliedsbeiträge* erstellt eine Rechnung
-pro Familie; Beiträge, die schon als Rate einer Veranstaltung desselben Jahres verrechnet wurden, werden übersprungen.
+pro zahlender Person (für ein Kind seine zahlende erziehungsberechtigte Person, sonst das Mitglied); Beiträge, die schon als Rate
+einer Veranstaltung desselben Jahres verrechnet wurden, werden übersprungen.
 
 ## 3. Rechnungslauf
 
-*Buchhaltung → Rechnungen → Rechnungslauf*: Wählen Sie die Veranstaltung und die Rate. Kasmin erstellt einen **Entwurf** pro Familie
-(alle Teilnehmenden, die angemeldet oder bestätigt sind oder ein Platzangebot haben; Einträge auf der Warteliste werden nicht verrechnet).
-Die Rechnung geht an die Person, die in der Familie die Rechnungen bekommt, sonst an die erste erziehungsberechtigte Person. Ein weiterer Lauf
-ergänzt nur Familien, die für diese Rate noch keine Rechnung haben.
+*Buchhaltung → Rechnungen → Rechnungslauf*: Wählen Sie die Veranstaltung und die Rate. Kasmin erstellt einen **Entwurf** pro zahlender
+Person (alle Teilnehmenden, die angemeldet oder bestätigt sind oder ein Platzangebot haben; Einträge auf der Warteliste werden nicht
+verrechnet): alles, wofür diese Person bei der Rate zahlt – alle Kinder, für die sie zahlt, und die eigene Anmeldung, wenn sie selbst
+teilnimmt. Eine Rechnung wird nie auf mehrere Erziehungsberechtigte aufgeteilt. Für ein Kind zahlt seine zahlende erziehungsberechtigte
+Person (siehe [Familien](families.md#wer-zahlt)); wer sich selbst angemeldet hat oder das Alter erreicht hat, mit dem
+Erziehungsberechtigungen enden, zahlt selbst. Die Rechnung trägt Name und Adresse der zahlenden Person. Ein weiterer Lauf ergänzt nur
+Teilnehmende, die für diese Rate noch auf keiner Rechnung stehen; hat die zahlende Person schon eine, kommen sie dazu – in einen
+Entwurf sofort, in eine ausgestellte Rechnung über *Rechnungen korrigieren* (siehe Abschnitt 5).
 
 Prüfen Sie die Entwürfe (Positionen, Ermäßigungen), wählen Sie sie dann aus und verwenden Sie **Ausstellen und senden**: Jede Rechnung bekommt ihre Nummer und
 eine **strukturierte Zahlungsreferenz** (RF-Referenz, ISO 11649, z. B. `RF32R2`) und wird mit der Vorlage
@@ -148,8 +159,10 @@ Gut zu wissen:
 - Wird eine Kostenstelle gelöscht, wandern die Positionen von Einzelrechnungen mit ihren Buchungen zu der Kostenstelle, die Sie dort
   wählen (ohne eine: die Regel oben). Ein eigenes Ertragskonto lässt sich nur löschen, solange es keine Buchungen hat; eine Position
   eines Entwurfs darauf wird dann auf *Sonstige Einnahmen* gebucht.
-- **Grenze:** Einen Entwurf kann man nicht bearbeiten – löschen und neu schreiben. Der Schritt *Rechnungsentwurf erstellen* einer
-  eigenen Automation verwendet die Vorschläge (*Sonstige Einnahmen*, Standard-Kostenstelle).
+- **Grenze:** Einen Entwurf kann man nicht bearbeiten – löschen und neu schreiben.
+- Der Schritt *Rechnungsentwurf erstellen* einer eigenen Automatisierung hat ein eigenes Ertragskonto und eine eigene Kostenstelle, mit
+  denselben Vorschlägen (seit 0.34; vorher immer *Sonstige Einnahmen* und die Standard-Kostenstelle) – siehe
+  [Automatisierungen](automations.md#rechnungsentwürfe-einer-eigenen-automatisierung).
 
 ## 4. Zahlungen und Bankimport
 
@@ -170,7 +183,7 @@ Gut zu wissen:
     oder *Ignorieren* (eine Zeile, die gar keine Zahlung dieses Kontos ist, z. B. aus dem Auszug eines anderen Kontos).
 - **Mehrere Rechnungen in einer Überweisung**: werden automatisch gebucht, wenn alle Referenzen im Text stehen und die Summe passt;
   sonst verwenden Sie *Aufteilen*. Der Rest bleibt nicht zugeordnet.
-- **Zu viel bezahlt**: Der Rest wird ein **Guthaben** der Familie mit einem Vorschlag zur Rückzahlung. Verwenden Sie es für eine andere
+- **Zu viel bezahlt**: Der Rest wird ein **Guthaben** der zahlenden Person der Rechnung mit einem Vorschlag zur Rückzahlung. Verwenden Sie es für eine andere
   Rechnung oder zahlen Sie es zurück.
 - **Rückzahlungen** (*Buchhaltung → Rückzahlungen*): Betrag, zahlungspflichtige Person, IBAN und Grund. Überweisen Sie bei der Bank und markieren Sie die Rückzahlung dann als
   *Zurückgezahlt* – oder *Als Guthaben behalten*. Kasmin überweist nie selbst Geld.
@@ -191,7 +204,7 @@ Konto zeigt jederzeit, wie viel noch ungeklärt ist.
                                                     │
                   Zuordnen / Vorschlag bestätigen ──┼──► Ungeklärte Zahlungen an Forderungen      (Tag der Zuordnung)
                   Aufteilen ────────────────────────┼──► … an die Forderungen jeder Rechnung, der Rest bleibt ungeklärt
-                  Rückzahlung vorschlagen ──────────┼──► Ungeklärte Zahlungen an Guthaben von Familien (Rückzahlung: Guthaben an Bank)
+                  Rückzahlung vorschlagen ──────────┼──► Ungeklärte Zahlungen an Guthaben (Rückzahlung: Guthaben an Bank)
                   Auf ein anderes Konto buchen ─────┼──► Ungeklärte Zahlungen an z. B. Spenden    (der gewählte Tag)
                   Ignorieren ───────────────────────┴──► zurückgebucht: Ungeklärte Zahlungen an Bank (keine Zahlung dieses Kontos)
 ```
@@ -202,7 +215,7 @@ Was mit einer ungeklärten Zahlung zu tun ist:
 |---|---|---|
 | *Vorschlag bestätigen* / *Zuordnen* | sie bezahlt eine Rechnung | *Ungeklärte Zahlungen* an *Forderungen* der zahlenden Person, am Tag der Zuordnung |
 | *Aufteilen* | sie bezahlt mehrere Rechnungen | an die Forderungen jeder Rechnung; ein Rest bleibt auf *Ungeklärte Zahlungen* |
-| *Rückzahlung vorschlagen* | doppelt oder irrtümlich bezahlt | an *Guthaben von Familien*; die Rückzahlung nimmt es aus der Bank |
+| *Rückzahlung vorschlagen* | doppelt oder irrtümlich bezahlt | an *Guthaben*; die Rückzahlung nimmt es aus der Bank |
 | *Auf ein anderes Konto buchen* | Geld, das keine Rechnungszahlung ist: eine Spende, eine Förderung, Zinsen, eine Überweisung vom eigenen Sparkonto | *Ungeklärte Zahlungen* an das gewählte Konto (ein Ertrags- oder Aufwandskonto mit seiner Kostenstelle, eine Verbindlichkeit, ein anderes eigenes Bank- oder Kassakonto – nicht die Konten, die Kasmin selbst führt: je Person oder Lieferant:in, Anzahlungen, Anlagen, Fonds), am gewählten Tag – ohne Änderung der Zahlungstag, nie davor; die Kostenstelle dieses Tages bleibt |
 | *Ignorieren* | eine Zeile, die keine Zahlung dieses Kontos ist (z. B. aus dem falschen Auszug importiert; für eine Überweisung, die die Bank zurückgeschickt hat, siehe [Bankabgleich](bank-reconciliation.md#5-nicht-auf-dem-auszug)) | die Zahlung wird entfernt; ihre Buchung wird an ihrem Tag zurückgebucht (heute, wenn diese Periode abgeschlossen ist), damit die Bank wieder zum Auszug passt |
 
@@ -243,7 +256,7 @@ Die Bank zeigt vom ersten Tag an 500,00, genau wie der Auszug. Stellt sich herau
   Die Gutschrift spiegelt die Rechnung Zeile für Zeile, siehe unten.
 - **Korrekturen**: Ausgestellte Rechnungen ändern sich nie. Wenn eine Stornierung, ein Geschwisterkind oder ein Preis den Betrag ändert, werden Entwürfe
   sofort neu berechnet, und die Automatisierung *Rechnungen korrigieren* schlägt eine Gutschrift und eine neue Rechnung vor. Zahlungen wechseln zur
-  neuen Rechnung, nur die Differenz wird als Rückzahlung vorgeschlagen. Die Familie sieht das alte und das neue Dokument.
+  neuen Rechnung, nur die Differenz wird als Rückzahlung vorgeschlagen. Die zahlende Person sieht das alte und das neue Dokument.
 
 ### Gutschriften
 
@@ -269,7 +282,7 @@ sah, woher die 325,00 kamen.
 Rechnung R516 mit einem Grund stornieren
    ├── Gutschrift R517: die Zeilen von R516 mit umgekehrtem Vorzeichen, jede Ermäßigung wieder als eigene Position
    ├── R516 bekommt den Status „Storniert“ (oder „Korrigiert“, wenn eine Korrektur eine neue Rechnung schreibt)
-   ├── was auf R516 bezahlt war, wird ein Guthaben der Familie, mit einem Vorschlag zur Rückzahlung
+   ├── was auf R516 bezahlt war, wird ein Guthaben der zahlenden Person, mit einem Vorschlag zur Rückzahlung
    └── Buchung (Abschnitt 7): die Buchung von R516 umgekehrt
 ```
 
@@ -297,8 +310,9 @@ Gut zu wissen:
 
 ## 6. Portal
 
-Erziehungsberechtigte sehen unter *Rechnungen* alle ausgestellten Rechnungen ihrer Familie mit offenem Betrag, Fälligkeitsdatum, Referenz
-und Status (offen, teilweise bezahlt, bezahlt, überfällig) und können das PDF öffnen.
+Unter *Rechnungen* sieht jede Person die ausgestellten Rechnungen, die sie zahlt, mit offenem Betrag, Fälligkeitsdatum, Referenz
+und Status (offen, teilweise bezahlt, bezahlt, überfällig) und kann das PDF öffnen. Eine erziehungsberechtigte Person, die nicht für
+ein Kind zahlt, sieht seine Rechnungen nicht.
 
 ## 7. Buchungen
 
@@ -315,10 +329,10 @@ geändert: Was sich später ändert, ist eine eigene Buchung.
 | ungeklärte Zahlung später zugeordnet | *Ungeklärte Zahlungen* | *Forderungen* der zahlenden Person | Tag der Zuordnung |
 | ungeklärte Zahlung auf ein anderes Konto gebucht | *Ungeklärte Zahlungen* | das gewählte Konto (mit seiner Kostenstelle) | der gewählte Tag |
 | ungeklärte Zahlung ignoriert | *Ungeklärte Zahlungen* | *Bank* | Zahlungstag (heute, wenn diese Periode abgeschlossen ist) |
-| Mehr bezahlt als offen | *Bank* | *Forderungen*, der Rest *Guthaben von Familien* | Zahlungstag |
-| Guthaben für eine Rechnung verwendet | *Guthaben von Familien* | *Forderungen* | Tag der Verwendung |
-| Rechnung nach einer Zahlung storniert | *Forderungen* | *Guthaben von Familien* | Datum der Gutschrift |
-| Rückzahlung überwiesen | *Guthaben von Familien* | *Bank* | Tag der Rückzahlung |
+| Mehr bezahlt als offen | *Bank* | *Forderungen*, der Rest *Guthaben* | Zahlungstag |
+| Guthaben für eine Rechnung verwendet | *Guthaben* | *Forderungen* | Tag der Verwendung |
+| Rechnung nach einer Zahlung storniert | *Forderungen* | *Guthaben* | Datum der Gutschrift |
+| Rückzahlung überwiesen | *Guthaben* | *Bank* | Tag der Rückzahlung |
 
 **Ertragskonto einer Zeile**: Mahnspesen gehen auf *Mahngebühren*, Stornogebühren auf *Stornogebühren*. Eine Position einer
 Einzelrechnung geht auf ihr eigenes Ertragskonto (Abschnitt 3, *Einzelrechnungen*). Sonst das Ertragskonto der Rate
@@ -363,15 +377,15 @@ Beispiel (erfundene Zahlen): zwei Geschwister, Preis je 450,00, Anzahlung 100,00
 | Einnahmen aus Veranstaltungen | | 350,00 | Lager |
 | Gewährte Ermäßigungen | 20,00 | | Lager |
 
-Die Familie überweist 700,00; 20,00 sind zu viel und werden ein Guthaben:
+Die zahlende Person überweist 700,00; 20,00 sind zu viel und werden ein Guthaben:
 
 | Konto | Soll | Haben |
 |---|---|---|
 | Bank | 700,00 | |
 | Forderungen (zahlende Person) | | 680,00 |
-| Guthaben von Familien | | 20,00 |
+| Guthaben | | 20,00 |
 
-Die 20,00 werden zurücküberwiesen: *Guthaben von Familien* 20,00 an *Bank* 20,00. Danach schuldet die Familie nichts mehr
+Die 20,00 werden zurücküberwiesen: *Guthaben* 20,00 an *Bank* 20,00. Danach schuldet die zahlende Person nichts mehr
 (Forderungen 0,00), das Guthaben ist 0,00, auf der Bank sind 680,00 mehr, und *Lager* zeigt Erträge von 700,00 abzüglich
 20,00 Ermäßigungen.
 
@@ -381,4 +395,4 @@ Die 20,00 werden zurücküberwiesen: *Guthaben von Familien* 20,00 an *Bank* 20,
 |---|---|
 | `php artisan kasmin:invoices:remind` | stellt alle fälligen Erinnerungen sofort in die Warteschlange, ohne Freigabe (normalerweise macht das die Automatisierung) |
 | `php artisan kasmin:book-documents [--from=2027-01-01]` | bucht die Rechnungen, Gutschriften, Zahlungen und Rückzahlungen, die noch keine Buchung haben (ab der ersten Periode oder ab dem angegebenen Tag) |
-| `php artisan kasmin:login-link <e-mail>` | gibt einen einmaligen Anmeldelink für eine Person aus (für die Unterstützung, oder wenn Mail noch nicht funktioniert) |
+| `php artisan kasmin:login-link <e-mail>` | gibt einen einmaligen Anmeldelink für die Person aus, die sich mit dieser Anmelde-Adresse anmeldet (für die Unterstützung, oder wenn Mail noch nicht funktioniert); abgelehnt, wenn sich damit niemand anmelden darf (keine solche Adresse, gesperrt, anonymisiert oder zu jung). Der Link bestätigt die Adresse nicht |

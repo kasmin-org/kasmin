@@ -13,7 +13,7 @@ return [
     'mail_guest_subject' => 'Einladung – :organisation', 'mail_guest_text' => ':host lädt Sie als Gast zu :event ein.', 'mail_guest_button' => 'Anmelden', 'mail_guest_note' => 'Der Link ist persönlich und funktioniert einmal. Wenn Sie nicht kommen möchten, ignorieren Sie diese Nachricht einfach.',
     'guests' => 'Gäste', 'guests_left' => 'Sie können noch :count Gast/Gäste einladen.', 'invite' => 'Einladen', 'invited' => 'Einladung gesendet.',
     'own' => 'Meine Anmeldungen',
-    'form' => 'Öffentliches Formular', 'forms' => 'Öffentliche Formulare', 'kind' => 'Art', 'kinds' => ['event' => 'Anmeldung zu einer Veranstaltung', 'application' => 'Bewerbung (Team, Mitgliedschaft)', 'interest' => 'Informiert bleiben', 'signup' => 'Registrierung (Familienkonto)'],
+    'form' => 'Öffentliches Formular', 'forms' => 'Öffentliche Formulare', 'kind' => 'Art', 'kinds' => ['event' => 'Anmeldung zu einer Veranstaltung', 'application' => 'Bewerbung (Team, Mitgliedschaft)', 'newsletter' => 'Newsletter', 'signup' => 'Registrierung (Familienkonto)'],
     'slug' => 'Adresse', 'slug_hint' => 'Teil der Adresse: /f/…', 'title' => 'Titel', 'intro' => 'Text', 'needs_approval' => 'Freigabe nötig', 'opens_at' => 'Öffnet', 'closes_at' => 'Schließt', 'open_page' => 'Öffnen',
     'slug_preview' => 'Adresse des Formulars:', 'slug_empty' => 'Bitte eine Adresse aus Buchstaben oder Ziffern angeben.',
     'slug_taken' => 'Die Adresse „:slug“ hat schon ein anderes Formular.',

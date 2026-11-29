@@ -7,7 +7,6 @@ use App\Models\Form;
 use App\Models\MailTemplate;
 use App\Models\MembershipType;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Language;
 use App\Support\RuntimeSettings;
@@ -26,12 +25,12 @@ class LocaleAndTimezoneTest extends TestCase
         parent::tearDown();
     }
 
-    private function user(string $locale): User
+    private function user(string $locale): Person
     {
         app(Defaults::class)->install('en');
         $person = Person::factory()->create(['locale' => $locale]);
 
-        return User::query()->create(['name' => 'x', 'email' => 'x@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, 'x@example.org');
     }
 
     public function test_the_installation_has_one_language_for_everybody(): void
@@ -40,11 +39,11 @@ class LocaleAndTimezoneTest extends TestCase
         Settings::set('default_locale', 'en');
         $this->get('/login', ['Accept-Language' => 'de-AT,de;q=0.9'])->assertSee('<html lang="en"', false);
         $this->actingAs($user)->get('/portal')->assertOk()->assertSee('lang="en"', false);
-        $this->assertSame('en', Person::query()->findOrFail($user->person_id)->locale);
+        $this->assertSame('en', Person::query()->findOrFail($user->id)->locale);
 
         Settings::set('default_locale', 'de');
         $this->get('/portal')->assertOk()->assertSee('lang="de"', false);
-        $this->assertSame('de', Person::query()->findOrFail($user->person_id)->locale);
+        $this->assertSame('de', Person::query()->findOrFail($user->id)->locale);
     }
 
     public function test_nobody_can_switch_the_language_for_themselves(): void

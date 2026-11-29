@@ -4,7 +4,6 @@ namespace Tests\Feature\Schema;
 
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Backup\BackupCrypt;
 use App\Support\Backup\Backups;
 use App\Support\Backup\DatabaseBackup;
@@ -49,12 +48,12 @@ class DatabaseRestoreTest extends TestCase
         parent::tearDown();
     }
 
-    private function admin(): User
+    private function admin(): Person
     {
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
-        return User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, 'admin@example.org');
     }
 
     public function test_statements_with_line_breaks_quotes_and_semicolons_are_split_correctly(): void
@@ -124,7 +123,7 @@ class DatabaseRestoreTest extends TestCase
 
         $board = Person::factory()->create();
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $other = User::query()->create(['name' => 'Board', 'email' => 'board@example.org', 'password' => 'x', 'person_id' => $board->id]);
+        $other = self::loginAddress($board->id, 'board@example.org');
         $upload = fn () => UploadedFile::fake()->createWithContent('backup.sql.gz.enc', $encrypted);
         $this->actingAs($other)->withSession($session)->post(route('admin.backups.restore'), ['file' => $upload(), 'passphrase' => 'correct horse battery', 'confirm' => 'restore'])->assertForbidden();
 

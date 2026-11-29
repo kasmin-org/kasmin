@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\People\Duplicates;
 use BackedEnum;
@@ -42,7 +41,7 @@ class DuplicatesPage extends Page
     {
         $user = auth()->user();
 
-        return $user instanceof User && Permissions::allows($user, 'people', 'edit');
+        return $user instanceof Person && Permissions::allows($user, 'people', 'edit');
     }
 
     /** @return array<string, mixed> */
@@ -59,7 +58,7 @@ class DuplicatesPage extends Page
 
     public function mergeAction(): Action
     {
-        return Action::make('merge')->label(__('people.merge'))->size('sm')->modalDescription(__('people.merge_hint'))
+        return Action::make('merge')->label(__('people.merge'))->size('sm')->modalDescription(__('people.merge_hint').' '.__('people.merge_login_hint'))
             ->schema(function (array $arguments) {
                 $first = $this->person($arguments, 'first');
                 $second = $this->person($arguments, 'second');

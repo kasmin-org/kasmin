@@ -17,7 +17,6 @@ use App\Models\JournalLine;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Supplier;
-use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
@@ -144,7 +143,7 @@ class JournalEntryResource extends Resource
         ])->recordActions([
             Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
                 ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.event', 'lines.deferredAccount'),
-                    'by' => User::query()->with('person')->find($record->created_by_id)])->render())),
+                    'by' => Person::query()->find($record->created_by_id)])->render())),
             // Auditors too: the receipt belongs to the booking (the view is logged).
             Action::make('receipt')->label(__('statements.receipt.show'))->icon('heroicon-o-paper-clip')->color('gray')
                 ->visible(fn (JournalEntry $record) => $record->receipt_path !== null)

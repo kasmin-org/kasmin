@@ -12,7 +12,6 @@ use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
@@ -31,7 +30,7 @@ class EventSeriesCostCentersTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -41,7 +40,7 @@ class EventSeriesCostCentersTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->admin = self::loginAddress($person->id, 'ada@example.org');
         Settings::set('use_cost_centers', '1');
     }
 

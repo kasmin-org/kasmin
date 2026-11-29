@@ -11,7 +11,7 @@ use App\Models\Account;
 use App\Models\AllocationRule;
 use App\Models\CostCenter;
 use App\Models\Period;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Allocation;
@@ -21,6 +21,7 @@ use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
 use BackedEnum;
 use Filament\Actions\Action;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Hidden;
 use Filament\Forms\Components\Repeater;
@@ -73,7 +74,7 @@ class PeriodResource extends Resource
             TextColumn::make('ends_on')->label(__('accounting.periods.to'))->date(),
             TextColumn::make('status')->label(__('admin.event.status'))->badge()->formatStateUsing(fn (string $state) => __('accounting.periods.statuses.'.$state))
                 ->color(fn (string $state) => $state === 'closed' ? 'gray' : 'success'),
-        ])->recordActions([self::detailsAction(), self::moveAction(), self::keysAction(), self::budgetAction(), self::closeAction(), self::reopenAction()]);
+        ])->recordActions([self::detailsAction(), self::moveAction(), self::keysAction(), self::budgetAction(), self::copyBudgetAction(), self::closeAction(), self::reopenAction()]);
     }
 
     /** First period, or the next one after the last. */
@@ -87,8 +88,11 @@ class PeriodResource extends Resource
                 DatePicker::make('starts_on')->label(__('accounting.periods.from'))->required()->default(fn () => $last()?->ends_on->copy()->addDay())->disabled(fn () => $last() !== null)->dehydrated(),
                 DatePicker::make('ends_on')->label(__('accounting.periods.to'))->required()->default(fn () => $last()?->ends_on->copy()->addYear())->afterOrEqual('starts_on'),
                 Text::make(fn () => $last() === null ? __('accounting.periods.first_hint') : __('accounting.periods.next_hint')),
+                // A new period starts with no budget (Q3); only when asked it takes over the one of the period before.
+                Checkbox::make('copy_budgets')->label(__('accounting.periods.copy_budgets'))->default(false)->visible(fn () => $last() !== null)
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.periods.copy_budgets_hint')),
             ])
-            ->action(fn (array $data) => CostCenterResource::attempt(fn () => app(Periods::class)->create($data['name'], $data['starts_on'], $data['ends_on'])));
+            ->action(fn (array $data) => CostCenterResource::attempt(fn () => app(Periods::class)->create($data['name'], $data['starts_on'], $data['ends_on'], (bool) ($data['copy_budgets'] ?? false))));
     }
 
     private static function moveAction(): Action
@@ -239,6 +243,36 @@ class PeriodResource extends Resource
     }
 
     /**
+     * Takes over the budget of the period before (Q3): at once while the period has no budget; with values in it only
+     * after the dialog with their number and the box "Yes, I want to overwrite X values". Not for a closed period.
+     */
+    private static function copyBudgetAction(): Action
+    {
+        $values = fn (Period $record) => app(Budgets::class)->values($record);
+        $from = fn (Period $record) => (string) Budgets::previous($record)?->name;
+
+        return Action::make('copy_budget')->label(__('accounting.periods.budget_copy'))->icon('heroicon-o-document-duplicate')->color('gray')
+            ->visible(fn (Period $record) => self::canCreate() && ! $record->isClosed() && Budgets::previous($record) !== null)
+            ->modalHidden(fn (Period $record) => $values($record) === 0)
+            ->modalHeading(fn (Period $record) => __('accounting.periods.budget_copy_heading', ['from' => $from($record)]))
+            ->modalSubmitActionLabel(__('accounting.periods.budget_copy'))
+            ->schema(fn (Period $record) => $values($record) === 0 ? [] : [
+                Text::make(__('accounting.periods.budget_copy_overwrite', ['period' => $record->name, 'count' => $values($record), 'from' => $from($record)])),
+                Checkbox::make('confirm_overwrite')->label(trans_choice('accounting.periods.budget_copy_confirm', $values($record), ['count' => $values($record)]))->accepted(),
+            ])
+            ->action(function (Period $record, array $data) {
+                try {
+                    $copy = app(Budgets::class)->copyFromPrevious($record, (bool) ($data['confirm_overwrite'] ?? false));
+                } catch (AccountingException $e) {
+                    Notification::make()->title($e->getMessage())->danger()->persistent()->send();
+
+                    return;
+                }
+                Notification::make()->title(trans_choice('accounting.periods.budget_copied', $copy['copied'], ['count' => $copy['copied'], 'from' => $copy['from']->name]))->success()->send();
+            });
+    }
+
+    /**
      * Income and expense accounts for a budget, by type.
      *
      * @return array<string, array<int, string>>
@@ -321,7 +355,7 @@ class PeriodResource extends Resource
                 }
 
                 return view('filament.accounting.period', [
-                    'period' => $record, 'closedBy' => User::query()->with('person')->find($record->closed_by_id)?->person?->fullName(), 'keys' => $keys,
+                    'period' => $record, 'closedBy' => Person::query()->find($record->closed_by_id)?->fullName(), 'keys' => $keys,
                     'centers' => Accounting::costCenters() ? $record->costCenters()->orderBy('sort')->orderBy('name')->pluck('name')->all() : [],
                     'preview' => $record->isClosed() ? null : app(Closing::class)->preview($record),
                 ]);

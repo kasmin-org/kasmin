@@ -6,16 +6,16 @@ use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\FormField;
-use App\Models\Household;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RegistrationAnswer;
-use App\Models\User;
+use App\Support\Forms\RegistrationAnswers;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
 use App\Support\Mail\Placeholders;
 use App\Support\Mail\TemplateCatalogue;
 use App\Support\Mail\TemplateRenderer;
+use App\Support\People\Guardianships;
 use App\Support\Privacy\Privacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -34,7 +34,7 @@ class RegistrationAnswersTest extends TestCase
 
     private Person $ben;
 
-    private User $user;
+    private Person $person;
 
     protected function setUp(): void
     {
@@ -51,17 +51,14 @@ class RegistrationAnswersTest extends TestCase
         $this->event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open', 'answers_until' => '2027-07-01']);
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 42000, 'registration_form_id' => $form->id]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'sort' => 1]);
-        $household = Household::query()->create(['name' => 'Ash']);
         $guardian = Person::factory()->create(['locale' => 'en']);
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
-        $this->user = User::query()->create(['name' => 'G', 'email' => 'g@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $this->person = self::loginAddress($guardian->id, 'g@example.org');
         $this->ann = Person::factory()->create(['birth_date' => '2016-01-01']);
         $this->ben = Person::factory()->create(['birth_date' => '2015-01-01']);
         foreach ([$this->ann, $this->ben] as $child) {
-            $child->guardians()->attach($guardian->id);
-            $household->members()->attach($child->id, ['role' => 'child']);
+            app(Guardianships::class)->add($child, $guardian, 'test');
         }
-        $this->actingAs($this->user);
+        $this->actingAs($this->person);
     }
 
     /**
@@ -99,12 +96,33 @@ class RegistrationAnswersTest extends TestCase
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
         $this->get(route('portal.child.register.form', [$this->ben->public_id, $this->event->public_id, 'child']))->assertOk()->assertDontSee('Heard');
         $this->register($this->ben, ['bus' => 'no', 'terms' => 'yes'])->assertSessionHasNoErrors();
-        $this->assertSame(1, RegistrationAnswer::query()->whereNotNull('household_id')->count());
+        // Stored once for the family, at the child it was first given for.
+        $family = RegistrationAnswer::query()->whereNull('participation_id')->sole();
+        $this->assertSame($this->ann->id, $family->person_id);
+        $this->assertEquals(['heard' => 'friends'], $family->values);
+        $this->assertSame(2, RegistrationAnswer::query()->whereNotNull('participation_id')->whereNull('person_id')->count());
         $answers = app(EventLists::class)->build($this->event, 'answers');
         $column = array_search('Heard', $answers->headers, true);
         $this->assertIsInt($column);
         $this->assertSame(['friends', 'friends'], array_column($answers->rows, $column));
         $this->assertNotContains('Wish', $answers->headers, 'confidential answers are not on the list');
+
+        // Shared only between children with exactly the same legal guardians (privacy, decided for 0.34): a half sibling
+        // (Robin is a further legal guardian of Ben and the only one of the half sibling) is asked again – Robin must not read
+        // or overwrite what Ann's legal guardian answered. A child of another family is asked anyway. A full sibling with the
+        // same legal guardians shares the answer (Ann and Ben above).
+        $form = Form::query()->where('key', 'camp_questions')->with('fields')->firstOrFail();
+        $robin = Person::factory()->create();
+        app(Guardianships::class)->add($this->ben, $robin, 'test');
+        $half = Person::factory()->create(['birth_date' => '2017-01-01']);
+        app(Guardianships::class)->add($half, $robin, 'test');
+        $other = Person::factory()->create(['birth_date' => '2017-01-01']);
+        app(Guardianships::class)->add($other, Person::factory()->create(), 'test');
+        $this->assertSame([true, true], [app(RegistrationAnswers::class)->asksFamily($this->event, $form, $half), app(RegistrationAnswers::class)->asksFamily($this->event, $form, $other)]);
+        $this->assertTrue(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $this->ben->refresh()), 'Ben has another legal guardian now than Ann');
+        $twin = Person::factory()->create(['birth_date' => '2016-01-01']);
+        app(Guardianships::class)->add($twin, Person::query()->findOrFail($this->person->id), 'test');
+        $this->assertFalse(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $twin), 'the same legal guardian as Ann: shared');
     }
 
     public function test_answers_can_be_changed_until_the_date(): void
@@ -124,17 +142,17 @@ class RegistrationAnswersTest extends TestCase
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
         $p = Participation::query()->sole();
         $this->get(route('portal.child.answers', [$this->ben->public_id, $p->id]))->assertNotFound();
-        $stranger = User::query()->create(['name' => 'S', 'email' => 's@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $stranger = self::loginAddress(Person::factory()->create()->id, 's@example.org');
         $this->actingAs($stranger)->get(route('portal.child.answers', [$this->ann->public_id, $p->id]))->assertNotFound();
 
         $this->event->roles()->create(['role_key' => 'staff', 'capacity' => null, 'registered_by' => 'admin']);
-        $this->actingAs($this->user)->post(route('portal.child.register', $this->ben->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertNotFound();
+        $this->actingAs($this->person)->post(route('portal.child.register', $this->ben->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertNotFound();
     }
 
     public function test_placeholders_contain_only_answers_that_are_not_confidential(): void
     {
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes', 'wish' => 'secret thing']);
-        $context = app(Placeholders::class)->for($this->user->person ?? $this->ann, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
+        $context = app(Placeholders::class)->for($this->person, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
         $this->assertSame('Yes', $context['registration']['answers']['bus']);
         $this->assertArrayNotHasKey('wish', $context['registration']['answers']);
     }
@@ -155,11 +173,11 @@ class RegistrationAnswersTest extends TestCase
         FormField::query()->where('key', 'bus')->firstOrFail()->update(['label' => 'Travel by bus']);
         $this->assertSame('Answer: Travel by bus', array_merge(...array_values(TemplateCatalogue::placeholders('registration')))["{{ registration.answers.bus|default('') }}"] ?? null);
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
-        $context = app(Placeholders::class)->for($this->user->person ?? $this->ann, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
+        $context = app(Placeholders::class)->for($this->person, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
         $this->assertSame('<p>Bus: Yes</p><p>Seat booked</p>', $renderer->renderStrings('Hello', $html, null, $context)['html']);
         // An event without this question: the mail is sent without the answer.
         $this->event->roles()->update(['registration_form_id' => null]);
-        $context = app(Placeholders::class)->for($this->user->person ?? $this->ann, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
+        $context = app(Placeholders::class)->for($this->person, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
         $this->assertSame('<p>Bus: </p>', $renderer->renderStrings('Hello', $html, null, $context)['html']);
         // A field added later gets its own key from its label, even with the same label.
         $form = Form::query()->where('key', 'camp_questions')->firstOrFail();
@@ -171,7 +189,7 @@ class RegistrationAnswersTest extends TestCase
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
         Participation::query()->update(['price_reason' => 'private', 'cancel_reason' => 'private']);
         app(Privacy::class)->anonymise($this->ann, 'request');
-        $this->assertSame(0, RegistrationAnswer::query()->whereNotNull('participation_id')->count());
+        $this->assertSame(0, RegistrationAnswer::query()->count(), 'also the family answers: no other child of the family takes part');
         $this->assertNull(Participation::query()->sole()->price_reason);
     }
 }

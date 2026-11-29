@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Budget;
 use App\Models\CostCenter;
 use App\Models\Period;
+use App\Support\Audit\Audit;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +18,10 @@ use Illuminate\Support\Facades\DB;
  *   their sum – planned income minus planned costs – and is not typed in as well.
  * Stored is always the result sign (income positive, costs negative), so the rows of a cost centre add up to its planned
  * result. A budget is a plan and books nothing, so it can be changed also in a closed period.
+ *
+ * A new period starts with no budget (Q3). The budget of the period before can be taken over when the period is created
+ * or later (copyFromPrevious): at once while the period has no budget, else only when the values that are there may be
+ * overwritten; never into a closed period.
  */
 final class Budgets
 {
@@ -99,6 +104,75 @@ final class Budgets
                 $this->put($period->id, $to->id, $existing->account_id, (int) $existing->amount_cents + (int) $budget->amount_cents);
             }
         }
+    }
+
+    /** The period before: the last one that ends before it starts. */
+    public static function previous(Period $period): ?Period
+    {
+        return Period::query()->whereDate('ends_on', '<', $period->starts_on->toDateString())->orderByDesc('ends_on')->first();
+    }
+
+    /** How many budget values a period has: planned results typed in and budgets per account (each a value), also rows that no longer count. */
+    public function values(Period $period): int
+    {
+        return Budget::query()->where('period_id', $period->id)->where('amount_cents', '!=', 0)->count();
+    }
+
+    /**
+     * Takes over the budget of the period before (Q3): the planned results and the budgets per account of every cost centre
+     * that is active in the period, as they were planned there. While the period has no budget this happens at once; with
+     * values in it only with $overwrite – then its whole budget is replaced (also what the period before did not plan).
+     * Recorded in the audit log, every row also on its own.
+     *
+     * @return array{from: Period, copied: int, replaced: int}
+     *
+     * @throws AccountingException for a closed period, none before it, nothing to take over, or values without $overwrite
+     */
+    public function copyFromPrevious(Period $period, bool $overwrite = false): array
+    {
+        $from = self::previous($period) ?? throw AccountingException::because('budget_no_previous', ['period' => $period->name]);
+
+        return DB::transaction(function () use ($period, $from, $overwrite) {
+            // Locked and read again: a closing or a save at the same time waits, and nothing is overwritten unasked.
+            $locked = Period::query()->whereKey($period->id)->lockForUpdate()->firstOrFail();
+            if ($locked->isClosed()) {
+                throw AccountingException::because('closed', ['period' => $locked->name]);
+            }
+            $replaced = $this->values($locked);
+            if ($replaced > 0 && ! $overwrite) {
+                throw AccountingException::because('budget_overwrite', ['period' => $locked->name, 'count' => $replaced]);
+            }
+            $copied = $this->copy($from, $locked);
+            if ($copied === 0) {
+                throw AccountingException::because('budget_previous_empty', ['from' => $from->name, 'period' => $locked->name]);
+            }
+
+            return ['from' => $from, 'copied' => $copied, 'replaced' => $replaced];
+        });
+    }
+
+    /**
+     * Replaces the budget of $to by the one of $from, for the cost centres active in $to. Nothing happens when $from has
+     * nothing for them. Call it in a transaction with $to locked.
+     *
+     * @return int budget values taken over
+     */
+    public function copy(Period $from, Period $to): int
+    {
+        $rows = $this->rows($from->id)->whereIn('cost_center_id', $to->costCenters()->pluck('cost_centers.id'))->where('amount_cents', '!=', 0)->orderBy('id')->get();
+        if ($rows->isEmpty()) {
+            return 0;
+        }
+        // One by one, so the audit log shows every value that goes and comes.
+        foreach (Budget::query()->where('period_id', $to->id)->get() as $budget) {
+            $budget->delete();
+        }
+        foreach ($rows as $row) {
+            Budget::query()->create(['period_id' => $to->id, 'cost_center_id' => $row->cost_center_id, 'account_id' => $row->account_id, 'amount_cents' => $row->amount_cents]);
+        }
+        Audit::record('period.budgets_copied', $to, null, ['from' => $from->name, 'from_id' => $from->id, 'copied' => $rows->count()]);
+
+        return $rows->count();
     }
 
     /** A planned amount as the income statement shows it (costs positive) from what is stored (costs negative), and back. */

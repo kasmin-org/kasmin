@@ -7,21 +7,21 @@ use App\Models\AutomationApprovalToken;
 use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\Form;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Approvals;
 use App\Support\Automations\Engine;
+use App\Support\Automations\Families;
 use App\Support\Events\Registrations;
 use App\Support\Install\AutomationDefaults;
 use App\Support\Install\Defaults;
 use App\Support\Install\FormDefaults;
 use App\Support\Install\MailTemplateDefaults;
 use App\Support\Mail\MailLinks;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Database\Events\QueryExecuted;
@@ -36,7 +36,7 @@ class AutomationsTest extends TestCase
 
     private Event $event;
 
-    private User $board;
+    private Person $board;
 
     protected function setUp(): void
     {
@@ -57,20 +57,24 @@ class AutomationsTest extends TestCase
 
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $this->board = User::query()->create(['name' => 'Board Member', 'email' => 'board@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->board = self::loginAddress($person->id, 'board@example.org');
     }
 
     private function family(string $name): Participation
     {
-        $household = Household::query()->create(['name' => $name]);
-        $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
-        $guardian->contactPoints()->create(['type' => 'email', 'value' => Str::lower($name).'@example.org', 'is_primary' => true]);
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
+        $guardian = $this->guardian($name);
         $child = Person::factory()->create(['first_name' => 'Kid', 'last_name' => $name, 'birth_date' => now()->subYears(10)->toDateString()]);
-        $child->guardians()->attach($guardian->id);
-        $household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
 
         return app(Registrations::class)->register($this->event, $child, 'child', $guardian);
+    }
+
+    private function guardian(string $name): Person
+    {
+        $guardian = Person::factory()->create(['first_name' => 'G', 'last_name' => $name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => Str::lower($name).'@example.org', 'is_primary' => true]);
+
+        return $guardian;
     }
 
     private function automation(string $key): Automation
@@ -151,7 +155,7 @@ class AutomationsTest extends TestCase
         app(Registrations::class)->cancel($a->load('event'));
         $child = Person::query()->findOrFail($c->person_id);
         $guardian = $child->guardians()->firstOrFail();
-        $user = User::query()->create(['name' => 'G', 'email' => 'gamma@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'gamma@example.org');
 
         $this->actingAs($user)->get('/portal/children/'.$child->public_id)->assertSee('A place has become free!');
         $this->post('/portal/children/'.$child->public_id.'/participations/'.$c->id.'/offer', ['answer' => 'decline'])->assertRedirect();
@@ -228,7 +232,7 @@ class AutomationsTest extends TestCase
         $this->assertSame(['denied', 'not now'], [$again->refresh()->status, $again->refresh()->comment]);
         $this->assertSame(1, Invoice::query()->count());
 
-        $outsider = User::query()->create(['name' => 'x', 'email' => 'x@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $outsider = self::loginAddress(Person::factory()->create()->id, 'x@example.org');
         $third = $engine->trigger($automation, 'scheduled', $this->event, 'z');
         $this->assertNotNull($third);
         $this->expectException(\RuntimeException::class);
@@ -318,6 +322,40 @@ class AutomationsTest extends TestCase
         $this->travel(8)->days();
         $engine->tick();
         $this->assertSame(2, $count(), 'maximum reached');
+    }
+
+    public function test_in_a_patchwork_family_each_legal_guardian_hears_only_about_its_own_children(): void
+    {
+        // Kim: legal guardians Alex and Robin; Sam (half sibling): only Robin. One family (R2).
+        $alex = $this->guardian('Alex');
+        $robin = $this->guardian('Robin');
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Alex', 'birth_date' => now()->subYears(10)->toDateString()]);
+        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Robin', 'birth_date' => now()->subYears(9)->toDateString()]);
+        app(Guardianships::class)->add($kim, $alex, 'test');
+        app(Guardianships::class)->add($kim, $robin, 'test');
+        app(Guardianships::class)->add($sam, $robin, 'test');
+        $participations = collect([app(Registrations::class)->register($this->event, $kim, 'child', $robin), app(Registrations::class)->register($this->event, $sam, 'child', $robin)]);
+
+        $families = Families::group($participations);
+        $this->assertCount(1, $families, 'one family');
+        $family = $families->first();
+        $this->assertNotNull($family);
+        $this->assertEqualsCanonicalizing([$alex->id, $robin->id], array_map(fn (Person $p) => $p->id, $family['recipients']));
+        $this->assertSame([$kim->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($family, $alex)));
+        $this->assertSame([$kim->id, $sam->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($family, $robin)));
+
+        $automation = $this->automation('safety_sheet_reminders');
+        $this->assertCount(1, app(Engine::class)->preview($automation, $this->event));
+        $run = app(Engine::class)->trigger($automation, 'manual', $this->event, null, $this->board);
+        $this->assertSame('done', $run?->status);
+        $mails = OutgoingMail::query()->where('subject', 'like', '%safety sheet%')->get()->keyBy('to_address');
+        $this->assertCount(2, $mails, 'one mail per legal guardian');
+        [$toAlex, $toRobin] = [$mails->get('alex@example.org'), $mails->get('robin@example.org')];
+        $this->assertNotNull($toAlex);
+        $this->assertNotNull($toRobin);
+        $this->assertStringContainsString('safety sheet of Kim.', strip_tags((string) $toAlex->html));
+        $this->assertStringNotContainsString('Sam', (string) $toAlex->html, 'not about a child Alex is no legal guardian of');
+        $this->assertStringContainsString('safety sheet of Kim and Sam.', strip_tags((string) $toRobin->html));
     }
 
     public function test_before_event_trigger_runs_once_per_event(): void

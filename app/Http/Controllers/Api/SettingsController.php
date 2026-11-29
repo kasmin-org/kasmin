@@ -7,6 +7,7 @@ use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\People\Children;
 use App\Support\Settings;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -15,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Settings, also the switches of the accounting ("Use accounting", "Use cost centres", "Use funds"), the four-eyes principle of expense
+ * Settings, also "Use children and legal guardians" (V6), the switches of the accounting ("Use accounting", "Use cost centres", "Use funds"), the four-eyes principle of expense
  * claims and the retention of receipt files and IBAN copies. Scope: settings:write. Bank data, public address, mail test mode, embedding and AI settings are not available
  * here: they could be misused to redirect payments, logins or data.
  */
@@ -26,7 +27,7 @@ class SettingsController extends ApiController
         'organisation_website' => ['nullable', 'url'], 'organisation_legal_footer' => ['nullable', 'string', 'max:1000'],
         'invoice_due_days' => ['required', 'integer', 'min:0', 'max:365'], 'invoice_reminder_days_before' => ['required', 'integer', 'min:0', 'max:365'],
         'invoice_overdue_days' => ['required', 'regex:/^\d+(\s*,\s*\d+)*$/'], 'invoice_attach_paid' => ['required', 'boolean'],
-        'max_guardians' => ['required', 'integer', 'min:1', 'max:20'], 'mailing_approval_above' => ['required', 'integer', 'min:0', 'max:100000'],
+        'max_guardians' => ['required', 'integer', 'min:1', 'max:20'], 'use_children' => ['required', 'boolean'], 'mailing_approval_above' => ['required', 'integer', 'min:0', 'max:100000'],
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
@@ -89,6 +90,10 @@ class SettingsController extends ApiController
             }
         }
         $this->accountingSwitches($data);
+        // "Use children and legal guardians" (V6): switched off only while no person has a running legal guardian.
+        if (array_key_exists(Children::SETTING, $data) && ! $data[Children::SETTING] && Children::used() && ($why = Children::whyStays()) !== null) {
+            throw ValidationException::withMessages([Children::SETTING => [$why]]);
+        }
         // The four-eyes principle of expense claims needs two people who can approve (R34).
         if (($data['expense_four_eyes'] ?? false) && ! FourEyes::on() && ($why = FourEyes::whyNot()) !== null) {
             throw ValidationException::withMessages(['expense_four_eyes' => [$why]]);
@@ -106,7 +111,10 @@ class SettingsController extends ApiController
         if (array_key_exists('use_accounting', $data)) {
             Accounting::set((bool) $data['use_accounting'], 'api'); // with the old and the new value in the audit log
         }
-        foreach (array_diff_key($data, $retention, [FourEyes::SETTING => true, 'use_accounting' => true]) as $key => $value) {
+        if (array_key_exists(Children::SETTING, $data)) {
+            Children::set((bool) $data[Children::SETTING], 'api'); // with the old and the new value in the audit log
+        }
+        foreach (array_diff_key($data, $retention, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {

@@ -8,7 +8,6 @@ use App\Models\MailTemplate;
 use App\Models\MailTemplateContent;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
@@ -60,11 +59,11 @@ class PreviewMailTemplate extends Page
     public function test(): void
     {
         abort_unless(Permissions::current('mailings', 'edit'), 403);
-        /** @var User $user */
+        /** @var Person $user */
         $user = auth()->user();
-        $address = $user->person?->primaryEmail() ?? $user->email;
+        $address = (string) ($user->primaryEmail() ?? $user->loginEmail());
         $rendered = $this->renderedMail();
-        app(Composer::class)->queueRaw($address, $user->name, '[TEST] '.$rendered['subject'], $rendered['html'], Language::current());
+        app(Composer::class)->queueRaw($address, $user->fullName(), '[TEST] '.$rendered['subject'], $rendered['html'], Language::current());
         Audit::record('mail.test_sent', $this->template());
         Notification::make()->title(__('admin.mail.test_sent', ['to' => $address]))->success()->send();
     }
@@ -123,7 +122,7 @@ class PreviewMailTemplate extends Page
         $recipient = $person ?? new Person(['first_name' => 'Alex', 'last_name' => 'Example', 'locale' => $locale]);
         $children = $person !== null ? array_values($person->wards()->get()->all()) : [];
         $participation = $event === null ? null : Participation::query()->where('event_id', $event->id)->whereIn('person_id', [$person?->id, ...array_map(fn (Person $c) => $c->id, $children)])->first();
-        $real = $person === null ? ['event' => null] : app(Placeholders::class)->for($recipient, $locale, ['event' => $event, 'participation' => $participation, 'children' => $children, 'household' => $person->households()->first(), 'login' => false]);
+        $real = $person === null ? ['event' => null] : app(Placeholders::class)->for($recipient, $locale, ['event' => $event, 'participation' => $participation, 'children' => $children, 'login' => false]);
         if ($person === null) {
             $real = ['event' => app(Placeholders::class)->eventValues($event, $locale)];
         }

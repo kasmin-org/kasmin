@@ -5,7 +5,6 @@ namespace App\Support\Auth;
 use App\Models\Event;
 use App\Models\LoginToken;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\Str;
@@ -43,31 +42,47 @@ class LoginLinks
     public const MAIL_WINDOW_SECONDS = 15 * 60;
 
     /**
+     * A link and a code for the person. $sentTo is the address of a login mail: a login with it confirms the address.
+     *
      * @return array{token: string, code: string, model: LoginToken}
      */
-    public function issue(User $user, string $purpose = 'login', string $scope = 'full', ?int $minutes = null, ?int $eventId = null): array
+    public function issue(Person $person, string $purpose = 'login', string $scope = 'full', ?int $minutes = null, ?int $eventId = null, ?string $sentTo = null): array
     {
         $token = Str::random(48);
         $code = Base32H::random(self::CODE_LENGTH);
         $minutes ??= $purpose === 'mail_link' ? self::MAIL_LINK_DAYS * 24 * 60 : self::LINK_MINUTES;
+        [$column, $owner] = $this->owner($person);
         if ($purpose === 'login') {
             // Only the code of the newest mail counts; the links of older mails keep working until they expire.
-            $user->loginTokens()->where('purpose', 'login')->whereNull('used_at')->whereNotNull('code_hash')->update(['code_hash' => null]);
+            LoginToken::query()->where($column, $owner)->where('purpose', 'login')->whereNull('used_at')->whereNotNull('code_hash')->update(['code_hash' => null]);
         }
 
-        $model = $user->loginTokens()->create([
+        // forceCreate: the column of the owner differs while the upgrade is pending (mass assignment caches the columns).
+        $model = LoginToken::query()->forceCreate(array_filter([
+            $column => $owner,
             'token_hash' => hash('sha256', $token),
-            'code_hash' => hash('sha256', $user->id.'|'.$code),
+            'code_hash' => hash('sha256', $person->id.'|'.$code),
             'purpose' => $purpose,
             'scope' => $scope,
+            'sent_to' => $column === 'person_id' && $sentTo !== null ? Str::lower(trim($sentTo)) : null,
             'expires_at' => now()->addMinutes($minutes),
             'event_id' => $eventId,
             'created_ip' => app()->runningInConsole() ? null : request()->ip(),
-        ]);
+        ], fn ($value) => $value !== null));
 
-        Audit::record('login.token_issued', $user, null, ['token_id' => $model->id, 'purpose' => $purpose, 'scope' => $scope], 'system');
+        Audit::record('login.token_issued', $person, null, ['token_id' => $model->id, 'purpose' => $purpose, 'scope' => $scope], 'system');
 
         return ['token' => $token, 'code' => Base32H::format($code), 'model' => $model];
+    }
+
+    /**
+     * Column and value that link a token to the person; while the upgrade to 0.34 is pending, the old account.
+     *
+     * @return array{0: string, 1: int|null}
+     */
+    private function owner(Person $person): array
+    {
+        return LegacyLogins::active() ? ['user_id', LegacyLogins::accountOf($person)] : ['person_id', $person->id];
     }
 
     /**
@@ -94,7 +109,7 @@ class LoginLinks
         // Beyond the usual 30 days a link about an event counts only while the person is still signed up for it: a
         // cancellation, a cancelled event or the end of the guardianship shortens it at once (B14).
         if ($model->purpose === 'mail_link' && $model->event_id !== null && now()->gt($model->created_at->copy()->addDays(self::MAIL_LINK_DAYS))) {
-            $person = $model->user?->person;
+            $person = $model->owner();
             $event = Event::query()->find($model->event_id);
             if ($person === null || $event === null || ! $this->signedUp($person, $event)) {
                 return null;
@@ -131,27 +146,28 @@ class LoginLinks
     }
 
     /** Ends all links in older mails of this person (B14); login links of the last 30 minutes stay. */
-    public function revokeMailLinks(User $user): int
+    public function revokeMailLinks(Person $person): int
     {
-        $count = $user->loginTokens()->where('purpose', 'mail_link')->where('expires_at', '>', now())->update(['expires_at' => now()]);
-        Audit::record('login.mail_links_revoked', $user, null, ['count' => $count]);
+        $count = $person->loginTokens()->where('purpose', 'mail_link')->where('expires_at', '>', now())->update(['expires_at' => now()]);
+        Audit::record('login.mail_links_revoked', $person, null, ['count' => $count]);
 
         return $count;
     }
 
-    public function redeemCode(User $user, string $code): ?LoginToken
+    public function redeemCode(Person $person, string $code): ?LoginToken
     {
-        $key = 'login-code-failures|'.$user->id;
+        $key = 'login-code-failures|'.$person->id;
         if (RateLimiter::tooManyAttempts($key, self::CODE_FAILURES)) {
-            Audit::record('login.code_locked', $user, null, [], 'system');
+            Audit::record('login.code_locked', $person, null, [], 'system');
 
             return null;
         }
         $code = Base32H::normalize($code);
+        [$column, $owner] = $this->owner($person);
         $model = strlen($code) === self::CODE_LENGTH
-            ? $user->loginTokens()->whereNull('used_at')->where('expires_at', '>', now())->where('purpose', 'login')->whereNotNull('code_hash')->latest('id')->first()
+            ? LoginToken::query()->where($column, $owner)->whereNull('used_at')->where('expires_at', '>', now())->where('purpose', 'login')->whereNotNull('code_hash')->latest('id')->first()
             : null;
-        if ($model !== null && $model->isUsable() && hash_equals((string) $model->getAttribute('code_hash'), hash('sha256', $user->id.'|'.$code))) {
+        if ($model !== null && $model->isUsable() && hash_equals((string) $model->getAttribute('code_hash'), hash('sha256', $person->id.'|'.$code))) {
             RateLimiter::clear($key);
 
             return $this->consume($model);
@@ -163,12 +179,21 @@ class LoginLinks
         return null;
     }
 
-    public function consume(LoginToken $model): LoginToken
+    /**
+     * Uses the link or code; null if it was used meanwhile. Mail links (newsletter, invoice) may be used more than once until
+     * they expire; all other links once – also when two requests come at the same moment (one conditional update).
+     */
+    public function consume(LoginToken $model): ?LoginToken
     {
-        // Mail links (newsletter, invoice) may be used more than once until they expire; all other links once.
-        if ($model->purpose !== 'mail_link') {
-            $model->forceFill(['used_at' => now()])->save();
+        if ($model->purpose === 'mail_link') {
+            return $model;
         }
+        $now = now();
+        $used = LoginToken::query()->whereKey($model->getKey())->whereNull('used_at')->where('expires_at', '>', $now)->update(['used_at' => $now]);
+        if ($used !== 1) {
+            return null;
+        }
+        $model->forceFill(['used_at' => $now])->syncOriginalAttribute('used_at');
 
         return $model;
     }

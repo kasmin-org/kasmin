@@ -15,7 +15,6 @@ use App\Models\JournalLine;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\BankReconciliation;
@@ -46,7 +45,7 @@ class UnclearPaymentsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -56,7 +55,7 @@ class UnclearPaymentsTest extends TestCase
         app()->setLocale('en');
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
     }
 

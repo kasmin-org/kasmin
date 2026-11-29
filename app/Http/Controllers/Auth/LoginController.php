@@ -4,12 +4,13 @@ namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
 use App\Mail\LoginLinkMail;
-use App\Models\ContactPoint;
 use App\Models\LoginToken;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\AdminLoginNotice;
+use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Http\RedirectResponse;
@@ -20,7 +21,8 @@ use Illuminate\View\View;
 
 /**
  * Passwordless login: e-mail → link and code. Opening a link never logs in by itself (mail scanners open links);
- * the page shows a button that has to be pressed.
+ * the page shows a button that has to be pressed. Who may log in decides Logins (0.34: every person with a login
+ * address who is not locked, not anonymised and old enough); the answer never shows whether an address is known.
  */
 class LoginController extends Controller
 {
@@ -46,13 +48,12 @@ class LoginController extends Controller
 
     public function sendTo(string $email): RedirectResponse
     {
-        $user = $this->findUser($email);
+        $person = Logins::find($email);
 
-        if ($user !== null && (! $this->upgradePending() || $user->hasAnyRole(['administrator'])) && $this->links->mayMail($email)) {
-            ['token' => $token, 'code' => $code] = $this->links->issue($user);
-            $name = $user->person->first_name ?? $user->name;
-            Mail::to($email)->locale($user->person->locale ?? app()->getLocale())
-                ->send(new LoginLinkMail($name, route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+        if ($person !== null && $person->mayLogIn() && (! $this->upgradePending() || $person->isAdministrator()) && $this->links->mayMail($email)) {
+            ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email);
+            Mail::to($email)->locale($person->locale)
+                ->send(new LoginLinkMail($person->first_name, route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
         }
 
         // Same answer whether or not the address exists (no account enumeration).
@@ -72,13 +73,14 @@ class LoginController extends Controller
     public function consumeLink(Request $request, string $token): RedirectResponse
     {
         $model = $this->links->findByToken($token);
-        if ($model === null) {
+        $used = $model !== null ? $this->links->consume($model) : null; // null: used meanwhile by another request
+        if ($used === null) {
             Audit::record('login.failed', null, null, ['method' => 'link', 'reason' => 'invalid_or_expired'], 'system');
 
             return redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
         }
 
-        return $this->login($request, $this->links->consume($model), match ($model->purpose) {
+        return $this->login($request, $used, match ($used->purpose) {
             'mail_link' => 'mail_link', 'cli' => 'cli_link', default => 'magic_link',
         });
     }
@@ -91,11 +93,11 @@ class LoginController extends Controller
     public function consumeCode(Request $request): RedirectResponse
     {
         $data = $request->validate(['email' => ['required', 'email'], 'code' => ['required', 'string', 'max:20']]);
-        $user = $this->findUser(mb_strtolower(trim($data['email'])));
-        $model = $user !== null ? $this->links->redeemCode($user, $data['code']) : null;
+        $person = Logins::find((string) $data['email']);
+        $model = $person !== null ? $this->links->redeemCode($person, $data['code']) : null;
 
         if ($model === null) {
-            Audit::record('login.failed', $user, null, ['method' => 'code', 'reason' => 'wrong_code'], 'system');
+            Audit::record('login.failed', $person, null, ['method' => 'code', 'reason' => 'wrong_code'], 'system');
 
             return back()->withInput()->withErrors(['code' => __('auth_link.code_refused')]);
         }
@@ -115,45 +117,64 @@ class LoginController extends Controller
 
     private function login(Request $request, LoginToken $token, string $method): RedirectResponse
     {
-        /** @var User $user */
-        $user = $token->user;
+        $person = $token->owner();
+        // Locked, anonymised, too young or without a login address since the mail was sent: no login (V17).
+        if ($person === null || ! $person->mayLogIn()) {
+            Audit::record('login.failed', $person, null, ['method' => $method, 'reason' => 'not_allowed'], 'system');
+
+            return redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
+        }
         // Remembered devices only for full logins without administrative role: every administrator login is reported (LG02).
         $limited = $token->scope === 'limited';
         $pending = $this->upgradePending();
-        if ($pending && ($limited || ! $user->hasAnyRole(['administrator']))) {
+        if ($pending && ($limited || ! $person->isAdministrator())) {
             return redirect()->route('login')->withErrors(['email' => __('system.upgrade.only_administrators')]);
         }
-        Auth::login($user, remember: ! $limited && ! $user->isAdministrative());
+        $legacy = LegacyLogins::active();
+        Auth::login($person, remember: ! $limited && ! $legacy && ! $person->isAdministrative());
         $request->session()->regenerate();
         $request->session()->put('login_scope', $token->scope);
-        $user->forceFill(['last_login_at' => now()])->save();
+        if (! $legacy) {
+            $this->remember($person, ['last_login_at' => now()]);
+            // A code or the link of a login mail proves the address it went to (Logins); links in other mails do not.
+            if ($token->purpose === 'login') {
+                Logins::confirmAddress($person, $token->getAttribute('sent_to'), $method);
+            }
+        }
 
-        Audit::record('login.succeeded', $user, null, [
+        Audit::record('login.succeeded', $person, null, [
             'method' => $method, 'token_id' => $token->id, 'purpose' => $token->purpose, 'scope' => $token->scope,
-        ], 'user', $user->id);
+        ], 'person', $person->id);
 
         // The notice uses tables that may still be upgraded.
-        $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($user, $request, $method), report: false) : app(AdminLoginNotice::class)->send($user, $request, $method);
-        if ($pending) {
+        $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($person, $request, $method), report: false) : app(AdminLoginNotice::class)->send($person, $request, $method);
+        // The second factor also before the upgrade – except for the upgrade to 0.34, whose secrets are still in the old table.
+        $secondFactor = $person->requiresSecondFactor() && ! $legacy;
+        if ($pending && ! $secondFactor) {
             return redirect()->route('system.upgrade');
         }
 
-        if ($user->requiresSecondFactor()) {
+        if ($secondFactor) {
+            if ($pending) {
+                $request->session()->put('url.intended', route('system.upgrade'));
+            }
+
             return redirect()->route('two-factor');
         }
 
-        return redirect()->intended($user->isAdministrative() && ! $limited ? '/admin' : route('portal'));
+        return redirect()->intended($person->isAdministrative() && ! $limited ? '/admin' : route('portal'));
     }
 
-    private function findUser(string $email): ?User
+    /**
+     * Writes fields of the login without an entry "person changed" and without changing "updated" of the person.
+     *
+     * @param  array<string, mixed>  $values
+     */
+    private function remember(Person $person, array $values): void
     {
-        $user = User::query()->where('email', $email)->first();
-        if ($user !== null) {
-            return $user;
-        }
-        $personId = ContactPoint::query()->where('type', 'email')->where('value', $email)
-            ->whereJsonContains('purposes', 'login')->value('person_id');
-
-        return $personId !== null ? User::query()->where('person_id', $personId)->first() : null;
+        $person->forceFill($values);
+        $person->timestamps = false;
+        $person->saveQuietly();
+        $person->timestamps = true;
     }
 }

@@ -15,7 +15,6 @@ use App\Models\JournalEntry;
 use App\Models\OutgoingPayment;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
@@ -42,7 +41,7 @@ class UseAccountingTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     private Person $payer;
 
@@ -55,7 +54,7 @@ class UseAccountingTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
         $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
     }
 
@@ -144,7 +143,7 @@ class UseAccountingTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $user = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $admin->id]);
+        $user = self::loginAddress($admin->id, 'ada@example.org');
         $token = ApiToken::issue($user, 'test', ['finance:read', 'finance:write', 'settings:write'])['plain'];
         foreach (['/api/v1/accounting/accounts', '/api/v1/accounting/periods', '/api/v1/accounting/deferrals', '/api/v1/expense-claims', '/api/v1/advances'] as $url) {
             $this->withToken($token)->getJson($url)->assertStatus(409)->assertJsonPath('message', __('accounting.switch.off_api'));
@@ -160,7 +159,7 @@ class UseAccountingTest extends TestCase
         $this->assertStringContainsString('HTTP 409', (string) $answer->json('result.content.0.text'));
 
         // The portal has no page for expense claims; a date of a document waits for nothing.
-        $this->assertFalse(PortalExpensesController::mayUse(Person::query()->findOrFail($this->treasurer->person_id)));
+        $this->assertFalse(PortalExpensesController::mayUse($this->treasurer));
         $this->assertNull(BookingDate::hint('2027-03-10', document: true));
         $this->assertNull(BookingDate::refusal('2030-01-01'));
     }
@@ -176,7 +175,7 @@ class UseAccountingTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $token = ApiToken::issue(User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $admin->id]), 'test', ['settings:write', 'finance:write'])['plain'];
+        $token = ApiToken::issue(self::loginAddress($admin->id, 'ada@example.org'), 'test', ['settings:write', 'finance:write'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_accounting' => true])->assertOk()->assertJsonPath('data.use_accounting', '1');
         $this->assertSame(0, JournalEntry::query()->count(), 'nothing before the first period');
 
@@ -190,7 +189,7 @@ class UseAccountingTest extends TestCase
     {
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $token = ApiToken::issue(User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $admin->id]), 'test', ['settings:write'])['plain'];
+        $token = ApiToken::issue(self::loginAddress($admin->id, 'ada@example.org'), 'test', ['settings:write'])['plain'];
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale']);
         $claim = app(ExpenseClaims::class)->submit($kim, ['date' => '2027-03-01', 'amount_cents' => 1200, 'purpose' => 'Glue']);
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);

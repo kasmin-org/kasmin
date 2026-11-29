@@ -10,7 +10,6 @@ use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\TransferBatch;
-use App\Models\User;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -24,7 +23,7 @@ class SupplierInvoicesApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -37,7 +36,7 @@ class SupplierInvoicesApiTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Owner', 'email' => 'owner@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
 
     /** @param  list<string>  $scopes */

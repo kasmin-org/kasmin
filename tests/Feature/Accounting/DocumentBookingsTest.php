@@ -11,7 +11,6 @@ use App\Models\BankImport;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventSeries;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -23,7 +22,6 @@ use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
@@ -34,6 +32,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -50,8 +49,6 @@ class DocumentBookingsTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
-
-    private Household $household;
 
     private Person $guardian;
 
@@ -73,9 +70,7 @@ class DocumentBookingsTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
-        $this->household = Household::query()->create(['name' => 'Ash']);
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
-        $this->household->members()->attach($this->guardian->id, ['role' => 'guardian']);
     }
 
     private function start(string $from = '2027-01-01', string $to = '2027-12-31'): Period
@@ -86,8 +81,7 @@ class DocumentBookingsTest extends TestCase
     private function child(string $name, string $birth): Participation
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $birth]);
-        $child->guardians()->attach($this->guardian->id);
-        $this->household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $this->guardian, 'admin');
 
         return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
     }
@@ -193,7 +187,7 @@ class DocumentBookingsTest extends TestCase
         Person::query()->findOrFail($ann->person_id)->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => '2027-01-01']);
         $fees = app(MembershipFees::class);
         Settings::set('default_locale', 'de'); // the journal speaks the language of the installation
-        $membership = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()));
+        $membership = app(Invoices::class)->issue($fees->draft(2027, $fees->pending(2027)->first() ?? collect()) ?? throw new \RuntimeException('nothing owed'));
         $this->assertSame(['receivables: +5000', 'membership_fees: -5000 [Camp]'], $this->lines($this->entry($membership, 'invoice')));
         $this->assertSame('Rechnung '.$membership->number.' – Alex Ash', $this->entry($membership, 'invoice')->text);
 
@@ -219,10 +213,11 @@ class DocumentBookingsTest extends TestCase
         $entry = $this->entry($credit, 'credit_note');
         $this->assertSame('2027-02-01', $entry->date->toDateString());
         $this->assertSame(['receivables: -68000', 'event_income: +35000 [Camp]', 'event_income: +35000 [Camp]', 'discounts: -2000 [Camp]'], $this->lines($entry));
-        // What was paid leaves the receivables and becomes a credit of the family, on the day of the cancellation.
+        // What was paid leaves the receivables and becomes a credit of the payer, on the day of the cancellation.
         $payment = Payment::query()->sole();
         $move = $this->entry($payment, 'credit');
         $this->assertSame(['2027-02-01', ['receivables: +30000', 'credits: -30000']], [$move->date->toDateString(), $this->lines($move)]);
+        $this->assertSame([$this->guardian->id, $this->guardian->id], [$payment->payer_id, $move->lines->firstWhere('credit_cents', 30000)?->person_id], 'the credit of the payer of the invoice (R22)');
         $this->assertSame([0, 0, 0, -30000, 30000], [$this->balance('receivables'), $this->balance('event_income'), $this->balance('discounts'), $this->balance('credits'), $this->balance('bank')]);
     }
 
@@ -358,8 +353,8 @@ class DocumentBookingsTest extends TestCase
     {
         Settings::set('ai_processing', 'non_confidential');
         $this->guardian->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
-        $token = ApiToken::issue($user, 'test', ['events:read', 'events:write', 'people:read', 'people:write'])['plain'];
+        $person = self::loginAddress($this->guardian->id, 'alex@example.org');
+        $token = ApiToken::issue($person, 'test', ['events:read', 'events:write', 'people:read', 'people:write'])['plain'];
         $fees = Account::query()->create(['name' => 'Camp contributions', 'type' => 'income']);
         $id = $this->event->public_id;
 
@@ -379,7 +374,7 @@ class DocumentBookingsTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/membership-types/child', ['cost_center' => 'Nowhere'])->assertUnprocessable()->assertJsonValidationErrors('cost_center');
 
         // The same through MCP.
-        $mcp = ApiToken::issue($user, 'assistant', ['events:read', 'events:write', 'people:read', 'people:write'], true)['plain'];
+        $mcp = ApiToken::issue($person, 'assistant', ['events:read', 'events:write', 'people:read', 'people:write'], true)['plain'];
         $tool = fn (string $name, array $arguments) => (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk()->json('result.content.0.text'), true);
         $this->assertSame('Camp', $tool('get_event', ['id' => $id])['data']['cost_center'] ?? null, 'the cost centre of the series');
@@ -391,7 +386,7 @@ class DocumentBookingsTest extends TestCase
     {
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->guardian->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]));
+        $this->actingAs(self::loginAddress($this->guardian->id, 'alex@example.org'));
         $fees = Account::query()->create(['name' => 'Camp contributions', 'type' => 'income']);
         $type = MembershipType::query()->where('key', 'child')->firstOrFail();
         $series = EventSeries::query()->create(['name' => 'Camps']);

@@ -15,7 +15,6 @@ use App\Models\Refund;
 use App\Models\Role;
 use App\Models\SupplierInvoice;
 use App\Models\TransferBatch;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
@@ -50,7 +49,7 @@ class BankReconciliationTest extends TestCase
 
     private BankReconciliation $bank;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -64,7 +63,7 @@ class BankReconciliationTest extends TestCase
         $this->bank = app(BankReconciliation::class);
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
     /**

@@ -4,11 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Auth\Permissions;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Language;
+use App\Support\People\Children;
 use App\Support\Settings;
 use App\Support\System\Updater;
 use BackedEnum;
@@ -42,9 +43,9 @@ class GlobalSettingsPage extends SettingsPage
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && (Permissions::administrator());
+        return $person instanceof Person && (Permissions::administrator());
     }
 
     protected static function keys(): array
@@ -55,7 +56,7 @@ class GlobalSettingsPage extends SettingsPage
 
     protected static function switches(): array
     {
-        return ['auto_update', 'use_cost_centers', 'use_funds'];
+        return ['auto_update', 'use_cost_centers', 'use_funds', Children::SETTING];
     }
 
     protected static function section(): string
@@ -82,6 +83,15 @@ class GlobalSettingsPage extends SettingsPage
                         if ($value && ! $get('use_cost_centers')) {
                             $fail(__('accounting.switch.cost_centers_first'));
                         } elseif (! $value && Accounting::funds() && ($why = Accounting::whyFundsStay()) !== null) {
+                            $fail($why);
+                        }
+                    }),
+            ]),
+            // V6: "Use children and legal guardians"; off only while nobody has a running legal guardian.
+            Section::make(__('people.children_switch.title'))->description(__('people.children_switch.intro'))->visible(fn () => Permissions::administrator())->schema([
+                Toggle::make(Children::SETTING)->label(__('people.children_switch.use'))->helperText(__('people.children_switch.use_hint'))
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (! $value && Children::used() && ($why = Children::whyStays()) !== null) {
                             $fail($why);
                         }
                     }),
@@ -120,6 +130,15 @@ class GlobalSettingsPage extends SettingsPage
     protected function filling(array &$data): void
     {
         $data['default_locale'] = Language::current();
+    }
+
+    protected function storing(string $key, mixed $value): mixed
+    {
+        if ($key === Children::SETTING) {
+            Children::set($value === '1', 'global'); // checked again, with the old and the new value in the audit log
+        }
+
+        return $value;
     }
 
     protected function saved(array $data): void

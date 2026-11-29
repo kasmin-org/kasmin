@@ -5,14 +5,13 @@ namespace Tests\Feature\Events;
 use App\Filament\Resources\Events\Pages\EventDivisions;
 use App\Models\Event;
 use App\Models\EventDivision;
-use App\Models\Household;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Divisions;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
+use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
@@ -38,12 +37,20 @@ class DivisionsTest extends TestCase
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
     }
 
-    private function join(string $name, int $age, string $gender, string $role = 'child', ?Household $family = null, string $status = 'registered'): Participation
+    /** @param  list<Person>  $guardians */
+    private function join(string $name, int $age, string $gender, string $role = 'child', array $guardians = [], string $status = 'registered'): Participation
     {
-        $person = Person::factory()->create(['first_name' => $name, 'last_name' => $family->name ?? 'Solo', 'birth_date' => Carbon::parse('2027-08-01')->subYears($age)->subMonth(), 'gender' => $gender]);
-        $family?->members()->attach($person->id, ['role' => 'child']);
+        $person = Person::factory()->create(['first_name' => $name, 'last_name' => $guardians[0]->last_name ?? 'Solo', 'birth_date' => Carbon::parse('2027-08-01')->subYears($age)->subMonth(), 'gender' => $gender]);
+        foreach ($guardians as $guardian) {
+            app(Guardianships::class)->add($person, $guardian, 'test');
+        }
 
         return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $person->id, 'role_key' => $role, 'status' => $status, 'registered_at' => now()]);
+    }
+
+    private function guardian(string $lastName): Person
+    {
+        return Person::factory()->create(['last_name' => $lastName, 'birth_date' => '1985-01-01']);
     }
 
     /** @return array<string, list<string>> unit name => first names */
@@ -59,9 +66,10 @@ class DivisionsTest extends TestCase
 
     public function test_groups_are_equal_mixed_and_keep_siblings_apart(): void
     {
-        $ash = Household::query()->create(['name' => 'Ash']);
-        $this->join('Ann', 9, 'female', family: $ash);
-        $this->join('Ben', 11, 'male', family: $ash);
+        // Half siblings: each has a legal guardian of its own and one they share – the same family (R2).
+        $shared = $this->guardian('Ash');
+        $this->join('Ann', 9, 'female', guardians: [$shared, $this->guardian('Ash')]);
+        $this->join('Ben', 11, 'male', guardians: [$this->guardian('Ash'), $shared]);
         foreach ([['Cy', 9, 'male'], ['Dee', 9, 'female'], ['Eli', 11, 'male'], ['Fay', 11, 'female'], ['Gus', 13, 'male'], ['Hal', 13, 'female']] as [$name, $age, $gender]) {
             $this->join($name, $age, $gender);
         }
@@ -94,9 +102,9 @@ class DivisionsTest extends TestCase
 
     public function test_rooms_separate_the_genders_respect_the_beds_and_keep_siblings_together(): void
     {
-        $birch = Household::query()->create(['name' => 'Birch']);
-        $this->join('Ada', 9, 'female', family: $birch);
-        $this->join('Bea', 12, 'female', family: $birch);
+        $birch = $this->guardian('Birch');
+        $this->join('Ada', 9, 'female', guardians: [$birch]);
+        $this->join('Bea', 12, 'female', guardians: [$birch]);
         foreach ([['Cleo', 10, 'female'], ['Dan', 9, 'male'], ['Ed', 10, 'male'], ['Finn', 12, 'male'], ['Gil', 12, 'male']] as [$name, $age, $gender]) {
             $this->join($name, $age, $gender);
         }
@@ -123,12 +131,12 @@ class DivisionsTest extends TestCase
     public function test_the_page_creates_proposes_and_moves_and_only_editors_may_change(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $make = function (string $role): User {
+        $make = function (string $role): Person {
             auth()->forgetUser();
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, $role.'@example.org');
         };
         $admin = $make('administrator');
         $safety = $make('safety_officer');

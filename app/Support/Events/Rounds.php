@@ -47,7 +47,7 @@ class Rounds
         }
         $past = Participation::query()->whereIn('status', EventLists::STATUSES)
             ->whereHas('event', fn ($q) => $q->where('event_series_id', $event->event_series_id)->where('ends_at', '<', $event->starts_at)->where('id', '!=', $event->id))
-            ->with('event', 'person.households', 'person.guardians')->get();
+            ->with('event', 'person.guardians')->get();
         $previous = Event::query()->where('event_series_id', $event->event_series_id)->where('starts_at', '<', $event->starts_at)->whereKeyNot($event->id)->orderByDesc('starts_at')->first();
         // Everyone who already has a registration is left out, also those who declined; people on the waitlist get the offer.
         $known = Participation::query()->where('event_id', $event->id)->where(fn ($q) => $q->where('status', '!=', 'waitlist')->orWhere('role_key', '!=', $round->role_key))->pluck('person_id')->all();

@@ -9,10 +9,49 @@ With the standard content two forms are installed:
   has to be **confirmed every year**.
 - **General information** – T-shirt size and "I need new T-shirts".
 
+With the [template](installation.md#templates) *Club without children* the form **Emergency contact and health** is
+installed instead: insurance, diet, intolerances, allergies, permanent medication, special medical needs and notes, for
+adults, confirmed every year.
+
+## For children, for adults or for everybody
+
+Every person form says whom it is for (*For*), and that decides who fills it in:
+
+| For | Applies to | Filled in and confirmed by |
+|---|---|---|
+| Children | people with a running legal guardian | their legal guardians; the child itself only reads it |
+| Adults | people without a running legal guardian | the person itself, in the portal |
+| Everybody (default) | both | each as above |
+
+*Applies until age* counts in addition: the safety sheet of the camp template is for everybody **until 16**, so it
+applies to children and to the few people under 16 without a legal guardian. A person is an adult for its forms as soon
+as no guardianship is running any more – also a 17-year-old whose guardianship ended with *Guardianship ends at age*.
+While *Use children and legal guardians* is off, everybody is an adult.
+
+```
+                    Kim, 10                 Sam, 34                 Lou, 16
+                    legal guardian Alex     no legal guardian       guardianship ended
+  ────────────────  ──────────────────────  ──────────────────────  ──────────────────────
+  For: children     applies – Alex fills    –                       –
+  For: adults       –                       applies – Sam fills     applies – Lou fills
+  For: everybody    applies – Alex fills    applies – Sam fills     applies – Lou fills
+```
+
+**Adults fill in their own forms** – the safety sheet included – in the portal under *My registrations* (their own page, with their forms),
+see the values of the last year pre-filled, confirm them once a year with one click and keep their **emergency
+contacts** under *Emergency contacts* (the form links there). The start page of the portal asks for a missing or
+expired sheet before an event the person is registered for, and the automation *Safety sheet reminders* writes to the
+person itself. Versions, encryption, rights and the audit log are the same as for children.
+
+**Example:** a camp wants its team (adults) to fill in a safety sheet too. Set the safety sheet to *For: everybody* and
+empty *Applies until age*. From then on the 40 counsellors see the sheet in the portal; the kitchen and medical lists of
+the camp show children and counsellors in one list. A club without children uses *For: adults*.
+
 ## Form builder
 
 Administrators edit forms under *Forms*: fields with type (text, long text, choice, multiple choice, yes/no, number,
-date, year or no/unknown, phone, e-mail, "none or text", repeatable group, person, consent), labels and **help texts (tooltips)**,
+date, year or no/unknown, phone, e-mail, "none or text", repeatable group, person, consent, and in questions of an event
+*custom field*), labels and **help texts (tooltips)**,
 required, **confidentiality** (normal, health, ID/insurance number), carry-over to the next
 year and use in lists. Every change creates a new **form version**; existing answers keep theirs.
 
@@ -26,11 +65,28 @@ year and use in lists. Every change creates a new **form version**; existing ans
 - **Person**: a legal guardian of the child or another person, if wanted with their insurance number. A number already
   given for a sibling is filled in, only for a legal guardian of both children.
 
+- **Custom field** (questions of an event only): see [Questions that write into custom fields](#questions-that-write-into-custom-fields).
+
 New installations whose time zone is Vienna, Berlin or Zurich get the carriers and the number format of that country.
 Existing forms are not changed by an update; change the fields in the form builder if you want the new types.
 
 Once there are answers, only people with access to the **safety sheets** can remove or rename confidential fields, make
 them less confidential, or delete the safety sheet. Form rights alone never open health data.
+
+### Questions that write into custom fields
+
+A question of an event (or of a public form) can be a [custom field](person-fields.md), e.g. *Spirit name* on the form
+of a vision quest or *Member since* on a membership application. It is asked like a question of the type of the field
+(text, number, date, a choice with the choices of the field), is checked like the field, kept as an answer, and goes
+into the field of the person:
+
+| Where it is answered | Field still empty | Field has a value |
+|---|---|---|
+| Public form (also through the public API) | filled | stays – a public form never overwrites what is known |
+| Portal (registration or *Change answers*) | filled | replaced, if the person may change the field in the portal (*In the portal: changed by the person*); otherwise it stays |
+
+In the portal the question shows the current value of the field. Only fields the user may change can be chosen, no
+automatic numbers; the lists of the event show such answers only to people who may see the field.
 
 ## Export and import
 
@@ -44,15 +100,42 @@ the file are removed, answers stay. The same format works with the API (`GET`/`P
 Forms have unique names. A field keeps its internal key when its label changes, so answers given before and
 placeholders in mail templates keep working.
 
+### A label only once per form
+
+Within one form every **label appears once** (0.34, R14): two fields *Allergies* could not be told apart in lists, the Excel export,
+the summary, mail placeholders and the history. Labels count as the same without regard to case and spaces – *Allergies*,
+*allergies* and *Allergies* with a space at the end are the same label. The form builder shows the error at the fields and saves nothing; the API
+(`PUT /forms/{form}/definition`) and MCP (`save_form_definition`) answer 422 (field `fields`). Different forms may of course use
+the same label.
+
+Forms of earlier versions may still have a label twice. The update to 0.34 **renames nothing** – a changed label would change
+what people see and what answers mean. Instead it raises the system notification *Forms with the same label twice* with the
+names of the forms, and the system status lists the forms and the labels (*Labels of form fields*, warning) until one label of
+each pair is changed; then the notification is resolved by itself.
+
+```
+ Form "Safety sheet"            update to 0.34                  after a label is changed
+ ┌───────────────────┐          ┌──────────────────────────┐    ┌───────────────────────┐
+ │ Allergies         │   ──▶    │ system notification      │ ─▶ │ notification resolved │
+ │ ...               │          │ system status: warning   │    │ status: no warning    │
+ │ allergies         │          │ nothing renamed          │    └───────────────────────┘
+ └───────────────────┘          └──────────────────────────┘
+```
+
 ## Emergency contacts
 
-The **legal guardians are always the first emergency contacts**, taken automatically with their phone numbers.
-Further emergency contacts (e.g. grandparents) belong to the **family** and appear on the safety sheet of every
-child of the family. The legal guardians choose their order on the page *Emergency contacts*.
+The **legal guardians are always the first emergency contacts**, taken automatically with their phone numbers; they
+choose their order on the page *Emergency contacts* in the portal. Further emergency contacts (e.g. grandparents)
+belong to the **person** who enters them – in the portal, or on the person page with the right *Safety sheets and health
+data* (view to see them, edit to change them), up to ten – and appear on its own safety sheet and on that of each of its
+children. A child's sheet shows its legal guardians, its own contacts and those of its legal guardians, each contact once
+(see [Families](families.md#emergency-contacts)).
 
 ## Confirmation and history
 
-Legal guardians fill in the form in the portal with last year's values pre-filled. When the confirmation is due
+Legal guardians fill in the form in the portal with last year's values pre-filled, adults their own (see above). The address of a form in the portal names it
+by its **number** (since 0.34, R15), e.g. `/portal/children/01J…/forms/12`; addresses with the internal name of earlier versions
+(`…/forms/safety_sheet`) are not forwarded – open the form from the portal again. When the confirmation is due
 they can confirm everything unchanged with one click. Every save or confirmation is a new version with date and
 person; the history shows which fields changed.
 
@@ -65,8 +148,9 @@ The automation *Safety sheet reminders* first sends the request to fill in the s
 only has to be confirmed, and then reminders. After confirming, the legal guardian gets a thank-you mail; switch off a
 mail template if you do not want it. Existing installations get the two new templates with the update.
 
-*Events → Lists → Safety sheets still missing* lists the families; select some and send them a reminder with one click
-(needs the right to edit events or safety sheets; a family is not reminded twice within 12 hours).
+*Events → Lists → Safety sheets still missing* lists the families (for an adult: its own phone number); select some and send them a reminder with one click –
+each recipient gets one mail with its own children (needs the right to edit events or safety sheets; nobody is
+reminded twice within 12 hours).
 
 Webhook `form.confirmed`: form, person and time, never values or field names.
 
@@ -78,4 +162,4 @@ Webhook `form.confirmed`: form, person and time, never values or field names.
   summary after confirming, without insurance and ID numbers (default: no summary). The file is made when the mail is
   sent and is not stored with the mail; it can be sent for 48 hours.
 - In the admin interface only the **safety role** and **administrators** see the safety data; every view is logged.
-- Children with their own login see their safety sheet read-only.
+- Children with their own login see their safety sheet read-only; adults fill in their own.

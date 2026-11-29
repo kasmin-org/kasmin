@@ -71,7 +71,13 @@ class Periods
         return ['period' => $period->name, 'from' => $period->starts_on->isoFormat('L'), 'to' => $period->ends_on->isoFormat('L')];
     }
 
-    public function create(string $name, \DateTimeInterface|string $startsOn, \DateTimeInterface|string $endsOn): Period
+    /**
+     * Creates a period after the last or before the first one. It takes over the active cost centres and the allocation keys
+     * of the period before, and – only with $copyBudgets (Q3; the form's checkbox, off by default) – its budget.
+     *
+     * @throws AccountingException
+     */
+    public function create(string $name, \DateTimeInterface|string $startsOn, \DateTimeInterface|string $endsOn, bool $copyBudgets = false): Period
     {
         $start = Carbon::parse($startsOn)->startOfDay();
         $end = Carbon::parse($endsOn)->startOfDay();
@@ -91,8 +97,11 @@ class Periods
         if ($first !== null && $earliest) {
             self::guardOpeningValues();
         }
+        if ($copyBudgets && ($last === null || ! $start->greaterThan($last->ends_on))) {
+            throw AccountingException::because('budget_no_previous', ['period' => trim($name)]);
+        }
 
-        $period = DB::transaction(function () use ($name, $start, $end, $last, $first, $earliest) {
+        $period = DB::transaction(function () use ($name, $start, $end, $last, $first, $earliest, $copyBudgets) {
             if ($first !== null && $earliest) {
                 app(Opening::class)->forget(); // the accounting starts earlier: the opening is made anew for the new start
             }
@@ -105,6 +114,9 @@ class Periods
                 AllocationRule::query()->create(['period_id' => $period->id] + $rule->only(['source_cost_center_id', 'target_cost_center_id', 'kind', 'value']));
             }
             Audit::record('period.created', $period);
+            if ($copyBudgets && $previous !== null) {
+                app(Budgets::class)->copy($previous, $period); // a new period starts without a budget unless asked (Q3)
+            }
 
             return $period;
         });

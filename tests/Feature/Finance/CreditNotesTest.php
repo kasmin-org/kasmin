@@ -6,7 +6,6 @@ use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\Event;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\JournalEntry;
@@ -14,7 +13,6 @@ use App\Models\JournalLine;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Events\ParticipationConfirmation;
@@ -22,6 +20,7 @@ use App\Support\Finance\Corrections;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Reports\Statistics;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -43,8 +42,6 @@ class CreditNotesTest extends TestCase
 
     private Event $event;
 
-    private Household $household;
-
     private Person $guardian;
 
     protected function setUp(): void
@@ -60,16 +57,13 @@ class CreditNotesTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => 'Deposit', 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => 'Balance', 'kind' => 'rest', 'due_date' => '2027-06-01', 'discounts_apply' => true, 'refundable' => true, 'sort' => 2]);
-        $this->household = Household::query()->create(['name' => 'Example']);
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1985-01-01', 'locale' => 'en']);
-        $this->household->members()->attach($this->guardian->id, ['role' => 'guardian']);
     }
 
     private function child(string $name, string $birth): Participation
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => $birth]);
-        $child->guardians()->attach($this->guardian->id);
-        $this->household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $this->guardian, 'admin');
 
         return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
     }
@@ -138,7 +132,7 @@ class CreditNotesTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
         $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(ViewInvoice::class, ['record' => $credit->getRouteKey()])->assertSee('+'.Invoice::money(2500))->assertSee('sibling discount (child no. 2)');
         $token = ApiToken::issue($admin, 'read', ['finance:read'])['plain'];
@@ -176,7 +170,7 @@ class CreditNotesTest extends TestCase
     {
         $ben = $this->child('Ben', '2016-01-01');
         // An invoice from before discounts were their own position (0.30): the discount in the line, without a text of its own.
-        $old = Invoice::query()->create(['event_id' => $this->event->id, 'installment_key' => 'balance', 'household_id' => $this->household->id, 'payer_id' => $this->guardian->id,
+        $old = Invoice::query()->create(['event_id' => $this->event->id, 'installment_key' => 'balance', 'payer_id' => $this->guardian->id,
             'payer_name' => 'Alex Example', 'total_cents' => 32500]);
         $old->lines()->create(['participation_id' => $ben->id, 'person_id' => $ben->person_id, 'description' => 'Balance Ben – Sibling discount (2nd child)', 'amount_cents' => 32500,
             'discount_cents' => 2500, 'discount_kind' => 'sibling', 'sort' => 0]);

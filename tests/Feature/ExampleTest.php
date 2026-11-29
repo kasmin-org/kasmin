@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,21 +38,21 @@ class ExampleTest extends TestCase
     public function test_who_is_logged_in_goes_on_to_the_portal(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $user = User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $user = self::loginAddress(Person::factory()->create()->id, 'kim@example.org');
         $this->actingAs($user)->get('/')->assertRedirect(route('portal'));
     }
 
-    public function test_who_works_in_the_administration_goes_there_and_is_not_asked_for_a_family(): void
+    public function test_who_works_in_the_administration_goes_there_and_is_not_asked_for_children(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
 
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/')->assertRedirect('/admin');
-        $this->get('/portal')->assertOk()->assertSee('does not belong to a family')->assertSee('href="/admin"', false)->assertDontSee('No family is linked');
+        $this->get('/portal')->assertOk()->assertSee(__('portal.no_family_admin'))->assertSee('href="/admin"', false)->assertDontSee('data-child', false);
         // Changing the own address works for them like for everybody, also when coming back to the pages.
         Mail::fake();
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@example.org', 'purposes' => ['login'], 'is_primary' => true]);

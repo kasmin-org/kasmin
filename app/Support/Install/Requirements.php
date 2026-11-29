@@ -2,6 +2,8 @@
 
 namespace App\Support\Install;
 
+use App\Support\System\DatabaseEngine;
+
 /**
  * Checks the server before installation.
  */
@@ -12,7 +14,7 @@ class Requirements
     public const EXTENSIONS = ['pdo_mysql', 'intl', 'mbstring', 'openssl', 'zip', 'gd', 'bcmath', 'fileinfo', 'tokenizer', 'xml', 'dom', 'xmlreader', 'ctype', 'json', 'iconv', 'zlib'];
 
     /** Useful, but Kasmin works without them (what is lost is told in the system status). */
-    public const RECOMMENDED_EXTENSIONS = ['curl'];
+    public const RECOMMENDED_EXTENSIONS = ['curl', 'sodium'];
 
     /** PHP functions that some hosters switch off. */
     public const RECOMMENDED_FUNCTIONS = ['proc_open', 'set_time_limit', 'dns_get_record'];
@@ -83,6 +85,11 @@ class Requirements
         }
         foreach (['storage', 'bootstrap/cache'] as $dir) {
             $checks[] = ['label' => 'writable: '.$dir, 'ok' => is_writable(base_path($dir))];
+        }
+        // MariaDB and MySQL: the tables need InnoDB (R26). Not asked for SQLite or while the database cannot be reached.
+        $innoDb = app(DatabaseEngine::class)->innoDbAvailable();
+        if ($innoDb !== null) {
+            $checks[] = ['label' => (string) __('install.innodb'), 'ok' => $innoDb];
         }
 
         return $checks;

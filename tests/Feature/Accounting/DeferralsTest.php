@@ -16,7 +16,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\Supplier;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
@@ -53,7 +52,7 @@ class DeferralsTest extends TestCase
 
     private Supplier $lodge;
 
-    private User $admin;
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -64,7 +63,7 @@ class DeferralsTest extends TestCase
         Settings::set('use_cost_centers', '1');
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->admin = self::loginAddress($person->id, 'ada@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->center = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         Period::query()->each(fn (Period $p) => $p->costCenters()->syncWithoutDetaching([$this->center->id]));
@@ -117,7 +116,7 @@ class DeferralsTest extends TestCase
         $this->assertSame(['Prepaid expenses', 'Accommodation', $this->center->id, $this->camp->id], [$line->account?->name, $line->deferredAccount?->name, $line->cost_center_id, $line->event_id]);
         $this->assertSame([0, 100000, -100000], [$this->expense('Accommodation', '2027'), $this->balance('prepaid_expenses', '2027-12-31'), $this->balance('bank', '2027-12-31')]);
 
-        // 15.11.2027: the families get the deposit invoice of 2029 already – income of 2029, a liability until then.
+        // 15.11.2027: the payers get the deposit invoice of 2029 already – income of 2029, a liability until then.
         $draft = app(Invoices::class)->single(Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']), [['description' => 'Deposit camp 2029', 'amount_cents' => 40000,
             'revenue_account_id' => Account::system('event_income')->id, 'cost_center_id' => $this->center->id]]);
         $draft->update(['event_id' => $this->camp->id]);

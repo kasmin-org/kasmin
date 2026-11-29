@@ -2,8 +2,8 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Person;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\SupplierInvoices;
@@ -17,8 +17,8 @@ class SupplierInvoiceReceiptController extends Controller
 {
     public function show(Request $request, int $invoice): StreamedResponse
     {
-        $user = $request->user();
-        abort_unless($user instanceof User && $user->canViewFinance(), 403);
+        $person = $request->user();
+        abort_unless($person instanceof Person && $person->canViewFinance(), 403);
         abort_unless(Accounting::used(), 404); // switched off, nothing of the accounting is reachable (0.33)
         $model = SupplierInvoice::query()->findOrFail($invoice);
         $path = (string) $model->receipt_path;

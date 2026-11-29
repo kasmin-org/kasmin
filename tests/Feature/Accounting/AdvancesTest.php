@@ -11,7 +11,6 @@ use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
@@ -37,7 +36,7 @@ class AdvancesTest extends TestCase
 
     private ExpenseClaims $claims;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     private Person $sam;
 
@@ -56,7 +55,7 @@ class AdvancesTest extends TestCase
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
         $this->sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Stone', 'locale' => 'en']);
     }
 
@@ -166,7 +165,7 @@ class AdvancesTest extends TestCase
     {
         $advance = $this->advanceWithReceipts(); // handed out by Toni
         $bo = $this->financeLogin('board', 'Bo');
-        $holder = User::query()->create(['name' => 'Sam', 'email' => 'sam@example.org', 'password' => 'x', 'person_id' => $this->sam->id]);
+        $holder = self::loginAddress($this->sam->id, 'sam@example.org');
         $this->sam->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         Settings::set(FourEyes::SETTING, '1');
 
@@ -174,7 +173,7 @@ class AdvancesTest extends TestCase
         foreach ([$this->treasurer, $holder] as $user) {
             try {
                 $this->advances->settle($advance, 0, null, '2027-07-27', $user, ['reason' => 'Receipt for drinks lost']);
-                $this->fail($user->name.' wrote off');
+                $this->fail($user->fullName().' wrote off');
             } catch (AccountingException $e) {
                 $this->assertStringContainsString('A second person writes off the rest of this advance', $e->getMessage());
             }
@@ -190,7 +189,7 @@ class AdvancesTest extends TestCase
         // REST: the owner of the token handed out this advance.
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $ada = User::query()->firstOrCreate(['person_id' => $admin->id], ['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x']);
+        $ada = self::loginAddress($admin->id, 'ada@example.org');
         $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
         $id = $this->withToken($token)->postJson('/api/v1/advances', ['person' => $this->sam->public_id, 'amount' => 20, 'account' => 'cash', 'date' => '2027-07-25'])->assertCreated()->json('data.id');
         $this->withToken($token)->postJson("/api/v1/advances/{$id}/settle", ['returned' => 5, 'account' => 'cash', 'date' => '2027-07-27', 'write_off_reason' => 'Lost'])
@@ -225,7 +224,7 @@ class AdvancesTest extends TestCase
         // REST and MCP: the same reference again books nothing a second time.
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $ada = User::query()->firstOrCreate(['person_id' => $admin->id], ['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x']);
+        $ada = self::loginAddress($admin->id, 'ada@example.org');
         $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
         foreach ([1, 2] as $try) {
             $this->withToken($token)->postJson("/api/v1/advances/{$advance->id}/returns", ['amount' => 5, 'account' => 'cash', 'date' => '2027-07-22', 'reference' => 'Cash book 18'])
@@ -242,12 +241,12 @@ class AdvancesTest extends TestCase
         $this->assertSame([500, 4], [$advance->refresh()->openCents(), $advance->returns()->count()]);
     }
 
-    private function financeLogin(string $role, string $first): User
+    private function financeLogin(string $role, string $first): Person
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Lee', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->firstOrCreate(['person_id' => $person->id], ['name' => $first, 'email' => strtolower($first).'@example.org', 'password' => 'x']);
+        return self::loginAddress($person->id, strtolower($first).'@example.org');
     }
 
     public function test_returns_and_the_write_off_in_the_admin_interface(): void
@@ -272,7 +271,7 @@ class AdvancesTest extends TestCase
         Livewire::test(ManageAdvances::class)->filterTable('settled', true)->assertCanSeeTableRecords([$advance])->assertSee('written off: 22,50 €');
 
         // The portal shows the person what happened (everybody with an advance has the page).
-        $sam = User::query()->create(['name' => 'Sam', 'email' => 'sam@example.org', 'password' => 'x', 'person_id' => $this->sam->id]);
+        $sam = self::loginAddress($this->sam->id, 'sam@example.org');
         $this->actingAs($sam)->get('/portal/expenses')->assertOk()->assertSee('given back 50,00 €')
             ->assertSee('written off 22,50 €: Receipt for drinks lost')->assertSee('settled on');
     }
@@ -282,7 +281,7 @@ class AdvancesTest extends TestCase
         $advance = $this->advanceWithReceipts();
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $ada = User::query()->firstOrCreate(['person_id' => $admin->id], ['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x']);
+        $ada = self::loginAddress($admin->id, 'ada@example.org');
         $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
 
         $this->withToken($token)->postJson("/api/v1/advances/{$advance->id}/returns", ['amount' => 100, 'account' => 'cash', 'date' => '2027-07-20'])->assertStatus(422);

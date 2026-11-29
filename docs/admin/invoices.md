@@ -1,11 +1,11 @@
 # Invoices and payments
 
-Kasmin creates invoices per family, sends them as PDF with a QR code for banking apps, imports bank statements,
+Kasmin creates one invoice per paying person and instalment, sends them as PDF with a QR code for banking apps, imports bank statements,
 matches payments and sends reminders and payment confirmations. Once the accounting has started, invoices, payments
 and refunds are booked in it by themselves (section 7).
 
 Who can use it: the roles *Administrator*, *Board* and *Treasurer*; *Auditors* can view everything but change
-nothing. Legal guardians see their family's invoices in the portal.
+nothing. In the portal, everybody sees the invoices they pay.
 
 ## 1. Organisation data
 
@@ -44,6 +44,12 @@ nothing. Legal guardians see their family's invoices in the portal.
     from the 3rd child on the discount stays at twice the amount).
   - *All siblings the same*: every child gets the amount once at least the minimum number of children take part.
   - *Who pays the full price*: the oldest child (default), the most expensive registration, or by registration order.
+
+  Siblings are all children of the same [family](families.md) – everybody linked through legal guardians – who take part,
+  **whoever pays for them**: each invoice gets the discount of the positions of its children (see the example in
+  [Families](families.md#example-one-family-two-payers)). Who registered itself or is of the age at which guardianships
+  end is no sibling. While *Use children and legal guardians* is off there is no sibling discount, and these fields and
+  *Counts as sibling* are hidden.
 - **Reminder days** per event (optional, otherwise the global setting).
 
 Example: price 420 €, deposit 100 € (no discounts), balance = 320 €, staggered 25 € with cap 3. Three siblings pay
@@ -71,14 +77,18 @@ a refundable instalment is refunded.
 ### Membership fees per year
 
 *People → Membership types* holds the name (unique) and the yearly fee per type. The automation *Membership fees* creates one invoice
-per family; fees already invoiced as an instalment of an event of the same year are skipped.
+per paying person (for a child its paying legal guardian, otherwise the member); fees already invoiced as an instalment of an
+event of the same year are skipped.
 
 ## 3. Invoice run
 
-*Accounting → Invoices → Invoice run*: choose the event and the instalment. Kasmin creates one **draft** per family
-(all registered, confirmed or offered participants; waitlist entries are not invoiced). The payer is the family's
-invoice recipient, otherwise the first legal guardian. Running it again only adds families that have no invoice
-for this instalment yet.
+*Accounting → Invoices → Invoice run*: choose the event and the instalment. Kasmin creates one **draft** per paying person
+(all registered, confirmed or offered participants; waitlist entries are not invoiced): everything this person pays for in
+the instalment – all children it pays for and its own registration if it takes part itself. An invoice is never split
+between legal guardians. For a child the payer is its paying legal guardian (see [Families](families.md#who-pays)); who
+registered itself or is of the age at which guardianships end pays itself. The invoice carries the payer's name and
+address. Running it again only adds participants who are on no invoice for this instalment yet; for a payer who already
+has one, they are added to it – to a draft at once, to an issued invoice by *Correct invoices* (see section 5).
 
 Check the drafts (lines, discounts), then select them and use **Issue and send**: each invoice gets its number and
 a **structured creditor reference** (RF reference, ISO 11649, e.g. `RF32R2`) and is sent with the template
@@ -149,8 +159,10 @@ Good to know:
 - When a cost centre is deleted, the lines of single invoices move with its bookings to the cost centre you choose there
   (without one: the rule above). An own income account can only be deleted while it has no bookings; a draft line on it
   is then booked on *Other income*.
-- **Limitation:** a draft cannot be edited – delete it and write it again. The step *Create invoice draft* of an own
-  automation uses the suggestions (*Other income*, standard cost centre).
+- **Limitation:** a draft cannot be edited – delete it and write it again.
+- The step *Create invoice draft* of an own automation has its own income account and cost centre, with the same suggestions
+  (since 0.34; before it always used *Other income* and the standard cost centre) – see
+  [Automations](automations.md#invoice-drafts-of-an-own-automation).
 
 ## 4. Payments and bank import
 
@@ -171,7 +183,7 @@ Good to know:
     is no payment of this account at all, e.g. from the statement of another account).
 - **Several invoices in one transfer**: booked automatically if all references are in the text and the sum fits;
   otherwise use *Split*. What is left stays unassigned.
-- **Too much paid**: the rest becomes a **credit** of the family with a refund proposal. Use it for another
+- **Too much paid**: the rest becomes a **credit** of the payer of the invoice with a refund proposal. Use it for another
   invoice or pay it back.
 - **Refunds** (*Accounting → Refunds*): amount, payer, IBAN and reason. Make the bank transfer, then mark it as
   *Paid back* – or *Keep as credit*. Kasmin never transfers money itself.
@@ -192,7 +204,7 @@ account shows at any time how much is still unclear.
                                                     │
                     Assign / Confirm suggestion ────┼──► Unclear payments to Receivables     (day of the assignment)
                     Split ──────────────────────────┼──► … to the receivables of each invoice, the rest stays unclear
-                    Propose refund ─────────────────┼──► Unclear payments to Credits of families (refund: Credits to Bank)
+                    Propose refund ─────────────────┼──► Unclear payments to Credits (refund: Credits to Bank)
                     Book on another account ────────┼──► Unclear payments to e.g. Donations   (the day chosen)
                     Ignore ─────────────────────────┴──► booked back: Unclear payments to Bank (not a payment of this account)
 ```
@@ -203,7 +215,7 @@ What to do with an unclear payment:
 |---|---|---|
 | *Confirm suggestion* / *Assign* | it pays an invoice | *Unclear payments* to *Receivables* of the payer, on the day of the assignment |
 | *Split* | it pays several invoices | to the receivables of each invoice; a rest stays on *Unclear payments* |
-| *Propose refund* | paid twice or by mistake | to *Credits of families*; the refund takes it out of the bank |
+| *Propose refund* | paid twice or by mistake | to *Credits*; the refund takes it out of the bank |
 | *Book on another account* | money that is no invoice payment: a donation, a grant, interest, a transfer from an own savings account | *Unclear payments* to the account chosen (an income or expense account with its cost centre, a liability, another own bank or cash account – not the accounts Kasmin keeps by itself: per person or supplier, deposits, fixed assets, funds), on the day chosen – by default the day of the payment, never before it; the cost centre of that day is kept |
 | *Ignore* | a row that is no payment of this account (e.g. imported from the wrong statement; for a transfer the bank sent back see [Bank reconciliation](bank-reconciliation.md#5-not-on-the-statement)) | the payment is removed; its booking is booked back on its day (today if that period is closed), so the bank matches the statement again |
 
@@ -244,7 +256,7 @@ invoice after all, *Assign* books *Donations* 120.00 to *Receivables* 120.00 on 
   mirrors the invoice line by line, see below.
 - **Corrections**: issued invoices never change. When a cancellation, a sibling or a price changes the amount, drafts are
   recalculated at once and the automation *Correct invoices* proposes a credit note and a new invoice. Payments move to
-  the new invoice, only the difference is proposed as a refund. The family sees the old and the new document.
+  the new invoice, only the difference is proposed as a refund. The payer sees the old and the new document.
 
 ### Credit notes
 
@@ -270,7 +282,7 @@ could see where the 325.00 came from.
 Cancel invoice R516 with a reason
    ├── credit note R517: the lines of R516 with the opposite sign, each discount as its own position again
    ├── R516 gets the status "cancelled" (or "corrected", when a correction writes a new invoice)
-   ├── what was paid on R516 becomes a credit of the family, with a refund proposal
+   ├── what was paid on R516 becomes a credit of the payer, with a refund proposal
    └── booking (section 7): the booking of R516 the other way round
 ```
 
@@ -298,8 +310,9 @@ Good to know:
 
 ## 6. Portal
 
-Legal guardians see under *Invoices* all issued invoices of their family with open amount, due date, reference
-and status (open, partially paid, paid, overdue) and can open the PDF.
+Under *Invoices* everybody sees the issued invoices they pay, with open amount, due date, reference and status (open,
+partially paid, paid, overdue), and can open the PDF. A legal guardian who does not pay for a child does not see its
+invoices.
 
 ## 7. Bookings
 
@@ -316,10 +329,10 @@ changed: what changes later is a booking of its own.
 | Unclear payment assigned later | *Unclear payments* | *Receivables* of the payer | day of the assignment |
 | Unclear payment booked on another account | *Unclear payments* | the account chosen (with its cost centre) | the day chosen |
 | Unclear payment ignored | *Unclear payments* | *Bank* | day of payment (today if that period is closed) |
-| More paid than open | *Bank* | *Receivables*, the rest *Credits of families* | day of payment |
-| Credit used for an invoice | *Credits of families* | *Receivables* | the day it is used |
-| Invoice cancelled after a payment | *Receivables* | *Credits of families* | date of the credit note |
-| Refund paid back | *Credits of families* | *Bank* | day of the refund |
+| More paid than open | *Bank* | *Receivables*, the rest *Credits* | day of payment |
+| Credit used for an invoice | *Credits* | *Receivables* | the day it is used |
+| Invoice cancelled after a payment | *Receivables* | *Credits* | date of the credit note |
+| Refund paid back | *Credits* | *Bank* | day of the refund |
 
 **Income account of a line**: reminder fees go to *Reminder fees*, cancellation fees to *Cancellation fees*. A line of a
 single invoice goes to its own income account (section 3, *Single invoices*). Otherwise the income account of the
@@ -362,15 +375,15 @@ for the second child; the series of the event books on the cost centre *Camp*. T
 | Income from events | | 350.00 | Camp |
 | Discounts given | 20.00 | | Camp |
 
-The family transfers 700.00; 20.00 are too much and become a credit:
+The payer transfers 700.00; 20.00 are too much and become a credit:
 
 | Account | Debit | Credit |
 |---|---|---|
 | Bank | 700.00 | |
 | Receivables (payer) | | 680.00 |
-| Credits of families | | 20.00 |
+| Credits | | 20.00 |
 
-The 20.00 are paid back: *Credits of families* 20.00 to *Bank* 20.00. Afterwards the family owes nothing (receivables
+The 20.00 are paid back: *Credits* 20.00 to *Bank* 20.00. Afterwards the payer owes nothing (receivables
 0.00), the credit is 0.00, the bank has 680.00 more, and *Camp* shows income of 700.00 less 20.00 discounts.
 
 ## 8. Command line
@@ -379,4 +392,4 @@ The 20.00 are paid back: *Credits of families* 20.00 to *Bank* 20.00. Afterwards
 |---|---|
 | `php artisan kasmin:invoices:remind` | queue all reminders that are due at once, without approval (normally the automation does this) |
 | `php artisan kasmin:book-documents [--from=2027-01-01]` | book the invoices, credit notes, payments and refunds that have no booking yet (from the first period or the given day on) |
-| `php artisan kasmin:login-link <e-mail>` | print a one-time login link for a user (support, or when mail does not work yet) |
+| `php artisan kasmin:login-link <e-mail>` | print a one-time login link for the person who logs in with this login address (support, or when mail does not work yet); refused when nobody may log in with it (no such address, locked, anonymised or too young). The link does not confirm the address |

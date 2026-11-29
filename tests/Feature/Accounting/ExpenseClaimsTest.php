@@ -15,7 +15,6 @@ use App\Models\OutgoingMail;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
@@ -43,7 +42,7 @@ class ExpenseClaimsTest extends TestCase
 
     private Person $kim;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -70,14 +69,14 @@ class ExpenseClaimsTest extends TestCase
         return $person;
     }
 
-    private function user(string $role, string $first, string $last): User
+    private function user(string $role, string $first, string $last): Person
     {
         $person = $this->person($first, $last, strtolower($first).'@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         // An administrative role with an address may already have made the login.
-        return User::query()->where('person_id', $person->id)->first()
-            ?? User::query()->create(['name' => $first, 'email' => strtolower($first).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return Person::query()->find($person->id)
+            ?? self::loginAddress($person->id, strtolower($first).'@example.org');
     }
 
     private function account(string $name): Account
@@ -105,7 +104,7 @@ class ExpenseClaimsTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $data */
-    private function claim(array $data = [], ?Person $person = null, ?User $by = null): ExpenseClaim
+    private function claim(array $data = [], ?Person $person = null, ?Person $by = null): ExpenseClaim
     {
         return $this->claims->submit($person ?? $this->kim, $data + ['date' => now()->subDays(3)->toDateString(), 'amount_cents' => 6170, 'purpose' => 'Craft material'], $by);
     }
@@ -118,7 +117,7 @@ class ExpenseClaimsTest extends TestCase
         $event = Event::query()->create(['title' => 'Camp 2027', 'event_series_id' => $series->id, 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
         Storage::fake('local');
 
-        $claim = $this->claim(['event_id' => $event->id, 'account_id' => $this->account('Material')->id, 'receipt' => UploadedFile::fake()->image('receipt.jpg')], by: User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => $this->kim->id]));
+        $claim = $this->claim(['event_id' => $event->id, 'account_id' => $this->account('Material')->id, 'receipt' => UploadedFile::fake()->image('receipt.jpg')], by: self::loginAddress($this->kim->id, 'kim@example.org'));
         $this->assertSame('submitted', $claim->status);
         $this->assertSame($camp->id, $claim->cost_center_id, 'the cost centre comes from the series of the event');
         Storage::disk('local')->assertExists((string) $claim->receipt_path);
@@ -159,7 +158,7 @@ class ExpenseClaimsTest extends TestCase
         Settings::set('expense_four_eyes', '1');
         $claim = $this->claim(by: $this->treasurer);
         $this->assertFalse($this->claims->mayApprove($claim, $this->treasurer));
-        $own = $this->claim(person: $this->treasurer->person);
+        $own = $this->claim(person: $this->treasurer);
         $this->assertFalse($this->claims->mayApprove($own, $this->treasurer));
         try {
             $this->claims->approve($claim, $this->treasurer);
@@ -176,7 +175,7 @@ class ExpenseClaimsTest extends TestCase
 
         Settings::set('expense_four_eyes', '0');
         $this->assertTrue($this->claims->mayApprove($own, $this->treasurer));
-        $this->assertFalse($this->claims->mayApprove($own, User::query()->create(['name' => 'Kim', 'email' => 'k2@example.org', 'password' => 'x', 'person_id' => $this->kim->id])), 'only finance roles approve');
+        $this->assertFalse($this->claims->mayApprove($own, self::loginAddress($this->kim->id, 'k2@example.org')), 'only finance roles approve');
     }
 
     public function test_a_rejection_mails_the_reason_and_books_nothing(): void

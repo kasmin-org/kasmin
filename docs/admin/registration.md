@@ -1,8 +1,8 @@
-# Registration: questions, public forms, families
+# Registration: questions, public forms, legal guardians
 
 ## Questions of an event
 
-1. *Events → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family*; consents that
+1. *Events → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family* (shared by the children with exactly the same legal guardians, see [families.md](families.md)); consents that
    are marked required must be given.
 2. *Events → edit → Roles*: choose the form under **Questions when registering**. Every role can have its own form.
 
@@ -28,8 +28,8 @@ published form, the old one keeps forwarding to it; still change the links on yo
 |---|---|
 | Register for an event | the person is registered in the chosen role (age rule, places and waitlist apply) |
 | Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once |
-| Stay informed | newsletter consent, optionally a group |
-| Sign-up (family account) | a legal guardian creates the family account (name, e-mail, consent); after the confirmation the family exists and the person is logged in, optionally in a group. Children are added in the portal |
+| Newsletter | the person is subscribed to the newsletter (only while the newsletter is on, see [Newsletter](newsletter.md)), optionally a group |
+| Sign-up (family account) | a legal guardian signs up (name, e-mail, consent); after the confirmation the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
 
 **Signing up** is only possible through a form of the kind *Sign-up (family account)*. Every installation has one, and it
 is **switched off** – also after the update from an older version, where everybody could sign up before. Switch it on (and
@@ -48,25 +48,31 @@ Submitted data is encrypted and deleted once it is carried out, declined or expi
 Roles that are registered by *the person itself* appear in the portal under *My registrations*. With **Guests** in the event, a
 participant can invite that many guests: each gets a personal link, registers personally and gets an own invoice.
 
-## Families
+## Children and legal guardians
 
-*Administration → Organisation → Families*:
+Families are not stored: everybody linked through legal guardians is one family, every child has one paying legal guardian,
+and every person has its own address and emergency contacts – see [Families, legal guardians and who pays](families.md).
+
+*Administration → Organisation → Children and legal guardians*:
 
 | Setting | Default |
 |---|---|
-| Legal guardians per family | 5 – guardians invite each other in the portal; administrators are notified |
-| Own login from age | 14 – guardians create the login for their child; the child sees its safety sheet but cannot change it |
+| Legal guardians per child (at most) | 3 – the same for every child, no exception for a single child; guardians invite each other in the portal; administrators are notified |
+| Own login from age | 14 (6 to 18) – from this age the legal guardians give their child an own login address in the portal; the child sees its safety sheet but cannot change it. The administration can allow the login of one child earlier ([Login](login.md#children-and-the-minimum-age)) |
 | Guardianship ends at age | 18 – both sides get a mail; future invoices go to the person |
 | What a child registers itself | hidden; or the legal guardians are told that there is a registration; or visible |
-| Ask for the newsletter on public forms | on |
 
-## Person page and family page
+Without children (global switch *Use children and legal guardians* off) the settings for children are hidden; see
+[families.md](families.md#switch-use-children-and-legal-guardians).
 
-- *People → (person)* shows the master data and an **overview**: legal guardians, children, families, roles, groups, memberships, events
-  with role and status, invoices, consents and the login (address, last login, second factor). Events, invoices and consents appear
-  only for roles with the right for them; answers of forms such as the safety sheet stay with the safety role.
-- *Families → (family)* holds the address, the members and who receives the invoices, and shows the emergency contacts of the family
-  (safety role), its invoices (finance roles) and the last mails to it.
+## Person page
+
+*People → (person)* shows the master data with the address and an **overview**: legal guardians, who pays, children, roles,
+groups, memberships, events with role and status, invoices, consents and the **login**: may log in or why not, every login address
+with *confirmed* / *not confirmed yet*, a lock, an early login of a child, last login, second factor ([Login](login.md#login-status)).
+Events, invoices and consents appear only for roles with the right for them; answers of forms such as the safety sheet stay
+with the safety role. Below, people who may edit people add and end **legal guardians** (and choose who pays), link
+**children**; the role for safety data keeps the further **emergency contacts** of the person.
 
 ## Duplicates
 
@@ -76,25 +82,28 @@ be undone. A merge never gives more rights, and it is refused if both have an in
 
 ## Portal: my data
 
-Legal guardians change phone numbers, e-mail addresses, the family address and the invoice recipient themselves; subscribers of the topic
+Legal guardians change phone numbers, e-mail addresses, their own address and those of their children, who of them pays for a child and
+their emergency contacts themselves; subscribers of the topic
 *profile updates* are notified. A new e-mail address counts after it was confirmed with a link (24 hours); all other addresses of the person
 are told. Links sent to the old login address end. The mail with the link and the page it opens both say which address is replaced by
-which, or that an address is added.
+which, or that an address is added. This is the way to change a confirmed login address: the administration cannot remove it (only
+while the login is locked), and nobody can remove the last login address in the portal
+([Login](login.md#protected-login-addresses)).
 
-Who works in the administration and belongs to no family is led to the admin interface: the start page goes there, and the portal says so
-instead of asking for a family.
+Who works in the administration and has no children is led to the admin interface: the start page goes there, and the portal says so.
 
 ### Gender of a child
 
 When legal guardians add a child, they must choose the gender: female, male or diverse – rooms are planned with it, so "not specified" is
-not offered there. *Administration → Organisation → Families* holds an optional note per gender that appears below the choice as soon as this
+not offered there. *Administration → Organisation → Children and legal guardians* holds an optional note per gender that appears below the choice as soon as this
 gender is picked. Female and male have none by default; diverse has this one, which you can change or empty:
 
 > We separate the children by gender per room. Please contact us directly and tell us in which room the child wants to sleep, so that we
 > can plan properly. If there are enough diverse children, they share a room.
 
 *Download data* gives a file with everything stored about the person and the children (Art. 15 and 20 GDPR), without data that is hidden from
-the person. Administrators can create it on the person page.
+the person. Administrators can create it on the person page. *Delete my data* asks the administration for the deletion, with a
+confirmation checkbox and a full login ([Data protection](privacy.md#deletion-requests)).
 
 ## Cancellations and confirmations
 

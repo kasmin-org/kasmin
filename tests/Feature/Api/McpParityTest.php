@@ -17,7 +17,6 @@ use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventDocument;
 use App\Models\Form;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MailAccount;
 use App\Models\MailTemplate;
@@ -30,7 +29,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
-use App\Models\User;
 use App\Models\Webhook;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Invoices;
@@ -79,8 +77,8 @@ class McpParityTest extends TestCase
      * The tools added for AP01, by the scopes they need via MCP.
      */
     private const NEW_TOOLS = [
-        'people:read' => ['list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'list_households', 'get_household', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
-        'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'create_household', 'update_household', 'add_household_member', 'remove_household_member',
+        'people:read' => ['list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
+        'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'set_payer', 'save_emergency_contacts',
             'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission'],
         'roles:write,approvals:decide' => ['assign_role', 'remove_role'],
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_registration_rounds', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
@@ -109,13 +107,32 @@ class McpParityTest extends TestCase
             'list_suppliers', 'list_supplier_invoices', 'list_fixed_assets', 'list_deferrals', 'list_outgoing_payments', 'list_outgoing_payment_candidates', 'list_payouts_not_on_statement'],
         'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind', 'set_cost_center_active',
             'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
-            'save_allocation_key', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
+            'save_allocation_key', 'copy_budgets', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
             'create_supplier', 'update_supplier', 'delete_supplier', 'create_supplier_invoice', 'pay_supplier_invoice', 'pay_supplier_invoices', 'cancel_supplier_invoice', 'reverse_supplier_payment',
             'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals', 'write_off_deferrals',
             'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments'],
     ];
 
-    private User $user;
+    /**
+     * The tools of 0.34 for memberships, the newsletter and roles through groups, by the scopes they need via MCP.
+     */
+    private const MEMBERSHIP_TOOLS = [
+        'people:read' => ['list_group_roles', 'get_newsletter', 'list_newsletter_subscribers', 'get_person_newsletter'],
+        'people:write' => ['delete_membership', 'end_memberships', 'set_person_newsletter'],
+        'settings:write' => ['update_newsletter'],
+        'roles:write,approvals:decide' => ['assign_group_role', 'remove_group_role'],
+    ];
+
+    /**
+     * The tools of the login of a person (0.34), by the scopes they need via MCP.
+     */
+    private const LOGIN_TOOLS = [
+        'people:read' => ['get_login'],
+        'people:write' => ['set_early_login'],
+        'logins:write,approvals:decide' => ['lock_login', 'unlock_login'],
+    ];
+
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -125,7 +142,7 @@ class McpParityTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'alex@example.org');
     }
 
     /** @param  list<string>  $scopes */
@@ -324,8 +341,8 @@ class McpParityTest extends TestCase
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(85, $new);
-        $this->assertCount(214, $names);
+        $this->assertCount(82, $new);
+        $this->assertCount(233, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -375,7 +392,7 @@ class McpParityTest extends TestCase
         }
     }
 
-    public function test_people_families_memberships_and_duplicates(): void
+    public function test_people_addresses_legal_guardians_payer_emergency_contacts_memberships_and_duplicates(): void
     {
         $token = $this->token(['people:read', 'people:write']);
         $ann = $this->person('Ann', 'Ash');
@@ -389,22 +406,60 @@ class McpParityTest extends TestCase
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'Person.updated')->latest('id')->firstOrFail()->actor_type);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_person', ['id' => $ann->public_id, 'birth_date' => 'not a date']));
 
-        // Families: create, members, invoice recipient.
-        $family = $this->tool($token, 'create_household', ['name' => 'Ash-Birch', 'city' => 'Lakeside', 'country' => 'at']);
-        $id = (string) ($family['data']['id'] ?? '');
-        $this->assertSame('AT', $family['data']['country']);
-        $this->tool($token, 'add_household_member', ['id' => $id, 'person' => $robin->public_id, 'role' => 'guardian']);
-        $members = $this->tool($token, 'add_household_member', ['id' => $id, 'person' => $ann->public_id, 'role' => 'child']);
-        $this->assertCount(2, $members['data']['members'] ?? []);
-        $this->assertTrue($ann->guardians()->whereKey($robin->id)->exists(), 'the legal guardian of the family is the legal guardian of its child');
-        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_household', ['id' => $id, 'invoice_recipient' => $ann->public_id], 'a child gets no invoices'));
-        $updated = $this->tool($token, 'update_household', ['id' => $id, 'invoice_recipient' => $robin->public_id, 'street' => 'Elm Road 1', 'clear' => ['city']]);
-        $this->assertSame([$robin->public_id, 'Elm Road 1', null], [$updated['data']['invoice_recipient'] ?? null, $updated['data']['street'], $updated['data']['city']]);
-        $this->assertNull($this->tool($token, 'update_household', ['id' => $id, 'clear' => ['invoice_recipient']])['data']['invoice_recipient'] ?? null);
-        $this->assertSame(1, $this->tool($token, 'list_households', ['search' => 'Birch'])['meta']['total'] ?? null);
-        $this->assertSame('Ash-Birch', $this->tool($token, 'get_household', ['id' => $id])['data']['name'] ?? null);
-        $this->assertCount(1, $this->tool($token, 'remove_household_member', ['id' => $id, 'person' => $ann->public_id])['data']['members'] ?? []);
-        $this->assertTrue(Person::query()->whereKey($ann->id)->exists());
+        // Every person has its own address; families are not stored.
+        $this->tool($token, 'update_person', ['id' => $robin->public_id, 'street' => 'Elm Road 1', 'postal_code' => '1010', 'city' => 'Lakeside', 'country' => 'at']);
+        $robin->refresh();
+        $this->assertSame(['Elm Road 1', '1010', 'Lakeside', 'AT'], [$robin->street, $robin->postal_code, $robin->city, $robin->country]);
+        $this->tool($token, 'update_person', ['id' => $robin->public_id, 'clear' => ['postal_code', 'city']]);
+        $this->assertSame(['street' => 'Elm Road 1', 'postal_code' => null, 'city' => null, 'country' => 'AT'], $this->tool($token, 'get_person', ['id' => $robin->public_id])['data']['address'] ?? null);
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_person', ['id' => $robin->public_id, 'country' => 'Austria'], 'two letters'));
+
+        // Legal guardians: the first one linked pays until another one is chosen.
+        $kim = $this->person('Kim', 'Birch', 45);
+        $kim->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 02', 'is_primary' => true]);
+        $this->assertSame([$robin->public_id => true], array_column($this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id])['data'] ?? [], 'pays', 'id'));
+        $both = $this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $kim->public_id]);
+        $this->assertSame([$kim->public_id => false, $robin->public_id => true], array_column($both['data'] ?? [], 'pays', 'id'));
+        $this->assertSame(['id' => $robin->public_id, 'name' => 'Robin Birch'], $this->tool($token, 'get_person', ['id' => $ann->public_id])['data']['payer'] ?? null);
+        $admin = $this->user;
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'set_payer', ['person' => $ann->public_id, 'payer' => $admin->public_id], 'only a legal guardian of the child pays for it'));
+        $paid = $this->tool($token, 'set_payer', ['person' => $ann->public_id, 'payer' => $kim->public_id]);
+        $this->assertSame([$kim->public_id => true, $robin->public_id => false], array_column($paid['data'] ?? [], 'pays', 'id'));
+        $this->assertSame($kim->id, $ann->refresh()->payer_id);
+        $this->assertSame('mcp', AuditEvent::query()->where('action', 'payer.changed')->sole()->actor_type);
+
+        // Emergency contacts: safety data – they also need health:read / health:write, and via MCP only when the organisation
+        // allows the AI processing of all data (MI12).
+        $this->assertStringContainsString('health:write', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []], 'safety data'));
+        $safety = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
+        $this->refused($safety, 'get_emergency_contacts', ['person' => $ann->public_id], 'only with AI processing of all data');
+        Settings::set('ai_processing', 'all');
+        $token = $safety;
+        // The legal guardians first, then the further contacts of the child and of its legal guardians.
+        $saved = $this->tool($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => [['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01']]]);
+        $this->assertSame([['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'note' => null]], $saved['data']['own'] ?? null);
+        $this->assertSame('mcp', AuditEvent::query()->where('action', 'person.emergency_contacts_changed')->sole()->actor_type);
+        $contacts = $this->tool($token, 'get_emergency_contacts', ['person' => $ann->public_id])['data'] ?? [];
+        $this->assertSame([], $contacts['own'] ?? null);
+        $this->assertSame(['Robin Birch', 'Kim Birch', 'Olive Oak'], array_column($contacts['all'] ?? [], 'name'), 'what a legal guardian entered applies to its children');
+        $this->assertSame('+43 1 555 02', $contacts['all'][1]['phone'] ?? null);
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => [['name' => 'Without phone']]], 'name and phone are required'));
+        $this->assertSame(1, $kim->emergencyContacts()->count());
+        $this->assertSame([], $this->tool($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []])['data']['own'] ?? null, 'an empty list removes them');
+
+        // Ending the guardianship of the paying legal guardian: the next one pays, both stay people.
+        $ended = $this->tool($token, 'end_guardianship', ['person' => $ann->public_id, 'guardian' => $kim->public_id]);
+        $this->assertSame([$robin->public_id => true], array_column($ended['data'] ?? [], 'pays', 'id'));
+        $this->assertSame($robin->id, $ann->refresh()->payer_id);
+        $this->assertTrue(Person::query()->whereKey($kim->id)->exists());
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'set_payer', ['person' => $ann->public_id, 'payer' => $kim->public_id], 'an ended guardianship does not pay'));
+
+        // Without children and legal guardians (global setting use_children) nobody becomes a legal guardian.
+        $this->tool($token, 'end_guardianship', ['person' => $ann->public_id, 'guardian' => $robin->public_id]);
+        Settings::set('use_children', '0');
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id], 'children and legal guardians are not used'));
+        $this->assertSame(0, $ann->guardians()->count());
+        Settings::set('use_children', '1');
 
         // Memberships: give, end, let run again.
         $type = MembershipType::query()->orderBy('id')->firstOrFail();
@@ -414,6 +469,8 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'add_membership', ['person' => $robin->public_id, 'type' => (string) $type->id], 'one running membership per type'));
         $ended = $this->tool($token, 'update_membership', ['person' => $robin->public_id, 'id' => $membership, 'ends_on' => now()->addMonth()->toDateString()]);
         $this->assertSame(now()->addMonth()->toDateString(), $ended['data'][0]['ends_on'] ?? null);
+        // Correcting the first day keeps the last day (it did not before: the membership ran again).
+        $this->assertSame(now()->addMonth()->toDateString(), $this->tool($token, 'update_membership', ['person' => $robin->public_id, 'id' => $membership, 'starts_on' => now()->subYear()->toDateString()])['data'][0]['ends_on'] ?? null);
         $this->assertNull($this->tool($token, 'update_membership', ['person' => $robin->public_id, 'id' => $membership])['data'][0]['ends_on'] ?? null);
         $this->assertCount(1, $this->tool($token, 'list_memberships', ['person' => $robin->public_id])['data'] ?? []);
 
@@ -470,8 +527,8 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 403', $error);
         $this->assertSame(['treasurer'], $robin->refresh()->activeRoleKeys());
         // The administrator role of somebody cannot be taken either.
-        $own = (int) Person::query()->findOrFail($this->user->person_id)->roleAssignments()->value('id');
-        $this->assertStringContainsString('HTTP 403', $this->refused($decider, 'remove_role', ['person' => Person::query()->findOrFail($this->user->person_id)->public_id, 'id' => $own]));
+        $own = (int) $this->user->roleAssignments()->value('id');
+        $this->assertStringContainsString('HTTP 403', $this->refused($decider, 'remove_role', ['person' => $this->user->public_id, 'id' => $own]));
         $this->assertSame([], $this->tool($decider, 'remove_role', ['person' => $robin->public_id, 'id' => $given['data'][0]['id']])['data'] ?? null);
 
         // The REST API keeps roles:write as it is.
@@ -620,6 +677,41 @@ class McpParityTest extends TestCase
 
         ArchivedInvoice::query()->create(['number' => 'OLD-17', 'issued_on' => '2024-03-01', 'payer_name' => 'Alex Ash', 'total_cents' => 12000, 'status' => 'paid']);
         $this->assertSame('OLD-17', $this->tool($token, 'list_archived_invoices', ['search' => 'OLD'])['data'][0]['number'] ?? null);
+    }
+
+    public function test_tools_of_memberships_newsletter_and_roles_of_groups_are_listed_by_scope(): void
+    {
+        $scopes = array_values(array_unique(explode(',', implode(',', array_keys(self::MEMBERSHIP_TOOLS)))));
+        $all = $this->listed($this->token($scopes));
+        $without = $this->listed($this->token(['automations:run']));
+        $none = $this->token(['automations:run']);
+        foreach (self::MEMBERSHIP_TOOLS as $needed => $tools) {
+            foreach ($tools as $name) {
+                $this->assertContains($name, $all, "{$name} is offered with its scopes");
+                $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
+                $this->refused($none, $name, ['group' => 1, 'id' => 1, 'person' => 'x', 'people' => ['x'], 'ends_on' => '2027-01-01', 'subscribed' => true, 'role' => 'x'], 'refused without its scope');
+            }
+        }
+        // Roles of groups also need approvals:decide via MCP.
+        $this->assertNotContains('assign_group_role', $this->listed($this->token(['people:read', 'roles:write'])));
+    }
+
+    public function test_tools_of_the_login_are_listed_by_scope(): void
+    {
+        $scopes = array_values(array_unique(explode(',', implode(',', array_keys(self::LOGIN_TOOLS)))));
+        $all = $this->listed($this->token($scopes));
+        $without = $this->listed($this->token(['automations:run']));
+        $none = $this->token(['automations:run']);
+        foreach (self::LOGIN_TOOLS as $needed => $tools) {
+            foreach ($tools as $name) {
+                $this->assertContains($name, $all, "{$name} is offered with its scopes");
+                $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
+                $this->refused($none, $name, ['person' => $this->user->public_id, 'reason' => 'x', 'allowed' => true], 'refused without its scope');
+            }
+        }
+        // Locking also needs approvals:decide via MCP.
+        $this->assertNotContains('lock_login', $this->listed($this->token(['people:read', 'logins:write'])));
+        $this->assertNull($this->user->refresh()->login_locked_at);
     }
 
     public function test_accounting_tools_by_scope_and_a_year_through_them(): void
@@ -881,14 +973,12 @@ class McpParityTest extends TestCase
         $entry = AuditEvent::query()->where('action', 'privacy.data_exported')->sole();
         $this->assertSame(['mcp', 'mcp'], [$entry->actor_type, $entry->meta['source'] ?? null]);
 
-        // Emergency contacts of the family are safety data.
-        $family = Household::factory()->create();
-        $family->members()->attach($ann->id, ['role' => 'guardian']);
-        $family->emergencyContacts()->create(['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'sort' => 0]);
+        // Emergency contacts the person entered are safety data.
+        $ann->emergencyContacts()->create(['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'sort' => 0]);
         $refused = $this->callTool($read, 'export_person_data', $arguments);
         $this->assertStringContainsString('HTTP 403', (string) $refused->json('result.content.0.text'));
         $this->assertStringNotContainsString('Olive', (string) $refused->getContent());
-        $family->emergencyContacts()->delete();
+        $ann->emergencyContacts()->delete();
         $this->tool($read, 'export_person_data', $arguments);
 
         // Answers to confidential questions of a child the person is a legal guardian of.
@@ -902,7 +992,7 @@ class McpParityTest extends TestCase
         $this->assertSame(2, AuditEvent::query()->where('action', 'privacy.data_exported')->count(), 'a refused export is no export');
 
         Settings::set('ai_processing', 'all');
-        $family->emergencyContacts()->create(['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'sort' => 0]);
+        $ann->emergencyContacts()->create(['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'sort' => 0]);
         $full = (string) json_encode($this->tool($read, 'export_person_data', $arguments));
         $this->assertStringContainsString('Nuts', $full);
         $this->assertStringContainsString('Olive Oak', $full);
@@ -917,7 +1007,7 @@ class McpParityTest extends TestCase
         $this->assertSame([false, 1], [$preview['data']['anonymised'] ?? null, $preview['data']['plan']['delete']['contact_points'] ?? null]);
         $this->assertStringContainsString('HTTP 422', $this->refused($write, 'anonymise_person', $arguments, 'the reason is required'));
         $this->assertNull($ann->refresh()->anonymised_at);
-        $admin = Person::query()->findOrFail($this->user->person_id);
+        $admin = $this->user;
         $this->assertStringContainsString('HTTP 422', $this->refused($write, 'anonymise_person', ['id' => $admin->public_id, 'reason' => 'x'], 'not while the person has a role'));
         $this->assertTrue($this->tool($write, 'anonymise_person', $arguments + ['reason' => 'Asked for it'])['data']['anonymised'] ?? false);
         $this->assertNotNull($ann->refresh()->anonymised_at);

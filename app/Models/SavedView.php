@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
  * Filters, sorting and columns of a table under a name (AD11).
  *
  * @property int $id
- * @property int $user_id
+ * @property int $person_id
  * @property string $page
  * @property string $name
  * @property bool $shared
@@ -25,8 +25,8 @@ class SavedView extends Model
     }
 
     /** @return Builder<SavedView> */
-    public static function visibleTo(User $user, string $page): Builder
+    public static function visibleTo(Person $person, string $page): Builder
     {
-        return self::query()->where('page', $page)->where(fn (Builder $q) => $q->where('user_id', $user->id)->orWhere('shared', true))->orderBy('name');
+        return self::query()->where('page', $page)->where(fn (Builder $q) => $q->where('person_id', $person->id)->orWhere('shared', true))->orderBy('name');
     }
 }

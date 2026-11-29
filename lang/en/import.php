@@ -14,10 +14,11 @@ return [
     'imported' => 'Import :batch: :created new, :updated updated, :skipped skipped.',
     'result' => 'Result', 'summary' => ':create new, :update updated, :error with errors (skipped).',
     'action' => 'Action', 'name' => 'Name', 'messages' => 'Notes', 'actions' => ['create' => 'new', 'update' => 'update', 'error' => 'error'],
-    'families' => 'Families', 'families_hint' => 'High: same e-mail, phone or legal guardians – imported as one family. Medium: only the same address – check by hand (add a "family" column to merge).',
+    'families' => 'Families', 'families_hint' => 'Rows of one family share their legal guardians. High: same e-mail, phone or legal guardians – the legal guardians are recognised as the same people. Medium: only the same address – check by hand (add a "family" column to merge). Families themselves are not stored: everybody linked through legal guardians is one family.',
     'confidence' => ['high' => 'high', 'medium' => 'medium'], 'rows' => 'rows', 'no_families' => 'No families found.',
     'time' => 'Time', 'by' => 'By', 'by_api' => 'API', 'status' => 'Status', 'statuses' => ['imported' => 'Imported', 'rolled_back' => 'Rolled back'],
     'stats' => ':created new, :updated updated, :skipped skipped', 'rollback' => 'Roll back',
     'rollback_hint' => 'Deletes what this import created and restores what it changed. Not possible if records were changed afterwards.',
     'rolled_back' => 'Import rolled back.',
+    'custom_fields' => 'Custom fields', 'custom_fields_hint' => 'Columns for the custom fields you may change. An empty cell keeps the value the person has; an automatic number from the file is taken as it is.',
 ];

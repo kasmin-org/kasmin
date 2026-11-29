@@ -4,7 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Automation;
 use App\Models\AutomationRun;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Api\AutomationInput;
 use App\Support\Api\Presenter;
@@ -105,9 +105,9 @@ class AutomationsController extends ApiController
         $this->scope('automations:run');
         $model = $this->automation($automation);
         $event = $request->input('event') ? $this->event((string) $request->input('event')) : null;
-        /** @var User $user */
-        $user = $request->user();
-        $run = app(Engine::class)->trigger($model, ApiContext::viaMcp() ? 'mcp' : 'api', $event, null, $user, ! ApiContext::allows('approvals:decide'));
+        /** @var Person $person */
+        $person = $request->user();
+        $run = app(Engine::class)->trigger($model, ApiContext::viaMcp() ? 'mcp' : 'api', $event, null, $person, ! ApiContext::allows('approvals:decide'));
 
         return $run === null
             ? response()->json(['data' => null, 'message' => 'Nothing to do.'])
@@ -139,10 +139,10 @@ class AutomationsController extends ApiController
         $data = $request->validate([
             'decision' => ['required', Rule::in(['approve', 'deny'])], 'excluded' => ['array'], 'excluded.*' => ['string'], 'comment' => ['nullable', 'string', 'max:490'],
         ]);
-        /** @var User $user */
-        $user = $request->user();
+        /** @var Person $person */
+        $person = $request->user();
         try {
-            $model = app(Engine::class)->decide(AutomationRun::query()->findOrFail($run), $user, $data['decision'] === 'approve', array_values($data['excluded'] ?? []), $data['comment'] ?? null);
+            $model = app(Engine::class)->decide(AutomationRun::query()->findOrFail($run), $person, $data['decision'] === 'approve', array_values($data['excluded'] ?? []), $data['comment'] ?? null);
         } catch (\RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 409);
         }

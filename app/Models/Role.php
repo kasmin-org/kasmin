@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\Accounting\FourEyes;
+use App\Support\Audit\AuditCategories;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property string|null $name
  * @property bool $is_admin
  * @property array<string, string>|null $permissions
+ * @property list<string>|null $audit_categories categories of the audit log its permission counts for (Q6); null = all
  * @property string|null $scope
  * @property bool $requires_second_factor
  */
@@ -22,7 +24,7 @@ class Role extends Model
     use HasInternalKey;
 
     /** Built-in roles; names and permissions are configurable. */
-    public const BUILT_IN = ['administrator', 'board', 'treasurer', 'safety_officer', 'camp_leader', 'counsellor', 'auditor'];
+    public const BUILT_IN = ['administrator', 'board', 'treasurer', 'safety_officer', 'camp_leader', 'counsellor', 'auditor', 'auditor_with_log'];
 
     protected $guarded = ['id'];
 
@@ -35,7 +37,18 @@ class Role extends Model
 
     protected function casts(): array
     {
-        return ['name' => OneText::class, 'is_admin' => 'boolean', 'requires_second_factor' => 'boolean', 'permissions' => 'array'];
+        return ['name' => OneText::class, 'is_admin' => 'boolean', 'requires_second_factor' => 'boolean', 'permissions' => 'array', 'audit_categories' => 'array'];
+    }
+
+    /**
+     * The categories of the audit log the permission "Audit log" of the role counts for (Q6); null = all of them.
+     * Administrators always see all.
+     *
+     * @return list<string>|null
+     */
+    public function auditCategories(): ?array
+    {
+        return $this->key === 'administrator' ? null : AuditCategories::clean($this->audit_categories);
     }
 
     /** Counts only for the own events (RO01). Administrators are never restricted. */

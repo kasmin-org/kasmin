@@ -6,6 +6,7 @@ use App\Models\EventDocument;
 use App\Models\Invoice;
 use App\Models\MailAccount;
 use App\Models\OutgoingMail;
+use App\Models\Person;
 use App\Models\SenderProfile;
 use App\Support\Audit\Audit;
 use App\Support\Finance\InvoicePdf;
@@ -49,6 +50,9 @@ class Sender
         $account = MailAccount::main(); // one account and one sender for all mails
 
         foreach ($mails as $mail) {
+            if (self::notSubscribedAnyMore($mail)) {
+                continue;
+            }
             if ($account !== null && ! $this->withinRateLimits($account)) {
                 $result['deferred']++;
 
@@ -58,6 +62,24 @@ class Sender
         }
 
         return $result;
+    }
+
+    /**
+     * A newsletter waits in the queue (approval, a time, the rate limits): who unsubscribed meanwhile, or all when the
+     * newsletter was switched off, does not get it – it is cancelled instead (R26).
+     */
+    private static function notSubscribedAnyMore(OutgoingMail $mail): bool
+    {
+        if ($mail->kind !== 'newsletter') {
+            return false;
+        }
+        $person = $mail->person_id !== null ? Person::query()->find($mail->person_id) : null;
+        if (Newsletter::enabled() && $person !== null && $person->getAttribute('anonymised_at') === null && Newsletter::subscribed($person)) {
+            return false;
+        }
+        $mail->forceFill(['status' => 'cancelled', 'last_error' => 'not subscribed to the newsletter (any more)'])->save();
+
+        return true;
     }
 
     public function send(OutgoingMail $mail, ?MailAccount $account): bool
@@ -166,6 +188,11 @@ class Sender
 
     private function preferencesUrl(OutgoingMail $mail): ?string
     {
+        // A newsletter: its own link, so that "unsubscribe" in the mail program ends just the newsletter (R26).
+        if ($mail->kind === 'newsletter' && preg_match('#https?://[^"\s]+/newsletter/unsubscribe/[^"\s]+#', $mail->html, $m) === 1) {
+            return html_entity_decode($m[0]);
+        }
+
         return preg_match('#https?://[^"\s]+/mail/preferences/[^"\s]+#', $mail->html, $m) ? html_entity_decode($m[0]) : null;
     }
 

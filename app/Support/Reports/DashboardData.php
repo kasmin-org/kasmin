@@ -134,7 +134,9 @@ class DashboardData
      */
     public function safetySheets(): array
     {
-        $form = Form::query()->where('key', 'safety_sheet')->where('active', true)->first();
+        // The safety sheet, or the first form with emergency contacts (e.g. "Emergency contact and health", V8 templates).
+        $form = Form::query()->where('key', 'safety_sheet')->where('active', true)->first()
+            ?? Form::query()->where('kind', 'person')->where('family_emergency_contacts', true)->where('active', true)->orderBy('sort')->first();
         if ($form === null) {
             return [];
         }

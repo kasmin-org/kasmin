@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('add_membership')]
-#[Description('Gives a person a membership of a membership type from a date (default today). A person has one running membership per type at most. A type with a fee leads to membership invoices when the automation for them runs.')]
+#[Description('Gives a person a membership of a membership type from a date (default today). A person has one running membership per type at most. Two memberships of the same type never overlap. A type with a fee leads to membership invoices when the automation for them runs; a new membership owes the joining fee of its type unless joining_fee says otherwise.')]
 class AddMembership extends ApiTool
 {
     public const ENDPOINT = ['POST', '/people/{person}/memberships'];
@@ -31,6 +31,8 @@ class AddMembership extends ApiTool
             'type' => $schema->string()->description('id or exact name of the membership type, see list_membership_types')->required(),
             'starts_on' => $schema->string()->description('first day YYYY-MM-DD, default today'),
             'ends_on' => $schema->string()->description('last day YYYY-MM-DD'),
+            'joining_fee' => $schema->number()->description('joining fee this membership owes; default: the one of the type, 0 = none (e.g. somebody who joins again)'),
+            'joining_fee_installments' => $schema->integer()->description('in how many yearly runs; default: the one of the type'),
         ];
     }
 }

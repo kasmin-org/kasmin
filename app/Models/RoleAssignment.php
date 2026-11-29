@@ -4,10 +4,10 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\FourEyes;
+use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
-use Illuminate\Support\Str;
 
 /**
  * @property int|null $event_id
@@ -25,12 +25,10 @@ class RoleAssignment extends Model
         // Fewer than two people who can approve expense claims while the four-eyes principle is on: a system notification (R34).
         static::saved(fn () => FourEyes::checkAfterCommit());
         static::deleted(fn () => FourEyes::checkAfterCommit());
-        // Somebody who gets an administrative role needs a login.
+        // Somebody who gets an administrative role needs a login address.
         static::created(function (RoleAssignment $assignment): void {
-            $person = $assignment->person;
-            $email = $person?->primaryEmail();
-            if ($person !== null && $email !== null && $assignment->role?->is_admin && $person->user === null && User::query()->where('email', Str::lower($email))->doesntExist()) {
-                User::query()->create(['name' => $person->fullName(), 'email' => Str::lower($email), 'password' => Str::password(64), 'person_id' => $person->id]);
+            if ($assignment->person !== null && $assignment->role?->is_admin) {
+                Logins::ensureAddress($assignment->person);
             }
         });
     }

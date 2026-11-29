@@ -6,7 +6,7 @@ use App\Models\Account;
 use App\Models\Advance;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
@@ -238,11 +238,11 @@ class ExpensesController extends ApiController
         return $account;
     }
 
-    private function user(): User
+    private function user(): Person
     {
         $user = auth()->user();
 
-        return $user instanceof User ? $user : abort(401);
+        return $user instanceof Person ? $user : abort(401);
     }
 
     /** @return array<string, mixed> */

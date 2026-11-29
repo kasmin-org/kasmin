@@ -76,7 +76,7 @@ return [
         'errors' => '„:name“ mit :count Fehler(n) beendet',
         'offered' => 'Platz angeboten: :name (:event)',
         'offer_expired' => 'Angebot an :name abgelaufen (:event)',
-        'safety_missing' => ':event: Sicherheitsblätter fehlen noch bei :count Familie(n): :names',
+        'safety_missing' => ':event: Sicherheitsblätter fehlen noch in :count Familie(n): :names',
     ],
     'errors' => [
         'already_approved' => 'Sie haben bereits zugestimmt.',
@@ -123,5 +123,7 @@ return [
     'conditions' => 'Bedingungen', 'once' => 'Nur einmal pro Person', 'steps_title' => 'Was passiert', 'step' => 'Schritt', 'add_step' => 'Schritt hinzufügen',
     'steps' => ['send_mail' => 'E-Mail senden', 'add_group' => 'In Gruppe aufnehmen', 'remove_group' => 'Aus Gruppe entfernen', 'set_status' => 'Status der Anmeldung ändern', 'notify_team' => 'Aufgabe für das Team', 'webhook' => 'Webhook aufrufen', 'invoice' => 'Rechnungsentwurf erstellen'],
     'step_to' => ['template' => 'wie in der Vorlage', 'guardians' => 'Erziehungsberechtigte', 'person' => 'Die Person'], 'task' => 'Aufgabe', 'webhook_name' => 'Name', 'invoice_rights' => 'Diesen Schritt können nur Personen hinzufügen, die Rechnungen erstellen dürfen.', 'by_automation' => 'durch eine Automatisierung',
+    'invoice_account_hint' => 'Auf dieses Ertragskonto wird der Rechnungsentwurf gebucht, z. B. Spenden oder ein eigenes Konto für den Verkauf von T-Shirts. Vorgeschlagen und wenn leer: Sonstige Einnahmen. Sichtbar, solange die Buchhaltung verwendet wird.',
+    'invoice_cost_center_hint' => 'Wofür der Rechnungsentwurf gebucht wird. Vorgeschlagen und wenn leer: die Standard-Kostenstelle des Ertragskontos, sonst die Standard-Kostenstelle. Sichtbar, solange Kostenstellen verwendet werden.',
     'schedule' => ['title' => 'Zeitplan', 'announce' => 'Ankündigung', 'opens' => 'Anmeldung öffnet', 'closes' => 'Anmeldung schließt', 'answers' => 'Antworten änderbar bis', 'reserve' => 'Erinnerung: Reserveplätze', 'reserve_release' => 'Reserveplätze werden freigegeben', 'start' => 'Beginn', 'end' => 'Ende', 'round' => 'Anmelderunde', 'due' => 'Fällig', 'planned' => 'geplant', 'manual' => 'nur per Schaltfläche', 'off' => 'ausgeschaltet', 'day' => 'erster Tag', 'before' => ':days Tage vorher', 'after' => ':days Tage nach Beginn'],
 ];

@@ -58,7 +58,8 @@ class PeriodsController extends AccountingController
 
     /**
      * Creates a period. The first one starts the accounting; every further one follows the last without a gap
-     * (starts_on may be left out then) and takes over its active cost centres and allocation keys.
+     * (starts_on may be left out then) and takes over its active cost centres and allocation keys. It starts with no
+     * budget; with copy_budgets true (default false) it takes over the budget of the last period (Q3).
      */
     public function store(Request $request): JsonResponse
     {
@@ -66,8 +67,9 @@ class PeriodsController extends AccountingController
         $last = Period::query()->orderByDesc('ends_on')->first();
         $data = $request->validate([
             'name' => ['required', 'string', 'max:80'], 'starts_on' => [$last === null ? 'required' : 'sometimes', 'date'], 'ends_on' => ['required', 'date'],
+            'copy_budgets' => ['sometimes', 'boolean'],
         ]);
-        $period = app(Periods::class)->create($data['name'], $data['starts_on'] ?? $last?->ends_on->copy()->addDay() ?? now(), $data['ends_on']);
+        $period = app(Periods::class)->create($data['name'], $data['starts_on'] ?? $last?->ends_on->copy()->addDay() ?? now(), $data['ends_on'], (bool) ($data['copy_budgets'] ?? false));
 
         return response()->json(['data' => AccountingPresenter::period($period->refresh())], 201);
     }
@@ -222,6 +224,35 @@ class PeriodsController extends AccountingController
         app(Budgets::class)->save($model, $results, $accounts);
 
         return response()->json(['data' => $this->budgetList($model)]);
+    }
+
+    /**
+     * Takes over the budget of the period before (Q3), as the button *Budget from previous period*: the planned results
+     * and budgets per account of every cost centre active in the period. While the period has no budget at once; when it
+     * has values already, only with confirm_overwrite true – without it the answer is 422 with their number (values), and
+     * nothing changes. Then the whole budget of the period is replaced. Refused (422) for a closed period, without a
+     * period before, or when that has no budget for the active cost centres.
+     */
+    public function copyBudgets(Request $request, string $period): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = $this->find(Period::class, $period, 'period', true);
+        $data = $request->validate(['confirm_overwrite' => ['sometimes', 'boolean']]);
+        if ($model->isClosed()) {
+            throw AccountingException::because('closed', ['period' => $model->name]);
+        }
+        if (Budgets::previous($model) === null) {
+            throw AccountingException::because('budget_no_previous', ['period' => $model->name]);
+        }
+        $budgets = app(Budgets::class);
+        $values = $budgets->values($model);
+        $confirmed = (bool) ($data['confirm_overwrite'] ?? false);
+        if ($values > 0 && ! $confirmed) {
+            return response()->json(['message' => (string) __('accounting.errors.budget_overwrite', ['period' => $model->name, 'count' => $values]).' Send confirm_overwrite true to replace them.', 'values' => $values], 422);
+        }
+        $copy = $budgets->copyFromPrevious($model, $confirmed);
+
+        return response()->json(['data' => $this->budgetList($model), 'from' => AccountingPresenter::ref($copy['from']), 'copied' => $copy['copied'], 'replaced' => $copy['replaced']]);
     }
 
     /** @return list<array{cost_center: array{id: int, name: string}|null, amount: float|int, per_account: bool, accounts: list<array<string, mixed>>}> */

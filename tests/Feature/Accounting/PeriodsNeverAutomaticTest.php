@@ -13,7 +13,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\Balances;
@@ -40,7 +39,7 @@ class PeriodsNeverAutomaticTest extends TestCase
 
     private Person $payer;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -51,7 +50,7 @@ class PeriodsNeverAutomaticTest extends TestCase
         $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
     private function invoice(int $cents = 30000): Invoice
@@ -143,7 +142,7 @@ class PeriodsNeverAutomaticTest extends TestCase
         } catch (AccountingException $e) {
             $this->assertSame($closed, $e->getMessage());
         }
-        $this->treasurer->person?->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]); // tokens are for administrators
+        $this->treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]); // tokens are for administrators
         $token = ApiToken::issue($this->treasurer, 'test', ['finance:read', 'finance:write'])['plain'];
         $this->withToken($token)->postJson('/api/v1/accounting/bookings', ['date' => '2029-02-01', 'text' => 'Gift', 'lines' => [
             ['account' => 'Bank', 'debit' => 1], ['account' => 'Donations', 'credit' => 1],

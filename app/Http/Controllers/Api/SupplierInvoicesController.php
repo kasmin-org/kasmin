@@ -5,10 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Event;
+use App\Models\Person;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
-use App\Models\User;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\ApiContext;
@@ -169,11 +169,11 @@ class SupplierInvoicesController extends AccountingController
         return $account;
     }
 
-    private function user(): User
+    private function user(): Person
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User ? $user : abort(401);
+        return $person instanceof Person ? $person : abort(401);
     }
 
     /** @return array<string, mixed> */

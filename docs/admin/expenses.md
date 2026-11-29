@@ -32,10 +32,11 @@ or in the portal for themselves) or when the claim is their own. The same holds 
 approved claim. This holds for the buttons, for REST and for the MCP tools alike; a token acts for its owner. Every change
 of the switch is in the audit log with the old and the new value.
 
-**Who can approve.** Every person with a login whose roles give *Finance – Edit* for everything: the built-in roles
-*Administrator*, *Board* and *Treasurer*, and every role of your own with this permission. Not counted: *Finance – View*
-(e.g. *Auditors*), roles that count only for the own events, roles that have ended or start later, people without a
-login and anonymised people. The page lists the people who can approve below the switch.
+**Who can approve.** Every person who may log in (a login address, not locked, not anonymised – see
+[Login](login.md#who-may-log-in)) and whose roles give *Finance – Edit* for everything: the built-in roles *Administrator*, *Board*
+and *Treasurer*, and every role of your own with this permission. Not counted: *Finance – View* (e.g. *Auditors*), roles that
+count only for the own events, roles that have ended or start later, people without a login address, locked and anonymised
+people. The page lists the people who can approve below the switch.
 
 **Why at least two.** With only one person who can approve, the claims of this person – and every claim they entered for
 somebody else – could never be approved: the principle would block the work instead of protecting it. That is why it can
@@ -43,11 +44,11 @@ be switched on only while at least two people can approve, e.g. an administrator
 *Finance – Edit*. Otherwise the page shows a message and the switch stays off; `PATCH /settings` answers `422` with the
 same message.
 
-**When later fewer than two remain** – a role ends on its date or is removed, a login is removed, a role loses
-*Finance – Edit* – Kasmin shows the administrators a **system notification** (*Expense claims: a second approval is no
-longer possible*) and mails it to them once. Changes of roles and logins are checked at once, roles that end on their date
-every hour. The principle stays on – Kasmin never switches a safeguard off by itself: give a second person such a role, or
-switch the principle off. The notification disappears as soon as two people can approve again or the switch is off.
+**When later fewer than two remain** – a role ends on its date or is removed, a login address is removed, a login is locked, a
+role loses *Finance – Edit* – Kasmin shows the administrators a **system notification** (*Expense claims: a second approval is no
+longer possible*) and mails it to them once. Changes of roles, login addresses and locks are checked at once, roles that end on
+their date every hour. The principle stays on – Kasmin never switches a safeguard off by itself: give a second person such a role,
+or switch the principle off. The notification disappears as soon as two people can approve again or the switch is off.
 
 ```text
 Switch on "Approval by a second person"
@@ -56,7 +57,7 @@ Switch on "Approval by a second person"
   At least two people can approve? ──── no ───► message, the switch stays off
           │ yes
           ▼
-  switched on ──► after every change of roles or logins, and every hour:
+  switched on ──► after every change of roles, login addresses or locks, and every hour:
                     fewer than two? ── yes ──► system notification (the switch stays on)
                           │ no
                           ▼

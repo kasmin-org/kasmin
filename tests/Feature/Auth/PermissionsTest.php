@@ -21,7 +21,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
@@ -45,27 +44,27 @@ class PermissionsTest extends TestCase
         app()->setLocale('en');
     }
 
-    private function user(string $role, ?string $mail = null): User
+    private function user(string $role, ?string $mail = null): Person
     {
         auth()->forgetUser(); // roles are assigned by the system here
-        $person = Person::factory()->create(['locale' => 'en', 'first_name' => 'Role', 'last_name' => ucfirst($role)]);
+        $person = Person::factory()->create(['locale' => 'en', 'first_name' => 'Role', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']); // an adult: may log in
         $person->contactPoints()->create(['type' => 'email', 'value' => $mail ?? $role.'@example.org', 'purposes' => ['login'], 'is_primary' => true]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->where('person_id', $person->id)->first() ?? User::query()->create(['name' => $role, 'email' => $mail ?? $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return Person::query()->find($person->id) ?? self::loginAddress($person->id, $mail ?? $role.'@example.org');
     }
 
     /** @return array<string, array{0: string, 1: list<string>}> */
     public static function pages(): array
     {
-        $all = ['people', 'people/create', 'households', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'lists', 'forms', 'forms/create', 'public-forms', 'public-submissions',
+        $all = ['people', 'people/create', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'lists', 'forms', 'forms/create', 'public-forms', 'public-submissions',
             'invoices', 'payments', 'refunds', 'mailings', 'mail-templates', 'outgoing-mails', 'mail-accounts/create', 'automations', 'automation-runs', 'settings/organisation', 'settings/invoices', 'settings/global', 'privacy', 'consents', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'reports', 'system', 'backups', 'updates'];
 
         return [
             'administrator' => ['administrator', $all],
             'board' => ['board', array_values(array_diff($all, ['mail-accounts/create', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'system', 'backups', 'updates', 'settings/global']))],
-            'treasurer' => ['treasurer', ['people', 'households', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
-            'safety_officer' => ['safety_officer', ['people', 'households', 'groups', 'events', 'event-series', 'event-templates', 'lists', 'reports']],
+            'treasurer' => ['treasurer', ['people', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
+            'safety_officer' => ['safety_officer', ['people', 'groups', 'events', 'event-series', 'event-templates', 'lists', 'reports']],
             'camp_leader' => ['camp_leader', []], // without own events; with own events: OwnEventsTest
             'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'reports']], // the accounting only: no consents, no audit log (0.33)
         ];
@@ -86,14 +85,14 @@ class PermissionsTest extends TestCase
 
     public function test_nobody_but_administrators_changes_the_login_of_an_administrator(): void
     {
-        $admin = $this->user('administrator')->person ?? $this->fail();
+        $admin = $this->user('administrator');
         $board = $this->user('board');
         $this->actingAs($board);
         foreach ([fn () => $admin->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org', 'purposes' => ['login']]),
             fn () => $admin->contactPoints()->firstOrFail()->update(['value' => 'attacker@example.org']),
             fn () => $admin->contactPoints()->firstOrFail()->delete(),
             fn () => $admin->contactPoints()->create(['type' => 'phone', 'value' => '1'])->update(['type' => 'email', 'value' => 'attacker@example.org']),
-            fn () => $board->person?->contactPoints()->firstOrFail()->forceFill(['person_id' => $admin->id])->save(),
+            fn () => $board->contactPoints()->firstOrFail()->forceFill(['person_id' => $admin->id])->save(),
             fn () => $admin->delete()] as $i => $attempt) {
             try {
                 $attempt();
@@ -113,7 +112,7 @@ class PermissionsTest extends TestCase
         // Unchanged contacts do not get in the way of other changes, and the own address may be changed.
         Livewire::test(EditPerson::class, ['record' => $admin->id])->fillForm(['first_name' => 'New'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('New', $admin->refresh()->first_name);
-        $board->person?->contactPoints()->firstOrFail()->update(['value' => 'mine@example.org']);
+        $board->contactPoints()->firstOrFail()->update(['value' => 'mine@example.org']);
         $this->actingAs($this->user('administrator', 'second@example.org'));
         $admin->contactPoints()->firstOrFail()->update(['value' => 'new@example.org']);
         $this->assertSame('new@example.org', $admin->contactPoints()->where('type', 'email')->value('value'));
@@ -137,17 +136,17 @@ class PermissionsTest extends TestCase
         Livewire::test(RolesRelationManager::class, ['ownerRecord' => $person, 'pageClass' => EditPerson::class])
             ->callTableAction('create', data: ['role_id' => Role::query()->where('key', 'treasurer')->value('id'), 'starts_on' => now()->toDateString()])->assertHasNoTableActionErrors();
         $this->assertSame(['treasurer'], $person->activeRoleKeys());
-        $this->assertSame('treasurer.new@example.org', $person->user()->value('email'), 'gets a login');
+        $this->assertSame('treasurer.new@example.org', $person->loginEmail(), 'gets a login address');
 
-        $own = RoleAssignment::query()->where('person_id', $admin->person_id)->sole();
-        Livewire::test(RolesRelationManager::class, ['ownerRecord' => $admin->person, 'pageClass' => EditPerson::class])->callTableAction('delete', $own);
+        $own = RoleAssignment::query()->where('person_id', $admin->id)->sole();
+        Livewire::test(RolesRelationManager::class, ['ownerRecord' => $admin, 'pageClass' => EditPerson::class])->callTableAction('delete', $own);
         $this->assertNotNull($own->fresh(), 'the last administrator stays');
         foreach ([['ends_on' => now()->subDay()], ['starts_on' => now()->addDay()], ['role_id' => Role::query()->where('key', 'board')->value('id')]] as $change) {
             try {
                 $own->refresh()->update($change);
                 $this->fail('changed');
             } catch (AuthorizationException) {
-                $this->assertContains('administrator', $admin->person?->activeRoleKeys() ?? []);
+                $this->assertContains('administrator', $admin->activeRoleKeys());
             }
         }
         $this->user('administrator', 'second@example.org');

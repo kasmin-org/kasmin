@@ -11,7 +11,6 @@ use Illuminate\Support\Carbon;
  * Proposal to pay a credit back (RF02).
  *
  * @property int $id
- * @property int|null $household_id
  * @property int|null $payer_id
  * @property int|null $payment_id
  * @property int $amount_cents
@@ -41,9 +40,9 @@ class Refund extends Model
         return $this->belongsTo(Payment::class);
     }
 
-    /** @return BelongsTo<Household, $this> */
-    public function household(): BelongsTo
+    /** @return BelongsTo<Person, $this> whose credit is paid back (R22) */
+    public function payer(): BelongsTo
     {
-        return $this->belongsTo(Household::class);
+        return $this->belongsTo(Person::class, 'payer_id');
     }
 }

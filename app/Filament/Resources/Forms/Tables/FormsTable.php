@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Forms\Tables;
 
 use App\Models\Form;
+use App\Support\Forms\Audience;
 use App\Support\Forms\FormDefinitions;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -21,6 +22,7 @@ class FormsTable
                 TextColumn::make('name')->label(__('admin.form.name'))->state(fn (Form $record) => $record->label()),
                 TextColumn::make('fields_count')->counts('fields')->label(__('admin.form.fields')),
                 TextColumn::make('version')->label(__('admin.form.version')),
+                TextColumn::make('applies_to')->label(__('admin.form.applies_to'))->formatStateUsing(fn ($state, $record) => $record->kind === 'person' ? (Audience::options()[$state] ?? $state) : '–'),
                 TextColumn::make('applies_until_age')->label(__('admin.form.applies_until_age')),
                 IconColumn::make('active')->label(__('admin.form.active'))->boolean(),
             ])

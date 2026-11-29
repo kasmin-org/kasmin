@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('assign_reserve_place')]
-#[Description('Gives a free reserve place of the event to somebody on the waitlist, out of turn; the reason is required and recorded. The person gets the place and the family is told as for any place. Ask the human first.')]
+#[Description('Gives a free reserve place of the event to somebody on the waitlist, out of turn; the reason is required and recorded. The person gets the place and the legal guardians are told as for any place. Ask the human first.')]
 class AssignReservePlace extends ApiTool
 {
     public const ENDPOINT = ['POST', '/participations/{participation}/reserve-place'];

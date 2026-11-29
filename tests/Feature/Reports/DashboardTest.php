@@ -5,7 +5,6 @@ namespace Tests\Feature\Reports;
 use App\Models\Invoice;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Demo\DemoData;
 use App\Support\Install\Defaults;
 use App\Support\Reports\DashboardData;
@@ -32,17 +31,17 @@ class DashboardTest extends TestCase
         $this->assertSame($camp['finance']['paid']['count'] + $camp['finance']['open']['count'] + $camp['finance']['overdue']['count'], Invoice::query()->where('event_id', $camp['id'])->count());
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $make = function (string $role): User {
+        $make = function (string $role): Person {
             auth()->forgetUser(); // roles are assigned by the system here
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, $role.'@example.org');
         };
         $this->actingAs($make('treasurer'))->withSession(['two_factor_passed' => true])->get('/admin')
             ->assertOk()->assertSee('Summer camp')->assertSee('Latest registrations')->assertSee('Invoices')->assertSee('To do');
         $leader = $make('camp_leader');
-        $leader->person?->roleAssignments()->toBase()->update(['event_id' => $camp['id']]);
+        $leader->roleAssignments()->toBase()->update(['event_id' => $camp['id']]);
         $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin')
             ->assertOk()->assertSee('Summer camp')->assertDontSee('Last bank import')->assertDontSee('To do');
     }
@@ -64,7 +63,7 @@ class DashboardTest extends TestCase
         }
     }
 
-    public function test_global_search_finds_people_families_events_and_invoices(): void
+    public function test_global_search_finds_people_events_and_invoices(): void
     {
         app(Defaults::class)->install('en');
         app(DemoData::class)->generate('en', 3, 1);
@@ -72,7 +71,7 @@ class DashboardTest extends TestCase
         $invoice = Invoice::query()->whereNotNull('number')->firstOrFail();
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'a', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $admin->id]));
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
 
         $search = fn (string $q) => collect(Filament::getPanel('admin')?->getGlobalSearchProvider()?->getResults($q)?->getCategories() ?? [])
             ->flatten(1)->map(fn ($r) => $r->title)->all();

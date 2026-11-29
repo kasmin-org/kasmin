@@ -6,10 +6,10 @@ use App\Models\Event;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Language;
 use App\Support\Mail\Mailings;
+use App\Support\Mail\Newsletter;
 use App\Support\Mail\Placeholders;
 use App\Support\Mail\TemplateRenderer;
 use App\Support\Records\Records;
@@ -120,9 +120,14 @@ class MailController extends ApiController
             'routing' => ['nullable', Rule::in(['guardians', 'person', 'both'])],
             'one_per_family' => ['nullable', 'boolean'],
             'scheduled_at' => ['nullable', 'date'],
+            'newsletter' => ['nullable', 'boolean'], // R26: only to subscribed people, without recipients to all of them
         ]);
+        if (($data['newsletter'] ?? false) && ! Newsletter::enabled()) {
+            throw ValidationException::withMessages(['newsletter' => [(string) __('newsletter.off')]]);
+        }
         $mailing = Mailing::query()->create([
             'name' => $data['name'], 'mail_template_id' => Records::require(MailTemplate::query(), $data['template'], 'template')->id, 'routing' => $data['routing'] ?? 'guardians', 'one_per_family' => $data['one_per_family'] ?? true, 'scheduled_at' => $data['scheduled_at'] ?? null,
+            'is_newsletter' => (bool) ($data['newsletter'] ?? false),
             'recipients' => [
                 'group_ids' => array_map('intval', $data['groups'] ?? []),
                 'event_id' => isset($data['event']) ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null,
@@ -140,6 +145,7 @@ class MailController extends ApiController
         $this->scope('mail:write');
         $model = Mailing::query()->findOrFail($mailing);
         abort_unless(in_array($model->status, ['draft', 'prepared'], true), 422, 'Only drafts can be prepared.');
+        abort_if($model->is_newsletter && ! Newsletter::enabled(), 422, 'The newsletter is switched off in the settings.');
         app(Mailings::class)->prepare($model);
 
         return response()->json(['data' => $this->presentMailing($model->refresh()->load('template')->loadCount('mails'))]);
@@ -151,8 +157,8 @@ class MailController extends ApiController
         $this->scope('mail:write');
         $model = Mailing::query()->findOrFail($mailing);
         abort_unless($model->status === 'prepared', 422, 'Only prepared mailings can be sent.');
-        $user = auth()->user();
-        app(Mailings::class)->release($model, $user instanceof User ? $user : null, ! ApiContext::allows('approvals:decide'));
+        $person = auth()->user();
+        app(Mailings::class)->release($model, $person instanceof Person ? $person : null, ! ApiContext::allows('approvals:decide'));
 
         return response()->json(['data' => $this->presentMailing($model->refresh()->load('template')->loadCount('mails'))], 202);
     }
@@ -175,6 +181,6 @@ class MailController extends ApiController
     /** @return array<string, mixed> */
     private function presentMailing(Mailing $m): array
     {
-        return ['id' => $m->id, 'name' => $m->name, 'template' => $m->getAttribute('mail_template_id'), 'template_name' => $m->template?->label(), 'status' => $m->status, 'routing' => $m->routing, 'one_per_family' => $m->one_per_family, 'mails_count' => (int) $m->getAttribute('mails_count')];
+        return ['id' => $m->id, 'name' => $m->name, 'template' => $m->getAttribute('mail_template_id'), 'template_name' => $m->template?->label(), 'status' => $m->status, 'routing' => $m->routing, 'one_per_family' => $m->one_per_family, 'newsletter' => $m->is_newsletter, 'mails_count' => (int) $m->getAttribute('mails_count')];
     }
 }

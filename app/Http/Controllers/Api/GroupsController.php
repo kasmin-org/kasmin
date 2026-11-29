@@ -11,7 +11,8 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Groups and their members. Scopes: people:read, people:write.
+ * Groups and their members. Scopes: people:read, people:write. The members of a group with roles (V17) are changed only
+ * with a token of an administrator that also has roles:write (via MCP also approvals:decide), else 403.
  */
 class GroupsController extends ApiController
 {
@@ -20,7 +21,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:read');
 
-        return response()->json(['data' => Group::query()->withCount('people')->with('event')->orderBy('name')->get()->map(fn (Group $g) => $this->present($g))->values()]);
+        return response()->json(['data' => Group::query()->withCount('people')->with('event', 'roleAssignments.role', 'roleAssignments.event')->orderBy('name')->get()->map(fn (Group $g) => $this->present($g))->values()]);
     }
 
     /** One group with its members. */
@@ -69,7 +70,7 @@ class GroupsController extends ApiController
     {
         $this->scope('people:write');
         $model = $this->manual($group);
-        GroupMembers::leave($model, $this->person($person)->id);
+        GroupMembers::leave($model, $this->person($person)->id, 'api');
 
         return response()->json(['data' => $this->present($model->loadCount('people'))]);
     }
@@ -100,11 +101,13 @@ class GroupsController extends ApiController
             'filter.rules.*.min' => ['nullable', 'integer'],
             'filter.rules.*.max' => ['nullable', 'integer'],
             'filter.rules.*.not' => ['nullable', 'boolean'],
+            ...GroupMembers::fieldRuleValidation('filter.rules'),
             'filter.statuses' => ['nullable', 'array'],
             'filter.statuses.*' => ['string', 'max:20'],
             'filter.roles' => ['nullable', 'array'],
             'filter.roles.*' => ['string', 'max:32'],
         ]);
+        app(GroupMembers::class)->checkFieldRules((array) ($data['filter']['rules'] ?? []), 'filter.rules');
         if (array_key_exists('event', $data)) {
             $data['event_id'] = $data['event'] !== null ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null;
         }
@@ -119,6 +122,7 @@ class GroupsController extends ApiController
     private function present(Group $g): array
     {
         return ['id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'parent' => $g->getAttribute('parent_id'), 'event' => $g->event?->public_id,
-            'filter' => $g->filter, 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count')];
+            'filter' => $g->filter, 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count'),
+            'roles' => GroupRolesController::present($g)]; // V17: roles everybody in the group has
     }
 }

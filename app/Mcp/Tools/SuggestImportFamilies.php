@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('suggest_import_families')]
-#[Description('Suggests families for rows of an import (same rows as import_preview), without the checks of the rows. Changes nothing.')]
+#[Description('Suggests which rows of an import belong to one family (same rows as import_preview), so the same legal guardians are recognised without e-mail address; families are not stored. Without the checks of the rows. Changes nothing.')]
 #[IsReadOnly]
 class SuggestImportFamilies extends ApiTool
 {

@@ -11,7 +11,6 @@ use App\Models\Account;
 use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
@@ -84,7 +83,7 @@ class ManageExpenseClaims extends ManageRecords
                         'account_id' => $data['account_id'] ?? null,
                         'event_id' => $data['event_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null, 'advance_id' => $data['advance_id'] ?? null,
                         'waived' => (bool) ($data['waived'] ?? false), 'receipt' => is_string($data['receipt'] ?? null) ? $data['receipt'] : null,
-                    ], $user instanceof User ? $user : null);
+                    ], $user instanceof Person ? $user : null);
                 }));
             });
     }

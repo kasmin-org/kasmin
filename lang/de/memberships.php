@@ -24,4 +24,5 @@ return [
     'line_joining' => 'Beitrittsgebühr – :name', 'line_joining_part' => 'Beitrittsgebühr – :name (Rate :number von :count)',
     'example' => 'Beispiel: Eintritt am :date zahlt für :year :fee:joining.', 'example_joining' => ' und :amount Beitrittsgebühr',
     'joining_fee_membership_hint' => 'Was diese Mitgliedschaft für den Beitritt schuldet; die Mitgliedsart schlägt den Betrag vor. 0 = keine, z. B. bei einem Wiedereintritt.',
+    'day_format' => 'D. MMMM',
 ];

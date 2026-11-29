@@ -57,9 +57,9 @@ final class MembershipColumns
                     'running' => 'success', 'future' => 'info', default => 'gray',
                 }),
             TextColumn::make('membership_since')->label(__('memberships.column_since'))->toggleable()->date()->placeholder('–')
-                ->state(fn (Person $record) => self::shown($record)?->getAttribute('starts_on')),
+                ->state(fn (Person $record) => self::shown($record)?->getAttribute('starts_on')?->toDateString()),
             TextColumn::make('membership_until')->label(__('memberships.column_until'))->toggleable()->date()->placeholder('–')
-                ->state(fn (Person $record) => self::shown($record)?->getAttribute('ends_on')),
+                ->state(fn (Person $record) => self::shown($record)?->getAttribute('ends_on')?->toDateString()),
         ];
     }
 

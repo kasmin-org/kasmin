@@ -24,4 +24,5 @@ return [
     'line_joining' => 'Joining fee – :name', 'line_joining_part' => 'Joining fee – :name (instalment :number of :count)',
     'example' => 'Example: joining on :date pays :fee for :year:joining.', 'example_joining' => ' and :amount joining fee',
     'joining_fee_membership_hint' => 'What this membership owes for joining; the type proposes it. 0 = none, e.g. for somebody who joins again.',
+    'day_format' => 'D MMMM',
 ];

@@ -7,6 +7,7 @@ use App\Mail\LoginLinkMail;
 use App\Models\GuardianInvitation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Permissions;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Events\PublicForms;
@@ -69,6 +70,11 @@ class Guardians
             if ($wards->isEmpty() || $wards->contains(fn (Person $child) => $this->leftFor($child) < 1)) {
                 throw new RuntimeException(__('portal.guardians_full', ['max' => Settings::int('max_guardians')]));
             }
+            // A legal guardian sees and changes the child's data: over somebody with a role for the admin interface only an
+            // administrator links one (Guardianships::add), never an invitation.
+            if ($wards->contains(fn (Person $child) => Permissions::administrative($child))) {
+                throw new RuntimeException(__('roles.contact_protected'));
+            }
             GuardianInvitation::query()->create([
                 'invited_by_id' => $by->id, 'token_hash' => hash('sha256', $token),
                 'data' => ['email' => Str::lower(trim($data['email'])), 'child_ids' => $wards->pluck('id')->map(fn ($id) => (int) $id)->values()->all()] + $data,
@@ -109,6 +115,9 @@ class Guardians
             $invitation->forceFill(['used_at' => now(), 'data' => null])->save();
             $added = 0;
             foreach ($children as $child) {
+                if (Permissions::administrative($child)) {
+                    continue; // got a role for the admin interface since the invitation
+                }
                 try {
                     $added += app(Guardianships::class)->add($child, $person, 'invitation') ? 1 : 0;
                 } catch (RuntimeException) {

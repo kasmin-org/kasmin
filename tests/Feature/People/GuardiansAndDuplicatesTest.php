@@ -58,6 +58,19 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->event->installments()->create(['key' => 'rest', 'label' => ['en' => 'Price'], 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
     }
 
+    public function test_an_invitation_never_makes_somebody_the_legal_guardian_of_a_person_with_a_role_for_the_admin_interface(): void
+    {
+        // Kim (14) helps in the office with a role for the admin interface; Alex invited a further legal guardian before.
+        $this->actingAs($this->user)->post(route('portal.guardian.invite'), ['first_name' => 'Sam', 'last_name' => 'Birch', 'email' => 'sam@example.org', 'children' => [$this->child->public_id]])->assertSessionHasNoErrors();
+        $token = $this->invitationToken();
+        $this->post('/logout');
+        $this->child->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
+        $this->post('/guardian/'.$token);
+        $this->assertSame([$this->guardian->id], Guardianships::guardianIds($this->child->id), 'only an administrator links one');
+        // A new invitation for such a child is refused.
+        $this->actingAs($this->user)->post(route('portal.guardian.invite'), ['first_name' => 'Lou', 'last_name' => 'Birch', 'email' => 'lou@example.org', 'children' => [$this->child->public_id]])->assertSessionHasErrors();
+    }
+
     private function person(string $first, string $last, ?string $born, ?string $mail): Person
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'birth_date' => $born, 'locale' => 'en']);

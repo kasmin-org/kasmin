@@ -24,7 +24,7 @@ data of the person – its e-mail addresses, its age, a lock – and from nothin
 - Every login starts a **new session** (the session id is renewed), so a session id somebody knew before the login is worthless.
 - **Every login of a person with an administrative role is reported to all administrators by e-mail** (person, time, kind
   of login, IP address, browser). This cannot be switched off. Administrative roles are not remembered on a device, so
-  they log in with a fresh link every time.
+  they log in with a fresh link every time – also somebody who got such a role (e.g. through a group) after a device was remembered.
 - **Links in other mails** (invoice, reminder, offer, newsletter) are valid for 30 days – in a mail **about an event**
   until the event has ended, if the person or one of their children is registered, on the waitlist or has an open
   offer for it; never shorter than 30 days and never longer than a year. A cancellation, a cancelled event or the end

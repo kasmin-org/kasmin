@@ -25,7 +25,8 @@ anmelden darf, ergibt sich aus den Daten der Person – ihren E-Mail-Adressen, i
   kannte, ist danach wertlos.
 - **Jede Anmeldung einer Person mit Verwaltungsrolle wird allen Administratorinnen und Administratoren per E-Mail gemeldet**
   (Person, Zeit, Art der Anmeldung, IP-Adresse, Browser). Das lässt sich nicht abschalten. Verwaltungsrollen werden auf einem Gerät
-  nicht gemerkt. Diese Personen melden sich also jedes Mal mit einem neuen Link an.
+  nicht gemerkt. Diese Personen melden sich also jedes Mal mit einem neuen Link an – auch wer eine solche Rolle (z. B. über eine
+  Gruppe) erst bekam, nachdem ein Gerät gemerkt worden war.
 - **Links in anderen Mails** (Rechnung, Erinnerung, Platzangebot, Newsletter) gelten 30 Tage – in einer Mail **zu einer
   Veranstaltung** bis zu deren Ende, wenn die Person oder eines ihrer Kinder dafür angemeldet, auf der Warteliste oder mit einem offenen
   Angebot eingetragen ist; nie kürzer als 30 Tage und nie länger als ein Jahr. Eine Abmeldung, eine abgesagte Veranstaltung oder das Ende

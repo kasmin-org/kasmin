@@ -44,6 +44,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - OpenAPI: the request bodies of `POST /person-fields`, `PATCH /person-fields/{field}`, `POST|PATCH /membership-types` (with
   the joining fee and the first year of 0.34) and `use_children` of `PATCH /settings` were missing from the document (the
   validation lives in helpers Scramble does not read).
+- Texts of the API (OpenAPI and MCP): the import no longer speaks of families, a request acts for the person of the token,
+  `GET /people/{id}/login` and MCP `get_login` no longer promise a confirmation date, the refusal `anonymised` (an anonymised
+  person answers 404) or the reason of a lock to AI assistants.
 
 ### Security
 

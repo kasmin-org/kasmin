@@ -102,7 +102,7 @@ Scopes `people:read` / `people:write`.
   that begins later) a new login address (`403`). Once a person has a confirmed login address, a further one added through the
   API opens the login only after the person confirmed it in the portal.
 - Login of a person ([Login](login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
-  (`anonymised`, `locked`, `no_address` or `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
+  (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
   `locked` (`at`, `reason`, `by`, or `null`; the reason not via MCP), `early_login_allowed_at` and `minimum_age`. `POST /people/{id}/login/early`
   (`people:write`, `allowed` `true` or `false`) lets a child log in before the minimum age of the settings or withdraws it (the
   child is logged out everywhere); `422` if the person has reached the minimum age. The emergency lock needs the own scope

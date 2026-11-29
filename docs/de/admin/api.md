@@ -105,7 +105,7 @@ Scopes `people:read` / `people:write`.
   bestätigte Anmelde-Adresse, öffnet eine weitere, die über die API dazukommt, die Anmeldung erst, wenn die Person sie im Portal
   bestätigt hat.
 - Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
-  `refusal` (`anonymised`, `locked`, `no_address` oder `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`,
+  `refusal` (`locked`, `no_address` oder `too_young`; eine anonymisierte Person antwortet mit `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
   `second_factor`, `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht über MCP), `early_login_allowed_at` und `minimum_age`.
   `POST /people/{id}/login/early` (`people:write`, `allowed` `true` oder `false`) erlaubt einem Kind die Anmeldung vor dem
   Mindestalter der Einstellungen oder nimmt sie zurück (das Kind wird überall abgemeldet); `422`, wenn die Person das Mindestalter

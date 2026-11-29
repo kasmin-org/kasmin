@@ -13,7 +13,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Base of the REST API v1 (X01–X05). Every request acts for the token's user, limited to the token's scopes.
+ * Base of the REST API v1 (X01–X05). Every request acts for the person of the token (an administrator), limited to the token's scopes.
  */
 abstract class ApiController extends Controller
 {

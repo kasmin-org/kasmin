@@ -19,9 +19,9 @@ use Illuminate\Http\Request;
 class LoginsController extends ApiController
 {
     /**
-     * May the person log in now, and if not, why (anonymised, locked, no_address, too_young); its login addresses with
-     * the date of the confirmation, the last login, the second factor, a lock (with the reason, tokens are an
-     * administrator's) and an early login of a child.
+     * May the person log in now, and if not, why (locked, no_address, too_young; an anonymised person is not found: 404);
+     * its login addresses and whether each is confirmed, the last login, the second factor, a lock (with the reason, tokens
+     * are an administrator's; not for AI assistants via MCP) and an early login of a child.
      */
     public function show(string $person): JsonResponse
     {

@@ -37,6 +37,7 @@ use Filament\Actions\Action;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -743,7 +744,7 @@ class PersonLoginTest extends TestCase
             Auth::forgetGuards();
             /** @var PersonGuard $guard */
             $guard = Auth::guard();
-            $request = \Illuminate\Http\Request::create('/portal');
+            $request = Request::create('/portal');
             $request->cookies->set($guard->getRecallerName(), $robin->id.'|remember-me|'.$guard->hashPasswordForCookie(''));
             $guard->setRequest($request);
             $person = $guard->user();

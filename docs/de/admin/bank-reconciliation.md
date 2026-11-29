@@ -124,6 +124,11 @@ Bankkonto**, und die Zeile bestätigt die neue Buchung:
 | die Auszahlung von Auslagen | zahlt genehmigte Auslagen aus, die im Online-Banking überwiesen wurden (zusammen genau der Betrag); **keine SEPA-Datei**, die Personen bekommen die Mail über die Auszahlung |
 | eine Rückzahlung | markiert eine vorgeschlagene Rückzahlung mit demselben Betrag als zurückgezahlt, mit dem Tag der Zeile |
 
+Die Konten, die Kasmin selbst führt, werden nicht angeboten: die je Person oder Lieferant:in (bezahlen Sie dann die Eingangsrechnung),
+die Fonds, die Umlagen, *Ungeklärte Zahlungen*, *Geleistete Anzahlungen* und *Erhaltene Anzahlungen* (eine Anzahlung braucht ihre
+Veranstaltung: buchen Sie sie mit der Eingangsrechnung oder einer eingegebenen Buchung mit der Veranstaltung) und *Ausstattung
+(Anlagen)* (erfassen Sie die Anlage mit *jetzt von der Bank gebucht* oder buchen Sie ihre Eingangsrechnung).
+
 Eine Zeile von vor dem Beginn der Buchhaltung lässt sich nicht buchen (ignorieren Sie sie), ebenso wenig eine in einer
 abgeschlossenen Periode.
 

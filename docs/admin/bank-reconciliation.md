@@ -120,7 +120,10 @@ account**, and the line confirms the new booking:
 | the payout of expense claims | pays approved claims that were transferred in online banking (together exactly the amount); **no SEPA file**, the people get the mail about the payout |
 | a refund paid back | marks a proposed refund with the same amount as paid back on the day of the line |
 
-A line from before the start of the accounting cannot be booked (ignore it), nor one in a closed period.
+A line from before the start of the accounting cannot be booked (ignore it), nor one in a closed period. The accounts Kasmin keeps
+by itself are not offered: those per person or supplier (pay the supplier invoice instead), the funds, the allocations, *Unclear
+payments*, *Prepaid expenses* and *Deferred income* (a deposit needs its event: book it with the supplier invoice or a typed booking
+with the event) and *Equipment (fixed assets)* (register the asset with *booked now from Bank*, or book its supplier invoice).
 
 **Match again** (at the top) runs the rules once more for every open line – e.g. after a payout was recorded only after
 the import. Every import with outgoing lines does this as well.

@@ -16,6 +16,7 @@ use App\Models\Role;
 use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
+use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
@@ -280,6 +281,28 @@ class UnclearPaymentsTest extends TestCase
         $before = JournalEntry::query()->count();
         app(DocumentBookings::class)->backfill();
         $this->assertSame($before, JournalEntry::query()->count(), 'nothing moves between cost centres');
+    }
+
+    /** Not offered, and refused: the accounts Kasmin keeps for documents, deposits and the asset register. */
+    public function test_the_system_accounts_of_documents_deposits_and_assets_are_not_offered(): void
+    {
+        $this->import([['06.03.2027', '120,00', 'Gift', 'Parish']]);
+        $gift = Payment::query()->where('payer_name', 'Parish')->sole();
+        $kept = ['supplier_payables', 'prepaid_expenses', 'deferred_income', 'fixed_assets', 'suspense', 'receivables'];
+        $offered = Payments::elsewhereAccounts($gift)->pluck('system_key')->filter()->values()->all();
+        $this->assertSame([], array_values(array_intersect($kept, $offered)));
+        foreach (['prepaid_expenses', 'deferred_income', 'supplier_payables', 'fixed_assets'] as $key) {
+            try {
+                app(Payments::class)->bookElsewhere($gift, Account::system($key));
+                $this->fail('booked on '.$key);
+            } catch (\RuntimeException) {
+            }
+        }
+        $this->assertSame(0, $this->balance('prepaid_expenses'));
+        // The outgoing lines of the statement: the same accounts, except the payables (booked with their supplier invoice).
+        $bookable = BankReconciliation::bookableAccounts(Account::system('bank')->id)->pluck('system_key')->filter()->values()->all();
+        $this->assertSame([], array_values(array_intersect($kept, $bookable)));
+        $this->assertContains('donations', $bookable);
     }
 
     public function test_an_existing_installation_gets_the_account_in_its_language(): void

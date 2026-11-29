@@ -68,8 +68,12 @@ class BankReconciliation
      */
     private const NEVER = ['closing', 'allocation', 'depreciation', 'opening', 'payment', 'credit'];
 
-    /** Accounts a line is not booked on directly: those kept per person or supplier, the equity of the funds, the allocations. */
-    public const NOT_TO_BOOK = [...Journal::PERSONAL, ...Journal::PER_SUPPLIER, 'funds', 'allocations'];
+    /**
+     * Accounts a line is not booked on directly: those kept per person or supplier, the equity of the funds, the allocations,
+     * the payments not assigned yet, the deposits (they need their event) and the fixed assets (they need an entry of the
+     * asset register: register the asset with "booked now", or book the supplier invoice).
+     */
+    public const NOT_TO_BOOK = [...Journal::PERSONAL, ...Journal::PER_SUPPLIER, 'funds', 'allocations', 'suspense', 'prepaid_expenses', 'deferred_income', 'fixed_assets'];
 
     /** @var array<int, Account> the bank account of each import, once looked up */
     private array $importAccounts = [];

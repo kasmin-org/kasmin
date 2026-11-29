@@ -185,6 +185,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Book on another account** (an unclear payment) offered *Payables to suppliers*, *Prepaid expenses*, *Deferred income* and
+  *Equipment (fixed assets)*, and *Book* on an outgoing line of the statement offered the equipment (and the deferral accounts and
+  *Unclear payments*, which it then refused): a booking there had no supplier invoice, event or asset behind it. They are no longer
+  offered and are refused (also in REST and MCP).
 - **Reversing a supplier payment** could miss a line of the bank statement matched with it at the same moment (on MariaDB/MySQL
   the check read the snapshot of before) and reverse a payment the bank had confirmed. The booking is locked before anything else is
   read and the statement is read with a lock; a reversed payment releases its statement line like every reversed booking.

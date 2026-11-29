@@ -99,9 +99,17 @@ class Payments
     public const NOT_ELSEWHERE = ['booked_account_id' => null, 'booked_cost_center_id' => null, 'booked_on' => null, 'booked_text' => null];
 
     /**
+     * System accounts a payment is never booked on instead of an invoice: those Kasmin keeps by itself per person or
+     * supplier, for the closing and for deposits (they need their document or event), and the fixed assets (they need an
+     * entry of the asset register).
+     */
+    public const NOT_ELSEWHERE_ACCOUNTS = ['receivables', 'credits', 'open_expenses', 'advances', 'suspense', 'funds', 'discounts', 'allocations',
+        'supplier_payables', 'prepaid_expenses', 'deferred_income', 'fixed_assets'];
+
+    /**
      * Accounts a payment can be booked on instead of an invoice: income (e.g. donations), expenses (e.g. a refund of a
      * supplier), another own bank or cash account, liabilities and other assets – not the accounts Kasmin keeps by itself
-     * per person or for the closing, and not the money account the payment came in on.
+     * (NOT_ELSEWHERE_ACCOUNTS), and not the money account the payment came in on.
      *
      * @return Collection<int, Account>
      */
@@ -110,7 +118,7 @@ class Payments
         $own = $payment !== null ? app(DocumentBookings::class)->moneyAccountOf($payment)->id : null;
 
         return Account::query()->where('active', true)
-            ->where(fn ($q) => $q->whereNull('system_key')->orWhereNotIn('system_key', ['receivables', 'credits', 'open_expenses', 'advances', 'suspense', 'funds', 'discounts', 'allocations']))
+            ->where(fn ($q) => $q->whereNull('system_key')->orWhereNotIn('system_key', self::NOT_ELSEWHERE_ACCOUNTS))
             ->when($own !== null, fn ($q) => $q->whereKeyNot($own))->orderBy('sort')->orderBy('name')->get();
     }
 

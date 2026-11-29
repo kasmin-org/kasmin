@@ -23,7 +23,8 @@ class SaveEmergencyContacts extends ApiTool
         $args = $this->args($request);
         $path = '/people/'.rawurlencode((string) ($args['person'] ?? '')).'/emergency-contacts';
 
-        return $this->call('PUT', $path, ['contacts' => $args['contacts'] ?? []]);
+        // Without "contacts" the call is refused like the REST call (an empty list removes them; a forgotten one must not).
+        return $this->call('PUT', $path, array_key_exists('contacts', $args) ? ['contacts' => $args['contacts']] : []);
     }
 
     /** @return array<string, Type> */

@@ -269,8 +269,9 @@ Geburtstag erreicht.
 
 - **Ab dem Mindestalter** können die Erziehungsberechtigten ihrem Kind im Portal auf der Seite des Kindes eine eigene Anmelde-Adresse
   geben, wenn es noch keine hat. Das Kind bekommt sofort eine Anmeldemail; seine erste Anmeldung bestätigt die Adresse. Ein Kind mit
-  eigenem Zugang liest seine Formulare (auch das Sicherheitsblatt), ändert sie aber nicht; die Erziehungsberechtigten sehen weiterhin
-  alles.
+  eigenem Zugang liest seine Formulare (auch das Sicherheitsblatt), ändert sie aber nicht, und storniert oder ändert keine
+  Anmeldungen, die seine Erziehungsberechtigten gemacht haben, und antwortet nicht auf einen dafür angebotenen Platz; die
+  Erziehungsberechtigten sehen weiterhin alles.
 - **Vor dem Mindestalter** kann sich das Kind nicht anmelden, auch nicht mit einer Anmelde-Adresse: Die Seite der Person sagt *Noch
   keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang*.
 - **Eine Ausnahme für ein Kind:** Wer *Personen – Bearbeiten* hat, kann auf der Seite der Person *Anmeldung vor dem Mindestalter
@@ -414,7 +415,7 @@ Wer sich anmelden darf, sieht im Portal:
 - ***Meine Daten löschen***: Die Person beantragt die Löschung im Portal, mit dem Kästchen „Ja, ich beantrage die Löschung meiner
   Daten.“. Der Antrag wird eine Aufgabe für die Administrator:innen, wie beim Link in jeder Mail; danach sagt das Portal „Sie haben am
   … die Löschung Ihrer Daten beantragt.“. Das braucht eine volle Anmeldung, nicht den Link einer Mail;
-- den Schalter für den **Newsletter**, solange der Newsletter an ist ([Newsletter](newsletter.md)).
+- den Schalter für den **Newsletter**, solange der Newsletter an ist – solange er aus ist, nur Personen, die noch eingetragen sind, zum Austragen ([Newsletter](newsletter.md)).
 
 Mehr kommt aus Verknüpfungen, nicht aus der Anmeldung: **Mitglieder** sehen ihre Mitgliedschaften (Art, seit, bis – auf der
 Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder; Mitglieder einer **Gruppe** bekommen die Angebote einer

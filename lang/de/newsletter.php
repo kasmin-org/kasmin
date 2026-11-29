@@ -9,6 +9,7 @@ return [
     'form_needed' => 'Bitte das öffentliche Formular für die Anmeldung zum Newsletter wählen.', 'form_kind' => 'Das Anmeldeformular muss von der Art „Newsletter“ sein.',
     'form_inactive' => 'Das Anmeldeformular muss aktiv sein.', 'form_in_use' => 'Dieses Formular ist die Anmeldung zum Newsletter. Bitte zuerst den Newsletter ausschalten oder ein anderes Formular verknüpfen.',
     'off' => 'Der Newsletter ist in den Einstellungen ausgeschaltet.',
+    'no_email' => 'Diese Person hat keine E-Mail-Adresse für den Newsletter.',
     'subscribers' => '{0} Niemand ist eingetragen.|{1} Eine Person ist eingetragen.|[2,*] :count Personen sind eingetragen.',
     'status' => 'Newsletter', 'status_on' => 'eingetragen', 'status_off' => 'nicht eingetragen',
     'subscribe' => 'Für den Newsletter eintragen', 'unsubscribe' => 'Vom Newsletter abmelden', 'subscribe_again' => 'Wieder für den Newsletter eintragen',

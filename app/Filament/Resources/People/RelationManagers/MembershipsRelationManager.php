@@ -75,7 +75,7 @@ class MembershipsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->description(__('memberships.history_hint'))->defaultSort('starts_on', 'desc')->modifyQueryUsing(fn ($query) => $query->with('type'))->columns([
+        return $table->modelLabel(__('memberships.singular'))->pluralModelLabel(__('memberships.plural'))->description(__('memberships.history_hint'))->defaultSort('starts_on', 'desc')->modifyQueryUsing(fn ($query) => $query->with('type'))->columns([
             TextColumn::make('membership_type_id')->label(__('memberships.type'))->formatStateUsing(fn (Membership $record) => $record->type?->label()),
             TextColumn::make('starts_on')->label(__('memberships.starts_on'))->date()->sortable(),
             TextColumn::make('ends_on')->label(__('memberships.ends_on'))->date()->placeholder('–')->sortable(),

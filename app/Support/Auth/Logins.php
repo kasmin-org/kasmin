@@ -240,11 +240,12 @@ final class Logins
     /**
      * Whether a new login address may be given to the person in this request: always in the admin interface, the portal
      * and the public forms; with a token (REST, MCP, import through the API) not for somebody with a role for the admin
-     * interface – that would let whoever reads the new mailbox into it.
+     * interface – that would let whoever reads the new mailbox into it. Also not for somebody whose role (or membership of
+     * a group with such a role) begins later: the address would open the admin interface on that day.
      */
     public static function tokenMayAdd(int $personId): bool
     {
-        return ApiContext::token() === null || ! Permissions::administrative(Person::query()->find($personId));
+        return ApiContext::token() === null || ! Permissions::administrativeNowOrLater(Person::query()->find($personId));
     }
 
     /**

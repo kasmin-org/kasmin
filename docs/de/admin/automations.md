@@ -72,8 +72,8 @@ hält nie die Änderung auf, die sie gestartet hat. Mitgelieferte Automatisierun
 
 ### Rechnungsentwürfe einer eigenen Automatisierung
 
-Der Schritt *Rechnungsentwurf erstellen* erstellt eine Einzelrechnung für die Person (an ihre erste erziehungsberechtigte Person, wenn sie
-eine hat) mit einer Position: Beschreibung und Betrag. Wie jede Position einer Einzelrechnung ([Rechnungen](invoices.md)) wird sie auf
+Der Schritt *Rechnungsentwurf erstellen* erstellt eine Einzelrechnung für die Person (an ihre zahlende erziehungsberechtigte Person, wenn sie
+eine hat – siehe [Familien](families.md)) mit einer Position: Beschreibung und Betrag. Wie jede Position einer Einzelrechnung ([Rechnungen](invoices.md)) wird sie auf
 ein **Ertragskonto** und eine **Kostenstelle** des Schritts gebucht:
 
 | Feld | Vorgeschlagen (und wenn leer) | Sichtbar |

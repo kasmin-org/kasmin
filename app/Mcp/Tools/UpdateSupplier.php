@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_supplier')]
-#[Description('Changes a supplier (id or exact name): only the fields sent change; active false switches it off (it then no longer appears for new invoices). Fields named in clear are emptied, e.g. clear ["iban"] removes the saved IBAN.')]
+#[Description('Changes a supplier (id or exact name): only the fields sent change; active false switches it off (it then no longer appears for new invoices). Fields named in clear are emptied, e.g. clear ["iban"] removes the saved IBAN. A new or other IBAN needs the permission approvals:decide in addition: never change it on your own, show the human the IBAN and ask first.')]
 class UpdateSupplier extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/accounting/suppliers/{supplier}'];
@@ -31,7 +31,7 @@ class UpdateSupplier extends ApiTool
             'name' => $schema->string()->description('new unique name'),
             'address' => $schema->string()->description('postal address'),
             'email' => $schema->string()->description('e-mail address'),
-            'iban' => $schema->string()->description('new IBAN'),
+            'iban' => $schema->string()->description('new IBAN. Needs approvals:decide'),
             'bic' => $schema->string()->description('BIC'),
             'customer_number' => $schema->string()->description('customer number of the organisation at the supplier'),
             'note' => $schema->string()->description('note'),

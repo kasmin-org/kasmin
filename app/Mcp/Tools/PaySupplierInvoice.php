@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('pay_supplier_invoice')]
-#[Description('Records that one supplier invoice is paid – in full or a part – from a bank or cash account on a day (booked at once). No money is moved and no SEPA file is returned here; only record what a human pays, uploads in online banking or what the bank took by direct debit.')]
+#[Description('Records that one supplier invoice is paid – in full or a part – from a bank or cash account on a day (booked at once). No money is moved and no SEPA file is made here (sepa is refused); only record what a human has paid in online banking or what the bank took by direct debit.')]
 #[IsDestructive]
 class PaySupplierInvoice extends ApiTool
 {
@@ -33,7 +33,6 @@ class PaySupplierInvoice extends ApiTool
             'amount' => $schema->number()->description('amount in euro (default what is still open)'),
             'account' => $schema->string()->description('bank or cash account: id, exact name, or "bank" or "cash"')->required(),
             'date' => $schema->string()->description('day of the payment YYYY-MM-DD')->required(),
-            'sepa' => $schema->boolean()->description('the payment goes into a SEPA file (the file itself is only given to humans via REST)'),
         ];
     }
 }

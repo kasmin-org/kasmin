@@ -79,7 +79,8 @@ class SupplierInvoicesController extends AccountingController
     /**
      * Pays one invoice: amount (default what is open; a part is possible), account (a bank or cash account: id, name, or
      * "bank" / "cash"), date, sepa (from a bank account: answer with the SEPA file in sepa_xml; false: the money was
-     * transferred elsewhere, e.g. by direct debit). No money is moved here.
+     * transferred elsewhere, e.g. by direct debit). No money is moved here. Via MCP sepa is refused (422): the file would
+     * reach nobody, while the invoice already counted as paid.
      */
     public function pay(Request $request, int $invoice): JsonResponse
     {
@@ -88,12 +89,13 @@ class SupplierInvoicesController extends AccountingController
         $data = $request->validate([
             'amount' => ['sometimes', 'nullable', 'numeric', 'min:0.01', 'max:100000000'], 'account' => ['required'], 'date' => ['required', 'date'], 'sepa' => ['sometimes', 'boolean'],
         ]);
+        self::noSepaViaMcp($data);
 
         return $this->answer(app(SupplierInvoices::class)->pay([$model], $this->moneyAccount($data['account']), (string) $data['date'], (bool) ($data['sepa'] ?? false), false,
             $this->user(), isset($data['amount']) ? $this->cents($data['amount']) : null));
     }
 
-    /** Pays several invoices with what is open of each: invoices (ids), account, date, sepa, per_supplier (one transfer per supplier). */
+    /** Pays several invoices with what is open of each: invoices (ids), account, date, sepa, per_supplier (one transfer per supplier); sepa not via MCP. */
     public function payMany(Request $request): JsonResponse
     {
         $this->scope('finance:write');
@@ -101,6 +103,7 @@ class SupplierInvoicesController extends AccountingController
             'invoices' => ['required', 'array', 'min:1', 'max:500'], 'invoices.*' => ['integer'], 'account' => ['required'], 'date' => ['required', 'date'],
             'sepa' => ['sometimes', 'boolean'], 'per_supplier' => ['sometimes', 'boolean'],
         ]);
+        self::noSepaViaMcp($data);
         $invoices = SupplierInvoice::query()->whereIn('id', $data['invoices'])->get();
         abort_unless($invoices->count() === count(array_unique($data['invoices'])), 404, 'Unknown supplier invoice.');
 
@@ -128,6 +131,19 @@ class SupplierInvoicesController extends AccountingController
         app(SupplierInvoices::class)->reversePayment($model, $reason, $this->user());
 
         return response()->json(['data' => self::invoice($model->invoice()->firstOrFail())]);
+    }
+
+    /**
+     * An AI assistant only records a payment a human made: a SEPA file is never given via MCP, so a payment "in a SEPA
+     * file" would count as paid although no file was ever uploaded.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private static function noSepaViaMcp(array $data): void
+    {
+        if (ApiContext::viaMcp() && (bool) ($data['sepa'] ?? false)) {
+            throw ValidationException::withMessages(['sepa' => ['Via MCP no SEPA file is made: record a payment only after a human has paid it (sepa false), or let a human pay in the admin interface or the REST API.']]);
+        }
     }
 
     /** @param  array{payments: list<SupplierPayment>, sepa: string|null}  $result */

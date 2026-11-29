@@ -434,6 +434,7 @@ return [
         'pay' => 'Bezahlen', 'pay_selected' => 'Ausgewählte bezahlen', 'from' => 'Bezahlt von', 'paid_on' => 'Bezahlt am', 'sepa' => 'SEPA-Datei erstellen', 'per_supplier' => 'Eine Überweisung je Lieferant:in',
         'sepa_hint' => 'Aus: Das Geld wurde oder wird anders überwiesen (Online-Banking, Lastschrift) – gebucht wird nur die Zahlung.',
         'pay_hint' => 'Jede Rechnung wird mit dem offenen Betrag bezahlt. Die Zahlung gilt an diesem Tag als geleistet und wird sofort gebucht; der Bankimport bestätigt sie später nur.',
+        'payees' => 'Bezahlt an – prüfen Sie die IBAN mit der Rechnung, bevor Sie die SEPA-Datei hochladen: :list.', 'payee' => ':name, IBAN :iban', 'payee_no_iban' => ':name (keine IBAN gespeichert)',
         'pay_one_hint' => 'Ein Teilbetrag ist möglich; der Rest bleibt offen.', 'paid_done' => '{1} Eine Zahlung erfasst.|[2,*] :count Zahlungen erfasst.',
         'cancel' => 'Rest stornieren', 'cancel_hint' => 'Für eine Gutschrift oder einen Skontoabzug der Lieferant:in: Was noch offen ist (:amount), wird aus dem Aufwand zurückgebucht; die Rechnung ist danach erledigt. Das ist endgültig.',
         'cancel_on' => 'Gebucht am', 'reason' => 'Grund', 'cancelled_done' => 'Der Rest wurde storniert.',

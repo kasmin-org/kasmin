@@ -16,6 +16,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
 use App\Support\Accounting\SupplierInvoices;
+use App\Support\Finance\Iban;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -153,7 +154,7 @@ class SupplierInvoiceResource extends Resource
             ]),
         ], RecordActionsPosition::BeforeColumns)->toolbarActions([
             BulkAction::make('pay_selected')->label(__('accounting.suppliers.pay_selected'))->icon('heroicon-o-banknotes')->visible(fn () => self::canCreate())
-                ->modalDescription(__('accounting.suppliers.pay_hint'))
+                ->modalDescription(fn (Collection $records) => __('accounting.suppliers.pay_hint').' '.self::payees($records))
                 ->schema(self::paySchema(true))
                 ->action(function (Collection $records, array $data) {
                     $invoices = [];
@@ -172,10 +173,32 @@ class SupplierInvoiceResource extends Resource
     {
         return Action::make('pay')->label(__('accounting.suppliers.pay'))->icon('heroicon-o-banknotes')->color('primary')
             ->visible(fn (SupplierInvoice $record) => self::canCreate() && in_array($record->status, SupplierInvoice::OPEN, true))
-            ->modalDescription(__('accounting.suppliers.pay_one_hint'))
+            ->modalDescription(fn (SupplierInvoice $record) => __('accounting.suppliers.pay_one_hint').' '.self::payees([$record]))
             ->fillForm(fn (SupplierInvoice $record) => ['amount_cents' => $record->openCents(), 'account_id' => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id, 'paid_on' => now()->toDateString(), 'sepa' => true])
             ->schema([MoneyInput::input('amount_cents', __('accounting.suppliers.amount'))->required(), ...self::paySchema(false)])
             ->action(fn (SupplierInvoice $record, array $data) => self::pay([$record], $data, (int) $data['amount_cents']));
+    }
+
+    /**
+     * Who is paid, with the whole IBAN that goes into the SEPA file: the list masks it, the confirmation must not, so that an
+     * IBAN changed by somebody else is seen before the money leaves.
+     *
+     * @param  iterable<mixed>  $invoices
+     */
+    public static function payees(iterable $invoices): string
+    {
+        $names = [];
+        foreach ($invoices as $invoice) {
+            if (! $invoice instanceof SupplierInvoice || ! in_array($invoice->status, SupplierInvoice::OPEN, true)) {
+                continue;
+            }
+            $supplier = $invoice->supplier;
+            $iban = (string) $supplier->iban;
+            $names[$supplier->id] = $iban !== '' ? __('accounting.suppliers.payee', ['name' => $supplier->name, 'iban' => Iban::format($iban)])
+                : __('accounting.suppliers.payee_no_iban', ['name' => $supplier->name]);
+        }
+
+        return $names === [] ? '' : (string) __('accounting.suppliers.payees', ['list' => implode('; ', $names)]);
     }
 
     /**

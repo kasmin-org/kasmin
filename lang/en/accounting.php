@@ -434,6 +434,7 @@ return [
         'pay' => 'Pay', 'pay_selected' => 'Pay selected', 'from' => 'Paid from', 'paid_on' => 'Paid on', 'sepa' => 'Create a SEPA file', 'per_supplier' => 'One transfer per supplier',
         'sepa_hint' => 'Off: the money was or will be transferred elsewhere (online banking, direct debit) – only the payment is booked.',
         'pay_hint' => 'Each invoice is paid with what is still open. The payment counts as made on this day and is booked at once; the bank import later only confirms it.',
+        'payees' => 'Paid to – check the IBAN against the invoice before you upload the SEPA file: :list.', 'payee' => ':name, IBAN :iban', 'payee_no_iban' => ':name (no IBAN saved)',
         'pay_one_hint' => 'A part is possible; the rest stays open.', 'paid_done' => '{1} One payment recorded.|[2,*] :count payments recorded.',
         'cancel' => 'Cancel the rest', 'cancel_hint' => 'For a credit note or a cash discount of the supplier: what is still open (:amount) is booked back from the expense, the invoice is then settled. This is final.',
         'cancel_on' => 'Booked on', 'reason' => 'Reason', 'cancelled_done' => 'The rest has been cancelled.',

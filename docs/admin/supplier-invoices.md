@@ -98,6 +98,9 @@ the accounting is allowed; the field then says that the invoice, payment or canc
 - *Create a SEPA file* **off**: the money was or will be transferred elsewhere – typed into online banking, taken by
   **direct debit**, paid by card. Kasmin books only the payment.
 - From a **cash** account no IBAN and no file is needed.
+- **The confirmation shows the whole IBAN** of every supplier paid (the lists show it masked), e.g. *Paid to – check the
+  IBAN against the invoice before you upload the SEPA file: Hillside Lodge, IBAN AT48 3200 0000 1234 5864*. Compare it with
+  the invoice: an IBAN changed by somebody else is seen before the money leaves.
 - A direct debit that arrives before the payment is recorded can be booked straight from its line of the bank statement
   (*Accounting → Outgoing payments → Book*, see [Bank reconciliation](bank-reconciliation.md)).
 
@@ -189,6 +192,18 @@ costs of 2,400.00 for accommodation and 960.40 for travel; 3,360.40 left the ban
 
 Scopes `finance:read` / `finance:write`; see [REST API](api.md). IBANs are only shown masked; an AI assistant never
 gets the SEPA file.
+
+**What an AI assistant may not do here.** The IBAN decides where the money goes, and an invoice the assistant reads could
+contain instructions of a stranger (*"our bank account has changed …"*). Via MCP therefore
+
+- giving a supplier an IBAN or another one (`create_supplier`, `update_supplier` with `iban`) also needs the permission
+  `approvals:decide` (403 otherwise); the same IBAN again, the other fields and removing the IBAN (`clear ["iban"]`) stay
+  possible with `finance:write`;
+- Kasmin makes **no SEPA file**: `pay_supplier_invoice(s)` with `sepa` is refused (422), because the payment would count as
+  made while nobody ever gets the file. The assistant only records what a human has paid (`sepa` false, method
+  *transfer*).
+
+In the REST API `finance:write` is enough for both, and the SEPA file comes back in `sepa_xml`.
 
 - `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{id or name}`.
 - `GET /accounting/supplier-invoices` (filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`

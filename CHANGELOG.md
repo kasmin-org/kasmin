@@ -211,6 +211,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Security
 
+- **Supplier IBANs and SEPA files via MCP:** an AI assistant with `finance:write` could give a supplier another IBAN (e.g. after a
+  prompt injection in an invoice it read) and trigger payments "with a SEPA file" that nobody ever got, while the invoices counted
+  as paid. Via MCP a new or other IBAN (`create_supplier`, `update_supplier`) now also needs `approvals:decide` (403), `sepa` in
+  `pay_supplier_invoice(s)` is refused (422) and `pay_expense_claims` only records the payout without a file; the tools no longer
+  offer `sepa`, `per_supplier` and `per_person`. The confirmation of *Pay* and *Pay selected* shows the whole IBAN of every
+  supplier paid. The REST API is unchanged.
 - **Receipt files of typed bookings:** the file field of *New booking* took any path sent instead of an upload, and the receipt
   download (admin and `GET /accounting/bookings/{id}/receipt`) served it – a role that may book could download any private file of
   the installation, e.g. a database backup. A booking now keeps only a file of the receipt folders (`receipts/`, `expense-receipts/`,

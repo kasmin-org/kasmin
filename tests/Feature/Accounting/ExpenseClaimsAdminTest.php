@@ -11,6 +11,7 @@ use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Models\Role;
+use App\Models\TransferBatch;
 use App\Models\User;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\ExpenseClaims;
@@ -150,6 +151,18 @@ class ExpenseClaimsAdminTest extends TestCase
         $paid = $this->withToken($write)->postJson('/api/v1/expense-claims/pay', ['claims' => [$created['id']], 'account' => 'bank', 'date' => now()->toDateString()])->assertOk();
         $this->assertSame('paid', $paid->json('data.0.status'));
         $this->assertStringContainsString('<NbOfTxs>1</NbOfTxs>', (string) $paid->json('sepa_xml'));
+        $this->assertSame(1, TransferBatch::query()->count());
+
+        // Via MCP no SEPA file is made (nobody would get it): the payout is only recorded.
+        $second = $this->withToken($write)->postJson('/api/v1/expense-claims', ['person' => $this->kim->public_id, 'date' => now()->toDateString(), 'amount' => 12, 'purpose' => 'Glue'])->json('data');
+        $this->withToken($write)->postJson('/api/v1/expense-claims/'.$second['id'].'/approve')->assertOk();
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($admin, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
+        $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'pay_expense_claims', 'arguments' => ['claims' => [$second['id']], 'account' => 'bank', 'date' => now()->toDateString()]]])->assertOk();
+        $this->assertFalse((bool) $answer->json('result.isError'), (string) $answer->json('result.content.0.text'));
+        $this->assertSame('paid', ExpenseClaim::query()->findOrFail($second['id'])->status);
+        $this->assertSame(1, TransferBatch::query()->count(), 'no transfer file for the payout via MCP');
 
         $advance = $this->withToken($write)->postJson('/api/v1/advances', ['person' => $this->kim->public_id, 'amount' => 50, 'account' => 'cash', 'date' => now()->toDateString()])->assertCreated()->json('data');
         $this->assertSame([50, 50, 'cash'], [$advance['amount'], $advance['open'], $advance['kind']]);

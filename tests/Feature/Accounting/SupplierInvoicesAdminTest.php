@@ -115,6 +115,9 @@ class SupplierInvoicesAdminTest extends TestCase
         $this->actingAs($counsellor)->get(route('admin.supplier-invoices.receipt', $invoice->id))->assertForbidden();
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
 
+        // The confirmation shows the whole IBAN the money goes to (the list only the masked one).
+        Livewire::test(ManageSupplierInvoices::class)->mountTableAction('pay', $invoice)->assertMountedActionModalSee('Hillside Lodge, IBAN AT48 3200 0000 1234 5864');
+        Livewire::test(ManageSupplierInvoices::class)->mountTableBulkAction('pay_selected', [$invoice])->assertMountedActionModalSee('Hillside Lodge, IBAN AT48 3200 0000 1234 5864');
         Livewire::test(ManageSupplierInvoices::class)->callTableAction('pay', $invoice, [
             'amount_cents' => '1000.00', 'account_id' => Account::system('bank')->id, 'paid_on' => now()->toDateString(), 'sepa' => true,
         ])->assertHasNoTableActionErrors()->assertFileDownloaded();

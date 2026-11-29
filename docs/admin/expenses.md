@@ -340,4 +340,6 @@ lost: *Settle* with 70.00 given back books *Cash* to *Advances (Sam)* 70.00 and 
 centre chosen in the form, e.g. *Food* in the standard cost centre.
 
 REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). An AI assistant never
-gets the SEPA file and sees IBANs only masked.
+gets the SEPA file and sees IBANs only masked. Via MCP Kasmin makes no SEPA file at all: `pay_expense_claims` from a bank account
+records the payout as a transfer (a human has paid it in online banking) – a file nobody gets would leave the claims paid in Kasmin
+and the money never sent.

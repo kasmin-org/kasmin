@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
+use App\Models\TransferBatch;
 use App\Models\User;
 use App\Support\Accounting\Periods;
 use App\Support\Install\Defaults;
@@ -87,7 +88,7 @@ class SupplierInvoicesApiTest extends TestCase
         $this->withToken($token)->patchJson($this->url('/suppliers/'.$lodge['id']), ['iban' => null])->assertOk()->assertJsonPath('data.iban', null);
         $this->withToken($token)->patchJson($this->url('/suppliers/Nobody'), ['email' => 'x@example.org'])->assertNotFound();
 
-        $mcp = $this->token(['finance:read', 'finance:write'], true);
+        $mcp = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true);
         $this->assertSame('DE** **** **** **** **30 00', $this->tool($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'iban' => 'DE89370400440532013000'])['data']['iban'] ?? null);
         $cleared = (array) ($this->tool($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'clear' => ['iban', 'email']])['data'] ?? []);
         $this->assertArrayHasKey('email', $cleared);
@@ -125,9 +126,10 @@ class SupplierInvoicesApiTest extends TestCase
         // Via MCP: the payment is recorded, but the SEPA file is never in the answer.
         $mcp = $this->token(['finance:read', 'finance:write'], true);
         $bus = $this->tool($mcp, 'create_supplier_invoice', ['supplier' => 'Rapid Coaches', 'number' => 'B-77', 'issued_on' => '2027-06-15', 'amount' => 980, 'account' => 'Travel', 'text' => 'Bus'])['data'] ?? [];
-        $answer = $this->tool($mcp, 'pay_supplier_invoices', ['invoices' => [$house['id'], $bus['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true]);
+        $answer = $this->tool($mcp, 'pay_supplier_invoices', ['invoices' => [$house['id'], $bus['id']], 'account' => 'bank', 'date' => '2027-06-30']);
         $this->assertArrayNotHasKey('sepa_xml', $answer);
         $this->assertSame(['paid', 'paid'], array_column($answer['data'] ?? [], 'status'));
+        $this->assertSame('transfer', $answer['data'][1]['payments'][0]['method'] ?? null);
 
         $listed = $this->tool($mcp, 'list_supplier_invoices', ['supplier' => 'Hillside Lodge']);
         $this->assertSame([1, 2], [$listed['meta']['total'] ?? null, count($listed['data'][0]['payments'] ?? [])]);
@@ -146,6 +148,49 @@ class SupplierInvoicesApiTest extends TestCase
         $this->assertSame('10', $report['rows'][0][7], 'days overdue');
         $this->assertSame(50, $this->tool($mcp, 'pay_supplier_invoice', ['invoice' => $late['id'], 'account' => 'cash', 'date' => '2027-06-30'])['data'][0]['paid'] ?? null);
         $this->assertSame(0, SupplierInvoice::query()->whereIn('status', SupplierInvoice::OPEN)->count());
+    }
+
+    /** @param  array<string, mixed>  $arguments */
+    private function refused(string $token, string $name, array $arguments): string
+    {
+        $response = $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk();
+        $this->assertTrue((bool) $response->json('result.isError'), $name.' was not refused');
+
+        return (string) $response->json('result.content.0.text');
+    }
+
+    public function test_via_mcp_an_iban_needs_approvals_decide_and_no_sepa_file_is_made(): void
+    {
+        $token = $this->token();
+        $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864'])->assertCreated();
+        $mcp = $this->token(['finance:read', 'finance:write'], true);
+
+        // A prompt injection must not send the next payment elsewhere: a new or other IBAN is refused without approvals:decide.
+        $this->assertStringContainsString('approvals:decide', $this->refused($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'iban' => 'DE89370400440532013000']));
+        $this->assertStringContainsString('approvals:decide', $this->refused($mcp, 'create_supplier', ['name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']));
+        $this->assertSame('AT483200000012345864', Supplier::query()->sole()->iban);
+        // The same IBAN again (also written differently), other fields and removing the IBAN are fine.
+        $this->tool($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'iban' => 'at48 3200 0000 1234 5864', 'email' => 'office@example.org']);
+        $this->assertSame(['AT483200000012345864', 'office@example.org'], [Supplier::query()->sole()->iban, Supplier::query()->sole()->email]);
+        $this->assertSame('Rapid Coaches', $this->tool($mcp, 'create_supplier', ['name' => 'Rapid Coaches'])['data']['name'] ?? null);
+        $this->tool($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'clear' => ['iban']]);
+        $this->assertNull(Supplier::query()->where('name', 'Hillside Lodge')->value('iban'));
+        // The REST API keeps finance:write for it (a human integration), and MCP with approvals:decide may.
+        $this->withToken($token)->patchJson($this->url('/suppliers/Hillside Lodge'), ['iban' => 'AT483200000012345864'])->assertOk();
+        $decider = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true);
+        $this->tool($decider, 'update_supplier', ['supplier' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
+        $this->assertSame('DE89370400440532013000', Supplier::query()->where('name', 'Rapid Coaches')->value('iban'));
+
+        // No SEPA file via MCP: the payment would count as paid while nobody ever gets the file.
+        $house = $this->invoice($token, 'Hillside Lodge', '2027-118', 2400)->assertCreated()->json('data');
+        foreach ([['pay_supplier_invoice', ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true]],
+            ['pay_supplier_invoices', ['invoices' => [$house['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true, 'per_supplier' => true]]] as [$tool, $arguments]) {
+            $this->assertStringContainsString('no SEPA file', $this->refused($decider, $tool, $arguments));
+        }
+        $this->assertSame(['open', 0], [SupplierInvoice::query()->sole()->status, TransferBatch::query()->count()]);
+        $this->assertSame('transfer', $this->tool($mcp, 'pay_supplier_invoice', ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30'])['data'][0]['payments'][0]['method'] ?? null);
+        $this->assertSame(0, TransferBatch::query()->count());
     }
 
     public function test_a_typed_booking_names_the_supplier_only_on_the_payables(): void

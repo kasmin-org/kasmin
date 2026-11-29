@@ -98,6 +98,9 @@ gespeichert, aber nicht gebucht werden.
   Rechnung oder mit *Eine Überweisung je Lieferant:in* die Summe je Lieferant:in mit allen Rechnungsnummern im Text.
 - *SEPA-Datei erstellen* **aus**: Das Geld wurde oder wird anders überwiesen – im Online-Banking eingetippt, per
   **Lastschrift** eingezogen, mit Karte bezahlt. Kasmin bucht nur die Zahlung.
+- **Die Bestätigung zeigt die ganze IBAN** jeder bezahlten Lieferant:in (die Listen zeigen sie maskiert), z. B. *Bezahlt an –
+  prüfen Sie die IBAN mit der Rechnung, bevor Sie die SEPA-Datei hochladen: Hillside Lodge, IBAN AT48 3200 0000 1234 5864*.
+  Vergleichen Sie sie mit der Rechnung: Eine von jemand anderem geänderte IBAN fällt auf, bevor das Geld weg ist.
 - Von einem **Kassakonto** braucht es weder IBAN noch Datei.
 - Eine Lastschrift, die kommt, bevor die Zahlung erfasst ist, lässt sich direkt aus ihrer Zeile des Kontoauszugs buchen
   (*Buchhaltung → Zahlungsausgänge → Buchen*, siehe [Bankabgleich](bank-reconciliation.md)).
@@ -196,6 +199,18 @@ Verbindlichkeiten 0; das Sommerlager hat Kosten von 2.400,00 für Unterkunft und
 
 Berechtigungen `finance:read` / `finance:write`; siehe [REST-API](api.md). IBANs gibt es nur maskiert; ein KI-Assistent
 bekommt die SEPA-Datei nie.
+
+**Was ein KI-Assistent hier nicht darf.** Die IBAN entscheidet, wohin das Geld geht, und eine Rechnung, die der Assistent liest,
+könnte Anweisungen Fremder enthalten (*„unser Bankkonto hat sich geändert …“*). Über MCP gilt daher:
+
+- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier` mit `iban`), braucht zusätzlich
+  die Berechtigung `approvals:decide` (sonst 403); dieselbe IBAN noch einmal, die anderen Felder und das Entfernen der IBAN
+  (`clear ["iban"]`) gehen weiter mit `finance:write`;
+- Kasmin erstellt **keine SEPA-Datei**: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), weil die Zahlung als
+  geleistet gälte, während niemand die Datei je bekommt. Der Assistent erfasst nur, was ein Mensch bezahlt hat (`sepa` false,
+  Art *Überweisung*).
+
+In der REST-API genügt für beides `finance:write`, und die SEPA-Datei kommt in `sepa_xml` zurück.
 
 - `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{ID oder Name}`.
 - `GET /accounting/supplier-invoices` (Filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`

@@ -105,8 +105,9 @@ class ExpensesController extends ApiController
 
     /**
      * Pays approved claims out of a bank or cash account (id, or "bank"/"cash" for the standard ones) on a day. From a
-     * bank account the answer has the SEPA file (pain.001) as text in sepa_xml – not via MCP. No money is moved here;
-     * the file is uploaded in online banking by a human.
+     * bank account the answer has the SEPA file (pain.001) as text in sepa_xml. No money is moved here; the file is
+     * uploaded in online banking by a human. Via MCP no file is made: the payout is only recorded (paid by transfer), as
+     * nobody would get the file.
      */
     public function pay(Request $request): JsonResponse
     {
@@ -119,7 +120,7 @@ class ExpensesController extends ApiController
         $claims = ExpenseClaim::query()->whereIn('id', $data['claims'])->get();
         abort_unless($claims->count() === count(array_unique($data['claims'])), 404, 'Unknown expense claim.');
         try {
-            $result = app(ExpenseClaims::class)->pay($claims, $account, (string) $data['date'], (bool) ($data['per_person'] ?? false), $this->user());
+            $result = app(ExpenseClaims::class)->pay($claims, $account, (string) $data['date'], (bool) ($data['per_person'] ?? false), $this->user(), ! ApiContext::viaMcp());
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

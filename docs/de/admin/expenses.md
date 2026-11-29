@@ -362,4 +362,6 @@ verloren: *Abrechnen* mit 70,00 zurückgegeben bucht *Kasse* an *Vorschüsse (Sa
 Konto und Kostenstelle aus dem Formular, z. B. *Verpflegung* in der Standard-Kostenstelle.
 
 REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). Ein KI-Assistent
-bekommt nie die SEPA-Datei und sieht IBANs nur maskiert.
+bekommt nie die SEPA-Datei und sieht IBANs nur maskiert. Über MCP erstellt Kasmin gar keine SEPA-Datei: `pay_expense_claims` von
+einem Bankkonto erfasst die Auszahlung als Überweisung (ein Mensch hat sie im Online-Banking bezahlt) – eine Datei, die niemand
+bekommt, ließe die Auslagen in Kasmin bezahlt und das Geld nie überwiesen.

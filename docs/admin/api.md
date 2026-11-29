@@ -669,9 +669,13 @@ change the name, trigger and settings of an automation and to switch it on or of
   `expense_four_eyes` (approval of expense claims by a second person) with `update_settings`;
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin
   interface. The two tools are only offered with `roles:write` **and** `approvals:decide`. The role
-  *administrator* can never be given or taken with a token, as in the REST API.
+  *administrator* can never be given or taken with a token, as in the REST API;
+- give a supplier an IBAN or another one (`create_supplier`, `update_supplier`): the IBAN decides where money goes.
 
-These limits apply to MCP only; in the REST API `automations:write`, `settings:write` and `roles:write` are enough.
+Kasmin also makes no SEPA file via MCP: `pay_supplier_invoice(s)` with `sepa` is refused (422), and `pay_expense_claims` from a
+bank account only records the payout – the assistant records what a human has paid, as nobody would get a file made for it.
+
+These limits apply to MCP only; in the REST API `automations:write`, `settings:write`, `roles:write` and `finance:write` are enough.
 
 **Health and safety data follow the setting "AI processing allowed".** With "Non-confidential data" the scopes
 `health:read` and `health:write` do not count via MCP, whatever the token has:

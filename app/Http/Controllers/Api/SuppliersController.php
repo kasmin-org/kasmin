@@ -6,13 +6,17 @@ use App\Models\Account;
 use App\Models\JournalLine;
 use App\Models\Supplier;
 use App\Support\Accounting\Suppliers;
+use App\Support\Api\ApiContext;
+use App\Support\Finance\Iban;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
  * Suppliers (0.33): who sends the organisation invoices. Referenced by id or exact name. The IBAN is only shown masked;
  * a supplier with invoices or bookings is switched off (active false) instead of deleted. Scopes: finance:read,
- * finance:write.
+ * finance:write. Via MCP, giving a supplier an IBAN or another one also needs approvals:decide: the IBAN decides where
+ * money goes, so an AI assistant never changes it on its own (removing it is always possible).
  */
 class SuppliersController extends AccountingController
 {
@@ -33,7 +37,9 @@ class SuppliersController extends AccountingController
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
-        $supplier = app(Suppliers::class)->create($this->data($request, true));
+        $data = $this->data($request, true);
+        self::guardIban(null, $data);
+        $supplier = app(Suppliers::class)->create($data);
 
         return response()->json(['data' => self::supplier($supplier->refresh()->loadCount('invoices'))], 201);
     }
@@ -43,7 +49,9 @@ class SuppliersController extends AccountingController
     {
         $this->scope('finance:write');
         $model = $this->find(Supplier::class, $supplier, 'supplier', true);
-        app(Suppliers::class)->update($model, $this->data($request, false));
+        $data = $this->data($request, false);
+        self::guardIban($model, $data);
+        app(Suppliers::class)->update($model, $data);
 
         return response()->json(['data' => self::supplier($model->refresh()->loadCount('invoices'))]);
     }
@@ -55,6 +63,25 @@ class SuppliersController extends AccountingController
         app(Suppliers::class)->delete($this->find(Supplier::class, $supplier, 'supplier', true));
 
         return response()->json(['data' => null]);
+    }
+
+    /**
+     * Via MCP without approvals:decide a supplier gets no IBAN and no other one (a prompt injection must not send the next
+     * payment elsewhere); the same IBAN again and removing it are fine.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws AuthorizationException
+     */
+    private static function guardIban(?Supplier $supplier, array $data): void
+    {
+        if (! array_key_exists('iban', $data) || ! ApiContext::viaMcp() || ApiContext::allows('approvals:decide')) {
+            return;
+        }
+        $iban = Iban::normalise((string) $data['iban']);
+        if ($iban !== '' && $iban !== Iban::normalise((string) $supplier?->iban)) {
+            throw new AuthorizationException('Via MCP, giving a supplier an IBAN or another one needs the scope approvals:decide.');
+        }
     }
 
     /** @return array{name?: string|null, address?: string|null, email?: string|null, iban?: string|null, bic?: string|null, customer_number?: string|null, note?: string|null, active?: bool|null} */

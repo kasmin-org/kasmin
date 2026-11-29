@@ -688,9 +688,14 @@ den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern 
   `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person) mit `update_settings` zu ändern;
 - eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
   Verwaltung öffnen. Die zwei Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle
-  *administrator* kann mit einem Token nie gegeben oder genommen werden, wie in der REST-API.
+  *administrator* kann mit einem Token nie gegeben oder genommen werden, wie in der REST-API;
+- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier`): Die IBAN entscheidet, wohin Geld geht.
 
-Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`, `settings:write` und `roles:write`.
+Über MCP erstellt Kasmin außerdem keine SEPA-Datei: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), und
+`pay_expense_claims` von einem Bankkonto erfasst nur die Auszahlung – der Assistent erfasst, was ein Mensch bezahlt hat, denn eine
+dafür erstellte Datei bekäme niemand.
+
+Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`, `settings:write`, `roles:write` und `finance:write`.
 
 **Gesundheits- und Sicherheitsdaten folgen der Einstellung „KI-Verarbeitung erlaubt“.** Mit „Nicht vertrauliche Daten“ zählen die Scopes
 `health:read` und `health:write` über MCP nicht, was immer das Token hat:

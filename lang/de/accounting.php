@@ -174,7 +174,7 @@ return [
     'kinds' => ['manual' => 'Eingegeben', 'invoice' => 'Rechnung', 'credit_note' => 'Gutschrift', 'payment' => 'Zahlung', 'refund' => 'Rückzahlung', 'credit' => 'Guthaben',
         'expense' => 'Auslage', 'expense_payout' => 'Auszahlung', 'donation' => 'Spende', 'advance' => 'Vorschuss', 'advance_return' => 'Rückgabe eines Vorschusses', 'allocation' => 'Umlage', 'closing' => 'Abschluss',
         'fund_transfer' => 'Umbuchung zwischen Fonds', 'opening' => 'Eröffnung', 'write_off' => 'Ausbuchung', 'supplier_invoice' => 'Eingangsrechnung', 'supplier_payment' => 'Zahlung an Lieferant:in',
-        'supplier_cancel' => 'Stornierte Eingangsrechnung', 'depreciation' => 'Abschreibung', 'asset_disposal' => 'Abgang einer Anlage', 'deferral' => 'Anzahlung umgebucht', 'deferral_manual' => 'Anzahlung ins Ergebnis gebucht'],
+        'supplier_cancel' => 'Stornierte Eingangsrechnung', 'depreciation' => 'Abschreibung', 'asset_disposal' => 'Abgang einer Anlage', 'deferral' => 'Anzahlung umgebucht', 'deferral_manual' => 'Anzahlung ins Ergebnis gebucht', 'deferral_postponed' => 'Abgegrenzt: Veranstaltung verschoben'],
     'is_reversal' => 'Storniert Buchung Nr. :number.', 'was_reversed' => 'Storniert durch Buchung Nr. :number.',
     'cost_center' => 'Kostenstelle', 'fund' => 'Fonds', 'period' => 'Periode', 'ledger' => 'Kontoblatt',
     'event' => 'Veranstaltung', 'event_hint' => 'Optional: die Veranstaltung, für die diese Zeile ist – nur Veranstaltungen der Kostenstelle der Zeile; ohne Kostenstelle wird die der Veranstaltung genommen. Die Statistik der Veranstaltung zählt ihre Kosten. Für eine Veranstaltung in einer späteren Periode (eine Anzahlung) wird die Zeile abgegrenzt, bis die Periode der Veranstaltung beginnt.',
@@ -318,6 +318,7 @@ return [
         'entry' => [
             'moved' => 'Anzahlung für :event (:date) in ihre Periode :period umgebucht',
             'back' => 'Anzahlung für :event wieder abgegrenzt: sie beginnt jetzt am :date',
+            'postponed' => 'Für :event gebucht, jetzt abgegrenzt: sie wurde auf den :date verschoben',
             'manual' => 'Anzahlung für :event (:date) ins Ergebnis gebucht: :reason',
         ],
     ],

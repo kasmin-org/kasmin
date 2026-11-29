@@ -185,6 +185,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Deposits: a postponed event** took back only what Kasmin had moved for it; income and expenses booked with the event straight
+  into the result while it was still in that period (e.g. the house paid in March for a camp in July, then postponed by a year)
+  stayed in the result of the old year. Kasmin now defers them in their open period (new kind *Deferred: event postponed*) and moves
+  them into the period of the event like a deposit; a closed period keeps its result.
 - **Fixed assets:** moving the start of the accounting (an earlier first period, other dates of the first one) kept the *book value
   at the start* of assets, which then meant the value on another day – or, for an asset now bought within the accounting, gave a
   wrong depreciation. Moving the start is refused while an asset has one; the message names the assets.

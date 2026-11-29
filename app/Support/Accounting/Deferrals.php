@@ -24,7 +24,9 @@ use Throwable;
  *   the real account and cost centre, dated on that first day (kind "deferral"): the nightly run, "Book missing
  *   documents", a new period and the closing do it;
  * - an event that moves is followed: moved into a period that has begun, its deferrals are moved; moved into a later
- *   period after they were moved, the move is taken back, dated today;
+ *   period after they were moved, the move is taken back, dated today; what was booked straight into the result of an
+ *   open period before the new period of the event (it was the period of the event then) is deferred in that period
+ *   (kind "deferral_postponed"), so it waits for the event like a deposit;
  * - an event whose deferrals are held (e.g. cancelled) keeps them until a booking with the event nets them (a refund) or
  *   they are booked into the result by hand (kind "deferral_manual").
  *
@@ -32,7 +34,7 @@ use Throwable;
  * cost centre, so a reversal or a credit note with the event takes it out by itself.
  *
  * @phpstan-type Key array{deferral_id: int, account_id: int, cost_center_id: int|null, balance: int, moved: int, last: string}
- * @phpstan-type Move array{event: Event, date: Carbon, back: bool, lines: list<array{deferral_id: int, account_id: int, cost_center_id: int|null, cents: int}>}
+ * @phpstan-type Move array{event: Event, date: Carbon, back: bool, lines: list<array{deferral_id: int, account_id: int, cost_center_id: int|null, cents: int}>, kind?: string}
  */
 final class Deferrals
 {
@@ -40,7 +42,10 @@ final class Deferrals
     public const ACCOUNTS = ['expense' => 'prepaid_expenses', 'income' => 'deferred_income'];
 
     /** Kinds that are never deferred: the opening, Kasmin's year-end and its own moves. */
-    public const NOT_DEFERRED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'opening'];
+    public const NOT_DEFERRED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'deferral_postponed', 'opening'];
+
+    /** Kinds whose result lines stay where they are when an event is postponed: Kasmin's year-end and its moves of deposits. */
+    private const NOT_POSTPONED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'opening'];
 
     /** Kinds of the moves: automatic, and by hand ("book into the result now"). */
     public const KINDS = ['deferral', 'deferral_manual'];
@@ -140,6 +145,18 @@ final class Deferrals
         if (! Accounting::used()) {
             return [];
         }
+
+        return [...$this->postponements($events), ...$this->moves($events)];
+    }
+
+    /**
+     * The moves of what is deferred (plan() without the postponements).
+     *
+     * @param  list<int>|null  $events
+     * @return list<Move>
+     */
+    private function moves(?array $events): array
+    {
         $today = today();
         $moves = [];
         foreach ($this->balances($events) as $eventId => $keys) {
@@ -171,6 +188,72 @@ final class Deferrals
     }
 
     /**
+     * What an event that was postponed into a later period still has in the result of open periods before it: the income
+     * and expenses booked with the event while it was in that period (not deferred then). Per period one move, dated in that
+     * period – today, or its last day if today is later, never before the latest line –, onto the deferral accounts, like a
+     * deposit booked now. Lines of closed periods stay in their result.
+     *
+     * @param  list<int>|null  $events
+     * @return list<Move>
+     */
+    public function postponements(?array $events = null): array
+    {
+        $open = Period::query()->where('status', 'open')->orderBy('starts_on')->get();
+        if ($open->isEmpty()) {
+            return [];
+        }
+        $rows = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->join('accounts', 'accounts.id', '=', 'journal_lines.account_id')->join('events', 'events.id', '=', 'journal_lines.event_id')
+            ->whereIn('accounts.type', array_keys(self::ACCOUNTS))->whereNotIn('journal_entries.kind', self::NOT_POSTPONED)
+            ->where('events.deferrals_held', false)->where('events.is_template', false)
+            ->when($events !== null, fn ($q) => $q->whereIn('journal_lines.event_id', $events))
+            ->whereDate('journal_entries.date', '>=', $open->first()->starts_on->toDateString())
+            ->whereDate('journal_entries.date', '<=', $open->last()->ends_on->toDateString())
+            ->whereRaw('journal_entries.date < events.starts_at') // only what lies before the event can be in an earlier period
+            ->groupBy('journal_lines.event_id', 'journal_entries.date', 'journal_lines.account_id', 'journal_lines.cost_center_id')
+            ->selectRaw('journal_lines.event_id, journal_entries.date, journal_lines.account_id, journal_lines.cost_center_id,
+                SUM(journal_lines.debit_cents) - SUM(journal_lines.credit_cents) AS balance')
+            ->get();
+        /** @var array<string, array{event: int, period: Period, last: string, keys: array<string, array{account_id: int, cost_center_id: int|null, cents: int}>}> $groups */
+        $groups = [];
+        $today = today();
+        foreach ($rows as $row) {
+            $day = substr((string) $row->date, 0, 10);
+            $period = $open->first(fn (Period $p) => $p->starts_on->toDateString() <= $day && $p->ends_on->toDateString() >= $day);
+            $event = Event::query()->find((int) $row->event_id);
+            if ($period === null || $event === null || ! self::later($event, $period)) {
+                continue;
+            }
+            $group = $row->event_id.'-'.$period->id;
+            $groups[$group] ??= ['event' => (int) $row->event_id, 'period' => $period, 'last' => $day, 'keys' => []];
+            $groups[$group]['last'] = max($groups[$group]['last'], $day);
+            $key = $row->account_id.'-'.($row->cost_center_id ?? '');
+            $groups[$group]['keys'][$key] ??= ['account_id' => (int) $row->account_id, 'cost_center_id' => $row->cost_center_id !== null ? (int) $row->cost_center_id : null, 'cents' => 0];
+            $groups[$group]['keys'][$key]['cents'] += (int) $row->balance;
+        }
+        $moves = [];
+        $accounts = Account::query()->whereIn('type', array_keys(self::ACCOUNTS))->get()->keyBy('id');
+        foreach ($groups as $group) {
+            $lines = [];
+            foreach ($group['keys'] as $key) {
+                $real = $accounts->get($key['account_id']);
+                if ($key['cents'] !== 0 && $real instanceof Account) {
+                    // The balance of the real account goes onto the deferral account: debit minus credit stays the same.
+                    $lines[] = ['deferral_id' => self::accountFor($real)->id, 'account_id' => $key['account_id'], 'cost_center_id' => $key['cost_center_id'], 'cents' => $key['cents']];
+                }
+            }
+            $event = Event::query()->find($group['event']);
+            if ($lines === [] || $event === null) {
+                continue;
+            }
+            $date = $today->copy()->min($group['period']->ends_on)->max(Carbon::parse($group['last'])->startOfDay());
+            $moves[] = ['event' => $event, 'date' => $date, 'back' => true, 'lines' => $lines, 'kind' => 'deferral_postponed'];
+        }
+
+        return $moves;
+    }
+
+    /**
      * Books the moves that are due (plan()), one booking per event; the event is locked and its moves worked out again
      * inside the transaction, so two runs at once move it once. A move that cannot be booked (e.g. today has no open
      * period) waits for the next run and is listed in $failures.
@@ -182,13 +265,24 @@ final class Deferrals
     {
         $this->failures = [];
         $made = 0;
+        $seen = [];
         foreach ($this->plan($events) as $planned) {
             $event = $planned['event'];
+            if (isset($seen[$event->id])) {
+                continue;
+            }
+            $seen[$event->id] = true;
             try {
                 $made += DB::transaction(function () use ($event) {
                     Event::query()->whereKey($event->id)->lockForUpdate()->first();
                     $count = 0;
-                    foreach ($this->plan([$event->id]) as $move) {
+                    // First what a postponement takes out of earlier periods, then the moves – worked out after it, so a
+                    // deposit deferred now is moved at once when the new period of the event has begun.
+                    foreach ($this->postponements([$event->id]) as $move) {
+                        $this->book($move, 'deferral_postponed');
+                        $count++;
+                    }
+                    foreach ($this->moves([$event->id]) as $move) {
                         $this->book($move);
                         $count++;
                     }
@@ -210,7 +304,7 @@ final class Deferrals
     public function safelyFor(Event $event): void
     {
         try {
-            if (Accounting::used() && $this->balances([$event->id])->isNotEmpty()) {
+            if (Accounting::used() && ($this->balances([$event->id])->isNotEmpty() || $this->postponements([$event->id]) !== [])) {
                 $this->run([$event->id]);
             }
         } catch (Throwable $e) {
@@ -364,6 +458,7 @@ final class Deferrals
         $values = ['event' => $event->title, 'date' => $event->starts_at->isoFormat('L'), 'period' => $period->name ?? '–', 'reason' => (string) $reason];
         $text = match (true) {
             $kind === 'deferral_manual' => self::text('entry.manual', $values),
+            $kind === 'deferral_postponed' => self::text('entry.postponed', $values),
             $move['back'] => self::text('entry.back', $values),
             default => self::text('entry.moved', $values),
         };

@@ -174,7 +174,7 @@ return [
     'kinds' => ['manual' => 'Typed in', 'invoice' => 'Invoice', 'credit_note' => 'Credit note', 'payment' => 'Payment', 'refund' => 'Refund', 'credit' => 'Credit',
         'expense' => 'Expense', 'expense_payout' => 'Payout', 'donation' => 'Donation', 'advance' => 'Advance', 'advance_return' => 'Return of an advance', 'allocation' => 'Allocation', 'closing' => 'Closing',
         'fund_transfer' => 'Fund transfer', 'opening' => 'Opening', 'write_off' => 'Write-off', 'supplier_invoice' => 'Supplier invoice', 'supplier_payment' => 'Payment to a supplier',
-        'supplier_cancel' => 'Cancelled supplier invoice', 'depreciation' => 'Depreciation', 'asset_disposal' => 'Disposal of an asset', 'deferral' => 'Deposit moved', 'deferral_manual' => 'Deposit booked into the result'],
+        'supplier_cancel' => 'Cancelled supplier invoice', 'depreciation' => 'Depreciation', 'asset_disposal' => 'Disposal of an asset', 'deferral' => 'Deposit moved', 'deferral_manual' => 'Deposit booked into the result', 'deferral_postponed' => 'Deferred: event postponed'],
     'is_reversal' => 'Reverses booking no. :number.', 'was_reversed' => 'Reversed by booking no. :number.',
     'cost_center' => 'Cost centre', 'fund' => 'Fund', 'period' => 'Period', 'ledger' => 'Ledger',
     'event' => 'Event', 'event_hint' => 'Optional: the event this line is for – only events of the cost centre of the line; without a cost centre the one of the event is taken. The statistics of the event count its costs. For an event in a later period (a deposit) the line is deferred until the period of the event starts.',
@@ -318,6 +318,7 @@ return [
         'entry' => [
             'moved' => 'Deposit for :event (:date) moved into its period :period',
             'back' => 'Deposit for :event deferred again: it now starts on :date',
+            'postponed' => 'Booked for :event, now deferred: it was postponed to :date',
             'manual' => 'Deposit for :event (:date) booked into the result: :reason',
         ],
     ],

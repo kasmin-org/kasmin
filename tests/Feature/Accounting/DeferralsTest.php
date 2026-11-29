@@ -215,6 +215,49 @@ class DeferralsTest extends TestCase
         $this->assertSame('2028-03-01', $last->date->toDateString(), 'the latest booking of the deposit was the move back of today');
     }
 
+    /** What was booked straight into the result while the event was in that period is deferred when it is postponed. */
+    public function test_a_postponed_event_takes_what_was_booked_into_the_result_out_of_the_earlier_period(): void
+    {
+        $this->camp->update(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-22 10:00', 'ends_at' => '2027-07-29 16:00']);
+        $this->deposit(); // the camp is in 2027: an expense of 2027
+        $this->assertSame([100000, 0], [$this->expense('Accommodation', '2027'), $this->balance('prepaid_expenses', '2027-12-31')]);
+
+        // Postponed by a year in May: the 1,000.00 leave the result of 2027 and wait like a deposit.
+        $this->travelTo(Carbon::parse('2027-05-02 10:00'));
+        $this->camp->update(['starts_at' => '2028-07-23 10:00', 'ends_at' => '2028-07-30 16:00']);
+        $entry = JournalEntry::query()->where('kind', 'deferral_postponed')->with('lines.account')->sole();
+        $this->assertSame(['2027-05-02', 'Booked for Summer camp 2027, now deferred: it was postponed to 23/07/2028'], [$entry->date->toDateString(), $entry->text]);
+        $this->assertSame([0, 100000], [$this->expense('Accommodation', '2027'), $this->balance('prepaid_expenses', '2027-12-31')]);
+        $this->assertSame(['Prepaid expenses', $this->center->id, $this->camp->id], [$this->first($entry)->account?->name, $this->first($entry)->cost_center_id, $this->first($entry)->event_id]);
+        $this->assertSame(100000, app(Deferrals::class)->overview()[0]['prepaid']);
+        $this->camp->update(['ends_at' => '2028-07-31 16:00']); // nothing more to defer
+        $this->assertSame(1, JournalEntry::query()->where('kind', 'deferral_postponed')->count());
+
+        // In 2028 it moves into the year of the camp, like every deposit.
+        app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $this->travelTo(Carbon::parse('2028-01-02 03:40'));
+        app(DocumentBookings::class)->backfill(); // the nightly run
+        $this->assertSame([0, 100000, 0], [$this->expense('Accommodation', '2027'), $this->expense('Accommodation', '2028'), $this->balance('prepaid_expenses', '2028-12-31')]);
+        $this->assertSame(['costs' => 100000, 'deferred' => 0], array_intersect_key(app(Statistics::class)->costs($this->camp->refresh()), ['costs' => 0, 'deferred' => 0]));
+    }
+
+    /** Moved back into the period before it began: the deferral is taken back there; a closed period keeps its result. */
+    public function test_a_postponement_is_taken_back_and_closed_periods_stay(): void
+    {
+        $this->camp->update(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-22 10:00', 'ends_at' => '2027-07-29 16:00']);
+        $this->deposit();
+        $this->camp->update(['starts_at' => '2028-07-23 10:00', 'ends_at' => '2028-07-30 16:00']);
+        $this->camp->update(['starts_at' => '2027-08-01 10:00', 'ends_at' => '2027-08-08 16:00']);
+        $this->assertSame([100000, 0], [$this->expense('Accommodation', '2027'), $this->balance('prepaid_expenses', '2027-12-31')]);
+
+        // Closed: 2027 keeps the expense, also when the camp is postponed afterwards.
+        app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $this->travelTo(Carbon::parse('2028-01-10 10:00'));
+        app(Closing::class)->close(Period::query()->where('name', '2027')->firstOrFail());
+        $this->camp->update(['starts_at' => '2028-07-23 10:00', 'ends_at' => '2028-07-30 16:00']);
+        $this->assertSame([0, 0], [JournalEntry::query()->where('kind', 'deferral_postponed')->whereDate('date', '>=', '2028-01-01')->count(), $this->balance('prepaid_expenses', '2028-12-31')]);
+    }
+
     public function test_a_cancelled_event_is_held_until_a_refund_and_the_rest_is_booked_into_the_result(): void
     {
         $this->deposit();

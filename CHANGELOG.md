@@ -190,7 +190,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `…/forms/safety_sheet`. Old addresses are not forwarded.
 - **BREAKING – memberships of one type never overlap.** The API refused only a second *running* membership of a type; now any overlap
   of the periods is refused (422, field `type`), also in the admin interface.
-- The membership fees of a year count one membership per person – the one that began first (as before, now also in this order).
+- The membership fees of a year count one yearly fee per person – the one of the membership that began first among those whose
+  type has a yearly fee (a membership without one, e.g. paid for life, never hides another); a joining fee is owed by each
+  membership that has one. A run started twice, or two runs at the same moment, and an approval sent twice invoice once.
 
 - **BREAKING:** a database server without **InnoDB** is no longer supported: MariaDB and MySQL always create tables with InnoDB
   (`engine` in `config/database.php`, no longer the default of the server), and the installers refuse a server without it.

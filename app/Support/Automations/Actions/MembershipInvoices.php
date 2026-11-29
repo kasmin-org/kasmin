@@ -29,11 +29,18 @@ class MembershipInvoices implements Action
 
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
-        $group = $this->fees->pending($this->year($automation))->get(substr($item['key'], 6));
+        $key = substr($item['key'], 6);
+        // Only the group of this item is computed again (not every member for every item).
+        $payer = preg_match('/^payer:(\d+)$/', $key, $m) === 1 ? (int) $m[1] : null;
+        $group = $this->fees->pending($this->year($automation), $payer)->get($key);
         if ($group === null) {
             return 'skipped: already invoiced';
         }
-        $invoice = $this->invoices->issue($this->fees->draft($this->year($automation), $group));
+        $draft = $this->fees->draft($this->year($automation), $group);
+        if ($draft === null) {
+            return 'skipped: already invoiced';
+        }
+        $invoice = $this->invoices->issue($draft);
         if ((bool) $automation->setting('send', true)) {
             $this->invoices->send($invoice);
         }

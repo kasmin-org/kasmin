@@ -66,8 +66,8 @@ class RegistrationRounds implements Action
             $groups = $this->invoices->pendingGroups($e->refresh(), $installment);
             foreach ($offered as $p) {
                 $group = $groups->get($groupKey = Billing::groupKey($p->loadMissing('person', 'event')));
-                if ($group !== null && ! isset($invoices[$groupKey])) {
-                    $invoices[$groupKey] = $this->invoices->issue($this->invoices->draftFor($e, $installment, $group));
+                if ($group !== null && ! isset($invoices[$groupKey]) && ($draft = $this->invoices->draftFor($e, $installment, $group)) !== null) {
+                    $invoices[$groupKey] = $this->invoices->issue($draft);
                 }
             }
         }

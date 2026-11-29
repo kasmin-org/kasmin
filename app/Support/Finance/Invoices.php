@@ -37,8 +37,7 @@ class Invoices
     {
         $created = 0;
         foreach ($this->pendingGroups($event, $installment) as $group) {
-            $this->draftFor($event, $installment, $group);
-            $created++;
+            $created += $this->draftFor($event, $installment, $group) !== null ? 1 : 0;
         }
 
         return $created;
@@ -75,14 +74,30 @@ class Invoices
     }
 
     /**
+     * The draft of one paying person, or null if it was invoiced meanwhile: under a lock of the paying person, participations
+     * invoiced for the instalment are left out, and a person who has an invoice for it gets none more (a correction adds to
+     * it). So a run started twice, or two runs at the same moment, never invoice twice.
+     *
      * @param  Collection<int, Participation>  $participations  all of one paying person
      */
-    public function draftFor(Event $event, EventInstallment $installment, Collection $participations): Invoice
+    public function draftFor(Event $event, EventInstallment $installment, Collection $participations): ?Invoice
     {
         $first = $participations->first();
         $payer = $first !== null ? Billing::payer($first) : null;
 
         return DB::transaction(function () use ($event, $installment, $participations, $payer) {
+            if ($payer !== null) {
+                Person::query()->whereKey($payer->id)->lockForUpdate()->first();
+            }
+            $valid = Invoice::query()->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
+            if ($payer !== null && (clone $valid)->where('payer_id', $payer->id)->exists()) {
+                return null;
+            }
+            $billed = InvoiceLine::query()->whereIn('invoice_id', (clone $valid)->select('id'))->whereIn('participation_id', $participations->pluck('id'))->pluck('participation_id')->map(fn ($id) => (int) $id)->all();
+            $participations = $participations->reject(fn (Participation $p) => in_array($p->id, $billed, true))->values();
+            if ($participations->isEmpty()) {
+                return null;
+            }
             $invoice = Invoice::query()->create([
                 'payer_id' => $payer?->id, 'event_id' => $event->id,
                 'installment_id' => $installment->id, 'installment_key' => $installment->key, 'currency' => $event->currency, 'created_by_id' => auth()->id(),

@@ -169,10 +169,17 @@ class Engine
                 return $run->refresh();
             }
         }
-        $run->forceFill([
-            'status' => $approve ? 'approved' : 'denied', 'decided_by_id' => $person->id, 'decided_at' => now(),
-            'excluded' => array_values(array_intersect($excluded, $keys)) ?: null, 'comment' => $comment !== null ? Str::limit($comment, 490) : null,
-        ])->save();
+        // One decision only, also when the form is sent twice or two approvers decide at the same moment: the status changes
+        // from "pending" with one statement, and only the request that changed it executes the run (no invoice run twice).
+        $excluded = array_values(array_intersect($excluded, $keys)) ?: null;
+        $decided = AutomationRun::query()->whereKey($run->id)->where('status', 'pending_approval')->update([
+            'status' => $approve ? 'approved' : 'denied', 'decided_by_id' => $person->id, 'decided_at' => now(), 'updated_at' => now(),
+            'excluded' => $excluded !== null ? json_encode($excluded) : null, 'comment' => $comment !== null ? Str::limit($comment, 490) : null,
+        ]);
+        if ($decided !== 1) {
+            throw new RuntimeException(__('automations.errors.decided'));
+        }
+        $run->refresh();
         $run->tokens()->whereNull('used_at')->update(['used_at' => now()]);
         Audit::record($approve ? 'automation.approved' : 'automation.denied', $run->automation, null, ['run' => $run->id, 'excluded' => count($run->excluded ?? []), 'comment' => $run->comment], null, $person->id);
         $this->approvals->informOthers($run, $person);

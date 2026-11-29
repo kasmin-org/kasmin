@@ -44,7 +44,11 @@ class InvoiceRun implements Action
         if ($group === null) {
             return 'skipped: already invoiced';
         }
-        $invoice = $this->invoices->issue($this->invoices->draftFor($event, $installment, $group));
+        $draft = $this->invoices->draftFor($event, $installment, $group);
+        if ($draft === null) {
+            return 'skipped: already invoiced';
+        }
+        $invoice = $this->invoices->issue($draft);
         if ((bool) $automation->setting('send', true)) {
             $this->invoices->send($invoice);
         }

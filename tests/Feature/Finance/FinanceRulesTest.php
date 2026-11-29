@@ -6,6 +6,7 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\Invoice;
+use App\Models\InvoiceLine;
 use App\Models\MembershipType;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -308,6 +309,25 @@ class FinanceRulesTest extends TestCase
         $lines = app(Billing::class)->lines($event, $event->installments->firstWhere('key', 'fee') ?? throw new RuntimeException, collect([$ann, $ben]), 'en');
         $this->assertSame([], $lines);
         $this->assertSame(30000, app(Billing::class)->base($event, $event->installments->firstWhere('key', 'balance') ?? throw new RuntimeException, $ann), '450 - 50 - 100');
+    }
+
+    public function test_an_invoice_run_started_twice_at_the_same_time_invoices_once(): void
+    {
+        $this->child('Ann', '2014-01-01');
+        $this->child('Ben', '2016-01-01');
+        $event = Event::query()->findOrFail($this->event->id);
+        $deposit = $event->installments()->where('key', 'deposit')->firstOrFail();
+        $invoices = app(Invoices::class);
+        // Both runs found the same paying person before either of them invoiced.
+        [$first, $second] = [$invoices->pendingGroups($event, $deposit), $invoices->pendingGroups($event, $deposit)];
+        foreach ($first as $group) {
+            $this->assertNotNull($invoices->draftFor($event, $deposit, $group));
+        }
+        foreach ($second as $group) {
+            $this->assertNull($invoices->draftFor($event, $deposit, $group), 'one invoice per paying person and instalment');
+        }
+        $this->assertSame(1, Invoice::query()->count());
+        $this->assertSame(2, InvoiceLine::query()->whereNotNull('participation_id')->count());
     }
 
     public function test_numbers_per_year(): void

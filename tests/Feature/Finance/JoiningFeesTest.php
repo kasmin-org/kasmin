@@ -6,6 +6,8 @@ use App\Filament\Resources\MembershipTypes\MembershipTypeResource;
 use App\Filament\Resources\MembershipTypes\Pages\ManageMembershipTypes;
 use App\Models\Account;
 use App\Models\ApiToken;
+use App\Models\Automation;
+use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
@@ -16,6 +18,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\Periods;
+use App\Support\Automations\Engine;
 use App\Support\Finance\Billing;
 use App\Support\Finance\FirstYearFees;
 use App\Support\Finance\Invoices;
@@ -62,13 +65,63 @@ class JoiningFeesTest extends TestCase
         $fees = app(MembershipFees::class);
         $lines = [];
         foreach ($fees->pending($year) as $group) {
-            $invoice = app(Invoices::class)->issue($fees->draft($year, $group));
+            $invoice = app(Invoices::class)->issue($fees->draft($year, $group) ?? throw new RuntimeException('nothing owed'));
             foreach ($invoice->lines()->orderBy('sort')->get() as $line) {
                 $lines[] = [$line->kind, $line->amount_cents, $line->description];
             }
         }
 
         return $lines;
+    }
+
+    public function test_two_runs_at_the_same_time_and_an_approval_sent_twice_invoice_once(): void
+    {
+        $this->member('Alex', '2026-01-01');
+        $fees = app(MembershipFees::class);
+        // Two runs computed what is owed before either of them invoiced.
+        [$first, $second] = [$fees->pending(2027), $fees->pending(2027)];
+        foreach ($first as $group) {
+            $this->assertNotNull($fees->draft(2027, $group));
+        }
+        foreach ($second as $group) {
+            $this->assertNull($fees->draft(2027, $group), 'invoiced meanwhile: no second invoice, none over 0.00');
+        }
+        $this->assertSame(1, Invoice::query()->count());
+
+        // The approval form sent twice (or two approvers at the same moment): the run invoices once.
+        $this->member('Bea', '2026-01-01');
+        $board = Person::factory()->create(['first_name' => 'Bo']);
+        $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
+        $automation = Automation::query()->where('key', 'membership_invoices')->firstOrFail();
+        $engine = app(Engine::class);
+        $run = $automation->runs()->create(['trigger' => 'manual', 'plan' => $engine->preview($automation), 'status' => 'pending_approval', 'expires_at' => now()->addDay()]);
+        [$one, $two] = [AutomationRun::query()->findOrFail($run->id), AutomationRun::query()->findOrFail($run->id)];
+        $engine->decide($one, $board, true);
+        $refused = null;
+        try {
+            $engine->decide($two, $board, true);
+        } catch (RuntimeException $e) {
+            $refused = $e->getMessage();
+        }
+        $this->assertSame(__('automations.errors.decided'), $refused, 'decided once');
+        $this->assertSame(2, Invoice::query()->count(), 'Alex and Bea, each once');
+    }
+
+    public function test_a_membership_without_a_yearly_fee_never_hides_the_fee_of_another_type(): void
+    {
+        $lifetime = MembershipType::query()->create(['name' => 'Lifetime', 'pays_fee' => true, 'fee_cents' => 0, 'joining_fee_cents' => 50000]);
+        $tennis = MembershipType::query()->create(['name' => 'Tennis', 'pays_fee' => true, 'fee_cents' => 8000]);
+        $person = Person::factory()->create(['first_name' => 'Kai', 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        Memberships::add($person, $lifetime, '2027-01-01');
+        Memberships::add($person, $tennis, '2027-01-15');
+        $this->assertSame([['joining_fee', 50000], [null, 8000]], array_map(fn (array $l) => [$l[0], $l[1]], $this->yearlyRun(2027)));
+        $this->assertSame([], $this->yearlyRun(2027), 'nothing twice');
+        $this->travelTo(Carbon::parse('2028-02-01 10:00'));
+        $this->assertSame([[null, 8000]], array_map(fn (array $l) => [$l[0], $l[1]], $this->yearlyRun(2028)), 'the lifetime membership owes nothing any more');
+        // Two types with a yearly fee: one fee per year, the one that began first.
+        $other = MembershipType::query()->create(['name' => 'Choir', 'pays_fee' => true, 'fee_cents' => 3000]);
+        Memberships::add($person, $other, '2028-01-20');
+        $this->assertSame([], $this->yearlyRun(2028));
     }
 
     public function test_rules_for_the_year_of_joining(): void

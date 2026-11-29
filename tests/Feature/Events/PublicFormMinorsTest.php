@@ -241,6 +241,47 @@ class PublicFormMinorsTest extends TestCase
         Mail::assertSent(GuardianConsentMail::class, 1);
     }
 
+    /**
+     * F12 (0.36): the mail has a neutral subject, the typed name is only in the text and without links, and at most 3 such
+     * mails a day go to one address or come from one address of a form.
+     */
+    public function test_the_mail_to_the_legal_guardian_has_no_chosen_subject_and_a_daily_limit(): void
+    {
+        $form = $this->form();
+        $child = function (string $email, string $name = 'Mia') {
+            $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Lee', 'birth_date' => '2014-05-05', 'locale' => 'en']);
+            $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['information'], 'is_primary' => true]);
+
+            return $person;
+        };
+        $boss = ['first_name' => 'Bo', 'last_name' => 'Boss', 'email' => 'boss@example.org', 'consent' => 'agreed'];
+        $spam = $child('one@example.org', 'Win www.evil.example/prize');
+        app(Guardians::class)->requestConsent($spam, $boss, $form);
+        Mail::assertSent(GuardianConsentMail::class, function (GuardianConsentMail $mail) {
+            $subject = (string) $mail->envelope()->subject;
+
+            return ! str_contains($subject, 'Win') && ! str_contains($subject, 'evil') && $mail->child === 'Win wwwevilexampleprize Lee';
+        });
+        foreach (['two@example.org', 'three@example.org', 'four@example.org'] as $email) {
+            app(Guardians::class)->requestConsent($child($email), $boss, $form);
+        }
+        Mail::assertSent(GuardianConsentMail::class, 3);
+        $this->assertSame(['limit'], AuditEvent::query()->where('action', 'guardian.consent_not_asked')->get()->map(fn (AuditEvent $e) => $e->meta['reason'] ?? null)->all());
+
+        // From one address: the fourth mail of the day to somebody else is not sent either.
+        Mail::fake();
+        foreach (['a', 'b', 'c', 'd'] as $i => $who) {
+            app(Guardians::class)->requestConsent($child('same@example.org'), ['first_name' => 'Al', 'last_name' => 'Ex', 'email' => $who.'@example.org', 'consent' => 'agreed'], $form);
+        }
+        Mail::assertSent(GuardianConsentMail::class, 3);
+        $this->assertSame(2, AuditEvent::query()->where('action', 'guardian.consent_not_asked')->count());
+
+        // A new day, new mails.
+        $this->travel(1)->days();
+        app(Guardians::class)->requestConsent($child('five@example.org'), $boss, $form);
+        Mail::assertSent(GuardianConsentMail::class, 4);
+    }
+
     public function test_adults_and_installations_without_children_name_no_legal_guardian(): void
     {
         $this->form();

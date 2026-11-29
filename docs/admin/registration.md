@@ -64,7 +64,7 @@ Mia (13) sends the form ──► confirms her e-mail address (link, 3 days)
                               ├─ Mia is found or made (e-mail address + name), her address is filled in,
                               │  she is registered (age rule, places, waitlist as always)
                               ├─ the consent Mia gave is saved with its text (Communication → Consents and opt-outs)
-                              └─ mail to the legal guardian Sam Lee: "Mia Lee named you as legal guardian" (14 days)
+                              └─ mail to the legal guardian Sam Lee: "<organisation>: please confirm …" (14 days)
                                     │
                                     ├─ Sam confirms ──► Sam is found or made (e-mail address + name),
                                     │                   linked with Mia as legal guardian, pays for Mia from now on,
@@ -83,6 +83,12 @@ Rules, so that nobody becomes the legal guardian of a stranger:
 - **A minor that already has legal guardians gets none from a form.** Kasmin asks nobody, notes it in the audit log and tells
   the administration (notification *Registrations*) – add the legal guardian on the person page if it is right. The same when
   the minor cannot get another legal guardian (the most legal guardians per child, a role for the admin interface).
+- **No mail with a subject a stranger chose, and at most 3 a day.** The mail to the legal guardian has a neutral subject
+  with the name of the organisation ("Club: please confirm a legal guardianship"); the name typed into the form is only in
+  the text, with letters, spaces, apostrophes and hyphens only (no address or link a mail program would make clickable).
+  At most **3** such mails a day go to one address and come from one address of a form; above that Kasmin sends nothing,
+  the sender sees no difference, and the administration is told (notification *Registrations*). Example: somebody sends
+  the form four times on one day and names `boss@example.org` each time – three mails go out, the fourth not.
 - **Only a person the form made new gets a legal guardian from it.** If the form finds a person who was known before (same
   e-mail address and name), Kasmin asks nobody either and tells the administration. The link of the form proves only that
   somebody reads the mailbox – a shared family mailbox or an old address –, not that it is this person. Example: Mia (13) was

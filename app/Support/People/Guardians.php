@@ -5,6 +5,7 @@ namespace App\Support\People;
 use App\Mail\GuardianConsentMail;
 use App\Mail\GuardianInvitationMail;
 use App\Mail\LoginLinkMail;
+use App\Models\AuditEvent;
 use App\Models\Consent;
 use App\Models\GuardianInvitation;
 use App\Models\Person;
@@ -30,6 +31,9 @@ use RuntimeException;
 class Guardians
 {
     public const INVITATION_DAYS = 14;
+
+    /** Mails to legal guardians named on a public form a day, per recipient and per sending address (F12). */
+    public const CONSENT_MAILS_PER_DAY = 3;
 
     public function __construct(private readonly PublicForms $forms) {}
 
@@ -115,12 +119,18 @@ class Guardians
         }
         // The consent the minor gave in the form, with the text it saw (proof, CO05).
         Consent::query()->create(['person_id' => $child->id, 'kind' => 'guardian_consent', 'granted' => true, 'source' => 'public_form', 'text' => mb_substr((string) ($guardian['consent'] ?? ''), 0, 1000)]);
-        if (! $new || $running->isNotEmpty() || Permissions::administrative($child) || $this->leftFor($child) < 1) {
+        // At most CONSENT_MAILS_PER_DAY such mails a day to one address and from one address of a form (F12): the form must
+        // not become a way to mail strangers in the name of the organisation. Above, nothing is sent; the administration is told.
+        $to = hash('sha256', $email);
+        $from = hash('sha256', Str::lower(trim((string) $child->primaryEmail())));
+        $limit = $this->consentMailsToday($to, $from) >= self::CONSENT_MAILS_PER_DAY;
+        if (! $new || $running->isNotEmpty() || Permissions::administrative($child) || $this->leftFor($child) < 1 || $limit) {
             $reason = match (true) {
-                $running->isNotEmpty() => 'has_guardians', ! $new => 'existing_person', default => 'not_possible',
+                $running->isNotEmpty() => 'has_guardians', ! $new => 'existing_person', $limit => 'limit', default => 'not_possible',
             };
             Audit::record('guardian.consent_not_asked', $child, null, ['form' => $form->slug, 'reason' => $reason], 'system');
-            app(Notifier::class)->event('registrations', __('public_minors.notify_check', ['child' => $child->fullName(), 'guardian' => $name, 'form' => $form->titleText()]), url('/admin/people/'.$child->id));
+            app(Notifier::class)->event('registrations', __($limit ? 'public_minors.notify_limit' : 'public_minors.notify_check', ['child' => $child->fullName(), 'guardian' => $name,
+                'form' => $form->titleText(), 'max' => self::CONSENT_MAILS_PER_DAY]), url('/admin/people/'.$child->id));
 
             return;
         }
@@ -130,11 +140,19 @@ class Guardians
             'data' => ['source' => 'public_form', 'form' => $form->slug, 'first_name' => trim((string) $guardian['first_name']), 'last_name' => trim((string) $guardian['last_name']),
                 'email' => $email, 'child_ids' => [$child->id], 'consent' => (string) ($guardian['consent'] ?? '')],
         ]);
-        Audit::record('guardian.consent_requested', $child, null, ['form' => $form->slug], 'system');
+        // The addresses only as hashes: they count the mails of a day (F12), the audit log keeps no e-mail address.
+        Audit::record('guardian.consent_requested', $child, null, ['form' => $form->slug, 'to' => $to, 'from' => $from], 'system');
         // Only once the confirmation of the minor is saved (F6): a confirmation rolled back sends no link that leads nowhere.
-        $mail = new GuardianConsentMail($child->fullName(), $form->titleText(), route('guardian.invitation', $token), self::INVITATION_DAYS);
+        $mail = new GuardianConsentMail(GuardianConsentMail::defused($child->fullName()), $form->titleText(), route('guardian.invitation', $token), self::INVITATION_DAYS);
         $locale = Language::current();
         DB::afterCommit(fn () => Mail::to($email)->locale($locale)->send($mail));
+    }
+
+    /** How many mails to legal guardians named on a form went today to this address or from this address (hashes, F12). */
+    private function consentMailsToday(string $to, string $from): int
+    {
+        return AuditEvent::query()->where('action', 'guardian.consent_requested')->where('occurred_at', '>=', today())->get(['meta'])
+            ->filter(fn (AuditEvent $e) => ($e->meta['to'] ?? null) === $to || ($e->meta['from'] ?? null) === $from)->count();
     }
 
     public function find(string $token): ?GuardianInvitation

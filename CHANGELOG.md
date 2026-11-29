@@ -45,7 +45,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   first and last name, e-mail address and consent (shown by the date of birth, required for minors). After the minor confirmed
   its address and is registered, the legal guardian gets a mail (double opt-in, 14 days); only its confirmation links the two –
   the legal guardian is found by e-mail address and name or made new (never with the login address of somebody else), pays for
-  the minor from then on and gets its address if it has none. Both consents are saved with their text. A minor that already
+  the minor from then on and gets its address if it has none. Both consents are saved with their text. The mail has a neutral subject with the name of the organisation (the name from the form only in
+  the text, without links); at most 3 such mails a day go to one address or come from one address of a form – above that
+  nothing is sent and the administration is notified. A minor that already
   has legal guardians, was known before (found by e-mail address and name – the link proves the mailbox, not the person) or
   cannot get another one gets none from a form; the administration is notified. The e-mail address of
   a minor from a public form is never a login address. `ask_address` in `GET /public-forms`; address and `guardian` in the

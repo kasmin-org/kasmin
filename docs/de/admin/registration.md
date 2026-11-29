@@ -67,7 +67,7 @@ Mia (13) schickt das Formular ──► bestätigt ihre E-Mail-Adresse (Link, 3 
                                     ├─ Mia wird gefunden oder angelegt (E-Mail-Adresse + Name), ihre Adresse ergänzt,
                                     │  sie wird angemeldet (Altersregel, Plätze, Warteliste wie immer)
                                     ├─ die Zustimmung, die Mia gegeben hat, wird mit ihrem Text gespeichert (Kommunikation → Einwilligungen und Abmeldungen)
-                                    └─ Mail an die erziehungsberechtigte Person Sam Lee: „Mia Lee hat Sie … genannt“ (14 Tage)
+                                    └─ Mail an die erziehungsberechtigte Person Sam Lee: „<Verein>: Bitte bestätigen …“ (14 Tage)
                                           │
                                           ├─ Sam bestätigt ─► Sam wird gefunden oder angelegt (E-Mail-Adresse + Name),
                                           │                   als erziehungsberechtigt mit Mia verknüpft, zahlt ab jetzt für Mia,
@@ -89,6 +89,13 @@ Regeln, damit niemand erziehungsberechtigt für ein fremdes Kind wird:
   vermerkt es im Protokoll und benachrichtigt die Verwaltung (Benachrichtigung *Anmeldungen*) – tragen Sie die
   erziehungsberechtigte Person auf der Personenseite ein, wenn es stimmt. Ebenso, wenn die minderjährige Person keine weitere
   erziehungsberechtigte Person bekommen kann (die meisten je Kind, eine Rolle für die Verwaltung).
+- **Kein Betreff, den Fremde wählen, und höchstens 3 am Tag.** Die Mail an die erziehungsberechtigte Person hat einen neutralen
+  Betreff mit dem Vereinsnamen („Verein: Bitte bestätigen Sie eine Erziehungsberechtigung“); der im Formular getippte Name steht
+  nur im Text, und zwar nur mit Buchstaben, Leerzeichen, Apostrophen und Bindestrichen (keine Adresse und kein Link, den ein
+  Mailprogramm anklickbar macht). Höchstens **3** solche Mails gehen am Tag an eine Adresse und kommen von einer Adresse eines
+  Formulars; darüber schickt Kasmin nichts, die einsendende Person merkt keinen Unterschied, und die Verwaltung wird
+  benachrichtigt (Benachrichtigung *Anmeldungen*). Beispiel: Jemand schickt das Formular an einem Tag viermal und nennt jedes
+  Mal `chefin@example.org` – drei Mails gehen hinaus, die vierte nicht.
 - **Erziehungsberechtigte über ein Formular nur für eine Person, die das Formular neu angelegt hat.** Findet das Formular eine
   schon bekannte Person (gleiche E-Mail-Adresse und gleicher Name), fragt Kasmin ebenfalls niemanden und benachrichtigt die
   Verwaltung. Der Link des Formulars beweist nur, dass jemand das Postfach liest – ein gemeinsames Familienpostfach oder eine

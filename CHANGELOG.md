@@ -28,6 +28,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **The field *Event* of bookings, expense claims and supplier invoices** offered at most 200 events and left out the ones
   furthest ahead first – exactly those a deposit years before the camp is for. It offers all of them (the events not ended more
   than a year ago); the filter *Event* of the bookings offers the events the bookings name, also ones that ended long ago.
+- **OpenAPI document:** `POST|PATCH /accounting/suppliers` and `POST|PATCH /event-series` had no request body, `PATCH /settings`
+  did not name *Use accounting*, the four-eyes principle and the retention periods, and no endpoint of the accounting named its
+  answer 409 while the accounting is switched off. All of them are described now.
 
 ### Security
 

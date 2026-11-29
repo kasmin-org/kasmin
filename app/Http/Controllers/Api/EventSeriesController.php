@@ -33,7 +33,7 @@ class EventSeriesController extends ApiController
     public function store(Request $request): JsonResponse
     {
         $this->scope('events:write');
-        $data = $this->data($request, true);
+        $data = $this->data($request->validate(['name' => ['required', 'string', 'max:200'], 'cost_center' => ['sometimes', 'nullable']]));
         if (EventSeriesForm::shown()) {
             if (! array_key_exists('cost_center_id', $data)) {
                 $data['cost_center_id'] = app(CostCenters::class)->forSeries((string) $data['name'])->id;
@@ -51,7 +51,7 @@ class EventSeriesController extends ApiController
     {
         $this->scope('events:write');
         $model = EventSeries::query()->findOrFail($series);
-        $data = $this->data($request, false);
+        $data = $this->data($request->validate(['name' => ['sometimes', 'string', 'max:200'], 'cost_center' => ['sometimes', 'nullable']]));
         if (EventSeriesForm::shown() && array_key_exists('cost_center_id', $data) && $data['cost_center_id'] === null) {
             throw ValidationException::withMessages(['cost_center' => [self::NEEDS_COST_CENTER]]);
         }
@@ -60,10 +60,15 @@ class EventSeriesController extends ApiController
         return response()->json(['data' => $this->present($model->loadCount('events'))]);
     }
 
-    /** @return array<string, mixed> name, and the cost centre (id or exact name) invoices of its events are booked on */
-    private function data(Request $request, bool $new): array
+    /**
+     * The name, and the cost centre (id or exact name) invoices of its events are booked on. The rules are written in the
+     * methods, so that the OpenAPI document shows them.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function data(array $data): array
     {
-        $data = $request->validate(['name' => [$new ? 'required' : 'sometimes', 'string', 'max:200'], 'cost_center' => ['sometimes', 'nullable']]);
         if (array_key_exists('cost_center', $data)) {
             $data['cost_center_id'] = $this->costCenterRef($data['cost_center'], 'cost_center');
             unset($data['cost_center']);

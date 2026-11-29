@@ -132,6 +132,14 @@ class McpParityTest extends TestCase
         'logins:write,approvals:decide' => ['lock_login', 'unlock_login'],
     ];
 
+    /**
+     * The tools of 0.35 for recurring dates and calendar feeds (V14), by the scopes they need via MCP.
+     */
+    private const CALENDAR_TOOLS = [
+        'events:read' => ['list_recurrences', 'get_recurrence'],
+        'events:write' => ['create_recurrence', 'update_recurrence', 'apply_to_recurrence', 'delete_recurrence'],
+    ];
+
     private Person $user;
 
     protected function setUp(): void
@@ -342,7 +350,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(82, $new);
-        $this->assertCount(233, $names);
+        $this->assertCount(239, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -712,6 +720,23 @@ class McpParityTest extends TestCase
         // Locking also needs approvals:decide via MCP.
         $this->assertNotContains('lock_login', $this->listed($this->token(['people:read', 'logins:write'])));
         $this->assertNull($this->user->refresh()->login_locked_at);
+    }
+
+    public function test_tools_of_the_calendar_are_listed_by_scope(): void
+    {
+        $scopes = array_values(array_unique(explode(',', implode(',', array_keys(self::CALENDAR_TOOLS)))));
+        $all = $this->listed($this->token($scopes));
+        $without = $this->listed($this->token(['automations:run']));
+        $reader = $this->listed($this->token(['events:read']));
+        $none = $this->token(['automations:run']);
+        foreach (self::CALENDAR_TOOLS as $needed => $tools) {
+            foreach ($tools as $name) {
+                $this->assertContains($name, $all, "{$name} is offered with its scopes");
+                $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
+                $this->assertSame($needed === 'events:read', in_array($name, $reader, true), "{$name} with events:read only");
+                $this->refused($none, $name, ['id' => 1, 'event' => 'x', 'person' => 'x', 'frequency' => 'weekly', 'count' => 2, 'scope' => 'all', 'from' => '2027-01-01'], 'refused without its scope');
+            }
+        }
     }
 
     public function test_accounting_tools_by_scope_and_a_year_through_them(): void

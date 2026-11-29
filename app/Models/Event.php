@@ -49,6 +49,8 @@ use Illuminate\Support\Facades\DB;
  * @property list<int>|null $reminder_days_before
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
  * @property int|null $organiser_id the person who organises the event (V14)
+ * @property int|null $recurrence_id the recurring dates the event is one of (V14)
+ * @property Carbon|null $recurrence_date its day by the rule of the recurrence; stays when the date is moved
  */
 class Event extends Model
 {
@@ -113,7 +115,7 @@ class Event extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class, 'deferrals_held' => 'boolean'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class, 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */
@@ -126,6 +128,12 @@ class Event extends Model
     public function organiser(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'organiser_id');
+    }
+
+    /** @return BelongsTo<EventRecurrence, $this> the recurring dates the event is one of (V14) */
+    public function recurrence(): BelongsTo
+    {
+        return $this->belongsTo(EventRecurrence::class, 'recurrence_id');
     }
 
     /** @return HasMany<EventRole, $this> */

@@ -38,6 +38,7 @@ use App\Http\Controllers\Api\PersonFieldsController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\PublicController;
 use App\Http\Controllers\Api\PublicFormsController;
+use App\Http\Controllers\Api\RecurrencesController;
 use App\Http\Controllers\Api\ReportsController;
 use App\Http\Controllers\Api\RolesController;
 use App\Http\Controllers\Api\SettingsController;
@@ -149,6 +150,13 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/divisions/{division}/units', [DivisionsController::class, 'addUnit'])->whereNumber('division');
     Route::patch('/units/{unit}', [DivisionsController::class, 'updateUnit'])->whereNumber('unit');
     Route::delete('/units/{unit}', [DivisionsController::class, 'destroyUnit'])->whereNumber('unit');
+    // Recurring dates (V14, 0.35).
+    Route::get('/recurrences', [RecurrencesController::class, 'index']);
+    Route::post('/recurrences', [RecurrencesController::class, 'store']);
+    Route::get('/recurrences/{recurrence}', [RecurrencesController::class, 'show'])->whereNumber('recurrence');
+    Route::patch('/recurrences/{recurrence}', [RecurrencesController::class, 'update'])->whereNumber('recurrence');
+    Route::post('/recurrences/{recurrence}/apply', [RecurrencesController::class, 'apply'])->whereNumber('recurrence');
+    Route::delete('/recurrences/{recurrence}', [RecurrencesController::class, 'destroy'])->whereNumber('recurrence');
     Route::get('/events/{event}/lists', [EventListsController::class, 'index']);
     Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show'])->where('key', '[a-z_]+');
 

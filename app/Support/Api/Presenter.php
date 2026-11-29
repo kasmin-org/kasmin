@@ -58,6 +58,7 @@ class Presenter
             'starts_at' => $e->starts_at->toIso8601String(), 'ends_at' => $e->ends_at->toIso8601String(), 'location' => $e->getAttribute('location'),
             // V14: the organiser, and the recurrence the event is a date of.
             'organiser' => $e->organiser !== null && $e->organiser->getAttribute('anonymised_at') === null ? ['id' => $e->organiser->public_id, 'name' => $e->organiser->fullName()] : null,
+            'recurrence' => $e->getAttribute('recurrence_id') !== null ? ['id' => (int) $e->getAttribute('recurrence_id'), 'day' => $e->recurrence_date?->toDateString()] : null,
         ];
         if ($details) {
             foreach (['meeting_point', 'return_point', 'address', 'map_url', 'contact_name', 'contact_email', 'contact_phone', 'description', 'safety_confirm_days'] as $key) {

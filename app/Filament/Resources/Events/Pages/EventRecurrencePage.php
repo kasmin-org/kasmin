@@ -1,0 +1,76 @@
+<?php
+
+namespace App\Filament\Resources\Events\Pages;
+
+use App\Filament\Resources\Events\EventResource;
+use App\Filament\Support\RecurrenceActions;
+use App\Models\Event;
+use App\Models\EventRecurrence;
+use App\Support\Calendar\Recurrences;
+use Filament\Resources\Pages\Concerns\InteractsWithRecord;
+use Filament\Resources\Pages\Page;
+
+/**
+ * The dates of a recurrence (V14): its rule, every date with its status and registrations, and the changes for several dates.
+ */
+class EventRecurrencePage extends Page
+{
+    use InteractsWithRecord;
+
+    protected static string $resource = EventResource::class;
+
+    protected string $view = 'filament.pages.event-recurrence';
+
+    public function mount(int|string $record): void
+    {
+        $this->record = $this->resolveRecord($record);
+        abort_unless(EventResource::canView($this->event()), 403);
+        abort_if($this->recurrence() === null, 404);
+    }
+
+    public function getTitle(): string
+    {
+        return __('calendar.recurrence.dates').': '.$this->event()->title;
+    }
+
+    protected function getHeaderActions(): array
+    {
+        $editable = fn () => EventResource::canEdit($this->event()) && EventResource::canCreate();
+
+        return [
+            RecurrenceActions::change(fn () => $this->recurrence() ?? abort(404), fn () => $this->event())->visible($editable),
+            RecurrenceActions::dissolve(fn () => $this->recurrence() ?? abort(404), EventResource::getUrl('edit', ['record' => $this->event()]))->visible($editable),
+        ];
+    }
+
+    /** @return array<string, mixed> */
+    protected function getViewData(): array
+    {
+        $recurrence = $this->recurrence();
+        $dates = $recurrence?->events()->withCount(['participations' => fn ($q) => $q->whereIn('status', ['requested', 'registered', 'confirmed', 'attended'])])->get() ?? collect();
+        $service = app(Recurrences::class);
+
+        return [
+            'event' => $this->event(), 'rule' => $recurrence?->rule()->describe(),
+            'dates' => $dates->map(fn (Event $e) => [
+                'event' => $e, 'day' => $service->day($e), 'moved' => $service->day($e) !== $e->starts_at->toDateString(),
+                'url' => EventResource::canView($e) ? EventResource::getUrl('edit', ['record' => $e]) : null,
+            ])->all(),
+        ];
+    }
+
+    private function event(): Event
+    {
+        /** @var Event $event */
+        $event = $this->getRecord();
+
+        return $event;
+    }
+
+    private function recurrence(): ?EventRecurrence
+    {
+        $id = $this->event()->getAttribute('recurrence_id');
+
+        return $id !== null ? EventRecurrence::query()->find((int) $id) : null;
+    }
+}

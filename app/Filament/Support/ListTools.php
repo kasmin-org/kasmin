@@ -139,7 +139,10 @@ trait ListTools
         }
         $title = self::plain($this->getTitle());
         $list = new ListTable($title, array_map(fn (Column $c) => self::plain($c->getLabel()), $columns), $rows);
-        Audit::record('table.exported', null, null, ['page' => $this->viewPage(), 'format' => $format, 'rows' => count($rows)]);
+        // The area of the page gives the entry its category (Q6): an export of the invoices belongs to the finance.
+        $resource = method_exists($this, 'getResource') ? static::getResource() : null;
+        $area = $resource !== null && method_exists($resource, 'area') ? $resource::area() : null;
+        Audit::record('table.exported', null, null, ['page' => $this->viewPage(), 'format' => $format, 'rows' => count($rows)] + ($area !== null ? ['area' => $area] : []));
         $content = app(ListExport::class)->render($list, $format);
 
         return response()->streamDownload(function () use ($content) {

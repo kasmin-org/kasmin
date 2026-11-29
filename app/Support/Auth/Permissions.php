@@ -29,6 +29,7 @@ class Permissions
         'camp_leader' => ['people' => 'view', 'events' => 'edit'],
         'counsellor' => ['events' => 'view'],
         'auditor' => ['finance' => 'view'], // reads the accounting, nothing else (0.33)
+        'auditor_with_log' => ['finance' => 'view', 'audit' => 'view'], // and the audit log of the accounting (Q6, Role::audit_categories)
     ];
 
     /** @return array<string, string> */

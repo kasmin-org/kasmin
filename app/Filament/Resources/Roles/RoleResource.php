@@ -5,10 +5,13 @@ namespace App\Filament\Resources\Roles;
 use App\Filament\Resources\Roles\Pages\ManageRoles;
 use App\Filament\Support\InArea;
 use App\Models\Role;
+use App\Support\Audit\AuditCategories;
 use App\Support\Auth\Permissions;
 use App\Support\Records\UniqueName;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\CheckboxList;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -72,9 +75,43 @@ class RoleResource extends Resource
             Toggle::make('is_admin')->label(__('roles.is_admin'))->live()->default(true)->disabled($admin),
             Select::make('scope')->label(__('roles.scope'))->options(__('roles.scopes'))->default('all')->required()->visible(fn (?Role $record) => $record?->key !== 'administrator')->hintIcon('heroicon-m-question-mark-circle', tooltip: __('roles.scope_hint')),
             Section::make(__('roles.permissions'))->columns(['md' => 3])->columnSpanFull()->visible(fn ($get, ?Role $record) => (bool) $get('is_admin') && $record?->key !== 'administrator')
-                ->schema(array_map(fn (string $area) => Select::make('permissions.'.$area)->label(__('roles.areas.'.$area))->options(__('roles.levels'))->placeholder(__('roles.none'))
-                    ->formatStateUsing(fn (?Role $record) => $record !== null ? (Permissions::ofRole($record)[$area] ?? null) : null), Permissions::AREAS)),
+                ->schema([...array_map(fn (string $area) => Select::make('permissions.'.$area)->label(__('roles.areas.'.$area))->options(__('roles.levels'))->placeholder(__('roles.none'))
+                    ->live(condition: $area === 'audit')->formatStateUsing(fn (?Role $record) => $record !== null ? (Permissions::ofRole($record)[$area] ?? null) : null), Permissions::AREAS),
+                    ...self::auditCategories()]),
         ]);
+    }
+
+    /**
+     * The permission "Audit log" counts for all categories or for the ones chosen (Q6); entries of the others stay hidden.
+     *
+     * @return list<Radio|CheckboxList>
+     */
+    private static function auditCategories(): array
+    {
+        $selected = fn ($get) => filled($get('permissions.audit')) && $get('audit_scope') === 'selected';
+
+        return [
+            Radio::make('audit_scope')->label(__('roles.audit_scope'))->options(__('roles.audit_scopes'))->inline()->live()->columnSpanFull()->default('all')->dehydrated(false)
+                ->visible(fn ($get) => filled($get('permissions.audit')))
+                ->formatStateUsing(fn (?Role $record) => $record?->audit_categories === null ? 'all' : 'selected')
+                ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('roles.audit_scope_hint')),
+            CheckboxList::make('audit_categories')->label(__('roles.audit_categories'))->options(AuditCategories::options())->columns(['sm' => 2, 'lg' => 3])->columnSpanFull()
+                ->visible($selected)->required($selected)->dehydratedWhenHidden()
+                // Hidden, or "all categories": null, so that the role sees all of them.
+                ->dehydrateStateUsing(fn ($state, $get) => $selected($get) ? AuditCategories::clean((array) $state) : null),
+        ];
+    }
+
+    /** The permissions of a role in one line; the audit log with its categories when it counts for some only. */
+    private static function permissionsText(Role $record): string
+    {
+        $parts = [];
+        foreach (Permissions::ofRole($record) as $area => $level) {
+            $categories = $area === 'audit' ? $record->auditCategories() : null;
+            $parts[] = __('roles.areas.'.$area).' ('.__('roles.levels.'.$level).($categories !== null ? ': '.implode(', ', array_map(fn (string $c) => AuditCategories::label($c), $categories)) : '').')';
+        }
+
+        return implode(', ', $parts);
     }
 
     public static function table(Table $table): Table
@@ -84,7 +121,7 @@ class RoleResource extends Resource
             TextColumn::make('scope')->label(__('roles.scope'))->state(fn (Role $record) => __('roles.scopes.'.($record->ownEventsOnly() ? 'own' : 'all'))),
             IconColumn::make('is_admin')->label(__('roles.admin_short'))->boolean(),
             TextColumn::make('permissions')->label(__('roles.permissions'))->wrap()->visibleFrom('md')
-                ->state(fn (Role $record) => $record->key === 'administrator' ? __('roles.everything') : implode(', ', array_map(fn (string $area, string $level) => __('roles.areas.'.$area).' ('.__('roles.levels.'.$level).')', array_keys(Permissions::ofRole($record)), Permissions::ofRole($record)))),
+                ->state(fn (Role $record) => $record->key === 'administrator' ? __('roles.everything') : self::permissionsText($record)),
         ])->recordActions([EditAction::make()], RecordActionsPosition::BeforeColumns);
     }
 

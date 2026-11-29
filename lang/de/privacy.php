@@ -17,5 +17,9 @@ return [
     'answers' => '{1} 1 Angabe|[2,*] :count Angaben', 'since' => 'letzte Veranstaltung oder Angabe',
     'audit' => 'Audit-Protokoll', 'audit_entry' => 'Audit-Eintrag', 'time' => 'Zeit', 'action' => 'Aktion', 'actor' => 'Akteur', 'object' => 'Objekt',
     'action_prefix' => 'Aktion beginnt mit', 'from' => 'Von', 'to' => 'Bis', 'changes' => 'Änderungen', 'details' => 'Details',
+    'category' => 'Kategorie', 'all_categories' => 'Alle Kategorien',
+    'categories' => ['security' => 'Anmeldung und Sicherheit', 'people' => 'Personen und Mitgliedschaften', 'events' => 'Veranstaltungen und Anmeldungen', 'forms' => 'Formulare',
+        'safety' => 'Sicherheitsdaten', 'finance' => 'Finanzen und Buchhaltung', 'mail' => 'Mail und Aussendungen', 'automations' => 'Automatisierungen und Freigaben',
+        'privacy' => 'Datenschutz', 'system' => 'Einstellungen und System'],
     'consent' => 'Einwilligung', 'consents' => 'Einwilligungen und Abmeldungen', 'kind' => 'Art', 'granted' => 'Erteilt', 'source' => 'Quelle',
 ];

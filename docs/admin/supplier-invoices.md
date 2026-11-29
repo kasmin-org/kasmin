@@ -65,8 +65,10 @@ Saving books the invoice **at once, on the invoice date**:
 person: the report *Open items* shows what is owed to whom. The booking has the invoice number as receipt number and
 the invoice file as receipt.
 
-*Edit* changes only what books nothing: the due date and the invoice file (e.g. the PDF that came later). Everything
-else is corrected by cancelling (section 5) and entering the invoice again.
+*Edit* changes only what books nothing: the due date and the invoice file (e.g. the PDF that came later). The file of a
+booked invoice is the receipt of its booking: a missing one is added (the booking gets it as well), one that is there is
+not replaced – the field is gone, so the invoice and its booking always show the same file. Everything else, also a wrong
+file, is corrected by cancelling (section 5) and entering the invoice again.
 
 **Invoices from before the start of the accounting** (dated before the first period) can be entered so that they can
 be paid from Kasmin, but they are **not booked**: their expense belongs to the time before. Put what is still open of

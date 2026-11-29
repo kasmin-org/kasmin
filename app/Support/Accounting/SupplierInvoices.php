@@ -127,7 +127,9 @@ class SupplierInvoices
     }
 
     /**
-     * Changes what books nothing: the due date and the receipt file.
+     * Changes what books nothing: the due date and the receipt file. The receipt of a booked invoice is part of its booking:
+     * a missing one can be added (the booking gets it too), one that is there is not replaced – the booking would show
+     * another file than the invoice.
      *
      * @param  array{due_on?: \DateTimeInterface|string|null, receipt?: UploadedFile|string|null}  $data
      */
@@ -141,14 +143,38 @@ class SupplierInvoices
             }
             $values['due_on'] = $due->toDateString();
         }
-        if (($path = $this->storeReceipt($data['receipt'] ?? null)) !== null) {
-            $values['receipt_path'] = $path;
-        }
-        if ($values !== []) {
-            $invoice->forceFill($values)->save();
-        }
+        DB::transaction(function () use ($invoice, $data, $values) {
+            $this->lock($invoice);
+            $booking = $this->booking($invoice);
+            $receipt = $data['receipt'] ?? null;
+            if ($receipt !== null && $receipt !== '' && ! $this->receiptReplaceable($invoice)) {
+                throw AccountingException::because('supplier_receipt_booked');
+            }
+            if (($path = $this->storeReceipt($receipt)) !== null) {
+                $values['receipt_path'] = $path;
+                if ($booking !== null) {
+                    JournalEntry::query()->whereKey($booking->id)->update(['receipt_path' => $path, 'updated_at' => now()]);
+                }
+            }
+            if ($values !== []) {
+                $invoice->forceFill($values)->save();
+            }
+        });
 
         return $invoice;
+    }
+
+    /** Whether a receipt file can be given now: always before the invoice is booked, afterwards only while it has none. */
+    public function receiptReplaceable(SupplierInvoice $invoice): bool
+    {
+        return $invoice->receipt_path === null || $this->booking($invoice) === null;
+    }
+
+    /** The booking of the invoice itself (not of its payments), if it is booked. */
+    private function booking(SupplierInvoice $invoice): ?JournalEntry
+    {
+        return JournalEntry::query()->where('kind', 'supplier_invoice')->where('source_type', $invoice->getMorphClass())->where('source_id', $invoice->id)
+            ->whereNull('reverses_id')->whereDoesntHave('reversal')->first();
     }
 
     /**

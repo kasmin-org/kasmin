@@ -119,6 +119,7 @@ return [
         'supplier_paid_before' => 'Eine Zahlung kann nicht vor ihrer Rechnung (:date) liegen.',
         'supplier_reversed' => 'Diese Zahlung ist schon storniert.',
         'supplier_final' => 'Der Rest dieser Rechnung wurde storniert. Das ist endgültig; ihre Zahlungen lassen sich daher nicht mehr stornieren.',
+        'supplier_receipt_booked' => 'Die Rechnung ist mit ihrer Belegdatei gebucht, darum wird die Datei nicht ersetzt: Die Buchung zeigte eine andere. Ist es die falsche Rechnung, stornieren Sie sie und tragen Sie sie neu ein.',
         'supplier_nothing_open' => 'Von dieser Rechnung ist nichts mehr offen.',
         'supplier_cancel_date' => 'Die Stornierung kann nicht vor der Rechnung liegen.',
         'asset_name' => 'Geben Sie der Anlage einen Namen.',

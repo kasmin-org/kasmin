@@ -146,7 +146,8 @@ class SupplierInvoiceResource extends Resource
                     ->fillForm(fn (SupplierInvoice $record) => ['due_on' => $record->due_on?->toDateString()])
                     ->schema([
                         DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->required(),
-                        self::receiptUpload(),
+                        // A receipt of a booked invoice belongs to its booking: added when missing, never replaced.
+                        self::receiptUpload()->visible(fn (SupplierInvoice $record) => app(SupplierInvoices::class)->receiptReplaceable($record)),
                     ])
                     ->action(fn (SupplierInvoice $record, array $data) => CostCenterResource::attempt(fn () => app(SupplierInvoices::class)->update($record, [
                         'due_on' => (string) $data['due_on'], 'receipt' => is_string($data['receipt'] ?? null) ? $data['receipt'] : null,

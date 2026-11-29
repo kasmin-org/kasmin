@@ -119,6 +119,7 @@ return [
         'supplier_paid_before' => 'A payment cannot be dated before its invoice (:date).',
         'supplier_reversed' => 'This payment has already been reversed.',
         'supplier_final' => 'The rest of this invoice was cancelled. That is final, so its payments cannot be reversed any more.',
+        'supplier_receipt_booked' => 'The invoice is booked with its receipt file, so the file is not replaced: the booking would show another one. If it is the wrong invoice, cancel it and enter it again.',
         'supplier_nothing_open' => 'Nothing of this invoice is open any more.',
         'supplier_cancel_date' => 'The cancellation cannot be dated before the invoice.',
         'asset_name' => 'Give the asset a name.',

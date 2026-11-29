@@ -65,8 +65,10 @@ Beim Speichern bucht Kasmin die Rechnung **sofort, mit dem Rechnungsdatum**:
 die Forderungen je Person: Der Bericht *Offene Posten* zeigt, wem was geschuldet wird. Die Buchung hat die Rechnungsnummer
 als Belegnummer und die Rechnungsdatei als Beleg.
 
-*Bearbeiten* ändert nur, was nichts bucht: die Fälligkeit und die Rechnungsdatei (z. B. das PDF, das später kam). Alles
-andere wird korrigiert, indem man storniert (Abschnitt 5) und die Rechnung neu einträgt.
+*Bearbeiten* ändert nur, was nichts bucht: die Fälligkeit und die Rechnungsdatei (z. B. das PDF, das später kam). Die Datei einer
+gebuchten Rechnung ist der Beleg ihrer Buchung: Eine fehlende wird ergänzt (die Buchung bekommt sie auch), eine vorhandene wird nicht
+ersetzt – das Feld ist dann weg, so zeigen Rechnung und Buchung immer dieselbe Datei. Alles andere, auch eine falsche Datei, wird
+korrigiert, indem man storniert (Abschnitt 5) und die Rechnung neu einträgt.
 
 **Rechnungen von vor dem Beginn der Buchhaltung** (mit Datum vor der ersten Periode) lassen sich eintragen, damit sie
 aus Kasmin bezahlt werden können, werden aber **nicht gebucht**: Ihr Aufwand gehört in die Zeit davor. Was von ihnen noch

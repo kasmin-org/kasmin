@@ -6,12 +6,14 @@ use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
 use App\Filament\Resources\Suppliers\Pages\ManageSuppliers;
 use App\Models\Account;
+use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\User;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SupplierInvoices;
@@ -137,6 +139,37 @@ class SupplierInvoicesAdminTest extends TestCase
         Livewire::test(ManageSupplierInvoices::class)->callTableAction('cancel', $bus, ['date' => now()->toDateString(), 'reason' => '2 % cash discount'])->assertHasNoTableActionErrors();
         $this->assertSame(['paid', 1960], [$bus->refresh()->status, $bus->cancelled_cents]);
         Livewire::test(ManageSupplierInvoices::class)->removeTableFilters()->assertTableActionHidden('reverse', $bus);
+    }
+
+    /** The receipt of a booked invoice is the receipt of its booking: added when missing, never replaced. */
+    public function test_the_receipt_of_a_booked_invoice_is_added_but_not_replaced(): void
+    {
+        Storage::fake('local');
+        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $invoice = $this->invoice($lodge, '2027-118', 12000); // booked at once, without a receipt
+        $booking = JournalEntry::query()->where('kind', 'supplier_invoice')->sole();
+        $this->assertNull($booking->receipt_path);
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+
+        Livewire::test(ManageSupplierInvoices::class)->callTableAction('edit', $invoice, [
+            'due_on' => now()->addDays(10)->toDateString(), 'receipt' => UploadedFile::fake()->create('invoice.pdf', 20, 'application/pdf'),
+        ])->assertHasNoTableActionErrors();
+        $path = (string) $invoice->refresh()->receipt_path;
+        $this->assertStringStartsWith('supplier-invoices/', $path);
+        $this->assertSame($path, $booking->refresh()->receipt_path, 'the booking has the same file');
+
+        // Now the field is gone, and the service refuses another file.
+        Livewire::test(ManageSupplierInvoices::class)->mountTableAction('edit', $invoice)->assertTableActionDataSet(['due_on' => now()->addDays(10)->toDateString()])
+            ->assertFormFieldDoesNotExist('receipt');
+        try {
+            app(SupplierInvoices::class)->update($invoice, ['receipt' => UploadedFile::fake()->create('other.pdf', 20, 'application/pdf')]);
+            $this->fail('replaced');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('booked with its receipt file', $e->getMessage());
+        }
+        $this->assertSame([$path, $path], [$invoice->refresh()->receipt_path, $booking->refresh()->receipt_path]);
+        app(SupplierInvoices::class)->update($invoice, ['due_on' => now()->addDays(20)->toDateString()]); // the due date still changes
+        $this->assertSame(now()->addDays(20)->toDateString(), $invoice->refresh()->due_on?->toDateString());
     }
 
     public function test_a_typed_booking_can_name_the_supplier_of_a_payable(): void

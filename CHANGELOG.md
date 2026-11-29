@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Supplier invoices:** *Edit* replaced the invoice file of a booked invoice while its booking kept the old one (or none). A file
+  added to a booked invoice without one now goes on its booking as well; an existing one is no longer replaced (the field is
+  hidden, the service refuses it).
 - **Bank import with the accounting switched off** still recorded the outgoing lines for a bank reconciliation that is not there;
   they are skipped now (importing the file again after switching it on brings them in).
 - *Accounting → Deposits*: **Hold** / **Take back the hold** switched the stored state when clicked, so a page shown before somebody

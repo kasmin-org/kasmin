@@ -103,14 +103,16 @@ class Reports
 
     /**
      * Per cost centre: income, expenses, allocation, result, budget and difference. The budget is the planned result –
-     * the sum of the account budgets where the cost centre is planned per account (R41).
+     * the sum of the account budgets where the cost centre is planned per account (R41). While "Use budgets" is off (0.35)
+     * the columns budget and difference are left out, and so are cost centres that only have a budget.
      */
     public function costCenters(Period $period): ListTable
     {
         $income = $this->balances->income($period);
         $withAllocation = $this->balances->results($period, true);
         $without = $this->balances->results($period, false);
-        $budgets = $this->budgets->of($period);
+        $withBudgets = Accounting::budgets();
+        $budgets = $withBudgets ? $this->budgets->of($period) : [];
         $rows = [];
         foreach (CostCenter::query()->orderBy('sort')->orderBy('name')->get() as $center) {
             $in = $income[$center->id] ?? 0;
@@ -120,14 +122,13 @@ class Reports
             if ($in === 0 && $result === 0 && $allocation === 0 && $budget === null) {
                 continue;
             }
-            $rows[] = [$center->name, Money::format($in), Money::format($in - $result), $allocation === 0 ? '' : Money::format($allocation),
-                Money::format($result + $allocation), $budget === null ? '' : Money::format($budget), $budget === null ? '' : Money::format($result + $allocation - $budget)];
+            $row = [$center->name, Money::format($in), Money::format($in - $result), $allocation === 0 ? '' : Money::format($allocation), Money::format($result + $allocation)];
+            $rows[] = $withBudgets ? [...$row, $budget === null ? '' : Money::format($budget), $budget === null ? '' : Money::format($result + $allocation - $budget)] : $row;
         }
+        $headers = [__('accounting.cost_center'), __('accounting.types.income'), __('accounting.types.expense'), __('accounting.closing.allocation'), __('accounting.reports.result')];
 
-        return new ListTable((string) __('accounting.reports.cost_centers', ['period' => $period->name]), array_map('strval', [
-            __('accounting.cost_center'), __('accounting.types.income'), __('accounting.types.expense'), __('accounting.closing.allocation'), __('accounting.reports.result'),
-            __('accounting.reports.budget'), __('accounting.reports.difference'),
-        ]), $rows);
+        return new ListTable((string) __('accounting.reports.cost_centers', ['period' => $period->name]),
+            array_map('strval', $withBudgets ? [...$headers, __('accounting.reports.budget'), __('accounting.reports.difference')] : $headers), $rows);
     }
 
     /**

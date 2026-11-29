@@ -97,6 +97,9 @@ class Periods
         if ($first !== null && $earliest) {
             self::guardOpeningValues();
         }
+        if ($copyBudgets) {
+            Accounting::ensureBudgets(); // "Use budgets" (0.35)
+        }
         if ($copyBudgets && ($last === null || ! $start->greaterThan($last->ends_on))) {
             throw AccountingException::because('budget_no_previous', ['period' => trim($name)]);
         }

@@ -7,6 +7,7 @@ use App\Models\AllocationRule;
 use App\Models\CostCenter;
 use App\Models\JournalEntry;
 use App\Models\Period;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Allocation;
 use App\Support\Accounting\Budgets;
@@ -59,7 +60,8 @@ class PeriodsController extends AccountingController
     /**
      * Creates a period. The first one starts the accounting; every further one follows the last without a gap
      * (starts_on may be left out then) and takes over its active cost centres and allocation keys. It starts with no
-     * budget; with copy_budgets true (default false) it takes over the budget of the last period (Q3).
+     * budget; with copy_budgets true (default false) it takes over the budget of the last period (Q3) – only while
+     * "Use budgets" is on (0.35), otherwise 409.
      */
     public function store(Request $request): JsonResponse
     {
@@ -69,6 +71,9 @@ class PeriodsController extends AccountingController
             'name' => ['required', 'string', 'max:80'], 'starts_on' => [$last === null ? 'required' : 'sometimes', 'date'], 'ends_on' => ['required', 'date'],
             'copy_budgets' => ['sometimes', 'boolean'],
         ]);
+        if (($data['copy_budgets'] ?? false) && ! Accounting::budgets()) {
+            return response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409);
+        }
         $period = app(Periods::class)->create($data['name'], $data['starts_on'] ?? $last?->ends_on->copy()->addDay() ?? now(), $data['ends_on'], (bool) ($data['copy_budgets'] ?? false));
 
         return response()->json(['data' => AccountingPresenter::period($period->refresh())], 201);

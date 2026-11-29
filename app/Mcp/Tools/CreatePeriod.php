@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_period')]
-#[Description('Creates a period. The first one starts the accounting; every further one follows the last without a gap (starts_on may be left out) and takes over its active cost centres and allocation keys. It starts with no budget; copy_budgets true takes over the budget of the last period.')]
+#[Description('Creates a period. The first one starts the accounting; every further one follows the last without a gap (starts_on may be left out) and takes over its active cost centres and allocation keys. It starts with no budget; copy_budgets true takes over the budget of the last period (only while budgets are used, otherwise HTTP 409).')]
 class CreatePeriod extends ApiTool
 {
     public const ENDPOINT = ['POST', '/accounting/periods'];

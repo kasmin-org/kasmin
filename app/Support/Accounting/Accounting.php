@@ -14,12 +14,15 @@ use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Switches of the accounting (E1e.5, E1f.1, E1h.2): "use accounting" (0.33: off = only invoicing), "use cost centres" and
- * "use funds". Internally every booking always has a cost centre and every fund line a fund; the switches only show or
- * hide them.
+ * Switches of the accounting (E1e.5, E1f.1, E1h.2): "use accounting" (0.33: off = only invoicing), "use cost centres",
+ * "use funds" and "use budgets" (0.35, Q3b). Internally every booking always has a cost centre and every fund line a fund;
+ * the switches only show or hide them. Budgets switched off are kept and are there again when switched on.
  */
 final class Accounting
 {
+    /** The setting of "use budgets" (0.35). */
+    public const BUDGETS = 'use_budgets';
+
     /** "Use accounting" (0.33): off, Kasmin only invoices – no periods, no bookings, no expense claims, no reports. */
     public static function used(): bool
     {
@@ -34,6 +37,36 @@ final class Accounting
     public static function funds(): bool
     {
         return self::costCenters() && Settings::bool('use_funds');
+    }
+
+    /**
+     * "Use budgets" (0.35, Q3b), only with the accounting: off, there is no budget dialog, no taking over from the period
+     * before, no report "Budget (plan and actual)" and no budget columns; REST and MCP answer 409. Stored budgets stay.
+     */
+    public static function budgets(): bool
+    {
+        return self::used() && Settings::bool(self::BUDGETS);
+    }
+
+    /**
+     * Switches "use budgets", with the old and the new value in the audit log. Always possible: budgets switched off are
+     * kept, only not shown.
+     */
+    public static function setBudgets(bool $on, string $section): void
+    {
+        $before = Settings::bool(self::BUDGETS);
+        Settings::set(self::BUDGETS, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('accounting.budgets_changed', null, [self::BUDGETS => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+    }
+
+    /** Stops what needs budgets while "use budgets" (or the accounting) is off. */
+    public static function ensureBudgets(): void
+    {
+        if (! self::budgets()) {
+            throw AccountingException::because('budgets_off');
+        }
     }
 
     /** Why "use cost centres" cannot be switched off now, or null. */

@@ -19,7 +19,7 @@ use Illuminate\Support\Carbon;
  * The report pack of a period for the audit (Rechnungsprüfung): one PDF with a cover page – organisation, period, its
  * status, when and by whom the pack was made, key figures and the checks of the statements – and every report of the
  * period: income and expenditure account, statement of assets (start and end), balance sheet, income statement, cost
- * centres (when switched on), the budget (when the period has one), the statement of funds (when switched on), the fixed
+ * centres (when switched on), the budget (when budgets are used and the period has one), the statement of funds (when switched on), the fixed
  * assets (when there are any), the open items, the open supplier invoices (when there are any) and the journal. Every
  * pack is recorded in the audit log.
  *
@@ -43,7 +43,7 @@ class ReportPack
         if (Accounting::costCenters()) {
             $tables['cost_centers'] = $this->reports->costCenters($period);
         }
-        if (Budget::query()->where('period_id', $period->id)->exists()) {
+        if (Accounting::budgets() && Budget::query()->where('period_id', $period->id)->exists()) {
             $tables['budget'] = $this->reports->budget($period);
         }
         if (Accounting::funds()) {

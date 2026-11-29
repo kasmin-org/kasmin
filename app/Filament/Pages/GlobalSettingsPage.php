@@ -56,7 +56,7 @@ class GlobalSettingsPage extends SettingsPage
 
     protected static function switches(): array
     {
-        return ['auto_update', 'use_cost_centers', 'use_funds', Children::SETTING];
+        return ['auto_update', 'use_cost_centers', 'use_funds', Accounting::BUDGETS, Children::SETTING];
     }
 
     protected static function section(): string
@@ -86,6 +86,8 @@ class GlobalSettingsPage extends SettingsPage
                             $fail($why);
                         }
                     }),
+                // 0.35 (Q3b): off, nothing of the budgets is shown; stored budgets stay and are there again when switched on.
+                Toggle::make(Accounting::BUDGETS)->label(__('accounting.switch.budgets'))->helperText(__('accounting.switch.budgets_hint')),
             ]),
             // V6: "Use children and legal guardians"; off only while nobody has a running legal guardian.
             Section::make(__('people.children_switch.title'))->description(__('people.children_switch.intro'))->visible(fn () => Permissions::administrator())->schema([
@@ -136,6 +138,9 @@ class GlobalSettingsPage extends SettingsPage
     {
         if ($key === Children::SETTING) {
             Children::set($value === '1', 'global'); // checked again, with the old and the new value in the audit log
+        }
+        if ($key === Accounting::BUDGETS) {
+            Accounting::setBudgets($value === '1', 'global'); // with the old and the new value in the audit log
         }
 
         return $value;

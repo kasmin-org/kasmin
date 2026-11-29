@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Period;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\JournalExport;
 use App\Support\Accounting\JournalPrint;
@@ -34,12 +35,16 @@ class AccountingReportsController extends AccountingController
      * cost_center), cash – the income and expenditure account (period, cost_center), assets – the statement of assets
      * (date, compare), cost_centers (period), budget (period, cost_center), funds (period), ledger (account, from, to),
      * open_items (date), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
-     * their book values), journal (period). The date is today and the period the current one unless given.
+     * their book values), journal (period). The date is today and the period the current one unless given. While "Use
+     * budgets" is off (0.35) the report budget answers 409 and cost_centers has no columns Budget and Difference.
      */
     public function show(Request $request, string $report): JsonResponse|Response
     {
         $this->scope('finance:read');
         abort_unless(array_key_exists($report, (array) __('accounting.reports.kinds')), 404);
+        if ($report === 'budget' && ! Accounting::budgets()) {
+            return response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409); // "Use budgets" is off (0.35)
+        }
         $data = $request->validate([
             'date' => ['sometimes', 'nullable', 'date'], 'period' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'], 'account' => [$report === 'ledger' ? 'required' : 'sometimes', 'nullable'],
             'from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date'], 'compare' => ['sometimes', 'nullable', 'date'],

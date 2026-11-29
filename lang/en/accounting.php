@@ -41,6 +41,7 @@ return [
         'suspense_typed' => 'Nothing is typed in on “:account”: Kasmin keeps it from the payments that are not assigned yet. Assign the payment, make it a credit or book it on another account (Payments).',
         'deferral_typed' => 'Nothing is typed in on “:account”: Kasmin books there the income and expenses of events in a later period and moves them into the period of the event. Book on the income or expense account and choose the event.',
         'accounting_off' => 'The accounting is switched off: nothing is booked. Switch on “Use accounting” in the accounting settings first.',
+        'budgets_off' => 'Budgets are switched off. Switch on “Use budgets” in the global settings first.',
         'deferral_nothing' => 'Nothing is deferred for “:event”.',
         'deferral_date' => 'The day must not be before :date, the latest booking of the deposit.',
         'deferral_pending' => 'Deposits for events of this period could not be moved into it yet. Try again, or look at the system notifications.',
@@ -263,6 +264,8 @@ return [
         'has_bookings' => '{1} There is already :count booking. The books must stay complete, so the accounting cannot be switched off any more.|[2,*] There are already :count bookings. The books must stay complete, so the accounting cannot be switched off any more.',
         'open_documents' => 'Expense claims (:claims) or supplier invoices (:invoices) are still open: decide and pay them first – nobody could handle them while the accounting is off.',
         'off_api' => 'The accounting is switched off (“Use accounting” in the accounting settings, use_accounting in PATCH /settings): Kasmin only invoices. Invoices, payments and refunds work as usual.',
+        'budgets' => 'Use budgets', 'budgets_hint' => 'A plan per period and cost centre, compared with what was booked (report “Budget (plan and actual)”). Off: no budget dialog, no report and no budget columns; budgets entered before are kept and are back when it is switched on again.',
+        'budgets_off_api' => 'Budgets are switched off (“Use budgets” in the global settings, use_budgets in PATCH /settings). The budgets stored are kept; switched on, they are back.',
     ],
     'reports' => [
         'title' => 'Reports', 'report' => 'Report', 'kinds' => ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres', 'budget' => 'Budget (plan and actual)', 'funds' => 'Statement of funds', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'],

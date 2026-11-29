@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\DB;
  * Stored is always the result sign (income positive, costs negative), so the rows of a cost centre add up to its planned
  * result. A budget is a plan and books nothing, so it can be changed also in a closed period.
  *
+ * Budgets are optional (0.35, Q3b): while "Use budgets" is off they cannot be saved or taken over, but the stored ones
+ * stay (and move with a deleted cost centre), so they are there again when it is switched on.
+ *
  * A new period starts with no budget (Q3). The budget of the period before can be taken over when the period is created
  * or later (copyFromPrevious): at once while the period has no budget, else only when the values that are there may be
  * overwritten; never into a closed period.
@@ -130,6 +133,7 @@ final class Budgets
      */
     public function copyFromPrevious(Period $period, bool $overwrite = false): array
     {
+        Accounting::ensureBudgets(); // "Use budgets" (0.35)
         $from = self::previous($period) ?? throw AccountingException::because('budget_no_previous', ['period' => $period->name]);
 
         return DB::transaction(function () use ($period, $from, $overwrite) {
@@ -193,6 +197,7 @@ final class Budgets
      */
     public function save(Period $period, array $results, array $accounts = []): void
     {
+        Accounting::ensureBudgets(); // "Use budgets" (0.35)
         DB::transaction(function () use ($period, $results, $accounts) {
             Period::query()->whereKey($period->id)->lockForUpdate()->value('id'); // two saves at once give one row per cost centre and account
             foreach ($accounts as $center => $amounts) {

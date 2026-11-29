@@ -12,6 +12,7 @@ use App\Support\Finance\InvoicePdf;
 use App\Support\Settings;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
@@ -34,8 +35,10 @@ class Letters
      * the letters about invoices and those to organisations (they get no others) – not the texts and addresses of mailings,
      * invitations and automations.
      *
-     * @param  Builder<OutgoingMail>  $query
-     * @return Builder<OutgoingMail>
+     * @template TModel of Model
+     *
+     * @param  Builder<TModel>  $query
+     * @return Builder<TModel>
      */
     public static function visible(Builder $query, bool $everything): Builder
     {

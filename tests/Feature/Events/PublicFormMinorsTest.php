@@ -125,9 +125,9 @@ class PublicFormMinorsTest extends TestCase
         $this->form('optional');
         $this->get('/f/quest')->assertOk()->assertSee('data-minors-from="2009-03-01"', false)->assertSee('Legal guardian (under 18)');
         // F5 (0.36): the age is the one of the setting, not a fixed 18.
-        Settings::set('guardian_until_age', 16);
+        Settings::set('guardian_until_age', '16');
         $this->get('/f/quest')->assertOk()->assertSee('data-minors-from="2011-03-01"', false)->assertSee('Legal guardian (under 16)')->assertSee('Under 16: name');
-        Settings::set('guardian_until_age', 18);
+        Settings::set('guardian_until_age', '18');
         $this->submit()->assertSessionHasErrors(['guardian_first_name', 'guardian_last_name', 'guardian_email', 'guardian_consent']);
         $this->submit($this->guardian() + ['street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown'])->assertSessionHasNoErrors();
         Mail::assertNotSent(GuardianConsentMail::class); // nothing before Mia confirmed her address

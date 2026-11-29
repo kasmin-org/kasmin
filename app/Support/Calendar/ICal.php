@@ -77,10 +77,13 @@ final class ICal
         return $time->copy()->utc()->format('Ymd\THis\Z');
     }
 
-    /** Text values: backslash, semicolon, comma and line breaks are escaped (RFC 5545, 3.3.11). */
+    /**
+     * Text values: backslash, semicolon, comma and line breaks are escaped (RFC 5545, 3.3.11); other control characters,
+     * which the standard does not allow in text and some programs stop reading at, are left out (tabs stay).
+     */
     public static function text(string $value): string
     {
-        $value = str_replace(["\r\n", "\r"], "\n", $value);
+        $value = (string) preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/', '', str_replace(["\r\n", "\r"], "\n", $value));
 
         return str_replace(['\\', ';', ',', "\n"], ['\\\\', '\\;', '\\,', '\\n'], $value);
     }

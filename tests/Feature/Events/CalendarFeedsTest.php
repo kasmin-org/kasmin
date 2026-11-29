@@ -259,4 +259,30 @@ class CalendarFeedsTest extends TestCase
         }
         $this->assertSame($line, str_replace("\r\n ", '', $folded));
     }
+
+    public function test_the_title_names_only_what_is_public(): void
+    {
+        // A recurrence of internal dates and a series without public events: their names are not shown to anybody.
+        $board = $this->event('Board meeting about the lease', '2027-01-12 19:00', ['public_page' => false, 'status' => 'draft']);
+        $recurrence = app(Recurrences::class)->create($board, ['frequency' => 'weekly', 'count' => 2]);
+        $internal = EventSeries::query()->create(['name' => 'Internal negotiations']);
+        $this->event('Talk', '2027-01-13 19:00', ['event_series_id' => $internal->id, 'public_page' => false]);
+
+        foreach (['/calendar?recurrence='.$recurrence->id, '/calendar?series='.$internal->id] as $url) {
+            $this->get($url)->assertOk()->assertDontSee('Board meeting')->assertDontSee('Internal negotiations');
+        }
+        $ics = str_replace("\r\n ", '', (string) $this->get('/calendar.ics?recurrence='.$recurrence->id.'&series='.$internal->id)->getContent());
+        $this->assertStringNotContainsString('Board meeting', $ics);
+        $this->assertStringNotContainsString('Internal negotiations', $ics);
+
+        // With public dates, the title names the series and the recurrence.
+        $this->event('Winter evening', '2027-01-05 19:00', ['event_series_id' => $this->evenings->id]);
+        $this->get('/calendar?series='.$this->evenings->id)->assertOk()->assertSee('Open evenings');
+    }
+
+    public function test_control_characters_are_left_out(): void
+    {
+        // A calendar program may stop reading at them (RFC 5545 allows no control characters in text); line breaks stay.
+        $this->assertSame("ab c\\nd\tx", ICal::text("a\x00\x0Bb\x1F \x7Fc\nd\tx"));
+    }
 }

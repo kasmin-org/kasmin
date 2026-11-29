@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\EventRecurrence;
+use App\Models\Event;
 use App\Models\EventSeries;
 use App\Support\Calendar\CalendarLinks;
 use App\Support\Calendar\Feeds;
@@ -59,11 +59,17 @@ class CalendarController extends Controller
         return [array_slice($series, 0, 20), is_string($recurrence) && ctype_digit($recurrence) ? (int) $recurrence : null];
     }
 
-    /** @param  list<int>  $series */
+    /**
+     * The name of what is shown: the series and the recurrence – only by their public events, so that the address never
+     * names internal dates or series (e.g. ?recurrence= with the id of a recurrence of drafts).
+     *
+     * @param  list<int>  $series
+     */
     private function title(array $series, ?int $recurrence): string
     {
-        $names = $series !== [] ? EventSeries::query()->whereIn('id', $series)->orderBy('name')->pluck('name')->all() : [];
-        if ($recurrence !== null && ($first = EventRecurrence::query()->find($recurrence)?->events()->first()) !== null) {
+        $public = fn ($q) => $q->where('public_page', true)->whereNotIn('status', ['draft', 'archived']);
+        $names = $series !== [] ? EventSeries::query()->whereIn('id', $series)->whereHas('events', $public)->orderBy('name')->pluck('name')->all() : [];
+        if ($recurrence !== null && ($first = Event::query()->where('recurrence_id', $recurrence)->where($public)->orderBy('starts_at')->orderBy('id')->first()) !== null) {
             $names[] = $first->title;
         }
 

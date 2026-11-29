@@ -94,6 +94,8 @@ guardians / the person / both (while *Use children and legal guardians* is off t
 the person), and *One mail per recipient*: each recipient gets one mail that lists its own children – a legal guardian
 of two children one mail, two legal guardians of a child one each; switched off, one mail per child. *Prepare* renders all mails and holds them: page through them,
 edit single mails if wanted, then *Send*. People who opted out, have no address or a bad address are excluded and listed.
+People **by post** get a letter instead (also an invitation to the general meeting): it is held with the mailing and goes to
+*Communication → To print* when the mailing is sent – see [Letters for people without e-mail](letters.md).
 
 *Review* shows the finished mails one by one, who is left out, and the progress while sending. A mailing can be paused,
 continued and cancelled there.

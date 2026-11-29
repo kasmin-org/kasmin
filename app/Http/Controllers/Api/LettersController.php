@@ -17,8 +17,9 @@ use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Letters for people without e-mail (V10): the print queue ("To print"), its PDF for window envelopes, marking letters as
- * printed, and address labels. Scopes: mail:read (the letters and their PDF), mail:write (marking); labels need
- * people:read. The PDFs are files: REST only (not MCP).
+ * printed, and address labels. Scopes: mail:read or finance:read (the letters and their PDF – as in the admin interface,
+ * the treasurer prints the invoices), mail:write or finance:write (marking); labels need people:read. The PDFs are files:
+ * REST only (not MCP).
  */
 class LettersController extends ApiController
 {
@@ -28,7 +29,7 @@ class LettersController extends ApiController
      */
     public function index(Request $request): JsonResponse
     {
-        $this->scope('mail:read');
+        $this->eitherScope('mail:read', 'finance:read');
         $data = $request->validate(['status' => ['sometimes', 'nullable', Rule::in(['print', 'printed', 'held', 'all'])]]);
         $status = $data['status'] ?? 'print';
         $page = OutgoingMail::query()->where('channel', 'post')->with('person', 'organisation')
@@ -41,7 +42,7 @@ class LettersController extends ApiController
     /** One PDF of the letters (ids, comma-separated or as a list; default: all waiting), as "To print" makes it. Marks nothing. */
     public function pdf(Request $request): Response
     {
-        $this->scope('mail:read');
+        $this->eitherScope('mail:read', 'finance:read');
         $ids = self::ids($request->query('ids'));
         $letters = ($ids === [] ? Letters::waiting() : OutgoingMail::query()->where('channel', 'post')->whereIn('id', $ids)->orderBy('id'))->with('person', 'organisation')->get();
         try {
@@ -56,7 +57,7 @@ class LettersController extends ApiController
     /** Marks letters as printed (printed true, the default) or puts them back into the queue (printed false). */
     public function printed(Request $request): JsonResponse
     {
-        $this->scope('mail:write');
+        $this->eitherScope('mail:write', 'finance:write');
         $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:1000'], 'ids.*' => ['integer'], 'printed' => ['sometimes', 'boolean']]);
         $ids = array_values(array_map('intval', $data['ids']));
         $person = ApiContext::token()?->person;
@@ -78,7 +79,7 @@ class LettersController extends ApiController
             'layout' => ['sometimes', 'nullable', Rule::in(array_keys(Labels::LAYOUTS))], 'start' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:24'],
         ]);
         if ((bool) ($data['letters'] ?? false)) {
-            $this->scope('mail:read');
+            $this->eitherScope('mail:read', 'finance:read');
             $found = Labels::ofLetters(Letters::waiting()->with('person', 'organisation')->get());
         } elseif (isset($data['group'])) {
             $found = Labels::ofPeople(Labels::membersOf(Group::query()->findOrFail((int) $data['group'])));
@@ -97,6 +98,14 @@ class LettersController extends ApiController
         }
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="labels.pdf"', 'X-Labels-Missing' => (string) $found['missing']]);
+    }
+
+    /** One of two scopes: the letters belong to the mailings and – as invoices – to the finance. */
+    private function eitherScope(string $mail, string $finance): void
+    {
+        if (! ApiContext::allows($finance)) {
+            $this->scope($mail);
+        }
     }
 
     /** @return list<int> */

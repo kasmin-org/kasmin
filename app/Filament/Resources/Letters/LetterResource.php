@@ -31,7 +31,8 @@ use Symfony\Component\HttpFoundation\StreamedResponse;
 /**
  * "To print" (V10): the letters of the people and organisations that get their mails by post – invoices, reminders,
  * invitations, mailings, mails of automations. Printed together as one PDF for window envelopes, with address labels if
- * wanted, then marked as printed. Seen by who may see the mail log, printed and marked by who may change mailings.
+ * wanted, then marked as printed. Seen by who may see the mail log or the finance (the treasurer prints the invoices),
+ * marked as printed by who may change one of them.
  */
 class LetterResource extends Resource
 {
@@ -57,6 +58,17 @@ class LetterResource extends Resource
     public static function getPluralModelLabel(): string
     {
         return __('letters.plural');
+    }
+
+    public static function canViewAny(): bool
+    {
+        return Permissions::current('mailings') || Permissions::current('finance');
+    }
+
+    /** Marking letters as printed: who may change mailings or the finance. */
+    public static function mayMark(): bool
+    {
+        return Permissions::current('mailings', 'edit') || Permissions::current('finance', 'edit');
     }
 
     public static function getNavigationBadge(): ?string
@@ -91,7 +103,7 @@ class LetterResource extends Resource
             return null;
         }
         $printable = $letters->filter(fn (OutgoingMail $m) => Letters::address($m) !== null);
-        if ($mark && Permissions::current('mailings', 'edit')) {
+        if ($mark && self::mayMark()) {
             $person = auth()->user();
             app(Letters::class)->markPrinted($printable->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
         }
@@ -155,17 +167,17 @@ class LetterResource extends Resource
                 ->action(fn (OutgoingMail $record) => self::download(collect([$record]), false)),
         ])->toolbarActions([
             BulkAction::make('print')->label(__('letters.pdf'))->icon('heroicon-o-printer')
-                ->schema([Toggle::make('mark')->label(__('letters.mark_after'))->default(true)->visible(fn () => Permissions::current('mailings', 'edit'))])
+                ->schema([Toggle::make('mark')->label(__('letters.mark_after'))->default(true)->visible(fn () => self::mayMark())])
                 ->action(fn (Collection $records, array $data) => self::download($records, (bool) ($data['mark'] ?? false))),
             BulkAction::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->schema(self::labelFields())
                 ->action(fn (Collection $records, array $data) => self::labels($records, $data)),
-            BulkAction::make('printed')->label(__('letters.mark'))->icon('heroicon-o-check')->visible(fn () => Permissions::current('mailings', 'edit'))->requiresConfirmation()
+            BulkAction::make('printed')->label(__('letters.mark'))->icon('heroicon-o-check')->visible(fn () => self::mayMark())->requiresConfirmation()
                 ->action(function (Collection $records) {
                     $person = auth()->user();
                     $count = app(Letters::class)->markPrinted($records->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
                     Notification::make()->title(__('letters.marked', ['count' => $count]))->success()->send();
                 }),
-            BulkAction::make('back')->label(__('letters.unmark'))->icon('heroicon-o-arrow-uturn-left')->color('gray')->visible(fn () => Permissions::current('mailings', 'edit'))
+            BulkAction::make('back')->label(__('letters.unmark'))->icon('heroicon-o-arrow-uturn-left')->color('gray')->visible(fn () => self::mayMark())
                 ->requiresConfirmation()->action(function (Collection $records) {
                     $count = app(Letters::class)->unmark($records->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
                     Notification::make()->title(__('letters.unmarked', ['count' => $count]))->success()->send();

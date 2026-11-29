@@ -21,6 +21,23 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `payer_vat_id` of invoices, `credit_of_organisation` of payments, `lines.*.organisation` of bookings; MCP
   `list_organisations`, `get_organisation`, `create_organisation`, `update_organisation`, `delete_organisation`, `create_invoice`
   with `organisation`. Documentation: *Address book* (new page).
+- **Letters for people without e-mail (V10):** *Letters by post* on a person (person page, REST/MCP `postal_mail`, import column
+  `postal_mail`; suggested for a new person without e-mail address – in the form while none is entered, in REST, MCP and the
+  import for new people without e-mail and legal guardians) and *Invoices by post* on an organisation. What Kasmin would mail
+  to them – invoices, reminders, payment confirmations, mailings and invitations, the mails of automations – becomes a
+  **letter** instead (also with an e-mail address; never a newsletter): an entry of the mail log with the address *by post*
+  and the status *To print*, never sent by the queue. The new page **Communication → To print** (with the number waiting in the
+  menu; for the permissions *Mailings and mail log* or *Finance*) prints them as **one PDF** – every letter on its own pages
+  with the address field for window envelopes (DIN 5008 form B / ÖNORM A 1080: 20 mm from the left, 45 mm from the top, fold
+  and hole marks), the subject and the text of the mail with links written out and no personal login link, its invoices on
+  pages of their own behind it – and marks them as printed (or puts them back); the address is the one at the time of
+  printing, letters without an address stay in the queue. Mailings hold the letters with the mails and put them into the queue
+  when they are sent; an adult by post without legal guardians gets the mails meant for the person itself instead of nobody.
+  **Address labels** (A4 sheets 3 × 8, 3 × 7, 2 × 8, 2 × 7 without margins, starting at any label) for selected people, the
+  members of a group and the letters to print. The list of people filters *by post*, *no e-mail address and not by post* and
+  *by e-mail* and switches *by post* for a selection. REST `GET /letters`, `GET /letters/pdf`, `POST /letters/printed`,
+  `GET /labels`; MCP `list_letters`, `mark_letters_printed`; `postal_mail` of people. Documentation: *Letters for people
+  without e-mail* (new page).
 
 ### Changed
 
@@ -32,6 +49,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   address book (`POST /organisations` needs `is_supplier` or `is_customer`). An organisation stays a supplier while it has
   supplier invoices and a customer while it has invoices; deleting needs no invoices, supplier invoices, payments and bookings.
 - The report *Open items* names its second column *Person, organisation or supplier*.
+- The mail log has the statuses *To print* and *Printed* and the filter *Way* (e-mail or by post); `GET /outgoing-mails` lists
+  letters with the status `print` or `printed`. The PDF of an invoice is built from two partial views (unchanged look), so a
+  letter can print it behind itself.
 
 ## [0.34.0] - 2026-11-29
 

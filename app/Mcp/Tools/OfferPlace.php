@@ -29,7 +29,7 @@ class OfferPlace extends ApiTool
         return [
             'id' => $schema->string()->description('event id')->required(),
             'person' => $schema->string()->description('person id')->required(),
-            'role' => $schema->string()->description('child, junior_counsellor, staff or guest')->required(),
+            'role' => $schema->string()->description('role of the event: its id or exact name')->required(),
             'until' => $schema->string()->description('last day of the offer YYYY-MM-DD')->required(),
             'reason' => $schema->string()->description('why the place is offered out of turn')->required(),
         ];

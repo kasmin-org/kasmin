@@ -3,7 +3,7 @@
 @section('content')
     <p class="mb-4 text-sm"><a class="underline" href="{{ route('portal.child', $child->public_id) }}">← {{ $child->fullName() }}</a></p>
     <h1 class="text-2xl font-semibold">{{ $event->title }}</h1>
-    <p class="text-sm text-kasmin-700">{{ $child->fullName() }} · {{ $event->starts_at->isoFormat('LL') }} – {{ $event->ends_at->isoFormat('LL') }}@if ($event->location) · {{ $event->location }}@endif</p>
+    <p class="text-sm text-kasmin-700">{{ $child->fullName() }}@if ($role) · {{ $role->label() }}@endif · {{ $event->starts_at->isoFormat('LL') }} – {{ $event->ends_at->isoFormat('LL') }}@if ($event->location) · {{ $event->location }}@endif</p>
 
     @if ($errors->any())<div class="my-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ $errors->first() }}</div>@endif
 

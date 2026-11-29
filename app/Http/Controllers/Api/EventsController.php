@@ -21,6 +21,7 @@ use App\Support\Events\Registrations;
 use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
 use App\Support\Finance\Corrections;
+use App\Support\People\Children;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -172,9 +173,10 @@ class EventsController extends ApiController
     {
         $this->scope('events:read');
         $model = $this->event($event);
-        $items = Participation::query()->where('event_id', $model->id)->with('person', 'event')
+        $role = filled($request->query('role')) ? EventRole::requireIn($model, $request->query('role'))->role_key : null; // id or exact name (V4)
+        $items = Participation::query()->where('event_id', $model->id)->with('person', 'event.roles')
             ->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
-            ->when($request->query('role'), fn ($q, $r) => $q->where('role_key', $r))->orderBy('registered_at')->get();
+            ->when($role, fn ($q, $r) => $q->where('role_key', $r))->orderBy('registered_at')->get();
 
         return response()->json(['data' => $items->map(fn (Participation $p) => Presenter::participation($p))->values()]);
     }
@@ -183,10 +185,12 @@ class EventsController extends ApiController
     public function register(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');
-        $data = $request->validate(['person' => ['required', 'string'], 'role' => ['required', 'string', 'max:32']]);
+        $data = $request->validate(['person' => ['required', 'string'], 'role' => ['required', 'max:100']]);
         $person = $this->person($data['person']);
+        $model = $this->event($event);
+        $role = EventRole::requireIn($model, $data['role']); // id or exact name (V4)
         try {
-            $participation = app(Registrations::class)->register($this->event($event), $person, $data['role']);
+            $participation = app(Registrations::class)->register($model, $person, $role->role_key);
         } catch (RegistrationException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -234,10 +238,10 @@ class EventsController extends ApiController
         $this->scope('events:write');
         $model = $this->event($event);
         $data = $request->validate([
-            'person' => ['required', 'string'], 'role' => ['required', Rule::in(EventRole::KEYS)],
+            'person' => ['required', 'string'], 'role' => ['required', 'max:100'],
             'until' => ['required', 'date', 'after_or_equal:today'], 'reason' => ['required', 'string', 'max:250'],
         ]);
-        $offered = app(Offers::class)->offer($model, $this->person($data['person']), $data['role'], Carbon::parse((string) $data['until'])->endOfDay(), $data['reason']);
+        $offered = app(Offers::class)->offer($model, $this->person($data['person']), EventRole::requireIn($model, $data['role'])->role_key, Carbon::parse((string) $data['until'])->endOfDay(), $data['reason']);
         if ($offered === null) {
             return response()->json(['message' => (string) __('events.errors.no_place')], 422);
         }
@@ -266,8 +270,8 @@ class EventsController extends ApiController
     {
         $this->scope('events:write');
         $model = $this->event($event);
-        $data = $request->validate(['role' => ['required', Rule::in(EventRole::KEYS)], 'count' => ['required', 'integer', 'min:1', 'max:100000'], 'reason' => ['required', 'string', 'max:250']]);
-        $role = $model->roles()->where('role_key', $data['role'])->firstOrFail();
+        $data = $request->validate(['role' => ['required', 'max:100'], 'count' => ['required', 'integer', 'min:1', 'max:100000'], 'reason' => ['required', 'string', 'max:250']]);
+        $role = EventRole::requireIn($model, $data['role']);
         $released = app(ReservePlaces::class)->release($role, (int) $data['count'], $data['reason']);
 
         return response()->json(['data' => ['released' => $released, 'reserve_left' => $role->refresh()->reserveLeft()]]);
@@ -309,8 +313,12 @@ class EventsController extends ApiController
             'safety_confirm_days' => ['sometimes', 'nullable', 'integer', 'between:1,365'],
             'age_reference_date' => ['sometimes', 'nullable', 'date'], 'answers_until' => ['sometimes', 'nullable', 'date'], 'reserve_reminder_on' => ['sometimes', 'nullable', 'date'],
             'announce_at' => ['sometimes', 'nullable', 'date'], 'registration_opens_at' => ['sometimes', 'nullable', 'date'], 'registration_closes_at' => ['sometimes', 'nullable', 'date'],
-            'roles' => ['sometimes', 'array', 'max:'.count(EventRole::KEYS)],
-            'roles.*.role' => ['required', 'distinct', Rule::in(EventRole::KEYS)],
+            'roles' => ['sometimes', 'array', 'max:50'],
+            'roles.*.id' => ['sometimes', 'nullable', 'integer'],
+            'roles.*.name' => ['sometimes', 'string', 'max:100'],
+            'roles.*.role' => ['sometimes', 'nullable', 'string', 'max:100'], // older clients: the old key (child, junior_counsellor, staff, guest) or the name
+            'roles.*.kind' => ['sometimes', Rule::in(EventRole::KINDS)],
+            'roles.*.for_guests' => ['sometimes', 'boolean'],
             'roles.*.capacity' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.reserve_places' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.min_age' => ['nullable', 'integer', 'between:0,120'],
@@ -332,7 +340,7 @@ class EventsController extends ApiController
             'currency' => ['prohibited'],
             'cost_center' => ['sometimes', 'nullable'], // id or exact name
             'prices' => ['sometimes', 'array', 'max:100'],
-            'prices.*.role' => ['required', Rule::in(EventRole::KEYS)],
+            'prices.*.role' => ['required'], // id or exact name of a role of the event (V4), see savePrices()
             'prices.*.min_age' => ['nullable', 'integer', 'between:0,120'], 'prices.*.max_age' => ['nullable', 'integer', 'between:0,120'],
             'prices.*.from_date' => ['nullable', 'date'], 'prices.*.until_date' => ['nullable', 'date'],
             'prices.*.price' => ['required', 'numeric', 'min:0', 'max:1000000'],
@@ -415,6 +423,7 @@ class EventsController extends ApiController
                 $errors["prices.{$i}.until_date"][] = 'The last day must not be before the first day.';
             }
         }
+        $roles = $roles !== null ? $this->knownRoles($event, $roles, $errors) : null;
         foreach ($roles ?? [] as $i => $role) {
             if (($role['registration_form'] ?? null) !== null) {
                 $roles[$i]['registration_form'] = Records::require(Form::query()->where('kind', 'registration'), $role['registration_form'], "roles.{$i}.registration_form")->id;
@@ -448,7 +457,7 @@ class EventsController extends ApiController
             throw ValidationException::withMessages($errors);
         }
 
-        return ['event' => $data, 'roles' => $roles === null ? null : array_values($roles), 'prices' => $prices, 'installments' => $installments];
+        return ['event' => $data, 'roles' => $roles, 'prices' => $prices, 'installments' => $installments];
     }
 
     /**
@@ -496,20 +505,84 @@ class EventsController extends ApiController
     }
 
     /**
+     * The role of the event each item of "roles" means (V4): by its id, its exact name, or for older clients by "role" (the
+     * old key or the name); else a new role, which needs a name (or the old key of a template). Two items never mean the
+     * same role or have the same name, and at most one role is the role of the guests. Adds "_key" (the internal key, also
+     * for a new role) and "_name".
+     *
      * @param  list<array<string, mixed>>  $roles
+     * @param  array<string, list<string>>  $errors
+     * @return list<array<string, mixed>>
+     */
+    private function knownRoles(?Event $event, array $roles, array &$errors): array
+    {
+        $keys = [];
+        $names = [];
+        $guests = 0;
+        foreach ($roles as $i => $role) {
+            $known = null;
+            if (isset($role['id'])) {
+                $known = $event?->roles()->whereKey((int) $role['id'])->first();
+                if ($known === null) {
+                    $errors["roles.{$i}.id"][] = 'This event has no role with this id.';
+
+                    continue;
+                }
+            } elseif ($event !== null) {
+                foreach (['name', 'role'] as $field) {
+                    if ($known === null && is_string($role[$field] ?? null)) {
+                        $known = EventRole::findIn($event, $role[$field], "roles.{$i}.{$field}");
+                    }
+                }
+            }
+            $template = is_string($role['role'] ?? null) && isset(EventRole::TEMPLATES[$role['role']]) ? $role['role'] : null;
+            $name = trim((string) ($role['name'] ?? ($known !== null ? $known->name : null) ?? ($template !== null ? EventRole::templateName($template) : ($role['role'] ?? ''))));
+            if ($name === '') {
+                $errors["roles.{$i}.name"][] = 'A new role needs its name.';
+
+                continue;
+            }
+            $key = $known->role_key ?? ($template !== null && ! in_array($template, $keys, true) && ! in_array($template, $event?->roles()->pluck('role_key')->all() ?? [], true) ? $template : EventRole::keyFor($name, $event?->id, $keys));
+            if (in_array($key, $keys, true)) {
+                $errors["roles.{$i}"][] = 'Two entries mean the same role.';
+            }
+            if (in_array(Records::normalise($name), $names, true)) {
+                $errors["roles.{$i}.name"][] = 'Two roles of the event cannot have the same name.';
+            }
+            $keys[] = $key;
+            $names[] = Records::normalise($name);
+            $guests += (int) (bool) ($role['for_guests'] ?? $known->for_guests ?? ($template !== null && EventRole::TEMPLATES[$template]['for_guests']));
+            $roles[$i] += ['_key' => $key, '_name' => $name, '_template' => $known === null ? $template : null];
+        }
+        if ($guests > 1) {
+            $errors['roles'][] = 'Only one role of the event can be the role of the guests (for_guests).';
+        }
+
+        return $roles;
+    }
+
+    /**
+     * @param  list<array<string, mixed>>  $roles  with "_key" and "_name", see knownRoles()
      */
     private function saveRoles(Event $event, array $roles): void
     {
-        $keys = array_column($roles, 'role');
+        $keys = array_column($roles, '_key');
         foreach ($event->roles()->whereNotIn('role_key', $keys)->get() as $gone) {
             if ($event->participations()->where('role_key', $gone->role_key)->exists()) {
-                throw ValidationException::withMessages(['roles' => ["The role {$gone->role_key} has registrations and cannot be removed."]]);
+                throw ValidationException::withMessages(['roles' => ["The role {$gone->label()} has registrations and cannot be removed."]]);
             }
             $gone->delete();
         }
-        foreach ($roles as $role) {
+        foreach ($roles as $sort => $role) {
             $values = array_intersect_key($role, array_flip(['capacity', 'min_age', 'max_age']));
-            foreach (['reserve_places', 'registered_by', 'counts_as_sibling', 'waitlist_order'] as $key) {
+            $values += ['name' => $role['_name'], 'sort' => $sort + 1];
+            $template = is_string($role['_template'] ?? null) ? EventRole::TEMPLATES[$role['_template']] : null;
+            foreach (['kind', 'for_guests', 'registered_by', 'counts_as_sibling'] as $key) {
+                if ($template !== null && ! isset($role[$key])) {
+                    $values[$key] = $key === 'registered_by' && $template[$key] === 'guardian' && ! Children::used() ? 'self' : $template[$key];
+                }
+            }
+            foreach (['kind', 'for_guests', 'reserve_places', 'registered_by', 'counts_as_sibling', 'waitlist_order'] as $key) {
                 if (isset($role[$key])) {
                     $values[$key] = $role[$key];
                 }
@@ -522,7 +595,7 @@ class EventsController extends ApiController
             if (array_key_exists('registration_form', $role)) {
                 $values['registration_form_id'] = $role['registration_form']; // the id, see data()
             }
-            $model = $event->roles()->firstOrNew(['role_key' => $role['role']]);
+            $model = $event->roles()->firstOrNew(['role_key' => $role['_key']]);
             $model->fill($values)->save();
         }
     }
@@ -539,8 +612,9 @@ class EventsController extends ApiController
         }
         $event->prices()->get()->each->delete();
         foreach ($prices as $sort => $price) {
+            // The roles are saved first, so a price can name a new role.
             $event->prices()->create([
-                'role_key' => $price['role'], 'min_age' => $price['min_age'] ?? null, 'max_age' => $price['max_age'] ?? null, 'from_date' => $price['from_date'] ?? null,
+                'role_key' => EventRole::requireIn($event, $price['role'], "prices.{$sort}.role")->role_key, 'min_age' => $price['min_age'] ?? null, 'max_age' => $price['max_age'] ?? null, 'from_date' => $price['from_date'] ?? null,
                 'until_date' => $price['until_date'] ?? null, 'price_cents' => (int) round(((float) $price['price']) * 100), 'sort' => $sort,
             ]);
         }

@@ -4,6 +4,7 @@ namespace App\Support\Lists;
 
 use App\Models\Event;
 use App\Models\EventDivision;
+use App\Models\EventRole;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
@@ -168,7 +169,7 @@ class EventLists
         $rows = [];
         foreach ($participants as $i => $p) {
             $row = [(string) ($i + 1), $this->person($p)->last_name, $this->person($p)->first_name, $this->gender($this->person($p)), $this->date($this->person($p)->birth_date), (string) ($this->person($p)->ageAt($event->ageReferenceDate()) ?? '–'),
-                (string) __('events.roles.'.$p->role_key), (string) __('events.status.'.$p->status), $this->person($p)->guardians->map->fullName()->implode(', ')];
+                $p->roleName(), (string) __('events.status.'.$p->status), $this->person($p)->guardians->map->fullName()->implode(', ')];
             if ($fields->isNotEmpty()) {
                 $own = $service->values($this->person($p), $values->get($p->person_id, collect()), $byId);
                 foreach ($fields as $field) {
@@ -196,7 +197,7 @@ class EventLists
             $count = fn (string $gender) => (string) $group->filter(fn (Participation $p) => ($this->person($p)->getAttribute('gender') ?: 'unspecified') === $gender)->count();
             $returning = $group->filter(fn (Participation $p) => $before->contains($p->person_id))->count();
             $waiting = Participation::query()->where('event_id', $event->id)->where('role_key', $role)->where('status', 'waitlist')->count();
-            $rows[] = [(string) __('events.roles.'.$role), ...array_map($count, $genders), (string) $group->count(), (string) $returning, (string) ($group->count() - $returning), (string) $waiting];
+            $rows[] = [EventRole::nameIn($event, (string) $role), ...array_map($count, $genders), (string) $group->count(), (string) $returning, (string) ($group->count() - $returning), (string) $waiting];
         }
         $rows[] = [(string) __('lists.total'), ...array_map(fn (int $i) => (string) array_sum(array_map(fn (array $r) => (int) $r[$i], $rows)), range(1, 8))];
 
@@ -236,7 +237,7 @@ class EventLists
         foreach ($participants as $i => $p) {
             $person = $this->person($p);
             $guardian = Bus::adult($p) ? null : $person->guardians->first();
-            $rows[] = [(string) ($i + 1), $person->fullName(), (string) __('events.roles.'.$p->role_key), $guardian !== null ? (string) __('events.bus.brought_by', ['name' => $guardian->fullName()]) : '–',
+            $rows[] = [(string) ($i + 1), $person->fullName(), $p->roleName(), $guardian !== null ? (string) __('events.bus.brought_by', ['name' => $guardian->fullName()]) : '–',
                 $guardian !== null ? $this->points($guardian, 'phone') : $this->points($person, 'phone')];
         }
 
@@ -254,7 +255,7 @@ class EventLists
             foreach ($division->units as $unit) {
                 foreach ($people->filter(fn (Participation $p) => ($placed[$p->id] ?? null) === $unit->id) as $p) {
                     $person = $this->person($p);
-                    $rows[] = [$division->name, $unit->name.($unit->note ? ' – '.$unit->note : ''), $person->fullName(), (string) ($person->ageAt($event->starts_at) ?? '–'), $this->gender($person), (string) __('events.roles.'.$p->role_key)];
+                    $rows[] = [$division->name, $unit->name.($unit->note ? ' – '.$unit->note : ''), $person->fullName(), (string) ($person->ageAt($event->starts_at) ?? '–'), $this->gender($person), $p->roleName()];
                 }
             }
         }

@@ -28,7 +28,7 @@ class EventsTable
                 TextColumn::make('starts_at')->label(__('admin.event.starts_at'))->date()->sortable(),
                 TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn (string $state) => __('events.event_status.'.$state))->badge(),
                 TextColumn::make('occupied')->label(__('admin.event.occupied'))
-                    ->state(fn (Event $record) => $record->roles->map(fn ($r) => __('events.roles.'.$r->role_key).': '.$r->occupied().($r->capacity !== null ? '/'.$r->capacity : '').' · '.__('admin.event.waitlist_short').' '.$r->waitlistLength())->implode(' | ')),
+                    ->state(fn (Event $record) => $record->roles->map(fn ($r) => $r->label().': '.$r->occupied().($r->capacity !== null ? '/'.$r->capacity : '').' · '.__('admin.event.waitlist_short').' '.$r->waitlistLength())->implode(' | ')),
             ])
             ->recordActions([
                 EditAction::make(),

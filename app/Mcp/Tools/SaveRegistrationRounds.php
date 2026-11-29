@@ -30,7 +30,7 @@ class SaveRegistrationRounds extends ApiTool
     {
         return [
             'id' => $schema->string()->description('event id')->required(),
-            'rounds' => $schema->array()->items($schema->object())->description('all rounds: objects with id (only for an existing round), role (child, junior_counsellor, staff or guest), kind (returning, selection, waitlist or open), opens_at, closes_at, and for returning and selection also mode (accept or payment) and group (group id); min_events only for selection')->required(),
+            'rounds' => $schema->array()->items($schema->object())->description('all rounds: objects with id (only for an existing round), role (id or exact name of a role of the event), kind (returning, selection, waitlist or open), opens_at, closes_at, and for returning and selection also mode (accept or payment) and group (group id); min_events only for selection')->required(),
         ];
     }
 }

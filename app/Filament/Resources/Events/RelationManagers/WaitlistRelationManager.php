@@ -81,7 +81,7 @@ class WaitlistRelationManager extends RelationManager
     {
         return $table
             ->description(fn () => $this->event()->roles()->get()->filter(fn (EventRole $r) => $r->waitlistLength() > 0)
-                ->map(fn (EventRole $r) => __('events.roles.'.$r->role_key).': '.__('events.waitlist_order').' '.Waitlist::ruleText($r).' · '.__('events.reserve_places_left', ['count' => $r->reserveLeft()]))->implode(' — '))
+                ->map(fn (EventRole $r) => $r->label().': '.__('events.waitlist_order').' '.Waitlist::ruleText($r).' · '.__('events.reserve_places_left', ['count' => $r->reserveLeft()]))->implode(' — '))
             ->modifyQueryUsing(function (Builder $query) {
                 $query->whereIn('status', ['waitlist', 'offered']);
                 $bindings = [];
@@ -97,7 +97,7 @@ class WaitlistRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('position')->label('#')->state(fn (Participation $record) => $this->places()[$record->id]['position'] ?? '–'),
                 TextColumn::make('person.last_name')->label(__('admin.person.singular'))->formatStateUsing(fn (Participation $record) => $record->person?->fullName()),
-                TextColumn::make('role_key')->label(__('admin.event.role'))->formatStateUsing(fn (string $state) => __('events.roles.'.$state))->badge()->color('gray'),
+                TextColumn::make('role_key')->label(__('admin.event.role'))->formatStateUsing(fn (string $state) => EventRole::nameIn($this->event(), $state))->badge()->color('gray'),
                 TextColumn::make('status')->label(__('admin.event.status'))->badge()
                     ->state(fn (Participation $record) => $record->status === 'offered' ? __('events.offered_until', ['date' => $record->offer_expires_at?->isoFormat('L') ?? '–']) : ($record->skipped_at !== null ? __('events.waitlist_skipped') : __('events.status.waitlist')))
                     ->color(fn (Participation $record) => $record->status === 'offered' ? 'success' : ($record->skipped_at !== null ? 'gray' : 'warning'))
@@ -105,13 +105,13 @@ class WaitlistRelationManager extends RelationManager
                 TextColumn::make('why')->label(__('events.waitlist_why'))->state(fn (Participation $record) => WaitlistActions::score($this->places()[$record->id] ?? null))->description(fn (Participation $record) => $record->waitlist_note)->wrap(),
                 TextColumn::make('registered_at')->label(__('admin.event.registered_at'))->dateTime(),
             ])
-            ->filters([SelectFilter::make('role_key')->label(__('admin.event.role'))->options(__('events.roles'))])
+            ->filters([SelectFilter::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf($this->event()->id))])
             ->headerActions([
                 Action::make('release')->label(__('events.reserve_release'))->icon('heroicon-o-lock-open')->color('gray')
                     ->visible(fn () => $this->mayEdit() && $this->event()->roles()->get()->contains(fn (EventRole $r) => $r->reserveLeft() > 0))
                     ->modalDescription(__('events.reserve_release_hint'))
                     ->schema([
-                        Select::make('role')->label(__('admin.event.role'))->required()->options(fn () => $this->event()->roles()->get()->filter(fn (EventRole $r) => $r->reserveLeft() > 0)->mapWithKeys(fn (EventRole $r) => [$r->id => __('events.roles.'.$r->role_key).' ('.$r->reserveLeft().')'])->all()),
+                        Select::make('role')->label(__('admin.event.role'))->required()->options(fn () => $this->event()->roles()->get()->filter(fn (EventRole $r) => $r->reserveLeft() > 0)->mapWithKeys(fn (EventRole $r) => [$r->id => $r->label().' ('.$r->reserveLeft().')'])->all()),
                         TextInput::make('count')->label(__('events.reserve_count'))->numeric()->minValue(1)->default(1)->required(),
                         Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250),
                     ])

@@ -33,7 +33,7 @@
     @if ($person->birth_date)<tr><td>{{ __('admin.person.birth_date') }}</td><td>{{ $date($person->birth_date) }}</td></tr>@endif
     <tr><td>{{ __('events.confirmation.event') }}</td><td><strong>{{ $event->title }}</strong></td></tr>
     <tr><td>{{ __('events.confirmation.period') }}</td><td>{{ $date($event->starts_at) }} – {{ $date($event->ends_at) }}</td></tr>
-    <tr><td>{{ __('events.confirmation.role') }}</td><td>{{ __('events.roles.'.$participation->role_key) }}</td></tr>
+    <tr><td>{{ __('events.confirmation.role') }}</td><td>{{ $participation->roleName() }}</td></tr>
     @if ($paid > 0)<tr><td>{{ __('events.confirmation.paid') }}</td><td>{{ \App\Models\Invoice::money($paid, $currency) }}</td></tr>@endif
 </table>
 <p class="sign">{{ $date(now()) }}<br>{{ $org['name'] }}</p>

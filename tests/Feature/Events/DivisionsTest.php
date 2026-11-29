@@ -35,6 +35,7 @@ class DivisionsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
+        $this->event->roles()->createMany([['role_key' => 'child'], ['role_key' => 'junior_counsellor'], ['role_key' => 'staff']]); // V4: the templates
     }
 
     /** @param  list<Person>  $guardians */

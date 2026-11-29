@@ -17,7 +17,7 @@
     @if ($o['events'] !== null)
         <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.event.plural') }}</div><div style="{{ $dd }}">
             @forelse ($o['events'] as $e)
-                <div>@if ($e['url'])<a class="underline" href="{{ $e['url'] }}">{{ $e['title'] }}</a>@else{{ $e['title'] }}@endif · {{ __('events.roles.'.$e['role']) }} · {{ __('events.status.'.$e['status']) }}</div>
+                <div>@if ($e['url'])<a class="underline" href="{{ $e['url'] }}">{{ $e['title'] }}</a>@else{{ $e['title'] }}@endif · {{ $e['role'] }} · {{ __('events.status.'.$e['status']) }}</div>
             @empty – @endforelse
         </div></div>
     @endif

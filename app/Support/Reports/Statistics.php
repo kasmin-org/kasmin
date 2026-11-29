@@ -4,6 +4,7 @@ namespace App\Support\Reports;
 
 use App\Models\Account;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
@@ -21,6 +22,24 @@ use Illuminate\Support\Collection;
  */
 class Statistics
 {
+    /**
+     * The roles a choice of the statistics means (V4): "participants" (the default) the roles of the kind participant,
+     * "all" or empty every role, else one role of the event by its key, id or exact name.
+     *
+     * @return list<string> keys; empty = every role
+     */
+    public static function roleKeys(Event $event, mixed $choice): array
+    {
+        if ($choice === null || $choice === '' || $choice === 'all') {
+            return [];
+        }
+        if ($choice === 'participants') {
+            return array_values($event->roles->where('kind', 'participant')->pluck('role_key')->map(fn ($k) => (string) $k)->all());
+        }
+
+        return [$event->roles->firstWhere('role_key', $choice)->role_key ?? EventRole::requireIn($event, $choice)->role_key];
+    }
+
     /**
      * Occupying participations of an event, optionally limited to roles.
      *
@@ -106,7 +125,7 @@ class Statistics
                     'age' => (string) ($person->ageAt($reference) ?? ''),
                     'birth_date' => (string) $person->birth_date?->isoFormat('L'),
                     'gender' => $person->getAttribute('gender') ? (string) __('admin.genders.'.$person->getAttribute('gender')) : '',
-                    'role' => (string) __('events.roles.'.$participation->role_key),
+                    'role' => EventRole::nameIn($event, $participation->role_key),
                 ];
                 $rows[] = array_map(fn (string $field) => (string) $values[$field], $fields);
             }

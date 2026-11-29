@@ -163,7 +163,7 @@ class Registrations
     }
 
     /**
-     * Events a person can register for now, with the role that fits (age and who registers).
+     * Events a person can register for now, with every role that fits (age and who registers), in the order of the roles (V4).
      *
      * @return list<array{event: Event, role: EventRole}>
      */
@@ -174,7 +174,6 @@ class Registrations
             foreach ($event->roles as $role) {
                 if ($role->registered_by === $registeredBy && $role->allowsAge($person->ageAt($event->ageReferenceDate()))) {
                     $result[] = ['event' => $event, 'role' => $role];
-                    break;
                 }
             }
         }

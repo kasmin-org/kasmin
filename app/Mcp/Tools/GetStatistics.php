@@ -30,7 +30,7 @@ class GetStatistics extends ApiTool
     {
         return [
             'event' => $schema->string()->description('event id'),
-            'role' => $schema->string()->description('child (default), junior_counsellor, staff, guest or all'),
+            'role' => $schema->string()->description('participants (default: the roles of the kind participant), all, or one role of the event by its id or exact name'),
             'groups' => $schema->integer()->description('number of age groups, default 3'),
         ];
     }

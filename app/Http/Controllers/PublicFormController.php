@@ -122,7 +122,7 @@ class PublicFormController extends Controller
 
         return view('public.form', [
             'title' => $event->title, 'intro' => __('public.guest_intro', ['host' => $invitation->participation->person?->fullName()]), 'state' => 'open', 'form' => null,
-            'fields' => $this->answers->form($event, Guests::ROLE)->fields ?? collect(), 'action' => route('public.guest.store', $token),
+            'fields' => $this->answers->form($event, Guests::roleKey($event))->fields ?? collect(), 'action' => route('public.guest.store', $token),
             'askNewsletter' => false, 'askEmail' => false, 'askBirthDate' => true, 'places' => null, 'sent' => false,
         ]);
     }
@@ -135,7 +135,7 @@ class PublicFormController extends Controller
             return view('public.confirm', ['token' => $token, 'form' => null]);
         }
         try {
-            $this->guests->accept($invitation, $this->data($request, $this->answers->form($event, Guests::ROLE), false, true));
+            $this->guests->accept($invitation, $this->data($request, $this->answers->form($event, Guests::roleKey($event)), false, true));
         } catch (RegistrationException $e) {
             return back()->withInput()->withErrors(['event' => $e->getMessage()]);
         }

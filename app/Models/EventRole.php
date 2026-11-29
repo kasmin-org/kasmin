@@ -4,14 +4,27 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Events\Rounds;
+use App\Support\Records\Records;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Capacity, reserve places and age rule of one participant role in an event (EE03, EE04, WL04).
+ * One participant role of an event (V4): a free name, its kind, price, places, reserve places and age rule (EE03, EE04,
+ * WL04). The internal key is never shown: participations, prices and rounds refer to it, and copies and templates keep it,
+ * so the same role is recognised across the events of a series (returning participants, selection, statistics). A new
+ * role takes the key of a role of the same name elsewhere, else one made from its name.
  *
+ * @property int $id
  * @property int $event_id
  * @property string $role_key
+ * @property string $name
+ * @property string $kind participant, care or team
+ * @property bool $for_guests guests of participants register in this role (PA05)
+ * @property int $sort
  * @property int|null $capacity
  * @property int $reserve_places
  * @property int|null $min_age
@@ -27,18 +40,215 @@ class EventRole extends Model
 {
     use Auditable;
 
-    public const KEYS = ['child', 'junior_counsellor', 'staff', 'guest'];
+    /** Participants, care (e.g. junior counsellors) and the team of the event. */
+    public const KINDS = ['participant', 'care', 'team'];
+
+    /** Kinds that belong to the team of an event: access to it with "own events only", flat rates, spread first in divisions. */
+    public const TEAM_KINDS = ['care', 'team'];
+
+    /**
+     * The four roles of earlier versions, offered as templates for a new role (V4); their names are texts of the language.
+     *
+     * @var array<string, array{kind: string, registered_by: string, counts_as_sibling: bool, for_guests: bool}>
+     */
+    public const TEMPLATES = [
+        'child' => ['kind' => 'participant', 'registered_by' => 'guardian', 'counts_as_sibling' => true, 'for_guests' => false],
+        'junior_counsellor' => ['kind' => 'care', 'registered_by' => 'guardian', 'counts_as_sibling' => true, 'for_guests' => false],
+        'staff' => ['kind' => 'team', 'registered_by' => 'admin', 'counts_as_sibling' => false, 'for_guests' => false],
+        'guest' => ['kind' => 'participant', 'registered_by' => 'self', 'counts_as_sibling' => false, 'for_guests' => true],
+    ];
 
     /** Statuses that take a place. */
     public const OCCUPYING = ['requested', 'registered', 'confirmed', 'offered', 'attended'];
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['reserve_places' => 0, 'registered_by' => 'guardian', 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true];
+    protected $attributes = ['reserve_places' => 0, 'registered_by' => 'guardian', 'price_cents' => 0, 'role_discount_cents' => 0, 'counts_as_sibling' => true, 'sort' => 0];
+
+    protected static function booted(): void
+    {
+        // A role made without a name or key (older clients, demo data, tests) gets them from its template or its name.
+        static::creating(function (EventRole $role) {
+            $key = (string) $role->getAttribute('role_key');
+            if (trim((string) $role->getAttribute('name')) === '') {
+                $role->name = self::templateName($key) ?? $key;
+            }
+            if ($key === '') {
+                $role->role_key = self::keyFor($role->name, (int) $role->event_id);
+            }
+            if ($role->getAttribute('kind') === null) {
+                $role->kind = self::TEMPLATES[$role->role_key]['kind'] ?? 'participant';
+            }
+            if ($role->getAttribute('for_guests') === null) {
+                $role->for_guests = self::TEMPLATES[$role->role_key]['for_guests'] ?? false;
+            }
+        });
+    }
 
     protected function casts(): array
     {
-        return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array'];
+        return ['counts_as_sibling' => 'boolean', 'waitlist_order' => 'array', 'for_guests' => 'boolean'];
+    }
+
+    /** The name of a template in the language of the installation, or null for a key that is no template. */
+    public static function templateName(string $key): ?string
+    {
+        return isset(self::TEMPLATES[$key]) ? (string) __('events.roles.'.$key) : null;
+    }
+
+    /** @return array<string, string> key => name of the templates */
+    public static function templates(): array
+    {
+        return array_map(fn (string $key) => (string) self::templateName($key), array_combine(array_keys(self::TEMPLATES), array_keys(self::TEMPLATES)));
+    }
+
+    /**
+     * The key for a new role of this name: the key of a role of the same name in another event or template (or of a
+     * template), so that the role is recognised across events; else one made from the name. Never one the event uses.
+     *
+     * @param  list<string>  $taken  keys already given in the same form or request
+     */
+    public static function keyFor(string $name, ?int $eventId = null, array $taken = []): string
+    {
+        $taken = [...$taken, ...($eventId ? self::query()->where('event_id', $eventId)->pluck('role_key')->map(fn ($k) => (string) $k)->all() : [])];
+        $wanted = Records::normalise($name);
+        $known = null;
+        if ($wanted !== '') {
+            $known = array_search($wanted, array_map(fn (string $n) => Records::normalise($n), self::catalogue()), true);
+        }
+        $base = is_string($known) && $known !== '' ? $known : (Str::limit(Str::slug($name, '_'), 28, '') ?: 'role');
+        for ($i = 2, $key = $base; in_array($key, $taken, true); $i++) {
+            $key = Str::limit($base, 28, '').'_'.$i;
+        }
+
+        return $key;
+    }
+
+    /**
+     * Every role Kasmin knows, for choices that are not about one event (automations, groups, statistics over several
+     * events): the templates and the roles of all events and event templates, each key once with its newest name.
+     *
+     * @return array<string, string> key => name
+     */
+    public static function catalogue(): array
+    {
+        $names = self::templates();
+        foreach (DB::table('event_roles')->orderBy('id')->get(['role_key', 'name']) as $row) {
+            $names[(string) $row->role_key] = trim((string) $row->name) !== '' ? (string) $row->name : ($names[(string) $row->role_key] ?? (string) $row->role_key);
+        }
+        // Two keys with one name: the later one is told apart by a number.
+        $seen = [];
+        foreach ($names as $key => $name) {
+            $norm = Records::normalise($name);
+            $seen[$norm] = ($seen[$norm] ?? 0) + 1;
+            if ($seen[$norm] > 1) {
+                $names[$key] = $name.' ('.$seen[$norm].')';
+            }
+        }
+
+        return $names;
+    }
+
+    /**
+     * The keys of the catalogue a role reference means: a key (also of older versions) or a name, exactly (V4). Null when
+     * nothing fits.
+     */
+    public static function catalogueKey(mixed $ref): ?string
+    {
+        if (! is_string($ref) || trim($ref) === '') {
+            return null;
+        }
+        $catalogue = self::catalogue();
+        if (isset($catalogue[$ref])) {
+            return $ref;
+        }
+        $key = array_search(Records::normalise($ref), array_map(fn (string $n) => Records::normalise($n), $catalogue), true);
+
+        return is_string($key) ? $key : null;
+    }
+
+    /**
+     * For the REST API and MCP: the role of the event by its id, exact name or internal key of older versions; a
+     * validation error on the field when the event has none.
+     *
+     * @throws ValidationException
+     */
+    public static function requireIn(Event $event, mixed $ref, string $field = 'role'): self
+    {
+        $role = is_scalar($ref) ? self::findIn($event, $ref, $field) : null;
+        if ($role === null) {
+            $given = is_scalar($ref) ? (string) $ref : '';
+            throw ValidationException::withMessages([$field => ["The event has no role with the id or name \"{$given}\"."]]);
+        }
+
+        return $role;
+    }
+
+    /** The name of a role of the event by its key; for a key the event does not have (any more) its template or the key. */
+    public static function nameIn(?Event $event, string $key): string
+    {
+        $role = $event?->roles->firstWhere('role_key', $key);
+
+        return $role !== null ? $role->label() : (self::catalogue()[$key] ?? $key);
+    }
+
+    /**
+     * The roles of an event for a choice: key => name, in their order.
+     *
+     * @return array<string, string>
+     */
+    public static function optionsOf(?int $eventId): array
+    {
+        if ($eventId === null) {
+            return [];
+        }
+
+        return self::query()->where('event_id', $eventId)->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (EventRole $r) => [$r->role_key => $r->label()])->all();
+    }
+
+    /** The name as it is shown. */
+    public function label(): string
+    {
+        return trim($this->name) !== '' ? $this->name : (self::templateName($this->role_key) ?? $this->role_key);
+    }
+
+    /** The kind of a role of the event by its key; for a key the event does not have, that of its template (V4). */
+    public static function kindIn(?Event $event, string $key): string
+    {
+        return $event?->roles->firstWhere('role_key', $key)->kind ?? self::TEMPLATES[$key]['kind'] ?? 'participant';
+    }
+
+    /** Care and team: the team of the event. */
+    public function isTeam(): bool
+    {
+        return in_array($this->kind, self::TEAM_KINDS, true);
+    }
+
+    /**
+     * Limits participations to those in roles of these kinds; a participation whose event lacks the role counts by its
+     * template (data of earlier versions).
+     *
+     * @param  Builder<Participation>  $query
+     * @param  list<string>  $kinds
+     * @return Builder<Participation>
+     */
+    public static function whereKind(Builder $query, array $kinds): Builder
+    {
+        $role = fn ($q) => $q->from('event_roles')->whereColumn('event_roles.event_id', 'participations.event_id')->whereColumn('event_roles.role_key', 'participations.role_key');
+        $templates = array_keys(array_filter(self::TEMPLATES, fn (array $t) => in_array($t['kind'], $kinds, true)));
+
+        return $query->where(fn ($q) => $q->whereExists(fn ($s) => $role($s)->whereIn('event_roles.kind', $kinds))
+            ->orWhere(fn ($q) => $q->whereIn('participations.role_key', $templates)->whereNotExists($role)));
+    }
+
+    /**
+     * The role of the event a reference means: its id, exact name or internal key (also of older versions, e.g. "child").
+     *
+     * @throws ValidationException when a name fits several roles
+     */
+    public static function findIn(Event $event, mixed $ref, string $field = 'role'): ?self
+    {
+        return Records::find(self::query()->where('event_id', $event->id), $ref, $field, 'name', 'role_key');
     }
 
     /** @return BelongsTo<Event, $this> */

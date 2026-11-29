@@ -117,10 +117,10 @@ class Event extends Model
         return $this->belongsTo(EventSeries::class, 'event_series_id');
     }
 
-    /** @return HasMany<EventRole, $this> */
+    /** @return HasMany<EventRole, $this> in their order (V4) */
     public function roles(): HasMany
     {
-        return $this->hasMany(EventRole::class);
+        return $this->hasMany(EventRole::class)->orderBy('sort')->orderBy('id');
     }
 
     /** @return HasMany<EventInstallment, $this> */

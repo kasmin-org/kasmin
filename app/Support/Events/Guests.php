@@ -18,7 +18,11 @@ use Illuminate\Support\Str;
  */
 class Guests
 {
-    public const ROLE = 'guest';
+    /** The key of the role guests register in (V4): the role of the event marked "Guests register in this role"; '' without one. */
+    public static function roleKey(Event $event): string
+    {
+        return (string) $event->roles->firstWhere('for_guests', true)?->role_key;
+    }
 
     public function __construct(private readonly PublicForms $forms, private readonly Registrations $registrations, private readonly RegistrationAnswers $answers) {}
 
@@ -26,7 +30,7 @@ class Guests
     public function left(Participation $participation): int
     {
         $event = $participation->event;
-        if ($event === null || $event->max_guests === 0 || ! $event->isOpenForRegistration() || $participation->guest_of_id !== null || ! in_array($participation->status, ['registered', 'confirmed'], true)) {
+        if ($event === null || $event->max_guests === 0 || self::roleKey($event) === '' || ! $event->isOpenForRegistration() || $participation->guest_of_id !== null || ! in_array($participation->status, ['registered', 'confirmed'], true)) {
             return 0;
         }
         $used = Participation::query()->where('guest_of_id', $participation->id)->whereNotIn('status', ['cancelled', 'declined'])->count()
@@ -69,9 +73,9 @@ class Guests
             /** @var Event $event */
             $event = $host->event;
             $person = $this->forms->person(['email' => (string) $invitation->email] + $data);
-            $participation = $this->registrations->register($event, $person, self::ROLE, $person);
+            $participation = $this->registrations->register($event, $person, self::roleKey($event), $person);
             $participation->forceFill(['guest_of_id' => $host->id])->save();
-            $form = $this->answers->form($event, self::ROLE);
+            $form = $this->answers->form($event, self::roleKey($event));
             if ($form !== null) {
                 $this->answers->save($participation, $form, (array) ($data['values'] ?? []), $person);
                 app(FieldQuestions::class)->apply($person, $form, (array) ($data['values'] ?? [])); // V8: only fields still empty

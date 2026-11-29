@@ -29,7 +29,7 @@ class StatisticsPage extends Page
 
     public int $groups = 3;
 
-    public string $role = 'child';
+    public string $role = 'participants';
 
     public static function getNavigationLabel(): string
     {
@@ -62,12 +62,12 @@ class StatisticsPage extends Page
         $stats = app(Statistics::class);
         $event = $this->event !== null ? Event::query()->with('roles')->find($this->event) : null;
         $person = auth()->user();
-        $roles = $this->role === '' ? [] : [$this->role];
+        $roles = $event !== null && ($this->role === 'participants' || $event->roles->contains('role_key', $this->role)) ? Statistics::roleKeys($event, $this->role) : [];
 
         return [
             'events' => Event::query()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
             'model' => $event,
-            'roleOptions' => $event?->roles->pluck('role_key')->all() ?? [],
+            'roleOptions' => $event?->roles->mapWithKeys(fn ($r) => [$r->role_key => $r->label()])->all() ?? [],
             'ages' => $event ? $stats->ageDistribution($event, $roles) : [],
             'ageGroups' => $event && Permissions::current('events') ? $stats->ageGroups($event, $this->groups, $roles) : [],
             'costs' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->costs($event) : null,

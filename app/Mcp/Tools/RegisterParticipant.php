@@ -33,7 +33,7 @@ class RegisterParticipant extends ApiTool
         return [
             'id' => $schema->string()->description('event id')->required(),
             'person' => $schema->string()->description('person id')->required(),
-            'role' => $schema->string()->description('role, e.g. child')->required(),
+            'role' => $schema->string()->description('role of the event: its id or exact name')->required(),
         ];
     }
 }

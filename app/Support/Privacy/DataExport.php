@@ -65,7 +65,7 @@ class DataExport
             'registrations' => $person->participations()->with('event', 'person')->get()->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(function (Participation $p) use ($answers) {
                 $form = $p->event !== null ? $answers->form($p->event, $p->role_key) : null;
 
-                return ['event' => $p->event?->title, 'role' => $p->role_key, 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(), 'answers' => $form !== null ? $answers->values($p, $form) : []];
+                return ['event' => $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(), 'answers' => $form !== null ? $answers->values($p, $form) : []];
             })->values()->all(),
             // Only forms that still apply; from the age limit on, legal guardians no longer see the safety sheet (SF20a).
             'forms' => FormResponse::query()->where('person_id', $person->id)->with('form')->orderBy('id')->get()

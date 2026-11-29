@@ -69,7 +69,7 @@ class Presenter
             ];
             $data += ['bus_booked' => (bool) $e->getAttribute('bus_booked'), 'bus_seats' => $e->getAttribute('bus_seats'), 'bus' => Bus::status($e)];
             $data['roles'] = $e->roles->map(fn (EventRole $r) => [
-                'role' => $r->role_key, 'capacity' => $r->capacity, 'reserve_places' => $r->reserve_places, 'occupied' => $r->occupied(),
+                'id' => $r->id, 'name' => $r->label(), 'kind' => $r->kind, 'for_guests' => $r->for_guests, 'capacity' => $r->capacity, 'reserve_places' => $r->reserve_places, 'occupied' => $r->occupied(),
                 'bookable_left' => $r->bookableLeft(), 'waitlist' => $r->waitlistLength(), 'min_age' => $r->min_age, 'max_age' => $r->max_age,
                 'price' => $r->price_cents / 100, 'role_discount' => $r->role_discount_cents / 100, 'registered_by' => $r->registered_by,
                 'counts_as_sibling' => $r->counts_as_sibling, 'waitlist_order' => $r->waitlist_order ?? [],
@@ -86,7 +86,7 @@ class Presenter
                 'cost_center' => $i->cost_center_id !== null ? $centers->get($i->cost_center_id) : null, 'cost_center_id' => $i->cost_center_id,
             ])->values()->all();
             $data['prices'] = $e->prices->map(fn (EventPrice $p) => [
-                'role' => $p->role_key, 'min_age' => $p->min_age, 'max_age' => $p->max_age, 'from_date' => $p->from_date?->toDateString(), 'until_date' => $p->until_date?->toDateString(), 'price' => $p->price_cents / 100,
+                'role' => EventRole::nameIn($e, $p->role_key), 'role_id' => $e->roles->firstWhere('role_key', $p->role_key)?->id, 'min_age' => $p->min_age, 'max_age' => $p->max_age, 'from_date' => $p->from_date?->toDateString(), 'until_date' => $p->until_date?->toDateString(), 'price' => $p->price_cents / 100,
             ])->values()->all();
             $data += [
                 'currency' => $e->currency, 'sibling_mode' => $e->sibling_mode, 'sibling_order' => $e->sibling_order, 'sibling_amount' => $e->sibling_amount_cents / 100,
@@ -105,7 +105,7 @@ class Presenter
     {
         return [
             'id' => $p->id, 'event' => $p->event?->public_id, 'event_title' => $p->event?->title, 'person' => $p->person?->public_id,
-            'name' => $p->person?->fullName(), 'role' => $p->role_key, 'status' => $p->status, 'waitlist_position' => $p->waitlistPosition(),
+            'name' => $p->person?->fullName(), 'role' => $p->roleName(), 'role_id' => $p->eventRole()?->id, 'status' => $p->status, 'waitlist_position' => $p->waitlistPosition(),
             'travel' => Bus::travel($p), 'registered_at' => $p->registered_at->toIso8601String(), 'offer_expires_at' => $p->offer_expires_at?->toIso8601String(),
         ];
     }
@@ -139,7 +139,7 @@ class Presenter
         $roles = Role::query()->whereIn('key', $a->approverRoles())->pluck('id', 'key');
 
         return [
-            'id' => $a->id, 'name' => $a->label(), 'action' => $a->action, 'trigger' => $a->trigger, 'trigger_config' => $a->trigger_config,
+            'id' => $a->id, 'name' => $a->label(), 'action' => $a->action, 'trigger' => $a->trigger, 'trigger_config' => self::roleNames($a->trigger_config, ['roles']),
             'config' => self::automationConfig($a->config), 'mode' => $a->mode, 'active' => $a->active, 'standard' => $a->is_standard, 'max_items' => $a->max_items,
             'approvals_needed' => max(1, (int) $a->approvals_needed), 'approver_roles' => array_values(array_filter(array_map(fn (string $key) => $roles->get($key), $a->approverRoles()))),
             'approver_roles_default' => ! $a->approver_roles, 'last_run_at' => $a->last_run_at?->toIso8601String(),
@@ -158,6 +158,10 @@ class Presenter
         if ($config === null) {
             return null;
         }
+        $config = self::roleNames($config, ['role', 'next_role', 'roles']) ?? [];
+        if (is_array($config['target'] ?? null)) {
+            $config['target'] = self::roleNames($config['target'], ['roles']);
+        }
         $templates = MailTemplate::query()->pluck('id', 'key');
         if (is_string($config['template'] ?? null)) {
             $config['template'] = $templates->get($config['template']);
@@ -174,6 +178,32 @@ class Presenter
                 $account = filled($step['revenue_account_id'] ?? null) ? Account::query()->whereKey((int) $step['revenue_account_id'])->value('name') : null;
                 $center = filled($step['cost_center_id'] ?? null) ? CostCenter::query()->whereKey((int) $step['cost_center_id'])->value('name') : null;
                 $config['steps'][$i] = $step + ['revenue_account' => $account, 'revenue_account_id' => null, 'cost_center' => $center, 'cost_center_id' => null];
+            }
+        }
+
+        return $config;
+    }
+
+    /**
+     * Participant roles of all events by their name (V4); automations store their internal keys.
+     *
+     * @param  array<string, mixed>|null  $config
+     * @param  list<string>  $keys
+     * @return array<string, mixed>|null
+     */
+    private static function roleNames(?array $config, array $keys): ?array
+    {
+        if ($config === null) {
+            return null;
+        }
+        $catalogue = null;
+        foreach ($keys as $key) {
+            if (is_string($config[$key] ?? null)) {
+                $catalogue ??= EventRole::catalogue();
+                $config[$key] = $catalogue[$config[$key]] ?? $config[$key];
+            } elseif (is_array($config[$key] ?? null)) {
+                $catalogue ??= EventRole::catalogue();
+                $config[$key] = array_map(fn ($k) => is_string($k) ? ($catalogue[$k] ?? $k) : $k, $config[$key]);
             }
         }
 

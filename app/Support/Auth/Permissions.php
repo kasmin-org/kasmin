@@ -4,6 +4,7 @@ namespace App\Support\Auth;
 
 use App\Models\ContactPoint;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
@@ -95,7 +96,7 @@ class Permissions
             $assignment->event_id !== null ? $ids->push($assignment->event_id) : $byRole = true;
         }
         if ($byRole) {
-            $ids = $ids->merge(Participation::query()->where('person_id', $person->id)->whereIn('role_key', ['staff', 'junior_counsellor'])->whereIn('status', EventLists::STATUSES)->get()
+            $ids = $ids->merge(EventRole::whereKind(Participation::query(), EventRole::TEAM_KINDS)->where('person_id', $person->id)->whereIn('status', EventLists::STATUSES)->get()
                 ->reject(fn (Participation $p) => $p->isOwn() && $p->status === 'registered')->pluck('event_id'));
         }
 

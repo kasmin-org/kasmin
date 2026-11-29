@@ -9,7 +9,6 @@ use App\Support\Lists\EventLists;
 use App\Support\People\PersonFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Lists of an event (participants, contacts, bus, groups, kitchen …) as headers and rows. Scope: events:read. The
@@ -47,8 +46,8 @@ class EventListsController extends ApiController
         if (EventLists::LISTS[$key]) {
             $this->scope('health:read');
         }
-        $data = $request->validate(['role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)], 'fields' => ['sometimes', 'nullable']]);
-        $role = $data['role'] ?? null;
+        $data = $request->validate(['role' => ['sometimes', 'nullable', 'string', 'max:100'], 'fields' => ['sometimes', 'nullable']]);
+        $role = filled($data['role'] ?? null) ? EventRole::requireIn($model, $data['role'])->role_key : null; // id or exact name (V4)
         $fields = [];
         foreach (is_array($data['fields'] ?? null) ? $data['fields'] : explode(',', (string) (is_scalar($data['fields'] ?? null) ? $data['fields'] : '')) as $ref) {
             $field = is_scalar($ref) && trim((string) $ref) !== '' ? app(PersonFields::class)->findActive(trim((string) $ref)) : null;

@@ -33,7 +33,7 @@ class GetAgeGroupMembers extends ApiTool
     {
         return [
             'event' => $schema->string()->description('event id; default: the next event with participants'),
-            'role' => $schema->string()->description('child (default), junior_counsellor, staff, guest or all'),
+            'role' => $schema->string()->description('participants (default: the roles of the kind participant), all, or one role of the event by its id or exact name'),
             'groups' => $schema->integer()->description('number of age groups, 2 to 8, default 3'),
             'fields' => $schema->array()->items($schema->string())->description('fields per person: group, first_name, last_name, age, birth_date, gender, role; default all'),
         ];

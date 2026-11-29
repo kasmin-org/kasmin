@@ -3,6 +3,7 @@
 namespace App\Support\Import;
 
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\ImportBatch;
 use App\Models\MembershipType;
@@ -331,8 +332,10 @@ class PeopleImporter
             if ($event === null || Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->exists()) {
                 continue;
             }
+            // The role by its name or (old) key (V4); without one the first role of the kind participant.
+            $known = $role !== null && $role !== '' ? EventRole::findIn($event, $role, 'participations') : $event->roles()->get()->firstWhere('kind', 'participant');
             $participation = Participation::query()->create([
-                'event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $role ?: 'child',
+                'event_id' => $event->id, 'person_id' => $person->id, 'role_key' => $known->role_key ?? ($role ?: 'child'),
                 'status' => in_array($status, Participation::STATUSES, true) ? $status : 'attended', 'registered_at' => $event->starts_at,
             ]);
             $this->recordCreated($participation);

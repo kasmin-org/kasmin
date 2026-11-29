@@ -31,7 +31,7 @@ class GetEventList extends ApiTool
         return [
             'id' => $schema->string()->description('event id')->required(),
             'key' => $schema->string()->description('key of the list from list_event_lists, e.g. participants or bus')->required(),
-            'role' => $schema->string()->description('only this role: child, junior_counsellor, staff or guest'),
+            'role' => $schema->string()->description('only this role of the event: its id or exact name'),
             'fields' => $schema->array()->items($schema->string())->description('list of participants only: custom fields (ids or names, see list_person_fields) as further columns; fields the token may not see are refused'),
         ];
     }

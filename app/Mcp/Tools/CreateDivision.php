@@ -32,7 +32,7 @@ class CreateDivision extends ApiTool
             'name' => $schema->string()->description('name')->required(),
             'units' => $schema->integer()->description('number of units, 1 to 100')->required(),
             'capacity' => $schema->integer()->description('people per unit'),
-            'options' => $schema->object()->description('optional: roles (list of roles that are placed), balance_age, balance_gender, separate_gender (true or false), siblings (apart, together or any); the defaults depend on the kind'),
+            'options' => $schema->object()->description('optional: roles (list of roles of the event that are placed, by id or exact name; default: participant and care roles for groups, participant roles for rooms and duties), balance_age, balance_gender, separate_gender (true or false), siblings (apart, together or any); the defaults depend on the kind'),
         ];
     }
 }

@@ -4,6 +4,7 @@ namespace App\Support\Events;
 
 use App\Models\Event;
 use App\Models\EventDivision;
+use App\Models\EventRole;
 use App\Models\EventUnit;
 use App\Models\Participation;
 use App\Support\People\Children;
@@ -29,7 +30,7 @@ class Divisions
     {
         $kind = in_array($kind, EventDivision::KINDS, true) ? $kind : 'groups';
         $division = EventDivision::query()->create([
-            'event_id' => $event->id, 'name' => $name, 'kind' => $kind, 'options' => $options + EventDivision::DEFAULTS[$kind],
+            'event_id' => $event->id, 'name' => $name, 'kind' => $kind, 'options' => $options + ['roles' => EventDivision::defaultRoles($event, $kind)] + EventDivision::DEFAULTS[$kind],
             'sort' => (int) EventDivision::query()->where('event_id', $event->id)->max('sort') + 1,
         ]);
         for ($i = 1; $i <= max(1, min(100, $units)); $i++) {
@@ -105,9 +106,9 @@ class Divisions
                 $members[$unitId][] = $participationId;
             }
         }
-        // Team roles first (one per unit before a second one), then the oldest: the hard cases get the free choice.
+        // Care and team first (one per unit before a second one, V4), then the oldest: the hard cases get the free choice.
         $todo = $people->reject(fn (Participation $p) => isset($placed[$p->id]))
-            ->sortBy(fn (Participation $p) => [$p->role_key === 'child' ? 1 : 0, -($facts[$p->id]['age'] ?? 0), $facts[$p->id]['gender'], $p->id])->values();
+            ->sortBy(fn (Participation $p) => [$facts[$p->id]['team'] ? 0 : 1, -($facts[$p->id]['age'] ?? 0), $facts[$p->id]['gender'], $p->id])->values();
         /** @var list<int> $new */
         $new = [];
         foreach ($todo as $p) {
@@ -167,22 +168,23 @@ class Divisions
         return $warnings;
     }
 
-    /** @return array{age: int|null, gender: string, role: string, families: list<string>} */
+    /** @return array{age: int|null, gender: string, role: string, team: bool, families: list<string>} */
     public function facts(Participation $participation, Event $event): array
     {
         $person = $participation->person;
         // Siblings: the same family, i.e. linked through legal guardians (R2); not without children and legal guardians (V6).
         $families = $person !== null && Children::used() ? ['f'.($this->families[$person->id] ??= Families::key($person->id))] : [];
 
-        return ['age' => $person?->ageAt($event->starts_at), 'gender' => (string) $person?->getAttribute('gender'), 'role' => $participation->role_key, 'families' => $families];
+        return ['age' => $person?->ageAt($event->starts_at), 'gender' => (string) $person?->getAttribute('gender'), 'role' => $participation->role_key,
+            'team' => EventRole::kindIn($event, $participation->role_key) !== 'participant', 'families' => $families];
     }
 
     /**
      * How bad it is to put the person into the unit; null = not possible.
      *
      * @param  list<int>  $inside
-     * @param  array<int, array{age: int|null, gender: string, role: string, families: list<string>}>  $facts
-     * @param  array{age: int|null, gender: string, role: string, families: list<string>}  $person
+     * @param  array<int, array{age: int|null, gender: string, role: string, team: bool, families: list<string>}>  $facts
+     * @param  array{age: int|null, gender: string, role: string, team: bool, families: list<string>}  $person
      */
     private function cost(EventDivision $division, EventUnit $unit, array $inside, array $facts, array $person): ?float
     {
@@ -204,8 +206,8 @@ class Divisions
     /**
      * How well two people fit into the same unit (higher = worse); null = they must not share one.
      *
-     * @param  array{age: int|null, gender: string, role: string, families: list<string>}  $a
-     * @param  array{age: int|null, gender: string, role: string, families: list<string>}  $b
+     * @param  array{age: int|null, gender: string, role: string, team: bool, families: list<string>}  $a
+     * @param  array{age: int|null, gender: string, role: string, team: bool, families: list<string>}  $b
      */
     private function pair(EventDivision $division, array $a, array $b): ?float
     {
@@ -214,8 +216,8 @@ class Divisions
             return null;
         }
         $cost = 0.0;
-        if ($a['role'] === $b['role'] && $a['role'] !== 'child') {
-            $cost += 100; // one junior counsellor or team member per unit before a second one
+        if ($a['role'] === $b['role'] && $a['team']) {
+            $cost += 100; // one person of a care or team role per unit before a second one
         }
         if ($division->option('balance_gender') && $sameGender) {
             $cost += 4;
@@ -243,7 +245,7 @@ class Divisions
      * people who were placed before this proposal are not touched.
      *
      * @param  array<int, list<int>>  $members  unit id => participation ids
-     * @param  array<int, array{age: int|null, gender: string, role: string, families: list<string>}>  $facts
+     * @param  array<int, array{age: int|null, gender: string, role: string, team: bool, families: list<string>}>  $facts
      * @param  list<int>  $movable
      * @return array<int, list<int>>
      */

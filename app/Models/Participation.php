@@ -58,6 +58,18 @@ class Participation extends Model
         return $this->belongsTo(Person::class);
     }
 
+    /** The role of the participation in its event (V4), if the event still has it. */
+    public function eventRole(): ?EventRole
+    {
+        return $this->event?->roles->firstWhere('role_key', $this->role_key);
+    }
+
+    /** The name of the role, as it is shown. */
+    public function roleName(): string
+    {
+        return EventRole::nameIn($this->event, $this->role_key);
+    }
+
     /** Registered by the person itself, not by a legal guardian. */
     public function isOwn(): bool
     {

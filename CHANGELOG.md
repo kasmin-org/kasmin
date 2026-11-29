@@ -40,6 +40,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   instalments (*Memberships*), a child with an own login and the registrations of its legal guardians, further login addresses
   from an import or the API, the MCP tools of memberships, roles of groups and the newsletter (*API*), the key backup in the
   audit categories (*Data protection*).
+- The hint of the template editor for the group *General* still listed the placeholder *family*, which 0.34.0 removed.
 
 ### Security
 

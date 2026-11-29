@@ -95,6 +95,7 @@ class BudgetsOptionalTest extends TestCase
         $page->report = 'budget';
         $page->period = $this->period->id;
         $this->assertNull($page->table());
+        Livewire::withQueryParams(['report' => 'budget'])->test(AccountingReportsPage::class)->assertSet('report', 'balance');
         $centers = app(Reports::class)->costCenters($this->period);
         $this->assertCount(5, $centers->headers);
         $this->assertNotContains(__('accounting.reports.budget'), $centers->headers);

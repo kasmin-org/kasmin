@@ -77,6 +77,9 @@ class AccountingReportsPage extends Page
     public function mount(): void
     {
         $this->report = (string) request()->query('report', 'balance');
+        if ($this->report === 'budget' && ! Accounting::budgets()) {
+            $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.35)
+        }
         $this->account = request()->integer('account') ?: null;
         $current = Period::of(now()) ?? Period::query()->orderByDesc('ends_on')->first();
         $this->period = $current?->id;

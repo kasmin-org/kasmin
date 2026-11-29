@@ -157,10 +157,10 @@ class FixedAssets
                 throw AccountingException::because($asset->supplier_invoice_id !== null ? 'asset_from_invoice' : 'asset_booked');
             }
             $entry = $asset->acquisition_entry_id !== null ? JournalEntry::query()->with('lines')->find($asset->acquisition_entry_id) : null;
+            $asset->delete(); // first: the booking of the purchase is reversed only together with the asset
             if ($entry !== null && Journal::reversible($entry)) {
                 $this->journal->reverse($entry, self::text('entry.acquisition_deleted', ['name' => $asset->name]));
             }
-            $asset->delete();
         });
     }
 

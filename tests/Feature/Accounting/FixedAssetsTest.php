@@ -302,6 +302,10 @@ class FixedAssetsTest extends TestCase
         $this->refused(fn () => $this->assets->update($tent, ['cost_cents' => 100000]), 'booked by Kasmin');
         $this->assets->update($tent, ['name' => 'Big tent', 'useful_life_years' => 4]);
         $this->assertSame(['Big tent', 4], [$tent->refresh()->name, $tent->useful_life_years]);
+        // The booking of the purchase goes with the asset, never alone (the register would keep an asset that is not bought).
+        $this->assertFalse(Journal::reversible($entry));
+        $this->refused(fn () => app(Journal::class)->reverse($entry), 'purchase of the fixed asset “Big tent”');
+        $this->assertSame(-120000, $this->balance('bank', '2027-12-31'));
         $this->assets->delete($tent);
         $this->assertSame(0, $this->balance('bank', '2027-12-31'), 'the booking of the acquisition is reversed');
         $this->assertSame(0, FixedAsset::query()->count());

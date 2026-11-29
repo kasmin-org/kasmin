@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Fixed assets:** the booking of the purchase that Kasmin types in for an asset (*booked now from a bank or cash account*) could
+  be reversed under *Bookings* (and `reverse_booking`) while the asset stayed in the register. It is refused now with the name of
+  the asset; deleting the asset reverses it.
 - **Fixed assets: depreciation of closed periods** was never booked for an asset registered after the year of its purchase was
   closed – the closing and a disposal booked only the months of their own period, so the asset account stayed too high for good.
   Both now book everything due since the start of the accounting that is not booked yet (see *Fixed assets → Catching up*).

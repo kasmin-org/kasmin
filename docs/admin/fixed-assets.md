@@ -43,7 +43,9 @@ Confirm the limits that apply to you with your tax advisor.
    account, and registers the asset with the invoice: acquired on the invoice date, the cost is the amount of the
    invoice. The booking is *Equipment to Payables to suppliers*; the payment follows as for every supplier invoice.
 2. **Booked now from a bank or cash account**: for something paid directly (at the shop, by card). Kasmin types the
-   booking *Equipment to Bank* (or *Cash*) for you. It is an ordinary typed booking: you find it under *Bookings*.
+   booking *Equipment to Bank* (or *Cash*) for you. It is an ordinary typed booking: you find it under *Bookings*. It is
+   reversed only together with the asset – *Delete* on the asset reverses it; reversing it alone is refused, because the
+   register would keep an asset whose purchase is no longer in the books.
 3. **Already booked**: the purchase is already in the books – a booking typed in earlier, an expense claim that you
    corrected, or the **opening booking** for things bought before the accounting started. Kasmin then books nothing for
    the purchase.

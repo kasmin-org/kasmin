@@ -5,6 +5,7 @@ namespace App\Support\Accounting;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Event;
+use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Period;
@@ -70,7 +71,17 @@ class Journal
      */
     public static function reversible(JournalEntry $entry): bool
     {
-        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->source_type === null && $entry->reverses_id === null && ! $entry->reversal()->exists();
+        return in_array($entry->kind, self::REVERSIBLE, true) && $entry->source_type === null && $entry->reverses_id === null && ! $entry->reversal()->exists()
+            && self::assetOf($entry) === null;
+    }
+
+    /**
+     * The fixed asset whose purchase Kasmin typed in with this booking: the booking goes with the asset (deleting the asset
+     * reverses it), never alone – the register would keep an asset whose purchase is no longer in the books.
+     */
+    public static function assetOf(JournalEntry $entry): ?FixedAsset
+    {
+        return FixedAsset::query()->where('acquisition_entry_id', $entry->id)->first();
     }
 
     public function __construct(private readonly Periods $periods) {}
@@ -168,6 +179,9 @@ class Journal
             $locked = JournalEntry::query()->whereKey($entry->id)->lockForUpdate()->firstOrFail();
             if ($locked->reverses_id !== null || $locked->reversal()->exists()) {
                 throw AccountingException::because('reversed');
+            }
+            if (($asset = self::assetOf($locked)) !== null) {
+                throw AccountingException::because('asset_acquisition_reverse', ['name' => $asset->name]);
             }
             $reversal = $this->post(['date' => $date, 'text' => $text ?? __('accounting.reversal_of', ['number' => $entry->number, 'text' => $entry->text]),
                 'kind' => $entry->kind, 'reversal' => true], $lines);

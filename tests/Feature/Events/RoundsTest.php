@@ -7,7 +7,6 @@ use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\EventSeries;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -21,6 +20,7 @@ use App\Support\Events\Registrations;
 use App\Support\Events\Rounds;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
@@ -54,23 +54,24 @@ class RoundsTest extends TestCase
     }
 
     /** @param list<int> $years */
-    private function child(string $name, string $born, array $years, ?Household $household = null): Person
+    private function child(string $name, string $born, array $years, ?Person $guardian = null): Person
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $born, 'locale' => 'en']);
-        $household ??= Household::query()->create(['name' => $name]);
-        $guardian = $household->guardians()->first();
-        if ($guardian === null) {
-            $guardian = Person::factory()->create(['first_name' => 'Guardian '.$name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
-            $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
-            $household->members()->attach($guardian->id, ['role' => 'guardian']);
-        }
-        $household->members()->attach($person->id, ['role' => 'child']);
-        $person->guardians()->attach($guardian->id);
+        $guardian ??= $this->guardian($name);
+        app(Guardianships::class)->add($person, $guardian, 'test');
         foreach ($years as $year) {
             Participation::query()->create(['event_id' => $this->past[$year]->id, 'person_id' => $person->id, 'role_key' => 'child', 'status' => 'attended', 'registered_at' => $year.'-01-01']);
         }
 
         return $person;
+    }
+
+    private function guardian(string $name): Person
+    {
+        $guardian = Person::factory()->create(['first_name' => 'Guardian '.$name, 'birth_date' => '1980-01-01', 'locale' => 'en']);
+        $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
+
+        return $guardian;
     }
 
     /** @param array<string, mixed> $more */
@@ -93,7 +94,7 @@ class RoundsTest extends TestCase
 
     public function test_returning_participants_get_offers_and_others_wait(): void
     {
-        $family = Household::query()->create(['name' => 'Two']);
+        $family = $this->guardian('Two');
         $ann = $this->child('Ann', '2016-01-01', [2026], $family);
         $ben = $this->child('Ben', '2017-01-01', [2026], $family);
         $old = $this->child('Old', '2012-01-01', [2026]);      // too old
@@ -162,6 +163,37 @@ class RoundsTest extends TestCase
         $this->travelTo(Carbon::parse('2027-02-05 12:00'));
         $this->assertCount(1, app(Engine::class)->preview($expiry, $this->event));
         $this->assertSame('offered', $this->statusOf($ben));
+    }
+
+    public function test_rounds_offer_per_automatic_family_and_invoice_per_paying_person(): void
+    {
+        // Patchwork family: Kim is a child of Alex, Sam of Alex and Robin (Robin pays), Lou of Robin only.
+        $alex = $this->guardian('Alex');
+        $robin = $this->guardian('Robin');
+        $kim = $this->child('Kim', '2016-01-01', [2026], $alex);
+        $sam = $this->child('Sam', '2016-01-01', [2026], $alex);
+        app(Guardianships::class)->add($sam, $robin, 'test');
+        app(Guardianships::class)->setPayer($sam, $robin, 'test');
+        $lou = $this->child('Lou', '2017-01-01', [2026], $robin);
+        $this->round('returning', 'child', ['mode' => 'payment']);
+        $automation = Automation::query()->where('key', 'registration_rounds')->firstOrFail();
+        $this->assertCount(1, app(Engine::class)->preview($automation, $this->event), 'one offer for the whole family');
+        $this->runRounds();
+        $this->assertSame(['offered', 'offered', 'offered'], array_map(fn (Person $p) => $this->statusOf($p), [$kim, $sam, $lou]));
+
+        // One invoice per paying person: Alex pays for Kim, Robin for Sam and Lou.
+        $invoices = Invoice::query()->where('status', 'issued')->with('lines')->get();
+        $this->assertCount(2, $invoices);
+        $byPayer = $invoices->mapWithKeys(fn (Invoice $i) => [$i->payer_id => $i->lines->pluck('person_id')->sort()->values()->all()])->all();
+        $this->assertEquals([$alex->id => [$kim->id], $robin->id => [$sam->id, $lou->id]], $byPayer);
+
+        // Each legal guardian hears about its own children, with the invoice it pays.
+        $mails = OutgoingMail::query()->where('subject', 'like', 'Camp 2027: place for%')->get()->keyBy('to_address');
+        $this->assertCount(2, $mails);
+        $this->assertSame('Camp 2027: place for Kim and Sam', $mails['alex@example.org']->subject);
+        $this->assertSame('Camp 2027: place for Sam and Lou', $mails['robin@example.org']->subject);
+        $this->assertEquals([['invoice_id' => $invoices->firstWhere('payer_id', $alex->id)->id, 'paid' => false]], $mails['alex@example.org']->attachments);
+        $this->assertEquals([['invoice_id' => $invoices->firstWhere('payer_id', $robin->id)->id, 'paid' => false]], $mails['robin@example.org']->attachments);
     }
 
     public function test_selection_by_rule_order_and_capacity(): void

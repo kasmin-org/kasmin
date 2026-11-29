@@ -6,11 +6,11 @@ use App\Mail\ConfirmSignUpMail;
 use App\Mail\LoginLinkMail;
 use App\Models\Consent;
 use App\Models\Event;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\SignUp;
 use App\Models\User;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\People\SignUps;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -30,7 +30,7 @@ class PortalRegistrationTest extends TestCase
         config(['app.locale' => 'en']);
     }
 
-    public function test_public_sign_up_creates_the_family_after_the_confirmation(): void
+    public function test_public_sign_up_creates_person_and_login_after_the_confirmation(): void
     {
         Mail::fake();
         $data = ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'Robin@Example.org', 'locale' => 'en', 'privacy' => '1', 'newsletter' => '1'];
@@ -49,7 +49,11 @@ class PortalRegistrationTest extends TestCase
         $login = $this->post('/register/confirm/'.$token)->assertRedirect()->headers->get('Location');
         $this->assertStringContainsString('/login/link/', (string) $login);
         $user = User::query()->where('email', 'robin@example.org')->firstOrFail();
-        $this->assertSame('guardian', $user->person?->households()->firstOrFail()->getRelationValue('pivot')->getAttribute('role'));
+        $person = $user->person;
+        $this->assertNotNull($person);
+        $this->assertSame(['Robin', 'Example'], [$person->first_name, $person->last_name]);
+        $this->assertSame(0, $person->wards()->count(), 'children are added later in the portal');
+        $this->assertSame(0, $person->guardians()->count());
         $consent = Consent::query()->where('kind', 'newsletter')->sole();
         $this->assertTrue($consent->granted);
         $this->assertNotEmpty($consent->getAttribute('text'));
@@ -99,13 +103,19 @@ class PortalRegistrationTest extends TestCase
     public function test_guardians_cannot_open_other_families_children(): void
     {
         $other = Person::factory()->create();
-        $foreignChild = Person::factory()->create();
-        $foreignChild->guardians()->attach($other->id);
-        Household::factory()->create()->members()->attach($foreignChild->id, ['role' => 'child']);
+        $foreignChild = Person::factory()->create(['birth_date' => now()->subYears(9)]);
+        app(Guardianships::class)->add($foreignChild, $other, 'test');
 
         $guardian = Person::factory()->create();
         $user = User::query()->create(['name' => 'G', 'email' => 'g2@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
 
+        $this->actingAs($user)->get('/portal/children/'.$foreignChild->public_id)->assertNotFound();
+
+        // A half sibling of the own child is in the same family, but only its own legal guardians open it.
+        $own = Person::factory()->create(['birth_date' => now()->subYears(8)]);
+        app(Guardianships::class)->add($own, $guardian, 'test');
+        app(Guardianships::class)->add($own, $other, 'test');
+        $this->actingAs($user)->get('/portal/children/'.$own->public_id)->assertOk();
         $this->actingAs($user)->get('/portal/children/'.$foreignChild->public_id)->assertNotFound();
     }
 }

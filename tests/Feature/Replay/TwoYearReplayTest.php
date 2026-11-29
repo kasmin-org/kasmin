@@ -9,7 +9,6 @@ use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Mailing;
@@ -342,8 +341,11 @@ class TwoYearReplayTest extends TestCase
             $login = (string) $this->post('/register/confirm/'.($m[1] ?? 'x'))->assertRedirect()->headers->get('Location');
             $this->post($login)->assertRedirect(route('portal'));
             $this->signedUp[$family['id']] = true;
-            $household = Household::query()->latest('id')->first();
-            $household?->update(['street' => $family['street'], 'postal_code' => $family['postal_code'], 'city' => $family['city'], 'country' => $family['country']]);
+            // The address belongs to the legal guardian (R2); children added afterwards get it.
+            $this->post(route('portal.profile.address'), ['street' => $family['street'], 'postal_code' => $family['postal_code'], 'city' => $family['city'], 'country' => $family['country']])
+                ->assertSessionHasNoErrors()->assertRedirect();
+            $person = User::query()->where('email', $guardian['email'])->first()?->person;
+            $this->check($person?->addressLines() === $family['street']."\n".$family['postal_code'].' '.$family['city'], 'address of '.$family['id'].' not saved');
 
             return;
         }
@@ -849,7 +851,7 @@ class TwoYearReplayTest extends TestCase
     {
         $resource = explode('.', $route)[3] ?? '';
         $model = match ($resource) {
-            'people' => Person::class, 'events' => Event::class, 'households' => Household::class, 'invoices' => Invoice::class, 'automations' => Automation::class,
+            'people' => Person::class, 'events' => Event::class, 'invoices' => Invoice::class, 'automations' => Automation::class,
             'automation-runs' => AutomationRun::class, 'forms' => Form::class, 'event-series' => EventSeries::class, 'mail-templates' => MailTemplate::class,
             'groups' => Group::class, 'mailings' => Mailing::class, 'event-templates' => Event::class, default => null,
         };

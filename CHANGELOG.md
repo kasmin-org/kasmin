@@ -22,6 +22,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - The list of public submissions in REST (`GET /public-submissions`, accept, reject) and MCP (`list_public_submissions`)
   showed the answer to a question on a custom field of a protected area (e.g. *Safety*) to every token with `people:read`; it
   is now listed under `hidden` unless the token has the scope of the field, as on the page of the submissions.
+- Anonymising a child moved the answers its legal guardians gave *once per family* to any sibling in the event, also to a half
+  sibling, whose other legal guardians could then read them (against the rule of 0.34.0 that only children with exactly the
+  same legal guardians share them). They now go only to such a child, otherwise they are deleted.
 
 ## [0.34.0] - 2026-11-29
 

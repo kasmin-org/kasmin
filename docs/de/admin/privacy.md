@@ -26,7 +26,8 @@ einer aktiven Rolle müssen sie zuerst verlieren.
 ihrer Felder (gemerktes Gerät, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung), und alle Sitzungen, Links in Mails,
 Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Für Kinder,
 für die die Person gezahlt hat, zahlt ab dann ihre nächste erziehungsberechtigte Person; Antworten, die einmal für die Familie
-gegeben wurden, gehen an ein Geschwisterkind bei derselben Veranstaltung (siehe [Familien](families.md)).
+gegeben wurden, gehen an ein Geschwisterkind bei derselben Veranstaltung mit genau denselben Erziehungsberechtigten – nie an ein
+Halbgeschwister –, sonst werden sie gelöscht (siehe [Familien](families.md)).
 
 Die **Kopie der Daten** (*Personen → (Person) → Daten herunterladen*, im Portal *Kopie meiner Daten*) enthält die Person und die
 Kinder, für die sie erziehungsberechtigt ist, jeweils mit Adresse und zahlender erziehungsberechtigter Person, ihre

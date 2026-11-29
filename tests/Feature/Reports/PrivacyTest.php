@@ -98,7 +98,7 @@ class PrivacyTest extends TestCase
     {
         $alex = Person::factory()->create(['first_name' => 'Alex']);
         $sam = Person::factory()->create(['first_name' => 'Sam']);
-        [$kim, $lou] = [Person::factory()->create(['birth_date' => now()->subYears(10)]), Person::factory()->create(['birth_date' => now()->subYears(8)])];
+        [$kim, $lou, $max] = [Person::factory()->create(['birth_date' => now()->subYears(10)]), Person::factory()->create(['birth_date' => now()->subYears(8)]), Person::factory()->create(['birth_date' => now()->subYears(7)])];
         foreach ([[$kim, $alex], [$kim, $sam], [$lou, $alex]] as [$child, $guardian]) {
             app(Guardianships::class)->add($child, $guardian, 'test');
         }
@@ -114,8 +114,15 @@ class PrivacyTest extends TestCase
         $answer = fn (Event $event) => RegistrationAnswer::query()->create(['event_id' => $event->id, 'form_id' => $form->id, 'person_id' => $lou->id, 'form_version' => 1, 'values' => ['heard' => 'friends']]);
         [$inCamp, $inWeekend] = [$answer($camp), $answer($weekend)];
 
+        // 0.34.1: never to a half sibling (Kim also has Sam): only to a child with the same legal guardians (Q1).
+        $half = RegistrationAnswer::query()->create(['event_id' => $camp->id, 'form_id' => $form->id, 'person_id' => $lou->id, 'form_version' => 1, 'values' => ['heard' => 'radio']]);
+        app(Guardianships::class)->add($max, $alex, 'test');
+        Participation::query()->create(['event_id' => $camp->id, 'person_id' => $max->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+
         app(Privacy::class)->anonymise($lou, 'request');
-        $this->assertSame($kim->id, $inCamp->refresh()->person_id, 'to another child of the family in the event');
+        $this->assertSame($max->id, $inCamp->refresh()->person_id, 'to another child of the family in the event with the same legal guardians');
+        $this->assertSame($max->id, $half->refresh()->person_id);
+        $this->assertSame(0, RegistrationAnswer::query()->where('person_id', $kim->id)->count(), 'never to the half sibling');
         $this->assertNull(RegistrationAnswer::query()->find($inWeekend->id), 'no other child of the family takes part');
 
         // Who paid is anonymised: the next legal guardian pays.

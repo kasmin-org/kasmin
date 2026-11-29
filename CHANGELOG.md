@@ -32,6 +32,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   *One mail per recipient (all children in one)* in mailings, *Legal guardians* as recipients of automations, the waitlist
   priority *Sibling takes part* and *Register a child* on the public page of an event. A choice stored before stays
   selectable.
+- The form builder now offers the list *Swimmers* under *Used in lists* of a question (0.34.0 described it, but only REST/MCP
+  could set it).
 
 ### Security
 

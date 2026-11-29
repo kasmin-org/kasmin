@@ -25,7 +25,9 @@ form, not into a custom field. Health data never go into a custom field.
 ## 1. Creating a field
 
 *People → Custom fields → New* (roles with the right to edit *Settings*: administrators and the board; the others do
-not see the page):
+not see the page). A field of another area than *People* (e.g. *Safety*) is moved to another area, shown in the portal or
+deleted only by who may change the field itself – otherwise the board could open a field of the area *Safety* to itself
+(in the API the token needs the scopes of the area, e.g. `health:read` and `health:write`):
 
 | Setting | Meaning |
 |---|---|

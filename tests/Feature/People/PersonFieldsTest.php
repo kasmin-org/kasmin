@@ -7,6 +7,7 @@ use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Filament\Resources\PersonFields\PersonFieldResource;
+use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\MembershipType;
 use App\Models\NotificationEvent;
@@ -303,6 +304,33 @@ class PersonFieldsTest extends TestCase
         $this->assertArrayHasKey("{{ children[0].fields.first_aid_course_until|default('') }}", $all);
         $this->assertContains("recipient.fields.spirit_name|default('')", array_keys(array_merge(...array_values(TemplateCatalogue::fields()))));
         $this->assertSame('{% if recipient.fields.spirit_name|default(\'\') == \'Owl\' %}Hi Owl{% endif %}', TemplateCatalogue::condition("recipient.fields.spirit_name|default('')", 'equals', 'Owl', 'Hi Owl'));
+    }
+
+    public function test_only_who_may_change_a_field_moves_it_to_another_area_or_deletes_it(): void
+    {
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $admin = $this->user('administrator', 'admin@example.org');
+        // The board edits the settings but has no safety: it cannot open the field to itself, show it in the portal or delete it.
+        $this->actAs('board', 'board@example.org');
+        foreach ([['view_area' => 'people'], ['edit_area' => 'people'], ['portal' => 'visible']] as $change) {
+            try {
+                $badge->refresh()->update($change);
+                $this->fail('changed '.(string) array_key_first($change));
+            } catch (\Illuminate\Auth\Access\AuthorizationException) {
+            }
+        }
+        $badge->refresh()->update(['name' => 'Lifeguard until', 'help' => 'From the card']); // the rest of the field stays editable
+        $this->assertSame(['safety', 'safety', 'hidden'], [$badge->refresh()->view_area, $badge->edit_area, $badge->portal]);
+        Livewire::test(ManagePersonFields::class)->assertTableActionHidden('delete', $badge);
+        // A token with settings:write but without health:* neither.
+        $token = ApiToken::issue($admin, 'fields', ['settings:write', 'people:read'])['plain'];
+        $this->withToken($token)->patchJson('/api/v1/person-fields/'.$badge->id, ['view_area' => 'people'])->assertForbidden();
+        $this->withToken($token)->deleteJson('/api/v1/person-fields/'.$badge->id, ['confirm' => true])->assertForbidden();
+        $this->assertSame('safety', $badge->refresh()->view_area);
+        // Who may change it may.
+        $this->actingAs($admin);
+        $badge->update(['view_area' => 'people', 'edit_area' => 'people']);
+        $this->assertSame('people', $badge->refresh()->view_area);
     }
 
     public function test_fields_of_another_area_than_people_are_never_in_mails(): void

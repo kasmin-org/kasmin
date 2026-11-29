@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
+use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
@@ -50,6 +51,18 @@ class PersonField extends Model
     protected $guarded = ['id', 'key'];
 
     protected $attributes = ['view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden'];
+
+    protected static function booted(): void
+    {
+        // Who may see a field is its area: only who may change the field itself moves it to another area, changes what the
+        // portal shows, or deletes it with its values (otherwise the settings would open e.g. a field of the area safety).
+        static::updating(function (PersonField $field): void {
+            if ($field->isDirty(['view_area', 'edit_area', 'portal'])) {
+                PersonFields::guardArea((new PersonField)->setRawAttributes($field->getRawOriginal(), true), $field);
+            }
+        });
+        static::deleting(fn (PersonField $field) => PersonFields::guardArea($field));
+    }
 
     protected function casts(): array
     {

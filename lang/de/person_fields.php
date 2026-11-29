@@ -23,6 +23,7 @@ return [
     'format_invalid' => 'Das Format braucht {number} (oder {number:4}) genau einmal; andere Klammern gibt es nur als {year}.',
     'choices_needed' => 'Eine Auswahl braucht mindestens eine Möglichkeit.',
     'choice_in_use' => 'Personen haben „:choice“ gewählt; die Möglichkeit lässt sich nicht entfernen, solange sie das haben.',
+    'area_protected' => 'Nur wer dieses Feld ändern darf (sein Bereich), verschiebt es in einen anderen Bereich, ändert die Anzeige im Portal oder löscht es.',
     'delete_hint' => 'Löscht das Feld und die Werte von :count Personen. Das lässt sich nicht rückgängig machen.',
     'assign_number' => 'Nächste Nummer vergeben', 'assign_missing' => 'Allen ohne Nummer eine vergeben', 'assign_selected' => 'Nummern vergeben (:field)',
     'assigned' => '{0} Niemand war ohne Nummer.|{1} Eine Nummer vergeben: :number|[2,*] :count Nummern vergeben.',

@@ -5,6 +5,7 @@ namespace App\Filament\Resources\PersonFields;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
@@ -79,8 +80,8 @@ class PersonFieldResource extends Resource
             TextInput::make('help')->label(__('person_fields.help'))->helperText(__('person_fields.help_hint'))->maxLength(255),
             Grid::make(2)->schema([
                 Select::make('view_area')->label(__('person_fields.view_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)
-                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.areas_hint')),
-                Select::make('edit_area')->label(__('person_fields.edit_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false),
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.areas_hint'))->disabled(fn (?PersonField $record) => self::areaLocked($record))->helperText(fn (?PersonField $record) => self::areaLocked($record) ? __('person_fields.area_protected') : null),
+                Select::make('edit_area')->label(__('person_fields.edit_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record)),
             ]),
             Grid::make(2)->schema([
                 Toggle::make('required')->label(__('person_fields.required'))->helperText(__('person_fields.required_hint'))->visible(fn ($get) => $get('type') !== 'auto_number'),
@@ -97,10 +98,18 @@ class PersonFieldResource extends Resource
                 TextInput::make('next_number')->label(__('person_fields.next_number'))->helperText(__('person_fields.next_number_hint'))->integer()->minValue(1)->maxValue(PersonFields::MAX_NUMBER)->default(1),
                 Select::make('auto_assign')->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_options'))->default('new')->selectablePlaceholder(false),
             ]),
-            Select::make('portal')->label(__('person_fields.portal'))->helperText(__('person_fields.portal_hint'))->default('hidden')->required()->selectablePlaceholder(false)
+            Select::make('portal')->label(__('person_fields.portal'))->helperText(__('person_fields.portal_hint'))->default('hidden')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record))
                 ->options(fn ($get) => $get('type') === 'auto_number' ? array_diff_key((array) __('person_fields.portal_options'), ['editable' => 1]) : __('person_fields.portal_options')),
             Toggle::make('active')->label(__('person_fields.active'))->helperText(__('person_fields.active_hint'))->default(true),
         ])->columns(1);
+    }
+
+    /** The area and the portal of a field are changed only by who may change the field itself (PersonFields::guardArea). */
+    private static function areaLocked(?PersonField $record): bool
+    {
+        $user = auth()->user();
+
+        return $record !== null && ($record->view_area !== 'people' || $record->edit_area !== 'people') && ! PersonFields::mayEdit($user instanceof Person ? $user : null, $record);
     }
 
     /** A choice that people have chosen stays. */
@@ -167,12 +176,12 @@ class PersonFieldResource extends Resource
         ])->recordActions([
             EditAction::make()->mutateDataUsing(fn (array $data, PersonField $record) => self::clean($data, $record)),
             Action::make('assign_missing')->label(__('person_fields.assign_missing'))->icon('heroicon-o-hashtag')->color('gray')->requiresConfirmation()
-                ->visible(fn (PersonField $record) => $record->type === 'auto_number' && $record->active && Permissions::current('people', 'edit'))
+                ->visible(fn (PersonField $record) => $record->type === 'auto_number' && $record->active && Permissions::current('people', 'edit') && ! self::areaLocked($record))
                 ->action(function (PersonField $record): void {
                     $count = app(PersonFields::class)->assignMissing($record);
                     Notification::make()->title(trans_choice('person_fields.assigned', $count, ['count' => $count, 'number' => '']))->success()->send();
                 }),
-            DeleteAction::make()->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
+            DeleteAction::make()->visible(fn (PersonField $record) => ! self::areaLocked($record))->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
         ]);
     }
 

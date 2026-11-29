@@ -23,6 +23,7 @@ return [
     'format_invalid' => 'The format needs {number} (or {number:4}) exactly once; other braces are only {year}.',
     'choices_needed' => 'A choice needs at least one option.',
     'choice_in_use' => 'People have chosen ":choice"; it cannot be removed while they have.',
+    'area_protected' => 'Only who may change this field (its area) moves it to another area, changes what the portal shows or deletes it.',
     'delete_hint' => 'Deletes the field and the values of :count people. This cannot be undone.',
     'assign_number' => 'Give out the next number', 'assign_missing' => 'Give numbers to everybody without one', 'assign_selected' => 'Give out numbers (:field)',
     'assigned' => '{0} Nobody was without a number.|{1} One number given out: :number|[2,*] :count numbers given out.',

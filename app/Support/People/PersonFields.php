@@ -12,6 +12,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Language;
 use App\Support\Mail\Notifier;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
@@ -133,6 +134,23 @@ class PersonFields
     public static function mayEdit(?Person $user, PersonField $field): bool
     {
         return $user instanceof Person && self::mayView($user, $field) && Permissions::allows($user, $field->edit_area, 'edit');
+    }
+
+    /**
+     * A field of another area than people (e.g. safety): moving it to another area, changing what the portal shows or
+     * deleting it with its values needs the right to change the field (in the API the scopes of its areas), before and
+     * after. Fields of the area people stay with who edits the settings. Without a user or token (console, update) it is
+     * allowed.
+     *
+     * @throws AuthorizationException
+     */
+    public static function guardArea(PersonField $before, ?PersonField $after = null): void
+    {
+        foreach (array_filter([$before, $after]) as $field) {
+            if (($field->view_area !== 'people' || $field->edit_area !== 'people') && ! self::editableNow($field)) {
+                throw new AuthorizationException((string) __('person_fields.area_protected'));
+            }
+        }
     }
 
     /** The scope of the API that stands for an area of the permissions. */

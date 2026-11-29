@@ -25,7 +25,10 @@ Formular, nicht in ein Stammdatenfeld. Gesundheitsdaten kommen nie in ein Stammd
 ## 1. Ein Feld anlegen
 
 *Personen → Stammdatenfelder → Neu* (Rollen mit dem Recht, *Einstellungen* zu bearbeiten: Administrator:innen und
-Vorstand; die anderen sehen die Seite nicht):
+Vorstand; die anderen sehen die Seite nicht). Ein Feld eines anderen Bereichs als *Personen* (z. B. *Sicherheit*) verschiebt in
+einen anderen Bereich, zeigt im Portal oder löscht nur, wer das Feld selbst ändern darf – sonst könnte sich der Vorstand ein Feld
+des Bereichs *Sicherheit* selbst öffnen (in der API braucht das Token die Scopes des Bereichs, z. B. `health:read` und
+`health:write`):
 
 | Einstellung | Bedeutung |
 |---|---|

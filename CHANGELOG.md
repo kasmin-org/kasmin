@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+- **Update to 0.33: auditors kept the audit log and the privacy pages** when an administrator had once saved the standard role
+  *Auditor* unchanged: the role form stores every area (the ones without access as empty), and the update recognised only the
+  three areas of the old standard. Such a role now gets the new standard (*Finance: view*) as well; a role an administrator
+  changed keeps its permissions.
+
 ## [0.33.0] - 2026-11-29
 
 ### Added

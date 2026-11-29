@@ -162,6 +162,22 @@ class AttendanceListTest extends TestCase
             ->set('blank', 3)->assertSee('attendance.pdf', false);
     }
 
+    public function test_fields_of_people_who_are_not_registered_need_the_right_for_everybody(): void
+    {
+        $fay = Person::query()->where('first_name', 'Fay')->sole();
+        app(PersonFields::class)->setMany($fay, [$this->badge->id => 'B-Fay']);
+        // People: view for everybody (treasurer), the area safety only for this event (a role for the own events).
+        $own = Role::query()->create(['key' => 'own_first_aid', 'name' => 'First aid of the event', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['events' => 'view', 'safety' => 'view']]);
+        $user = $this->login('treasurer');
+        auth()->forgetUser();
+        $user->roleAssignments()->create(['role_id' => $own->id, 'event_id' => $this->meeting->id]);
+        $this->actingAs($user)->withSession(['two_factor_passed' => true]);
+
+        $list = app(AttendanceList::class)->build($this->meeting, null, ['groups' => [$this->north->id], 'members' => true, 'columns' => ['field:'.$this->badge->id]]);
+        $this->assertSame(['1', 'Example Ash', 'B-Ash', ''], $list->sections[0]['rows'][0], 'the right for the event counts for its participants');
+        $this->assertSame(['3', 'Absent Fay', '', ''], $list->sections[0]['rows'][2], 'not for a member of the group who is not registered');
+    }
+
     public function test_the_address_needs_the_people_area(): void
     {
         $this->login('auditor_with_log');

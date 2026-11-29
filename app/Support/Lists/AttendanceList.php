@@ -173,7 +173,10 @@ final class AttendanceList
             $column === 'phone' => fn (Person $p) => $points($p, 'phone'),
             $column === 'email' => fn (Person $p) => $points($p, 'email'),
             $column === 'address' => fn (Person $p) => str_replace("\n", ', ', $p->addressLines()),
-            str_starts_with($column, 'field:') => fn (Person $p) => ($f = $fields->get((int) substr($column, 6))) !== null ? $fieldValue($p, $f) : '',
+            // For the participants with the rights for this event; for members of a group who are not registered (they are
+            // no people of the event) only with the rights for everybody.
+            str_starts_with($column, 'field:') => fn (Person $p, ?Participation $r) => ($f = $fields->get((int) substr($column, 6))) !== null && ($r !== null || PersonFields::visibleNow($f))
+                ? $fieldValue($p, $f) : '',
             default => function (Person $p, ?Participation $r) use ($column, $questions, $event, &$forms): string {
                 $question = $questions[$column] ?? null;
                 if ($question === null || $r === null) {

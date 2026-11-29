@@ -54,7 +54,7 @@ class ApiTokenResource extends Resource
             ->defaultSort('id', 'desc')
             ->columns([
                 TextColumn::make('name')->label(__('api.name'))->description(fn (ApiToken $r) => $r->prefix.'…'),
-                TextColumn::make('user.name')->label(__('api.user')),
+                TextColumn::make('person_name')->label(__('api.user'))->state(fn (ApiToken $record) => $record->person?->fullName()),
                 TextColumn::make('scopes')->label(__('api.scopes'))->badge()->separator(','),
                 IconColumn::make('mcp')->label('MCP')->boolean(),
                 TextColumn::make('last_used_at')->label(__('api.last_used'))->since()->placeholder('–'),

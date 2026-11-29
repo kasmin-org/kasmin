@@ -54,7 +54,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   member; whoever leaves the group loses it at once. Never the role administrator, never a group by rules or with a waitlist (such a
   group can then not change its kind or get a waitlist). Only administrators give and take these roles **and** add or remove the
   members of such a group (by hand, in bulk, by an import, by the API with `roles:write`, via MCP also `approvals:decide`);
-  automations, public forms, payments and waitlists never add anybody to it. Members of a role for the admin interface get a login.
+  automations, public forms, payments and waitlists never add anybody to it. Members of a role for the admin interface get a login address.
   Rights, own events, approvers of automations and of expense claims and the group rule *Role* read both kinds of assignments with a
   fixed number of queries. Every change (role of a group, member joining or leaving) is in the audit log. Tab *Roles* on the page of
   the group, roles through groups on the person page; REST `GET|POST /groups/{g}/roles`, `DELETE /groups/{g}/roles/{a}`, `roles` in

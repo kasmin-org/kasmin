@@ -84,7 +84,8 @@ class Mailings
 
                 continue;
             }
-            $targets = match ($subscribed !== null || in_array($subject->id, $private, true) ? 'person' : $mailing->routing) {
+            $route = $subscribed !== null || in_array($subject->id, $private, true) ? 'person' : $mailing->routing;
+            $targets = match ($route) {
                 'person' => [$subject],
                 'both' => array_merge([$subject], $subject->guardians->all()),
                 default => $subject->guardians->isNotEmpty() ? $subject->guardians->all() : [$subject],
@@ -95,8 +96,11 @@ class Mailings
 
                     continue;
                 }
-                // By post (V10): a letter of the print queue; a newsletter is never a letter.
-                $letter = $target->postal_mail && $subscribed === null;
+                // By post (V10): a letter of the print queue; a newsletter is never a letter. To "person and legal guardians" a
+                // person without e-mail address gets no letter of its own while its legal guardians get the mailing (as Routing,
+                // F4): a child entered without e-mail address is suggested "by post".
+                $guardiansGetIt = $route === 'both' && $target->id === $subject->id && $subject->guardians->isNotEmpty() && $target->primaryEmail() === null;
+                $letter = $target->postal_mail && $subscribed === null && ! $guardiansGetIt;
                 if ($target->primaryEmail() === null && ! $letter) {
                     $excluded[] = ['person' => $target, 'reason' => 'no_email'];
 

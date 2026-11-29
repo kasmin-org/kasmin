@@ -183,6 +183,10 @@ class LettersTest extends TestCase
         $child = Person::factory()->create(['first_name' => 'Cy', 'last_name' => 'Krause', 'birth_date' => '2016-01-01', 'locale' => 'en', 'postal_mail' => true]);
         app(Guardianships::class)->add($child, $email, 'admin');
         $this->assertSame([$email->id], array_map(fn (Person $p) => $p->id, Routing::recipients('event_information', $child)));
+        // F4 (0.36): the same in a mailing "to the person and its legal guardians" – no extra letter to the child.
+        $both = Mailing::query()->create(['name' => 'Camp news', 'mail_template_id' => MailTemplate::query()->where('key', 'newsletter')->value('id'),
+            'recipients' => ['person_ids' => [$child->id]], 'routing' => 'both']);
+        $this->assertSame([$email->id], array_map(fn (array $m) => $m['to']->id, app(Mailings::class)->plan($both)['mails']));
     }
 
     public function test_letters_are_marked_printed_and_put_back_with_an_entry_in_the_audit_log(): void

@@ -109,7 +109,7 @@ wählen.
 
 ### Die Beitrittsgebühr
 
-Eine Art kann eine **Beitrittsgebühr** haben: einen Betrag, der beim Eintritt einmal verrechnet wird, **in einer oder in mehreren
+Eine Art kann eine **Beitrittsgebühr** haben: einen Betrag, der beim Eintritt einmal verrechnet wird, **in einer oder in bis zu 20
 Jahresraten**. Die Raten sind gleich groß; Cent, die sich nicht teilen lassen, kommen in die erste Rate:
 
 ```
@@ -135,8 +135,9 @@ Beitrittsgebühr 2.500,00 in 3 Jahresraten (erster Tag der Mitgliedschaft: 1. Ap
   einem Wiedereintritt oder einem Ehrenmitglied.
 - **Mitgliedschaften von vor Version 0.34 und importierte Mitgliedschaften schulden keine Beitrittsgebühr** – sie sind früher
   eingetreten. Eine Art ohne Beitrag (*Zahlt Beitrag* aus) verrechnet auch keine Beitrittsgebühr.
-- Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch (verrechnet werden nur laufende
-  Mitgliedschaften). Wenn die Statuten es vorsehen, mit einer Einzelrechnung verrechnen.
+- Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch: Der Lauf eines Jahres verrechnet
+  die Mitgliedschaften, die an mindestens einem Tag dieses Jahres laufen – das Jahr des Austritts bekommt noch seine Rate, die
+  Jahre danach keine. Wenn die Statuten es vorsehen, den Rest mit einer Einzelrechnung verrechnen.
 
 ### Beispiel eines ganzen Jahres
 
@@ -153,8 +154,10 @@ Art *Mitglied*: Jahresbeitrag 40,00, *50 % ab 01.07*, Beitrittsgebühr 30,00 in 
 
 ### Grenzen
 
-- Die Beiträge eines Jahres zählen **eine Mitgliedschaft je Person**: die zuerst begonnene. Wer mitten im Jahr von *Kind* zu
-  *Mitglied* wechselt, zahlt für dieses Jahr den Beitrag der ersten Art und ab dem nächsten Jahr den der neuen.
+- Die Beiträge eines Jahres zählen **einen Jahresbeitrag je Person**: den der Mitgliedschaft, die unter denen mit Jahresbeitrag
+  zuerst begonnen hat. Wer mitten im Jahr von *Kind* zu *Mitglied* wechselt, zahlt für dieses Jahr den Beitrag der ersten Art und
+  ab dem nächsten Jahr den der neuen. Eine Mitgliedschaft ohne Jahresbeitrag (z. B. *auf Lebenszeit bezahlt*) verdeckt nie den
+  Beitrag einer anderen Art. Eine **Beitrittsgebühr** schuldet jede Mitgliedschaft, die eine hat, auch eine zweite im selben Jahr.
 - Der Beitrag als Rate einer Veranstaltung (*Art: Mitgliedsbeitrag* in den Raten einer Veranstaltung) ist immer der volle
   Jahresbeitrag; Regel des Eintrittsjahres und Beitrittsgebühr gehören zum Jahreslauf.
 - Kasmin beendet Mitgliedschaften nicht von selbst (z. B. nach einem nicht bezahlten Beitrag); dafür gibt es *Mitgliedschaft beenden

@@ -74,7 +74,7 @@ einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausge
 
 | Nr. | Kategorie (Schlüssel) | Was dazugehört – Beispiele für Aktionen |
 |---|---|---|
-| 1 | Anmeldung und Sicherheit (`security`) | An- und Abmeldungen (`login.succeeded`, `login.failed`, `logout`), zweiter Faktor, Anmeldeadressen (`address.changed`), API-Tokens (`api.token_created`, `api.auth_failed`), Rollen und wer sie hat (`Role.updated`, `RoleAssignment.created`), *Ansehen als* im Portal, der Schlüssel der Sicherungen (`system.key_shown`) |
+| 1 | Anmeldung und Sicherheit (`security`) | An- und Abmeldungen (`login.succeeded`, `login.failed`, `logout`), zweiter Faktor, Anmeldeadressen (`address.changed`), API-Tokens (`api.token_created`, `api.auth_failed`), Rollen und wer sie hat (`Role.updated`, `RoleAssignment.created`), *Ansehen als* im Portal, das Sichern des Schlüssels der Installation (`system.key_shown`, `system.key_downloaded`) |
 | 2 | Personen und Mitgliedschaften (`people`) | Personen und ihre Kontaktdaten (`Person.updated`, `ContactPoint.created`), Erziehungsberechtigte und Gäste, Gruppen und ihre Mitglieder, Mitgliedschaften und Mitgliedsarten, eigene Felder, zusammengeführte Doppelte, Importe von Personen |
 | 3 | Veranstaltungen und Anmeldungen (`events`) | Veranstaltungen, Reihen, Preise und Raten, Anmelderunden, Anmeldungen und ihr Stand (`Participation.updated`, `participation.offered`), Wartelisten, Einteilungen, Listen ohne Gesundheitsdaten (`list.exported`), Statistiken |
 | 4 | Formulare (`forms`) | Formulare und ihre Felder, ausgefüllte Formulare ohne vertrauliche Felder (`form.saved`), öffentliche Formulare |

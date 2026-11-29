@@ -101,7 +101,9 @@ Scopes `people:read` / `people:write`.
   Anmelde-Adresse ([Anmelden](login.md#wer-sich-anmelden-darf)); eine Adresse kann nur die Anmeldung einer Person sein – eine zweite
   antwortet mit `422`. Eine **bestätigte** Anmelde-Adresse kann nicht entfernt werden (`422`): Die Person ändert sie im Portal;
   solange ihre Anmeldung gesperrt ist, ersetzen Administrator:innen sie in der Verwaltung. Ein Token gibt einer Person mit einer
-  Rolle für die Verwaltung nie eine neue Anmelde-Adresse (`403`).
+  Rolle für die Verwaltung (auch einer, die erst später beginnt) nie eine neue Anmelde-Adresse (`403`). Hat eine Person schon eine
+  bestätigte Anmelde-Adresse, öffnet eine weitere, die über die API dazukommt, die Anmeldung erst, wenn die Person sie im Portal
+  bestätigt hat.
 - Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
   `refusal` (`anonymised`, `locked`, `no_address` oder `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`,
   `second_factor`, `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht über MCP), `early_login_allowed_at` und `minimum_age`.
@@ -704,9 +706,9 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Anmeldung einer Person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **und** `approvals:decide` |
 | Erziehungsberechtigte, wer zahlt | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
 | Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (nur mit „Alle Daten“) |
-| Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership` | `people:read` / `people:write` |
+| Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
 | Stammdatenfelder | `list_person_fields`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Sicherheit*: `health:read`, `health:write`, über MCP nur mit „Alle Daten“) |
-| Rollen | `list_roles`, `list_person_roles` / `assign_role`, `remove_role` | `people:read` / `roles:write` **und** `approvals:decide` |
+| Rollen | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **und** `approvals:decide` |
 | Doppelte Einträge | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Gruppen | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Veranstaltungen | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (das ganze Veranstaltungsformular: Bus, Preise, Ratenplan) | `events:read` / `events:write` |
@@ -732,6 +734,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Öffentliche Formulare | `list_public_forms`, `list_public_submissions` / `accept_public_submission`, `reject_public_submission` | `people:read` / `people:write` |
 | Mailvorlagen | `list_mail_templates`, `get_mail_template`, `preview_mail_template`, `list_mail_template_versions` / `update_mail_template`, `restore_mail_template_version` | `mail:read` / `mail:write` |
 | Aussendungen | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
+| Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mailprotokoll, Absenderprofile | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Datenschutz | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` und `people:read` / `privacy:write` |
 | Einstellungen, Webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` |

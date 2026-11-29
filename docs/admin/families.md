@@ -31,7 +31,7 @@ What uses the family:
 | Group division | "siblings apart / together" treats everybody of the family as siblings |
 | Registration rounds | one offer per family, listing its children |
 | Questions "once per family" | answered for the first child, not asked again for its siblings with **exactly the same legal guardians**; a half sibling with another legal guardian is asked again (its legal guardians must not read or overwrite what the other side answered) |
-| Mails to families | one mail per recipient, listing *its* children (see below) |
+| Mails to families | one mail per recipient, listing *its* children (see [Mailings](mail.md#mailings)) |
 
 **Why:** a stored family had to be kept up to date by hand (new partner, separated legal guardians, a child of two
 households) and was often wrong. The links are entered anyway, for the portal and the safety sheet; the family follows
@@ -77,9 +77,10 @@ Sam (2016, payer Robin) and Lou (2017, payer Robin) are one family (see the draw
   Total               300.00      Total                      525.00
 ```
 
-The family pays 825.00 instead of 900.00, as if one person paid for all three. If Robin pays for Kim too from now on,
-invoices already issued stay as they are (Kim is never invoiced twice); the next instalment puts all three on one invoice
-to Robin.
+The family pays 825.00 instead of 900.00, as if one person paid for all three. If Alex pays for Sam too from now on (Alex
+is a legal guardian of Sam; only a running legal guardian of a child can pay for it), invoices already issued stay as they
+are (Sam is never invoiced twice); the next instalment puts Kim and Sam on one invoice to Alex and Lou on Robin's, with the
+same discounts – the whole family counts, whoever pays.
 
 ## Address
 
@@ -142,8 +143,9 @@ child may log in itself ([Login](login.md#children-and-the-minimum-age)).
 - From the minimum age, a legal guardian gives the child an own login address in the portal, on the page of the child. The
   child gets a login mail at once; its first login confirms the address. The address must not be one another person already
   logs in with – a shared family address stays with the legal guardian.
-- A child with an own login reads its forms, also the safety sheet, but does not change them. The legal guardians keep seeing
-  and doing everything for it.
+- A child with an own login reads its forms, also the safety sheet, but does not change them. Registrations its legal guardians
+  made it does not cancel, it does not change their answers and does not answer a place offered for them (its own registrations
+  it still changes). The legal guardians keep seeing and doing everything for it.
 - Before the minimum age the child cannot log in, even with a login address. **The administration can allow it for one child**:
   *Allow the login before the minimum age* on the person page (*People – Edit*), with a warning that this differs from the global
   setting; *Withdraw the early login* logs the child out everywhere. Both are in the audit log. Legal guardians cannot allow it.

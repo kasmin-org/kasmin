@@ -34,6 +34,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
   selectable.
 - The form builder now offers the list *Swimmers* under *Used in lists* of a question (0.34.0 described it, but only REST/MCP
   could set it).
+- Documentation (de/en): the example of a payer change in *Families* (only a legal guardian of the child can pay for it), what
+  ordinary mailings with a newsletter template and changes after preparing do (*Newsletter*, *Mail*), the newsletter switch in
+  the portal while it is off, the yearly fee and joining fee of several memberships, the year of leaving and the limit of 20
+  instalments (*Memberships*), a child with an own login and the registrations of its legal guardians, further login addresses
+  from an import or the API, the MCP tools of memberships, roles of groups and the newsletter (*API*), the key backup in the
+  audit categories (*Data protection*).
 
 ### Security
 

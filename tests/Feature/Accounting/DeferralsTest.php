@@ -342,6 +342,13 @@ class DeferralsTest extends TestCase
         $this->assertTrue($this->camp->refresh()->deferrals_held);
         Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id]);
         $this->assertFalse($this->camp->refresh()->deferrals_held);
+        // The button does what it said when the page was shown: "Hold" on a page shown before somebody else held it holds.
+        $page = Livewire::test(DeferralsPage::class)->assertSee('Hold');
+        app(Deferrals::class)->hold($this->camp, true); // meanwhile, in another window or through REST
+        $page->callAction('hold', arguments: ['event' => $this->camp->id, 'held' => true]);
+        $this->assertTrue($this->camp->refresh()->deferrals_held, 'still held, not released');
+        Livewire::test(DeferralsPage::class)->callAction('hold', arguments: ['event' => $this->camp->id, 'held' => false]);
+        $this->assertFalse($this->camp->refresh()->deferrals_held);
         // The journal shows where a deferred line goes.
         $entry = JournalEntry::query()->where('kind', 'supplier_invoice')->with('lines.account', 'lines.deferredAccount', 'lines.event')->sole();
         $this->assertStringContainsString('→ Accommodation', view('filament.accounting.entry', ['entry' => $entry])->render());

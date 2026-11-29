@@ -185,6 +185,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- *Accounting → Deposits*: **Hold** / **Take back the hold** switched the stored state when clicked, so a page shown before somebody
+  else held the event released it again. The button now does what it said when the page was shown.
 - **Update to 0.33:** an own account with the standard name and type of a new system account (e.g. *Prepaid expenses*) was meant
   to become the system account, but the first migration of the update already added all new system accounts, so a second one
   (*Prepaid expenses 2*) was made. Installing the standard accounts now takes over such an own account, whichever migration runs

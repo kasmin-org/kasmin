@@ -60,14 +60,19 @@ class DeferralsPage extends Page
         return ['rows' => app(Deferrals::class)->overview(), 'edit' => self::canEdit()];
     }
 
+    /**
+     * Holds or takes back the hold, as the button said when the page was shown (argument "held": the state wanted): a click never undoes what
+     * somebody else did in the meantime. Without the argument (an older page) it toggles the stored state.
+     */
     public function holdAction(): Action
     {
-        return Action::make('hold')->label(fn (array $arguments) => $this->event($arguments)->deferrals_held ? __('accounting.deferrals.resume') : __('accounting.deferrals.hold'))
+        $hold = fn (array $arguments): bool => array_key_exists('held', $arguments) ? (bool) $arguments['held'] : ! $this->event($arguments)->deferrals_held;
+
+        return Action::make('hold')->label(fn (array $arguments) => $hold($arguments) ? __('accounting.deferrals.hold') : __('accounting.deferrals.resume'))
             ->color('gray')->size('sm')->requiresConfirmation()->visible(fn () => self::canEdit())
-            ->modalDescription(fn (array $arguments) => $this->event($arguments)->deferrals_held ? __('accounting.deferrals.resume_hint') : __('accounting.deferrals.hold_hint'))
-            ->action(function (array $arguments) {
-                $event = $this->event($arguments);
-                app(Deferrals::class)->hold($event, ! $event->deferrals_held);
+            ->modalDescription(fn (array $arguments) => $hold($arguments) ? __('accounting.deferrals.hold_hint') : __('accounting.deferrals.resume_hint'))
+            ->action(function (array $arguments) use ($hold) {
+                $event = app(Deferrals::class)->hold($this->event($arguments), $hold($arguments));
                 Notification::make()->title($event->deferrals_held ? __('accounting.deferrals.held_done') : __('accounting.deferrals.resumed_done'))->success()->send();
             });
     }

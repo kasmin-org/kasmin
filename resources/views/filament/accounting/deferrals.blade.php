@@ -23,7 +23,7 @@
                         @if ($edit)
                             <td class="py-1" style="text-align:end">
                                 <div style="display:flex;flex-wrap:wrap;gap:.5rem;justify-content:flex-end">
-                                    {{ ($this->holdAction)(['event' => $row['event']->id]) }}
+                                    {{ ($this->holdAction)(['event' => $row['event']->id, 'held' => ! $row['held']]) }}
                                     {{ ($this->writeOffAction)(['event' => $row['event']->id]) }}
                                 </div>
                             </td>

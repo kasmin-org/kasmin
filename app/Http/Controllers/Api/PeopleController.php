@@ -6,9 +6,12 @@ use App\Models\Household;
 use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Import\PeopleImporter;
+use App\Support\People\PersonFields;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 /**
  * People and families. Scopes: people:read, people:write.
@@ -21,8 +24,15 @@ class PeopleController extends ApiController
         $this->scope('people:read');
         $data = $request->validate([
             'search' => ['nullable', 'string', 'max:100'], 'group' => ['nullable', 'integer'], 'updated_since' => ['nullable', 'date'],
+            'field' => ['nullable', 'string', 'max:150'], 'field_value' => ['nullable', 'string', 'max:255'], 'field_from' => ['nullable', 'string', 'max:40'], 'field_to' => ['nullable', 'string', 'max:40'],
         ]);
-        $page = Person::query()->whereNull('anonymised_at')
+        $query = Person::query();
+        if (filled($data['field'] ?? null)) { // own fields (V8): value, or from/to
+            $field = app(PersonFields::class)->find($data['field']) ?? throw ValidationException::withMessages(['field' => 'Unknown field: give its id or its exact name, see GET /person-fields.']);
+            PersonFields::apiMayView($field) ?: throw new AuthorizationException('The token lacks the scope '.PersonFields::apiScope($field->view_area).' for this field.');
+            app(PersonFields::class)->filter($query, $field, $data['field_value'] ?? null, $data['field_from'] ?? null, $data['field_to'] ?? null);
+        }
+        $page = $query->whereNull('anonymised_at')
             ->when($data['search'] ?? null, fn ($q, $s) => $q->where(fn ($q) => $q->where('first_name', 'like', "%{$s}%")->orWhere('last_name', 'like', "%{$s}%")))
             ->when($data['group'] ?? null, fn ($q, $g) => $q->whereHas('groups', fn ($q) => $q->where('groups.id', $g)))
             ->when($data['updated_since'] ?? null, fn ($q, $d) => $q->where('updated_at', '>=', $d))

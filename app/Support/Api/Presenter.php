@@ -19,6 +19,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Bus;
+use App\Support\People\PersonFields;
 
 /**
  * Plain arrays for the REST API and MCP. Confidential data (safety sheets, health) is never included here; it has
@@ -41,6 +42,7 @@ class Presenter
             $data['families'] = $p->households->map(fn (Household $h) => ['id' => $h->public_id, 'name' => $h->name, 'role' => $h->getRelationValue('pivot')?->getAttribute('role')])->values()->all();
             $data['groups'] = $p->groups->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values()->all();
             $data['participations'] = $p->participations->map(fn (Participation $x) => self::participation($x))->values()->all();
+            $data['fields'] = app(PersonFields::class)->forApi($p); // own fields (V8) the token may see
         }
 
         return $data;

@@ -9,6 +9,7 @@ use App\Support\Api\Presenter;
 use App\Support\Automations\Triggers;
 use App\Support\Install\AfterMigrations;
 use App\Support\Language;
+use App\Support\People\PersonFields;
 use App\Support\RuntimeSettings;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -77,6 +78,7 @@ class AppServiceProvider extends ServiceProvider
         });
         Person::created(fn (Person $p) => Triggers::personCreated($p));
         Person::created(fn (Person $p) => app(Webhooks::class)->emit('person.created', Presenter::person($p)));
+        PersonFields::listen(); // own fields of people (V8): values relation, automatic numbers
 
         Event::listen(MigrationsEnded::class, fn (MigrationsEnded $event) => $event->method === 'up' ? AfterMigrations::run() : null);
 

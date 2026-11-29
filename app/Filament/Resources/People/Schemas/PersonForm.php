@@ -43,6 +43,7 @@ class PersonForm
                         Toggle::make('is_primary')->label(__('admin.person.primary')),
                     ]),
             ]),
+            PersonFieldsSchema::form(), // own fields (V8)
         ]);
     }
 }

@@ -93,6 +93,7 @@ class Duplicates
         }
         DB::transaction(function () use ($keep, $duplicate, $fields) {
             $snapshot = array_intersect_key($duplicate->getAttributes(), array_flip([...self::FIELDS, 'id', 'public_id']));
+            app(PersonFields::class)->beforeMerge($keep, $duplicate); // own fields: the kept person's value wins
             // One login per person: the kept person's, otherwise the duplicate's.
             $user = User::query()->where('person_id', $duplicate->id)->first();
             if ($user !== null) {

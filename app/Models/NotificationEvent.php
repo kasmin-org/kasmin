@@ -11,6 +11,7 @@ use Illuminate\Support\Carbon;
  * @property string $topic
  * @property string $summary
  * @property string|null $url
+ * @property string|null $area a right the reader needs besides the one of the topic (0.34)
  * @property Carbon $created_at
  */
 class NotificationEvent extends Model

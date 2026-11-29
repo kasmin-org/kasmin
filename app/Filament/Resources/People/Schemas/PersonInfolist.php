@@ -30,6 +30,11 @@ class PersonInfolist
             Section::make(__('admin.overview.title'))->collapsible()->schema([ViewEntry::make('overview')->hiddenLabel()->view('filament.person-overview')]),
         ];
 
+        $own = PersonFieldsSchema::infolist(); // own fields (V8), only those the user may see
+        if ($own !== null) {
+            $sections[] = $own;
+        }
+
         // Safety sheet and other forms: only for the safety role and administrators (SF20); every view is logged.
         $user = auth()->user();
         $allowed = $user instanceof User && Permissions::allows($user, 'safety');

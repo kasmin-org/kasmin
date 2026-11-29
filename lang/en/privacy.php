@@ -7,7 +7,7 @@ return [
     'anonymise' => 'Anonymise now', 'confirm' => 'Anonymise this person? This cannot be undone.', 'done' => 'The person was anonymised.',
     'has_roles' => 'This person still has an active role. Remove the role first.',
     'anonymous' => 'Anonymised',
-    'items' => ['contact_points' => 'Contact data', 'login' => 'Login', 'form_responses' => 'Form answers (incl. safety sheets)', 'mails' => 'Mails sent to the person',
+    'items' => ['person_fields' => 'Custom fields (incl. member number)', 'contact_points' => 'Contact data', 'login' => 'Login', 'form_responses' => 'Form answers (incl. safety sheets)', 'mails' => 'Mails sent to the person',
         'family_links' => 'Links to family and legal guardians', 'groups' => 'Group memberships', 'invoices' => 'Invoices', 'participations' => 'Participations', 'audit' => 'Audit log'],
     'reason_invoices' => 'legal retention period (:years years); the name stays on the invoice',
     'reason_statistics' => 'kept anonymised for statistics (year of birth, role, year)',

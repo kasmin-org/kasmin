@@ -21,3 +21,4 @@ Schedule::command('kasmin:automations:run')->everyMinute()->when(fn () => DueOnc
 Schedule::command('kasmin:webhooks:deliver')->everyMinute()->withoutOverlapping();
 Schedule::command('kasmin:privacy:retention')->everyMinute()->when(fn () => DueOnce::day('kasmin:privacy:retention', '03:30'));
 Schedule::command('kasmin:accounting:retention')->everyMinute()->when(fn () => DueOnce::day('kasmin:accounting:retention', '03:40'))->withoutOverlapping();
+Schedule::command('kasmin:person-fields:remind')->everyMinute()->when(fn () => DueOnce::day('kasmin:person-fields:remind', '06:45'));

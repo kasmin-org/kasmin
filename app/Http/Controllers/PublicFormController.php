@@ -11,6 +11,7 @@ use App\Support\Events\RegistrationException;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Newsletter;
 use App\Support\People\SignUps;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Str;
@@ -59,6 +60,7 @@ class PublicFormController extends Controller
             'askEmail' => true, 'askBirthDate' => $form->kind !== 'newsletter', 'places' => $this->places($form),
             // V9: the address as the form says; a legal guardian for minors.
             'askAddress' => $form->asksAddress() ? $form->ask_address : null, 'minorsFrom' => PublicForms::asksGuardian($form) ? PublicForms::minorsBornAfter()->toDateString() : null,
+            'guardianAge' => Settings::int('guardian_until_age'),
         ]);
     }
 

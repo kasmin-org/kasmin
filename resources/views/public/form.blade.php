@@ -49,8 +49,8 @@
             @if ($minorsFrom ?? null)
                 {{-- Minors name a legal guardian, who confirms by mail (V9). Shown by the date of birth; without JavaScript always, with the hint. --}}
                 <fieldset class="space-y-4 rounded-lg border border-kasmin-200 p-4" data-minors-from="{{ $minorsFrom }}">
-                    <legend class="px-1 text-sm font-medium">{{ __('public_minors.guardian_title') }}</legend>
-                    <p class="text-sm text-kasmin-700">{{ __('public_minors.guardian_hint') }}</p>
+                    <legend class="px-1 text-sm font-medium">{{ __('public_minors.guardian_title', ['age' => $guardianAge]) }}</legend>
+                    <p class="text-sm text-kasmin-700">{{ __('public_minors.guardian_hint', ['age' => $guardianAge]) }}</p>
                     <div class="grid gap-4 sm:grid-cols-2">
                         <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.first_name') }}</span>
                             <input name="guardian_first_name" maxlength="120" value="{{ old('guardian_first_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>

@@ -30,6 +30,7 @@ return [
     'errors' => [
         'cost_center_bookings' => 'The cost centre has bookings: move them to another cost centre, or delete them (only possible for typed-in bookings).',
         'confirmation' => 'The confirmation sentence does not match.',
+        'cost_center_documents' => 'Documents that still book name this cost centre (:what): move them to another cost centre with the bookings, or finish them first.',
         'cost_center_target' => 'Choose another cost centre to move the bookings to.',
         'receives_allocation' => 'This cost centre receives an allocation – allocations go only to cost centres that carry their result.',
         'one_must_carry' => 'At least one cost centre must carry its result.',
@@ -192,6 +193,8 @@ return [
         'default_placeholder' => 'Standard cost centre', 'delete' => 'Delete',
         'is_default' => 'The standard cost centre cannot be deleted – make another one the standard first.',
         'receives' => 'It receives an allocation in the key of: :periods. Change the keys first.',
+        'open_documents' => ['claims' => '{1} 1 open expense claim|[2,*] :count open expense claims', 'supplier_invoices' => '{1} 1 open supplier invoice|[2,*] :count open supplier invoices',
+            'assets' => '{1} 1 fixed asset|[2,*] :count fixed assets', 'flat_rates' => '{1} 1 flat rate|[2,*] :count flat rates'],
         'closed_lines' => 'It has bookings in closed periods. Reopen them first, or deactivate the cost centre instead of deleting it (it then disappears from the selection).',
         'no_bookings' => 'This cost centre has no bookings.', 'has_bookings' => '{1} It has one booking.|[2,*] It has :count bookings.',
         'what_bookings' => 'What happens to the bookings?', 'move' => 'Move them to another cost centre', 'delete_bookings' => 'Delete them for good',

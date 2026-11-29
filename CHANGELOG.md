@@ -185,6 +185,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Deleting a cost centre** moved its bookings but not the expense claims, supplier invoices, fixed assets and flat rates that
+  name it: they lost it and booked their payments, cancellations, depreciation and claims on the standard cost centre later. They
+  move with the bookings now; deleting the cost centre together with its bookings is refused while open documents name it (open
+  claims and supplier invoices, assets not disposed of, flat rates).
 - **Statistics:** *Costs and income* of an event subtracted a cancelled or corrected invoice twice – the invoice was left
   out and its credit note counted as well. Only valid invoices count now, for income and discounts.
 - Two people cancelling the same invoice at the same moment could make two credit notes and two refund proposals; the

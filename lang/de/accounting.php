@@ -30,6 +30,7 @@ return [
     'errors' => [
         'cost_center_bookings' => 'Die Kostenstelle hat Buchungen: Verschieben Sie sie in eine andere Kostenstelle oder löschen Sie sie (nur bei eingegebenen Buchungen möglich).',
         'confirmation' => 'Der Bestätigungssatz stimmt nicht.',
+        'cost_center_documents' => 'Belege, die noch buchen, nennen diese Kostenstelle (:what): Verschieben Sie sie mit den Buchungen auf eine andere Kostenstelle, oder schließen Sie sie zuerst ab.',
         'cost_center_target' => 'Wählen Sie eine andere Kostenstelle, in die die Buchungen verschoben werden.',
         'receives_allocation' => 'Diese Kostenstelle bekommt eine Umlage – Umlagen gehen nur an Kostenstellen, die ihr Ergebnis tragen.',
         'one_must_carry' => 'Mindestens eine Kostenstelle muss ihr Ergebnis tragen.',
@@ -192,6 +193,8 @@ return [
         'default_placeholder' => 'Standard-Kostenstelle', 'delete' => 'Löschen',
         'is_default' => 'Die Standard-Kostenstelle lässt sich nicht löschen – machen Sie zuerst eine andere zur Standard-Kostenstelle.',
         'receives' => 'Sie bekommt eine Umlage im Schlüssel von: :periods. Ändern Sie zuerst die Schlüssel.',
+        'open_documents' => ['claims' => '{1} 1 offene Auslage|[2,*] :count offene Auslagen', 'supplier_invoices' => '{1} 1 offene Eingangsrechnung|[2,*] :count offene Eingangsrechnungen',
+            'assets' => '{1} 1 Anlage|[2,*] :count Anlagen', 'flat_rates' => '{1} 1 Pauschale|[2,*] :count Pauschalen'],
         'closed_lines' => 'Sie hat Buchungen in abgeschlossenen Perioden. Öffnen Sie diese zuerst wieder – oder schalten Sie die Kostenstelle inaktiv, statt sie zu löschen (dann verschwindet sie aus der Auswahl).',
         'no_bookings' => 'Diese Kostenstelle hat keine Buchungen.', 'has_bookings' => '{1} Sie hat eine Buchung.|[2,*] Sie hat :count Buchungen.',
         'what_bookings' => 'Was passiert mit den Buchungen?', 'move' => 'In eine andere Kostenstelle verschieben', 'delete_bookings' => 'Endgültig löschen',

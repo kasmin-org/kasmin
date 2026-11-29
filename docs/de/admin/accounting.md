@@ -342,6 +342,14 @@ Buchungen in abgeschlossenen Perioden hat (diese wiedereröffnen oder die Kosten
 eine andere Kostenstelle verschoben; eingegebene Buchungen in offenen Perioden lassen sich stattdessen endgültig löschen, nachdem Sie den
 angezeigten Satz eingetippt haben, z. B. *3 Buchungen sollen endgültig gelöscht werden.* Vorher wird eine Sicherung erstellt.
 
+Alles, was die Kostenstelle nennt, zieht mit den Buchungen um: Veranstaltungsreihen, Raten, Mitgliedsarten, Zeilen von
+Einzelrechnungen, die Startstände der Eröffnung, Budgets, die Standard-Kostenstelle von Konten – und die Belege, die später auf sie
+buchen: Auslagen, Eingangsrechnungen (ihre Zahlungen und eine Stornierung buchen auf die Kostenstelle der Rechnung), Anlagen
+(Abschreibung und Ausscheiden) und Pauschalen. Löschen *mit* den Buchungen wird abgelehnt, solange offene Belege sie nennen, z. B.
+*Belege, die noch buchen, nennen diese Kostenstelle (1 offene Auslage, 1 Anlage)*: Sie würden später sonst auf die
+Standard-Kostenstelle buchen. Verschieben Sie sie mit den Buchungen, oder schließen Sie sie zuerst ab (Auslage entscheiden, Anlage
+ausscheiden, Pauschale löschen); erledigte Belege verlieren nur die Kostenstelle.
+
 ### Eine Kostenstelle je Veranstaltungsreihe
 
 Jede **Veranstaltungsreihe** bucht auf eine Kostenstelle, und jede Veranstaltung der Reihe bucht darauf – eine **Kostenstelle je

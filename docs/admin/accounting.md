@@ -332,6 +332,14 @@ bookings in closed periods (reopen them, or deactivate it instead). Its bookings
 in open periods can instead be deleted for good after typing the sentence Kasmin shows, e.g. *3 bookings shall be deleted for good.*
 A backup is made before.
 
+Everything that names the cost centre moves with the bookings: event series, instalments, membership types, lines of single
+invoices, the start states of the opening, budgets, the standard cost centre of accounts – and the documents that book on it later:
+expense claims, supplier invoices (their payments and a cancellation book the invoice's cost centre), fixed assets (depreciation and
+disposal) and flat rates. Deleting *with* the bookings is refused while open documents still name it, e.g. *Documents that still book
+name this cost centre (1 open expense claim, 1 fixed asset)*: they would otherwise book on the standard cost centre later. Move them
+together with the bookings, or finish them first (decide the claim, dispose of the asset, delete the flat rate); finished documents
+just lose the cost centre.
+
 ### A cost centre per event series
 
 Every **event series** books on one cost centre, and every event of the series books on it – there is **no cost centre per

@@ -102,12 +102,7 @@ class EventSeriesCostCentersTest extends TestCase
         Livewire::test(EditEventSeries::class, ['record' => $hiking->id])->assertActionHidden('delete');
         Livewire::test(ListEventSeries::class)->callTableBulkAction('delete', [$hiking, $empty]);
         $this->assertSame(['Hiking'], EventSeries::query()->pluck('name')->all(), 'only the one without events is deleted');
-        try {
-            $hiking->delete();
-            $this->fail('refused');
-        } catch (AccountingException $e) {
-            $this->assertStringContainsString('move them to another series first', $e->getMessage());
-        }
+        $this->assertThrows(fn () => $hiking->delete(), AccountingException::class, 'move them to another series first');
         $this->assertSame($hiking->cost_center_id, $event->refresh()->costCenterId());
 
         // Once its events are in another series, it can go.

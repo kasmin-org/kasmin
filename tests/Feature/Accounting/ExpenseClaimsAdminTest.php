@@ -176,7 +176,7 @@ class ExpenseClaimsAdminTest extends TestCase
         $admin = $this->user('administrator', 'Ada');
         $this->kim->forceFill(['payout_iban' => 'AT483200000012345864'])->save();
         Settings::set('ai_processing', 'non_confidential');
-        $call = fn (array $scopes, array $arguments) => $this->withToken(ApiToken::issue($admin, 'assistant', $scopes, true)['plain'])
+        $call = fn (array $scopes, array $arguments) => $this->withToken(ApiToken::issue($admin, 'assistant', array_values($scopes), true)['plain'])
             ->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'create_expense_claim',
                 'arguments' => ['person' => $this->kim->public_id, 'date' => now()->toDateString(), 'amount' => 12.5, 'purpose' => 'Paper'] + $arguments]])->assertOk();

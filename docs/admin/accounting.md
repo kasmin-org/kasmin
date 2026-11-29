@@ -25,7 +25,7 @@ program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
   twice.
 - Invoice numbers are set freely in the invoice settings (format, next number, a counter per year), so they can follow the numbers of
   the other program.
-- The switches *Use cost centres* and *Use funds* of the global settings are hidden while it is off.
+- The switches *Use cost centres*, *Use funds* and *Use budgets* of the global settings are hidden while it is off.
 
 ```text
  Use accounting: off ──────────────► invoices, payments, refunds as always; nothing is booked
@@ -86,7 +86,8 @@ paying person (see [Families](families.md#who-pays)).
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the
 year of the next summer camp. *Accounting → Settings → Periods → New period*: the first period starts the accounting; every
 further one follows the one before without a gap and takes over its active cost centres and allocation keys – its budget only
-when *Take over the budgets of the previous period* is ticked ([Budget](#taking-over-the-budget-of-the-previous-period)).
+when *Take over the budgets of the previous period* is ticked ([Budget](#taking-over-the-budget-of-the-previous-period); the box is
+only there while [budgets are used](#use-budgets)).
 
 **Kasmin never creates a period by itself** – not for a typed-in booking and not for an invoice, a payment or an expense
 claim. Create the next period in time, e.g. a few weeks before the current one ends. Why: periods (name, length, active cost
@@ -433,7 +434,8 @@ tests of Kasmin.
 ## Budget
 
 A budget is the plan of a period: what each cost centre should earn and spend. It books nothing, so it can be changed at any time,
-also in a closed period. *Periods → Budget* plans every cost centre that is active in the period in **one of two ways**:
+also in a closed period. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
+*Periods → Budget* plans every cost centre that is active in the period in **one of two ways**:
 
 1. **Planned result** – one amount: income minus costs, so a planned loss is negative. Example: the administration plans −300.00.
 2. **Budget per account** (*Add account*) – the planned amount of each income and expense account, as the income statement shows
@@ -554,6 +556,47 @@ Good to know:
 - REST and MCP: see [API](api.md) (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` with `budget`).
 
 These examples are tests of Kasmin.
+
+### Use budgets
+
+*Administration → Global settings → Accounting → Use budgets* switches the budgets on and off – next to *Use cost centres* and
+*Use funds*, and like them only shown while the [accounting is used](#use-accounting-or-only-invoicing). A new installation has
+them **off** unless the box *Budgets* was ticked in the [installer](installation.md#accounting); an installation of an earlier
+version that has budgets keeps them **on** after the update, one without budgets has them off.
+
+**Why a switch:** many organisations never plan a budget in Kasmin – they keep it in a spreadsheet or not at all. For them the
+dialog, the button, the checkbox, the report and two empty columns are only noise. Switched off, nothing of the budgets is shown;
+switched on, everything is there again.
+
+| Use budgets | on | off |
+|---|---|---|
+| *Periods → Budget* and *Budget from previous period* | shown | not shown |
+| *Periods → New period*: *Take over the budgets of the previous period* | shown (off by default) | not shown, nothing is taken over |
+| Report *Budget (plan and actual)* | in the list of reports | not in the list |
+| Report *Cost centres* | with *Budget* and *Difference* | without these two columns |
+| [Report pack](#report-pack-for-the-audit) | with the budget when the period has one | without the budget |
+| REST and MCP (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` with `budget`, `copy_budgets: true` when creating a period) | as described above | **`409`** with the reason (MCP: the error `HTTP 409`) |
+| Budgets entered before | used | **kept**, only not shown |
+
+```text
+ 2027: Use budgets on ──► summer camp planned 5,200.00, administration −300.00 (3 + 1 values stored)
+          │ switch off
+          ▼
+ 2028: no dialog, no report, no columns ──► the 4 values of 2027 stay in the database
+          │ switch on again
+          ▼
+       report Budget 2027: plan 5,200.00, actual 5,260.00, difference 60.00 – as before
+```
+
+Good to know:
+
+- **Switching is always possible**, in both directions and also with budgets: nothing is deleted, the budgets are only hidden.
+- A cost centre deleted while budgets are off still takes its budget along to the cost centre you choose (see the rules above),
+  so the budgets are complete when they are switched on again.
+- Without the accounting budgets are off too, whatever the switch says; it is kept for when the accounting is switched on.
+- The change is in the audit log as `accounting.budgets_changed` (category *Finance and accounting*) with the old and the new value
+  and where it was changed (`global` in the admin interface, `api` through REST or MCP).
+- REST and MCP: `use_budgets` in `GET|PATCH /settings` (`update_settings`), see [API](api.md).
 
 ## Deposits for later events
 
@@ -681,8 +724,8 @@ unclear and how many payments wait, with a link to the payments. Nothing is type
 | Income statement | income and expenses per account, optionally of one cost centre | a period |
 | **Income and expenditure account** | money that came in and went out, by what it was for (cash basis) – see below | a period |
 | **Statement of assets** | money, receivables and other assets, debts, net assets and the funds – see below | a day, optionally compared with a second day |
-| Cost centres | income, expenses, allocation, result, budget and difference | a period |
-| **Budget (plan and actual)** | plan, actual and difference per income and expense account, the totals and the result per cost centre, optionally of one cost centre – see [Plan and actual](#plan-and-actual) | a period |
+| Cost centres | income, expenses, allocation, result – with [budgets](#use-budgets) also budget and difference | a period |
+| **Budget (plan and actual)** – only with [budgets](#use-budgets) | plan, actual and difference per income and expense account, the totals and the result per cost centre, optionally of one cost centre – see [Plan and actual](#plan-and-actual) | a period |
 | Statement of funds | opening, result, transfers, end – provisional while the period is open | a period |
 | Ledger | all lines of an account with the running balance | from – to |
 | Open items | what people owe and what is owed to them, per person (confidential), with the unclear payments as *not assigned yet* | a day |
@@ -856,7 +899,7 @@ your organisation needs (see the table above).
    income statement, money at the start and at the end, net assets, number of bookings), **checks** that must add up (income and
    expenditure account, statement of assets, journal: debit = credit) and the contents;
 2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet, the
-   income statement, the cost centres (when switched on), the **budget** (when the period has one), the statement of funds (when
+   income statement, the cost centres (when switched on), the **budget** (when budgets are used and the period has one), the statement of funds (when
    switched on), the **fixed assets** (when there are any), the open items, the **open supplier invoices** on the last day (when there
    are supplier invoices) and the journal.
 
@@ -971,7 +1014,7 @@ tax adviser needs it to match the receipts. Only choose names if the tax adviser
 ## Accounting settings
 
 *Accounting → Settings → Accounting settings* holds the settings that belong to the accounting, for the roles that may
-edit *Finance* (*Administrator*, *Board*, *Treasurer*); the switches *Use cost centres* and *Use funds* stay in the global
+edit *Finance* (*Administrator*, *Board*, *Treasurer*); the switches *Use cost centres*, *Use funds* and *Use budgets* stay in the global
 settings, the bank account, numbers and reminders of invoices in the invoice settings.
 
 | Setting | Meaning |

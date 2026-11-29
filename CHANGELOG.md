@@ -6,6 +6,29 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Budgets are optional (Q3b):** *Global settings → Accounting → Use budgets* (next to cost centres and funds, only with the
+  accounting). Off, there is no budget dialog, no *Budget from previous period*, no box *Take over the budgets of the previous
+  period* when creating a period, no report *Budget (plan and actual)* (also not in the report pack) and no columns *Budget* and
+  *Difference* in the report *Cost centres*; `GET|PUT /accounting/periods/{period}/budgets`, `POST …/budgets/copy`,
+  `GET /accounting/reports/budget` and `copy_budgets: true` when creating a period answer **409** with the reason (MCP: the
+  same tools answer `HTTP 409`). Budgets entered before are kept and are back when it is switched on. `use_budgets` in
+  `GET|PATCH /settings` and in `update_settings` (which now also takes `use_cost_centers` and `use_funds`), with the old and the
+  new value in the audit log (`accounting.budgets_changed`).
+- **The installers ask about the accounting (Q3b):** the web installer, `kasmin:install` (`--accounting`, `--budgets`,
+  `--cost-centers`, `--funds` with `yes`/`no`, asked otherwise) and the container (`KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
+  `KASMIN_COST_CENTERS`, `KASMIN_FUNDS`) ask *Use accounting?* and, with it, for budgets (off by default), cost centres and
+  funds (funds need cost centres). Without an answer – a script without a terminal – Kasmin is installed as before: accounting on,
+  the others off.
+
+### Changed
+
+- **BREAKING – budgets are off unless chosen.** A new installation has budgets off unless they are chosen in the installer. An
+  existing installation that has budgets keeps them on after the update (migration); one without budgets has them off – switch
+  them on in the global settings when needed. `kasmin:install` in a terminal asks the new questions; scripts that run it in a
+  terminal pass the new options (or `--no-interaction`).
+
 ## [0.34.0] - 2026-11-29
 
 ### Added

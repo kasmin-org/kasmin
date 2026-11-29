@@ -354,7 +354,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `ends_on`). `PATCH /accounting/periods/{id}` ändert `name`, `starts_on` und `ends_on` einer offenen Periode; `moved` sagt, wie
   viele Buchungen jetzt zu einer anderen Periode gehören, mit `dry_run` `true` wird nichts gespeichert. Kasmin legt nie selbst
   eine Periode an. Eine neue Periode beginnt ohne Budget; `copy_budgets` `true` (Standard `false`) übernimmt das Budget der letzten
-  Periode.
+  Periode (nur, solange Budgets verwendet werden, sonst `409`).
 - **Buchungsdatum:** `GET /accounting/booking-date?date=2028-01-03` sagt, ob an dem Tag gebucht werden kann, so wie es die
   Datumsfelder der Verwaltung zeigen: `bookable`, die `period` (die des Tages, sonst die erste oder letzte, die im Weg ist) und die
   `message`, die eine Buchung an dem Tag bekommt (`null`, wenn gebucht werden kann). Jeder Endpunkt, der an einem Tag ohne offene
@@ -373,7 +373,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   und deren Zahl (`values`), und nichts ändert sich, z. B. `{"message": "The period 2028 already has budget values (2). …",
   "values": 2}`. Dann wird das ganze Budget der Periode ersetzt; die Antwort ist das Budget mit `from`, `copied` und `replaced`.
   Abgelehnt (`422`) bei einer abgeschlossenen Periode, ohne Periode davor oder wenn diese kein Budget für die aktiven Kostenstellen
-  hat. MCP: `copy_budgets` (fragen Sie den Menschen, bevor Sie `confirm_overwrite` senden).
+  hat. MCP: `copy_budgets` (fragen Sie den Menschen, bevor Sie `confirm_overwrite` senden). Solange *Budgets verwenden* aus ist
+  (`use_budgets`), antworten diese drei Endpunkte und `GET /accounting/reports/budget` mit **`409`** und dem Grund, und der Bericht
+  `cost_centers` hat keine Spalten Budget und Differenz; gespeicherte Budgets bleiben (siehe [Budgets verwenden](accounting.md#budgets-verwenden)).
 - **Umlageschlüssel:** `GET /accounting/periods/{id}/allocation-keys` (einer je umzulegender Kostenstelle),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` mit `rules` (`target`, `kind` = `fixed`, `percent`, `rest` oder
   `share`, `amount` bei `fixed`, `percent` bei `percent`) ersetzt den Schlüssel einer umzulegenden Kostenstelle in einer offenen
@@ -415,8 +417,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   antworten alle Endpunkte unter `/accounting/` und die der Auslagen, Vorschüsse, Pauschalen und `POST /payments/{id}/book-elsewhere`
   mit **`409`** und dem Grund (MCP: der Fehler `HTTP 409`); Rechnungen, Zahlungen, Rückzahlungen und das Rechnungsarchiv gehen wie
   gewohnt.
-- **Schalter:** `use_cost_centers` und `use_funds` in `GET|PATCH /settings` (`settings:write`), mit den Regeln der globalen
-  Einstellungen; dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
+- **Schalter:** `use_cost_centers`, `use_funds` und `use_budgets` in `GET|PATCH /settings` (`settings:write`, MCP
+  `update_settings`), mit den Regeln der globalen Einstellungen (`use_budgets` lässt sich immer ändern; mit altem und neuem Wert im
+  Änderungsprotokoll); dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
   mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).
 - **Aufbewahrung:** `retention_receipt_years` (1–30) und `retention_iban_days` (0–3650; `null` = unbegrenzt aufbewahrt) in
   `GET|PATCH /settings`. Eine Änderung, mit der der nächste Nachtlauf mehr Belegdateien oder IBAN-Kopien löscht als mit den

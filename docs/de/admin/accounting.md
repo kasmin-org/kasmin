@@ -25,7 +25,7 @@ Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Au
   Zahlungen werden nicht doppelt übernommen.
 - Rechnungsnummern sind in den Rechnungseinstellungen frei einstellbar (Format, nächste Nummer, Zähler je Jahr), so passen sie zu den
   Nummern des anderen Programms.
-- Die Schalter *Kostenstellen verwenden* und *Fonds verwenden* der globalen Einstellungen sind ausgeblendet, solange sie aus ist.
+- Die Schalter *Kostenstellen verwenden*, *Fonds verwenden* und *Budgets verwenden* der globalen Einstellungen sind ausgeblendet, solange sie aus ist.
 
 ```text
  Buchhaltung verwenden: aus ───────► Rechnungen, Zahlungen, Rückzahlungen wie immer; nichts wird gebucht
@@ -86,7 +86,8 @@ Namen, bis Sie ihn ändern. Guthaben gehören der zahlenden Person (siehe [Famil
 Eine Periode ist ein Zeitraum, z. B. 19. Oktober bis 18. Oktober, damit ein im Herbst verrechneter Mitgliedsbeitrag zum Jahr des
 nächsten Sommerlagers gehört. *Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode*: Die erste Periode startet die
 Buchhaltung; jede weitere folgt lückenlos auf die vorige und übernimmt deren aktive Kostenstellen und Umlageschlüssel – ihr Budget nur,
-wenn *Budgets der vorigen Periode übernehmen* angekreuzt ist ([Budget](#budget-der-vorigen-periode-übernehmen)).
+wenn *Budgets der vorigen Periode übernehmen* angekreuzt ist ([Budget](#budget-der-vorigen-periode-übernehmen); das Kästchen gibt es
+nur, solange [Budgets verwendet werden](#budgets-verwenden)).
 
 **Kasmin legt nie selbst eine Periode an** – weder für eine eingegebene Buchung noch für eine Rechnung, Zahlung oder Auslage.
 Legen Sie die nächste Periode rechtzeitig an, z. B. einige Wochen bevor die aktuelle endet. Warum: Perioden (Name, Länge, aktive
@@ -446,7 +447,8 @@ Tests von Kasmin.
 ## Budget
 
 Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts, darum lässt es sich jederzeit
-ändern, auch in einer abgeschlossenen Periode. *Buchungsperioden → Budget* plant jede Kostenstelle, die in der Periode aktiv ist, auf
+ändern, auch in einer abgeschlossenen Periode. Budgets sind optional: Es gibt sie nur, solange *Budgets verwenden* eingeschaltet ist
+([unten](#budgets-verwenden)). *Buchungsperioden → Budget* plant jede Kostenstelle, die in der Periode aktiv ist, auf
 **eine von zwei Arten**:
 
 1. **Geplantes Ergebnis** – ein Betrag: Erträge minus Kosten, ein geplanter Verlust also mit Minus. Beispiel: Die Verwaltung plant
@@ -572,6 +574,47 @@ Gut zu wissen:
 - REST und MCP: siehe [API](api.md) (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` mit `budget`).
 
 Diese Beispiele sind Tests von Kasmin.
+
+### Budgets verwenden
+
+*Administration → Globale Einstellungen → Buchhaltung → Budgets verwenden* schaltet die Budgets ein und aus – neben *Kostenstellen
+verwenden* und *Fonds verwenden* und wie diese nur sichtbar, solange die [Buchhaltung verwendet wird](#buchhaltung-verwenden--oder-nur-rechnungen).
+Eine neue Installation hat sie **aus**, außer beim [Installieren](installation.md#buchhaltung) wurde das Häkchen *Budgets* gesetzt;
+eine Installation einer früheren Version, die Budgets hat, behält sie nach dem Update **ein**, eine ohne Budgets hat sie aus.
+
+**Warum ein Schalter:** Viele Vereine planen nie ein Budget in Kasmin – sie führen es in einer Tabelle oder gar nicht. Für sie sind
+Dialog, Knopf, Kästchen, Bericht und zwei leere Spalten nur Ballast. Ausgeschaltet ist nichts von den Budgets zu sehen; eingeschaltet
+ist alles wieder da.
+
+| Budgets verwenden | ein | aus |
+|---|---|---|
+| *Buchungsperioden → Budget* und *Budget aus voriger Periode* | sichtbar | nicht sichtbar |
+| *Buchungsperioden → Neue Periode*: *Budgets der vorigen Periode übernehmen* | sichtbar (Standard: aus) | nicht sichtbar, nichts wird übernommen |
+| Bericht *Budget (Plan und Ist)* | in der Liste der Berichte | nicht in der Liste |
+| Bericht *Kostenstellen* | mit *Budget* und *Differenz* | ohne diese zwei Spalten |
+| [Berichtspaket](#berichtspaket-für-die-rechnungsprüfung) | mit dem Budget, wenn die Periode eines hat | ohne Budget |
+| REST und MCP (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` mit `budget`, `copy_budgets: true` beim Anlegen einer Periode) | wie oben beschrieben | **`409`** mit dem Grund (MCP: der Fehler `HTTP 409`) |
+| Schon eingegebene Budgets | werden verwendet | **bleiben gespeichert**, nur nicht sichtbar |
+
+```text
+ 2027: Budgets verwenden ein ──► Sommerlager geplant 5.200,00, Verwaltung −300,00 (3 + 1 Werte gespeichert)
+          │ ausschalten
+          ▼
+ 2028: kein Dialog, kein Bericht, keine Spalten ──► die 4 Werte von 2027 bleiben in der Datenbank
+          │ wieder einschalten
+          ▼
+       Bericht Budget 2027: Plan 5.200,00, Ist 5.260,00, Differenz 60,00 – wie vorher
+```
+
+Gut zu wissen:
+
+- **Umschalten geht immer**, in beide Richtungen und auch mit Budgets: Nichts wird gelöscht, die Budgets werden nur ausgeblendet.
+- Eine Kostenstelle, die gelöscht wird, während Budgets aus sind, nimmt ihr Budget trotzdem zu der gewählten Kostenstelle mit (siehe
+  die Regeln oben) – die Budgets sind also vollständig, wenn sie wieder eingeschaltet werden.
+- Ohne Buchhaltung sind auch die Budgets aus, egal was der Schalter sagt; er bleibt für das Einschalten der Buchhaltung erhalten.
+- Die Änderung steht im Änderungsprotokoll als `accounting.budgets_changed` (Kategorie *Finanzen und Buchhaltung*) mit altem und neuem
+  Wert und wo sie gemacht wurde (`global` in der Verwaltung, `api` über REST oder MCP).
+- REST und MCP: `use_budgets` in `GET|PATCH /settings` (`update_settings`), siehe [API](api.md).
 
 ## Anzahlungen für spätere Veranstaltungen
 
@@ -703,8 +746,8 @@ eingegeben.
 | Erfolgsrechnung | Erträge und Aufwände je Konto, auf Wunsch einer Kostenstelle | eine Periode |
 | **Einnahmen-Ausgaben-Rechnung** | Geld, das herein- und hinausging, nach dem, wofür es war (nach Zahlung) – siehe unten | eine Periode |
 | **Vermögensübersicht** | Geld, Forderungen und sonstiges Vermögen, Schulden, Reinvermögen und die Fonds – siehe unten | einen Tag, auf Wunsch im Vergleich mit einem zweiten Tag |
-| Kostenstellen | Erträge, Aufwände, Umlage, Ergebnis, Budget und Differenz | eine Periode |
-| **Budget (Plan und Ist)** | Plan, Ist und Differenz je Ertrags- und Aufwandskonto, die Summen und das Ergebnis je Kostenstelle, auf Wunsch nur einer – siehe [Plan und Ist](#plan-und-ist) | eine Periode |
+| Kostenstellen | Erträge, Aufwände, Umlage, Ergebnis – mit [Budgets](#budgets-verwenden) auch Budget und Differenz | eine Periode |
+| **Budget (Plan und Ist)** – nur mit [Budgets](#budgets-verwenden) | Plan, Ist und Differenz je Ertrags- und Aufwandskonto, die Summen und das Ergebnis je Kostenstelle, auf Wunsch nur einer – siehe [Plan und Ist](#plan-und-ist) | eine Periode |
 | Fondsspiegel | Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode offen ist | eine Periode |
 | Kontoblatt | alle Zeilen eines Kontos mit laufendem Stand | von – bis |
 | Offene Posten | was Personen schulden und was ihnen geschuldet wird, je Person (vertraulich), mit den ungeklärten Zahlungen als *noch nicht zugeordnet* | einen Tag |
@@ -879,7 +922,7 @@ Organisation braucht (siehe Tabelle oben).
    Erfolgsrechnung, Geldbestand am Anfang und am Ende, Reinvermögen, Zahl der Buchungen), **Kontrollen**, die aufgehen müssen
    (Einnahmen-Ausgaben-Rechnung, Vermögensübersicht, Journal: Soll = Haben), und dem Inhalt;
 2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz, der Erfolgsrechnung, den
-   Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
+   Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn Budgets verwendet werden und die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
    **Anlagenspiegel** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
    Eingangsrechnungen gibt) und dem Journal.
 
@@ -998,7 +1041,7 @@ vermerkt es.
 
 *Buchhaltung → Einstellungen → Buchhaltungseinstellungen* enthält die Einstellungen, die zur Buchhaltung gehören, für die
 Rollen, die *Finanzen* bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*); die Schalter *Kostenstellen
-verwenden* und *Fonds verwenden* bleiben in den globalen Einstellungen, Bankkonto, Nummern und Erinnerungen der Rechnungen
+verwenden*, *Fonds verwenden* und *Budgets verwenden* bleiben in den globalen Einstellungen, Bankkonto, Nummern und Erinnerungen der Rechnungen
 in den Rechnungseinstellungen.
 
 | Einstellung | Bedeutung |

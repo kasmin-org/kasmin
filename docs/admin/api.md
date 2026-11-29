@@ -344,7 +344,8 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
 - **Periods:** `GET|POST /accounting/periods` (`name`, `starts_on` – only for the first period, later the day after the last –,
   `ends_on`). `PATCH /accounting/periods/{id}` changes `name`, `starts_on` and `ends_on` of an open period; `moved` says how
   many bookings now belong to another period, with `dry_run` `true` nothing is saved. Kasmin never creates a period by itself.
-  A new period starts without a budget; `copy_budgets` `true` (default `false`) takes over the budget of the last period.
+  A new period starts without a budget; `copy_budgets` `true` (default `false`) takes over the budget of the last period (only while
+  budgets are used, otherwise `409`).
 - **Booking date:** `GET /accounting/booking-date?date=2028-01-03` says whether something can be booked on the day, as the date
   fields of the admin interface show it: `bookable`, the `period` (the one of the day, else the first or last one in the way) and
   the `message` a booking on that day gets (`null` when it can be booked). Every endpoint that books on a day without an open
@@ -363,7 +364,9 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `422` with their number (`values`) and nothing changes, e.g. `{"message": "The period 2028 already has budget values (2). …",
   "values": 2}`. Then the whole budget of the period is replaced; the answer is the budget with `from`, `copied` and `replaced`.
   Refused (`422`) for a closed period, without a period before, or when that has no budget for the active cost centres. MCP:
-  `copy_budgets` (ask the human before sending `confirm_overwrite`).
+  `copy_budgets` (ask the human before sending `confirm_overwrite`). While *Use budgets* is off (`use_budgets`), these three
+  endpoints and `GET /accounting/reports/budget` answer **`409`** with the reason, and the report `cost_centers` has no columns
+  budget and difference; the budgets stored stay (see [Use budgets](accounting.md#use-budgets)).
 - **Allocation keys:** `GET /accounting/periods/{id}/allocation-keys` (one per allocated cost centre),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` with `rules` (`target`, `kind` = `fixed`, `percent`, `rest` or
   `share`, `amount` for `fixed`, `percent` for `percent`) replaces the key of one allocated cost centre in an open period, with the
@@ -401,8 +404,9 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   expense claim or supplier invoice is open, else `422` with the reason. While it is off, every endpoint under `/accounting/` and
   those of expense claims, advances, flat rates and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
   error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
-- **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
-  settings; `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
+- **Switches:** `use_cost_centers`, `use_funds` and `use_budgets` in `GET|PATCH /settings` (`settings:write`, MCP
+  `update_settings`), with the rules of the global settings (`use_budgets` can always be changed; with the old and the new value
+  in the audit log); `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
 - **Retention:** `retention_receipt_years` (1–30) and `retention_iban_days` (0–3650; `null` = kept for good) in
   `GET|PATCH /settings`. A change that lets the next nightly run delete more receipt files or IBAN copies than the saved periods

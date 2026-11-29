@@ -27,8 +27,8 @@ script checks it before it starts.
 6. Point the document root of your domain to the `public` folder of the target directory and open `/install`:
    organisation name, **language** (German or English – the one language of the installation, see
    [System](system.md#language)), the [**template**](#templates) (*Children's and youth camp* or *Club without
-   children*), **standard content** in this language (or none – not recommended) and the first
-   administrator. Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
+   children*), **standard content** in this language (or none – not recommended), whether the [**accounting**](#accounting)
+   is used – with it the boxes *Budgets*, *Cost centres* and *Funds* – and the first administrator. Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
    The installer also checks that the database offers InnoDB and stops with a clear message if it does not.
 7. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
    key*). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
@@ -50,7 +50,8 @@ cd /srv/kasmin && php artisan kasmin:install
 ```
 
 `kasmin:install` asks for the [template](#templates) (`--template=camp` or `--template=club` without the question; a
-script without a terminal gets the camp), shows the disclaimer and asks to confirm it; `--accept-disclaimer` confirms it
+script without a terminal gets the camp), for the [accounting](#accounting) (`--accounting`, `--budgets`, `--cost-centers`,
+`--funds` with `yes` or `no` without the questions), shows the disclaimer and asks to confirm it; `--accept-disclaimer` confirms it
 without the question (for scripts). A script without a terminal that does not pass it installs anyway, and an administrator confirms the
 disclaimer on the system page (*About Kasmin*).
 
@@ -88,6 +89,43 @@ With *No defaults* the template only sets the switch for children. The demo data
   *Child* and *Junior counsellor* and the sibling discount to the event types.
 
 The template is stored with the installation (`installed_template`, `KASMIN_TEMPLATE` in a [container](docker.md)).
+
+## Accounting
+
+The installers ask whether Kasmin keeps the books, and what of the accounting is used:
+
+| Question | Default | Off means | Later |
+|---|---|---|---|
+| **Use accounting?** | yes | Kasmin only invoices: invoices, payments, refunds; no periods, bookings, expense claims, reports ([details](accounting.md#use-accounting-or-only-invoicing)) | *Accounting → Settings → Accounting settings* |
+| **Budgets** (only with the accounting) | off | no budget dialog, no report *Budget (plan and actual)*, no budget columns ([details](accounting.md#use-budgets)) | *Administration → Global settings* |
+| **Cost centres** (only with the accounting) | off | everything is booked on the standard cost centre, the field is not shown ([details](accounting.md#cost-centres)) | *Administration → Global settings* |
+| **Funds** (only with cost centres) | off | all results go to the general fund ([details](accounting.md#funds)) | *Administration → Global settings* |
+
+```text
+ Use accounting? ── no ──► only invoices (budgets, cost centres and funds stay off)
+        │ yes
+        ▼
+ [ ] Budgets   [ ] Cost centres   [ ] Funds  (funds need cost centres)
+```
+
+Without the accounting the three boxes do not count, whatever is ticked. Funds without cost centres are refused with a clear
+message, nothing is installed. Nothing of it is final – every answer is an ordinary setting:
+
+- The accounting can be switched on at any time; switched **off** only while nothing is booked.
+- Budgets can be switched on and off at any time; budgets entered are kept while they are off.
+- Cost centres can be switched off only with one cost centre that carries its result and without funds; funds only with the
+  general fund alone.
+
+On the command line the same questions are asked (`yes`/`no`); the options answer them for scripts:
+
+```sh
+php artisan kasmin:install --organisation="Example Camp" --locale=en --template=camp \
+    --accounting=yes --budgets=yes --cost-centers=yes --funds=no --admin-name="Alex Example" --admin-email=admin@example.org
+```
+
+A script **without a terminal** that leaves them out gets the defaults – accounting on, budgets, cost centres and funds off – as
+Kasmin was installed before. In a [container](docker.md) the variables `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
+`KASMIN_COST_CENTERS` and `KASMIN_FUNDS` (`true`/`false`) answer them.
 
 ## Disclaimer
 

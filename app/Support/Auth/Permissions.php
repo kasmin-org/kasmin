@@ -59,6 +59,9 @@ class Permissions
         return false;
     }
 
+    /** Areas in which the events a person organises count as its own events for roles that count for these (V14). */
+    public const ORGANISED_AREAS = ['events', 'people'];
+
     /** Days after the end in which an event still counts as an own event (RO01). */
     public const OWN_EVENT_DAYS = 180;
 
@@ -99,9 +102,11 @@ class Permissions
             $ids = $ids->merge(Participation::query()->where('person_id', $person->id)->whereIn('role_key', ['staff', 'junior_counsellor'])->whereIn('status', EventLists::STATUSES)->get()
                 ->reject(fn (Participation $p) => $p->isOwn() && $p->status === 'registered')->pluck('event_id'));
         }
-        // The events the person organises (V14): own events of its roles for the own events, and the events of the right
-        // "create own events", which sees and edits them whatever else the role may.
-        if ($byRole || ($area === 'events' && $admin && self::createsOwnEvents($person))) {
+        // The events the person organises (V14): own events of its roles for the own events – for the areas events and people
+        // only, as who creates own events organises them itself; safety, finance and the rest need the role for the event or
+        // a confirmed place in the team – and the events of the right "create own events", which sees and edits them
+        // whatever else the role may.
+        if (($byRole && in_array($area, self::ORGANISED_AREAS, true)) || ($area === 'events' && $admin && self::createsOwnEvents($person))) {
             $ids = $ids->merge(Event::query()->where('organiser_id', $person->id)->pluck('id'));
         }
 

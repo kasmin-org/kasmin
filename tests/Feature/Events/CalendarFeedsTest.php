@@ -285,4 +285,16 @@ class CalendarFeedsTest extends TestCase
         // A calendar program may stop reading at them (RFC 5545 allows no control characters in text); line breaks stay.
         $this->assertSame("ab c\\nd\tx", ICal::text("a\x00\x0Bb\x1F \x7Fc\nd\tx"));
     }
+
+    public function test_the_feeds_set_no_cookie(): void
+    {
+        $this->event('Winter evening', '2027-01-05 19:00');
+        $me = $this->person('Gale');
+        $link = (string) app(CalendarLinks::class)->create($me);
+        // Calendar programs keep no cookies: no session for every poll, and nothing a cache could hand on to others.
+        foreach ([$this->get('/calendar.ics'), $this->get(parse_url($link, PHP_URL_PATH))] as $response) {
+            $response->assertOk()->assertCookieMissing((string) config('session.cookie'))->assertCookieMissing('XSRF-TOKEN');
+        }
+        $this->get('/calendar')->assertOk();
+    }
 }

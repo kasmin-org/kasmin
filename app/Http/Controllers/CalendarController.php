@@ -7,7 +7,12 @@ use App\Models\EventSeries;
 use App\Support\Calendar\CalendarLinks;
 use App\Support\Calendar\Feeds;
 use App\Support\Calendar\ICal;
+use Illuminate\Cookie\Middleware\AddQueuedCookiesToResponse;
+use Illuminate\Cookie\Middleware\EncryptCookies;
+use Illuminate\Foundation\Http\Middleware\PreventRequestForgery;
 use Illuminate\Http\Request;
+use Illuminate\Session\Middleware\StartSession;
+use Illuminate\View\Middleware\ShareErrorsFromSession;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
@@ -18,6 +23,9 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class CalendarController extends Controller
 {
+    /** Middleware of the web group the feeds go without: they need no session, form token or cookie. */
+    public const STATELESS = [EncryptCookies::class, AddQueuedCookiesToResponse::class, StartSession::class, ShareErrorsFromSession::class, PreventRequestForgery::class];
+
     public function __construct(private readonly Feeds $feeds, private readonly ICal $ical) {}
 
     public function feed(Request $request): Response

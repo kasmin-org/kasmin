@@ -78,9 +78,13 @@ Route::get('/events/{publicId}', [PublicEventController::class, 'show'])->name('
 Route::get('/events/{publicId}/image', [PublicEventController::class, 'image'])->name('public.event.image');
 Route::get('/event-documents/{document}', [PublicEventController::class, 'document'])->whereNumber('document')->name('event.document');
 // Calendars (V14): the public feed, the list of dates for websites (?embed=1) and the personal feed by its secret link.
-Route::get('/calendar.ics', [CalendarController::class, 'feed'])->middleware('throttle:api')->name('public.calendar.ics');
+// The feeds are read by calendar programs, which keep no cookies: no session (a new one for every poll otherwise) and no
+// cookie on an answer that caches may keep (public, max-age).
+Route::withoutMiddleware(CalendarController::STATELESS)->group(function () {
+    Route::get('/calendar.ics', [CalendarController::class, 'feed'])->middleware('throttle:api')->name('public.calendar.ics');
+    Route::get('/calendar/{token}.ics', [CalendarController::class, 'personal'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:api')->name('calendar.personal');
+});
 Route::get('/calendar', [CalendarController::class, 'list'])->name('public.calendar');
-Route::get('/calendar/{token}.ics', [CalendarController::class, 'personal'])->where('token', '[A-Za-z0-9]{40}')->middleware('throttle:api')->name('calendar.personal');
 Route::get('/address/{token}', [PortalProfileController::class, 'confirmation'])->name('address.confirm');
 Route::post('/address/{token}', [PortalProfileController::class, 'confirm'])->middleware('throttle:login-link')->name('address.confirm.store');
 Route::get('/register/confirm/{token}', [PublicRegistrationController::class, 'confirmation'])->name('register.confirm');

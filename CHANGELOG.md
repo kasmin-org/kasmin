@@ -101,7 +101,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   installed Kasmin without the confirmation.
 - **InnoDB is checked (R26):** the installers (`kasmin-setup.php`, `/install`, `kasmin:install`) refuse a database server without
   InnoDB with a clear message; the system status reports every table that is not InnoDB as an error (with a system notification)
-  and converts them after a backup with *Convert the tables to InnoDB*. SQLite skips the checks.
+  and converts them after a backup with *Convert the tables to InnoDB*. The update to 0.34 converts tables that are still
+  MyISAM first (after its backup): the new tables have foreign keys to them, which InnoDB refuses. SQLite skips the checks.
 - Notifications can need a right besides their topic (column `area` of `notification_events`); the PHP extension `sodium` is listed
   as recommended.
 

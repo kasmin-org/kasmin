@@ -84,6 +84,40 @@ class DisclaimerAndInnoDbTest extends TestCase
         $this->assertFalse(Schema::hasTable('people'));
     }
 
+    public function test_the_update_converts_tables_that_are_not_innodb_before_the_new_tables_of_0_34(): void
+    {
+        $engine = new class extends DatabaseEngine
+        {
+            /** @var list<string> */
+            public array $converted = [];
+
+            public function applies(): bool
+            {
+                return true;
+            }
+
+            public function tablesNotInnoDb(): ?array
+            {
+                return $this->converted === [] ? ['people' => 'MyISAM', 'groups' => 'MyISAM'] : [];
+            }
+
+            public function convert(): array
+            {
+                return $this->converted = ['people', 'groups'];
+            }
+        };
+        $this->app->instance(DatabaseEngine::class, $engine);
+        $files = glob(database_path('migrations/*.php')) ?: [];
+        sort($files);
+        $convert = array_values(array_filter($files, fn (string $f) => str_contains($f, 'convert_tables_to_innodb')));
+        $this->assertCount(1, $convert, 'a migration converts the tables');
+        // New tables of 0.34 have foreign keys to people, groups, roles and events: InnoDB refuses them towards MyISAM.
+        $this->assertLessThan(array_search(database_path('migrations/2027_04_10_000100_replace_families_by_guardianships.php'), $files, true), array_search($convert[0], $files, true));
+        $migration = require $convert[0];
+        $migration->up();
+        $this->assertSame(['people', 'groups'], $engine->converted);
+    }
+
     public function test_the_cli_installer_asks_for_the_disclaimer(): void
     {
         $question = 'I have read the disclaimer and accept it';

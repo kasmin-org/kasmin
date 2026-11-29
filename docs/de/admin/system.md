@@ -236,6 +236,9 @@ Nummer) und Fremdschlüssel. Die ältere Engine **MyISAM** hat nichts davon, und
   stellt die Tabellen nacheinander um (`ALTER TABLE … ENGINE = InnoDB`); die Daten bleiben, wie sie sind. Fremdschlüssel,
   die MyISAM übergangen hat, werden nicht nachträglich angelegt. In phpMyAdmin geht dasselbe mit *Operationen →
   Tabellenoptionen → Speicher-Engine → InnoDB* für jede angezeigte Tabelle.
+- **Das Update auf 0.34** stellt solche Tabellen selbst um, nach dem Backup des Updates und vor seinen neuen Tabellen: Diese
+  haben Fremdschlüssel auf *people*, *groups*, *roles* und *events*, und InnoDB lehnt sie zu einer MyISAM-Tabelle ab (das Update
+  bliebe auf halbem Weg stehen, und der Knopf oben ist während eines ausstehenden Updates nicht erreichbar).
 
 SQLite (Tests, kleine Probeinstallationen) hat keine Speicher-Engines; die Prüfungen entfallen dort.
 

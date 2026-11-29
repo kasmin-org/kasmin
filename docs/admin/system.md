@@ -233,6 +233,9 @@ people who issue an invoice at the same moment do not get the same number) and f
   the tables one by one (`ALTER TABLE … ENGINE = InnoDB`); the data stay as they are. Foreign keys that MyISAM ignored
   are not added afterwards. With phpMyAdmin the same is *Operations → Table options → Storage Engine → InnoDB* for
   every table listed.
+- **The update to 0.34** converts such tables by itself, after the backup of the update and before its new tables: they
+  have foreign keys to *people*, *groups*, *roles* and *events*, which InnoDB refuses towards a MyISAM table (the update
+  would stop half way, and the button above cannot be reached while an update is pending).
 
 SQLite (tests, small trial installations) has no storage engines; the checks are skipped there.
 

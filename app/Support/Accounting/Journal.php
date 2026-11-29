@@ -115,7 +115,10 @@ class Journal
             }
             // Every booking needs an open period on its day; Kasmin never creates one by itself (R12). The refusal names the
             // period in the way with its dates, so the documents wait and people see what to do.
+            // Read with a shared lock: a closing of the period (which locks it for update) waits for the bookings in progress,
+            // and a booking waits for a closing in progress – so nothing is booked into a period while it is being closed.
             $period = Period::of($date);
+            $period = $period !== null ? Period::query()->whereKey($period->id)->sharedLock()->first() : null;
             if ($period === null || ($period->isClosed() && ! $closing)) {
                 throw new AccountingException((string) $this->periods->refusal($date));
             }

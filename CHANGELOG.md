@@ -185,6 +185,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Closing:** the depreciation, the allocations and the deposits were taken from the preview worked out before the period was
+  locked, so a booking made in that moment was not allocated, and a booking could still slip into a period while it was being
+  closed. The closing works them out again under the lock, and bookings read the period with a shared lock (they wait for a closing
+  in progress).
 - **Deposits: a postponed event** took back only what Kasmin had moved for it; income and expenses booked with the event straight
   into the result while it was still in that period (e.g. the house paid in March for a camp in July, then postponed by a year)
   stayed in the result of the old year. Kasmin now defers them in their open period (new kind *Deferred: event postponed*) and moves

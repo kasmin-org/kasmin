@@ -155,10 +155,17 @@ class Closing
         if ($preview['errors'] !== []) {
             throw new AccountingException(implode(' ', $preview['errors']));
         }
-        DB::transaction(function () use ($period, $preview) {
+
+        return DB::transaction(function () use ($period) {
             // Locked and checked again: a closing sent twice (e.g. retried after a timeout) books only once.
             if (Period::query()->whereKey($period->id)->lockForUpdate()->value('status') === 'closed') {
                 throw AccountingException::because('already_closed');
+            }
+            // Worked out again under the lock: a booking made since the preview above (bookings wait for the lock) is in
+            // the depreciation, the allocation and the closing.
+            $preview = $this->preview($period->refresh());
+            if ($preview['errors'] !== []) {
+                throw new AccountingException(implode(' ', $preview['errors']));
             }
             // The depreciation of the fixed assets, one booking per asset on the last day of the period.
             foreach ($preview['depreciation'] as $row) {
@@ -206,8 +213,8 @@ class Closing
             }
             $period->forceFill(['status' => 'closed', 'closed_at' => now(), 'closed_by_id' => auth()->id(), 'reopened_reason' => null])->save();
             Audit::record('period.closed', $period);
-        });
 
-        return $preview;
+            return $preview;
+        });
     }
 }

@@ -597,6 +597,11 @@ period still open) block the closing. Closing first moves the deposits for event
 and the allocations, carries every result into its fund, sets income and expenses back to 0 and locks the period. Periods are closed
 in the order of their dates.
 
+What the closing books is worked out once more **at the moment it locks the period**, not taken from the preview: a booking made in
+between – by another person, an import or the nightly run – is depreciated, allocated and carried into the fund like every other one.
+While a closing runs, bookings into the period wait for it and are then refused (the period is closed); a closing waits for the bookings
+in progress.
+
 ## Bank and cash accounts
 
 *Accounting → Bank and cash accounts* shows the balance of every money account. Type in the balance of the bank statement to compare,

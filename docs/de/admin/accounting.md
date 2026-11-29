@@ -619,6 +619,11 @@ Fehler (eine umgelegte Kostenstelle ohne Schlüssel, eine frühere Periode noch 
 die Anzahlungen für Veranstaltungen der Periode in sie um, dann die Abschreibungen und die Umlagen, überträgt jedes Ergebnis in seinen
 Fonds, stellt Erträge und Aufwände auf 0 und sperrt die Periode. Perioden werden in der Reihenfolge ihrer Daten abgeschlossen.
 
+Was der Abschluss bucht, wird **im Moment, in dem er die Periode sperrt,** noch einmal berechnet und nicht aus der Vorschau übernommen:
+Eine Buchung, die dazwischen kommt – von einer anderen Person, einem Import oder dem Nachtlauf –, wird wie jede andere abgeschrieben,
+umgelegt und in den Fonds übertragen. Während ein Abschluss läuft, warten Buchungen in die Periode auf ihn und werden dann abgelehnt
+(die Periode ist abgeschlossen); ein Abschluss wartet auf die Buchungen, die gerade laufen.
+
 ## Bank- und Kassakonten
 
 *Buchhaltung → Bank- und Kassakonten* zeigt den Stand jedes Geldkontos. Tippen Sie den Stand laut Kontoauszug ein, um zu vergleichen, und

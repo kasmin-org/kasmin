@@ -11,12 +11,45 @@ use App\Support\Auth\Logins;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** The storage folder of this test process when the tests run in parallel (null: not yet prepared). */
+    private static ?string $parallelStorage = null;
+
+    /**
+     * With `php artisan test --parallel` every process gets its own storage folder (storage/framework/testing/parallel/<n>):
+     * locks (upgrade), update files, backups, uploads on the local disk, logs and compiled views of one process never meet
+     * those of another. The folder is emptied when the process starts, so no run sees what the run before left behind.
+     */
+    public function createApplication()
+    {
+        self::useOwnStorageInParallel();
+
+        return parent::createApplication();
+    }
+
+    private static function useOwnStorageInParallel(): void
+    {
+        $token = $_SERVER['TEST_TOKEN'] ?? null;
+        if (empty($_SERVER['LARAVEL_PARALLEL_TESTING']) || ! is_scalar($token) || ! ctype_digit((string) $token)) {
+            return;
+        }
+        if (self::$parallelStorage === null) {
+            $root = dirname(__DIR__).'/storage/framework/testing/parallel/'.$token;
+            (new Filesystem)->deleteDirectory($root);
+            foreach (['app/private', 'app/public', 'framework/cache/data', 'framework/sessions', 'framework/testing', 'framework/views', 'logs'] as $dir) {
+                @mkdir($root.'/'.$dir, 0775, true);
+            }
+            self::$parallelStorage = $root;
+        }
+        $_ENV['LARAVEL_STORAGE_PATH'] = self::$parallelStorage;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

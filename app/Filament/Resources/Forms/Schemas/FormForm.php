@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Support\Forms\ChoiceLists;
+use App\Support\Forms\FieldLabels;
 use App\Support\Forms\Formats;
 use App\Support\Records\UniqueName;
 use Filament\Forms\Components\DatePicker;
@@ -47,6 +48,13 @@ class FormForm
                 Repeater::make('fields')->relationship()->orderColumn('sort')->label(__('admin.form.fields'))->hiddenLabel()->collapsible()->cloneable()
                     ->itemLabel(fn (array $state) => (OneText::of($state['label'] ?? null) ?: '…').' · '.__('admin.form.types.'.($state['type'] ?? 'text')))
                     ->addActionLabel(__('admin.form.add_field'))->columns(['md' => 2])
+                    // A label only once per form (R14).
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
+                        $double = FieldLabels::duplicates(array_map(fn ($row) => is_array($row) ? ($row['label'] ?? null) : null, is_array($value) ? array_values($value) : []));
+                        if ($double !== []) {
+                            $fail(FieldLabels::message($double));
+                        }
+                    })
                     ->mutateRelationshipDataBeforeFillUsing(fn (array $data) => self::toRows($data))
                     ->mutateRelationshipDataBeforeSaveUsing(fn (array $data) => self::fromRows($data))
                     ->mutateRelationshipDataBeforeCreateUsing(fn (array $data) => self::fromRows($data))

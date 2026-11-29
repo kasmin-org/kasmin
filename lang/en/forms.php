@@ -30,4 +30,8 @@ return [
     'choice_lists' => ['carriers_at' => 'Health insurance carriers: Austria', 'carriers_de' => 'Health insurance carriers: Germany', 'carriers_ch' => 'Health insurance carriers: Switzerland'],
     'order' => 'Order of the legal guardians as emergency contacts',
     'summary' => 'Summary by e-mail to myself', 'summary_none' => 'No summary', 'summary_without_numbers' => 'All information except insurance numbers', 'summary_hint' => 'The summary contains health information and goes only to your own e-mail address.',
+    // R14: a label once per form
+    'duplicate_labels' => 'A label appears only once in a form; twice now: :labels. Please give the fields different labels.',
+    'duplicate_labels_check' => 'Labels of form fields', 'duplicate_labels_title' => 'Forms with the same label twice',
+    'duplicate_labels_notice' => 'These forms have two fields with the same label, from before Kasmin allowed each label only once: :forms. Lists, exports and mail placeholders cannot tell such fields apart. Please give the fields different labels; nothing was renamed.',
 ];

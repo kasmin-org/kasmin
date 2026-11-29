@@ -30,4 +30,8 @@ return [
     'choice_lists' => ['carriers_at' => 'Krankenversicherungen: Österreich', 'carriers_de' => 'Krankenversicherungen: Deutschland', 'carriers_ch' => 'Krankenversicherungen: Schweiz'],
     'order' => 'Reihenfolge der Erziehungsberechtigten als Notfallkontakte',
     'summary' => 'Zusammenfassung per E-Mail an mich selbst', 'summary_none' => 'Keine Zusammenfassung', 'summary_without_numbers' => 'Alle Angaben außer Versicherungsnummern', 'summary_hint' => 'Die Zusammenfassung enthält Gesundheitsdaten und geht nur an Ihre eigene E-Mail-Adresse.',
+    // R14: eine Bezeichnung nur einmal je Formular
+    'duplicate_labels' => 'Eine Bezeichnung darf in einem Formular nur einmal vorkommen; doppelt sind: :labels. Bitte den Feldern unterschiedliche Bezeichnungen geben.',
+    'duplicate_labels_check' => 'Bezeichnungen der Formularfelder', 'duplicate_labels_title' => 'Formulare mit doppelten Bezeichnungen',
+    'duplicate_labels_notice' => 'Diese Formulare haben zwei Felder mit derselben Bezeichnung, aus der Zeit, bevor Kasmin jede Bezeichnung nur einmal erlaubte: :forms. Listen, Exporte und Mail-Platzhalter können solche Felder nicht unterscheiden. Bitte den Feldern unterschiedliche Bezeichnungen geben; umbenannt wurde nichts.',
 ];

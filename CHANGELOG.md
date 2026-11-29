@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-11-29
+
 ### Added
 
 - **Adults keep their own details (V7):** every person form is *for children* (people with a running legal guardian,
@@ -1357,7 +1359,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.33.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.34.0...develop
+[0.34.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.0
 [0.33.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.1
 [0.33.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.0
 [0.32.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.32.2

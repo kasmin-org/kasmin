@@ -224,7 +224,7 @@ final class Deferrals
      */
     public function hold(Event $event, bool $hold): Event
     {
-        if ($event->deferrals_held !== $hold) {
+        if ((bool) $event->deferrals_held !== $hold) {
             $event->forceFill(['deferrals_held' => $hold])->save();
             Audit::record($hold ? 'deferral.held' : 'deferral.released', $event, null, ['event' => $event->title]);
             if (! $hold) {

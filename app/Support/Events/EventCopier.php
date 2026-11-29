@@ -29,7 +29,7 @@ class EventCopier
         return DB::transaction(function () use ($source, $title, $days, $asTemplate) {
             $event = new Event;
             // Raw values: casts must not encode JSON a second time.
-            $event->setRawAttributes(array_diff_key($source->getAttributes(), array_flip(['id', 'public_id', 'created_at', 'updated_at', 'status_checked_at', 'reserve_reminded_at'])));
+            $event->setRawAttributes(array_diff_key($source->getAttributes(), array_flip(['id', 'public_id', 'created_at', 'updated_at', 'status_checked_at', 'reserve_reminded_at', 'deferrals_held'])));
             $event->forceFill(['title' => $title, 'status' => 'draft', 'is_template' => $asTemplate, 'public_page' => ! $asTemplate && $source->public_page]);
             foreach (self::DATES as $field) {
                 $date = $source->getAttribute($field);

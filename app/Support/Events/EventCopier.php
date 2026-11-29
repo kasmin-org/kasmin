@@ -16,7 +16,7 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Copies an event with everything that is configured (EE06, ET01), the flat rates too (R39): all dates move by the same
- * number of days. People, invoices, costs and expense claims are not copied.
+ * number of days. People, invoices, bookings and expense claims are not copied.
  */
 class EventCopier
 {

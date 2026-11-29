@@ -119,6 +119,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Changed
 
+- **BREAKING – no list of costs on the event any more** (R10 B). The section *Costs* of the event form, its table, the REST endpoints
+  `GET|POST /events/{id}/costs`, `PATCH|DELETE /costs/{id}` and the MCP tools `list_event_costs`, `add_event_cost`, `update_event_cost`,
+  `delete_event_cost` are gone, with what was entered there. *Statistics → Costs and income* takes the costs from the bookings: every
+  expense line that names the event (expense claims, flat rates, supplier invoices, typed bookings, deposits once moved into the
+  period of the event), per expense account – only while the accounting is used; income as before from the invoices. REST and MCP
+  `get_statistics`: `costs_by_account` instead of `costs_by_category`, `costs` and `result` are `null` without the accounting.
 - **BREAKING – a cost centre per event series, none per event.** A new event series gets a cost centre with its name (or the one that
   has this name; *New cost centre with the name of the series* is suggested, an existing one can be chosen), active in the open
   periods; every event of the series books on it – invoices, expense claims, flat rates and supplier invoices. The field *Cost centre*

@@ -52,10 +52,45 @@ can be changed in the preview. A banner shows the preview and ends it. Start and
   number of groups opens a menu: tick the fields per person (group, first name, last name, age at the start, date of
   birth, gender, role) and choose Excel, CSV or PDF. It needs the right to see people and is recorded in the log;
   confidential data such as health information cannot be exported here.
-- **Costs and income** (finance roles): invoiced amounts, still open, discounts given, cost items by category,
-  result and costs per participant. Enter the cost items on the event page (*Costs*). Only valid invoices count: a
-  cancelled or corrected invoice no longer, and its credit note not a second time.
+- **Costs and income** (finance roles): invoiced amounts, still open, discounts given, the **costs booked for the event** per
+  expense account, the result and the costs per participant. Only valid invoices count: a cancelled or corrected invoice no
+  longer, and its credit note not a second time. See *Costs of an event* below.
 - **Discounts** (finance roles): sibling discounts by child position and role discounts, with sums.
 - **Participants per event** of every series: returning and new participants. *Returning* means: was already at an
   earlier event of the same series, in any year – not only the year before. The question mark next to the word shows
   this when the mouse is over it (on a phone: tap it).
+
+### Costs of an event
+
+Since 0.33 the costs come **from the accounting**: every line of a booking on an **expense account** that names the event (see
+[Accounting → The event of a booking](accounting.md#the-event-of-a-booking)). There is no list of costs on the event page any more
+(**BREAKING:** it and its REST endpoints and MCP tools are gone, with what was entered there). What a cost is, you book once:
+
+| Booked as | Counts for the event |
+|---|---|
+| an expense claim or a flat rate of the event | its expense, on the day it is approved |
+| a supplier invoice with the event | its expense; a cancellation of the rest takes it back |
+| a typed booking with the event on an expense line | that line (a refund booked with the event takes it back) |
+| a deposit for the event in an earlier period | **once Kasmin moves it** into the period of the event; until then the statistics name it below the table (*… paid in advance are deferred*) |
+| the allocation of the administration at the closing | **no** – it goes to cost centres, not to events |
+
+Example (a test of Kasmin): *Summer camp 2029*, 20 participants. The camp house deposit of 1,000.00 was paid in 2027 and moved
+into 2029 on 1 January 2029; in July a receipt for food of 1,840.00 and mileage of 96.60 (flat rate) were booked; the invoices total
+8,400.00.
+
+```text
+ Costs and income – Summer camp 2029
+   Invoiced                           8,400.00
+   Costs (booked for the event)       2,936.60
+     – Accommodation                  1,000.00   ◄── the deposit of 2027, moved on 01.01.2029
+     – Food                           1,840.00
+     – Travel                            96.60
+   Result                             5,463.40
+   Costs per participant (20)           146.83
+```
+
+**Why:** the figures are booked once and agree with the income statement; several events of one series in the same year are told
+apart by the event of their lines, not by their cost centre. **Limits:** only while the accounting is used – without it the section
+shows the income and says that costs come from the bookings; costs booked without the event (e.g. a typed booking on the cost
+centre only) are not counted for any event; the share of the administration's costs is only in the cost centre report. Income is
+still taken from the invoices of the event (as before), not from the bookings.

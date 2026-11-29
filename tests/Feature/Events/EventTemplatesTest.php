@@ -43,7 +43,6 @@ class EventTemplatesTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 2, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 42000]);
         $this->event->prices()->create(['role_key' => 'child', 'until_date' => '2027-02-01', 'price_cents' => 39000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_date' => '2027-04-01', 'sort' => 1]);
-        $this->event->costs()->create(['label' => 'Bus', 'amount_cents' => 100]);
     }
 
     private function actAs(string $role): User
@@ -70,7 +69,7 @@ class EventTemplatesTest extends TestCase
         $this->assertSame('Deposit', $copy->installments()->sole()->label);
         $this->assertSame('draft', $copy->status);
         $this->assertNotSame($this->event->public_id, $copy->public_id);
-        $this->assertSame([0, 0, 42000], [$copy->participations()->count(), $copy->costs()->count(), $copy->roles()->sole()->price_cents]);
+        $this->assertSame([0, 42000], [$copy->participations()->count(), $copy->roles()->sole()->price_cents]);
     }
 
     public function test_templates_are_never_events(): void

@@ -6,7 +6,7 @@
   Stornobedingungen, Fragen, Dokumente, Runden). Mit den Standardinhalten werden drei Arten angelegt.
 - *Veranstaltungen → Aus Vorlage* legt eine Veranstaltung an; *Kopieren* bei einer Veranstaltung erstellt die nächste; *Als Vorlage
   speichern* behält sie als Art.
-- Alle Termine verschieben sich um gleich viele Tage. Personen, Rechnungen und Kosten werden nie kopiert. Eine neue Veranstaltung ist
+- Alle Termine verschieben sich um gleich viele Tage. Personen, Rechnungen und Buchungen werden nie kopiert. Eine neue Veranstaltung ist
   ein Entwurf.
 
 ## Status nach Termin

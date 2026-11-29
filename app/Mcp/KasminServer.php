@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Version('1.0.0')]
 #[Instructions(<<<'TXT'
 Kasmin manages the members, families, events, waitlists, invoices and automations of an organisation (e.g. a holiday camp).
-Areas of the tools: people with contact data, legal guardians, families, memberships, roles, duplicates and groups; events with series, templates, registration rounds, costs, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; suppliers and supplier invoices; fixed assets and their depreciation; the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings and the mail log; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
+Areas of the tools: people with contact data, legal guardians, families, memberships, roles, duplicates and groups; events with series, templates, registration rounds, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; suppliers and supplier invoices; fixed assets and their depreciation; the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings and the mail log; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
 Rules:
 - Use the wording "legal guardians", never "parents". Address adults formally, children informally.
 - Personal data: request only what the task needs. Health and safety data are not available unless the organisation allows it.
@@ -45,7 +45,6 @@ class KasminServer extends Server
         Tools\ListEventSeries::class, Tools\CreateEventSeries::class, Tools\UpdateEventSeries::class,
         Tools\ListEventTemplates::class, Tools\CreateEventTemplate::class, Tools\UpdateEventTemplate::class, Tools\DeleteEventTemplate::class,
         Tools\ListRegistrationRounds::class, Tools\SaveRegistrationRounds::class,
-        Tools\ListEventCosts::class, Tools\AddEventCost::class, Tools\UpdateEventCost::class, Tools\DeleteEventCost::class,
         Tools\ListEventDocuments::class, Tools\DeleteEventDocument::class,
         Tools\ListParticipants::class, Tools\RegisterParticipant::class, Tools\UpdateParticipationStatus::class, Tools\SetParticipationTravel::class,
         Tools\OfferPlace::class, Tools\AssignReservePlace::class, Tools\ReleaseReservePlaces::class,

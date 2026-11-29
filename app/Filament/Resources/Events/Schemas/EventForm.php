@@ -163,14 +163,6 @@ class EventForm
                         Select::make('group_id')->label(__('admin.event.round_group'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible($offers),
                     ]),
             ]),
-            Section::make(__('admin.finance.costs'))->collapsible()->collapsed()->columnSpanFull()->schema([
-                Repeater::make('costs')->relationship()->label(__('admin.finance.costs'))->hiddenLabel()->columns(['md' => 3])->orderColumn('sort')->defaultItems(0)->addActionLabel(__('admin.finance.add_cost'))
-                    ->schema([
-                        TextInput::make('label')->label(__('admin.finance.cost_label'))->required()->maxLength(200),
-                        Select::make('category')->label(__('admin.finance.cost_category'))->options(__('admin.finance.cost_categories')),
-                        Money::input('amount_cents', __('admin.finance.amount')),
-                    ]),
-            ]),
         ]);
     }
 

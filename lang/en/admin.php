@@ -11,8 +11,6 @@ return [
         'refund_until_days' => 'Refundable until … days before the start', 'refund_until_hint' => 'Empty = always refundable.', 'confirms_place' => 'Payment confirms the place', 'paid_add_group' => 'After payment: add to group', 'paid_remove_group' => 'After payment: remove from group',
         'membership_type' => 'Membership type', 'membership_types' => 'Membership types', 'pays_fee' => 'Pays a fee', 'yearly_fee' => 'Yearly fee', 'reduced_place' => 'Reduced place', 'reduced_place_hint' => 'Total price for this person, 0 = free. Empty = normal price. Visible only to finance roles.',
         'split' => 'Split', 'split_hint' => 'One transfer for several invoices; the rest stays unassigned.', 'use_credit' => 'Use for an invoice', 'propose_refund' => 'Propose refund', 'refund_done' => 'Paid back', 'keep_credit' => 'Keep as credit',
-        'costs' => 'Costs (for the cost report)', 'add_cost' => 'Add cost item', 'cost_label' => 'Item', 'cost_category' => 'Category',
-        'cost_categories' => ['accommodation' => 'Accommodation', 'food' => 'Food', 'transport' => 'Transport', 'material' => 'Material', 'staff' => 'Staff', 'other' => 'Other'],
         'price' => 'Price', 'role_discount' => 'Role discount', 'role_discount_hint' => 'E.g. for junior counsellors. Replaces the sibling discount; the person still counts as a sibling.',
         'counts_as_sibling' => 'Counts as sibling', 'counts_as_sibling_hint' => 'Whether registrations in this role are counted for the sibling discount.',
         'pricing' => 'Prices, payment plan and sibling discount', 'sibling_mode' => 'Sibling discount', 'sibling_order' => 'Who pays the full price',

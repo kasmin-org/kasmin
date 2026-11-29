@@ -86,8 +86,8 @@ class McpParityTest extends TestCase
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_registration_rounds', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
         'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_place', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
             'delete_event_template', 'save_registration_rounds', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit'],
-        'finance:read' => ['list_event_costs', 'list_payments', 'list_refunds', 'list_archived_invoices'],
-        'finance:write' => ['add_event_cost', 'update_event_cost', 'delete_event_cost', 'create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'mark_refund_done', 'keep_refund_as_credit'],
+        'finance:read' => ['list_payments', 'list_refunds', 'list_archived_invoices'],
+        'finance:write' => ['create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'mark_refund_done', 'keep_refund_as_credit'],
         'automations:read' => ['get_automation_run'],
         'automations:write' => ['create_automation', 'delete_automation'],
         'import:write' => ['suggest_import_families'],
@@ -324,8 +324,8 @@ class McpParityTest extends TestCase
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(89, $new);
-        $this->assertCount(215, $names);
+        $this->assertCount(85, $new);
+        $this->assertCount(211, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -507,16 +507,12 @@ class McpParityTest extends TestCase
         $this->assertNotContains($templateId, array_column($this->tool($token, 'list_event_templates')['data'] ?? [], 'id'));
         $this->assertTrue(Event::query()->where('title', 'Camp next year')->exists(), 'events made from the template stay');
 
-        // Registration rounds, costs, documents.
+        // Registration rounds, documents (the list of costs is gone since 0.33).
         $rounds = $this->tool($token, 'save_registration_rounds', ['id' => $id, 'rounds' => [['role' => 'child', 'kind' => 'open', 'opens_at' => now()->subDay()->toIso8601String()]]]);
         $this->assertCount(1, $rounds['data'] ?? []);
         $this->assertSame('open', $this->tool($token, 'list_registration_rounds', ['id' => $id])['data'][0]['kind'] ?? null);
         $this->assertSame([], $this->tool($token, 'save_registration_rounds', ['id' => $id, 'rounds' => []])['data'] ?? null);
-        $cost = $this->tool($token, 'add_event_cost', ['id' => $id, 'label' => 'House', 'category' => 'accommodation', 'amount' => 1200.5]);
-        $costId = (int) ($cost['data'][0]['id'] ?? 0);
-        $this->assertEquals(900, $this->tool($token, 'update_event_cost', ['id' => $costId, 'amount' => 900])['total'] ?? null);
-        $this->assertCount(1, $this->tool($token, 'list_event_costs', ['id' => $id])['data'] ?? []);
-        $this->assertSame([], $this->tool($token, 'delete_event_cost', ['id' => $costId])['data'] ?? null);
+        $this->refused($token, 'add_event_cost', ['id' => $id, 'label' => 'House'], 'the tools of the list of costs are gone');
         $document = EventDocument::query()->create(['event_id' => $event->id, 'title' => 'Packing list', 'visibility' => 'participants', 'path' => 'event-documents/a.pdf']);
         $this->assertSame('Packing list', $this->tool($token, 'list_event_documents', ['id' => $id])['data'][0]['title'] ?? null);
         $this->tool($token, 'delete_event_document', ['id' => $document->id]);
@@ -542,8 +538,7 @@ class McpParityTest extends TestCase
         $this->assertSame('offered', $offer['data']['status'] ?? null);
         $this->assertNotEmpty($this->tool($token, 'get_event_schedule', ['id' => $id])['data'] ?? []);
 
-        // Costs are money: not with the scopes for events alone.
-        $this->assertNotContains('add_event_cost', $this->listed($this->token(['events:read', 'events:write'])));
+        $this->assertNotContains('list_event_costs', $this->listed($this->token(['events:read', 'events:write', 'finance:read', 'finance:write'])));
     }
 
     public function test_divisions_lists_and_reports(): void

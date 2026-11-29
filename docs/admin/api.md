@@ -170,8 +170,6 @@ Scopes `events:read` / `events:write`.
 - Registration rounds: `GET|PUT /events/{id}/rounds`. `PUT` sends `rounds` (`id` for an existing round, `role`,
   `kind` = `returning`, `selection`, `waitlist` or `open`, `mode` = `accept` or `payment`, `opens_at`, `closes_at`,
   `min_events`, `group`) and replaces the list; rounds that are not listed are removed.
-- Costs (`finance:read` / `finance:write`): `GET|POST /events/{id}/costs` (`label`, `category`, `amount`),
-  `PATCH /costs/{number}`, `DELETE /costs/{number}`.
 - Documents: `GET /events/{id}/documents`; `POST /events/{id}/documents` as `multipart/form-data` with `title`,
   `visibility` (`participants` or `public`) and `file` (PDF, JPEG or PNG, at most 10 MB, as in the form);
   `GET /event-documents/{number}/download` (`events:read`); `DELETE /event-documents/{number}`.
@@ -179,7 +177,7 @@ Scopes `events:read` / `events:write`.
   template (or send the fields of an event to create one from scratch); `PATCH /event-templates/{id}`,
   `DELETE /event-templates/{id}`. `POST /events` with `template` (or `copy_of` = an event), `title` and
   `starts_at` creates an event as a copy with everything that is configured and all dates moved, as
-  *From a template* and *Copy* do; people, invoices and costs are not copied.
+  *From a template* and *Copy* do; people, invoices and bookings are not copied.
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
   booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
   creates a cost centre with the name of the series (or takes the one with that name); `null` is refused.
@@ -510,7 +508,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 ### Reports
 
 - `GET /statistics` (`event`, `role`, `groups`) – what the page *Statistics* shows: age distribution, age groups,
-  participants per year, and with `finance:read` costs and discounts. Scope `events:read`.
+  participants per year, and with `finance:read` income, discounts and the costs (`costs` = the expense lines booked for the event,
+  `costs_by_account` per expense account; `null` while the accounting is switched off; BREAKING 0.33: `costs_by_category` is gone).
+  Scope `events:read`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – the members of the age groups, one row per person
   with the chosen fields (`group`, `first_name`, `last_name`, `age`, `birth_date`, `gender`, `role`; default all), as
   `headers` and `rows` – what *Export* on the page *Statistics* holds. Scopes `events:read` and `people:read`; logged.
@@ -594,7 +594,6 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Events | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (whole event form: bus, prices, payment plan) | `events:read` / `events:write` |
 | Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Registration rounds, documents | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
-| Costs of an event | `list_event_costs` / `add_event_cost`, `update_event_cost`, `delete_event_cost` | `finance:read` / `finance:write` |
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
@@ -755,7 +754,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Event series, event templates | yes | yes | yes | – |
 | Events: basic data, roles | yes | yes | yes | – |
 | Events: bus booked, seats | yes | yes | yes | – |
-| Events: prices, instalments, rounds, costs, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
+| Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
 | Registration, participants, travel | yes | yes | yes | – |
 | Offers, reserve places, waitlist flags | yes | part (offers, reserve places) | part (as REST) | REST and MCP: waitlist flags and skipping |
 | Groups, rooms, duties of an event | yes | yes | yes | – |

@@ -6,8 +6,10 @@ use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\JournalLine;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Accounting\Accounting;
 use App\Support\Lists\ListTable;
 use Illuminate\Support\Collection;
 
@@ -140,27 +142,52 @@ class Statistics
     }
 
     /**
-     * Income, costs and result per participant (AD64). What counts are the invoices that are valid: a cancelled or
-     * corrected invoice does not, and neither does the credit note that cancels it – it would take its amount and its
-     * discounts off a second time.
+     * Income, costs and result per participant (AD64). Income: the invoices that are valid – a cancelled or corrected
+     * invoice does not count, and neither does the credit note that cancels it (it would take its amount and its discounts
+     * off a second time). Costs (0.33): from the bookings – every line on an expense account that names the event
+     * (expense claims, flat rates, supplier invoices, typed bookings, a deposit once it is moved into the period of the
+     * event), debit minus credit, so a refund or a cancellation takes its part back. Allocations are not in it: they go to
+     * cost centres, not to events. Without the accounting there are no costs (null) and no result.
      *
-     * @return array{income: int, discounts: int, open: int, costs: int, costs_by_category: array<string, int>, result: int, participants: int, per_participant: int|null}
+     * @return array{income: int, discounts: int, open: int, costs: int|null, costs_by_account: array<string, int>, result: int|null, participants: int, per_participant: int|null}
      */
     public function costs(Event $event): array
     {
         $invoices = Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected'])->get();
         $income = (int) $invoices->sum('total_cents');
         $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->sum('discount_cents');
-        $costs = $event->costs()->get();
-        $byCategory = $costs->groupBy(fn ($c) => $c->category ?? 'other')->map(fn ($g) => (int) $g->sum('amount_cents'))->all();
         $participants = $this->participants($event)->count();
-        $result = $income - (int) $costs->sum('amount_cents');
+        $byAccount = Accounting::used() ? $this->costsByAccount($event) : null;
+        $costs = $byAccount !== null ? (int) array_sum($byAccount) : null;
 
         return [
             'income' => $income, 'discounts' => $discounts, 'open' => (int) $invoices->sum(fn (Invoice $i) => max(0, $i->openCents())),
-            'costs' => (int) $costs->sum('amount_cents'), 'costs_by_category' => $byCategory, 'result' => $result,
-            'participants' => $participants, 'per_participant' => $participants > 0 ? intdiv((int) $costs->sum('amount_cents'), $participants) : null,
+            'costs' => $costs, 'costs_by_account' => $byAccount ?? [], 'result' => $costs !== null ? $income - $costs : null,
+            'participants' => $participants, 'per_participant' => $costs !== null && $participants > 0 ? intdiv($costs, $participants) : null,
         ];
+    }
+
+    /**
+     * The costs of the event per expense account (name => cents), in the order of the chart; accounts that net to 0 are
+     * left out.
+     *
+     * @return array<string, int>
+     */
+    private function costsByAccount(Event $event): array
+    {
+        $rows = JournalLine::query()->where('event_id', $event->id)->join('accounts', 'accounts.id', '=', 'journal_lines.account_id')->where('accounts.type', 'expense')
+            ->groupBy('accounts.id', 'accounts.name', 'accounts.number', 'accounts.sort')->orderBy('accounts.sort')->orderBy('accounts.name')
+            ->selectRaw('accounts.name, accounts.number, SUM(journal_lines.debit_cents) - SUM(journal_lines.credit_cents) AS cents')->get();
+        $result = [];
+        foreach ($rows as $row) {
+            $cents = (int) $row->getAttribute('cents');
+            if ($cents !== 0) {
+                $number = (string) $row->getAttribute('number');
+                $result[trim(($number !== '' ? $number.' ' : '').$row->getAttribute('name'))] = $cents;
+            }
+        }
+
+        return $result;
     }
 
     /**

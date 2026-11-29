@@ -20,7 +20,8 @@ class ReportsController extends ApiController
 {
     /**
      * The reports of the page "Statistics" for one event (default: the next event with participants): age
-     * distribution, age groups for activities (groups = how many, default 3), costs and discounts (finance:read),
+     * distribution, age groups for activities (groups = how many, default 3), income, discounts and the costs from the bookings
+     * that name the event, per expense account – null without the accounting (finance:read),
      * and participants per year. role limits the ages to one role (default child, "all" for everybody).
      */
     public function statistics(Request $request): JsonResponse

@@ -107,10 +107,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::delete('/event-templates/{template}', [EventsController::class, 'destroyTemplate']);
     Route::get('/events/{event}/rounds', [EventPartsController::class, 'rounds']);
     Route::put('/events/{event}/rounds', [EventPartsController::class, 'saveRounds']);
-    Route::get('/events/{event}/costs', [EventPartsController::class, 'costs']);
-    Route::post('/events/{event}/costs', [EventPartsController::class, 'storeCost']);
-    Route::patch('/costs/{cost}', [EventPartsController::class, 'updateCost'])->whereNumber('cost');
-    Route::delete('/costs/{cost}', [EventPartsController::class, 'destroyCost'])->whereNumber('cost');
     Route::get('/events/{event}/flat-rates', [FlatRatesController::class, 'index']);
     Route::put('/events/{event}/flat-rates', [FlatRatesController::class, 'save']);
     Route::post('/events/{event}/flat-rates/copy', [FlatRatesController::class, 'copy']);

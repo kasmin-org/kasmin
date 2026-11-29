@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Event;
-use App\Models\EventCost;
 use App\Models\EventDocument;
 use App\Models\EventRole;
 use App\Models\RegistrationRound;
@@ -17,8 +16,8 @@ use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Registration rounds, costs and documents of an event – the sections of the event form. Scopes: events:read,
- * events:write; costs need finance:read, finance:write.
+ * Registration rounds and documents of an event – the sections of the event form. Scopes: events:read, events:write.
+ * (The list of costs is gone since 0.33: the costs of an event come from the bookings that name it.)
  */
 class EventPartsController extends ApiController
 {
@@ -85,44 +84,6 @@ class EventPartsController extends ApiController
         return $this->roundList($model);
     }
 
-    /** The costs of an event, for the report "costs and income". Scope finance:read. */
-    public function costs(string $event): JsonResponse
-    {
-        $this->scope('finance:read');
-
-        return $this->costList($this->event($event));
-    }
-
-    /** Adds a cost: label, category (accommodation, food, transport, material, staff, other) and amount. Scope finance:write. */
-    public function storeCost(Request $request, string $event): JsonResponse
-    {
-        $this->scope('finance:write');
-        $model = $this->event($event);
-        $model->costs()->create($this->costData($request, true) + ['amount_cents' => 0, 'sort' => (int) $model->costs()->max('sort') + 1]);
-
-        return $this->costList($model, 201);
-    }
-
-    /** Changes a cost. Scope finance:write. */
-    public function updateCost(Request $request, int $cost): JsonResponse
-    {
-        $this->scope('finance:write');
-        $model = EventCost::query()->findOrFail($cost);
-        $model->update($this->costData($request, false));
-
-        return $this->costList($this->eventOf($model->event_id));
-    }
-
-    /** Removes a cost. Scope finance:write. */
-    public function destroyCost(int $cost): JsonResponse
-    {
-        $this->scope('finance:write');
-        $model = EventCost::query()->findOrFail($cost);
-        $model->delete();
-
-        return $this->costList($this->eventOf($model->event_id));
-    }
-
     /** The documents of an event, e.g. the packing list, with who may see them (participants or public). */
     public function documents(string $event): JsonResponse
     {
@@ -179,34 +140,12 @@ class EventPartsController extends ApiController
         return Event::query()->findOrFail($id);
     }
 
-    /** @return array<string, mixed> */
-    private function costData(Request $request, bool $new): array
-    {
-        $data = $request->validate([
-            'label' => [$new ? 'required' : 'sometimes', 'string', 'max:200'], 'category' => ['sometimes', 'nullable', Rule::in(EventCost::CATEGORIES)],
-            'amount' => ['sometimes', 'numeric', 'min:0', 'max:10000000'],
-        ]);
-        if (array_key_exists('amount', $data)) {
-            $data['amount_cents'] = (int) round(((float) $data['amount']) * 100);
-            unset($data['amount']);
-        }
-
-        return $data;
-    }
-
     private function roundList(Event $event): JsonResponse
     {
         return response()->json(['data' => $event->rounds()->get()->map(fn (RegistrationRound $r) => [
             'id' => $r->id, 'role' => $r->role_key, 'kind' => $r->kind, 'mode' => $r->mode, 'opens_at' => $r->opens_at?->toIso8601String(), 'closes_at' => $r->closes_at?->toIso8601String(),
             'min_events' => $r->min_events, 'group' => $r->group_id, 'active' => $r->active(),
         ])->values()]);
-    }
-
-    private function costList(Event $event, int $status = 200): JsonResponse
-    {
-        $costs = $event->costs()->get();
-
-        return response()->json(['data' => $costs->map(fn (EventCost $c) => ['id' => (int) $c->getKey(), 'label' => $c->label, 'category' => $c->category, 'amount' => $c->amount_cents / 100])->values(), 'total' => $costs->sum('amount_cents') / 100], $status);
     }
 
     private function documentList(Event $event, int $status = 200): JsonResponse

@@ -103,7 +103,7 @@ class PersonField extends Model
                 return ($at ?? now())->format('Y');
             }
 
-            return isset($m[2]) && $m[2] !== '' ? str_pad((string) $number, (int) $m[2], '0', STR_PAD_LEFT) : (string) $number;
+            return ($m[2] ?? '') !== '' ? str_pad((string) $number, (int) $m[2], '0', STR_PAD_LEFT) : (string) $number;
         }, $format);
     }
 

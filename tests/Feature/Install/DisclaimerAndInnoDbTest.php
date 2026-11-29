@@ -29,7 +29,10 @@ class DisclaimerAndInnoDbTest extends TestCase
         parent::tearDown();
     }
 
-    /** @return array<string, string> */
+    /**
+     * @param  array<string, string>  $more
+     * @return array<string, string>
+     */
     private function form(array $more = []): array
     {
         return ['organisation' => 'Example Camp Association', 'locale' => 'en', 'defaults' => 'none', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org'] + $more;

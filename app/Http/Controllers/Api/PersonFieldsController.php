@@ -82,6 +82,7 @@ class PersonFieldsController extends ApiController
         }
         $data = $request->validate(['people' => ['sometimes', 'array', 'max:5000'], 'people.*' => ['string', 'max:40']]);
         $ids = array_key_exists('people', $data) ? Person::query()->whereIn('public_id', $data['people'])->whereNull('anonymised_at')->pluck('id')->map(fn ($id) => (int) $id)->all() : null;
+        $ids = $ids !== null ? array_values($ids) : null;
         $count = $this->fields->assignMissing($model, $ids);
 
         return response()->json(['data' => ['assigned' => $count, 'next_number' => (int) $model->refresh()->next_number]]);

@@ -139,7 +139,6 @@ class PersonFieldsApiTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/people?field=Rank&field_value=General')->assertUnprocessable();
         $this->withToken($token)->getJson('/api/v1/people?field=Nope&field_value=1')->assertUnprocessable();
         $this->withToken($token)->getJson('/api/v1/people?field=Swimmer&field_value=yes')->assertForbidden();
-        $this->assertNotNull($secret->id);
     }
 
     public function test_numbers_and_deleting_a_field(): void
@@ -173,7 +172,7 @@ class PersonFieldsApiTest extends TestCase
         $this->tool($token, 'create_person_field', ['name' => 'Member number', 'type' => 'auto_number', 'auto_assign' => 'manual']);
         $this->assertCount(3, $this->tool($token, 'list_person_fields')['data'] ?? []);
         $this->tool($token, 'update_person_field', ['field' => 'Spirit name', 'help' => 'As used at the camp fire']);
-        $this->assertSame('As used at the camp fire', PersonField::query()->find($created['data']['id'])?->help);
+        $this->assertSame('As used at the camp fire', PersonField::query()->whereKey($created['data']['id'])->value('help'));
 
         $person = Person::factory()->create(['last_name' => 'Ash']);
         $this->tool($token, 'set_person_field_values', ['id' => $person->public_id, 'values' => ['Spirit name' => 'Owl']]);

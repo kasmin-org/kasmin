@@ -41,7 +41,7 @@ class SystemPageTest extends TestCase
     }
 
     /** A MariaDB server with one table that was moved over as MyISAM. */
-    private function fakeEngine(): object
+    private function fakeEngine(): DatabaseEngine
     {
         $engine = new class extends DatabaseEngine
         {
@@ -58,7 +58,8 @@ class SystemPageTest extends TestCase
                 return true;
             }
 
-            public function tablesNotInnoDb(): ?array
+            /** @return array<string, string> */
+            public function tablesNotInnoDb(): array
             {
                 return $this->tables;
             }
@@ -102,10 +103,10 @@ class SystemPageTest extends TestCase
             ->assertSee('data-convert-tables', false)->assertSee('Convert the tables to InnoDB');
 
         $this->actingAs($board)->withSession(['two_factor_passed' => true])->post('/admin/system/tables')->assertForbidden();
-        $this->assertCount(2, $engine->tables);
+        $this->assertCount(2, (array) $engine->tablesNotInnoDb());
 
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->post('/admin/system/tables')->assertRedirect();
-        $this->assertSame([], $engine->tables);
+        $this->assertSame([], $engine->tablesNotInnoDb());
         $this->assertTrue(SystemNotification::query()->where('key', 'database_engine')->whereNotNull('resolved_at')->exists());
         $audit = AuditEvent::query()->where('action', 'system.tables_converted')->first();
         $this->assertNotNull($audit);

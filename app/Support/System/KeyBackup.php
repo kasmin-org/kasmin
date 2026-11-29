@@ -123,6 +123,8 @@ class KeyBackup
      * When the key that is in use now was saved last, or null.
      *
      * @return array{at: Carbon, name: string, how: string}|null
+     *
+     * @phpstan-impure
      */
     public function lastSaved(): ?array
     {

@@ -325,8 +325,8 @@ class PersonFieldsTest extends TestCase
         $this->assertSame(2, $fields->remind(), 'Ann: both dates; Ben: one too far ahead, one already past');
         $this->assertSame(0, $fields->remind(), 'once per date');
         $events = NotificationEvent::query()->where('topic', 'field_reminders')->orderBy('id')->get();
-        $this->assertSame('First aid course until of Ann Ash expires on '.now()->addDays(20)->locale('en')->isoFormat('D MMMM YYYY').' (in 20 days).', $events[0]->summary);
-        $this->assertSame('safety', $events[1]->getAttribute('area'));
+        $this->assertSame('First aid course until of Ann Ash expires on '.PersonFields::display($aid, now()->addDays(20)->toDateString(), 'en').' (in 20 days).', $events->firstOrFail()->summary);
+        $this->assertSame('safety', $events->last()?->getAttribute('area'));
         $this->assertSame(1, OutgoingMail::query()->where('to_address', 'board@example.org')->count(), 'the board does not see the lifeguard badge');
         $this->assertSame(2, OutgoingMail::query()->where('to_address', 'safety@example.org')->count());
 

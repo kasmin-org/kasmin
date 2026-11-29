@@ -14,6 +14,7 @@ use App\Support\Language;
 use App\Support\Mail\Notifier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -52,8 +53,8 @@ class PersonFields
         Person::resolveRelationUsing(self::RELATION, fn (Person $person) => $person->hasMany(PersonFieldValue::class));
         Person::created(fn (Person $person) => app(self::class)->assignOnEvent($person, 'new'));
         Membership::created(function (Membership $membership): void {
-            $person = Person::query()->find($membership->getAttribute('person_id'));
-            if ($person !== null) {
+            $person = Person::query()->whereKey($membership->getAttribute('person_id'))->first();
+            if ($person instanceof Person) {
                 app(self::class)->assignOnEvent($person, 'members');
             }
         });
@@ -133,13 +134,19 @@ class PersonFields
      * list (in the order of the choices).
      *
      * @param  iterable<PersonFieldValue>|null  $rows  rows already loaded (the list of people loads them in one query)
+     * @param  \Illuminate\Support\Collection<int|string, PersonField>|null  $fields  the fields by id
      * @return array<int, string|int|float|list<string>> field id => value
+     *
+     * @phpstan-impure
      */
-    public function values(Person $person, ?iterable $rows = null, ?Collection $fields = null): array
+    public function values(Person $person, ?iterable $rows = null, ?\Illuminate\Support\Collection $fields = null): array
     {
         $rows ??= PersonFieldValue::query()->where('person_id', $person->id)->orderBy('id')->get();
         $fields ??= $this->fields(true)->keyBy('id');
+        /** @var array<int, string|int|float|list<string>> $values */
         $values = [];
+        /** @var array<int, list<string>> $several */
+        $several = [];
         foreach ($rows as $row) {
             $field = $fields->get($row->person_field_id);
             if (! $field instanceof PersonField) {
@@ -150,18 +157,17 @@ class PersonFields
                 continue;
             }
             if ($field->isMultiple()) {
-                $values[$field->id] = [...(array) ($values[$field->id] ?? []), (string) $value];
+                $several[$field->id][] = (string) $value;
             } else {
                 $values[$field->id] = $value;
             }
         }
-        foreach ($fields as $field) {
-            if ($field->isMultiple() && isset($values[$field->id])) {
-                $order = array_flip($field->choiceList());
-                $list = array_values(array_unique(array_map('strval', (array) $values[$field->id])));
-                usort($list, fn (string $a, string $b) => ($order[$a] ?? PHP_INT_MAX) <=> ($order[$b] ?? PHP_INT_MAX));
-                $values[$field->id] = $list;
-            }
+        foreach ($several as $id => $list) {
+            $field = $fields->get($id);
+            $order = $field instanceof PersonField ? array_flip($field->choiceList()) : [];
+            $list = array_values(array_unique($list));
+            usort($list, fn (string $a, string $b) => ($order[$a] ?? PHP_INT_MAX) <=> ($order[$b] ?? PHP_INT_MAX));
+            $values[$id] = $list;
         }
 
         return $values;
@@ -197,9 +203,9 @@ class PersonFields
 
         return match ($field->type) {
             'number' => self::numberText((float) $value, $locale),
-            'date' => Carbon::parse((string) $value)->locale($locale)->isoFormat($locale === 'de' ? 'DD.MM.YYYY' : 'D MMMM YYYY'),
+            'date' => Carbon::parse(is_scalar($value) ? (string) $value : '')->settings(['locale' => $locale])->translatedFormat($locale === 'de' ? 'd.m.Y' : 'j F Y'),
             'choices' => implode(', ', array_map('strval', (array) $value)),
-            default => (string) $value,
+            default => is_scalar($value) ? (string) $value : implode(', ', array_map('strval', (array) $value)),
         };
     }
 
@@ -392,7 +398,7 @@ class PersonFields
         if ($rows->count() > 1) {
             PersonFieldValue::query()->whereKey($rows->slice(1)->modelKeys())->delete();
         }
-        $stored = $field->type === 'number' ? number_format((float) $value, 4, '.', '') : (string) $value;
+        $stored = $field->type === 'number' ? number_format((float) $value, 4, '.', '') : (is_array($value) ? '' : (string) $value);
         $attributes = ['text_value' => null, 'number_value' => null, 'date_value' => null, $field->column() => $stored, 'unique_value' => self::uniqueOf($field, $value)];
         if ($first === null) {
             PersonFieldValue::query()->create(['person_id' => $person->id, 'person_field_id' => $field->id] + $attributes);
@@ -427,8 +433,9 @@ class PersonFields
         }
         $column = $field->column();
 
-        return $query->whereHas(self::RELATION, function (Builder $q) use ($field, $column, $equal, $lower, $upper): void {
-            $q->where('person_field_id', $field->id);
+        // A subquery instead of whereHas: the relation of the values is added at runtime, not in the model of the person.
+        return $query->whereIn($query->qualifyColumn('id'), function (QueryBuilder $q) use ($field, $column, $equal, $lower, $upper): void {
+            $q->select('person_id')->from('person_field_values')->where('person_field_id', $field->id);
             if (is_string($equal) && $column === 'text_value') {
                 $q->whereRaw('lower(text_value) = ?', [mb_strtolower($equal)]);
             } elseif ($equal !== null && ! is_array($equal)) {
@@ -510,7 +517,7 @@ class PersonFields
         Person::query()->whereNull('anonymised_at')
             ->when($personIds !== null, fn (Builder $q) => $q->whereKey($personIds ?? []))
             ->when($personIds === null && $field->auto_assign === 'members', fn (Builder $q) => $q->whereHas('memberships'))
-            ->whereDoesntHave(self::RELATION, fn (Builder $q) => $q->where('person_field_id', $field->id))
+            ->whereNotIn('id', PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id))
             ->orderBy('id')->chunkById(200, function ($people) use ($field, &$count): void {
                 foreach ($people as $person) {
                     $count += $this->assignNumber($person, $field) !== null ? 1 : 0;

@@ -40,6 +40,8 @@ class Disclaimer
      * The confirmation of the current text, or null.
      *
      * @return array{at: Carbon, name: string, via: string}|null
+     *
+     * @phpstan-impure
      */
     public function accepted(): ?array
     {

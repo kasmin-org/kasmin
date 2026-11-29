@@ -125,7 +125,7 @@ class PersonFieldResource extends Resource
      */
     public static function clean(array $data, ?PersonField $record = null): array
     {
-        $type = (string) ($data['type'] ?? $record?->type ?? 'text');
+        $type = (string) ($data['type'] ?? ($record !== null ? $record->type : 'text'));
         $data['choices'] = in_array($type, ['choice', 'choices'], true) ? array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), (array) ($data['choices'] ?? []))))) : null;
         if ($type !== 'date') {
             $data['reminder_days'] = null;

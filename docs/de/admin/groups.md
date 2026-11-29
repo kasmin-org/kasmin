@@ -5,8 +5,8 @@ an eine Gruppe gehen auch an ihre Untergruppen.
 
 | Art | Mitglieder |
 |---|---|
-| Von Hand | werden auf der Seite der Gruppe hinzugefügt und entfernt, durch Importe, öffentliche Formulare oder nach Zahlungen |
-| Nach Regeln | Personen, die zu allen Regeln passen (oder zu mindestens einer): Alter, Mitgliedschaft, Rolle, Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen; jede Regel lässt sich mit *Nicht* umkehren. Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
+| Von Hand | werden auf der Seite der Gruppe hinzugefügt und entfernt, durch Importe, öffentliche Formulare oder nach Zahlungen. Eine Gruppe von Hand kann ihren Mitgliedern auch **Rollen** geben (siehe [Rollen](roles.md#rollen-über-gruppen)); ihre Mitglieder ändern dann nur Administrator:innen |
+| Nach Regeln | Personen, die zu allen Regeln passen (oder zu mindestens einer): Alter, Mitgliedschaft (läuft heute: begonnen und nicht beendet, siehe [Mitgliedschaften](memberships.md)), Rolle (auch über eine Gruppe), Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen; jede Regel lässt sich mit *Nicht* umkehren. Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
 | Teilnehmende einer Veranstaltung | nach Status und Rolle |
 
 Gruppen nach Regeln und von Veranstaltungen werden neu berechnet: jede Stunde, beim Speichern, mit *Neu berechnen* und vor jeder

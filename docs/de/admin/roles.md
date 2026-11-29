@@ -6,6 +6,53 @@
 automatisch einen Zugang. Bitte ernennen Sie mindestens **zwei Administratorinnen oder Administratoren**, damit die Organisation
 nicht von einer Person abhängt. Die letzte Administration kann nicht entfernt werden.
 
+## Rollen über Gruppen
+
+Eine Rolle lässt sich auch einer **von Hand gepflegten Gruppe** geben (*Personen → Gruppen → Gruppe → Rollen*, nur
+Administrator:innen): Alle, die Mitglied der Gruppe sind, haben die Rolle, **solange sie Mitglied sind**. Das passt zu Teams, die
+jedes Jahr wechseln:
+
+```
+ Gruppe „Team Sommerlager 2027“ (von Hand gepflegt)    Rollen der Gruppe
+ ┌──────────────────────────────────────┐            ┌──────────────────────────────────────────┐
+ │ Alex   Mitglied seit 2027-03-01      │  ───────▶  │ Betreuung – nur für „Sommerlager 2027“   │
+ │ Bo     Mitglied seit 2027-04-12      │            │ Lagerleitung – nur für „Sommerlager 2027“│ (falls vergeben)
+ │ Cleo   ausgetreten am 2027-08-20 ✗   │            └──────────────────────────────────────────┘
+ └──────────────────────────────────────┘
+ Alex und Bo haben die Rollen heute; Cleo hat sie mit Ende 2027-08-19 verloren (der Tag vor dem Austritt ist der letzte Tag).
+```
+
+- **Optional für eine Veranstaltung**, wie bei einer Person: Eine Rolle, die für die eigenen Veranstaltungen gilt (Lagerleitung,
+  Betreuung), lässt sich für eine Veranstaltung vergeben; ohne Veranstaltung gilt sie für die Veranstaltungen, an denen die Person im
+  Team teilnimmt.
+- **Wer die Gruppe verlässt, verliert die Rolle sofort**: Wer heute entfernt wird, ist heute kein Mitglied mehr, und jede
+  Rechteprüfung liest die Mitgliedschaften von heute – es gibt nichts nachzurechnen. Eine offene Sitzung in der Verwaltung verliert
+  den Zugang beim nächsten Klick.
+- **Nie die Rolle Administrator:in.** Administrator:innen werden immer der Person selbst zugewiesen (mit dem Schutz der letzten
+  Administratorin bzw. des letzten Administrators). Die Rolle wird Gruppen nicht angeboten, und eine Zuweisung an der Oberfläche
+  vorbei zählt nicht.
+- **Nur von Hand gepflegte Gruppen ohne Warteliste.** Gruppen nach Regeln oder aus einer Veranstaltung ändern ihre Mitglieder von
+  selbst, und mit einer Warteliste bekäme die Rolle, wer einen Platz annimmt, ohne dass jemand entscheidet. Eine Gruppe mit Rollen
+  bleibt deshalb von Hand gepflegt: Ihre Art lässt sich nicht ändern, und sie bekommt keine Warteliste, solange sie Rollen hat.
+- **Die Mitglieder einer solchen Gruppe sind wie Rollen geschützt**: Nur Administrator:innen nehmen sie auf und entfernen sie – von
+  Hand, als Sammelaktion, über einen Import oder über die API mit einem Token mit `roles:write` (über MCP zusätzlich
+  `approvals:decide`). Wer *Personen: Bearbeiten* hat, sieht die Mitglieder, kann sie aber nicht ändern. **Automationen, öffentliche
+  Formulare, Zahlungen (*nach Zahlung: in Gruppe aufnehmen*) und Wartelisten nehmen nie jemanden in eine Gruppe mit Rollen auf** – der
+  Schritt wird ausgelassen. Entfernen (z. B. eine Automation *aus Gruppe entfernen*) bleibt möglich. Eine Gruppe mit Rollen löschen
+  nur Administrator:innen; das Löschen nimmt ihre Rollen mit.
+- Mitglieder, die eine Rolle für die Verwaltung bekommen, bekommen einen Login für ihre primäre E-Mail-Adresse, wie bei einer
+  Zuweisung an eine Person.
+- Rollen über Gruppen gelten überall, wo eine Rolle gilt: Rechte in der Verwaltung, zweiter Faktor, eigene Veranstaltungen,
+  Freigebende von Automationen, Vier-Augen-Prinzip bei Auslagen, die Gruppenregel *Rolle*. Die Personenseite zeigt sie unter den
+  eigenen Rollen (*Über Gruppen: Betreuung · Sommerlager 2027 (Team Sommerlager 2027)*).
+- **Protokoll**: Vergeben und Entziehen einer Rolle einer Gruppe (*GroupRoleAssignment.created/deleted*) und jedes Mitglied, das
+  einer solchen Gruppe beitritt oder sie verlässt (*role.group_member_joined/left*, mit Gruppe und ihren Rollen).
+
+**Vorteile:** ein Ort für das Team einer Veranstaltung; nach der Veranstaltung die Personen aus der Gruppe entfernen (oder die
+Zuweisung für die Veranstaltung mit ihr auslaufen lassen), und alle Rechte sind weg. **Grenzen:** Mitglieder von Untergruppen
+bekommen die Rollen der übergeordneten Gruppe nicht; eine Rolle über eine Gruppe hat keinen eigenen Zeitraum (sie gilt, solange die
+Mitgliedschaft in der Gruppe läuft).
+
 ## Rechte
 
 *Administration → Rollen* (nur Administratorinnen und Administratoren): Zugriff pro Bereich – kein Zugriff, ansehen oder bearbeiten –

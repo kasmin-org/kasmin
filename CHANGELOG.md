@@ -8,6 +8,46 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Added
 
+- **Memberships in the admin interface** (V2). The person page has a tab *Memberships* with the whole history: add a membership
+  (type, first day, optional last day), end it on a day, correct its days or delete one entered by mistake; people (view) see it,
+  people (edit) change it. Two memberships of the same type never overlap (different types may). The list of people shows the
+  membership, *Member since* and *Member until* as columns and filters by state on a day (running, ended, begins later, none, of one
+  type or any); the bulk action *End membership on …* gives every membership that still runs on that day this last day (of one
+  type or all; later ones stay). The group rule *Membership* checks the first and the last day (before only the last). REST:
+  `status` per membership, `starts_on` in `PATCH /people/{id}/memberships/{m}`, `DELETE /people/{id}/memberships/{m}`,
+  `POST /memberships/end`; MCP `delete_membership`, `end_memberships`. Documentation: *Memberships* (new page).
+- **Joining fee and the fee of the year of joining** (V18). A membership type has a *joining fee* – once, or in up to 20 yearly
+  instalments (2,500.00 in 3: 833.34 + 833.33 + 833.33) – and a rule for the fee in the year of joining: the full fee, a share from a
+  day of the year (e.g. 50 % from 1 July, or 0 % from 1 October) or by months (joining on 15 March pays 10/12). The yearly run of the
+  membership fees charges the next instalment as a line of its own (*Joining fee – name (instalment 1 of 3)*) on the income account
+  and cost centre of the type, at most one per year, and catches up a year that was skipped. A new membership takes the joining fee
+  of its type as it is that day; on the person page and in the API it can be changed or waived (0). Memberships from before 0.34 and
+  imported ones owe none. REST/MCP: `joining_fee`, `joining_fee_installments`, `first_year`, `first_year_from`, `first_year_percent`
+  of membership types, `joining_fee` of memberships. The documentation has worked examples with numbers.
+- **Roles through groups** (V17/R26, "rights through groups: A"). A role can be given to a group kept by hand – optionally only for
+  one event, as to a person (e.g. *Team summer camp 2027* → *Counsellor* for that camp). Everybody in the group has the role while a
+  member; whoever leaves the group loses it at once. Never the role administrator, never a group by rules or with a waitlist (such a
+  group can then not change its kind or get a waitlist). Only administrators give and take these roles **and** add or remove the
+  members of such a group (by hand, in bulk, by an import, by the API with `roles:write`, via MCP also `approvals:decide`);
+  automations, public forms, payments and waitlists never add anybody to it. Members of a role for the admin interface get a login.
+  Rights, own events, approvers of automations and of expense claims and the group rule *Role* read both kinds of assignments with a
+  fixed number of queries. Every change (role of a group, member joining or leaving) is in the audit log. Tab *Roles* on the page of
+  the group, roles through groups on the person page; REST `GET|POST /groups/{g}/roles`, `DELETE /groups/{g}/roles/{a}`, `roles` in
+  the groups, `via_groups` in `GET /people/{id}/roles`; MCP `list_group_roles`, `assign_group_role`, `remove_group_role`.
+- **Newsletter** (R26). *Communication → Newsletter* switches it on for the installation; on, an active public form of the kind
+  *Newsletter* must be linked as its sign-up (double opt-in by the link in the mail, as before). Every person – also members and
+  participants – subscribes and unsubscribes: a switch in the portal profile, an action on the person page (with the consent of the
+  person, saved with the source *admin*) and a signed link without login in **every** newsletter mail (a page with a button – opening
+  the link changes nothing –, a confirmation, the one-click unsubscribe of mail programs). A mailing becomes a newsletter by its new
+  switch *Newsletter*: it goes only to subscribed people, each to the person itself, one mail each; without groups, event or people
+  to everybody subscribed; others chosen are listed as *not subscribed*. Every change is a consent with its source and is in the
+  audit log. REST `GET|PATCH /newsletter`, `GET /newsletter/subscribers`, `GET|PUT /people/{id}/newsletter`, `newsletter` in
+  `POST /mailings`; MCP `get_newsletter`, `update_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter`,
+  `set_person_newsletter`. Documentation: *Newsletter* (new page).
+- **A label only once per form** (R14). The form builder, `PUT /forms/{form}/definition` and MCP refuse two fields with the same label
+  in one form (without regard to case and spaces). Forms of earlier versions with a label twice are not renamed: the update raises a
+  system notification, and the system status lists them until one label is changed.
+
 - **Switch "Use accounting"** (R10 a1) in *Accounting → Settings → Accounting settings* and in REST/MCP (`use_accounting` in
   `GET|PATCH /settings`, `update_settings`); on by default. Off, Kasmin only invoices: invoices, payments, refunds, the invoice
   archive and the invoice settings stay; periods, bookings, chart of accounts, cost centres, funds, reports, bank and cash accounts,
@@ -138,6 +178,20 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **REST API and MCP:** `/accounting/suppliers`, `/accounting/supplier-invoices` (pay one or several, cancel the rest, reverse a payment; the SEPA file via REST only), `/accounting/assets` (register, change, delete, dispose, undo a disposal), the reports `payables` and `fixed_assets`, and `/accounting/outgoing-payments` (list, candidates, match, book, ignore, reset, match again, not on the statement). 24 new MCP tools such as `create_supplier_invoice`, `pay_supplier_invoices`, `dispose_fixed_asset`, `match_outgoing_payment` and `book_outgoing_payment`.
 
 ### Changed
+
+- **BREAKING – "Stay informed" is now "Newsletter".** The kind of public form `interest` is `newsletter` (in the admin interface,
+  REST and MCP); existing forms are changed by the update. A form of this kind is open only while the newsletter is on, and other
+  public forms ask for the newsletter only then. The setting *Ask for the newsletter on public forms* moved from the organisation
+  settings to the newsletter page. An installation that has an active form of this kind gets the newsletter switched on with it.
+- **BREAKING – who gets a newsletter.** Before, a mailing with a template of the category *Newsletter* went to all chosen recipients
+  except those who had unsubscribed. Now a mailing is a newsletter only by its switch *Newsletter* and goes only to people who
+  **subscribed** (their latest newsletter consent); mailings of earlier versions with such a template get the switch. Ordinary
+  mailings respect *Receive no more information about events* and the opt-outs per series and group, as before, but not the newsletter choice.
+- **BREAKING – portal addresses of forms use the number of the form** (R15): `/portal/children/{child}/forms/12` instead of
+  `…/forms/safety_sheet`. Old addresses are not forwarded.
+- **BREAKING – memberships of one type never overlap.** The API refused only a second *running* membership of a type; now any overlap
+  of the periods is refused (422, field `type`), also in the admin interface.
+- The membership fees of a year count one membership per person – the one that began first (as before, now also in this order).
 
 - **BREAKING – no list of costs on the event any more** (R10 B). The section *Costs* of the event form, its table, the REST endpoints
   `GET|POST /events/{id}/costs`, `PATCH|DELETE /costs/{id}` and the MCP tools `list_event_costs`, `add_event_cost`, `update_event_cost`,

@@ -29,7 +29,7 @@ Formulars, leitet die alte weiterhin dorthin weiter; ändern Sie die Links auf I
 |---|---|
 | Anmeldung zu einer Veranstaltung | die Person wird in der gewählten Rolle angemeldet (Altersgrenzen, Plätze und Warteliste gelten) |
 | Bewerbung | wartet unter *Veranstaltungen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort |
-| Informiert bleiben | Einwilligung zum Newsletter, auf Wunsch eine Gruppe |
+| Newsletter | die Person ist für den Newsletter eingetragen (nur, solange der Newsletter an ist, siehe [Newsletter](newsletter.md)), auf Wunsch eine Gruppe |
 | Registrierung (Familienkonto) | eine erziehungsberechtigte Person legt das Familienkonto an (Name, E-Mail, Einwilligung); nach der Bestätigung gibt es die Familie und die Person ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
 
 **Registrieren** geht nur über ein Formular der Art *Registrierung (Familienkonto)*. Jede Installation hat eines, und es ist
@@ -61,7 +61,6 @@ eine eigene Rechnung.
 | Eigener Zugang ab Alter | 14 – Erziehungsberechtigte legen den Zugang für ihr Kind an; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern |
 | Erziehungsberechtigung endet mit Alter | 18 – beide Seiten bekommen eine Mail; künftige Rechnungen gehen an die Person |
 | Was ein Kind selbst anmeldet | bleibt verborgen; oder die Erziehungsberechtigten erfahren, dass es eine Anmeldung gibt; oder ist sichtbar |
-| Auf öffentlichen Formularen nach dem Newsletter fragen | ein |
 
 ## Seite der Person und Seite der Familie
 

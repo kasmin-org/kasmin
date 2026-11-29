@@ -114,7 +114,8 @@ gesendet wurden, im Portal.
 ## Links in der Fußzeile und Einwilligung
 
 Jede Mail enthält einen Link zu den E-Mail-Einstellungen der Empfängerin oder des Empfängers: den Newsletter abbestellen, keine Informationsmails
-mehr erhalten oder die Löschung der Daten beantragen. Das Öffnen des Links ändert nichts; es muss eine Schaltfläche gedrückt werden. Löschanfragen
+mehr erhalten oder die Löschung der Daten beantragen. Jeder Newsletter hat zusätzlich einen eigenen Link zum Abmelden (siehe
+[Newsletter](newsletter.md)). Das Öffnen des Links ändert nichts; es muss eine Schaltfläche gedrückt werden. Löschanfragen
 werden nicht automatisch ausgeführt – Administratorinnen und Administratoren werden benachrichtigt und entscheiden, was nach dem Gesetz aufbewahrt werden muss.
 
 ## Benachrichtigungen für die Verwaltung

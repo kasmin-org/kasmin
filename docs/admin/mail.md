@@ -114,7 +114,8 @@ them in the portal.
 ## Footer links and consent
 
 Every mail contains a link to the recipient's e-mail settings: unsubscribe from the newsletter, no more information
-mails, or request deletion of the data. Opening the link changes nothing; a button has to be pressed. Deletion
+mails, or request deletion of the data. Every newsletter has in addition its own link to unsubscribe (see
+[Newsletter](newsletter.md)). Opening the link changes nothing; a button has to be pressed. Deletion
 requests are not executed automatically – administrators are notified and decide what has to be kept by law.
 
 ## Notifications for administrators

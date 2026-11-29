@@ -19,7 +19,7 @@
                     <td class="py-1">{{ $row['entry']->number }}</td>
                     <td class="py-1">{{ $row['entry']->text }}<br><span class="text-gray-500">{{ __('accounting.kinds.'.$row['entry']->kind) }}</span></td>
                     <td class="py-1">{{ $row['account']->name }}</td>
-                    <td class="py-1 text-end whitespace-nowrap">{{ $money($row['cents']) }}</td>
+                    <td class="py-1 whitespace-nowrap" style="text-align:end;white-space:nowrap">{{ $money($row['cents']) }}</td>
                 </tr>
             @endforeach
             </tbody>

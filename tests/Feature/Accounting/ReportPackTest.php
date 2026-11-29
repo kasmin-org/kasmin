@@ -6,15 +6,19 @@ use App\Filament\Pages\AccountingReportsPage;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
+use App\Models\Budget;
 use App\Models\CostCenter;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Accounting\Closing;
+use App\Support\Accounting\FixedAssets;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\ReportPack;
+use App\Support\Accounting\SupplierInvoices;
+use App\Support\Accounting\Suppliers;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -81,6 +85,26 @@ class ReportPackTest extends TestCase
         $pdf = app(ReportPack::class)->pdf($period);
         $this->assertStringStartsWith('%PDF', $pdf);
         $this->assertEqualsCanonicalizing(['period' => '2027', 'format' => 'pdf'], AuditEvent::query()->where('action', 'accounting.report_pack_created')->sole()->meta);
+    }
+
+    public function test_the_pack_has_the_budget_the_fixed_assets_and_the_open_supplier_invoices_when_there_are_any(): void
+    {
+        $period = Period::query()->where('name', '2027')->firstOrFail();
+        $food = Account::query()->where('name', 'Food')->firstOrFail();
+        Budget::query()->create(['period_id' => $period->id, 'cost_center_id' => CostCenter::default()->id, 'account_id' => $food->id, 'amount_cents' => -5000]);
+        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-7', 'issued_on' => '2027-11-02', 'amount_cents' => 30000, 'account_id' => $food->id, 'text' => 'Bread']);
+        app(FixedAssets::class)->register(['name' => 'Tent', 'account_id' => Account::system('fixed_assets')->id, 'acquired_on' => '2027-03-01', 'cost_cents' => 120000,
+            'useful_life_years' => 4, 'acquisition' => 'booking', 'paid_from_account_id' => Account::system('bank')->id]);
+        $this->actingAs($this->auditor);
+        $pack = app(ReportPack::class)->build($period);
+        $this->assertSame(['cash', 'assets', 'balance', 'income', 'budget', 'fixed_assets', 'open_items', 'payables', 'journal'], array_keys($pack['tables']));
+        $html = view('pdf.report-pack', ['pack' => $pack])->render();
+        foreach (['Budget 2027', 'Open supplier invoices on 31/12/2027', 'Hillside Lodge', 'L-7', 'Tent'] as $text) {
+            $this->assertStringContainsString($text, $html);
+        }
+        // Amounts right-aligned, the texts of the supplier invoices not.
+        $this->assertStringContainsString('<tr><td class="">Hillside Lodge</td><td class="">L-7</td><td class="">02/11/2027</td><td class="">02/11/2027</td><td class="amount">300,00 €</td>', $html);
     }
 
     public function test_the_pack_from_the_page_rest_and_mcp(): void

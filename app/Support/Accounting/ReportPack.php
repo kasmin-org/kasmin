@@ -2,7 +2,10 @@
 
 namespace App\Support\Accounting;
 
+use App\Models\Budget;
+use App\Models\FixedAsset;
 use App\Models\Period;
+use App\Models\SupplierInvoice;
 use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
@@ -16,7 +19,9 @@ use Illuminate\Support\Carbon;
  * The report pack of a period for the audit (Rechnungsprüfung): one PDF with a cover page – organisation, period, its
  * status, when and by whom the pack was made, key figures and the checks of the statements – and every report of the
  * period: income and expenditure account, statement of assets (start and end), balance sheet, income statement, cost
- * centres and statement of funds (when switched on), open items and the journal. Every pack is recorded in the audit log.
+ * centres (when switched on), the budget (when the period has one), the statement of funds (when switched on), the fixed
+ * assets (when there are any), the open items, the open supplier invoices (when there are any) and the journal. Every
+ * pack is recorded in the audit log.
  *
  * @phpstan-type Pack array{period: Period, organisation: string, created_at: Carbon, created_by: string, status: string, reopened: string|null, figures: array<string, int>, checks: array<string, int>, tables: array<string, ListTable>}
  */
@@ -38,10 +43,19 @@ class ReportPack
         if (Accounting::costCenters()) {
             $tables['cost_centers'] = $this->reports->costCenters($period);
         }
+        if (Budget::query()->where('period_id', $period->id)->exists()) {
+            $tables['budget'] = $this->reports->budget($period);
+        }
         if (Accounting::funds()) {
             $tables['funds'] = $this->reports->funds($period);
         }
+        if (FixedAsset::query()->whereDate('acquired_on', '<=', $end->toDateString())->exists()) {
+            $tables['fixed_assets'] = $this->reports->assets($period);
+        }
         $tables['open_items'] = $this->reports->openItems($end);
+        if (SupplierInvoice::query()->whereDate('issued_on', '<=', $end->toDateString())->exists()) {
+            $tables['payables'] = $this->reports->payables($end);
+        }
         $tables['journal'] = $this->annual->journal($start, $end, (string) __('statements.journal.of_period', ['period' => $period->name]));
         $figures = $this->annual->figures($period);
         $closedBy = User::query()->with('person')->find($period->closed_by_id)?->person?->fullName();

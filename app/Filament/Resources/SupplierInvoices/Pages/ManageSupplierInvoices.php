@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SupplierInvoices\Pages;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
 use App\Filament\Resources\Suppliers\SupplierResource;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -47,7 +48,7 @@ class ManageSupplierInvoices extends ManageRecords
                     ->createOptionForm(SupplierResource::fields())
                     ->createOptionUsing(fn (array $data) => CostCenterResource::attempt(fn () => app(Suppliers::class)->create(SupplierResource::values($data)))?->id),
                 TextInput::make('number')->label(__('accounting.suppliers.number'))->required()->maxLength(60),
-                DatePicker::make('issued_on')->label(__('accounting.suppliers.issued_on'))->required()->default(now())->maxDate(now()),
+                BookingDate::make('issued_on', __('accounting.suppliers.issued_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.before_start')->required()->default(now())->maxDate(now()),
                 DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->default(now()->addDays(14)),
                 MoneyInput::input('amount_cents', __('accounting.suppliers.amount'))->required(),
                 Select::make('account_id')->label(__('accounting.suppliers.account'))->required()->default(fn () => ExpenseClaims::defaultAccount()?->id)->live()

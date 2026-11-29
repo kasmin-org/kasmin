@@ -43,7 +43,8 @@ create years of periods.
 ### Which period a date belongs to
 
 Wherever a date that is booked is typed in – *New booking*, *Move money to another fund*, *Reverse*, approving (*Booked on*) and
-paying out expense claims, handing out and settling advances, booking a payment on another account – Kasmin shows right below the
+paying out expense claims, handing out and settling advances, booking a payment on another account, entering, paying and cancelling a
+supplier invoice – Kasmin shows right below the
 field, while you type, the period the day belongs to, e.g. *Period “2027”: 01.01.2027 – 31.12.2027*. A day that cannot be booked is
 an error at once, before you save, and the message names the period in the way with its start and end:
 
@@ -587,7 +588,12 @@ your organisation needs (see the table above).
    income statement, money at the start and at the end, net assets, number of bookings), **checks** that must add up (income and
    expenditure account, statement of assets, journal: debit = credit) and the contents;
 2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet, the
-   income statement, the cost centres and the statement of funds (when switched on), the open items and the journal.
+   income statement, the cost centres (when switched on), the **budget** (when the period has one), the statement of funds (when
+   switched on), the **fixed assets** (when there are any), the open items, the **open supplier invoices** on the last day (when there
+   are supplier invoices) and the journal.
+
+A report without anything in it is left out, so the pack of a small organisation stays short; the contents on the cover say what is
+in it.
 
 Every page has the title, the date of the pack and *Page n / m*. The pack contains names of people (open items, journal) and is
 marked confidential. Creating it is recorded in the audit log (*accounting.report_pack_created*), also through REST

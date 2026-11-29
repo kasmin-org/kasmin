@@ -33,7 +33,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   memory of a small hosting).
 - Accounting: **report pack for the audit** – one PDF per period with a cover page (period and status, created at and by, key figures,
   checks that must add up) and every report: income and expenditure account, statement of assets, balance sheet, income statement, cost
-  centres, statement of funds, open items and journal. REST `GET /accounting/report-pack` (JSON or PDF), MCP `get_report_pack`; logged.
+  centres, budget, statement of funds, fixed assets, open items, open supplier invoices and journal (a report without anything in it is
+  left out). REST `GET /accounting/report-pack` (JSON or PDF), MCP `get_report_pack`; logged.
 - Accounting: **export for the tax adviser** – the journal of a period as CSV in two documented layouts: *Kasmin* (one row per line,
   every column, stable) and one for accounting software (account against counter account, close to the imports of BMD and DATEV, in
   Windows-1252). Persons only by their public id unless names are chosen. REST `GET /accounting/journal-export`, MCP `export_journal`;
@@ -159,6 +160,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
   deleted for good.*
 - *Record payment* on an invoice that was no longer open (e.g. paid in another window at the same moment) left the payment
   behind as not assigned; it is now refused as a whole.
+- The amounts in the details of a booking and in the closing preview were left-aligned (the class for it is not in the compiled
+  styles); they are right-aligned now and stay on one line, as in the reports.
+- The dates of a supplier invoice, of its payment and of its cancellation are checked like every other date that is booked: the
+  field shows the period of the day at once, and a day after the last period or in a closed one is an error before saving (a day
+  before the start of the accounting is allowed and says that it is not booked).
+- The German and English text *automations.event_needed* was defined twice; the unused one is gone, and a test makes sure that no
+  key of the language files is given twice.
 - **Bank import:** rows that are exactly alike within one file (e.g. two fees of the same amount on one day) were taken as one, and the second was lost. Every one of them is imported now; importing the same file again still skips them.
 
 ### Security

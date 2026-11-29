@@ -72,6 +72,12 @@ offen ist, gehört in die Eröffnungsbuchung – *Verbindlichkeiten aus Lieferun
 (*Buchhaltung → Buchungen → Neue Buchung* bietet auf diesem Konto die Lieferant:in an). Ihre Zahlungen werden wie üblich
 gebucht. Beginnt die erste Periode später früher, bucht Kasmin diese Rechnungen dann (wie die Rechnungen an Familien).
 
+Die **Daten** der Rechnung, einer Zahlung und einer Stornierung werden wie jedes gebuchte Datum geprüft (siehe
+[Buchhaltung → Zu welcher Periode ein Datum gehört](accounting.md#zu-welcher-periode-ein-datum-gehört)): Direkt unter dem Feld zeigt
+Kasmin die Periode des Tages, und ein Tag nach der letzten Periode oder in einer abgeschlossenen ist sofort ein Fehler, noch vor dem
+Speichern. Ein Tag vor dem Beginn der Buchhaltung ist erlaubt; das Feld sagt dann, dass Rechnung, Zahlung oder Stornierung
+gespeichert, aber nicht gebucht werden.
+
 ## 3. Bezahlen
 
 ```

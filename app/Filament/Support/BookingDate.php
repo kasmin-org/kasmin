@@ -21,11 +21,12 @@ use Throwable;
  * the period (DocumentBookings). For such a date the field shows the same reason as a warning instead.
  *
  * $beforeStart: a day before the start of the accounting is allowed – for the payout of expense claims from before the
- * start, which are part of the opening and get no booking then (R36); the field says so.
+ * start, which are part of the opening and get no booking then (R36), and for supplier invoices and their payments from
+ * before the start, which are not booked either; the field says so with the text $beforeStartText.
  */
 final class BookingDate
 {
-    public static function make(string $name, string $label, bool $document = false, bool $beforeStart = false): DatePicker
+    public static function make(string $name, string $label, bool $document = false, bool $beforeStart = false, string $beforeStartText = 'accounting.periods.before_start_payout'): DatePicker
     {
         return DatePicker::make($name)->label($label)->live()
             ->afterStateUpdated(function (DatePicker $component) use ($document): void {
@@ -34,7 +35,7 @@ final class BookingDate
                     $component->getLivewire()->validateOnly($component->getStatePath());
                 }
             })
-            ->belowContent(fn (mixed $state) => self::hint($state, $document, $beforeStart))
+            ->belowContent(fn (mixed $state) => self::hint($state, $document, $beforeStart, $beforeStartText))
             ->rule(fn () => function (string $attribute, mixed $value, Closure $fail) use ($document, $beforeStart): void {
                 $reason = $document || ($beforeStart && self::beforeStart($value)) ? null : self::refusal($value);
                 if ($reason !== null) {
@@ -52,14 +53,14 @@ final class BookingDate
     }
 
     /** The period of the day (name and dates); for a document whose day cannot be booked yet, why it waits. */
-    public static function hint(mixed $state, bool $document = false, bool $beforeStart = false): ?Text
+    public static function hint(mixed $state, bool $document = false, bool $beforeStart = false, string $beforeStartText = 'accounting.periods.before_start_payout'): ?Text
     {
         $day = self::day($state);
         if ($day === null) {
             return null;
         }
         if ($beforeStart && self::beforeStart($day)) {
-            return Text::make((string) __('accounting.periods.before_start_payout'))->color('warning')->icon('heroicon-m-exclamation-triangle');
+            return Text::make((string) __($beforeStartText))->color('warning')->icon('heroicon-m-exclamation-triangle');
         }
         $reason = app(Periods::class)->refusal($day);
         $period = Period::of($day);

@@ -147,4 +147,17 @@ class JournalTest extends TestCase
         $this->assertCount(1, $this->periods->reopen($period, 'correction'));
         $this->assertSame(0, app(Balances::class)->fund(Fund::query()->where('name', 'Weekend fund')->sole(), '2026-10-18'));
     }
+
+    public function test_amounts_in_the_booking_details_and_the_closing_preview_are_right_aligned(): void
+    {
+        // The class text-end is not in the compiled styles: the alignment is inline, as in the reports.
+        $period = $this->periods->create('2027', '2027-01-01', '2027-12-31');
+        $entry = $this->book('2027-03-01', ['bank' => 4250, 'donations' => -4250]);
+        $details = view('filament.accounting.entry', ['entry' => $entry->load('lines.account')])->render();
+        $preview = view('filament.accounting.closing-preview', ['preview' => app(Closing::class)->preview($period)])->render();
+        foreach ([$details, $preview] as $html) {
+            $this->assertStringNotContainsString('text-end', $html);
+            $this->assertMatchesRegularExpression('/<td class="py-1[^"]*" style="text-align:end;white-space:nowrap">42[.,]50/', $html);
+        }
+    }
 }

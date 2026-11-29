@@ -7,6 +7,7 @@ use App\Filament\Resources\ExpenseClaims\Pages\ManageExpenseClaims;
 use App\Filament\Resources\Funds\Pages\ManageFunds;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
+use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
 use App\Filament\Support\BookingDate;
 use App\Models\Account;
 use App\Models\Advance;
@@ -18,12 +19,15 @@ use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
+use App\Models\SupplierInvoice;
 use App\Models\User;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
+use App\Support\Accounting\SupplierInvoices;
+use App\Support\Accounting\Suppliers;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -131,6 +135,29 @@ class BookingDateFieldTest extends TestCase
         Livewire::test(ManageJournalEntries::class)->callTableAction('reverse', $entry, ['date' => '2026-04-01'])->assertHasTableActionErrors(['date' => $this->closed()]);
         Livewire::test(ManageJournalEntries::class)->callTableAction('reverse', $entry)->assertHasNoTableActionErrors();
         $this->assertSame('2027-04-01', JournalEntry::query()->whereNotNull('reverses_id')->sole()->date->toDateString());
+    }
+
+    public function test_supplier_invoices_their_payments_and_cancellations_check_their_days(): void
+    {
+        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $food = Account::query()->where('name', 'Food')->value('id');
+        Livewire::test(ManageSupplierInvoices::class)->callAction('enter', ['supplier_id' => $lodge->id, 'number' => 'A-1', 'issued_on' => '2026-06-01', 'amount_cents' => '100.00',
+            'account_id' => $food, 'text' => 'Bread'])->assertHasActionErrors(['issued_on' => $this->closed()]);
+        $this->assertSame(0, SupplierInvoice::query()->count());
+        // Before the start of the accounting: saved, not booked – the field says so.
+        $this->assertSame(__('accounting.suppliers.before_start'), BookingDate::hint('2025-06-01', beforeStart: true, beforeStartText: 'accounting.suppliers.before_start')?->getContent());
+        Livewire::test(ManageSupplierInvoices::class)->callAction('enter', ['supplier_id' => $lodge->id, 'number' => 'A-0', 'issued_on' => '2025-06-01', 'amount_cents' => '10.00',
+            'account_id' => $food, 'text' => 'Old bread'])->assertHasNoActionErrors();
+        $this->assertSame(0, JournalEntry::query()->where('kind', 'supplier_invoice')->count());
+
+        $invoice = app(SupplierInvoices::class)->enter($lodge, ['number' => 'A-2', 'issued_on' => '2027-12-01', 'amount_cents' => 10000, 'account_id' => $food, 'text' => 'Bread']);
+        Livewire::test(ManageSupplierInvoices::class)->callTableAction('pay', $invoice, ['account_id' => Account::system('cash')->id, 'paid_on' => '2028-01-02'])
+            ->assertHasTableActionErrors(['paid_on' => $this->afterLast('2028-01-02')]);
+        Livewire::test(ManageSupplierInvoices::class)->callTableAction('cancel', $invoice, ['date' => '2028-01-02', 'reason' => 'Credit note'])
+            ->assertHasTableActionErrors(['date' => $this->afterLast('2028-01-02')]);
+        $this->assertSame(['open', 0], [$invoice->refresh()->status, $invoice->paid_cents]);
+        Livewire::test(ManageSupplierInvoices::class)->callTableAction('pay', $invoice, ['account_id' => Account::system('cash')->id, 'paid_on' => '2027-12-15'])->assertHasNoTableActionErrors();
+        $this->assertSame('paid', $invoice->refresh()->status);
     }
 
     public function test_the_day_of_a_payment_only_warns_because_the_payment_waits_for_its_period(): void

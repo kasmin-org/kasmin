@@ -13,8 +13,8 @@
             <tr class="border-t border-gray-200 dark:border-white/10">
                 <td class="py-1">{{ $line->account?->label() }}@if ($line->person) <span class="text-gray-500">· {{ $line->person->fullName() }}</span>@endif @if ($line->supplier) <span class="text-gray-500">· {{ $line->supplier->name }}</span>@endif @if ($line->text)<br><span class="text-gray-500">{{ $line->text }}</span>@endif</td>
                 <td class="py-1">{{ $line->costCenter?->name ?? $line->fund?->name ?? '' }}</td>
-                <td class="py-1 text-end">{{ $line->debit_cents ? $money($line->debit_cents) : '' }}</td>
-                <td class="py-1 text-end">{{ $line->credit_cents ? $money($line->credit_cents) : '' }}</td>
+                <td class="py-1" style="text-align:end;white-space:nowrap">{{ $line->debit_cents ? $money($line->debit_cents) : '' }}</td>
+                <td class="py-1" style="text-align:end;white-space:nowrap">{{ $line->credit_cents ? $money($line->credit_cents) : '' }}</td>
             </tr>
         @endforeach
         </tbody>

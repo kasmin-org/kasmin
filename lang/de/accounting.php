@@ -403,6 +403,8 @@ return [
         'reverse' => 'Zahlung stornieren', 'payment' => 'Zahlung', 'reverse_hint' => 'Für eine Zahlung, die nicht stattgefunden hat (z. B. eine SEPA-Datei, die nie hochgeladen wurde): Die Buchung wird storniert und der Betrag ist wieder offen.',
         'reversed_done' => 'Die Zahlung wurde storniert.', 'payments' => 'Zahlungen', 'reversed' => 'storniert', 'no_payments' => 'Noch keine Zahlungen.',
         'before_start' => 'Datum vor dem Beginn der Buchhaltung: nicht gebucht; der offene Betrag gehört in die Eröffnungsbuchung.',
+        'payment_before_start' => 'Dieser Tag liegt vor dem Beginn der Buchhaltung: Die Zahlung wird gespeichert, aber nicht gebucht – sie gehört in die Zeit davor.',
+        'cancel_before_start' => 'Dieser Tag liegt vor dem Beginn der Buchhaltung: Die Stornierung wird gespeichert, aber nicht gebucht – sie gehört in die Zeit davor.',
         'entry' => [
             'invoice' => 'Eingangsrechnung :number – :supplier: :text', 'payment' => 'Zahlung an :supplier: Rechnung :number',
             'reversal' => 'Storno der Zahlung an :supplier: Rechnung :number – :reason', 'cancel' => 'Stornierter Rest der Eingangsrechnung :number – :supplier: :reason',

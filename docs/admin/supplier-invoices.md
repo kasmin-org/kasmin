@@ -72,6 +72,11 @@ them into the opening booking – *Payables to suppliers* with the supplier on t
 booking* offers the supplier on that account). Their payments are booked as usual. If the first period is later moved
 to start earlier, Kasmin books these invoices then (as it does with invoices of families).
 
+The **dates** of the invoice, of a payment and of a cancellation are checked like every date that is booked (see
+[Accounting → Which period a date belongs to](accounting.md#which-period-a-date-belongs-to)): right below the field Kasmin shows the period
+of the day, and a day after the last period or in a closed one is an error at once, before saving. A day before the start of
+the accounting is allowed; the field then says that the invoice, payment or cancellation is saved but not booked.
+
 ## 3. Paying
 
 ```

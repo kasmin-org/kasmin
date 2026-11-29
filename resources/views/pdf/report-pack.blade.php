@@ -70,11 +70,13 @@
         <pre class="journal">{{ implode("\n", $journal) }}</pre>
         @else
         <table>
-            <thead><tr>@foreach ($table->headers as $i => $header)<th @class(['amount' => $i > 0 && ! in_array($key, ['journal', 'open_items'], true)])>{{ $header }}</th>@endforeach</tr></thead>
+            {{-- Right-aligned: the columns with amounts; in reports with several text columns only those named here. --}}
+            @php($amounts = ['journal' => [5, 6], 'open_items' => [2], 'payables' => [4, 5, 6, 7], 'fixed_assets' => [3, 4, 5, 6, 7, 8, 9]][$key] ?? null)
+            <thead><tr>@foreach ($table->headers as $i => $header)<th @class(['amount' => $amounts === null ? $i > 0 : in_array($i, $amounts, true)])>{{ $header }}</th>@endforeach</tr></thead>
             <tbody>
             @forelse ($table->rows as $row)
-                @php($heading = count($row) <= 3 && array_filter(array_slice($row, 1), fn ($c) => $c !== '') === [])
-                <tr>@foreach ($row as $i => $cell)<td @class(['amount' => $i > 0 && (! in_array($key, ['journal', 'open_items'], true) || ($key === 'journal' && in_array($i, [5, 6], true)) || ($key === 'open_items' && $i === 2)), 'head' => $heading && $i === 0, 'indent' => $i === 0 && str_starts_with((string) $cell, '  ')])>{{ trim((string) $cell) }}</td>@endforeach</tr>
+                @php($heading = count($row) <= 4 && array_filter(array_slice($row, 1), fn ($c) => $c !== '') === [])
+                <tr>@foreach ($row as $i => $cell)<td @class(['amount' => $amounts === null ? $i > 0 : in_array($i, $amounts, true), 'head' => $heading && $i === 0, 'indent' => $i === 0 && str_starts_with((string) $cell, '  ')])>{{ trim((string) $cell) }}</td>@endforeach</tr>
             @empty
                 <tr><td colspan="{{ max(1, count($table->headers)) }}">{{ __('lists.empty') }}</td></tr>
             @endforelse

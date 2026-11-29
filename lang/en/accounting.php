@@ -403,6 +403,8 @@ return [
         'reverse' => 'Reverse a payment', 'payment' => 'Payment', 'reverse_hint' => 'For a payment that did not happen (e.g. a SEPA file that was never uploaded): the booking is reversed and the amount is open again.',
         'reversed_done' => 'The payment has been reversed.', 'payments' => 'Payments', 'reversed' => 'reversed', 'no_payments' => 'No payments yet.',
         'before_start' => 'Dated before the start of the accounting: not booked; its open amount belongs into the opening booking.',
+        'payment_before_start' => 'This day is before the start of the accounting: the payment is saved, but not booked – it belongs to the time before.',
+        'cancel_before_start' => 'This day is before the start of the accounting: the cancellation is saved, but not booked – it belongs to the time before.',
         'entry' => [
             'invoice' => 'Supplier invoice :number – :supplier: :text', 'payment' => 'Payment to :supplier: invoice :number',
             'reversal' => 'Reversal of the payment to :supplier: invoice :number – :reason', 'cancel' => 'Cancelled rest of supplier invoice :number – :supplier: :reason',

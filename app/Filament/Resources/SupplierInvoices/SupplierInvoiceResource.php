@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SupplierInvoices;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -132,7 +133,7 @@ class SupplierInvoiceResource extends Resource
                     ->visible(fn (SupplierInvoice $record) => self::canCreate() && $record->openCents() > 0)
                     ->modalDescription(fn (SupplierInvoice $record) => __('accounting.suppliers.cancel_hint', ['amount' => Money::format($record->openCents())]))
                     ->schema([
-                        DatePicker::make('date')->label(__('accounting.suppliers.cancel_on'))->required()->default(now()),
+                        BookingDate::make('date', __('accounting.suppliers.cancel_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.cancel_before_start')->required()->default(now()),
                         Textarea::make('reason')->label(__('accounting.suppliers.reason'))->required()->maxLength(1000),
                     ])
                     ->action(function (SupplierInvoice $record, array $data) {
@@ -190,7 +191,7 @@ class SupplierInvoiceResource extends Resource
             Select::make('account_id')->label(__('accounting.suppliers.from'))->required()->live()
                 ->options(fn () => ExpenseClaims::moneyAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                 ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id),
-            DatePicker::make('paid_on')->label(__('accounting.suppliers.paid_on'))->required()->default(now())->maxDate(now()->addMonth()),
+            BookingDate::make('paid_on', __('accounting.suppliers.paid_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.payment_before_start')->required()->default(now())->maxDate(now()->addMonth()),
             Toggle::make('sepa')->label(__('accounting.suppliers.sepa'))->helperText(__('accounting.suppliers.sepa_hint'))->default(true)->live()->visible($isBank),
             Toggle::make('per_supplier')->label(__('accounting.suppliers.per_supplier'))->visible(fn (Get $get) => $many && $isBank($get) && (bool) $get('sepa')),
         ];

@@ -43,7 +43,7 @@ darf nie Jahre an Perioden anlegen.
 
 Überall, wo ein Datum eingegeben wird, das gebucht wird – *Neue Buchung*, *Geld in einen anderen Fonds umbuchen*, *Stornieren*,
 Freigeben (*Gebucht am*) und Auszahlen von Auslagen, Ausgeben und Abrechnen von Vorschüssen, eine Zahlung auf ein anderes Konto
-buchen –, zeigt Kasmin direkt unter dem Feld schon beim Eintippen, zu welcher Periode der Tag gehört, z. B. *Periode „2027“:
+buchen, eine Eingangsrechnung eintragen, bezahlen und stornieren –, zeigt Kasmin direkt unter dem Feld schon beim Eintippen, zu welcher Periode der Tag gehört, z. B. *Periode „2027“:
 01.01.2027 – 31.12.2027*. Ein Tag, an dem nicht gebucht werden kann, ist sofort ein Fehler, noch vor dem Speichern, und die Meldung
 nennt die betroffene Periode mit Beginn und Ende:
 
@@ -600,7 +600,11 @@ Organisation braucht (siehe Tabelle oben).
    Erfolgsrechnung, Geldbestand am Anfang und am Ende, Reinvermögen, Zahl der Buchungen), **Kontrollen**, die aufgehen müssen
    (Einnahmen-Ausgaben-Rechnung, Vermögensübersicht, Journal: Soll = Haben), und dem Inhalt;
 2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz, der Erfolgsrechnung, den
-   Kostenstellen und dem Fondsspiegel (wenn eingeschaltet), den offenen Posten und dem Journal.
+   Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
+   **Anlagenverzeichnis** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
+   Eingangsrechnungen gibt) und dem Journal.
+
+Ein Bericht ohne Inhalt bleibt weg, damit das Paket eines kleinen Vereins kurz bleibt; der Inhalt auf dem Deckblatt sagt, was drin ist.
 
 Jede Seite trägt den Titel, das Datum des Pakets und *Seite n / m*. Das Paket enthält Namen von Personen (offene Posten, Journal) und ist
 als vertraulich gekennzeichnet. Das Erstellen wird im Protokoll vermerkt (*accounting.report_pack_created*), auch über REST

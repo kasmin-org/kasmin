@@ -168,6 +168,23 @@ class JournalEventsTest extends TestCase
         $this->assertCount(2, AccountingFields::events(CostCenter::default()->id));
     }
 
+    public function test_the_pickers_offer_every_event_ahead_and_the_filter_every_booked_one(): void
+    {
+        // Many events: the one furthest ahead (a deposit years before the camp) is still offered.
+        foreach (range(1, 205) as $n) {
+            Event::query()->create(['title' => 'Day '.$n, 'starts_at' => Carbon::parse('2027-08-01 10:00')->addDays($n), 'ends_at' => Carbon::parse('2027-08-01 16:00')->addDays($n)]);
+        }
+        $far = Event::query()->create(['title' => 'Summer camp 2030', 'starts_at' => '2030-07-20 10:00', 'ends_at' => '2030-07-27 16:00']);
+        $this->assertArrayHasKey($far->id, AccountingFields::events());
+        // An event that ended long ago is no longer offered for new lines, but the filter of the bookings finds what names it.
+        $old = Event::query()->create(['title' => 'Summer camp 2025', 'starts_at' => '2025-07-20 10:00', 'ends_at' => '2025-07-27 16:00']);
+        app(Journal::class)->post(['date' => '2027-03-01', 'text' => 'Late bill'], [
+            ['account' => Account::query()->where('name', 'Food')->value('id'), 'debit' => 500, 'event' => $old->id], ['account' => 'cash', 'credit' => 500],
+        ]);
+        $this->assertArrayNotHasKey($old->id, AccountingFields::events());
+        $this->assertSame([$old->id], array_keys(AccountingFields::bookedEvents()));
+    }
+
     public function test_the_admin_interface_books_and_shows_the_event(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);

@@ -134,7 +134,7 @@ class SupplierResource extends Resource
             Action::make('edit')->label(__('filament-actions::edit.single.label'))->icon('heroicon-o-pencil-square')->visible(fn () => self::canCreate())
                 ->fillForm(fn (Supplier $record) => $record->only(['name', 'address', 'email', 'bic', 'customer_number', 'note', 'active']))
                 ->schema(fn (Supplier $record) => self::fields($record))
-                ->action(fn (Supplier $record, array $data) => CostCenterResource::attempt(fn () => app(Suppliers::class)->update($record, self::values($data)))),
+                ->action(fn (Supplier $record, array $data) => CostCenterResource::attemptOrStay(fn () => app(Suppliers::class)->update($record, self::values($data)))),
             Action::make('delete')->label(__('accounting.suppliers.delete'))->icon('heroicon-o-trash')->color('danger')->requiresConfirmation()
                 ->visible(fn (Supplier $record) => self::canCreate() && app(Suppliers::class)->whyNotDelete($record) === null)
                 ->action(fn (Supplier $record) => CostCenterResource::attempt(fn () => app(Suppliers::class)->delete($record))),

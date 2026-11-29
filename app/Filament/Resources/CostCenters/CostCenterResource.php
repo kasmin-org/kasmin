@@ -23,6 +23,7 @@ use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Text;
 use Filament\Schemas\Schema;
+use Filament\Support\Exceptions\Halt;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
@@ -162,6 +163,22 @@ class CostCenterResource extends Resource
 
             return null;
         }
+    }
+
+    /**
+     * As attempt() for a form that creates or changes something: refused, the reason is shown and the form stays open with
+     * everything typed in, so it can be corrected.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $change
+     * @return T
+     *
+     * @throws Halt
+     */
+    public static function attemptOrStay(callable $change): mixed
+    {
+        return self::attempt($change) ?? throw new Halt;
     }
 
     public static function getPages(): array

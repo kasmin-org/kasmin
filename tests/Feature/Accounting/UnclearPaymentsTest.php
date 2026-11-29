@@ -29,6 +29,7 @@ use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -312,6 +313,23 @@ class UnclearPaymentsTest extends TestCase
      * name the event. On the donation the event would defer it, the part would never be booked as wanted and be booked
      * again every time.
      */
+    public function test_a_failure_of_the_database_is_no_refusal_and_its_message_stays_inside(): void
+    {
+        $payment = Payment::query()->create(['amount_cents' => 5000, 'paid_on' => '2027-03-05', 'method' => 'bank', 'match' => 'unmatched']);
+        $invoice = $this->invoice('Hal', 'Hazel', 5000);
+        $failure = new QueryException('sqlite', 'update "payments" set "secret" = ?', [], new \RuntimeException('database is locked'));
+        $this->mock(Payments::class, function ($mock) use ($failure) {
+            $mock->shouldReceive('bookElsewhere')->andThrow($failure);
+            $mock->shouldReceive('assign')->andThrow($failure);
+        });
+        $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        config(['app.debug' => false]);
+        $answer = $this->withToken($token)->postJson("/api/v1/payments/{$payment->id}/book-elsewhere", ['account' => 'Donations']);
+        $this->assertSame(500, $answer->status(), 'not a 422 with the SQL of the failure');
+        $this->assertStringNotContainsString('payments', (string) $answer->getContent());
+        $this->assertSame(500, $this->withToken($token)->postJson("/api/v1/payments/{$payment->id}/assign", ['invoice' => $invoice->id])->status());
+    }
+
     public function test_a_part_booked_elsewhere_does_not_get_the_event_of_the_invoice(): void
     {
         $series = EventSeries::query()->create(['name' => 'Camps']);

@@ -4,7 +4,9 @@ Kasmin keeps a double-entry bookkeeping: every booking has lines with debit and 
 same amount. Invoices, payments, refunds and expenses are booked automatically; everything else is typed in under
 *Accounting → Bookings*. You find everything in the area **Accounting**.
 
-Expense claims of the team and advances: see [Expense claims and advances](expenses.md).
+Expense claims of the team and advances: see [Expense claims and advances](expenses.md). Invoices of suppliers (camp houses,
+bus companies, shops): see [Supplier invoices](supplier-invoices.md). Tents, a projector, a trailer: see [Fixed assets and
+depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md).
 
 ## Use accounting, or only invoicing
 
@@ -121,6 +123,7 @@ Every booking needs an **open period on its day**. What happens when there is no
 |---|---|---|
 | You type it in: a booking, a fund transfer, a reversal, approving or paying out an expense claim, handing out or settling an advance | refused at once, nothing changes; the message names the period in the way and its dates | choose another day, or create (reopen) the period first |
 | Kasmin, from a document: an invoice, a credit note, a payment, a refund | the document is **saved anyway** (an invoice is issued, a payment marks the invoice as paid) and its booking **waits**; administrators get the system notification *A booking failed* with the reason and a link to the periods | create the missing period (or reopen the closed one): Kasmin books the waiting documents |
+| You enter a supplier invoice, its payment or its cancellation | after the last period or in a closed one: refused at once; **before the first period**: saved, not booked (it belongs to the time before, see [Supplier invoices](supplier-invoices.md)) | choose another day, or create (reopen) the period first |
 
 ```
  03.01.2028  payment of 300.00 is recorded
@@ -170,6 +173,10 @@ made by the system (no person), of the kind *Opening*:
 The counter line is the **General fund** (the free equity). Each line names the documents it comes from, e.g. *Invoice R12,
 Payment 15.09.2026 Alex Ash*. Not in the opening: the balances of bank and cash accounts, the funds and anything else Kasmin has
 no documents for – type them in yourself as a booking on the start day (e.g. *Bank* 6,000.00 to *Funds (equity)* 6,000.00).
+Not in it either, although Kasmin knows them: what is still open of [supplier invoices](supplier-invoices.md) from before the
+start and the book value at the start of [fixed assets](fixed-assets.md) – type them in on the start day as well (e.g. *Funds
+(equity)* with the *General fund* to *Payables to suppliers* with the supplier on the line; *Equipment (fixed assets)* to *Funds (equity)*). Expense claims
+against an advance are not in the opening (the advance settles them).
 
 **When:** right when the first period is created, if its start day has come; for a first period that starts in the future, on
 the start day (by the nightly run, *Book missing documents* or the next booking). The opening is corrected through the documents,
@@ -951,11 +958,13 @@ amount, a date or a text:
 A claim that waits for a decision or for the payout keeps its receipt, however old it is. Receipt files of typed bookings
 count as well: they are documents of the accounting like the receipts of expense claims, and one rule for all of them is
 easier to keep. Every period can be switched off – then the files or copies are kept for good. Only files in the folders of
-receipts are ever deleted, and a file that another claim or booking still needs stays until that one is due as well.
+receipts are ever deleted, and a file that another claim or booking still needs stays until that one is due as well. Not
+part of the retention (kept for good): the files of [supplier invoices](supplier-invoices.md) and the IBAN copies of supplier
+payments.
 
 **How long.** A receipt file is kept for the years set, counted from the **end of the calendar year in which the
 accounting period of its booking ends** – the way the legal retention of accounting documents is counted in many
-countries (in Austria 7 years, § 132 BAO; other countries differ – check it with your tax advisor). The day of the booking is the latest booking of the
+countries (in Austria 7 years, § 132 BAO; other countries differ – check it with your tax adviser). The day of the booking is the latest booking of the
 claim (approval, payout, donation) or the date of a typed booking; a rejected claim counts with its date. Without a period
 the calendar year of that day counts. An IBAN copy is kept for the days set after the day the payout was **recorded** in Kasmin – not
 the day of the payout typed in, which can lie in the past or the future; 0 deletes it in the night after, because it is
@@ -995,14 +1004,15 @@ nightly run on the day after: file deleted, booking and claim stay
 |---|---|---|---|---|
 | Kim's craft material, 61.70, paid out by bank on 5 November 2026 – IBAN copy | 5 Nov 2026 | – | 5 Nov 2026 (0 days) | 6 Nov 2026 |
 | Kim's craft material – receipt file | 5 Nov 2026 (payout) | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
-| Typed booking *Shop*, 42.50 cash, with receipt | 15 Mar 2027 | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
+| A typed booking, 42.50 cash, with receipt | 15 Mar 2027 | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
 | Robin's postage, 18.30, paid on 26 October 2027 – receipt file | 26 Oct 2027 | 18 Oct 2028 | 31 Dec 2035 | 1 Jan 2036 |
 | A rejected claim of 2 November 2027 | 2 Nov 2027 | 18 Oct 2028 | 31 Dec 2035 | 1 Jan 2036 |
 | A claim of 10 November 2027 still waiting for a decision | – | – | while it is open | – |
 
+Another case with the same documents: the IBAN copies had been kept for good so far (switched off, e.g. after an update).
 On 2 January 2030 the treasurer shortens the period of receipt files from 7 to 2 years and switches the IBAN copies on
-again (they had been kept for good): the page names *2 receipt files and 2 IBAN copies* – Kim's receipt and the typed
-booking (period ending 2027, so kept until 31 December 2029) and the two IBAN copies – and saves only after *2 receipt files
+with 0 days: the page names *2 receipt files and 2 IBAN copies* – Kim's receipt and the typed booking (period ending 2027,
+so kept until 31 December 2029) and the IBAN copies of Kim's and Robin's payouts – and saves only after *2 receipt files
 and 2 IBAN copies will be deleted.* is typed in. They are deleted in the following night. These examples are tests of
 Kasmin.
 

@@ -70,7 +70,7 @@ class ManageSupplierInvoices extends ManageRecords
             ])
             ->action(function (array $data) {
                 $supplier = Supplier::query()->findOrFail((int) $data['supplier_id']);
-                CostCenterResource::attempt(fn () => app(SupplierInvoices::class)->enter($supplier, [
+                CostCenterResource::attemptOrStay(fn () => app(SupplierInvoices::class)->enter($supplier, [
                     'number' => (string) $data['number'], 'issued_on' => (string) $data['issued_on'], 'due_on' => $data['due_on'] ?? null,
                     'amount_cents' => (int) $data['amount_cents'], 'account_id' => $data['account_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null,
                     'event_id' => $data['event_id'] ?? null, 'text' => (string) $data['text'], 'receipt' => is_string($data['receipt'] ?? null) ? $data['receipt'] : null,

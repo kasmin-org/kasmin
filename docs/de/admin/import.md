@@ -70,11 +70,15 @@ in `fields.json`.
 
 ## Familien erkennen
 
-Zeilen einer Familie teilen sich ihre Erziehungsberechtigten. Zeilen gelten als eine Familie, wenn sie eine **E-Mail-Adresse**, eine
-**Telefonnummer** oder **dieselben Erziehungsberechtigten** (mit demselben Nachnamen) gemeinsam haben – Sicherheit *hoch*: Ihre
-Erziehungsberechtigten werden als dieselben Personen erkannt. Zeilen, die nur die **Adresse** gemeinsam haben, werden als Vorschläge mit
-der Sicherheit *mittel* angezeigt und nicht automatisch verbunden; ergänzen Sie eine Spalte `family`, um sie zu verbinden. Nichts davon
-wird als Familie gespeichert.
+Zeilen einer Familie teilen sich ihre Erziehungsberechtigten. Zeilen werden zu einer Familie verbunden, wenn sie eine **E-Mail-Adresse** oder eine **Telefonnummer** gemeinsam haben – Sicherheit
+*hoch*. Zeilen, die nur die **Namen der Erziehungsberechtigten** (mit demselben Nachnamen) oder die **Adresse** gemeinsam haben, werden als
+Vorschläge mit der Sicherheit *mittel* angezeigt und nicht automatisch zusammengeführt; ergänzen Sie eine Spalte `family`, um sie
+zusammenzuführen. Warum: Zwei Familien können eine erziehungsberechtigte Person mit demselben Namen haben (z. B. *Anna Huber*); zusammengeführt
+wäre ein Kind mit einer fremden Person verknüpft. Nichts davon wird als Familie gespeichert.
+
+Eine erziehungsberechtigte Person **ohne E-Mail-Adresse** ist nur innerhalb einer Familie dieselbe Person – in den Zeilen mit demselben
+`family`-Schlüssel oder einer Familie, die über E-Mail oder Telefon gefunden wurde. Sonst bekommt jede Zeile eine eigene Person; zwei Personen
+mit demselben Namen erscheinen dann unter *Personen → Doppelte Einträge* und lassen sich dort zusammenführen, wenn sie dieselbe Person sind.
 
 ## Webling
 

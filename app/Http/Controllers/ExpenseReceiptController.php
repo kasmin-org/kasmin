@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\ExpenseClaim;
 use App\Models\User;
+use App\Support\Accounting\Accounting;
 use App\Support\Audit\Audit;
 use Illuminate\Http\Request;
 use Symfony\Component\HttpFoundation\StreamedResponse;
@@ -15,6 +16,7 @@ class ExpenseReceiptController extends Controller
     {
         $user = $request->user();
         abort_unless($user instanceof User && $user->canViewFinance(), 403);
+        abort_unless(Accounting::used(), 404); // switched off, nothing of the accounting is reachable (0.33)
         $model = ExpenseClaim::query()->findOrFail($claim);
         Audit::record('expense_claim.receipt_viewed', $model);
 

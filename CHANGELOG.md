@@ -176,6 +176,60 @@ All notable changes to Kasmin are documented in this file. The format is based o
   the next legal guardian, family answers move to another child of the family.
 - Only administrators link a person with an administrative role as a child.
 
+## [0.33.1] - 2026-11-29
+
+### Fixed
+
+- **REST/MCP: the cost centre of an event series could be emptied** (`PATCH /event-series/{id}` with `cost_center: null`,
+  `update_event_series` with `clear`) while the accounting and cost centres are used, although the form requires it; the events
+  of the series then booked on the standard cost centre. It is refused now (422), as when a series is created.
+- **MCP `update_settings`** refused `expense_four_eyes: false` when it was off already ("needs approvals:decide"), e.g. when an
+  assistant sent all settings back to change only the name: the switch was compared as text. It is compared as a switch now.
+- **Fixed assets: disposing of an asset after the last period** showed the raw text `accounting.errors.no_period`. It names the
+  last period with its dates now, and the date field of *Dispose* shows the period of the day while it is typed, as every booked
+  date does.
+- **Deleting an event series** whose events book on its cost centre moved those events to the standard cost centre unnoticed:
+  their later invoices, expense claims and supplier invoices booked there. Such a series has no delete button any more (also not
+  in the bulk action) and is refused; move its events to another series first.
+- **Supplier invoices, suppliers, fixed assets:** a form that Kasmin refused (e.g. the same invoice number of a supplier twice, a
+  supplier name that is taken) closed with the message, and everything typed in was lost. The form stays open now, so it can be
+  corrected.
+- **"Use accounting" off:** the bank import still asked for the bank account of the statement (with more than one) and pointed
+  to *Accounting → Outgoing payments*, which is not there then; and the receipt files of bookings, expense claims and supplier
+  invoices could still be opened by their address. The import shows only what is used for invoices, the receipts answer 404.
+- **The field *Event* of bookings, expense claims and supplier invoices** offered at most 200 events and left out the ones
+  furthest ahead first – exactly those a deposit years before the camp is for. It offers all of them (the events not ended more
+  than a year ago); the filter *Event* of the bookings offers the events the bookings name, also ones that ended long ago.
+- **OpenAPI document:** `POST|PATCH /accounting/suppliers` and `POST|PATCH /event-series` had no request body, `PATCH /settings`
+  did not name *Use accounting*, the four-eyes principle and the retention periods, and no endpoint of the accounting named its
+  answer 409 while the accounting is switched off. All of them are described now.
+- **Development:** tests run in the development container (`compose.dev.yaml`, which sets `MAIL_MAILER=smtp`) tried to send real
+  mails; `phpunit.xml` now forces the array mailer.
+- **REST: a failure of the database** while booking a payment on another account, assigning a payment, issuing an invoice or
+  marking a refund as done was answered as a refusal (422) with its SQL message; it is an error of the server now (500, the
+  message stays in the log), as for cancelling an invoice.
+- **Documentation (de/en):** the cost centre of a line is the one of the series of the event (no longer "of the event"); the
+  scopes of the API tokens without the gone list of costs and with suppliers, supplier invoices, fixed assets, deposits and
+  budgets; the opening of the accounting does not contain supplier invoices and fixed assets from before the start (type them in
+  on the start day); the parity table of interface, REST and MCP for deposits, flat rates, budgets and the switches; what the
+  retention does not delete; links to the new pages; German menu names (*Buchungsperioden*, *Anlagenspiegel*).
+
+### Security
+
+- **Update to 0.33: auditors kept the audit log and the privacy pages** when an administrator had once saved the standard role
+  *Auditor* unchanged: the role form stores every area (the ones without access as empty), and the update recognised only the
+  three areas of the old standard. Such a role now gets the new standard (*Finance: view*) as well; a role an administrator
+  changed keeps its permissions.
+- **MCP: the IBAN for refunds of a person** could be changed by an AI assistant with `finance:write` alone: `create_expense_claim`
+  passed an `iban` that is not one of its arguments on to `POST /expense-claims`, which stored it for the next payout (e.g. after
+  a prompt injection in a receipt it read). Via MCP a new or other IBAN now needs `approvals:decide` (403), as for suppliers; the
+  same IBAN again and the REST API are unchanged.
+- **Import of people: a child could be linked with the legal guardian of another family.** Two rows whose legal guardians
+  had the same name (and the children the same last name), without an e-mail address and without a column `family`, were taken
+  as one family and the two legal guardians as one person. The names alone are a suggestion now (confidence *medium*, as the
+  address), not merged; a legal guardian without an e-mail address is the same person only within one family (the column
+  `family`, or a family found by e-mail or phone). Two people of the same name then appear under *People → Duplicates*.
+
 ## [0.33.0] - 2026-11-29
 
 ### Added
@@ -1200,7 +1254,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.33.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.33.1...develop
+[0.33.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.1
 [0.33.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.0
 [0.32.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.32.2
 [0.32.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.32.1

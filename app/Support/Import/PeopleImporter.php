@@ -74,6 +74,9 @@ class PeopleImporter
         return $this->rowMessages;
     }
 
+    /** Legal guardians of rows without a family: each of them is a person of its own. */
+    private int $rowsWithoutFamily = 0;
+
     private ?ImportBatch $batch = null;
 
     /**
@@ -257,7 +260,9 @@ class PeopleImporter
         $first = trim((string) ($row["guardian{$n}_first_name"] ?? ''));
         $last = trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'];
         $email = Str::lower(trim((string) ($row["guardian{$n}_email"] ?? '')));
-        $key = $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($first.'|'.$last.'|'.($row['family'] ?? ''));
+        // Without an e-mail address the name is the same person only within the family of the row (the column "family", or
+        // the one Kasmin found by e-mail or phone): two families can have a legal guardian of the same name (0.33.1).
+        $key = $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($first.'|'.$last.'|'.($row['family'] ?? 'row-'.(++$this->rowsWithoutFamily)));
         if (isset($this->guardians[$key])) {
             return $this->guardians[$key];
         }

@@ -120,17 +120,17 @@ Plans. Die Erinnerungen an das Sicherheitsblatt wählen ihr Formular über den N
 
 ### Rechnungsläufe von Installationen vor 0.31
 
-Bis Version 0.30 war die Einstellung *Rate* der interne Schlüssel einer Rate: Die Standard-Automation *Anzahlungsrechnungen* hatte
+Bis Version 0.30 war die Einstellung *Rate* der interne Schlüssel einer Rate: Die Standard-Automatisierung *Anzahlungsrechnungen* hatte
 `deposit`, *Restzahlungsrechnungen* hatte `balance`. Seit 0.31 bekommt jede neue Rate ihren Schlüssel aus ihrem Namen (eine Rate
 *Anzahlung* bekommt `anzahlung`). In einem Ratenplan, der seither angelegt wurde, findet die alte Einstellung darum nichts, und die
-Automation plant keine Rechnung. Die Einstellung erscheint als *Bisherige Einstellung (deposit)*.
+Automatisierung plant keine Rechnung. Die Einstellung erscheint als *Bisherige Einstellung (deposit)*.
 
 **Das Update auf 0.33 stellt das selbst um:** Wo *Anzahlungsrechnungen* noch `deposit` und *Restzahlungsrechnungen* noch `balance`
 haben – genau die Einstellung, mit der die Installation gekommen ist –, wird daraus *1. Rate* bzw. *Letzte Rate*, wie bei einer neuen
-Installation. Sonst ändert sich an der Automation nichts (Auslöser, Ausführung, *Senden*, ein- oder ausgeschaltet).
+Installation. Sonst ändert sich an der Automatisierung nichts (Auslöser, Ausführung, *Senden*, ein- oder ausgeschaltet).
 
 ```text
-Standard-Automation „Anzahlungsrechnungen“, Einstellung Rate
+Standard-Automatisierung „Anzahlungsrechnungen“, Einstellung Rate
         │
         ├── noch „deposit“ (wie vor 0.31 installiert) ──► 1. Rate   (vom Update umgestellt)
         ├── ein anderer, selbst gewählter Schlüssel ─────► bleibt, angezeigt als „Bisherige Einstellung (…)“
@@ -148,7 +148,7 @@ Gut zu wissen:
 
 - **Warum nur die unveränderte Voreinstellung:** Eine selbst gewählte Einstellung sagt, was Sie wollten; Kasmin rät nicht, welche Stelle
   im Plan damit gemeint ist. Eigene Automationen werden nie geändert. Solche Einstellungen funktionieren weiter, solange es eine Rate mit
-  diesem Schlüssel gibt; wählen Sie in der Automation eine Stelle, damit sie für jede Veranstaltung passt.
+  diesem Schlüssel gibt; wählen Sie in der Automatisierung eine Stelle, damit sie für jede Veranstaltung passt.
 - **Grenze:** Die Stelle zählt in der Reihenfolge des Plans. Beginnt ein Plan mit einer anderen Rate – z. B. einem Mitgliedsbeitrag vor
   der Anzahlung –, ist *1. Rate* diese; wählen Sie dann in *Anzahlungsrechnungen* die *2. Rate*. Ebenso am Ende: Folgt auf den
   Restbetrag noch eine Rate (z. B. ein Busbeitrag), ist *Letzte Rate* diese – prüfen Sie nach dem Update *Restzahlungsrechnungen*, wenn

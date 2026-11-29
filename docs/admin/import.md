@@ -68,10 +68,14 @@ fields in step 2; on the command line use `"field:member_number": "Mitgliedsnumm
 
 ## Recognising families
 
-Rows of one family share their legal guardians. Rows count as one family when they share an **e-mail address**, a
-**phone number** or the **same legal guardians** (with the same last name) – confidence *high*: their legal guardians are
-recognised as the same people. Rows that only share the **address** are shown as suggestions with confidence *medium*
-and are not joined automatically; add a `family` column to join them. Nothing of this is stored as a family.
+Rows of one family share their legal guardians. Rows are joined into one family when they share an **e-mail address** or a **phone number** – confidence *high*. Rows
+that only share the **names of the legal guardians** (with the same last name) or the **address** are shown as
+suggestions with confidence *medium* and are not merged automatically; add a `family` column to merge them. Why: two
+families can have a legal guardian of the same name (e.g. *Anna Huber*); merged, a child would be linked with a stranger. Nothing of this is stored as a family.
+
+A legal guardian **without an e-mail address** is the same person only within one family – the rows of the same `family`
+key, or of a family found by e-mail or phone. Otherwise each row gets its own person; two people of the same name then
+appear under *People → Duplicates* and can be merged there if they are the same person.
 
 ## Webling
 

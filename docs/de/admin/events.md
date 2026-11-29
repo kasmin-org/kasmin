@@ -6,7 +6,11 @@ Vorlagen, Termine, öffentliche Seiten und Runden: [Veranstaltungen planen](even
 
 ## Veranstaltungsreihen und Veranstaltungen
 
-Veranstaltungen derselben Art bilden eine **Reihe** (z. B. die Reihe der Lager, die Reihe der Ehemaligentreffen). Eine Veranstaltung
+Veranstaltungen derselben Art bilden eine **Reihe** (z. B. die Reihe der Lager, die Reihe der Ehemaligentreffen). Solange die
+Buchhaltung und Kostenstellen verwendet werden, bucht eine Reihe auf eine **Kostenstelle** (Feld *Kostenstelle* der Reihe; eine neue
+Reihe schlägt eine neue Kostenstelle mit ihrem Namen vor) – jede Veranstaltung der Reihe bucht darauf, eine Veranstaltung hat keine
+eigene; siehe [Buchhaltung → Eine Kostenstelle je Veranstaltungsreihe](accounting.md#eine-kostenstelle-je-veranstaltungsreihe). Eine
+Veranstaltung, die Buchungen, Auslagen oder Eingangsrechnungen nennen, lässt sich nicht löschen – archivieren Sie sie. Eine Veranstaltung
 hat Termine, Ort, Treffpunkt, einen Status (Entwurf → Angekündigt → Anmeldung offen → Anmeldung geschlossen → Läuft → Beendet
 → Archiviert) und eine oder mehrere **Rollen für Teilnehmende** (Kind, Nachwuchs-Betreuung, Team, Gast). Pro Rolle:
 

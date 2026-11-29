@@ -9,6 +9,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\People\Children;
 use App\Support\Settings;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -63,6 +64,14 @@ class SettingsController extends ApiController
      *
      * @throws AuthorizationException
      */
+    #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
+    #[BodyParameter('use_cost_centers', 'Use cost centres.', type: 'boolean')]
+    #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
+    #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. Via MCP it needs approvals:decide.', type: 'boolean')]
+    #[BodyParameter('retention_receipt_years', 'Years receipt files are kept after the calendar year in which the period of their booking ends (1–30); null: kept for good.', type: 'integer')]
+    #[BodyParameter('retention_iban_days', 'Days the IBAN copy of a paid expense claim is kept after the payout (0: the night after); null: kept for good.', type: 'integer')]
+    #[BodyParameter('confirm_receipt_files', 'With a shorter retention: the number of receipt files the refusal named.', type: 'integer')]
+    #[BodyParameter('confirm_iban_copies', 'With a shorter retention: the number of IBAN copies the refusal named.', type: 'integer')]
     public function update(Request $request): JsonResponse
     {
         $this->scope('settings:write');
@@ -73,7 +82,10 @@ class SettingsController extends ApiController
         $data = array_diff_key($data, array_flip(self::CONFIRM));
         // An AI assistant must not switch an approval off (X05, MI12; see AutomationInput::protect).
         foreach (self::APPROVALS as $key) {
-            if (array_key_exists($key, $data) && (string) $data[$key] !== (string) Settings::get($key) && ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
+            // A switch is compared as a switch: false sent again is no change of the stored "0".
+            $changed = array_key_exists($key, $data) && (in_array('boolean', self::RULES[$key], true)
+                ? (bool) $data[$key] !== Settings::bool($key) : (string) $data[$key] !== (string) Settings::get($key));
+            if ($changed && ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
                 throw new AuthorizationException("Via MCP, changing {$key} needs the scope approvals:decide.");
             }
         }

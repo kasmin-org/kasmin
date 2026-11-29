@@ -7,7 +7,7 @@ sie – einzeln, in Teilen oder viele auf einmal mit einer **SEPA-Datei** fürs 
 
 Wer es nutzen kann: *Buchhaltung → Eingangsrechnungen* und *Lieferant:innen* für die Rollen mit dem Recht *Finanzen*
 (*Administration*, *Vorstand*, *Finanzen*); die *Rechnungsprüfung* sieht alles, ändert aber nichts. Die Buchhaltung muss
-begonnen haben (eine erste Periode unter *Buchhaltung → Einstellungen → Perioden*). Ist *Buchhaltung verwenden* ausgeschaltet, gibt
+begonnen haben (eine erste Periode unter *Buchhaltung → Einstellungen → Buchungsperioden*). Ist *Buchhaltung verwenden* ausgeschaltet, gibt
 es die Seiten nicht (siehe [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
 
 Geld, das jemand aus dem Team aus eigener Tasche ausgelegt hat, ist keine Eingangsrechnung, sondern eine
@@ -71,10 +71,11 @@ ersetzt – das Feld ist dann weg, so zeigen Rechnung und Buchung immer dieselbe
 korrigiert, indem man storniert (Abschnitt 5) und die Rechnung neu einträgt.
 
 **Rechnungen von vor dem Beginn der Buchhaltung** (mit Datum vor der ersten Periode) lassen sich eintragen, damit sie
-aus Kasmin bezahlt werden können, werden aber **nicht gebucht**: Ihr Aufwand gehört in die Zeit davor. Was von ihnen noch
-offen ist, gehört in die Eröffnungsbuchung – *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile
-(*Buchhaltung → Buchungen → Neue Buchung* bietet auf diesem Konto die Lieferant:in an). Ihre Zahlungen werden wie üblich
-gebucht. Beginnt die erste Periode später früher, bucht Kasmin diese Rechnungen dann (wie die Rechnungen, die er ausstellt).
+aus Kasmin bezahlt werden können, werden aber **nicht gebucht** und sind nicht Teil der Eröffnung, die Kasmin anlegt: Ihr Aufwand
+gehört in die Zeit davor. Was von ihnen noch offen ist, geben Sie als Buchung am Starttag ein – *Fonds (Eigenkapital)* mit dem
+*Allgemeinen Fonds* an *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile (*Buchhaltung → Buchungen → Neue Buchung* bietet auf diesem
+Konto die Lieferant:in an). Ihre Zahlungen werden wie üblich gebucht. Wird der Beginn der ersten Periode später nach vorne
+verschoben, bucht Kasmin diese Rechnungen dann (wie die Rechnungen, die er ausstellt).
 
 Die **Daten** der Rechnung, einer Zahlung und einer Stornierung werden wie jedes gebuchte Datum geprüft (siehe
 [Buchhaltung → Zu welcher Periode ein Datum gehört](accounting.md#zu-welcher-periode-ein-datum-gehört)): Direkt unter dem Feld zeigt
@@ -216,7 +217,7 @@ In der REST-API genügt für beides `finance:write`, und die SEPA-Datei kommt in
 
 - `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{ID oder Name}`.
 - `GET /accounting/supplier-invoices` (Filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`
-  (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `event` = public id, `text`).
+  (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `event` = öffentliche ID, `text`).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount`, `account`, `date`, `sepa`) und
   `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`, `per_supplier`); mit SEPA-Datei steht
   sie in der Antwort in `sepa_xml` (nur REST).

@@ -115,6 +115,8 @@ class FinanceController extends ApiController
         $service = app(Invoices::class);
         try {
             $service->issue($model);
+        } catch (QueryException $e) {
+            throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -184,6 +186,8 @@ class FinanceController extends ApiController
         abort_if($invoice === null, 422, isset($data['invoice']) ? 'Unknown invoice.' : 'The payment has no suggested invoice; send "invoice".');
         try {
             app(Payments::class)->assign($model, $invoice);
+        } catch (QueryException $e) {
+            throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -210,6 +214,8 @@ class FinanceController extends ApiController
         abort_unless($model->status === 'proposed', 422, 'Only a proposed refund can be marked as done.');
         try {
             app(Credits::class)->markRefunded($model, Carbon::parse((string) $data['date']));
+        } catch (QueryException $e) {
+            throw $e; // a failure of the database is not a refusal, and its message is not for the client
         } catch (RuntimeException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

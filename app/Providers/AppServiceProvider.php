@@ -2,6 +2,7 @@
 
 namespace App\Providers;
 
+use App\Http\Middleware\RequiresAccounting;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\User;
@@ -16,7 +17,10 @@ use App\Support\Schema\SchemaStatus;
 use App\Support\Webhooks\Webhooks;
 use Dedoc\Scramble\Scramble;
 use Dedoc\Scramble\Support\Generator\OpenApi;
+use Dedoc\Scramble\Support\Generator\Operation;
+use Dedoc\Scramble\Support\Generator\Response as ScrambleResponse;
 use Dedoc\Scramble\Support\Generator\SecurityScheme;
+use Dedoc\Scramble\Support\RouteInfo;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Tables\Table;
@@ -97,7 +101,13 @@ class AppServiceProvider extends ServiceProvider
 
         // OpenAPI documentation of the REST API (X02): public, contains no data.
         Gate::define('viewApiDocs', fn (?User $user = null) => true);
-        Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')));
+        Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
+            // The endpoints of the accounting answer 409 while "Use accounting" is off (0.33).
+            ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {
+                if (in_array(RequiresAccounting::class, $route->route->gatherMiddleware(), true)) {
+                    $operation->addResponse(ScrambleResponse::make(409)->setDescription('The accounting is not used ("Use accounting" is off); the message says so.'));
+                }
+            });
 
         Event::listen(CommandStarting::class, function (CommandStarting $event): void {
             $command = (string) $event->command;

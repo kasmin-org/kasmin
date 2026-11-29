@@ -109,11 +109,16 @@ Scopes `people:read` / `people:write`.
   `relation` and `note`; `[]` removes them) replaces the own ones; they apply to the person and to its children. More
   than 10 or a contact without `name` or `phone` answers `422`.
 - Memberships of a person: `GET|POST /people/{id}/memberships` (`type` = id or name of a membership type, `starts_on`,
-  `ends_on`), `PATCH /people/{id}/memberships/{number}` with `ends_on` ends a membership (`null` lets it run
-  again). A person has one running membership per type at most.
+  `ends_on`, `joining_fee`, `joining_fee_installments`; the answer has `status` `running`, `future` or `ended`),
+  `PATCH /people/{id}/memberships/{number}` with `ends_on` ends a membership (`null` lets it run again), `starts_on`
+  corrects the first day, `DELETE /people/{id}/memberships/{number}` deletes one entered by mistake. Two memberships of the
+  same type never overlap (422). `POST /memberships/end` (`people`, `ends_on`, optional `type`) ends the memberships of
+  several people on a day. See [Memberships](memberships.md).
 - Membership types: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = id or name; `name`,
   unique, `pays_fee`, `fee`, `revenue_account` and `cost_center`: what the fee is booked on in the
-  accounting, the id or the exact name; `null` empties).
+  accounting, the id or the exact name; `null` empties; `joining_fee`, `joining_fee_installments`, `first_year` =
+  `full`, `cutoff` or `monthly`, `first_year_from` = `MM-DD`, `first_year_percent`).
+- Newsletter of a person: `GET|PUT /people/{id}/newsletter` (`subscribed`), see [Newsletter](newsletter.md).
 - Custom fields ([Custom fields](person-fields.md)): `GET /person-fields` lists the fields with their settings, the
   scopes their values need and the placeholder for mails; `POST /person-fields`, `PATCH /person-fields/{field}` and
   `DELETE /person-fields/{field}` (`{field}` = id or name; deleting a field with values needs `"confirm": true`) need
@@ -151,6 +156,10 @@ Reading with `people:read`, changing with the own scope `roles:write`.
   cannot be removed anywhere.
 - A person who gets a role for the admin interface also gets a login for its primary e-mail address, as in the
   admin interface. Give `roles:write` only to tokens a person controls.
+- Roles of groups kept by hand ([Roles through groups](roles.md#roles-through-groups)): `GET /groups/{number}/roles`,
+  `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – with `roles:write`, via MCP also
+  `approvals:decide`; the role administrator is refused (403), groups by rules or with a waitlist answer 422.
+  `GET /people/{id}/roles` lists the roles through groups in `via_groups`.
 
 ### Events and participants
 
@@ -230,7 +239,9 @@ Scopes `events:read` / `events:write`.
 ### Groups
 
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH /groups/{number}`,
-`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`.
+`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. A group shows its `roles`; the members of a
+group with roles are changed only with a token of an administrator that also has `roles:write` (via MCP also `approvals:decide`),
+otherwise 403.
 
 ### Invoices, payments and refunds
 
@@ -500,6 +511,8 @@ Scopes `mail:read` / `mail:write`.
   the language of the installation is taken. People have no `locale` any more.
 - Versions: `GET /mail-templates/{template}/versions` and `POST /mail-templates/{template}/versions/{version}/restore`.
   Restoring makes a new version; nothing is lost.
+- Newsletter ([Newsletter](newsletter.md)): `GET /newsletter`, `PATCH /newsletter` (`settings:write`: `enabled`, `form`, `ask`),
+  `GET /newsletter/subscribers`; a mailing with `"newsletter": true` goes only to subscribed people.
 - `GET|POST /mailings` (`template` = id or name of the template), `GET /mailings/{number}`, `POST /mailings/{number}/prepare`,
   `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – the mail log with the stored text. **Personal login and approval
@@ -793,6 +806,8 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Custom fields: fields, values, filter, automatic numbers | yes | yes | yes | – |
 | Saving the key of the installation | yes | no | no | n/a: deliberately interface only (see [System](system.md#why-not-in-the-rest-api-or-mcp)) |
 | Roles: list, assign to a person | yes | yes (not the role administrator) | yes (also needs approvals:decide) | – |
+| Roles of groups (not administrator) | yes | yes | yes (also needs approvals:decide) | – |
+| Newsletter: settings, subscribers, subscribe a person | yes | yes | yes | – |
 | Groups, members | yes | yes | yes | – |
 | Group waitlist | yes | no | no | both |
 | Event series, event templates | yes | yes | yes | – |

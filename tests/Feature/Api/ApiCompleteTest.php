@@ -162,12 +162,13 @@ class ApiCompleteTest extends TestCase
     public function test_public_endpoints_show_only_public_things(): void
     {
         Mail::fake();
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
         $event = Event::query()->create(['title' => 'Public', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open', 'public_page' => true]);
         $event->roles()->create(['role_key' => 'staff', 'capacity' => 5, 'registered_by' => 'admin']);
         Event::query()->create(['title' => 'Hidden', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open']);
         $this->assertSame(['Public'], array_column((array) $this->getJson('/api/v1/public/events')->assertOk()->assertJsonPath('data.0.roles', [])->json('data'), 'title'));
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'interest', 'title' => ['en' => 'News'], 'active' => true]);
-        PublicForm::query()->create(['slug' => 'off', 'kind' => 'interest', 'title' => ['en' => 'Off'], 'active' => false]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'off', 'kind' => 'newsletter', 'title' => ['en' => 'Off'], 'active' => false]);
         $this->getJson('/api/v1/public/forms/news')->assertOk()->assertJsonPath('data.state', 'open');
         $this->getJson('/api/v1/public/forms/off')->assertNotFound();
         $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'];

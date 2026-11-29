@@ -147,7 +147,7 @@ class EventForm
                         TextInput::make('refund_until_days')->label(__('admin.finance.refund_until_days'))->numeric()->minValue(0)->visible(fn ($get) => (bool) $get('refundable'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.refund_until_hint')),
                         Toggle::make('confirms_place')->label(__('admin.finance.confirms_place'))->inline(false),
-                        Select::make('paid_add_group_id')->label(__('admin.finance.paid_add_group'))->options(fn () => Group::query()->where('kind', 'manual')->orderBy('name')->pluck('name', 'id')->all()),
+                        Select::make('paid_add_group_id')->label(__('admin.finance.paid_add_group'))->options(fn () => Group::query()->where('kind', 'manual')->whereDoesntHave('roleAssignments')->orderBy('name')->pluck('name', 'id')->all()), // never a group with roles (V17)
                         Select::make('paid_remove_group_id')->label(__('admin.finance.paid_remove_group'))->options(fn () => Group::query()->where('kind', 'manual')->orderBy('name')->pluck('name', 'id')->all()),
                         Toggle::make('discounts_apply')->label(__('admin.finance.discounts_apply'))->default(true)->inline(false)
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.discounts_apply_hint')),

@@ -47,7 +47,7 @@ class PublicFormAddressTest extends TestCase
 
     public function test_saving_normalises_and_the_earlier_address_forwards(): void
     {
-        $form = PublicForm::query()->create(['slug' => 'Sommer Lager', 'kind' => 'interest', 'title' => 'Summer', 'active' => true]);
+        $form = PublicForm::query()->create(['slug' => 'Sommer Lager', 'kind' => 'newsletter', 'title' => 'Summer', 'active' => true]);
         $this->assertSame('sommer-lager', $form->slug);
         $this->get('/f/sommer-lager')->assertOk();
         $this->get('/f/Sommer-Lager')->assertRedirect('/f/sommer-lager')->assertStatus(301);
@@ -58,29 +58,29 @@ class PublicFormAddressTest extends TestCase
         $this->get('/f/summer-2027')->assertOk();
 
         // A new form may take the old address; then it is its own, not a forward.
-        PublicForm::query()->create(['slug' => 'sommer-lager', 'kind' => 'interest', 'title' => 'Other', 'active' => true]);
+        PublicForm::query()->create(['slug' => 'sommer-lager', 'kind' => 'newsletter', 'title' => 'Other', 'active' => true]);
         $this->get('/f/sommer-lager')->assertOk()->assertSee('Other');
     }
 
     public function test_the_form_shows_the_full_address_and_refuses_taken_or_empty_ones(): void
     {
         $this->admin();
-        PublicForm::query()->create(['slug' => 'taken', 'kind' => 'interest', 'title' => 'T']);
+        PublicForm::query()->create(['slug' => 'taken', 'kind' => 'newsletter', 'title' => 'T']);
 
         Livewire::test(ListPublicForms::class)
             ->mountAction('create')
-            ->fillForm(['kind' => 'interest', 'title' => 'Bleib informiert über Lager'])
+            ->fillForm(['kind' => 'newsletter', 'title' => 'Bleib informiert über Lager'])
             ->assertSchemaStateSet(['slug' => 'bleib-informiert-ueber-lager'])
             ->fillForm(['slug' => 'Taken'])
             ->callMountedAction()
             ->assertHasFormErrors(['slug']);
 
         Livewire::test(ListPublicForms::class)
-            ->callAction('create', ['kind' => 'interest', 'title' => 'X', 'slug' => '!!!'])
+            ->callAction('create', ['kind' => 'newsletter', 'title' => 'X', 'slug' => '!!!'])
             ->assertHasFormErrors(['slug']);
 
         Livewire::test(ListPublicForms::class)
-            ->callAction('create', ['kind' => 'interest', 'title' => 'X', 'slug' => ' Ferien für Kinder '])
+            ->callAction('create', ['kind' => 'newsletter', 'title' => 'X', 'slug' => ' Ferien für Kinder '])
             ->assertHasNoFormErrors();
         $this->assertTrue(PublicForm::query()->where('slug', 'ferien-fuer-kinder')->exists());
     }
@@ -90,7 +90,7 @@ class PublicFormAddressTest extends TestCase
         $this->assertStringContainsString(e(url('/f/ae-oe-ue')), (string) PublicFormResource::addressPreview(' Ä Ö Ü ', null));
         $this->assertStringContainsString('Copy', (string) PublicFormResource::addressPreview('x', null));
         $this->assertStringNotContainsString('Copy', (string) PublicFormResource::addressPreview('!!!', null));
-        $form = PublicForm::query()->create(['slug' => 'old', 'kind' => 'interest', 'title' => 'T']);
+        $form = PublicForm::query()->create(['slug' => 'old', 'kind' => 'newsletter', 'title' => 'T']);
         $this->assertStringContainsString(e(url('/f/old')), (string) PublicFormResource::addressPreview('new', $form));
 
         // The earlier address of another form may be taken, but the preview says that it stops forwarding there.

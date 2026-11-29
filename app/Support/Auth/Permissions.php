@@ -88,7 +88,9 @@ class Permissions
         $today = now()->toDateString();
         $ids = collect();
         $byRole = false;
-        foreach ($person->roleAssignments()->with('role')->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->get() as $assignment) {
+        // Roles of the person and of the groups it is a member of today (V17), both with an optional event.
+        $assignments = $person->roleAssignments()->with('role')->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->get();
+        foreach ([...$assignments->all(), ...GroupRoles::assignmentsOf($person)->all()] as $assignment) {
             $role = $assignment->role;
             if ($role === null || ! $role->ownEventsOnly() || ($admin && ! $role->is_admin)) {
                 continue;

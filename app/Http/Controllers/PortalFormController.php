@@ -152,8 +152,11 @@ class PortalFormController extends Controller
         return $person->wards()->where('public_id', $publicId)->firstOrFail();
     }
 
-    private function form(string $key): Form
+    /** The address names the form by its number (R15), e.g. …/forms/12; the internal key is not part of addresses. */
+    private function form(string $id): Form
     {
-        return Form::query()->where('key', $key)->where('kind', 'person')->where('active', true)->with('fields')->firstOrFail();
+        abort_unless(ctype_digit($id), 404);
+
+        return Form::query()->whereKey((int) $id)->where('kind', 'person')->where('active', true)->with('fields')->firstOrFail();
     }
 }

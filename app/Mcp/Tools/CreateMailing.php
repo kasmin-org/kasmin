@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_mailing')]
-#[Description('Creates the draft of a mailing. Nothing is sent.')]
+#[Description('Creates the draft of a mailing. Nothing is sent. newsletter: true sends it only to the people subscribed to the newsletter (without groups, event or people: to all of them), each to themselves, with a link to unsubscribe.')]
 class CreateMailing extends ApiTool
 {
     public const ENDPOINT = ['POST', '/mailings'];
@@ -37,6 +37,7 @@ class CreateMailing extends ApiTool
             'people' => $schema->array()->description('person ids'),
             'statuses' => $schema->array()->description('participation statuses'),
             'routing' => $schema->string()->description('guardians, person or both'),
+            'newsletter' => $schema->boolean()->description('a newsletter: only to subscribed people (needs the newsletter switched on)'),
         ];
     }
 }

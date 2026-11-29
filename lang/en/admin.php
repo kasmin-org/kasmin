@@ -124,7 +124,7 @@ return [
         'source_view' => 'Edit HTML source', 'source' => 'HTML source', 'button_hint' => 'A link alone in a paragraph becomes a button. {{ links.login }} can be used as a link target, too.',
         'review' => 'Review', 'progress' => 'Progress', 'progress_of' => ':done of :total done', 'not_prepared' => 'Not prepared yet.', 'pause' => 'Pause', 'resume' => 'Continue', 'paused' => ':count mails paused.', 'resumed' => ':count mails are sent again.',
         'cancel_confirm' => 'Cancel all mails of this mailing that are not sent yet?', 'mail_of' => 'Mail :n of :total', 'previous' => 'Previous', 'next' => 'Next', 'excluded' => 'Left out (:count)',
-        'exclusions' => ['opt_out' => 'unsubscribed', 'no_email' => 'no e-mail address', 'bad_address' => 'bad address'],
+        'exclusions' => ['opt_out' => 'unsubscribed', 'no_email' => 'no e-mail address', 'bad_address' => 'bad address', 'not_subscribed' => 'not subscribed to the newsletter'],
         'delivery' => 'Delivery', 'delivery_smtp' => 'Via SMTP server', 'delivery_direct' => 'Directly to the mail servers of the recipients',
         'dkim_hint' => 'With direct delivery Kasmin signs with DKIM itself. When sending via an SMTP server the provider usually signs; enter its selector so the DNS check finds it.', 'dkim_domain' => 'DKIM domain', 'dkim_selector' => 'DKIM selector',
         'dkim_generate' => 'Generate DKIM key', 'dkim_generate_hint' => 'A new key replaces the previous one. Then you have to publish the DNS record shown.', 'dkim_generated' => 'Key generated – please publish this DNS record:',

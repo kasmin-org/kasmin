@@ -192,7 +192,8 @@ class AutomationResource extends Resource
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
                 Select::make('to')->label(__('automations.to'))->visible($is('send_mail'))->options(__('automations.step_to'))->default('template'),
                 Select::make('group_id')->label(__('admin.group.singular'))->visible($is('add_group', 'remove_group'))->required($is('add_group', 'remove_group'))
-                    ->options(fn () => Group::query()->where('kind', 'manual')->orderBy('name')->pluck('name', 'id')->all()),
+                    // An automation never adds anybody to a group with roles (V17); it may remove.
+                    ->options(fn ($get) => Group::query()->where('kind', 'manual')->when($get('type') === 'add_group', fn ($q) => $q->whereDoesntHave('roleAssignments'))->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('status')->label(__('admin.event.status'))->visible($is('set_status'))->required($is('set_status'))->options(fn () => collect(__('events.status'))->only(Custom::STATUSES)->all()),
                 TextInput::make('text')->label(__('automations.task'))->visible($is('notify_team'))->required($is('notify_team'))->maxLength(250),
                 TextInput::make('name')->label(__('automations.webhook_name'))->visible($is('webhook'))->required($is('webhook'))->alphaDash()->maxLength(60),

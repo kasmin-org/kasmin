@@ -54,6 +54,7 @@ final class Areas
         Resources\OutgoingMails\OutgoingMailResource::class => ['communication', null, 30],
         Resources\BadAddresses\BadAddressResource::class => ['communication', null, 40],
         Resources\Consents\ConsentResource::class => ['communication', null, 50],
+        Pages\NewsletterSettingsPage::class => ['communication', null, 60],
 
         Resources\Invoices\InvoiceResource::class => ['finance', null, 10],
         Resources\Payments\PaymentResource::class => ['finance', null, 20],

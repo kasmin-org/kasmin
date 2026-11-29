@@ -11,8 +11,8 @@ use App\Support\Auth\ProofOfWork;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
+use App\Support\Mail\Newsletter;
 use App\Support\People\SignUps;
-use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -64,13 +64,13 @@ class PublicController extends Controller
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'], 'last_name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:254'], 'phone' => ['nullable', 'string', 'max:40'],
             'privacy' => ['accepted'],
-        ] + (! in_array($form->kind, ['interest', 'signup'], true) ? ['birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01']] : []) + ($questions !== null ? $this->answers->rules($questions) : []));
+        ] + (! in_array($form->kind, ['newsletter', 'signup'], true) ? ['birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01']] : []) + ($questions !== null ? $this->answers->rules($questions) : []));
         abort_unless(ProofOfWork::valid($request->input('pow')), 422, 'The proof of work is missing, wrong or already used.');
         if ($form->kind === 'signup') {
             // An account (B16): the confirmation link creates the person.
             $this->signUps->request([
                 'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'], 'locale' => Language::current(),
-                'newsletter' => $form->ask_newsletter && Settings::bool('newsletter_ask') && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
+                'newsletter' => Newsletter::asks($form) && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
                 'public_form_id' => $form->id,
             ]);
         } else {

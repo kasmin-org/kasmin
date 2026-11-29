@@ -14,9 +14,11 @@ use App\Support\Records\UniqueName;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\Resource;
+use Filament\Schemas\Components\Section;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
@@ -59,7 +61,36 @@ class MembershipTypeResource extends Resource
             Money::input('fee_cents', __('admin.finance.yearly_fee'))->visible(fn ($get) => (bool) $get('pays_fee')),
             AccountingFields::revenueAccount(__('accounting.fields.type_revenue_hint'))->visible(fn ($get) => (bool) $get('pays_fee')),
             AccountingFields::costCenter(__('accounting.fields.type_cost_center_hint'))->visible(fn ($get) => (bool) $get('pays_fee') && Settings::bool('use_cost_centers')),
+            // V18: joining fee and the fee of the year of joining.
+            Section::make(__('memberships.first_year'))->visible(fn ($get) => (bool) $get('pays_fee'))->columns(['md' => 3])->columnSpanFull()->schema([
+                Select::make('first_year')->label(__('memberships.first_year'))->options(__('memberships.first_year_options'))->default('full')->required()->live()->helperText(__('memberships.first_year_hint')),
+                TextInput::make('first_year_from')->label(__('memberships.first_year_from'))->visible(fn ($get) => $get('first_year') === 'cutoff')->required(fn ($get) => $get('first_year') === 'cutoff')
+                    ->placeholder('01.07')->helperText(__('memberships.first_year_from_hint'))->rule(fn () => function (string $attribute, mixed $value, \Closure $fail): void {
+                        if (self::dayOfYear($value) === null) {
+                            $fail(__('memberships.first_year_from_invalid'));
+                        }
+                    })
+                    ->formatStateUsing(fn ($state) => is_string($state) && preg_match('/^(\d{2})-(\d{2})$/', $state, $m) === 1 ? $m[2].'.'.$m[1] : $state)
+                    ->dehydrateStateUsing(fn ($state) => self::dayOfYear($state) ?? '07-01'),
+                TextInput::make('first_year_percent')->label(__('memberships.first_year_percent'))->numeric()->minValue(0)->maxValue(100)->default(50)->suffix('%')
+                    ->visible(fn ($get) => $get('first_year') === 'cutoff')->required(fn ($get) => $get('first_year') === 'cutoff'),
+            ]),
+            Section::make(__('memberships.joining_fee'))->visible(fn ($get) => (bool) $get('pays_fee'))->columns(['md' => 2])->columnSpanFull()->schema([
+                Money::input('joining_fee_cents', __('memberships.joining_fee'))->helperText(__('memberships.joining_fee_hint')),
+                TextInput::make('joining_fee_installments')->label(__('memberships.joining_fee_installments'))->numeric()->integer()->minValue(1)->maxValue(20)->default(1)->required()
+                    ->helperText(__('memberships.joining_fee_installments_hint')),
+            ]),
         ]);
+    }
+
+    /** "1.7." or "01.07" as it is stored, "07-01"; null for anything that is no day of a year. */
+    public static function dayOfYear(mixed $state): ?string
+    {
+        if (is_string($state) && preg_match('/^\s*(\d{1,2})\.(\d{1,2})\.?\s*$/', $state, $m) === 1 && checkdate((int) $m[2], (int) $m[1], 2024)) {
+            return sprintf('%02d-%02d', (int) $m[2], (int) $m[1]);
+        }
+
+        return null;
     }
 
     public static function table(Table $table): Table
@@ -68,6 +99,9 @@ class MembershipTypeResource extends Resource
             TextColumn::make('name')->label(__('admin.finance.membership_type'))->state(fn (MembershipType $record) => $record->label()),
             IconColumn::make('pays_fee')->label(__('admin.finance.pays_fee'))->boolean(),
             TextColumn::make('fee_cents')->label(__('admin.finance.yearly_fee'))->alignEnd()->formatStateUsing(fn ($state) => Invoice::money((int) $state)),
+            TextColumn::make('joining_fee_cents')->label(__('memberships.joining_fee'))->alignEnd()->toggleable()
+                ->formatStateUsing(fn ($state, MembershipType $record) => (int) $state === 0 ? '–' : Invoice::money((int) $state).($record->joining_fee_installments > 1 ? ' / '.$record->joining_fee_installments : '')),
+            TextColumn::make('first_year')->label(__('memberships.first_year'))->toggleable()->formatStateUsing(fn ($state) => __('memberships.first_year_options.'.$state)),
         ])->recordActions([EditAction::make()]);
     }
 

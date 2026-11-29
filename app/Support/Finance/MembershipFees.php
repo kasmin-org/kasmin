@@ -11,8 +11,10 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Yearly membership fees (PR04), one invoice per paying person (R2: a child's paying legal guardian). A fee that was already invoiced as the deposit of an event of the
- * same year is not invoiced again.
+ * Yearly membership fees (PR04), one invoice per paying person (R2: a child's paying legal guardian, else the member). A fee
+ * that was already invoiced as the deposit of an event of the same year is not invoiced again. In the year of joining the fee
+ * follows the rule of the membership type, and the joining fee of the membership is charged in its yearly instalments as lines
+ * of their own (V18, FirstYearFees).
  */
 class MembershipFees
 {
@@ -21,10 +23,10 @@ class MembershipFees
     {
         $memberships = Membership::query()->with('type', 'person')
             ->whereDate('starts_on', '<=', $year.'-12-31')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $year.'-01-01'))
-            ->whereHas('type', fn ($q) => $q->where('fee_cents', '>', 0)->where('pays_fee', true))
-            ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->get()->unique('person_id')
-            ->reject(fn (Membership $m) => InvoiceLine::query()->where('person_id', $m->person_id)->where('membership_type_id', $m->membership_type_id)->where('period', $year)
-                ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))->exists());
+            ->whereHas('type', fn ($q) => $q->where('pays_fee', true))->where(fn ($q) => $q->where('joining_fee_cents', '>', 0)->orWhereHas('type', fn ($q) => $q->where('fee_cents', '>', 0)))
+            ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->orderBy('starts_on')->orderBy('id')->get()
+            // One membership per person and year counts: the one that began first (e.g. not a second type that follows in the same year).
+            ->unique('person_id')->filter(fn (Membership $m) => $this->lines($m, $year) !== []);
 
         $groups = [];
         foreach ($memberships as $m) {
@@ -49,16 +51,28 @@ class MembershipFees
             ]);
             $sort = 0;
             foreach ($group as $m) {
-                $invoice->lines()->create([
-                    'person_id' => $m->person_id, 'membership_type_id' => $m->membership_type_id, 'period' => $year, 'sort' => $sort++,
-                    'description' => trans('finance.membership_line', ['year' => $year, 'name' => $m->person?->fullName()], $locale),
-                    'amount_cents' => (int) $m->type?->fee_cents, 'discount_cents' => 0,
-                ]);
+                foreach ($this->lines($m, $year, $locale) as $line) {
+                    $invoice->lines()->create($line + ['sort' => $sort++, 'discount_cents' => 0]);
+                }
             }
             $invoice->forceFill(['total_cents' => (int) $invoice->lines()->sum('amount_cents')])->save();
 
             return $invoice;
         });
+    }
+
+    /**
+     * What the membership still owes in $year (V18): the yearly fee and the next instalment of the joining fee.
+     *
+     * @return list<array{person_id: int, membership_type_id: int, period: int, kind: string|null, amount_cents: int, description: string}>
+     */
+    public function lines(Membership $membership, int $year, ?string $locale = null): array
+    {
+        return FirstYearFees::due($membership, $year, fn (int $person, int $type, int $period, ?string $kind, ?int $from) => InvoiceLine::query()
+            ->where('person_id', $person)->where('membership_type_id', $type)
+            ->when($from === null, fn ($q) => $q->where('period', $period), fn ($q) => $q->where('period', '>=', $from))
+            ->when($kind === null, fn ($q) => $q->whereNull('kind'), fn ($q) => $q->where('kind', $kind))
+            ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))->count(), $locale);
     }
 
     /** The paying legal guardian of a member who has legal guardians, else the member. */

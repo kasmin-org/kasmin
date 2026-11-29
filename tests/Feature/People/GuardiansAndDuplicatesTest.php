@@ -154,9 +154,9 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->post(route('portal.child.login', $this->child->public_id), ['email' => 'kim@example.org'])->assertSessionHasNoErrors();
         Mail::assertSent(LoginLinkMail::class);
         $kim = User::query()->where('email', 'kim@example.org')->firstOrFail();
-        $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, 'safety_sheet']))->assertOk()->assertSee('Nuts')->assertDontSee('<textarea', false);
-        $this->post(route('portal.form.update', [$this->child->public_id, 'safety_sheet']), ['values' => []])->assertForbidden();
-        $this->post(route('portal.form.confirm', [$this->child->public_id, 'safety_sheet']))->assertForbidden();
+        $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('safety_sheet')]))->assertOk()->assertSee('Nuts')->assertDontSee('<textarea', false);
+        $this->post(route('portal.form.update', [$this->child->public_id, self::formId('safety_sheet')]), ['values' => []])->assertForbidden();
+        $this->post(route('portal.form.confirm', [$this->child->public_id, self::formId('safety_sheet')]))->assertForbidden();
         $this->get(route('portal.child', $this->guardian->public_id))->assertNotFound();
 
         $young = $this->person('Lee', 'Ash', '2016-01-01', null);
@@ -309,5 +309,11 @@ class GuardiansAndDuplicatesTest extends TestCase
         Livewire::test(DuplicatesPage::class)->assertSee('Same name and date of birth')
             ->callAction('merge', data: ['keep' => 'first'], arguments: ['first' => $this->child->id, 'second' => $double->id])->assertHasNoActionErrors();
         $this->assertNull(Person::query()->find($double->id));
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

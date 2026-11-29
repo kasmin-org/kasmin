@@ -43,7 +43,7 @@ class Tasks
             if (! $member->is($person) && $taking->isNotEmpty()) {
                 foreach ($forms as $form) {
                     if (in_array($this->forms->status($form, $member), ['missing', 'expired'], true)) {
-                        $tasks[] = ['text' => (string) __('portal.task_form', ['name' => $member->first_name, 'form' => $form->label()]), 'url' => route('portal.form.edit', [$member->public_id, $form->key]), 'urgent' => true];
+                        $tasks[] = ['text' => (string) __('portal.task_form', ['name' => $member->first_name, 'form' => $form->label()]), 'url' => route('portal.form.edit', [$member->public_id, $form->id]), 'urgent' => true];
                     }
                 }
             }

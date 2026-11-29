@@ -10,6 +10,7 @@ use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Form definitions as JSON, for exchange between installations and editing by API and MCP (SF09). Contains no answers.
@@ -45,6 +46,10 @@ class FormDefinitions
     {
         $definition = OneText::collapse($definition, ['name', 'description', 'fields.*.label', 'fields.*.help', 'fields.*.options.choices.*', 'fields.*.options.fields.*']);
         $data = validator($definition, $this->rules())->validate();
+        // A label only once per form (R14).
+        if (($double = FieldLabels::duplicates(array_column($data['fields'], 'label'))) !== []) {
+            throw ValidationException::withMessages(['fields' => [FieldLabels::message($double)]]);
+        }
         $form = $into ?? (isset($data['key']) ? Form::query()->where('key', $data['key'])->first() : null)
             ?? Records::findByName(Form::query()->where('kind', $data['kind']), (string) $data['name'], 'name');
         validator(['name' => $data['name']], ['name' => [new UniqueName(Form::query(), $form?->getKey())]])->validate();

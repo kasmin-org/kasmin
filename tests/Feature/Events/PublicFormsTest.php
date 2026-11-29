@@ -21,6 +21,7 @@ use App\Models\User;
 use App\Support\Events\Guests;
 use App\Support\Events\PublicForms;
 use App\Support\Install\Defaults;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +42,7 @@ class PublicFormsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Mail::fake();
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
         $this->event = Event::query()->create(['title' => 'Alumni', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open', 'max_guests' => 1]);
         $this->event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self']);
         $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 5000]);
@@ -128,10 +130,10 @@ class PublicFormsTest extends TestCase
 
     public function test_bots_and_missing_consent(): void
     {
-        $this->form('interest');
-        $this->post('/f/interest', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'website' => 'spam'])->assertRedirect();
-        $this->post('/f/interest', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'])->assertSessionHasErrors('privacy');
-        $this->get('/f/interest')->assertDontSee('Thank you')->assertSee('name="email"', false);
+        $this->form('newsletter');
+        $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'website' => 'spam'])->assertRedirect();
+        $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'])->assertSessionHasErrors('privacy');
+        $this->get('/f/newsletter')->assertDontSee('Thank you')->assertSee('name="email"', false);
         Mail::assertNothingSent();
         $this->assertSame(0, PublicSubmission::query()->count());
     }
@@ -170,9 +172,9 @@ class PublicFormsTest extends TestCase
         $this->assertSame(1, app(PublicForms::class)->expire());
     }
 
-    public function test_interest_gives_the_newsletter_consent(): void
+    public function test_the_newsletter_form_gives_the_newsletter_consent(): void
     {
-        $this->send($this->form('interest'));
+        $this->send($this->form('newsletter'));
         $this->post('/confirm/'.$this->token());
         $this->assertTrue(Consent::query()->where('kind', 'newsletter')->sole()->granted);
     }

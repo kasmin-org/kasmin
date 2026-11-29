@@ -30,6 +30,10 @@ class Mailings
     public function subjects(Mailing $mailing): Collection
     {
         $r = $mailing->recipients;
+        // A newsletter without chosen recipients goes to everybody subscribed (R26).
+        if ($mailing->is_newsletter && empty($r['person_ids']) && empty($r['group_ids']) && empty($r['event_id'])) {
+            return Person::query()->whereIn('id', Newsletter::subscribers())->with(['guardians'])->get();
+        }
         $ids = collect($r['person_ids'] ?? []);
         if (! empty($r['group_ids'])) {
             foreach (Group::query()->whereIn('id', $r['group_ids'])->get() as $group) {
@@ -57,7 +61,9 @@ class Mailings
         $template = $mailing->template;
         // The latest choice counts: somebody who subscribed again gets the newsletter again (MM04). Opt-outs per event series and
         // per group count for the mailings to exactly these (CO03).
-        $optedOut = Optouts::people($template?->category === 'newsletter' ? 'newsletter' : 'optout_all');
+        $optedOut = $mailing->is_newsletter ? [] : Optouts::people('optout_all');
+        // A newsletter (R26) goes only to subscribed people, each to the person itself.
+        $subscribed = $mailing->is_newsletter ? Newsletter::subscribers() : null;
         $seriesId = ! empty($mailing->recipients['event_id']) ? Event::query()->whereKey($mailing->recipients['event_id'])->value('event_series_id') : null;
         if ($seriesId !== null) {
             $optedOut = [...$optedOut, ...Optouts::people('optout_series', (int) $seriesId)];
@@ -69,7 +75,12 @@ class Mailings
         $private = $this->privateSubjects($mailing);
 
         foreach ($this->subjects($mailing) as $subject) {
-            $targets = match (in_array($subject->id, $private, true) ? 'person' : $mailing->routing) {
+            if ($subscribed !== null && ! in_array($subject->id, $subscribed, true)) {
+                $excluded[] = ['person' => $subject, 'reason' => 'not_subscribed'];
+
+                continue;
+            }
+            $targets = match ($subscribed !== null || in_array($subject->id, $private, true) ? 'person' : $mailing->routing) {
                 'person' => [$subject],
                 'both' => array_merge([$subject], $subject->guardians->all()),
                 default => $subject->guardians->isNotEmpty() ? $subject->guardians->all() : [$subject],
@@ -90,7 +101,7 @@ class Mailings
 
                     continue;
                 }
-                $key = $mailing->one_per_family ? 'p'.$target->id : 'p'.$target->id.'-'.$subject->id;
+                $key = $mailing->one_per_family || $subscribed !== null ? 'p'.$target->id : 'p'.$target->id.'-'.$subject->id;
                 $mails[$key] ??= ['to' => $target, 'children' => []];
                 if ($target->id !== $subject->id) {
                     $mails[$key]['children'][] = $subject;
@@ -126,6 +137,9 @@ class Mailings
     /** Renders all mails and holds them for review (MM05, MM06). */
     public function prepare(Mailing $mailing): int
     {
+        if ($mailing->is_newsletter && ! Newsletter::enabled()) {
+            throw new MailException((string) __('newsletter.off'));
+        }
         $mailing->mails()->where('status', 'held')->delete();
         $template = $mailing->template;
         if ($template === null) {
@@ -134,7 +148,7 @@ class Mailings
         $count = 0;
         foreach ($this->plan($mailing)['mails'] as $mail) {
             $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children']],
-                $template->category === 'newsletter' ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null);
+                $mailing->is_newsletter ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null);
             if ($created !== null && $mailing->sender_profile_id !== null) {
                 $created->forceFill(['sender_profile_id' => $mailing->sender_profile_id])->save();
             }

@@ -111,11 +111,16 @@ Scopes `people:read` / `people:write`.
   `note`; `[]` entfernt sie) ersetzt die eigenen; sie gelten für die Person und für ihre Kinder. Mehr als 10 oder ein Kontakt ohne
   `name` oder `phone` ergibt `422`.
 - Mitgliedschaften einer Person: `GET|POST /people/{id}/memberships` (`type` = ID oder Name einer Mitgliedsart, `starts_on`,
-  `ends_on`), `PATCH /people/{id}/memberships/{number}` mit `ends_on` beendet eine Mitgliedschaft (`null` lässt sie wieder
-  laufen). Eine Person hat pro Art höchstens eine laufende Mitgliedschaft.
+  `ends_on`, `joining_fee`, `joining_fee_installments`; die Antwort hat `status` `running`, `future` oder `ended`),
+  `PATCH /people/{id}/memberships/{number}` mit `ends_on` beendet eine Mitgliedschaft (`null` lässt sie wieder laufen),
+  `starts_on` korrigiert den ersten Tag, `DELETE /people/{id}/memberships/{number}` löscht eine irrtümlich eingetragene. Zwei
+  Mitgliedschaften derselben Art überschneiden sich nie (422). `POST /memberships/end` (`people`, `ends_on`, optional `type`)
+  beendet die Mitgliedschaften mehrerer Personen zu einem Tag. Siehe [Mitgliedschaften](memberships.md).
 - Mitgliedsarten: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = ID oder Name; `name`,
   eindeutig, `pays_fee`, `fee`, `revenue_account` und `cost_center`: worauf der Beitrag in der
-  Buchhaltung gebucht wird, die ID oder der genaue Name; `null` leert).
+  Buchhaltung gebucht wird, die ID oder der genaue Name; `null` leert; `joining_fee`, `joining_fee_installments`, `first_year` =
+  `full`, `cutoff` oder `monthly`, `first_year_from` = `MM-TT`, `first_year_percent`).
+- Newsletter einer Person: `GET|PUT /people/{id}/newsletter` (`subscribed`), siehe [Newsletter](newsletter.md).
 - Stammdatenfelder ([Stammdatenfelder](person-fields.md)): `GET /person-fields` führt die Felder mit ihren
   Einstellungen an, mit den Scopes, die ihre Werte brauchen, und dem Platzhalter für Mails; `POST /person-fields`,
   `PATCH /person-fields/{field}` und `DELETE /person-fields/{field}` (`{field}` = ID oder Name; ein Feld mit Werten zu
@@ -154,6 +159,10 @@ Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
   kann nirgends entfernt werden.
 - Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt, bekommt auch einen Zugang für ihre erste E-Mail-Adresse, wie in der
   Verwaltung. Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
+- Rollen von Gruppen, die von Hand gepflegt werden ([Rollen über Gruppen](roles.md#rollen-über-gruppen)): `GET /groups/{number}/roles`,
+  `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – mit `roles:write`, über MCP
+  zusätzlich `approvals:decide`; die Rolle Administrator:in wird abgelehnt (403), Gruppen nach Regeln oder mit Warteliste antworten
+  mit 422. `GET /people/{id}/roles` zeigt die Rollen über Gruppen in `via_groups`.
 
 ### Veranstaltungen und Teilnehmende
 
@@ -235,7 +244,9 @@ Scopes `events:read` / `events:write`.
 ### Gruppen
 
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH /groups/{number}`,
-`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`.
+`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. Eine Gruppe zeigt ihre `roles`; die
+Mitglieder einer Gruppe mit Rollen ändert nur ein Token einer Administratorin oder eines Administrators, das zusätzlich `roles:write`
+hat (über MCP auch `approvals:decide`), sonst 403.
 
 ### Rechnungen, Zahlungen und Rückzahlungen
 
@@ -519,6 +530,8 @@ Scopes `mail:read` / `mail:write`.
   der Sprache der Installation genommen. Personen haben kein `locale` mehr.
 - Versionen: `GET /mail-templates/{template}/versions` und `POST /mail-templates/{template}/versions/{version}/restore`.
   Das Wiederherstellen erzeugt eine neue Version; nichts geht verloren.
+- Newsletter ([Newsletter](newsletter.md)): `GET /newsletter`, `PATCH /newsletter` (`settings:write`: `enabled`, `form`, `ask`),
+  `GET /newsletter/subscribers`; eine Aussendung mit `"newsletter": true` geht nur an Eingetragene.
 - `GET|POST /mailings` (`template` = ID oder Name der Vorlage), `GET /mailings/{number}`, `POST /mailings/{number}/prepare`,
   `POST /mailings/{number}/release` (bittet um die Freigabe, außer das Token hat `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – das Mailprotokoll mit dem gespeicherten Text. **Persönliche Links zur Anmeldung und zur
@@ -815,6 +828,8 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Stammdatenfelder: Felder, Werte, Filter, automatische Nummern | ja | ja | ja | – |
 | Schlüssel der Installation sichern | ja | nein | nein | n/a: bewusst nur in der Verwaltung (siehe [System](system.md#warum-nicht-über-die-rest-api-oder-mcp)) |
 | Rollen: anführen, einer Person zuweisen | ja | ja (nicht die Rolle Administration) | ja (braucht zusätzlich approvals:decide) | – |
+| Rollen von Gruppen (nicht Administration) | ja | ja | ja (braucht zusätzlich approvals:decide) | – |
+| Newsletter: Einstellungen, Eingetragene, Person eintragen | ja | ja | ja | – |
 | Gruppen, Mitglieder | ja | ja | ja | – |
 | Warteliste einer Gruppe | ja | nein | nein | beide |
 | Veranstaltungsreihen, Veranstaltungsvorlagen | ja | ja | ja | – |

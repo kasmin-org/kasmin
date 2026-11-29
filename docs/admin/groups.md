@@ -5,8 +5,8 @@ subgroups.
 
 | Kind | Members |
 |---|---|
-| By hand | added and removed on the page of the group, by imports, public forms or after payments |
-| By rules | people who fit all rules (or at least one): age, membership, role, member of another group, number of past events; every rule can be turned around with *Not*. With an event, the age counts at that event and only events of its series are counted |
+| By hand | added and removed on the page of the group, by imports, public forms or after payments. A group by hand can also give its members **roles** (see [Roles](roles.md#roles-through-groups)); its members are then changed only by administrators |
+| By rules | people who fit all rules (or at least one): age, membership (running today: begun and not ended, see [Memberships](memberships.md)), role (also through a group), member of another group, number of past events; every rule can be turned around with *Not*. With an event, the age counts at that event and only events of its series are counted |
 | Participants of an event | by status and role |
 
 Groups by rules and of events are recalculated every hour, when they are saved, with *Recalculate*, and before every mailing. A group

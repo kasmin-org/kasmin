@@ -42,6 +42,8 @@ class Composer
             $rendered['html'] .= '<p style="font-size:13px;color:#57534e;">'.e($until).'</p>';
             $rendered['text'] .= "\n\n".$until;
         }
+        // Every newsletter carries its own link to unsubscribe, signed and without login (R26).
+        $unsubscribe = $kind === 'newsletter' ? Newsletter::unsubscribeUrl($recipient) : null;
 
         return OutgoingMail::query()->create([
             'sender_profile_id' => $template->sender_profile_id,
@@ -53,8 +55,9 @@ class Composer
             'to_address' => $address,
             'to_name' => $recipient->fullName(),
             'subject' => $rendered['subject'],
-            'html' => $this->layout($rendered['subject'], $rendered['html'], $locale, $context['links']['preferences']),
-            'text' => $rendered['text']."\n\n-- \n".self::textFooter().__('mail.footer_preferences', [], $locale).': '.$context['links']['preferences'],
+            'html' => $this->layout($rendered['subject'], $rendered['html'], $locale, $context['links']['preferences'], $unsubscribe),
+            'text' => $rendered['text']."\n\n-- \n".self::textFooter().($unsubscribe !== null ? __('newsletter.footer', [], $locale).' '.$unsubscribe."\n" : '')
+                .__('mail.footer_preferences', [], $locale).': '.$context['links']['preferences'],
             'kind' => $kind,
             'status' => $status,
             'attachments' => $attachments,
@@ -89,11 +92,11 @@ class Composer
         return preg_match('/^#[0-9a-f]{6}$/i', $colour) === 1 ? $colour : '#1da029';
     }
 
-    public function layout(string $subject, string $body, string $locale, ?string $preferences): string
+    public function layout(string $subject, string $body, string $locale, ?string $preferences, ?string $unsubscribe = null): string
     {
         return view('mail.layout', [
             'subject' => $subject, 'body' => TemplateHtml::buttons($body, self::colour()), 'locale' => $locale,
-            'organisation' => Placeholders::organisationName(), 'preferences' => $preferences,
+            'organisation' => Placeholders::organisationName(), 'preferences' => $preferences, 'unsubscribe' => $unsubscribe,
         ])->render();
     }
 }

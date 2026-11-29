@@ -9,7 +9,7 @@ $event = Event::query()->where('status', 'open')->orderBy('starts_at')->firstOrF
 $event->forceFill(['public_page' => true])->save();
 $role = $event->roles()->where('registered_by', '!=', 'admin')->orderBy('id')->first();
 $forms = [
-    ['slug' => 'zap-interest', 'kind' => 'interest', 'title' => ['en' => 'Stay informed', 'de' => 'Informiert bleiben']],
+    ['slug' => 'zap-interest', 'kind' => 'newsletter', 'title' => ['en' => 'Newsletter', 'de' => 'Newsletter']],
     ['slug' => 'zap-team', 'kind' => 'application', 'title' => ['en' => 'Join the team', 'de' => 'Im Team mitarbeiten']],
 ];
 if ($role !== null) {

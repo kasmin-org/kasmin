@@ -211,8 +211,9 @@ class Billing
 
     private function feeAlreadyBilled(Event $event, EventInstallment $installment, Participation $p): bool
     {
+        // The yearly fee only: a joining fee (V18) is a line of its own.
         return InvoiceLine::query()->where('person_id', $p->person_id)->where('membership_type_id', $installment->membership_type_id)
-            ->where('period', (int) $event->starts_at->format('Y'))
+            ->where('period', (int) $event->starts_at->format('Y'))->whereNull('kind')
             ->whereHas('invoice', fn ($q) => $q->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected'])
                 ->where(fn ($q) => $q->whereNull('event_id')->orWhere('event_id', '!=', $event->id)))->exists();
     }

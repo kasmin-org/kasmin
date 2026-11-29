@@ -44,6 +44,28 @@ der Datei stehen, werden entfernt, Antworten bleiben. Dasselbe Format gilt für 
 Formulare haben eindeutige Namen. Ein Feld behält seinen internen Schlüssel, wenn sich seine Bezeichnung ändert. Früher gegebene Antworten und
 Platzhalter in Mailvorlagen funktionieren also weiter.
 
+### Eine Bezeichnung nur einmal je Formular
+
+In einem Formular kommt **jede Bezeichnung nur einmal** vor (0.34, R14): Zwei Felder *Allergien* ließen sich in Listen, im
+Excel-Export, in der Zusammenfassung, in Mail-Platzhaltern und im Verlauf nicht unterscheiden. Bezeichnungen gelten ohne Rücksicht
+auf Groß-/Kleinschreibung und Leerzeichen als gleich – *Allergien*, *allergien* und *Allergien* mit einem Leerzeichen am Ende sind dieselbe Bezeichnung. Der
+Formular-Editor zeigt den Fehler bei den Feldern und speichert nichts; die API (`PUT /forms/{form}/definition`) und MCP
+(`save_form_definition`) antworten mit 422 (Feld `fields`). Verschiedene Formulare dürfen natürlich dieselbe Bezeichnung verwenden.
+
+Formulare früherer Versionen können eine Bezeichnung noch doppelt haben. Das Update auf 0.34 **benennt nichts um** – eine geänderte
+Bezeichnung änderte, was Personen sehen und was Antworten bedeuten. Stattdessen erzeugt es die Systemmeldung *Formulare mit doppelten
+Bezeichnungen* mit den Namen der Formulare, und der Systemstatus zeigt die Formulare und Bezeichnungen (*Bezeichnungen der
+Formularfelder*, Warnung), bis je Paar eine Bezeichnung geändert ist; dann erledigt sich die Meldung von selbst.
+
+```
+ Formular „Sicherheitsblatt“    Update auf 0.34                  nach Ändern einer Bezeichnung
+ ┌───────────────────┐          ┌──────────────────────────┐    ┌───────────────────────┐
+ │ Allergien         │   ──▶    │ Systemmeldung            │ ─▶ │ Meldung erledigt      │
+ │ ...               │          │ Systemstatus: Warnung    │    │ Status: keine Warnung │
+ │ allergien         │          │ nichts umbenannt         │    └───────────────────────┘
+ └───────────────────┘          └──────────────────────────┘
+```
+
 ## Notfallkontakte
 
 Die **Erziehungsberechtigten sind immer die ersten Notfallkontakte**. Sie werden automatisch mit ihren Telefonnummern übernommen;
@@ -55,7 +77,9 @@ jeden Kontakt einmal (siehe [Familien](families.md#notfallkontakte)).
 
 ## Bestätigung und Verlauf
 
-Erziehungsberechtigte füllen das Formular im Portal aus; die Werte des Vorjahres sind schon eingetragen. Ist die Bestätigung fällig,
+Erziehungsberechtigte füllen das Formular im Portal aus; die Werte des Vorjahres sind schon eingetragen. Die Adresse eines
+Formulars im Portal nennt es mit seiner **Nummer** (seit 0.34, R15), z. B. `/portal/children/01J…/forms/12`; Adressen mit dem
+internen Namen früherer Versionen (`…/forms/safety_sheet`) werden nicht weitergeleitet – das Formular einfach im Portal neu öffnen. Ist die Bestätigung fällig,
 können sie alles unverändert mit einem Klick bestätigen. Jedes Speichern und jede Bestätigung ist eine neue Version mit Datum und
 Person; der Verlauf zeigt, welche Felder sich geändert haben.
 

@@ -45,7 +45,7 @@ return Application::configure(basePath: dirname(__DIR__))
         // Public forms work in frames of other websites, where browsers send no cookies. They change nothing before the
         // address is confirmed by mail, and they never use a login.
         // Unsubscribing uses signed links, and mail programs send no form token (one-click, RFC 8058).
-        $middleware->validateCsrfTokens(except: ['f/*', 'mail/preferences/*']);
+        $middleware->validateCsrfTokens(except: ['f/*', 'mail/preferences/*', 'newsletter/unsubscribe/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

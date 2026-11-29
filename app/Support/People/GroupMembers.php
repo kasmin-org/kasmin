@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Auth\GroupRoles;
 use App\Support\Automations\Triggers;
 use App\Support\Lists\EventLists;
 use Illuminate\Support\Carbon;
@@ -20,6 +21,9 @@ use Illuminate\Support\Facades\DB;
 class GroupMembers
 {
     public const FIELDS = ['age', 'role', 'membership', 'group', 'events'];
+
+    /** @var array<int, list<int>> role ids through groups by person, while the rules of a group are checked */
+    private array $groupRoles = [];
 
     /** Recalculates all dynamic and event groups; returns the number of changes. */
     public function updateAll(): int
@@ -71,6 +75,9 @@ class GroupMembers
         $any = ($filter['match'] ?? 'all') === 'any';
         $event = $group->event_id !== null ? Event::query()->find($group->event_id) : null;
 
+        // Roles through groups count as well (V17), read once for everybody.
+        $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson() : [];
+
         return Person::query()->whereNull('anonymised_at')->with(['memberships', 'participations.event', 'groups', 'roleAssignments.role'])->get()
             ->filter(function (Person $person) use ($rules, $any, $event, $group) {
                 foreach ($rules as $rule) {
@@ -90,8 +97,10 @@ class GroupMembers
         $value = $rule['value'] ?? null;
         $fits = match ($rule['field']) {
             'age' => $this->between($person->ageAt($event?->ageReferenceDate()), $rule),
-            'membership' => $person->memberships->contains(fn ($m) => (int) $m->membership_type_id === (int) $value && ($m->ends_on === null || Carbon::parse($m->ends_on)->gte(now()->startOfDay()))),
-            'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && ($a->ends_on === null || Carbon::parse($a->ends_on)->gte(now()->startOfDay()))),
+            // Running today: begun and not ended (V2).
+            'membership' => $person->memberships->contains(fn ($m) => (int) $m->membership_type_id === (int) $value && self::today($m->starts_on, $m->ends_on)),
+            'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && self::today($a->starts_on, $a->ends_on))
+                || in_array((int) $value, $this->groupRoles[$person->id] ?? [], true),
             'group' => (int) $value !== $group->id && $person->groups->contains('id', (int) $value),
             'events' => $this->between($person->participations->filter(fn (Participation $p) => in_array($p->status, EventLists::STATUSES, true) && $p->event !== null && $p->event->ends_at->isPast()
                 && (blank($value) || $p->role_key === $value)
@@ -100,6 +109,14 @@ class GroupMembers
         };
 
         return ($rule['not'] ?? false) ? ! $fits : $fits;
+    }
+
+    /** Whether a period with these first and last days (null = open) includes today. */
+    public static function today(mixed $startsOn, mixed $endsOn): bool
+    {
+        $today = now()->startOfDay();
+
+        return ($startsOn === null || Carbon::parse($startsOn)->startOfDay()->lte($today)) && ($endsOn === null || Carbon::parse($endsOn)->startOfDay()->gte($today));
     }
 
     /** @param  array<string, mixed>  $rule */
@@ -120,24 +137,38 @@ class GroupMembers
         return Person::query()->whereHas('groups', fn ($q) => $q->whereIn('groups.id', $ids))->pluck('id')->map(fn ($id) => (int) $id);
     }
 
-    /** Returns false if the person already was a member. */
-    public static function join(Group $group, int $personId, string $source): bool
+    /**
+     * Returns false if the person already was a member, or may not be added from this source: a group with roles takes new
+     * members only from administrators (V17, GroupRoles). $trigger = false for the ways that never started automations.
+     */
+    public static function join(Group $group, int $personId, string $source, bool $trigger = true): bool
     {
-        if ($group->people()->whereKey($personId)->exists()) {
+        if ($group->people()->whereKey($personId)->exists() || ! GroupRoles::mayChangeMembers($group, $source, true)) {
             return false;
         }
         DB::table('group_memberships')->insert(['group_id' => $group->id, 'person_id' => $personId, 'starts_on' => now()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
-        Triggers::group('on_group_joined', $group, $personId);
+        GroupRoles::membersChanged($group, $personId, true, $source);
+        if ($trigger) {
+            Triggers::group('on_group_joined', $group, $personId);
+        }
 
         return true;
     }
 
-    public static function leave(Group $group, int $personId): void
+    /**
+     * Ends the membership at the end of yesterday, so that roles of the group are gone at once. $source as for join; null for
+     * the system (automations, payments), which may always end a membership.
+     */
+    public static function leave(Group $group, int $personId, ?string $source = null): void
     {
+        if (! GroupRoles::mayChangeMembers($group, $source, false)) {
+            return;
+        }
         $ended = DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
             ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
         if ($ended > 0) {
+            GroupRoles::membersChanged($group, $personId, false, $source);
             Triggers::group('on_group_left', $group, $personId);
         }
     }

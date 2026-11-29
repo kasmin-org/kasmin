@@ -12,11 +12,13 @@ use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\JournalReceiptController;
 use App\Http\Controllers\MailImageController;
 use App\Http\Controllers\MailPreferencesController;
+use App\Http\Controllers\NewsletterUnsubscribeController;
 use App\Http\Controllers\ParticipationPdfController;
 use App\Http\Controllers\PortalChildController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalExpensesController;
 use App\Http\Controllers\PortalFormController;
+use App\Http\Controllers\PortalNewsletterController;
 use App\Http\Controllers\PortalProfileController;
 use App\Http\Controllers\PortalTeamController;
 use App\Http\Controllers\PublicEventController;
@@ -62,6 +64,9 @@ Route::post('/install', [InstallController::class, 'store'])->middleware('thrott
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
 Route::get('/mail/preferences/{person}', [MailPreferencesController::class, 'show'])->middleware('signed')->name('mail.preferences');
 Route::post('/mail/preferences/{person}', [MailPreferencesController::class, 'update'])->middleware(['signed', 'throttle:preferences'])->name('mail.preferences.update');
+// The link to unsubscribe in every newsletter (R26).
+Route::get('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'show'])->middleware('signed')->name('newsletter.unsubscribe');
+Route::post('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'update'])->middleware(['signed', 'throttle:preferences'])->name('newsletter.unsubscribe.update');
 
 // Public forms (PF01), confirmation of the address and personal guest invitations (PA05).
 Route::get('/f/{slug}', [PublicFormController::class, 'show'])->where('slug', '[A-Za-z0-9_-]+')->name('public.form');
@@ -143,6 +148,7 @@ Route::middleware('auth')->group(function () {
             Route::post('/address', [PortalProfileController::class, 'saveAddress'])->name('portal.profile.address');
             Route::post('/sessions', [PortalProfileController::class, 'logoutOthers'])->name('portal.profile.sessions');
             Route::post('/links', [PortalProfileController::class, 'revokeLinks'])->name('portal.profile.links');
+            Route::post('/newsletter', [PortalNewsletterController::class, 'update'])->name('portal.profile.newsletter');
             Route::get('/export', [PortalProfileController::class, 'export'])->middleware('throttle:login-send')->name('portal.profile.export');
         });
         Route::get('/team/{event}/{list?}', [PortalTeamController::class, 'show'])->middleware(RequireFullLogin::class)->name('portal.team');
@@ -172,9 +178,9 @@ Route::middleware('auth')->group(function () {
         Route::post('/children/{child}/participations/{participation}/cancel', [PortalChildController::class, 'cancel'])->middleware(RequireFullLogin::class)->name('portal.child.cancel');
         Route::post('/children/{child}/participations/{participation}/offer', [PortalChildController::class, 'answerOffer'])->name('portal.child.offer');
         Route::post('/children/{child}/waitlists/{entry}', [PortalChildController::class, 'answerGroupOffer'])->whereNumber('entry')->name('portal.child.waitlist');
-        Route::get('/children/{child}/forms/{form}', [PortalFormController::class, 'edit'])->middleware(RequireFullLogin::class)->name('portal.form.edit');
-        Route::post('/children/{child}/forms/{form}', [PortalFormController::class, 'update'])->middleware(RequireFullLogin::class)->name('portal.form.update');
-        Route::post('/children/{child}/forms/{form}/confirm', [PortalFormController::class, 'confirm'])->middleware(RequireFullLogin::class)->name('portal.form.confirm');
+        Route::get('/children/{child}/forms/{form}', [PortalFormController::class, 'edit'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.edit');
+        Route::post('/children/{child}/forms/{form}', [PortalFormController::class, 'update'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.update');
+        Route::post('/children/{child}/forms/{form}/confirm', [PortalFormController::class, 'confirm'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.confirm');
         Route::get('/emergency-contacts', [PortalFormController::class, 'emergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency');
         Route::post('/emergency-contacts', [PortalFormController::class, 'saveEmergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency.save');
     });

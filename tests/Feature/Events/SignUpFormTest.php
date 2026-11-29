@@ -11,6 +11,7 @@ use App\Models\SystemNotification;
 use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -152,8 +153,9 @@ class SignUpFormTest extends TestCase
     public function test_forms_marked_for_it_appear_on_the_start_page(): void
     {
         app(Defaults::class)->install('en');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'interest', 'title' => 'Stay informed', 'active' => true, 'on_start_page' => true]);
-        PublicForm::query()->create(['slug' => 'hidden', 'kind' => 'interest', 'title' => 'Not listed', 'active' => true]);
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'Stay informed', 'active' => true, 'on_start_page' => true]);
+        PublicForm::query()->create(['slug' => 'hidden', 'kind' => 'newsletter', 'title' => 'Not listed', 'active' => true]);
         $this->get('/')->assertSee('Stay informed')->assertSee(url('/f/news'))->assertDontSee('Not listed');
     }
 

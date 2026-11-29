@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Pages;
 
 use App\Filament\Resources\People\PersonResource;
+use App\Filament\Support\NewsletterAction;
 use App\Mail\LoginLinkMail;
 use App\Models\Person;
 use App\Models\User;
@@ -43,6 +44,7 @@ class ViewPerson extends ViewRecord
                     Audit::record('portal.view_as_started', $person);
                     $this->redirect(route('portal'));
                 }),
+            NewsletterAction::make(), // R26
             Action::make('timeline')->label(__('people.timeline'))->icon('heroicon-o-clock')->color('gray')->url(fn () => PersonResource::getUrl('timeline', ['record' => $this->getRecord()])),
             // The link only goes to the address the person already uses for the login (AD24).
             Action::make('login_link')->label(__('people.login_link'))->icon('heroicon-o-key')->color('gray')->requiresConfirmation()

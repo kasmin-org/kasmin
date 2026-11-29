@@ -44,6 +44,28 @@ the file are removed, answers stay. The same format works with the API (`GET`/`P
 Forms have unique names. A field keeps its internal key when its label changes, so answers given before and
 placeholders in mail templates keep working.
 
+### A label only once per form
+
+Within one form every **label appears once** (0.34, R14): two fields *Allergies* could not be told apart in lists, the Excel export,
+the summary, mail placeholders and the history. Labels count as the same without regard to case and spaces – *Allergies*,
+*allergies* and *Allergies* with a space at the end are the same label. The form builder shows the error at the fields and saves nothing; the API
+(`PUT /forms/{form}/definition`) and MCP (`save_form_definition`) answer 422 (field `fields`). Different forms may of course use
+the same label.
+
+Forms of earlier versions may still have a label twice. The update to 0.34 **renames nothing** – a changed label would change
+what people see and what answers mean. Instead it raises the system notification *Forms with the same label twice* with the
+names of the forms, and the system status lists the forms and the labels (*Labels of form fields*, warning) until one label of
+each pair is changed; then the notification is resolved by itself.
+
+```
+ Form "Safety sheet"            update to 0.34                  after a label is changed
+ ┌───────────────────┐          ┌──────────────────────────┐    ┌───────────────────────┐
+ │ Allergies         │   ──▶    │ system notification      │ ─▶ │ notification resolved │
+ │ ...               │          │ system status: warning   │    │ status: no warning    │
+ │ allergies         │          │ nothing renamed          │    └───────────────────────┘
+ └───────────────────┘          └──────────────────────────┘
+```
+
 ## Emergency contacts
 
 The **legal guardians are always the first emergency contacts**, taken automatically with their phone numbers; they
@@ -55,7 +77,9 @@ children. A child's sheet shows its legal guardians, its own contacts and those 
 
 ## Confirmation and history
 
-Legal guardians fill in the form in the portal with last year's values pre-filled. When the confirmation is due
+Legal guardians fill in the form in the portal with last year's values pre-filled. The address of a form in the portal names it
+by its **number** (since 0.34, R15), e.g. `/portal/children/01J…/forms/12`; addresses with the internal name of earlier versions
+(`…/forms/safety_sheet`) are not forwarded – open the form from the portal again. When the confirmation is due
 they can confirm everything unchanged with one click. Every save or confirmation is a new version with date and
 person; the history shows which fields changed.
 

@@ -28,7 +28,7 @@ published form, the old one keeps forwarding to it; still change the links on yo
 |---|---|
 | Register for an event | the person is registered in the chosen role (age rule, places and waitlist apply) |
 | Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once |
-| Stay informed | newsletter consent, optionally a group |
+| Newsletter | the person is subscribed to the newsletter (only while the newsletter is on, see [Newsletter](newsletter.md)), optionally a group |
 | Sign-up (family account) | a legal guardian creates an account (name, e-mail, consent); after the confirmation the person exists and is logged in, optionally in a group. Children are added in the portal |
 
 **Signing up** is only possible through a form of the kind *Sign-up (family account)*. Every installation has one, and it
@@ -61,7 +61,6 @@ and every person has its own address and emergency contacts – see [Families, l
 | Own login from age | 14 – guardians create the login for their child; the child sees its safety sheet but cannot change it |
 | Guardianship ends at age | 18 – both sides get a mail; future invoices go to the person |
 | What a child registers itself | hidden; or the legal guardians are told that there is a registration; or visible |
-| Ask for the newsletter on public forms | on |
 
 Without children (global switch *Use children and legal guardians* off) the settings for children are hidden; see
 [families.md](families.md#switch-use-children-and-legal-guardians).

@@ -6,6 +6,7 @@ use App\Filament\Resources\Mailings\MailingResource;
 use App\Models\Mailing;
 use App\Models\User;
 use App\Support\Auth\Permissions;
+use App\Support\Mail\MailException;
 use App\Support\Mail\Mailings;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
@@ -36,7 +37,13 @@ class MailingsTable
                 ->requiresConfirmation()->modalDescription(fn (Mailing $r) => __('admin.mail.prepare_hint', [
                     'count' => count(app(Mailings::class)->plan($r)['mails']), 'excluded' => count(app(Mailings::class)->plan($r)['excluded']),
                 ]))
-                ->action(fn (Mailing $r) => Notification::make()->title(__('admin.mail.prepared', ['count' => app(Mailings::class)->prepare($r)]))->success()->send()),
+                ->action(function (Mailing $r): void {
+                    try {
+                        Notification::make()->title(__('admin.mail.prepared', ['count' => app(Mailings::class)->prepare($r)]))->success()->send();
+                    } catch (MailException $e) { // e.g. a newsletter while the newsletter is off
+                        Notification::make()->title($e->getMessage())->danger()->send();
+                    }
+                }),
             Action::make('send')->label(__('admin.mail.send'))->icon('heroicon-o-paper-airplane')->color('success')
                 ->visible(fn (Mailing $r) => self::mayEdit() && $r->status === 'prepared')->requiresConfirmation()
                 ->modalDescription(fn (Mailing $r) => app(Mailings::class)->needsApproval($r) ? __('admin.mail.needs_approval') : null)

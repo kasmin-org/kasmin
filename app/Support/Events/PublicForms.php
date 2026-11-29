@@ -3,7 +3,6 @@
 namespace App\Support\Events;
 
 use App\Mail\ConfirmSubmissionMail;
-use App\Models\Consent;
 use App\Models\ContactPoint;
 use App\Models\Form;
 use App\Models\Group;
@@ -15,7 +14,9 @@ use App\Support\Audit\Audit;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
 use App\Support\Mail\Composer;
+use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
+use App\Support\People\GroupMembers;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -121,12 +122,15 @@ class PublicForms
             }
             $submission->setAttribute('participation_id', $participation->id);
         }
-        $newsletter = $form->kind === 'interest' ? trim($form->titleText().' – '.$form->introText(), ' –') : ($data['newsletter'] ?? null);
-        if (is_string($newsletter)) {
-            Consent::query()->create(['person_id' => $person->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'public_form', 'text' => $newsletter]);
+        // The newsletter (R26): its own form, or the question on another form; confirmed by the link in the mail (double opt-in).
+        $newsletter = $form->kind === 'newsletter' ? trim($form->titleText().' – '.$form->introText(), ' –') : ($data['newsletter'] ?? null);
+        if (is_string($newsletter) && Newsletter::enabled()) {
+            Newsletter::set($person, true, 'public_form', $newsletter);
         }
-        if ($form->group_id !== null && Group::query()->whereKey($form->group_id)->where('kind', 'manual')->exists() && ! $person->groups()->whereKey($form->group_id)->exists()) {
-            $person->groups()->attach($form->group_id, ['starts_on' => now()->toDateString(), 'source' => 'public_form']);
+        // Never into a group with roles (V17): GroupMembers::join refuses it.
+        $group = $form->group_id !== null ? Group::query()->whereKey($form->group_id)->where('kind', 'manual')->first() : null;
+        if ($group !== null) {
+            GroupMembers::join($group, $person->id, 'public_form', trigger: false);
         }
         if ($form->kind === 'application') {
             if ($form->membership_type_id !== null && ! $person->memberships()->where('membership_type_id', $form->membership_type_id)->whereNull('ends_on')->exists()) {

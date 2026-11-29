@@ -40,9 +40,12 @@ class KasminServer extends Server
         Tools\ListPersonFields::class, Tools\CreatePersonField::class, Tools\UpdatePersonField::class, Tools\DeletePersonField::class, Tools\AssignPersonNumbers::class,
         Tools\GetPersonFieldValues::class, Tools\SetPersonFieldValues::class,
         Tools\ListMemberships::class, Tools\AddMembership::class, Tools\UpdateMembership::class,
+        Tools\DeleteMembership::class, Tools\EndMemberships::class, // memberships in bulk (0.34)
+        Tools\GetNewsletter::class, Tools\UpdateNewsletter::class, Tools\ListNewsletterSubscribers::class, Tools\GetPersonNewsletter::class, Tools\SetPersonNewsletter::class, // newsletter (0.34)
         Tools\ListRoles::class, Tools\ListPersonRoles::class, Tools\AssignRole::class, Tools\RemoveRole::class,
         Tools\ListDuplicates::class, Tools\MergeDuplicates::class, Tools\DismissDuplicate::class,
         Tools\ListGroups::class, Tools\GetGroup::class, Tools\CreateGroup::class, Tools\UpdateGroup::class, Tools\AddGroupMember::class, Tools\RemoveGroupMember::class,
+        Tools\ListGroupRoles::class, Tools\AssignGroupRole::class, Tools\RemoveGroupRole::class, // roles through groups (0.34)
         // Events
         Tools\ListEvents::class, Tools\GetEvent::class, Tools\CreateEvent::class, Tools\UpdateEvent::class, Tools\GetEventSchedule::class,
         Tools\ListEventSeries::class, Tools\CreateEventSeries::class, Tools\UpdateEventSeries::class,

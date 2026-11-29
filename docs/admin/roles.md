@@ -6,6 +6,47 @@
 Please name at least **two administrators**, so that the organisation does not depend on one person. The last administrator
 cannot be removed.
 
+## Roles through groups
+
+A role can also be given to a **group kept by hand** (*People → Groups → group → Roles*, administrators only): everybody who is a
+member of the group has the role **while they are a member**. This suits teams that change every year:
+
+```
+ group "Team summer camp 2027" (kept by hand)          roles of the group
+ ┌──────────────────────────────────────┐            ┌─────────────────────────────────────────┐
+ │ Alex   member since 2027-03-01       │  ───────▶  │ Counsellor – only for "Summer camp 2027"│
+ │ Bo     member since 2027-04-12       │            │ Camp leader – only for "Summer camp 2027"│ (if given)
+ │ Cleo   left on 2027-08-20 ✗          │            └─────────────────────────────────────────┘
+ └──────────────────────────────────────┘
+ Alex and Bo have the roles today; Cleo lost them at the end of 2027-08-19 (the day before leaving counts as last day).
+```
+
+- **Optionally for one event**, as for a person: a role that counts for the own events (camp leader, counsellor) can be given for
+  one event; without an event it counts for the events the person takes part in as team member.
+- **Leaving the group ends the role at once**: a member removed today is no longer a member today, and every check of rights reads
+  the memberships of today – there is nothing to recalculate. An open session in the admin interface loses its access with the
+  next click.
+- **Never the role administrator.** Administrators are always assigned to the person itself (with the protection of the last
+  administrator). The role is not offered for groups, and an assignment written past the interface does not count.
+- **Only groups kept by hand without waitlist.** Groups by rules or of an event change their members by themselves, and with a
+  waitlist whoever accepts a place would get the role without anybody deciding. A group with roles therefore stays kept by hand: its
+  kind cannot be changed and it cannot get a waitlist while it has roles.
+- **The members of such a group are protected like roles**: only administrators add and remove them – by hand, in bulk, by an
+  import, or by the API with a token that has `roles:write` (via MCP also `approvals:decide`). Somebody with *People: edit* sees the
+  members but cannot change them. **Automations, public forms, payments (*after payment: add to group*) and waitlists never add
+  anybody to a group with roles** – the step is skipped. Removing (e.g. an automation *remove from group*) stays possible. A group
+  with roles is deleted only by administrators; deleting takes its roles.
+- Members who get a role for the admin interface get a login for their primary e-mail address, as with an assignment to a person.
+- The roles through groups count everywhere a role counts: rights in the admin interface, the second factor, own events, approvers
+  of automations, the four-eyes principle of expense claims, the group rule *Role*. The person page shows them below its own roles
+  (*Through groups: Counsellor · Summer camp 2027 (Team summer camp 2027)*).
+- **Audit log**: giving and taking a role of a group (*GroupRoleAssignment.created/deleted*) and every member who joins or leaves
+  such a group (*role.group_member_joined/left*, with the group and its roles).
+
+**Advantages:** one place for the team of an event; at the end of the event, remove the people from the group (or let the
+assignment for the event run out with the event) and all their rights are gone. **Limits:** members of subgroups do not get the
+roles of the parent group; a role through a group has no period of its own (it lasts as long as the membership in the group).
+
 ## Permissions
 
 *Administration → Roles* (administrators only): access per area – none, view or edit – and own roles, each with a name of

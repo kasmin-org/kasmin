@@ -462,7 +462,9 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson($url, ['type' => $type->id])->assertUnprocessable()->assertJsonValidationErrors('type'); // one running membership per type
         $this->withToken($token)->patchJson("$url/$id", ['ends_on' => '2025-12-31'])->assertUnprocessable()->assertJsonValidationErrors('ends_on');
         $this->withToken($token)->patchJson("$url/$id", ['ends_on' => '2026-12-31'])->assertOk()->assertJsonPath('data.0.ends_on', '2026-12-31');
-        $this->withToken($token)->postJson($url, ['type' => $type->key])->assertCreated()->assertJsonCount(2, 'data');
+        // Two memberships of the same type never overlap (V2): the next one begins after the last day of the first.
+        $this->withToken($token)->postJson($url, ['type' => $type->id])->assertUnprocessable()->assertJsonValidationErrors('type');
+        $this->withToken($token)->postJson($url, ['type' => $type->id, 'starts_on' => '2027-01-01'])->assertCreated()->assertJsonCount(2, 'data');
         $this->withToken($token)->getJson($url)->assertOk()->assertJsonCount(2, 'data');
 
         // Duplicates: the same name and date of birth.

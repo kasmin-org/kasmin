@@ -5,7 +5,7 @@
     <h1 class="mb-2 text-2xl font-semibold">{{ __('mail.preferences_title') }}</h1>
     <p class="mb-6 text-kasmin-700">{{ __('mail.preferences_intro', ['name' => $person->fullName()]) }}</p>
     <div class="space-y-3">
-        @foreach ([($newsletter ? 'newsletter_off' : 'newsletter_on'), ($all ? 'optout_all' : 'optin_all'), 'deletion_request'] as $choice)
+        @foreach (array_filter([$newsletter === null ? null : ($newsletter ? 'newsletter_off' : 'newsletter_on'), ($all ? 'optout_all' : 'optin_all'), 'deletion_request']) as $choice)
             <form method="post" action="{{ $action }}" @if ($choice === 'deletion_request') onsubmit="return confirm('{{ __('mail.confirm_deletion') }}')" @endif>
                 @csrf
                 <input type="hidden" name="choice" value="{{ $choice }}">

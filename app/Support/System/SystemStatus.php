@@ -4,6 +4,7 @@ namespace App\Support\System;
 
 use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
+use App\Support\Forms\FieldLabels;
 use App\Support\Install\Requirements;
 use App\Support\Mail\Sender;
 use App\Support\Schema\SchemaGuard;
@@ -135,6 +136,8 @@ class SystemStatus
             'url' => $latest['url'] ?? null,
         ];
 
+        $checks = [...$checks, ...FieldLabels::checks()]; // R14: forms with a label twice from before 0.34
+
         return array_values(array_filter($checks, fn ($c) => $c['key'] !== 'requirements' || $c['status'] === 'ok'));
     }
 
@@ -194,6 +197,7 @@ class SystemStatus
                     'en' => "A new Kasmin version is available ({$latest['version']}, installed: ".config('kasmin.version').'). Start the update on the system page.'],
                 $latest['url']);
         }
+        FieldLabels::notify($notifications); // R14
     }
 
     /** @param  array<string, string>  $tables  table => engine */

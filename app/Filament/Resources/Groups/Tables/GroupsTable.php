@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\Groups\Tables;
 
+use App\Filament\Resources\Groups\GroupResource;
 use App\Models\Group;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
@@ -31,7 +32,7 @@ class GroupsTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->authorizeIndividualRecords(fn (Group $record) => GroupResource::canDelete($record)),
                 ]),
             ]);
     }

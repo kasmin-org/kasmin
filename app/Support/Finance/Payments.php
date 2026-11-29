@@ -245,8 +245,10 @@ class Payments
                     GroupMembers::leave($group, $person->id);
                 }
             }
-            if ($installment->paid_add_group_id !== null && ! $person->groups()->whereKey($installment->paid_add_group_id)->exists()) {
-                $person->groups()->attach($installment->paid_add_group_id, ['starts_on' => now()->toDateString(), 'source' => 'payment']);
+            // Never into a group with roles (V17): GroupMembers::join refuses it.
+            $group = $installment->paid_add_group_id !== null ? Group::query()->find($installment->paid_add_group_id) : null;
+            if ($group !== null) {
+                GroupMembers::join($group, $person->id, 'payment', trigger: false);
             }
         }
     }

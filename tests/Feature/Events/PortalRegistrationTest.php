@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\People\SignUps;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -33,6 +34,7 @@ class PortalRegistrationTest extends TestCase
     public function test_public_sign_up_creates_person_and_login_after_the_confirmation(): void
     {
         Mail::fake();
+        Settings::set('newsletter_enabled', '1'); // the sign-up asks for the newsletter only while it is on (R26)
         $data = ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'Robin@Example.org', 'locale' => 'en', 'privacy' => '1', 'newsletter' => '1'];
         $people = Person::query()->count();
         $this->post('/register', $data)->assertRedirect('/login/code');

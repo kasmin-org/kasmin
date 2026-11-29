@@ -734,4 +734,38 @@ class PersonLoginTest extends TestCase
         $point->update(['value' => 'robin.third@example.org', 'verified_at' => now()]);
         $this->assertNotNull($point->refresh()->getAttribute('verified_at'));
     }
+
+    public function test_a_remembered_device_does_not_log_in_somebody_who_got_a_role_for_the_admin_interface(): void
+    {
+        $robin = $this->person('Robin', 'robin@example.org');
+        $robin->forceFill(['remember_token' => 'remember-me'])->saveQuietly();
+        $remembered = function () use ($robin): ?Person {
+            Auth::forgetGuards();
+            /** @var PersonGuard $guard */
+            $guard = Auth::guard();
+            $request = \Illuminate\Http\Request::create('/portal');
+            $request->cookies->set($guard->getRecallerName(), $robin->id.'|remember-me|'.$guard->hashPasswordForCookie(''));
+            $guard->setRequest($request);
+            $person = $guard->user();
+            Auth::forgetGuards();
+            session()->flush();
+
+            return $person instanceof Person ? $person : null;
+        };
+        $this->assertTrue($remembered()?->is($robin), 'the portal remembers the device');
+        // Robin joins the board: every login to the admin interface is reported (LG02), so the device is not enough any more.
+        $this->role($robin, 'board');
+        $this->assertNull($remembered());
+    }
+
+    public function test_a_login_link_is_used_once_also_by_two_requests_at_the_same_moment(): void
+    {
+        $robin = $this->person('Robin', 'robin@example.org');
+        $id = app(LoginLinks::class)->issue($robin)['model']->id;
+        // Both requests found the link unused before either of them used it.
+        $first = LoginToken::query()->findOrFail($id);
+        $second = LoginToken::query()->findOrFail($id);
+        $this->assertNotNull(app(LoginLinks::class)->consume($first));
+        $this->assertNull(app(LoginLinks::class)->consume($second), 'the second request gets no login');
+    }
 }

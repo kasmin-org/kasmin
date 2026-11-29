@@ -179,12 +179,21 @@ class LoginLinks
         return null;
     }
 
-    public function consume(LoginToken $model): LoginToken
+    /**
+     * Uses the link or code; null if it was used meanwhile. Mail links (newsletter, invoice) may be used more than once until
+     * they expire; all other links once – also when two requests come at the same moment (one conditional update).
+     */
+    public function consume(LoginToken $model): ?LoginToken
     {
-        // Mail links (newsletter, invoice) may be used more than once until they expire; all other links once.
-        if ($model->purpose !== 'mail_link') {
-            $model->forceFill(['used_at' => now()])->save();
+        if ($model->purpose === 'mail_link') {
+            return $model;
         }
+        $now = now();
+        $used = LoginToken::query()->whereKey($model->getKey())->whereNull('used_at')->where('expires_at', '>', $now)->update(['used_at' => $now]);
+        if ($used !== 1) {
+            return null;
+        }
+        $model->forceFill(['used_at' => $now])->syncOriginalAttribute('used_at');
 
         return $model;
     }

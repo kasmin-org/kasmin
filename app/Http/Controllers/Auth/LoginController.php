@@ -73,13 +73,14 @@ class LoginController extends Controller
     public function consumeLink(Request $request, string $token): RedirectResponse
     {
         $model = $this->links->findByToken($token);
-        if ($model === null) {
+        $used = $model !== null ? $this->links->consume($model) : null; // null: used meanwhile by another request
+        if ($used === null) {
             Audit::record('login.failed', null, null, ['method' => 'link', 'reason' => 'invalid_or_expired'], 'system');
 
             return redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
         }
 
-        return $this->login($request, $this->links->consume($model), match ($model->purpose) {
+        return $this->login($request, $used, match ($used->purpose) {
             'mail_link' => 'mail_link', 'cli' => 'cli_link', default => 'magic_link',
         });
     }

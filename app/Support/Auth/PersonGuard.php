@@ -57,6 +57,25 @@ class PersonGuard extends SessionGuard
         return parent::user(); // a remembered device
     }
 
+    /**
+     * Remembered devices are only for people without a role for the admin interface: every login of an administrative person
+     * is reported to the administrators (LG02). Somebody who got such a role (also through a group) after the device was
+     * remembered logs in again with a link or code.
+     *
+     * @param  mixed  $recaller
+     */
+    protected function userFromRecaller($recaller): ?Authenticatable
+    {
+        $person = parent::userFromRecaller($recaller);
+        if ($person instanceof Person && $person->isAdministrative()) {
+            $this->viaRemember = false;
+
+            return null;
+        }
+
+        return $person;
+    }
+
     /** @param  mixed  $id */
     protected function updateSession($id): void
     {

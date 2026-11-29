@@ -25,6 +25,7 @@
         <details class="mb-6 text-sm"><summary class="cursor-pointer underline">{{ __('admin.person.address') }}</summary>
             <div class="mt-2">@include('portal.profile.address', ['action' => route('portal.child.address', $child->public_id), 'subject' => $child])</div>
         </details>
+        @include('portal.fields', ['subject' => $child])
     @endif
 
     @if ($forms->isNotEmpty())

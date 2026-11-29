@@ -97,6 +97,8 @@ class PersonFieldResource extends Resource
                 TextInput::make('next_number')->label(__('person_fields.next_number'))->helperText(__('person_fields.next_number_hint'))->integer()->minValue(1)->maxValue(PersonFields::MAX_NUMBER)->default(1),
                 Select::make('auto_assign')->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_options'))->default('new')->selectablePlaceholder(false),
             ]),
+            Select::make('portal')->label(__('person_fields.portal'))->helperText(__('person_fields.portal_hint'))->default('hidden')->required()->selectablePlaceholder(false)
+                ->options(fn ($get) => $get('type') === 'auto_number' ? array_diff_key((array) __('person_fields.portal_options'), ['editable' => 1]) : __('person_fields.portal_options')),
             Toggle::make('active')->label(__('person_fields.active'))->helperText(__('person_fields.active_hint'))->default(true),
         ])->columns(1);
     }
@@ -141,6 +143,11 @@ class PersonFieldResource extends Resource
         if (! in_array($type, ['text', 'number'], true)) {
             $data['is_unique'] = false;
         }
+        // Kasmin gives out automatic numbers: nobody changes them in the portal.
+        if (array_key_exists('portal', $data) || $record !== null) {
+            $portal = in_array($data['portal'] ?? $record?->portal, PersonField::PORTAL, true) ? (string) ($data['portal'] ?? $record?->portal) : 'hidden';
+            $data['portal'] = $type === 'auto_number' && $portal === 'editable' ? 'visible' : $portal;
+        }
 
         return $data;
     }
@@ -153,6 +160,7 @@ class PersonFieldResource extends Resource
             IconColumn::make('required')->label(__('person_fields.required'))->boolean(),
             TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
             TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
+            TextColumn::make('portal')->label(__('person_fields.portal'))->formatStateUsing(fn ($state) => __('person_fields.portal_options.'.$state))->toggleable(),
             TextColumn::make('people_count')->label(__('person_fields.values_count'))->alignEnd()
                 ->state(fn (PersonField $record) => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')),
             IconColumn::make('active')->label(__('person_fields.active'))->boolean(),

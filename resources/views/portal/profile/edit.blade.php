@@ -35,6 +35,7 @@
 
     <h2 class="mb-2 text-lg font-semibold">{{ __('admin.person.address') }}</h2>
     @include('portal.profile.address', ['action' => route('portal.profile.address'), 'subject' => $person])
+    @include('portal.fields', ['subject' => $person])
 
     @if ($sessions !== [])
         <h2 class="mb-2 text-lg font-semibold">{{ __('portal.sessions') }}</h2>

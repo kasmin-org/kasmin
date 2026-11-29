@@ -36,4 +36,6 @@ return [
         'unknown' => 'Unbekanntes Feld „:field“: Geben Sie die ID oder den genauen Namen an, siehe GET /person-fields.', 'anonymised' => 'Die Person ist anonymisiert.',
         'not_allowed' => 'Das Token darf „:field“ nicht ändern.',
     ],
+    'portal' => 'Im Portal', 'portal_options' => ['hidden' => 'nicht angezeigt', 'visible' => 'für die Person sichtbar', 'editable' => 'von der Person änderbar'],
+    'portal_hint' => 'Ob die Person das Feld im Portal unter „Meine Daten“ sieht und dort ändern darf; die Erziehungsberechtigten eines Kindes sehen und ändern es auf der Seite des Kindes. Automatische Nummern lassen sich im Portal nie ändern.',
 ];

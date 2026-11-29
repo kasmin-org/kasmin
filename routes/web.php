@@ -16,6 +16,7 @@ use App\Http\Controllers\ParticipationPdfController;
 use App\Http\Controllers\PortalChildController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalExpensesController;
+use App\Http\Controllers\PortalFieldsController;
 use App\Http\Controllers\PortalFormController;
 use App\Http\Controllers\PortalProfileController;
 use App\Http\Controllers\PortalTeamController;
@@ -177,5 +178,7 @@ Route::middleware('auth')->group(function () {
         Route::post('/children/{child}/forms/{form}/confirm', [PortalFormController::class, 'confirm'])->middleware(RequireFullLogin::class)->name('portal.form.confirm');
         Route::get('/emergency-contacts', [PortalFormController::class, 'emergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency');
         Route::post('/emergency-contacts', [PortalFormController::class, 'saveEmergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency.save');
+        // Custom fields the person may change itself (V8): its own and those of its children.
+        Route::post('/people/{person}/fields', [PortalFieldsController::class, 'save'])->middleware(RequireFullLogin::class)->name('portal.fields.save');
     });
 });

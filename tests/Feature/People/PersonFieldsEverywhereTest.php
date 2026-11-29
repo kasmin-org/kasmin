@@ -1,0 +1,224 @@
+<?php
+
+namespace Tests\Feature\People;
+
+use App\Filament\Pages\EventListsPage;
+use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
+use App\Models\ApiToken;
+use App\Models\AuditEvent;
+use App\Models\Event;
+use App\Models\Participation;
+use App\Models\Person;
+use App\Models\PersonField;
+use App\Models\Role;
+use App\Models\User;
+use App\Support\Install\Defaults;
+use App\Support\Lists\EventLists;
+use App\Support\People\Guardianships;
+use App\Support\People\PersonFields;
+use App\Support\Settings;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\JsonResponse;
+use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Support\Carbon;
+use Illuminate\Testing\TestResponse;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * V8, second part: custom fields wherever people appear – in the portal, as columns of the list of participants, in the
+ * rules of groups, in the import and as questions of forms; the area of a field limits who sees it everywhere.
+ */
+class PersonFieldsEverywhereTest extends TestCase
+{
+    use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2027-03-01 10:00'));
+        app(Defaults::class)->install('en');
+        app()->setLocale('en');
+        $this->withoutMiddleware(AuthenticateSession::class);
+    }
+
+    /** @param  array<string, mixed>  $attributes */
+    private function field(string $name, string $type, array $attributes = []): PersonField
+    {
+        $field = new PersonField;
+        $field->fill(['name' => $name, 'type' => $type] + $attributes)->save();
+
+        return $field->refresh();
+    }
+
+    private function user(string $role, string $mail): User
+    {
+        $person = Person::factory()->create(['first_name' => ucfirst($role), 'last_name' => 'Holder']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
+
+        return User::query()->create(['name' => $role, 'email' => $mail, 'password' => 'x', 'person_id' => $person->id]);
+    }
+
+    /** @return array{0: User, 1: Person} */
+    private function member(string $first = 'Sam'): array
+    {
+        $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Doe', 'birth_date' => '1990-05-01']);
+        $user = User::query()->create(['name' => $first, 'email' => strtolower($first).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+
+        return [$user, $person];
+    }
+
+    /** @param  list<string>  $scopes */
+    private function token(array $scopes, bool $mcp = false): string
+    {
+        return ApiToken::issue($this->user('administrator', 'api'.count($scopes).($mcp ? 'm' : '').'@example.org'), 'test', $scopes, $mcp)['plain'];
+    }
+
+    /**
+     * @param  array<string, mixed>  $arguments
+     * @return TestResponse<JsonResponse>
+     */
+    private function mcp(string $token, string $name, array $arguments = []): TestResponse
+    {
+        return $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]]);
+    }
+
+    // --- Portal ------------------------------------------------------------------------------------------------------
+
+    public function test_the_portal_shows_and_changes_only_what_each_field_allows(): void
+    {
+        $spirit = $this->field('Spirit name', 'text', ['portal' => 'editable']);
+        $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L'], 'portal' => 'editable', 'required' => true]);
+        $number = $this->field('Member number', 'auto_number', ['auto_assign' => 'manual', 'portal' => 'visible']);
+        $rank = $this->field('Rank', 'text', ['portal' => 'visible']);
+        $secret = $this->field('Board note', 'text');
+        [$user, $person] = $this->member();
+        app(PersonFields::class)->setMany($person, [$rank->id => 'Corporal', $secret->id => 'internal', $size->id => 'M']);
+        app(PersonFields::class)->assignNumber($person, $number);
+
+        $this->actingAs($user)->get('/portal/profile')->assertOk()
+            ->assertSee('data-portal-fields', false)->assertSee('Spirit name')->assertSee('Corporal')
+            ->assertSee('data-field-value="'.$number->id.'">1<', false)->assertDontSee('Board note')->assertDontSee('internal');
+
+        $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [
+            $spirit->id => 'Swift Otter', $size->id => 'L', $rank->id => 'General', $secret->id => 'hacked', $number->id => '999',
+        ]])->assertRedirect()->assertSessionHasNoErrors();
+        $values = app(PersonFields::class)->values($person);
+        $this->assertSame('Swift Otter', $values[$spirit->id]);
+        $this->assertSame('L', $values[$size->id]);
+        $this->assertSame('Corporal', $values[$rank->id], 'only visible: not changed');
+        $this->assertSame('internal', $values[$secret->id], 'hidden: not changed');
+        $this->assertSame('1', (string) $values[$number->id], 'automatic numbers are never changed in the portal');
+        $this->assertEquals(['fields' => ['spirit_name', 'size']], AuditEvent::query()->where('action', 'person.fields_changed')->latest('id')->value('meta'));
+
+        // Checked like on the person page: a required field stays filled, a choice must be one of the choices.
+        $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [$size->id => '']])->assertSessionHasErrors('fields.'.$size->id);
+        $this->post('/portal/people/'.$person->public_id.'/fields', ['fields' => [$size->id => 'XXL']])->assertSessionHasErrors('fields.'.$size->id);
+        $this->assertSame('L', app(PersonFields::class)->values($person)[$size->id]);
+    }
+
+    public function test_legal_guardians_change_the_fields_of_their_children_only(): void
+    {
+        $spirit = $this->field('Spirit name', 'text', ['portal' => 'editable']);
+        [$user, $guardian] = $this->member('Robin');
+        $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2016-01-01']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
+        $stranger = Person::factory()->create();
+
+        $this->actingAs($user)->get('/portal/children/'.$child->public_id)->assertOk()->assertSee('Spirit name');
+        $this->post('/portal/people/'.$child->public_id.'/fields', ['fields' => [$spirit->id => 'Little Bear']])->assertRedirect();
+        $this->assertSame('Little Bear', app(PersonFields::class)->values($child)[$spirit->id]);
+        $this->post('/portal/people/'.$stranger->public_id.'/fields', ['fields' => [$spirit->id => 'Nope']])->assertNotFound();
+        $this->assertSame([], app(PersonFields::class)->values($stranger));
+    }
+
+    public function test_hidden_is_the_default_and_automatic_numbers_are_never_editable_in_the_portal(): void
+    {
+        $this->assertSame('hidden', $this->field('Plot', 'number')->portal);
+        $this->assertSame('hidden', (new PersonField)->portal);
+        $admin = $this->token(['people:read', 'settings:write']);
+        $id = $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Number', 'type' => 'auto_number', 'portal' => 'editable'])->assertCreated()
+            ->assertJsonPath('data.portal', 'visible')->json('data.id');
+        $this->withToken($admin)->patchJson('/api/v1/person-fields/'.$id, ['portal' => 'hidden'])->assertOk()->assertJsonPath('data.portal', 'hidden');
+        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Kraft', 'type' => 'text', 'portal' => 'everywhere'])->assertUnprocessable()->assertJsonValidationErrors('portal');
+        $this->withToken($admin)->postJson('/api/v1/person-fields', ['name' => 'Kraft', 'type' => 'text', 'portal' => 'editable'])->assertCreated()->assertJsonPath('data.portal', 'editable');
+
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = $this->token(['people:read', 'settings:write'], true);
+        $this->mcp($mcp, 'update_person_field', ['field' => 'Kraft', 'portal' => 'visible'])->assertOk();
+        $this->assertSame('visible', PersonField::query()->where('name', 'Kraft')->value('portal'));
+
+        $this->actingAs($this->user('administrator', 'boss@example.org'));
+        Livewire::test(ManagePersonFields::class)->callAction('create', data: ['name' => 'Rank', 'type' => 'text', 'view_area' => 'people', 'edit_area' => 'people', 'portal' => 'editable', 'active' => true])->assertHasNoActionErrors();
+        $this->assertSame('editable', PersonField::query()->where('name', 'Rank')->value('portal'));
+    }
+
+    // --- Lists of an event -------------------------------------------------------------------------------------------
+
+    private function event(): Event
+    {
+        $event = Event::query()->create(['title' => 'Summer 2027', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
+        $event->roles()->create(['role_key' => 'guest', 'registered_by' => 'self']);
+
+        return $event;
+    }
+
+    public function test_the_list_of_participants_takes_the_chosen_fields_the_user_may_see(): void
+    {
+        $event = $this->event();
+        $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L']]);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        [, $sam] = $this->member();
+        [, $pat] = $this->member('Pat');
+        foreach ([$sam, $pat] as $person) {
+            Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
+        }
+        app(PersonFields::class)->setMany($sam, [$size->id => 'M', $badge->id => '2028-05-31']);
+        $board = $this->user('board', 'board@example.org');
+
+        $this->actingAs($this->user('safety_officer', 'safety@example.org'));
+        $list = app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->key]);
+        $this->assertSame(['Size', 'Lifeguard badge until'], array_slice($list->headers, -2));
+        $rows = collect($list->rows)->keyBy(2);
+        $this->assertSame(['M', '31 May 2028'], array_slice($rows['Sam'], -2));
+        $this->assertSame(['–', '–'], array_slice($rows['Pat'], -2));
+
+        // The board does not see a field of the area "safety": the column is left out, also in the export.
+        $this->actingAs($board);
+        $this->assertSame('Size', app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->id])->headers[9]);
+        $this->assertCount(10, app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->id])->headers);
+        $csv = (string) $this->get(route('admin.lists.export', ['event' => $event->id, 'key' => 'participants', 'format' => 'csv', 'fields' => [$size->id, $badge->id]]))->assertOk()->getContent();
+        $this->assertStringContainsString('Size', $csv);
+        $this->assertStringNotContainsString('Lifeguard', $csv);
+        Livewire::test(EventListsPage::class, ['event' => $event->id, 'list' => 'participants'])
+            ->assertSee('Size')->assertDontSee('Lifeguard badge until')->set('fields', [(string) $size->id])->assertSee('M');
+    }
+
+    public function test_the_list_of_participants_with_fields_via_rest_and_mcp(): void
+    {
+        $event = $this->event();
+        $size = $this->field('Size', 'choice', ['choices' => ['S', 'M', 'L']]);
+        $badge = $this->field('Lifeguard badge until', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        [, $sam] = $this->member();
+        Participation::query()->create(['event_id' => $event->id, 'person_id' => $sam->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
+        app(PersonFields::class)->setMany($sam, [$size->id => 'S']);
+
+        // A custom field needs the scope of its area besides events:read: people:read, health:read for "safety".
+        $this->withToken($this->token(['events:read']))->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Size')->assertForbidden();
+        $token = $this->token(['events:read', 'people:read']);
+        $data = $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Size')->assertOk()->json('data');
+        $this->assertSame('Size', $data['headers'][9]);
+        $this->assertSame('S', $data['rows'][0][9]);
+        $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields='.$badge->id)->assertForbidden();
+        $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields=Shoe size')->assertUnprocessable();
+        $this->withToken($token)->getJson('/api/v1/events/'.$event->public_id.'/lists/bus?fields=Size')->assertUnprocessable();
+        $health = $this->token(['events:read', 'people:read', 'health:read']);
+        $this->withToken($health)->getJson('/api/v1/events/'.$event->public_id.'/lists/participants?fields[]=Size&fields[]='.$badge->id)->assertOk()->assertJsonPath('data.headers.10', 'Lifeguard badge until');
+
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = $this->token(['events:read', 'people:read'], true);
+        $text = (string) $this->mcp($mcp, 'get_event_list', ['id' => $event->public_id, 'key' => 'participants', 'fields' => ['Size']])->assertOk()->json('result.content.0.text');
+        $this->assertSame('S', json_decode($text, true)['data']['rows'][0][9]);
+    }
+}

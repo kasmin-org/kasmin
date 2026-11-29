@@ -115,6 +115,16 @@ class McpParityTest extends TestCase
             'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments'],
     ];
 
+    /**
+     * The tools of 0.34 for memberships, the newsletter and roles through groups, by the scopes they need via MCP.
+     */
+    private const MEMBERSHIP_TOOLS = [
+        'people:read' => ['list_group_roles', 'get_newsletter', 'list_newsletter_subscribers', 'get_person_newsletter'],
+        'people:write' => ['delete_membership', 'end_memberships', 'set_person_newsletter'],
+        'settings:write' => ['update_newsletter'],
+        'roles:write,approvals:decide' => ['assign_group_role', 'remove_group_role'],
+    ];
+
     private User $user;
 
     protected function setUp(): void
@@ -325,7 +335,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(85, $new);
-        $this->assertCount(214, $names);
+        $this->assertCount(224, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -620,6 +630,23 @@ class McpParityTest extends TestCase
 
         ArchivedInvoice::query()->create(['number' => 'OLD-17', 'issued_on' => '2024-03-01', 'payer_name' => 'Alex Ash', 'total_cents' => 12000, 'status' => 'paid']);
         $this->assertSame('OLD-17', $this->tool($token, 'list_archived_invoices', ['search' => 'OLD'])['data'][0]['number'] ?? null);
+    }
+
+    public function test_tools_of_memberships_newsletter_and_roles_of_groups_are_listed_by_scope(): void
+    {
+        $scopes = array_values(array_unique(explode(',', implode(',', array_keys(self::MEMBERSHIP_TOOLS)))));
+        $all = $this->listed($this->token($scopes));
+        $without = $this->listed($this->token(['automations:run']));
+        $none = $this->token(['automations:run']);
+        foreach (self::MEMBERSHIP_TOOLS as $needed => $tools) {
+            foreach ($tools as $name) {
+                $this->assertContains($name, $all, "{$name} is offered with its scopes");
+                $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
+                $this->refused($none, $name, ['group' => 1, 'id' => 1, 'person' => 'x', 'people' => ['x'], 'ends_on' => '2027-01-01', 'subscribed' => true, 'role' => 'x'], 'refused without its scope');
+            }
+        }
+        // Roles of groups also need approvals:decide via MCP.
+        $this->assertNotContains('assign_group_role', $this->listed($this->token(['people:read', 'roles:write'])));
     }
 
     public function test_accounting_tools_by_scope_and_a_year_through_them(): void

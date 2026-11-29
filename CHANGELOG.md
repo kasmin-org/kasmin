@@ -258,6 +258,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Security
 
+- **Flat rates:** the person field of *Assign* searched all people of the organisation, also for somebody who may only edit the
+  event (e.g. the leader of one camp) and may not see the people. Without *People – View* (or *Finance – Edit*) it offers and accepts
+  only the team of the event, in the admin interface, REST and MCP.
 - **Supplier IBANs and SEPA files via MCP:** an AI assistant with `finance:write` could give a supplier another IBAN (e.g. after a
   prompt injection in an invoice it read) and trigger payments "with a SEPA file" that nobody ever got, while the invoices counted
   as paid. Via MCP a new or other IBAN (`create_supplier`, `update_supplier`) now also needs `approvals:decide` (403), `sepa` in

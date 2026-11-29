@@ -80,6 +80,7 @@ return [
         'flat_rate_in_use' => '„:name“ ist schon zugewiesen und lässt sich nicht löschen. Lehnen Sie zuerst die Auslagen daraus ab, oder behalten Sie die Pauschale.',
         'flat_rate_unknown' => 'Eine Pauschale der Liste gehört nicht zu dieser Veranstaltung.',
         'flat_rate_no_previous' => 'Es gibt keine andere Veranstaltung derselben Reihe mit Pauschalen.',
+        'flat_rate_team' => 'Hier bekommt nur eine Person aus dem Team der Veranstaltung die Pauschale. Die Finanzrollen und wer die Personen sehen darf, weisen sie allen anderen zu.',
         'flat_rate_not_allowed' => 'Pauschalen weisen nur Personen zu, die die Veranstaltung bearbeiten dürfen, und die Finanz-Rollen.',
         'flat_rate_quantity' => 'Geben Sie eine Menge über 0 ein.',
         'expense_amount' => 'Geben Sie einen Betrag über 0 ein.',
@@ -335,7 +336,7 @@ return [
         'copied' => '{0} Von :event gibt es nichts zu übernehmen – die Namen sind schon da.|{1} Eine Pauschale von :event übernommen.|[2,*] :count Pauschalen von :event übernommen.',
         'none' => 'Keine Pauschalen', 'none_hint' => 'Legen Sie die Pauschalen dieser Veranstaltung an, z. B. Kilometergeld, eine zusätzliche Nacht oder Verpflegung je Tag – oder übernehmen Sie sie von der letzten Veranstaltung der Reihe.',
         'assign' => 'Zuweisen', 'assign_hint' => ':name, :rate: Die Person bekommt eine Auslage über Satz × Menge, ohne Beleg. Jede Person bekommt eine Pauschale einmal.',
-        'person_hint' => 'Vorgeschlagen wird das Team der Veranstaltung; nach allen anderen können Sie suchen.', 'quantity' => 'Menge (:unit)', 'note' => 'Notiz (optional, z. B. die Strecke)',
+        'person_hint' => 'Vorgeschlagen wird das Team der Veranstaltung; nach allen anderen können Sie suchen.', 'person_team_hint' => 'Das Team der Veranstaltung (Team und Nachwuchs-Betreuung).', 'quantity' => 'Menge (:unit)', 'note' => 'Notiz (optional, z. B. die Strecke)',
         'assigned_approved' => ':name bekommt :amount – freigegeben und gebucht.', 'assigned_submitted' => ':name bekommt :amount – eingereicht, wartet auf die Freigabe.',
     ],
     'retention' => [

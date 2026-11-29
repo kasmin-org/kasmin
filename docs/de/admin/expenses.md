@@ -131,7 +131,8 @@ Pauschalen; wer welchen Betrag bekommen hat (die Spalte *Zugewiesen an*), sehen 
 die Finanz-Rollen (auch die *Rechnungsprüfung*).
 
 **Zuweisen.** *Zuweisen* in der Zeile einer Pauschale fragt nach der Person (vorgeschlagen wird das Team der Veranstaltung;
-nach allen anderen lässt sich suchen), der **Menge** (z. B. 230 km; nicht bei einer Pauschale *einmalig*), dem Tag
+nach allen anderen suchen die Finanzrollen und wer die Personen sehen darf – wer nur die Veranstaltung bearbeiten darf, wählt aus
+ihrem Team, und REST und MCP lehnen für sie auch alle anderen ab), der **Menge** (z. B. 230 km; nicht bei einer Pauschale *einmalig*), dem Tag
 (Vorschlag: der letzte Tag der Veranstaltung, höchstens heute) und einer Notiz (optional). Kasmin legt eine **Auslage** über
 Satz × Menge ohne Beleg an, auf Konto und Kostenstelle der Pauschale, mit einem Zweck wie *Kilometergeld: 230 km × 0,42 € –
 zum Lager und zurück*. Eine Person bekommt **jede Pauschale einmal**: ein zweites Mal wird abgelehnt. Eine abgelehnte Auslage

@@ -27,6 +27,7 @@ use App\Support\Accounting\Periods;
 use App\Support\Events\EventCopier;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use Filament\Forms\Components\Select;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -167,7 +168,8 @@ class FlatRatesTest extends TestCase
     public function test_who_assigns_and_when_the_claim_waits_for_the_approval(): void
     {
         $this->list($this->camp);
-        // The camp leader of this event may assign, but not approve: the claim waits, the finance roles are notified.
+        // The camp leader of this event may assign to the team, but not approve: the claim waits, the finance roles are notified.
+        Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => $this->kim->id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
         $leader = $this->login('camp_leader', 'Lou', ['event_id' => $this->camp->id]);
         $claim = $this->rates->assign($this->rate('Extra night'), $this->kim, 2, $leader);
         $this->assertSame(['submitted', $leader->id], [$claim->status, $claim->submitted_by_id]);
@@ -189,6 +191,38 @@ class FlatRatesTest extends TestCase
         $counsellor = $this->login('counsellor', 'Cara');
         $this->expectExceptionMessage('Only people who may edit the event and the finance roles assign flat rates.');
         $this->rates->assign($this->rate('Meals'), $this->kim, 1, $counsellor);
+    }
+
+    /** Who may only edit the event (and not see the people) assigns rates to its team, and the form searches only there. */
+    public function test_without_access_to_the_people_only_the_team_is_offered(): void
+    {
+        $this->list($this->camp);
+        $team = $this->person('Tess');
+        Participation::query()->create(['event_id' => $this->camp->id, 'person_id' => $team->id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
+        $editor = Role::query()->create(['key' => 'event_editor', 'name' => 'Event editor', 'is_admin' => true, 'permissions' => ['events' => 'edit']]);
+        $ed = $this->person('Ed');
+        $ed->roleAssignments()->create(['role_id' => $editor->id]);
+        $login = User::query()->firstOrCreate(['person_id' => $ed->id], ['name' => 'Ed', 'email' => 'ed@example.org', 'password' => 'x']);
+        $this->assertFalse(FlatRates::mayChooseAnybody($login));
+        $this->assertTrue(FlatRates::mayChooseAnybody($this->treasurer));
+
+        try {
+            $this->rates->assign($this->rate('Meals'), $this->kim, 1, $login);
+            $this->fail('Kim is not in the team');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('team of the event', $e->getMessage());
+        }
+        $this->assertSame('submitted', $this->rates->assign($this->rate('Meals'), $team, 2, $login)->status);
+
+        // The form: a search finds only the team, not everybody of the organisation.
+        $this->actingAs($login)->withSession(['two_factor_passed' => true]);
+        $page = Livewire::test(FlatRatesRelationManager::class, ['ownerRecord' => $this->camp, 'pageClass' => EditEvent::class])->mountTableAction('assign', $this->rate('Mileage'));
+        $select = collect($page->instance()->getSchema('mountedActionSchema0')?->getFlatComponents() ?? [])->first(fn ($c) => $c instanceof Select && $c->getName() === 'person_id');
+        $this->assertInstanceOf(Select::class, $select);
+        $this->assertSame([], $select->getSearchResults('Kim'));
+        $this->assertSame([$team->id => 'Tess Lee'], $select->getSearchResults('tess'));
+        $this->actingAs($this->treasurer);
+        $this->assertSame([$this->kim->id => 'Kim Lee'], $select->getSearchResults('Kim'), 'the finance roles find anybody');
     }
 
     public function test_with_the_four_eyes_principle_a_second_person_approves(): void

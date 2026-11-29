@@ -80,6 +80,7 @@ return [
         'flat_rate_in_use' => '“:name” is assigned already and cannot be deleted. Reject the claims made from it first, or keep the rate.',
         'flat_rate_unknown' => 'A flat rate of the list does not belong to this event.',
         'flat_rate_no_previous' => 'There is no other event of the same series with flat rates.',
+        'flat_rate_team' => 'Only a person of the team of the event can get the flat rate here. The finance roles and those who may see the people assign it to anybody else.',
         'flat_rate_not_allowed' => 'Only people who may edit the event and the finance roles assign flat rates.',
         'flat_rate_quantity' => 'Enter a quantity of more than 0.',
         'expense_amount' => 'Enter an amount of more than 0.',
@@ -335,7 +336,7 @@ return [
         'copied' => '{0} Nothing to copy from :event – the names are here already.|{1} One flat rate copied from :event.|[2,*] :count flat rates copied from :event.',
         'none' => 'No flat rates', 'none_hint' => 'Add the flat rates of this event, e.g. mileage per km, an extra night or meals per day – or copy them from the latest event of the series.',
         'assign' => 'Assign', 'assign_hint' => ':name, :rate: the person gets an expense claim of rate × quantity, without a receipt. Each person gets a rate once.',
-        'person_hint' => 'The team of the event is suggested; search for anybody else.', 'quantity' => 'Quantity (:unit)', 'note' => 'Note (optional, e.g. the route)',
+        'person_hint' => 'The team of the event is suggested; search for anybody else.', 'person_team_hint' => 'The team of the event (team and junior counsellors).', 'quantity' => 'Quantity (:unit)', 'note' => 'Note (optional, e.g. the route)',
         'assigned_approved' => ':name gets :amount – approved and booked.', 'assigned_submitted' => ':name gets :amount – submitted, waiting for the approval.',
     ],
     'retention' => [

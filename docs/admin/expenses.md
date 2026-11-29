@@ -121,7 +121,8 @@ assign. Everybody else who may open the event sees the rates; who got which amou
 who manage the event and the finance roles (also *Auditors*).
 
 **Assigning.** *Assign* in the row of a rate asks for the person (the team of the event is suggested; anybody else can be
-searched), the **quantity** (e.g. 230 km; not for a rate *once*), the day (default: the last day of the event, at most
+searched by the finance roles and those who may see the people – somebody who may only edit the event chooses from its team,
+and REST and MCP refuse anybody else for them too), the **quantity** (e.g. 230 km; not for a rate *once*), the day (default: the last day of the event, at most
 today) and an optional note. Kasmin makes an **expense claim** of rate × quantity without a receipt, on the account and cost
 centre of the rate, with a purpose like *Mileage: 230 km × 0,42 € – to the camp and back*. A person gets **each rate once**:
 a second time is refused. A rejected claim does not count – a wrong quantity is corrected by rejecting the claim and

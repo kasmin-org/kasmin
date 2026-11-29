@@ -34,6 +34,15 @@ class FlatRates
         return Permissions::allowsEvent($user, $event->id, 'edit') || Permissions::allows($user, 'finance', 'edit');
     }
 
+    /**
+     * Whom a person may assign rates to: anybody when they may see the people (the finance roles see them anyway), else only
+     * the team of the event – a leader of one event does not look up everybody of the organisation through this form.
+     */
+    public static function mayChooseAnybody(User $user): bool
+    {
+        return Permissions::allows($user, 'people', 'view') || Permissions::allows($user, 'finance', 'edit');
+    }
+
     /** Names are unique within an event, whatever the upper and lower case and the spaces (compared in PHP: MariaDB and SQLite differ). */
     public static function normalise(string $name): string
     {
@@ -237,6 +246,9 @@ class FlatRates
         $event = $rate->event;
         if (! self::mayManage($by, $event)) {
             throw AccountingException::because('flat_rate_not_allowed');
+        }
+        if (! self::mayChooseAnybody($by) && ! array_key_exists($person->id, self::team($event))) {
+            throw AccountingException::because('flat_rate_team');
         }
         if ($person->getAttribute('anonymised_at') !== null) {
             throw AccountingException::because('expense_person');

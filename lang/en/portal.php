@@ -64,4 +64,5 @@ return [
     'mail_links' => 'Links in e-mails', 'mail_links_hint' => 'Links in our e-mails open the portal without a new login – in mails about an event until it has ended. If you have forwarded an e-mail or a device is no longer yours, make all these links invalid.',
     'mail_links_end' => 'Make all links in older e-mails invalid', 'mail_links_confirm' => 'All links in your earlier e-mails become invalid. Continue?',
     'mail_links_ended' => '{0} There were no valid links.|{1} One link is invalid now.|[2,*] :count links are invalid now.',
+    'task_own_form' => 'Your form ":form" is missing or has to be confirmed',
 ];

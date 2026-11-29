@@ -6,6 +6,7 @@ use App\Models\Form;
 use App\Models\Invoice;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Forms\Audience;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
 use Illuminate\Support\Collection;
@@ -40,10 +41,12 @@ class Tasks
                     $tasks[] = ['text' => (string) __('portal.task_answers', ['name' => $member->first_name, 'event' => $p->event->title]), 'url' => route('portal.child.answers', [$member->public_id, $p->id]), 'urgent' => false];
                 }
             }
-            if (! $member->is($person) && $taking->isNotEmpty()) {
+            // The safety sheets of the children, and the own one of an adult (V7).
+            $own = $member->is($person);
+            if ($taking->isNotEmpty() && (! $own || Audience::fillsInOwn($person))) {
                 foreach ($forms as $form) {
                     if (in_array($this->forms->status($form, $member), ['missing', 'expired'], true)) {
-                        $tasks[] = ['text' => (string) __('portal.task_form', ['name' => $member->first_name, 'form' => $form->label()]), 'url' => route('portal.form.edit', [$member->public_id, $form->id]), 'urgent' => true];
+                        $tasks[] = ['text' => (string) __($own ? 'portal.task_own_form' : 'portal.task_form', ['name' => $member->first_name, 'form' => $form->label()]), 'url' => route('portal.form.edit', [$member->public_id, $form->id]), 'urgent' => true];
                     }
                 }
             }

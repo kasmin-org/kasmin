@@ -20,4 +20,5 @@ return [
     'stats' => ':created neu, :updated aktualisiert, :skipped übersprungen', 'rollback' => 'Zurückrollen',
     'rollback_hint' => 'Löscht, was dieser Import angelegt hat, und stellt wieder her, was er geändert hat. Nicht möglich, wenn Datensätze danach geändert wurden.',
     'rolled_back' => 'Import zurückgerollt.',
+    'custom_fields' => 'Stammdatenfelder', 'custom_fields_hint' => 'Spalten für die Stammdatenfelder, die Sie ändern dürfen. Eine leere Zelle lässt den Wert der Person, wie er ist; eine automatische Nummer aus der Datei wird so übernommen.',
 ];

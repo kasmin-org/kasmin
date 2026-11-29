@@ -19,6 +19,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property int $version
  * @property string $kind
  * @property int|null $applies_until_age
+ * @property string $applies_to all, children (people with a running legal guardian) or adults (V7)
  * @property int|null $confirm_every_days
  * @property bool $family_emergency_contacts
  */
@@ -29,7 +30,7 @@ class Form extends Model
 
     protected $guarded = ['id'];
 
-    protected $attributes = ['version' => 1, 'active' => true, 'kind' => 'person'];
+    protected $attributes = ['version' => 1, 'active' => true, 'kind' => 'person', 'applies_to' => 'all'];
 
     protected function casts(): array
     {

@@ -36,4 +36,9 @@ return [
         'unknown' => 'Unknown field ":field": give its id or its exact name, see GET /person-fields.', 'anonymised' => 'The person is anonymised.',
         'not_allowed' => 'The token may not change ":field".',
     ],
+    'portal' => 'In the portal', 'portal_options' => ['hidden' => 'not shown', 'visible' => 'shown to the person', 'editable' => 'changed by the person'],
+    'portal_hint' => 'Whether the person sees the field under "My data" in the portal and may change it there; the legal guardians of a child see and change it on the page of the child. Automatic numbers are never changed in the portal.',
+    'rule' => 'Custom field', 'rule_op' => 'Condition', 'rule_ops' => ['filled' => 'has a value', 'equals' => 'is', 'contains' => 'contains', 'range' => 'from … to'],
+    'rule_range_hint' => 'Numbers, or dates as 2027-06-30 – also "today", "today+30" or "today-7". One side may stay empty.',
+    'question_hint' => 'The answer goes into this custom field of the person when it is still empty. In the portal it also replaces a value, if the person may change the field there. Public forms never overwrite a value.',
 ];

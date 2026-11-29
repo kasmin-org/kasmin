@@ -1,0 +1,66 @@
+<?php
+
+namespace App\Support\People;
+
+use App\Models\Person;
+use App\Models\PersonField;
+use Illuminate\Validation\ValidationException;
+
+/**
+ * Custom fields in the portal (V8): per field "hidden" (default), "visible" or "editable". The person sees – and, where
+ * the field allows it, changes – its own values under "My data"; a legal guardian those of its children on the page of
+ * the child, like the address. Automatic numbers are never changed in the portal. What the browser sends for a field
+ * that is not editable is ignored.
+ */
+class PortalFields
+{
+    public function __construct(private readonly PersonFields $fields) {}
+
+    /**
+     * The fields shown in the portal, with the values of the person.
+     *
+     * @return list<array{field: PersonField, value: string|int|float|list<string>|null, text: string, editable: bool}>
+     */
+    public function for(Person $person): array
+    {
+        $fields = $this->fields->fields()->filter(fn (PersonField $f) => in_array($f->portal, ['visible', 'editable'], true))->values();
+        if ($fields->isEmpty()) {
+            return [];
+        }
+        $values = $this->fields->values($person, null, $fields->keyBy('id'));
+        $items = [];
+        foreach ($fields as $field) {
+            $value = $values[$field->id] ?? null;
+            $items[] = ['field' => $field, 'value' => $value, 'text' => PersonFields::display($field, $value), 'editable' => self::editable($field)];
+        }
+
+        return $items;
+    }
+
+    public static function editable(PersonField $field): bool
+    {
+        return $field->active && $field->portal === 'editable' && $field->type !== 'auto_number';
+    }
+
+    /**
+     * Stores the values of the editable fields (keys: ids of fields); all or none, like the person page.
+     *
+     * @param  array<int|string, mixed>  $values
+     * @return list<string> internal keys of the fields that changed
+     *
+     * @throws ValidationException
+     */
+    public function save(Person $person, array $values): array
+    {
+        $allowed = [];
+        foreach ($this->fields->fields() as $field) {
+            if (self::editable($field) && array_key_exists((string) $field->id, $values)) {
+                $value = $values[(string) $field->id];
+                // A list of choices arrives with an empty first entry, so that "none" can be sent.
+                $allowed[$field->id] = is_array($value) ? array_values(array_filter($value, fn ($v) => is_scalar($v) && trim((string) $v) !== '')) : $value;
+            }
+        }
+
+        return $allowed === [] ? [] : $this->fields->setMany($person, $allowed, 'fields.');
+    }
+}

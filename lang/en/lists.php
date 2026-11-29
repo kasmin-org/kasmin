@@ -12,4 +12,5 @@ return [
     ],
     'remind' => 'Send reminder', 'remind_families' => 'Remind selected families', 'remind_confirm' => 'Send a reminder to the selected families?', 'reminded' => ':sent reminders sent, :skipped skipped (already reminded today or no e-mail address).',
     'total' => 'Total', 'returning' => 'Were there before', 'new' => 'New',
+    'custom_fields' => 'Custom fields as columns',
 ];

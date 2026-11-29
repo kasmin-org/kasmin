@@ -137,7 +137,8 @@ Immer gilt (Portal, Verwaltung, Import, REST und MCP):
 ## Schalter „Kinder und Erziehungsberechtigte verwenden“
 
 *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte* (nur Administrator:innen), Standard **an**. Für einen
-Verein ohne Kinder (z. B. historische Nachstellung, Kleingartenverein) ist Kasmin damit eine normale Vereinsverwaltung.
+Verein ohne Kinder (z. B. historische Nachstellung, Kleingartenverein) ist Kasmin damit eine normale Vereinsverwaltung. Die
+[Vorlage](installation.md#vorlagen) *Verein ohne Kinder* der Installation schaltet ihn aus.
 
 | Bereich | Solange der Schalter aus ist |
 |---|---|
@@ -150,6 +151,7 @@ Verein ohne Kinder (z. B. historische Nachstellung, Kleingartenverein) ist Kasmi
 | Import | Zeilen mit Spalten für Erziehungsberechtigte werden mit Meldung abgelehnt |
 | REST / MCP | Erziehungsberechtigte hinzufügen antwortet 422 „Kinder und Erziehungsberechtigte werden nicht verwendet“ |
 | Listen | Kontaktspalten zeigen Telefon und E-Mail der Person selbst (es gibt keine Erziehungsberechtigten) |
+| Formulare | jede Person füllt ihre Formulare selbst aus, auch das Sicherheitsblatt (siehe [Formulare](forms.md#für-kinder-für-erwachsene-oder-für-alle)); Formulare *für Kinder* gelten für niemanden |
 
 Was bleibt: Geburtsdatum und Alter, Altersgrenzen je Rolle, Geburtstagsliste, Teilnahmebestätigung, Gesundheitsfragen und
 vertrauliche Listen, Warteliste, Einteilungen, Bus.

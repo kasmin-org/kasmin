@@ -15,13 +15,18 @@
         </form>
     @endif
 
-    @if ($emergency !== [])
-        <section class="mb-6 rounded-xl border border-kasmin-100 p-4">
+    @if ($emergency !== [] || ($ownContacts ?? false))
+        <section class="mb-6 rounded-xl border border-kasmin-100 p-4" data-emergency-contacts>
             <h2 class="mb-2 font-semibold">{{ __('forms.emergency_contacts') }}</h2>
-            <ol class="list-decimal space-y-1 pl-5 text-sm">
-                @foreach ($emergency as $c)<li>{{ $c['name'] }} ({{ $c['relation'] }}) – {{ $c['phone'] ?: __('forms.no_phone') }}</li>@endforeach
-            </ol>
-            <p class="mt-2 text-sm text-kasmin-700">{{ __('forms.emergency_hint') }}</p>
+            @if ($emergency !== [])
+                <ol class="list-decimal space-y-1 pl-5 text-sm">
+                    @foreach ($emergency as $c)<li>{{ $c['name'] }} ({{ $c['relation'] }}) – {{ $c['phone'] ?: __('forms.no_phone') }}</li>@endforeach
+                </ol>
+            @else
+                <p class="text-sm">{{ __('forms.own_contacts_none') }}</p>
+            @endif
+            <p class="mt-2 text-sm text-kasmin-700">{{ __(($ownContacts ?? false) ? 'forms.own_contacts_hint' : 'forms.emergency_hint') }}</p>
+            @if ($ownContacts ?? false)<a class="mt-2 inline-block text-sm underline" href="{{ route('portal.emergency') }}" data-own-contacts>{{ __('forms.own_contacts_link') }}</a>@endif
         </section>
     @endif
 

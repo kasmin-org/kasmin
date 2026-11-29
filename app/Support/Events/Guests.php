@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\GuestInvitation;
 use App\Models\Participation;
 use App\Support\Audit\Audit;
+use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -73,6 +74,7 @@ class Guests
             $form = $this->answers->form($event, self::ROLE);
             if ($form !== null) {
                 $this->answers->save($participation, $form, (array) ($data['values'] ?? []), $person);
+                app(FieldQuestions::class)->apply($person, $form, (array) ($data['values'] ?? [])); // V8: only fields still empty
             }
             $invitation->forceFill(['used_at' => now(), 'email' => null])->save();
 

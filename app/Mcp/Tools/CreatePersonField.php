@@ -41,6 +41,7 @@ class CreatePersonField extends ApiTool
             'number_format' => $schema->string()->description('auto_number: e.g. M-{number:4} or {year}-{number}'),
             'next_number' => $schema->integer()->description('auto_number: the number the next person gets'),
             'auto_assign' => $schema->string()->enum(['new', 'members', 'manual'])->description('auto_number: to every new person, with the first membership, or only by hand'),
+            'portal' => $schema->string()->enum(['hidden', 'visible', 'editable'])->description('in the portal: hidden (default), visible to the person and its legal guardians, or editable by them (never for auto_number)'),
         ];
     }
 }

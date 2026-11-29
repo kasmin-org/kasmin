@@ -29,6 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $number_format
  * @property int $next_number
  * @property string|null $auto_assign
+ * @property string $portal hidden, visible or editable: what the person and its legal guardians do with it in the portal
  * @property Carbon|null $created_at
  */
 class PersonField extends Model
@@ -43,9 +44,12 @@ class PersonField extends Model
 
     public const DEFAULT_FORMAT = '{number}';
 
+    /** In the portal: not shown, shown to the person (and its legal guardians), or changed by them (never automatic numbers). */
+    public const PORTAL = ['hidden', 'visible', 'editable'];
+
     protected $guarded = ['id', 'key'];
 
-    protected $attributes = ['view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1];
+    protected $attributes = ['view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden'];
 
     protected function casts(): array
     {

@@ -5,10 +5,12 @@ namespace App\Filament\Pages;
 use App\Console\Commands\ImportPeopleCommand;
 use App\Filament\Resources\ImportBatches\ImportBatchResource;
 use App\Filament\Support\InArea;
+use App\Models\PersonField;
 use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
+use App\Support\People\PersonFields;
 use BackedEnum;
 use Filament\Forms\Components\FileUpload;
 use Filament\Forms\Components\Radio;
@@ -96,6 +98,10 @@ class ImportPeoplePage extends Page
             ]),
             Section::make(__('import.step_mapping'))->description(__('import.mapping_hint'))->columns(3)->schema($fieldSelects)
                 ->visible(fn () => $this->columns !== []),
+            // Custom fields (V8): only those the user may change.
+            Section::make(__('import.custom_fields'))->description(__('import.custom_fields_hint'))->columns(3)
+                ->schema(array_map(fn (PersonField $f) => Select::make('mapping.fields.'.$f->key)->label($f->name)->options(fn () => array_combine($this->columns, $this->columns) ?: [])->placeholder('–'), $this->customFields()))
+                ->visible(fn () => $this->columns !== [] && $this->customFields() !== []),
         ]);
     }
 
@@ -131,6 +137,9 @@ class ImportPeoplePage extends Page
             $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null));
             $mapping[$field] = $guess;
         }
+        foreach ($this->customFields() as $field) {
+            $mapping['fields'][$field->key] = collect($this->columns)->first(fn (string $c) => in_array(Str::lower(trim($c)), [Str::lower($field->name), $field->key, PeopleImporter::FIELD_PREFIX.$field->key], true));
+        }
         $this->data['mapping'] = $mapping;
         $this->data['webling_key'] = null;
         $this->plan = null;
@@ -154,16 +163,29 @@ class ImportPeoplePage extends Page
         $this->redirect(ImportBatchResource::getUrl('index'));
     }
 
+    /** @return list<PersonField> the custom fields the user may change */
+    private function customFields(): array
+    {
+        $user = auth()->user();
+
+        return array_values(app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayEdit($user instanceof User ? $user : null, $f))->all());
+    }
+
     /** @return list<array<string, mixed>> */
     private function mappedRows(): array
     {
         $raw = (array) Cache::get($this->cacheKey, []);
         $mapping = array_filter((array) ($this->data['mapping'] ?? []));
+        $custom = array_filter((array) ($mapping['fields'] ?? []), fn ($column) => is_string($column) && $column !== '');
+        unset($mapping['fields']);
         $rows = [];
         foreach ($raw as $record) {
             $row = [];
             foreach ($mapping as $field => $column) {
-                $row[$field] = $record[$column] ?? null;
+                $row[$field] = is_string($column) ? $record[$column] ?? null : null;
+            }
+            foreach ($custom as $key => $column) {
+                $row[PeopleImporter::FIELD_PREFIX.$key] = $record[$column] ?? null;
             }
             if (isset($record['__id'])) {
                 $row['source_id'] = $row['source_id'] ?? $record['__id'];

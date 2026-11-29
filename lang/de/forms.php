@@ -36,4 +36,7 @@ return [
     'duplicate_labels' => 'Eine Bezeichnung darf in einem Formular nur einmal vorkommen; doppelt sind: :labels. Bitte den Feldern unterschiedliche Bezeichnungen geben.',
     'duplicate_labels_check' => 'Bezeichnungen der Formularfelder', 'duplicate_labels_title' => 'Formulare mit doppelten Bezeichnungen',
     'duplicate_labels_notice' => 'Diese Formulare haben zwei Felder mit derselben Bezeichnung, aus der Zeit, bevor Kasmin jede Bezeichnung nur einmal erlaubte: :forms. Listen, Exporte und Mail-Platzhalter können solche Felder nicht unterscheiden. Bitte den Feldern unterschiedliche Bezeichnungen geben; umbenannt wurde nichts.',
+    'own_contacts_none' => 'Sie haben noch keine Notfallkontakte eingetragen.',
+    'own_contacts_hint' => 'Ihre eigenen Notfallkontakte stehen auf diesem Blatt, in der Reihenfolge, in der Sie sie eintragen.',
+    'own_contacts_link' => 'Notfallkontakte ändern',
 ];

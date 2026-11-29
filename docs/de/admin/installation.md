@@ -27,7 +27,8 @@ Einrichtung prüft sie, bevor es beginnt.
    entpackt es und schreibt die Konfigurationsdatei `.env`.
 6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis und öffnen Sie `/install`:
    Name der Organisation, **Sprache** (Deutsch oder Englisch – die eine Sprache der Installation, siehe
-   [System](system.md#sprache)), **Standardinhalte** in dieser Sprache (oder keine – nicht empfohlen) und die erste
+   [System](system.md#sprache)), die [**Vorlage**](#vorlagen) (*Kinder- und Jugendlager* oder *Verein ohne Kinder*),
+   **Standardinhalte** in dieser Sprache (oder keine – nicht empfohlen) und die erste
    Person mit Administrationsrechten. Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
    ohne Bestätigung wird nichts installiert. Der Installer prüft auch, dass die Datenbank InnoDB kann, und bricht sonst
    mit einer klaren Meldung ab.
@@ -51,14 +52,48 @@ php kasmin-setup.php --target=/srv/kasmin --db-host=localhost --db-name=kasmin -
 cd /srv/kasmin && php artisan kasmin:install
 ```
 
-`kasmin:install` zeigt den Haftungsausschluss und fragt nach der Bestätigung; `--accept-disclaimer` bestätigt ihn ohne
-Frage (für Skripte). Ein Skript ohne Terminal, das die Option nicht mitgibt, installiert trotzdem, und eine
+`kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=camp` oder `--template=club` ohne Frage; ein Skript ohne
+Terminal bekommt das Lager), zeigt den Haftungsausschluss und fragt nach der Bestätigung; `--accept-disclaimer` bestätigt
+ihn ohne Frage (für Skripte). Ein Skript ohne Terminal, das die Option nicht mitgibt, installiert trotzdem, und eine
 Administratorin oder ein Administrator bestätigt den Haftungsausschluss auf der Systemseite (*Über Kasmin*).
 
 `php kasmin-setup.php --list` zeigt die Versionen, `--list-branches` die Entwicklungs-Builds, `--release=v0.1.0` oder
 `--branch=develop` wählt eine aus, `--source=file.zip` installiert ein lokales Paket (das verwenden die CI-Tests).
 
 Upgrades: siehe [upgrading.md](upgrading.md).
+
+## Vorlagen
+
+Kasmin ist eine Vereinsverwaltung mit Schwerpunkt Veranstaltungen; Kinder- und Jugendlager sind seine Stärke. Der Installer
+fragt, wofür die Standardinhalte gemacht sind:
+
+| | Kinder- und Jugendlager | Verein ohne Kinder |
+|---|---|---|
+| Kinder und Erziehungsberechtigte | an | **aus** ([Schalter](families.md#schalter-kinder-und-erziehungsberechtigte-verwenden)) |
+| Personenformulare | *Sicherheitsblatt* (für alle bis 16, von den Erziehungsberechtigten ausgefüllt) und *Allgemeine Angaben* | *Notfallkontakt und Gesundheit* (für Erwachsene, von der Person selbst ausgefüllt, jährlich bestätigt) |
+| Stammdatenfelder | – | *Mitgliedsnummer* (`M-0001`, mit der ersten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* |
+| Mitgliedsarten | Kind (außerordentliches Mitglied), Nachwuchs-Betreuung, Ordentliches Mitglied (Team, Vorstand), Ehemaliges Mitglied | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied |
+| Veranstaltungsarten | Lager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt; Ehemaligen-/Team-Veranstaltung; Treffen gratis | Veranstaltung mit Anmeldung (Gäste, Team, Preis); Treffen gratis; Generalversammlung |
+| Automationen (alle ausgeschaltet) | alle Standard-Automationen | ohne *Saison starten* und *Hinweis: Kind wird 14*; die Erinnerungen gelten *Notfallkontakt und Gesundheit*, die Informationen vor der Veranstaltung gehen an die Person |
+| Rollen der Verwaltung | … *Lagerleitung*, *Betreuung* … | dieselben Rechte, genannt *Veranstaltungsleitung* und *Team* |
+| Mailvorlagen, Kontenplan, Registrierungsformular | dieselben | dieselben |
+
+Mit *Keine Standardinhalte* setzt die Vorlage nur den Schalter für Kinder. Die Demo-Daten bleiben ein Lager.
+
+**Beides lässt sich später ändern** – die Vorlage ist kein Modus, alles, was sie anlegt, ist eine normale Einstellung oder
+ein normaler Datensatz:
+
+- *Vom Lager zum Verein:* *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte verwenden* aus (nur,
+  solange niemand eine laufende erziehungsberechtigte Person hat); unter *Formulare* das Sicherheitsblatt auf *Für:
+  Erwachsene* (oder alle) stellen und *Gilt bis zum Alter* leeren, oder ein neues Formular anlegen; die nötigen
+  Stammdatenfelder anlegen (*Personen → Stammdatenfelder*); die Automationen für Kinder ausschalten; Veranstaltungsarten und
+  Mitgliedsarten lassen sich umbenennen oder löschen.
+- *Vom Verein zum Lager:* Kinder und Erziehungsberechtigte einschalten (geht immer); ein Formular *Für: Kinder* anlegen
+  (z. B. ein Sicherheitsblatt, als Datei aus einer anderen Installation importiert, siehe
+  [Formulare](forms.md#export-und-import)); den Veranstaltungsarten die Rollen *Kind* und *Nachwuchs-Betreuung* und den
+  Geschwisterrabatt hinzufügen.
+
+Die Vorlage wird mit der Installation gespeichert (`installed_template`, `KASMIN_TEMPLATE` in einem [Container](docker.md)).
 
 ## Haftungsausschluss
 

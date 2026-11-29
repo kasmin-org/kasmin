@@ -47,6 +47,29 @@ class PersonFields
 
     private static bool $ready = false;
 
+    /** @var list<int> automatic fields that give out no number for now (an import brings its own numbers) */
+    private static array $withoutNumbers = [];
+
+    /**
+     * Runs the callback without giving out numbers of these automatic fields to people created meanwhile.
+     *
+     * @template T
+     *
+     * @param  list<int>  $fieldIds
+     * @param  callable(): T  $callback
+     * @return T
+     */
+    public static function withoutNumbers(array $fieldIds, callable $callback): mixed
+    {
+        $before = self::$withoutNumbers;
+        self::$withoutNumbers = array_values(array_unique([...$before, ...$fieldIds]));
+        try {
+            return $callback();
+        } finally {
+            self::$withoutNumbers = $before;
+        }
+    }
+
     /** Registered once by the service provider. */
     public static function listen(): void
     {
@@ -125,6 +148,42 @@ class PersonFields
     public static function apiMayEdit(PersonField $field): bool
     {
         return self::apiMayView($field) && ApiContext::allows(self::apiScope($field->edit_area, 'edit'));
+    }
+
+    /**
+     * Whether whoever asks now may see the field: the token of a REST/MCP call, else the logged-in user. Without either
+     * (scheduled jobs, the console) the field counts as visible – they work for the organisation, not for a person.
+     */
+    public static function visibleNow(PersonField $field): bool
+    {
+        if (ApiContext::token() !== null) {
+            return self::apiMayView($field);
+        }
+        $user = auth()->user();
+
+        return $user === null || self::mayView($user, $field);
+    }
+
+    /** Whether whoever asks now may change the field (see visibleNow()). */
+    public static function editableNow(PersonField $field): bool
+    {
+        if (ApiContext::token() !== null) {
+            return self::apiMayEdit($field);
+        }
+        $user = auth()->user();
+
+        return $user === null || self::mayEdit($user, $field);
+    }
+
+    /**
+     * The field named by its internal key, id or exact name, if it is active.
+     */
+    public function findActive(mixed $ref): ?PersonField
+    {
+        $field = is_string($ref) && $ref !== '' ? PersonField::query()->where('key', $ref)->first() : null;
+        $field ??= $this->find($ref);
+
+        return $field !== null && $field->active ? $field : null;
     }
 
     // --- Values ------------------------------------------------------------------------------------------------------
@@ -466,7 +525,9 @@ class PersonFields
             return;
         }
         foreach ($fields as $field) {
-            $this->assignNumber($person, $field);
+            if (! in_array($field->id, self::$withoutNumbers, true)) {
+                $this->assignNumber($person, $field);
+            }
         }
     }
 

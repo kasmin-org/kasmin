@@ -40,11 +40,33 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 | `groups` | Namen von Gruppen, durch Beistriche getrennt (werden angelegt, wenn sie fehlen) |
 | `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Kind (außerordentliches Mitglied)`) |
 | `participations` | frühere Teilnahmen: `Titel der Veranstaltung:role:status;…`, z. B. `Summer camp 2026:child:attended` (die Veranstaltung muss es geben) |
+| `field:<Feld>` | ein [Stammdatenfeld](person-fields.md), mit seinem internen Schlüssel, seiner ID oder seinem Namen: `field:mitgliedsnummer`, `field:Eintrittsdatum` |
 
 Der Import folgt den Regeln der Verwaltung: Eine erziehungsberechtigte Person zu viel (*Erziehungsberechtigte pro Kind
 (höchstens)*) wird nicht verknüpft, ebenso wenig die Erziehungsberechtigten einer Person, die *Erziehungsberechtigung endet mit
 Alter* erreicht hat; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
 aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung abgelehnt.
+
+### Stammdatenfelder
+
+Schritt 2 des Assistenten hat einen Abschnitt *Stammdatenfelder* mit den Feldern, die der Benutzer ändern darf; eine Spalte,
+die wie ein Feld heißt, wird von selbst zugeordnet. Die Werte werden wie auf der Personenseite geprüft – Datumswerte auch als
+`31.12.2027`, Auswahlen so, wie sie im Feld stehen (Groß- und Kleinschreibung zählen nicht). Eine **leere Zelle lässt den
+Wert**, den die Person hat; ein Import leert nie einen Wert. Eine **automatische Nummer** aus der Datei wird so übernommen, und
+die Person bekommt für dieses Feld keine neue Nummer (der Zähler überspringt vergebene Nummern). Die Werte einer Zeile werden
+alle gesetzt oder keiner: Eine Nummer, die schon eine andere Person hat, wird für die Zeile gemeldet, und die anderen Felder
+dieser Zeile bleiben, wie sie waren.
+
+```
+  first_name;last_name;source_id;Mitgliedsnummer;Eintrittsdatum;Dienstgrad
+  Ann;Ash;17;M-0500;01.03.2001;korporal       → M-0500, 2001-03-01, Korporal
+  Ben;Ash;18;;;                               → bekommt die nächste freie Nummer (bei „an jede neue Person“)
+```
+
+Das Zurückrollen des Imports stellt die Werte wieder her, die die Personen vorher hatten. Ohne das Recht für ein Feld (z. B.
+*Sicherheit* für den Vorstand) wird seine Spalte nicht angeboten; in der API ist die Zeile ein Fehler. Webling: Ordnen Sie die
+Felder in Webling in Schritt 2 den Stammdatenfeldern zu; auf der Kommandozeile mit `"field:mitgliedsnummer": "Mitgliedsnummer"`
+in `fields.json`.
 
 ## Familien erkennen
 

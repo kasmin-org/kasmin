@@ -17,7 +17,7 @@ Kasmin has two ways to store more about a person, side by side:
 | Stored | **unencrypted** | encrypted with the key of the installation |
 | Filter, column, export, mail | yes | no (only special lists of an event; never in mails) |
 | History | the audit log names the changed fields | every saved version is kept, confirmed once a year |
-| Who fills it in | the administration (person page, import by API) | the person or the legal guardians in the portal |
+| Who fills it in | the administration (person page, import, API); the person in the portal or in a form, where the field allows it | the person (adults) or the legal guardians (children) in the portal |
 
 **Rule of thumb:** whatever you would not write on a list that hangs on the wall of the camp kitchen belongs into a
 form, not into a custom field. Health data never go into a custom field.
@@ -195,19 +195,78 @@ your member number is {{ recipient.fields.member_number|default('') }}.
   with the number (*person.number_assigned*).
 - Custom fields are not encrypted – see the rule of thumb at the top.
 
-## 8. REST API and MCP
+## 8. Everywhere people appear
+
+| Where | What a field does there | Who |
+|---|---|---|
+| Person page, list of people, filter, export, mails | see sections 2–6 | who may see / edit the field |
+| **Portal** | shown or changed by the person (section 9) | the person, the legal guardians of a child |
+| **Lists of an event** | further columns of the list of participants (also PDF, XLSX, CSV) | who may see the field |
+| **Rules of groups** and conditions of automations | has a value, is, contains, from–to | who may see the field |
+| **Import** (file, Webling, API) | columns `field:<field>` | who may change the field |
+| **Questions** of events and public forms | the answer goes into the field | who may change the field sets the question up |
+
+The area of a field (*Who sees it*, *Who edits it*) counts everywhere: a field of the area *Safety* is missing for the
+board on the person page, in the list of participants, in the rules of groups, in the wizard of the import and in the
+form builder – and in the REST API and MCP the token needs the scope of the area.
+
+### 9. In the portal
+
+Per field, *In the portal*:
+
+| Setting | The person sees | The person changes |
+|---|---|---|
+| not shown (default) | – | – |
+| shown to the person | under *My data* (a child's on the page of the child) | – |
+| changed by the person | as above | yes, checked like on the person page (required, unique, choices) |
+
+The legal guardians of a child see and change its fields on the page of the child, like its address. Automatic numbers
+are never changed in the portal (*changed by the person* is not offered for them); what a browser sends for a field that
+may not be changed is ignored. Every change is in the audit log (*person.fields_changed*, names of the fields only) and
+in the notifications *Updated information*.
+
+```
+  Field             In the portal            Portal "My data" of Sam
+  Member number     shown to the person      Member number   M-0042
+  Spirit name       changed by the person    Spirit name     [ Swift Otter  ]   ← can be changed
+  Board note        not shown                (missing)
+```
+
+### 10. In the lists of an event
+
+*Events → Lists → Participants → Custom fields as columns*: see [Lists](lists.md#custom-fields-in-the-list-of-participants).
+
+### 11. In the rules of groups
+
+A rule *Custom field* with *has a value*, *is*, *contains* or *from … to* (dates also `today+30`): see
+[Groups](groups.md#rules-on-custom-fields).
+
+### 12. In the import
+
+Columns `field:<field>`, in the wizard a section *Custom fields*: see [Import](import.md#custom-fields).
+
+### 13. As questions of forms
+
+A question of the type *Custom field* in the questions of an event or of a public form writes the answer into the field
+– into an empty field always, over a value only in the portal and only if the person may change the field there: see
+[Forms](forms.md#questions-that-write-into-custom-fields). **Example:** the membership application (public form, kind
+*application*) asks *Spirit name* and *Member since*; after the confirmation the new member has both fields filled and,
+with the mode *with the first membership*, its member number.
+
+## 14. REST API and MCP
 
 Everything is also possible via the REST API and MCP – see [API](api.md#people): `GET /person-fields` (with the scopes
 the values need and the placeholder), changing fields with `settings:write`, the values of a person with
 `GET|PATCH /people/{id}/fields`, the filter `GET /people?field=…&field_value=…` (or `field_from`, `field_to`) and
 `POST /person-fields/{field}/numbers`. MCP: `list_person_fields`, `get_person_field_values`, `set_person_field_values`,
-`assign_person_numbers`, `create_person_field`, `update_person_field`, `delete_person_field`. A field of the area
+`assign_person_numbers`, `create_person_field`, `update_person_field`, `delete_person_field` (with `portal`). The other
+places take fields as well: `get_event_list` (`fields`), `create_group` / `update_group` (rules), `import_preview` /
+`import_people` (columns `field:…`), `save_form_definition` (questions of the type `person_field`). A field of the area
 *Safety* needs `health:read` / `health:write` and, via MCP, the AI setting "All data".
 
 ## Limits
 
-- Custom fields are filled in by the administration. The portal and public forms do not ask for them yet, and the
-  people import does not read them yet (the API does: `PATCH /people/{id}/fields`).
-- They are not yet available in the lists of an event, in the rules of groups and in the statistics.
+- Custom fields are not yet available in the statistics.
+- A public form never overwrites a value that is known, and an import never empties one.
 - One value per field and person (several only for *Choice (several)*); no history of earlier values.
 - Text up to 255 characters, numbers up to 14 digits with 4 decimals.

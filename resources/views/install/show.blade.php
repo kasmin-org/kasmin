@@ -43,6 +43,16 @@
             </select>
             <span class="mt-1 block text-sm text-kasmin-700">{{ __('install.locale_hint') }}</span>
         </label>
+        <fieldset data-template>
+            <legend class="mb-1 text-sm font-medium">{{ __('install.template') }}</legend>
+            <p class="mb-2 text-sm text-kasmin-700">{{ __('install.template_hint') }}</p>
+            @foreach (\App\Support\Install\Defaults::TEMPLATES as $template)
+                <label class="flex items-start gap-2 py-1">
+                    <input type="radio" name="template" value="{{ $template }}" @checked(old('template', 'camp') === $template) required class="mt-1">
+                    <span><span class="font-medium">{{ __('install.templates.'.$template) }}</span><br><span class="text-sm text-kasmin-700">{{ __('install.templates_hint.'.$template) }}</span></span>
+                </label>
+            @endforeach
+        </fieldset>
         <fieldset>
             <legend class="mb-1 text-sm font-medium">{{ __('install.defaults') }}</legend>
             <p class="mb-2 text-sm text-kasmin-700">{{ __('install.defaults_hint') }}</p>

@@ -26,7 +26,8 @@ script checks it before it starts.
    checksum**, unpacks it and writes the configuration file `.env`.
 6. Point the document root of your domain to the `public` folder of the target directory and open `/install`:
    organisation name, **language** (German or English – the one language of the installation, see
-   [System](system.md#language)), **standard content** in this language (or none – not recommended) and the first
+   [System](system.md#language)), the [**template**](#templates) (*Children's and youth camp* or *Club without
+   children*), **standard content** in this language (or none – not recommended) and the first
    administrator. Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
    The installer also checks that the database offers InnoDB and stops with a clear message if it does not.
 7. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
@@ -48,14 +49,45 @@ php kasmin-setup.php --target=/srv/kasmin --db-host=localhost --db-name=kasmin -
 cd /srv/kasmin && php artisan kasmin:install
 ```
 
-`kasmin:install` shows the disclaimer and asks to confirm it; `--accept-disclaimer` confirms it without the question
-(for scripts). A script without a terminal that does not pass it installs anyway, and an administrator confirms the
+`kasmin:install` asks for the [template](#templates) (`--template=camp` or `--template=club` without the question; a
+script without a terminal gets the camp), shows the disclaimer and asks to confirm it; `--accept-disclaimer` confirms it
+without the question (for scripts). A script without a terminal that does not pass it installs anyway, and an administrator confirms the
 disclaimer on the system page (*About Kasmin*).
 
 `php kasmin-setup.php --list` shows the releases, `--list-branches` the development builds, `--release=v0.1.0` or
 `--branch=develop` chooses one, `--source=file.zip` installs a local package (used by the CI tests).
 
 Upgrades: see [upgrading.md](upgrading.md).
+
+## Templates
+
+Kasmin is an association management for organisations with events; children's and youth camps are its strength. The
+installer asks what the standard content is made for:
+
+| | Children's and youth camp | Club without children |
+|---|---|---|
+| Children and legal guardians | on | **off** ([switch](families.md#switch-use-children-and-legal-guardians)) |
+| Person forms | *Safety sheet* (for everybody until 16, filled in by the legal guardians) and *General information* | *Emergency contact and health* (for adults, filled in by the person itself, confirmed every year) |
+| Custom fields | – | *Member number* (`M-0001`, with the first membership, shown in the portal) and *Member since* |
+| Membership types | Child (associate member), Junior counsellor, Regular member (team, board), Former member | Regular member, Supporting member, Honorary member, Former member |
+| Event types | camp with the roles child, junior counsellor and staff and the staggered sibling discount; alumni/team event; free meeting | event with registration (guests, team, price); free meeting; general meeting |
+| Automations (all switched off) | all standard automations | without *Start season* and *Notice: child turns 14*; the reminders are for *Emergency contact and health*, event information goes to the person |
+| Roles of the admin interface | … *Camp leader*, *Counsellor* … | the same rights, named *Event leader* and *Team* |
+| Mail templates, chart of accounts, sign-up form | the same | the same |
+
+With *No defaults* the template only sets the switch for children. The demo data stay a camp.
+
+**Both can be changed later** – the template is not a mode, everything it makes is an ordinary setting or record:
+
+- *From camp to club:* *Administration → Global settings → Use children and legal guardians* off (only while nobody has a
+  running legal guardian); under *Forms* set the safety sheet to *For: adults* (or everybody) and empty *Applies until
+  age*, or create a new form; create the custom fields you need (*People → Custom fields*); switch off the automations for
+  children; event types and membership types can be renamed or deleted.
+- *From club to camp:* switch children and legal guardians on (always possible); create a form *For: children* (e.g. a
+  safety sheet imported as a file from another installation, see [Forms](forms.md#export-and-import)); add the roles
+  *Child* and *Junior counsellor* and the sibling discount to the event types.
+
+The template is stored with the installation (`installed_template`, `KASMIN_TEMPLATE` in a [container](docker.md)).
 
 ## Disclaimer
 

@@ -6,6 +6,7 @@ use App\Models\EventRole;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Lists\EventLists;
+use App\Support\People\PersonFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -33,7 +34,11 @@ class EventListsController extends ApiController
         return response()->json(['data' => $lists]);
     }
 
-    /** One list; role limits it to one role of the event. marks names the cells (row, column) that changed since the last event. */
+    /**
+     * One list; role limits it to one role of the event. marks names the cells (row, column) that changed since the last
+     * event. fields (ids or names of custom fields, comma-separated or a list) adds them as columns of the list of
+     * participants – only those the token may see (V8).
+     */
     public function show(Request $request, string $event, string $key): JsonResponse
     {
         $this->scope('events:read');
@@ -42,8 +47,19 @@ class EventListsController extends ApiController
         if (EventLists::LISTS[$key]) {
             $this->scope('health:read');
         }
-        $role = $request->validate(['role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)]])['role'] ?? null;
-        $list = app(EventLists::class)->build($model, $key, $role);
+        $data = $request->validate(['role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)], 'fields' => ['sometimes', 'nullable']]);
+        $role = $data['role'] ?? null;
+        $fields = [];
+        foreach (is_array($data['fields'] ?? null) ? $data['fields'] : explode(',', (string) (is_scalar($data['fields'] ?? null) ? $data['fields'] : '')) as $ref) {
+            $field = is_scalar($ref) && trim((string) $ref) !== '' ? app(PersonFields::class)->findActive(trim((string) $ref)) : null;
+            abort_if(is_scalar($ref) && trim((string) $ref) !== '' && $field === null, 422, 'Unknown custom field: '.(is_scalar($ref) ? $ref : ''));
+            abort_if($field !== null && $key !== 'participants', 422, 'Custom fields are columns of the list of participants only.');
+            abort_if($field !== null && ! PersonFields::apiMayView($field), 403, 'This token may not see the custom field '.$field?->name.'.');
+            if ($field !== null) {
+                $fields[] = $field->id;
+            }
+        }
+        $list = app(EventLists::class)->build($model, $key, $role, $fields);
         if (EventLists::LISTS[$key]) {
             Audit::record('list.viewed', $model, null, ['list' => $key]);
         }

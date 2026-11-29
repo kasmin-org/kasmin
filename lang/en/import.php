@@ -20,4 +20,5 @@ return [
     'stats' => ':created new, :updated updated, :skipped skipped', 'rollback' => 'Roll back',
     'rollback_hint' => 'Deletes what this import created and restores what it changed. Not possible if records were changed afterwards.',
     'rolled_back' => 'Import rolled back.',
+    'custom_fields' => 'Custom fields', 'custom_fields_hint' => 'Columns for the custom fields you may change. An empty cell keeps the value the person has; an automatic number from the file is taken as it is.',
 ];

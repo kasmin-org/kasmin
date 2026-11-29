@@ -141,6 +141,7 @@ class PersonFieldsController extends ApiController
             }],
             'next_number' => ['sometimes', 'integer', 'min:1', 'max:'.PersonFields::MAX_NUMBER],
             'auto_assign' => ['sometimes', Rule::in(PersonField::AUTO_ASSIGN)],
+            'portal' => ['sometimes', Rule::in(PersonField::PORTAL)],
         ]);
         if (array_key_exists('unique', $data)) {
             $data['is_unique'] = $data['unique'];
@@ -150,7 +151,7 @@ class PersonFieldsController extends ApiController
             throw ValidationException::withMessages(['type' => (string) __('person_fields.type_locked')]);
         }
         $type = (string) ($data['type'] ?? $model?->type);
-        $merged = $data + ($model?->only(['choices', 'number_format', 'auto_assign', 'required', 'is_unique', 'reminder_days']) ?? []);
+        $merged = $data + ($model?->only(['choices', 'number_format', 'auto_assign', 'required', 'is_unique', 'reminder_days', 'portal']) ?? []);
         $clean = PersonFieldResource::clean(['type' => $type] + $merged, $model);
         if (in_array($type, ['choice', 'choices'], true) && ($clean['choices'] ?? []) === []) {
             throw ValidationException::withMessages(['choices' => (string) __('person_fields.choices_needed')]);
@@ -164,7 +165,7 @@ class PersonFieldsController extends ApiController
             }
         }
 
-        return array_intersect_key($clean, array_flip(['name', 'type', 'choices', 'help', 'required', 'is_unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days', 'number_format', 'next_number', 'auto_assign']));
+        return array_intersect_key($clean, array_flip(['name', 'type', 'choices', 'help', 'required', 'is_unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days', 'number_format', 'next_number', 'auto_assign', 'portal']));
     }
 
     /** @return array<string, mixed> */
@@ -177,7 +178,7 @@ class PersonFieldsController extends ApiController
             'scopes' => ['read' => PersonFields::apiScope($f->view_area), 'write' => PersonFields::apiScope($f->edit_area, 'edit')],
             'visible' => PersonFields::apiMayView($f), 'editable' => PersonFields::apiMayEdit($f),
             'reminder_days' => $f->reminder_days, 'number_format' => $f->type === 'auto_number' ? $f->number_format : null,
-            'next_number' => $f->type === 'auto_number' ? $f->next_number : null, 'auto_assign' => $f->auto_assign,
+            'next_number' => $f->type === 'auto_number' ? $f->next_number : null, 'auto_assign' => $f->auto_assign, 'portal' => $f->portal,
             'placeholder' => '{{ '.PersonFields::placeholder($f).' }}',
         ];
     }

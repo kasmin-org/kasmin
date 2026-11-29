@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\PortalPerson;
+use App\Support\Forms\Audience;
 use App\Support\Forms\Forms;
 use App\Support\Mail\Composer;
 use App\Support\People\Children;
@@ -18,7 +19,8 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Legal guardians fill in and confirm the person forms of their children (SF13–SF16, SF22); everybody maintains its own
+ * Legal guardians fill in and confirm the person forms of their children (SF13–SF16, SF22); adults – everybody without a
+ * running legal guardian – fill in and confirm their own, the safety sheet included (V7). Everybody maintains its own
  * further emergency contacts, which apply to its children too (FD01–FD02, R2).
  */
 class PortalFormController extends Controller
@@ -42,13 +44,15 @@ class PortalFormController extends Controller
             'status' => $this->forms->status($model, $person),
             'current' => $this->forms->current($model, $person),
             'emergency' => $model->family_emergency_contacts ? $this->forms->emergencyContacts($person) : [],
+            'ownContacts' => $model->family_emergency_contacts && $person->is($this->guardian($request)),
             'history' => FormResponse::query()->where('form_id', $model->id)->where('person_id', $person->id)->latest('id')->limit(20)->get(),
         ]);
     }
 
+    /** Own forms: a child (with a running legal guardian) only reads them, an adult fills them in itself (SF20, V7). */
     private function readOnly(Person $person, Form $form): bool
     {
-        return $form->family_emergency_contacts || ($person->ageAt() ?? 18) < 18;
+        return ! Audience::fillsInOwn($person);
     }
 
     public function update(Request $request, string $child, string $form): RedirectResponse
@@ -142,7 +146,7 @@ class PortalFormController extends Controller
     {
         $person = $this->guardian($request);
 
-        // Children may see their safety sheet but not change it (SF20); other own forms are changed by adults only.
+        // Children may see their forms but not change them (SF20); adults fill in their own (V7).
         if ($person->public_id === $publicId) {
             abort_if($this->readOnly($person, $this->form((string) $request->route('form'))) && ! $request->isMethod('GET'), 403);
 

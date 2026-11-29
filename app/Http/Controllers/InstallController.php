@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Install\Defaults;
 use App\Support\Install\Installer;
 use App\Support\Install\Requirements;
 use App\Support\System\DatabaseEngine;
@@ -40,6 +41,7 @@ class InstallController extends Controller
         $data = $request->validate([
             'locale' => ['required', 'in:de,en'],
             'defaults' => ['required', 'in:yes,de,en,none'],
+            'template' => ['nullable', 'in:'.implode(',', Defaults::TEMPLATES)],
             'organisation' => ['required', 'string', 'max:200'],
             'admin_name' => ['required', 'string', 'max:200'],
             'admin_email' => ['required', 'email', 'max:254'],
@@ -56,7 +58,7 @@ class InstallController extends Controller
             return back()->withErrors(['requirements' => __('install.requirements_failed')]);
         }
 
-        $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email']);
+        $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email'], $data['template'] ?? 'camp');
         app(Disclaimer::class)->accept('web', $data['admin_name'].' <'.mb_strtolower($data['admin_email']).'>');
 
         return view('install.done', ['version' => config('kasmin.version')]);

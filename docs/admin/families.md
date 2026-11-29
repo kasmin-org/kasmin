@@ -136,7 +136,8 @@ Rules that always apply (portal, administration, import, REST and MCP):
 
 ## Switch "Use children and legal guardians"
 
-*Administration → Global settings → Children and legal guardians* (administrators only), **on** by default. For a club
+*Administration → Global settings → Children and legal guardians* (administrators only), **on** by default. The installation
+[template](installation.md#templates) *Club without children* switches it off. For a club
 without children (e.g. historical re-enactment, allotment garden) Kasmin then is a plain club management.
 
 | Area | While the switch is off |
@@ -150,6 +151,7 @@ without children (e.g. historical re-enactment, allotment garden) Kasmin then is
 | Import | rows with legal guardian columns are refused with a message |
 | REST / MCP | adding a legal guardian answers 422 "Children and legal guardians are not used" |
 | Lists | contact columns show the person's own phone and e-mail (there are no legal guardians) |
+| Forms | everybody fills in its own forms, the safety sheet included (see [Forms](forms.md#for-children-for-adults-or-for-everybody)); forms *for children* apply to nobody |
 
 What stays: dates of birth and ages, age limits per role, birthday list, confirmations of participation, health questions
 and confidential lists, waitlist, divisions, bus.

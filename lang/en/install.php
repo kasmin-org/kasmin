@@ -22,4 +22,10 @@ return [
     'innodb_missing' => 'The database server cannot store tables with InnoDB. Kasmin needs InnoDB (transactions, row locks, foreign keys) and is not installed. Ask your hoster for a database with InnoDB – it is the standard of MariaDB and MySQL.',
     'disclaimer_hint' => 'Please read the disclaimer and confirm it. The confirmation is stored with the installation.',
     'disclaimer_required' => 'Please confirm the disclaimer.',
+    'template' => 'Template', 'template_hint' => 'What the standard content is made for. Both can be changed later: everything is an ordinary setting or record.',
+    'templates' => ['camp' => 'Children\'s and youth camp', 'club' => 'Club without children'],
+    'templates_hint' => [
+        'camp' => 'Children and legal guardians, safety sheet, the roles child and junior counsellor, sibling discount and the automations of a camp.',
+        'club' => 'No children and legal guardians; a form "Emergency contact and health" that adults fill in themselves, member number and date of joining as custom fields, membership fees and reminders.',
+    ],
 ];

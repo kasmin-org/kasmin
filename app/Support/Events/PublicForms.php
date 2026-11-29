@@ -11,6 +11,7 @@ use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
 use App\Support\Mail\Composer;
@@ -121,6 +122,11 @@ class PublicForms
                 $this->answers->save($participation, $questions, $values, $person);
             }
             $submission->setAttribute('participation_id', $participation->id);
+        }
+        // Questions on custom fields (V8), for every kind of form: they fill fields that are still empty, never overwrite.
+        $asked = $this->questions($form);
+        if ($asked !== null) {
+            app(FieldQuestions::class)->apply($person, $asked, $values);
         }
         // The newsletter (R26): its own form, or the question on another form; confirmed by the link in the mail (double opt-in).
         $newsletter = $form->kind === 'newsletter' ? trim($form->titleText().' – '.$form->introText(), ' –') : ($data['newsletter'] ?? null);

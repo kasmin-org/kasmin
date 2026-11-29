@@ -122,11 +122,11 @@ class DisclaimerAndInnoDbTest extends TestCase
     public function test_the_cli_installer_asks_for_the_disclaimer(): void
     {
         $question = 'I have read the disclaimer and accept it';
-        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--template' => 'camp'])
+        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--template' => 'camp', '--accounting' => 'no'])
             ->expectsOutputToContain('sections 15 and 16 of the AGPL')->expectsConfirmation($question, 'no')->assertFailed(); // @phpstan-ignore method.nonObject
         $this->assertFalse(Schema::hasTable('people'));
 
-        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--template' => 'camp'])
+        $this->artisan('kasmin:install', ['--organisation' => 'x', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example', '--admin-email' => 'admin@example.org', '--template' => 'camp', '--accounting' => 'no'])
             ->expectsConfirmation($question, 'yes')->assertSuccessful(); // @phpstan-ignore method.nonObject
         $this->assertSame('cli', app(Disclaimer::class)->accepted()['via'] ?? null);
     }

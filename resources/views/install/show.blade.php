@@ -63,6 +63,25 @@
                 </label>
             @endforeach
         </fieldset>
+        <fieldset data-accounting>
+            <legend class="mb-1 text-sm font-medium">{{ __('install.accounting') }}</legend>
+            <p class="mb-2 text-sm text-kasmin-700">{{ __('install.accounting_hint') }}</p>
+            @foreach (['yes' => __('install.accounting_yes'), 'no' => __('install.accounting_no')] as $value => $label)
+                <label class="flex items-center gap-2 py-1">
+                    <input type="radio" name="accounting" value="{{ $value }}" @checked(old('accounting', 'yes') === $value) required>
+                    <span>{{ $label }}</span>
+                </label>
+            @endforeach
+            <div class="ml-6 mt-1 border-l-2 border-kasmin-100 pl-3">
+                <p class="mb-1 text-sm text-kasmin-700">{{ __('install.accounting_parts') }}</p>
+                @foreach (['budgets', 'cost_centers', 'funds'] as $part)
+                    <label class="flex items-start gap-2 py-1">
+                        <input type="checkbox" name="{{ $part }}" value="1" @checked(old($part)) class="mt-1">
+                        <span><span class="font-medium">{{ __('install.parts.'.$part) }}</span><br><span class="text-sm text-kasmin-700">{{ __('install.parts_hint.'.$part) }}</span></span>
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.admin_name') }}</span>
             <input name="admin_name" required maxlength="200" value="{{ old('admin_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">

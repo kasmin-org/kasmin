@@ -26,11 +26,19 @@ class Installer
     }
 
     /**
+     * What the installers ask about the accounting (0.35, Q3b) and their answers when nothing is chosen: the accounting
+     * on (as before), budgets, cost centres and funds off. Everything can be changed later in the settings.
+     */
+    public const ACCOUNTING = ['accounting' => true, 'budgets' => false, 'cost_centers' => false, 'funds' => false];
+
+    /**
      * @param  string  $defaults  'none' for no standard content (forms, templates, automations …); anything else installs
      *                            it in the language of the installation
      * @param  string  $template  'camp' (children's and youth camp) or 'club' (club without children), see Defaults
+     * @param  array<string, bool>  $accounting  "use accounting" and, only with it, "use budgets", "use cost centres" and
+     *                                           "use funds" (keys of ACCOUNTING; what is left out has its default)
      */
-    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp'): Person
+    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = []): Person
     {
         if ($this->isInstalled()) {
             throw new RuntimeException('Kasmin is already installed.');
@@ -38,6 +46,7 @@ class Installer
         if (! in_array($defaults, self::DEFAULTS, true) || ! in_array($locale, ['de', 'en'], true) || ! in_array($template, Defaults::TEMPLATES, true)) {
             throw new RuntimeException('Invalid language, defaults or template.');
         }
+        $switches = self::accountingSwitches($accounting);
 
         // One language: the standard content comes in the language of the installation.
         $defaults = $defaults === 'none' ? 'none' : $locale;
@@ -52,6 +61,7 @@ class Installer
             'installed_template' => $template,
             'timezone' => $locale === 'de' ? 'Europe/Vienna' : 'Europe/London', // can be changed in the settings
             'installed_at' => now()->toIso8601String(),
+            ...$switches,
         ] as $key => $value) {
             DB::table('system_meta')->updateOrInsert(['key' => $key], ['value' => $value, 'created_at' => now(), 'updated_at' => now()]);
         }
@@ -71,5 +81,29 @@ class Installer
 
         // The person is the login (0.34): it logs in with one-time links and codes to this address.
         return $person;
+    }
+
+    /**
+     * The settings of the answers about the accounting: without the accounting the other switches are off (they are only
+     * shown with it); funds need cost centres.
+     *
+     * @param  array<string, bool>  $chosen
+     * @return array<string, string>
+     *
+     * @throws RuntimeException for an unknown answer or funds without cost centres
+     */
+    public static function accountingSwitches(array $chosen): array
+    {
+        if (($unknown = array_diff(array_keys($chosen), array_keys(self::ACCOUNTING))) !== []) {
+            throw new RuntimeException('Unknown answer about the accounting: '.implode(', ', $unknown).'.');
+        }
+        $answers = array_merge(self::ACCOUNTING, $chosen);
+        $used = $answers['accounting'];
+        if ($used && $answers['funds'] && ! $answers['cost_centers']) {
+            throw new RuntimeException((string) __('accounting.switch.cost_centers_first'));
+        }
+        $on = fn (string $key) => $used && $answers[$key] ? '1' : '0';
+
+        return ['use_accounting' => $used ? '1' : '0', 'use_budgets' => $on('budgets'), 'use_cost_centers' => $on('cost_centers'), 'use_funds' => $on('funds')];
     }
 }

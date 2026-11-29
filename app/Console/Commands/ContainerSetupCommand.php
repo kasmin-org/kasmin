@@ -48,7 +48,7 @@ class ContainerSetupCommand extends Command
                 return self::SUCCESS;
             }
             $locale = EnvConfig::value('KASMIN_LOCALE') ?? 'en';
-            $installer->install($organisation, $locale, EnvConfig::value('KASMIN_DEFAULTS') ?? $locale, EnvConfig::value('KASMIN_ADMIN_NAME') ?? 'Administrator', $email, EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp');
+            $installer->install($organisation, $locale, EnvConfig::value('KASMIN_DEFAULTS') ?? $locale, EnvConfig::value('KASMIN_ADMIN_NAME') ?? 'Administrator', $email, EnvConfig::value('KASMIN_TEMPLATE') ?? 'camp', EnvConfig::accounting());
             $this->line('[kasmin] Installed. The variables were written to the database; from now on only the database counts.');
 
             return self::SUCCESS;

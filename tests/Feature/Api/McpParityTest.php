@@ -469,6 +469,8 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'add_membership', ['person' => $robin->public_id, 'type' => (string) $type->id], 'one running membership per type'));
         $ended = $this->tool($token, 'update_membership', ['person' => $robin->public_id, 'id' => $membership, 'ends_on' => now()->addMonth()->toDateString()]);
         $this->assertSame(now()->addMonth()->toDateString(), $ended['data'][0]['ends_on'] ?? null);
+        // Correcting the first day keeps the last day (it did not before: the membership ran again).
+        $this->assertSame(now()->addMonth()->toDateString(), $this->tool($token, 'update_membership', ['person' => $robin->public_id, 'id' => $membership, 'starts_on' => now()->subYear()->toDateString()])['data'][0]['ends_on'] ?? null);
         $this->assertNull($this->tool($token, 'update_membership', ['person' => $robin->public_id, 'id' => $membership])['data'][0]['ends_on'] ?? null);
         $this->assertCount(1, $this->tool($token, 'list_memberships', ['person' => $robin->public_id])['data'] ?? []);
 

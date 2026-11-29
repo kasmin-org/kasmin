@@ -27,6 +27,12 @@ use RuntimeException;
  */
 class Letters
 {
+    /**
+     * At most this many letters in one PDF, and as many labels (F10): DomPDF on a web host has limits of time and memory.
+     * More are printed in parts ("1–200", "201–400" …). A property, so that tests can lower it.
+     */
+    public static int $perPdf = 200;
+
     /** The mail templates about invoices (IN06, DU01, PY04): their letters belong to the finance – the treasurer prints them. */
     public const FINANCE_TEMPLATES = ['invoice', 'payment_reminder', 'payment_overdue', 'payment_confirmation'];
 
@@ -127,6 +133,7 @@ class Letters
      */
     public function pdf(Collection $mails): string
     {
+        self::fits($mails->count());
         $letters = [];
         foreach ($mails as $mail) {
             $address = self::address($mail);
@@ -154,6 +161,43 @@ class Letters
 
         return Pdf::loadView('pdf.letters', ['letters' => $letters, 'org' => InvoicePdf::organisation(), 'locale' => app()->getLocale(), 'pdf' => app(InvoicePdf::class)])
             ->setPaper('a4')->output();
+    }
+
+    /**
+     * The parts of a number of letters or labels for one PDF each (F10): 1 => "1–200", 2 => "201–400" …
+     *
+     * @return array<int, string>
+     */
+    public static function parts(int $count): array
+    {
+        $parts = [];
+        for ($part = 1, $from = 1; $from <= $count; $part++, $from += self::$perPdf) {
+            $parts[$part] = $from.'–'.min($count, $from + self::$perPdf - 1);
+        }
+
+        return $parts;
+    }
+
+    /**
+     * One part of a list for one PDF (F10), counted from 1.
+     *
+     * @template TKey of array-key
+     * @template TValue
+     *
+     * @param  Collection<TKey, TValue>  $items
+     * @return Collection<int, TValue>
+     */
+    public static function part(Collection $items, int $part): Collection
+    {
+        return $items->values()->slice((max(1, $part) - 1) * self::$perPdf, self::$perPdf)->values();
+    }
+
+    /** Refuses more than $perPdf letters or labels in one PDF (F10). */
+    public static function fits(int $count): void
+    {
+        if ($count > self::$perPdf) {
+            throw new RuntimeException((string) __('letters.too_many', ['max' => self::$perPdf]));
+        }
     }
 
     /**

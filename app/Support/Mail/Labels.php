@@ -107,6 +107,7 @@ class Labels
         if ($addresses === []) {
             throw new RuntimeException((string) __('letters.labels.none'));
         }
+        Letters::fits(count($addresses)); // F10: at most as many as letters in one PDF
         $perPage = $sheet['columns'] * $sheet['rows'];
         $cells = [...array_fill(0, max(0, min($start, $perPage) - 1), null), ...$addresses];
         Audit::record('labels.printed', null, null, ['count' => count($addresses), 'layout' => $layout, 'about' => $about]);

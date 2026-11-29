@@ -61,7 +61,7 @@ der wartenden Briefe steht neben dem Menüpunkt.
 
 | Aktion | Was sie tut |
 |---|---|
-| **Alle drucken** | ein PDF aller wartenden Briefe; *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie aus der Liste |
+| **Alle drucken** | ein PDF aller wartenden Briefe – höchstens **200**, mehr in Teilen (*Teil* 1–200, 201–400 …); *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie aus der Liste |
 | **Briefe als PDF** (gewählte Zeilen) | dasselbe für die gewählten Briefe |
 | **PDF** (eine Zeile) | ein Brief, markiert nichts – z. B. um ihn vorher anzusehen |
 | **Als gedruckt markieren** | ohne PDF, z. B. nach dem Druck aus einem anderen Download |
@@ -158,7 +158,10 @@ Mitgliedsbeiträge:
 | per Post | 120 | 120 Briefe unter *Zu drucken* |
 
 *Zu drucken → Alle drucken* macht ein PDF mit 240 Seiten (je Brief + Rechnung). Gedruckt, gefaltet, in DL-Fensterkuverts, und
-*Als gedruckt markieren* leert die Liste. Vier Wochen später legt die Automation *Zahlungserinnerungen* die Mahnungen der 9
+*Als gedruckt markieren* leert die Liste. (Bei 250 Briefen fragt *Alle drucken* nach dem Teil: zuerst *1–200*, als gedruckt
+markiert, dann noch einmal *Alle drucken* – jetzt warten nur noch die 50 übrigen. Höchstens 200 Briefe oder Etiketten kommen
+in ein PDF, damit das PDF in der Zeit und dem Speicher bleibt, die ein Webhoster erlaubt; eine Auswahl von mehr als 200 Zeilen
+wird mit einem Hinweis abgelehnt, und die Etiketten einer großen Gruppe gibt es ebenfalls in Teilen.) Vier Wochen später legt die Automation *Zahlungserinnerungen* die Mahnungen der 9
 Mitglieder per Post, die noch nicht gezahlt haben, unter *Zu drucken* – die Zahl im Menü zeigt 9.
 
 Für die Generalversammlung macht der Vorstand eine Aussendung an die Gruppe *Mitglieder*: 64 Mails und 120 Briefe (mit der
@@ -171,9 +174,9 @@ die 120 Briefe: fünf Bögen.
 |---|---|---|---|
 | per Post bei einer Person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
 | die Briefe | `GET /letters` (`status` = `print` (Vorgabe), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` oder `finance:read` (MCP: `mail:read`) |
-| das PDF | `GET /letters/pdf` (`ids`, Vorgabe: alle wartenden; markiert nichts) | – (eine Datei) | `mail:read` oder `finance:read` |
+| das PDF | `GET /letters/pdf` (`ids`, Vorgabe: alle wartenden; höchstens 200, `part` = 1, 2 … für mehr; Kopfzeilen `X-Letters-Total`, `X-Letters-Parts`; markiert nichts) | – (eine Datei) | `mail:read` oder `finance:read` |
 | als gedruckt markieren / zurücklegen | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` oder `finance:write` (MCP: `mail:write`) |
-| Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`); Kopfzeile `X-Labels-Missing` | – (eine Datei) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
+| Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; höchstens 200, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (eine Datei) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
 
 Das Mail-Protokoll (`GET /outgoing-mails`) listet Briefe mit dem Status `print` oder `printed`.
 

@@ -57,7 +57,7 @@ waiting letters is shown next to the menu item.
 
 | Action | What it does |
 |---|---|
-| **Print all** | one PDF of all waiting letters; *Then mark them as printed* (on by default, only with *Mailings: edit*) takes them out of the list |
+| **Print all** | one PDF of all waiting letters – at most **200**, more in parts (*Part* 1–200, 201–400 …); *Then mark them as printed* (on by default, only with *Mailings: edit*) takes them out of the list |
 | **Letters as PDF** (selected rows) | the same for the chosen letters |
 | **PDF** (one row) | one letter, marks nothing – e.g. to look at it first |
 | **Mark as printed** | without a PDF, e.g. after printing from another download |
@@ -153,7 +153,10 @@ fees on 15 January:
 | by post | 120 | 120 letters in *To print* |
 
 *To print → Print all* makes one PDF of 240 pages (letter + invoice each). Printed, folded, into DL window envelopes,
-and *Mark as printed* empties the list. Four weeks later the automation *Payment reminders* puts the reminders of the 9
+and *Mark as printed* empties the list. (With 250 letters *Print all* asks for the part: *1–200* first, marked as printed,
+then *Print all* again – now only the 50 left are waiting. At most 200 letters or labels go into one PDF, so that the PDF
+stays within the time and memory a web host allows; a selection of more than 200 rows is refused with a hint, and the
+labels of a big group are offered in parts as well.) Four weeks later the automation *Payment reminders* puts the reminders of the 9
 members by post who have not paid into *To print* – the badge in the menu shows 9.
 
 For the general meeting the board makes a mailing to the group *Members*: 64 mails and 120 letters (held with the
@@ -166,9 +169,9 @@ letters: five sheets.
 |---|---|---|---|
 | by post on a person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
 | the letters | `GET /letters` (`status` = `print` (default), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` or `finance:read` (MCP: `mail:read`) |
-| the PDF | `GET /letters/pdf` (`ids`, default: all waiting; marks nothing) | – (a file) | `mail:read` or `finance:read` |
+| the PDF | `GET /letters/pdf` (`ids`, default: all waiting; at most 200, `part` = 1, 2 … for more; headers `X-Letters-Total`, `X-Letters-Parts`; marks nothing) | – (a file) | `mail:read` or `finance:read` |
 | mark as printed / put back | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` or `finance:write` (MCP: `mail:write`) |
-| address labels | `GET /labels` (`people` = public ids, or `group` = id, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`); header `X-Labels-Missing` | – (a file) | `people:read` (letters also `mail:read` or `finance:read`) |
+| address labels | `GET /labels` (`people` = public ids, or `group` = id, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; at most 200, `part` for more); headers `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (a file) | `people:read` (letters also `mail:read` or `finance:read`) |
 
 The mail log (`GET /outgoing-mails`) lists letters with the status `print` or `printed`.
 

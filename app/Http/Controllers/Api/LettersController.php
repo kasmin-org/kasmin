@@ -41,19 +41,35 @@ class LettersController extends ApiController
             'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'waiting' => $this->visible(Letters::waiting())->count()]]);
     }
 
-    /** One PDF of the letters (ids, comma-separated or as a list; default: all waiting), as "To print" makes it. Marks nothing. */
+    /**
+     * One PDF of the letters (ids, comma-separated or as a list; default: all waiting), as "To print" makes it. Marks nothing.
+     * At most 200 letters in one PDF (F10): part (from 1) chooses which 200; the headers X-Letters-Total and X-Letters-Parts say
+     * how many there are.
+     */
     public function pdf(Request $request): Response
     {
         $this->eitherScope('mail:read', 'finance:read');
+        $part = (int) ($request->validate(['part' => ['sometimes', 'nullable', 'integer', 'min:1']])['part'] ?? 1);
         $ids = self::ids($request->query('ids'));
         $letters = $this->visible($ids === [] ? Letters::waiting() : OutgoingMail::query()->where('channel', 'post')->whereIn('id', $ids)->orderBy('id'))->with('person', 'organisation')->get();
+        $parts = self::partHeaders('Letters', $letters->count());
         try {
-            $pdf = app(Letters::class)->pdf($letters);
+            $pdf = app(Letters::class)->pdf(Letters::part($letters, $part));
         } catch (RuntimeException $e) {
-            return response()->json(['message' => $e->getMessage()], 422);
+            return response()->json(['message' => $e->getMessage()], 422, $parts);
         }
 
-        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="letters.pdf"']);
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="letters.pdf"'] + $parts);
+    }
+
+    /**
+     * How many there are and in how many parts of one PDF (F10).
+     *
+     * @return array<string, string>
+     */
+    private static function partHeaders(string $what, int $count): array
+    {
+        return ['X-'.$what.'-Total' => (string) $count, 'X-'.$what.'-Parts' => (string) max(1, count(Letters::parts($count)))];
     }
 
     /** Marks letters as printed (printed true, the default) or puts them back into the queue (printed false). */
@@ -79,27 +95,35 @@ class LettersController extends ApiController
         $data = $request->validate([
             'people' => ['sometimes', 'nullable'], 'group' => ['sometimes', 'nullable', 'integer'], 'letters' => ['sometimes', 'boolean'],
             'layout' => ['sometimes', 'nullable', Rule::in(array_keys(Labels::LAYOUTS))], 'start' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:24'],
+            'part' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
+        // At most 200 labels in one PDF (F10): part (from 1) chooses which 200; X-Labels-Total and X-Labels-Parts say how many.
+        $part = (int) ($data['part'] ?? 1);
         if ((bool) ($data['letters'] ?? false)) {
             $this->eitherScope('mail:read', 'finance:read');
-            $found = Labels::ofLetters($this->visible(Letters::waiting())->with('person', 'organisation')->get());
+            $all = $this->visible(Letters::waiting())->with('person', 'organisation')->get();
+            $parts = self::partHeaders('Labels', $all->count());
+            $found = Labels::ofLetters(Letters::part($all, $part));
         } elseif (isset($data['group'])) {
-            $found = Labels::ofPeople(Labels::membersOf(Group::query()->findOrFail((int) $data['group'])));
+            $all = Labels::membersOf(Group::query()->findOrFail((int) $data['group']));
+            $parts = self::partHeaders('Labels', $all->count());
+            $found = Labels::ofPeople(Letters::part($all, $part));
         } else {
             $ids = self::publicIds($data['people'] ?? null);
             if ($ids === []) {
                 throw ValidationException::withMessages(['people' => ['Name the people, a group or letters.']]);
             }
             $people = Person::query()->whereIn('public_id', $ids)->whereNull('anonymised_at')->orderBy('last_name')->orderBy('first_name')->get();
-            $found = Labels::ofPeople($people);
+            $parts = self::partHeaders('Labels', $people->count());
+            $found = Labels::ofPeople(Letters::part($people, $part));
         }
         try {
             $pdf = app(Labels::class)->pdf($found['addresses'], (string) ($data['layout'] ?? '3x8'), (int) ($data['start'] ?? 1), 'api');
         } catch (RuntimeException $e) {
-            return response()->json(['message' => $e->getMessage(), 'missing' => $found['missing']], 422);
+            return response()->json(['message' => $e->getMessage(), 'missing' => $found['missing']], 422, $parts);
         }
 
-        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="labels.pdf"', 'X-Labels-Missing' => (string) $found['missing']]);
+        return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="labels.pdf"', 'X-Labels-Missing' => (string) $found['missing']] + $parts);
     }
 
     /**

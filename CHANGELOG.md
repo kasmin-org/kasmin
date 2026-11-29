@@ -35,7 +35,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   printing, letters without an address stay in the queue. Mailings hold the letters with the mails and put them into the queue
   when they are sent; an adult by post without legal guardians gets the mails meant for the person itself instead of nobody.
   **Address labels** (A4 sheets 3 × 8, 3 × 7, 2 × 8, 2 × 7 without margins, starting at any label) for selected people, the
-  members of a group and the letters to print. The list of people filters *by post*, *no e-mail address and not by post* and
+  members of a group and the letters to print. At most **200 letters or labels in one PDF** (the limits of web hosts); more
+  are printed in parts (*Part* 1–200, 201–400 …; REST `part` with the headers `X-Letters-Parts` / `X-Labels-Parts`). The list of people filters *by post*, *no e-mail address and not by post* and
   *by e-mail* and switches *by post* for a selection. REST `GET /letters`, `GET /letters/pdf`, `POST /letters/printed`,
   `GET /labels`; MCP `list_letters`, `mark_letters_printed`; `postal_mail` of people. Documentation: *Letters for people
   without e-mail* (new page).

@@ -7,6 +7,7 @@ use App\Models\Group;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\Labels;
+use App\Support\Mail\Letters;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Toggle;
@@ -64,8 +65,9 @@ class PostalActions
     {
         return Action::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->color('gray')
             ->visible(fn () => Permissions::current('people'))
-            ->schema(LetterResource::labelFields())
-            ->action(fn (Group $record, array $data) => self::labels(Labels::membersOf($record), $data, 'group '.$record->id));
+            ->schema(fn (Group $record) => LetterResource::labelFields(Labels::membersOf($record)->count()))
+            // A big group in parts (F10): "1–200", "201–400" …
+            ->action(fn (Group $record, array $data) => self::labels(Letters::part(Labels::membersOf($record), (int) ($data['part'] ?? 1)), $data, 'group '.$record->id));
     }
 
     /**

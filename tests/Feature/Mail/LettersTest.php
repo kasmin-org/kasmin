@@ -282,6 +282,48 @@ class LettersTest extends TestCase
         $this->assertEqualsCanonicalizing([$bill->id, $private->id], array_column((array) $this->withToken($mail)->getJson('/api/v1/letters')->assertOk()->json('data'), 'id'));
     }
 
+    protected function tearDown(): void
+    {
+        Letters::$perPdf = 200;
+        parent::tearDown();
+    }
+
+    /** F10 (0.36): at most $perPdf letters or labels in one PDF; more are printed in parts – on the page and via REST. */
+    public function test_more_letters_than_fit_in_one_pdf_are_printed_in_parts(): void
+    {
+        $this->assertSame(200, Letters::$perPdf);
+        $this->assertSame([1 => '1–200', 2 => '201–400', 3 => '401–450'], Letters::parts(450));
+        Letters::$perPdf = 2;
+        $ids = [];
+        foreach (range(1, 3) as $i) {
+            $ids[] = (int) app(Composer::class)->queue('application_welcome', $this->kim)?->id;
+        }
+        $this->assertSame([1 => '1–2', 2 => '3–3'], Letters::parts(3));
+        try {
+            app(Letters::class)->pdf(Letters::waiting()->get());
+            $this->fail('three letters do not fit');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('At most 2', $e->getMessage());
+        }
+        try {
+            app(Labels::class)->pdf(Labels::ofLetters(Letters::waiting()->get())['addresses']);
+            $this->fail('three labels do not fit');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('At most 2', $e->getMessage());
+        }
+
+        $token = ApiToken::issue($this->admin, 'script', ['people:read', 'mail:read'])['plain'];
+        $pdf = $this->withToken($token)->get('/api/v1/letters/pdf')->assertOk();
+        $this->assertSame(['3', '2'], [$pdf->headers->get('X-Letters-Total'), $pdf->headers->get('X-Letters-Parts')]);
+        $this->withToken($token)->get('/api/v1/letters/pdf?part=2')->assertOk();
+        $labels = $this->withToken($token)->get('/api/v1/labels?letters=1&part=2')->assertOk();
+        $this->assertSame(['3', '2'], [$labels->headers->get('X-Labels-Total'), $labels->headers->get('X-Labels-Parts')]);
+
+        $this->actAsAdmin();
+        Livewire::test(ListLetters::class)->callAction('print_all', ['part' => 2, 'mark' => true])->assertFileDownloaded();
+        $this->assertSame([$ids[0], $ids[1]], Letters::waiting()->pluck('id')->map(fn ($id) => (int) $id)->all(), 'only the second part is printed');
+    }
+
     public function test_address_labels_for_a_selection_a_group_and_from_a_start_label(): void
     {
         $people = [$this->kim, $this->withMail('Lou'), Person::factory()->create(['first_name' => 'No', 'last_name' => 'Address', 'locale' => 'en'])];

@@ -126,7 +126,8 @@ immediately and errors of automations once a day. The page also shows the latest
 
 Topics (new registrations, waitlist, changed information, safety sheets, bounces, deletion requests …) can be
 received immediately or as a daily digest (07:00, last 24 hours) or weekly digest (Mondays, last 7 days). They never
-contain confidential values.
+contain confidential values. *Expiring dates (custom fields)* announces dates of [custom fields](person-fields.md#5-reminders-before-a-date-expires)
+with a reminder; it only reaches people who may also see the field.
 
 ## Test mode
 

@@ -126,7 +126,8 @@ sofort und Fehler in Automatisierungen einmal am Tag. Die Seite zeigt auch die l
 
 Themen (neue Anmeldungen, Warteliste, geänderte Angaben, Sicherheitsblätter, unzustellbare Mails, Löschanträge …) können Sie
 sofort erhalten oder als tägliche Zusammenfassung (07:00, die letzten 24 Stunden) oder wöchentliche Zusammenfassung (montags, die letzten 7 Tage). Sie enthalten nie
-vertrauliche Werte.
+vertrauliche Werte. *Ablaufende Daten (Stammdatenfelder)* meldet Datumswerte von [Stammdatenfeldern](person-fields.md#5-erinnerung-vor-ablauf)
+mit Erinnerung; es erreicht nur, wer auch das Feld sehen darf.
 
 ## Testmodus
 

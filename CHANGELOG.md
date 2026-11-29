@@ -61,8 +61,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   address book (`POST /organisations` needs `is_supplier` or `is_customer`). An organisation stays a supplier while it has
   supplier invoices and a customer while it has invoices; deleting needs no invoices, supplier invoices, payments and bookings.
 - The report *Open items* names its second column *Person, organisation or supplier*.
-- Public forms for an event or an application **require** the legal guardian of a minor (name, e-mail address, consent) while
-  children and legal guardians are used; before, minors registered without one.
+- **BREAKING – public forms for an event or an application require the legal guardian of a minor** (name, e-mail
+  address, consent) while children and legal guardians are used; before, minors registered without one.
 - The mail log has the statuses *To print* and *Printed* and the filter *Way* (e-mail or by post); `GET /outgoing-mails` lists
   letters with the status `print` or `printed`. The PDF of an invoice is built from two partial views (unchanged look), so a
   letter can print it behind itself.

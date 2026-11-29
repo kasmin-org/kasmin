@@ -13,6 +13,11 @@
 @if ($footer !== '')
 <p style="max-width:560px;margin:16px auto 0;font-size:12px;color:#57534e;text-align:center;">{!! nl2br(e($footer)) !!}</p>
 @endif
+@if ($unsubscribe ?? null)
+<p style="max-width:560px;margin:16px auto 0;font-size:12px;color:#57534e;text-align:center;">
+    {{ __('newsletter.footer', [], $locale) }} <a href="{{ $unsubscribe }}" style="color:#57534e;">{{ __('newsletter.footer_link', [], $locale) }}</a>
+</p>
+@endif
 @if ($preferences)
 <p style="max-width:560px;margin:16px auto 0;font-size:12px;color:#57534e;text-align:center;">
     {{ __('mail.footer_preferences', [], $locale) }}: <a href="{{ $preferences }}" style="color:#57534e;">{{ __('mail.footer_link', [], $locale) }}</a>

@@ -16,8 +16,8 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Language;
+use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
-use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -56,7 +56,7 @@ class SignUps
         }
         $this->request([
             'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'], 'locale' => Language::current(),
-            'newsletter' => $form->ask_newsletter && Settings::bool('newsletter_ask') && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
+            'newsletter' => Newsletter::asks($form) && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
             'public_form_id' => $form->id,
         ]);
 
@@ -123,8 +123,8 @@ class SignUps
             $household = Household::query()->create(['name' => $data['last_name']]);
             $household->members()->attach($person->id, ['role' => 'guardian']);
             $household->update(['invoice_recipient_id' => $person->id]);
-            if (($data['newsletter'] ?? null) !== null) {
-                Consent::query()->create(['person_id' => $person->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'sign_up', 'text' => $data['newsletter']]);
+            if (($data['newsletter'] ?? null) !== null && Newsletter::enabled()) {
+                Newsletter::set($person, true, 'sign_up', $data['newsletter']);
             }
             // The group of the sign-up form, if it has one (B16).
             $groupId = isset($data['public_form_id']) ? PublicForm::query()->whereKey($data['public_form_id'])->value('group_id') : null;

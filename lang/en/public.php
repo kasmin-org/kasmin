@@ -13,7 +13,7 @@ return [
     'mail_guest_subject' => 'Invitation – :organisation', 'mail_guest_text' => ':host invites you as a guest to :event.', 'mail_guest_button' => 'Register', 'mail_guest_note' => 'The link is personal and works once. If you do not want to come, simply ignore this mail.',
     'guests' => 'Guests', 'guests_left' => 'You can invite :count more guest(s).', 'invite' => 'Invite', 'invited' => 'Invitation sent.',
     'own' => 'My registrations',
-    'form' => 'Public form', 'forms' => 'Public forms', 'kind' => 'Kind', 'kinds' => ['event' => 'Register for an event', 'application' => 'Application (team, membership)', 'interest' => 'Stay informed', 'signup' => 'Sign-up (family account)'],
+    'form' => 'Public form', 'forms' => 'Public forms', 'kind' => 'Kind', 'kinds' => ['event' => 'Register for an event', 'application' => 'Application (team, membership)', 'newsletter' => 'Newsletter', 'signup' => 'Sign-up (family account)'],
     'slug' => 'Address', 'slug_hint' => 'Part of the address: /f/…', 'title' => 'Title', 'intro' => 'Text', 'needs_approval' => 'Needs approval', 'opens_at' => 'Opens', 'closes_at' => 'Closes', 'open_page' => 'Open',
     'slug_preview' => 'Address of the form:', 'slug_empty' => 'Please enter an address made of letters or digits.',
     'slug_taken' => 'Another form already has the address “:slug”.',

@@ -111,11 +111,11 @@ class MailingsAndGroupsTest extends TestCase
     {
         $ann = $this->person('Ann');
         $mailing = $this->mailing(['person_ids' => [$ann->id]]);
-        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => false]);
+        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'optout_all', 'granted' => false]);
         $this->assertSame([], $this->addresses($mailing));
-        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => true]);
+        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'optout_all', 'granted' => true]);
         $this->assertSame(['ann@example.org'], $this->addresses($mailing));
-        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => false]);
+        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'optout_all', 'granted' => false]);
         $this->assertSame([], $this->addresses($mailing));
     }
 

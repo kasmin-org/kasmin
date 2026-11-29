@@ -127,7 +127,7 @@ return [
         'source_view' => 'HTML-Quelltext bearbeiten', 'source' => 'HTML-Quelltext', 'button_hint' => 'Ein Link allein in einem Absatz wird zu einer Schaltfläche. Als Linkziel geht auch {{ links.login }}.',
         'review' => 'Durchsehen', 'progress' => 'Fortschritt', 'progress_of' => ':done von :total erledigt', 'not_prepared' => 'Noch nicht vorbereitet.', 'pause' => 'Anhalten', 'resume' => 'Fortsetzen', 'paused' => ':count Mails angehalten.', 'resumed' => ':count Mails werden weiter gesendet.',
         'cancel_confirm' => 'Alle noch nicht gesendeten Mails dieser Aussendung abbrechen?', 'mail_of' => 'Mail :n von :total', 'previous' => 'Vorherige', 'next' => 'Nächste', 'excluded' => 'Ausgenommen (:count)',
-        'exclusions' => ['opt_out' => 'abgemeldet', 'no_email' => 'keine E-Mail-Adresse', 'bad_address' => 'unzustellbare Adresse'],
+        'exclusions' => ['opt_out' => 'abgemeldet', 'no_email' => 'keine E-Mail-Adresse', 'bad_address' => 'unzustellbare Adresse', 'not_subscribed' => 'nicht für den Newsletter eingetragen'],
         'delivery' => 'Zustellung', 'delivery_smtp' => 'Über SMTP-Server', 'delivery_direct' => 'Direkt an den Mailserver der Empfänger',
         'dkim_hint' => 'Bei direkter Zustellung signiert Kasmin selbst mit DKIM. Beim Versand über einen SMTP-Server signiert meist der Anbieter; geben Sie dann dessen Selektor an, damit der DNS-Check ihn findet.', 'dkim_domain' => 'DKIM-Domain', 'dkim_selector' => 'DKIM-Selektor',
         'dkim_generate' => 'DKIM-Schlüssel erzeugen', 'dkim_generate_hint' => 'Ein neuer Schlüssel ersetzt den bisherigen. Danach müssen Sie den angezeigten DNS-Eintrag setzen.', 'dkim_generated' => 'Schlüssel erzeugt – bitte diesen DNS-Eintrag setzen:',

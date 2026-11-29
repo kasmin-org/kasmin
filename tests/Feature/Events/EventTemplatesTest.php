@@ -145,7 +145,8 @@ class EventTemplatesTest extends TestCase
     public function test_embedded_form_works_without_cookies_and_shows_errors(): void
     {
         Mail::fake();
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'interest', 'title' => ['en' => 'News'], 'active' => true]);
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
         $this->post('/f/news?embed=1', ['first_name' => '', 'locale' => 'en'])->assertOk()->assertSee('first name')->assertDontSee('Thank you');
         $this->assertSame(0, PublicSubmission::query()->count());
         $this->post('/f/news?embed=1', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1'])->assertOk()->assertSee('Thank you');

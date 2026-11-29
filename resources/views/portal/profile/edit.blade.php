@@ -67,6 +67,8 @@
         @endif
     @endif
 
+    @include('portal.profile.newsletter', ['person' => $person])
+
     <h2 class="mb-2 text-lg font-semibold">{{ __('portal.mail_links') }}</h2>
     <p class="mb-2 text-sm">{{ __('portal.mail_links_hint') }}</p>
     <form method="post" action="{{ route('portal.profile.links') }}" class="mb-6" onsubmit="return confirm(this.dataset.confirm)" data-confirm="{{ __('portal.mail_links_confirm') }}">@csrf

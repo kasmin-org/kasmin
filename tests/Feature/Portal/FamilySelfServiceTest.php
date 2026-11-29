@@ -167,9 +167,14 @@ class FamilySelfServiceTest extends TestCase
     public function test_unsubscribing_without_an_earlier_choice_one_click_and_single_topics(): void
     {
         $url = URL::temporarySignedRoute('mail.preferences', now()->addDay(), ['person' => $this->guardian->public_id]);
-        $this->get($url)->assertOk()->assertSee('value="newsletter_off"', false)->assertSee('value="optout_all"', false);
+        // The newsletter only goes to people who subscribed (R26): without a choice nobody gets it, so it is offered.
+        $this->get($url)->assertOk()->assertDontSee('value="newsletter_', false)->assertSee('value="optout_all"', false);
+        Settings::set('newsletter_enabled', '1');
+        $this->get($url)->assertOk()->assertSee('value="newsletter_on"', false);
+        $this->post($url, ['choice' => 'newsletter_on']);
+        $this->get($url)->assertOk()->assertSee('value="newsletter_off"', false);
         $this->post($url, ['List-Unsubscribe' => 'One-Click'])->assertNoContent();
-        $this->assertSame([false, false], [Consent::query()->where('kind', 'newsletter')->sole()->granted, Consent::query()->where('kind', 'optout_all')->sole()->granted]);
+        $this->assertSame([false, false], [Consent::query()->where('kind', 'newsletter')->latest('id')->firstOrFail()->granted, Consent::query()->where('kind', 'optout_all')->sole()->granted]);
         $this->post($url, ['choice' => 'optin_all']);
         $this->post($url, ['choice' => 'newsletter_on']);
         app(Registrations::class)->register($this->event, $this->child, 'child', $this->guardian);
@@ -224,6 +229,7 @@ class FamilySelfServiceTest extends TestCase
     {
         config(['kasmin.proof_of_work' => true]);
         Mail::fake();
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
         $solve = function (string $challenge): string {
             for ($n = 0; ; $n++) {
                 if (ProofOfWork::leadingZeros($challenge.':'.$n, ProofOfWork::BITS)) {
@@ -242,7 +248,7 @@ class FamilySelfServiceTest extends TestCase
         $old = $solve(ProofOfWork::challenge());
         $this->travel(2)->hours();
         $this->assertFalse(ProofOfWork::valid($old), 'expired');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'interest', 'title' => ['en' => 'News'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
         $this->postJson('/api/v1/public/forms/news', ['privacy' => true] + $data)->assertUnprocessable();
         $challenge = (string) $this->getJson('/api/v1/public/forms/news')->json('data.challenge');
         $this->postJson('/api/v1/public/forms/news', ['privacy' => true, 'pow' => $solve($challenge)] + $data)->assertStatus(202);
@@ -252,6 +258,7 @@ class FamilySelfServiceTest extends TestCase
     public function test_newsletter_question_on_public_forms(): void
     {
         Mail::fake();
+        Settings::set('newsletter_enabled', '1'); // other forms ask for the newsletter only while it is on (R26)
         $form = PublicForm::query()->create(['slug' => 'team', 'kind' => 'application', 'title' => ['en' => 'Team'], 'active' => true, 'ask_newsletter' => true, 'needs_approval' => false]);
         $this->get('/f/team')->assertSee('name="newsletter"', false);
         Settings::set('newsletter_ask', '0');

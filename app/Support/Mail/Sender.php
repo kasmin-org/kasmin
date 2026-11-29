@@ -166,6 +166,11 @@ class Sender
 
     private function preferencesUrl(OutgoingMail $mail): ?string
     {
+        // A newsletter: its own link, so that "unsubscribe" in the mail program ends just the newsletter (R26).
+        if ($mail->kind === 'newsletter' && preg_match('#https?://[^"\s]+/newsletter/unsubscribe/[^"\s]+#', $mail->html, $m) === 1) {
+            return html_entity_decode($m[0]);
+        }
+
         return preg_match('#https?://[^"\s]+/mail/preferences/[^"\s]+#', $mail->html, $m) ? html_entity_decode($m[0]) : null;
     }
 

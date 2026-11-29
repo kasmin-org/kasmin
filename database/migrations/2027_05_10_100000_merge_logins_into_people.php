@@ -21,6 +21,13 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
+    /**
+     * Not in one transaction: SQLite rebuilds a table to add a foreign key, and inside a transaction it cannot switch off
+     * the checks of the foreign keys – rebuilding "people" would delete the contact data, roles … of everybody. MySQL and
+     * MariaDB commit every change of the schema anyway.
+     */
+    public $withinTransaction = false;
+
     /** Tables whose rows belong to a login: their user_id becomes person_id, deleted with the person. */
     private const OWNED = [
         'api_tokens', 'automation_approval_tokens', 'automation_approvals', 'login_tokens', 'notification_subscriptions',

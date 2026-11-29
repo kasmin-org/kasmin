@@ -13,6 +13,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
@@ -97,6 +98,22 @@ class WebUpgradeTest extends TestCase
         $this->assertNotEmpty(Storage::disk('local')->allFiles(), 'a backup was made first');
         $this->get('/system/upgrade')->assertRedirect('/admin');
         $this->get('/login')->assertDontSee('only administrators can log in');
+    }
+
+    public function test_an_administrator_enters_the_second_factor_before_the_upgrade(): void
+    {
+        config(['kasmin.second_factor' => true]);
+        $admin = $this->user('administrator');
+        $secret = (new Google2FA)->generateSecretKey(32);
+        $admin->forceFill(['two_factor_secret' => $secret, 'two_factor_confirmed_at' => now()])->saveQuietly();
+        $this->newFilesInstalled();
+        // Whoever read the mailbox of an administrator but has no authenticator app does not run the upgrade.
+        $this->post($this->link($admin))->assertRedirect(route('two-factor'));
+        $this->post('/system/upgrade')->assertRedirect(route('two-factor'));
+        $this->assertSame(SchemaStatus::UpgradeRequired, app(SchemaGuard::class)->status(fresh: true));
+        $this->post(route('two-factor.verify'), ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/system/upgrade');
+        $this->post('/system/upgrade')->assertOk();
+        $this->assertSame(SchemaStatus::Ok, app(SchemaGuard::class)->status(fresh: true));
     }
 
     public function test_people_who_were_logged_in_before_cannot_upgrade(): void

@@ -148,11 +148,17 @@ class LoginController extends Controller
 
         // The notice uses tables that may still be upgraded.
         $pending ? rescue(fn () => app(AdminLoginNotice::class)->send($person, $request, $method), report: false) : app(AdminLoginNotice::class)->send($person, $request, $method);
-        if ($pending) {
+        // The second factor also before the upgrade – except for the upgrade to 0.34, whose secrets are still in the old table.
+        $secondFactor = $person->requiresSecondFactor() && ! $legacy;
+        if ($pending && ! $secondFactor) {
             return redirect()->route('system.upgrade');
         }
 
-        if ($person->requiresSecondFactor()) {
+        if ($secondFactor) {
+            if ($pending) {
+                $request->session()->put('url.intended', route('system.upgrade'));
+            }
+
             return redirect()->route('two-factor');
         }
 

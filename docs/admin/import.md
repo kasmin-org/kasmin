@@ -31,9 +31,9 @@ Health and safety data are not imported this way.
 | `first_name`, `last_name` | required |
 | `birth_date` | `YYYY-MM-DD` or `DD.MM.YYYY` |
 | `gender` | |
-| `email`, `phone` | of the person itself (adults; they get a login) |
+| `email`, `phone` | of the person itself (adults; the e-mail address becomes their login address, unless another person already logs in with it – see [Login](login.md#who-may-log-in)) |
 | `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardians without an address |
-| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | first legal guardian (makes the row a child; the guardian gets an own record and a login and pays for the child, unless it has a paying legal guardian already) |
+| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | first legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child, unless it has a paying legal guardian already) |
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
 | `guardian2_…` | second legal guardian, same fields |
 | `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
@@ -45,7 +45,8 @@ Health and safety data are not imported this way.
 The import follows the rules of the admin interface: a legal guardian too many (*Legal guardians per child (at most)*) is
 not linked, nor are the legal guardians of a person who has reached *Guardianship ends at age*; the row is imported and the
 result names them. While *Use children and legal guardians* is off, rows with legal guardian columns are refused with a
-message.
+message. Imported e-mail addresses count as *not confirmed yet* until the person logs in with one of them for the first time
+([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed.
 
 ### Custom fields
 

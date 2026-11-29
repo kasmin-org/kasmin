@@ -45,7 +45,7 @@ Protokoll (*newsletter.subscribed*, *newsletter.unsubscribed*).
 |---|---|---|---|
 | Öffentliches Formular der Art *Newsletter* | alle | `public_form` | Double-Opt-in: Nichts passiert, bevor der Link in der Bestätigungsmail benutzt wird (3 Tage gültig) |
 | Frage auf einem anderen öffentlichen Formular | alle | `public_form` / `sign_up` | dieselbe Bestätigung wie das Formular selbst |
-| Profil im Portal, Abschnitt *Newsletter* | die Person selbst | `portal` | nicht nötig: Die Login-Adresse ist bestätigt |
+| Profil im Portal, Abschnitt *Newsletter* | die Person selbst | `portal` | nicht nötig: Die Person ist mit ihrer eigenen Anmelde-Adresse angemeldet ([Anmelden](login.md#bestätigte-adressen)) |
 | Personenseite, Aktion *Für den Newsletter eintragen* / *Vom Newsletter abmelden* | Personen (Bearbeiten) | `admin` | nur mit Einwilligung der Person, z. B. auf Papier oder am Telefon |
 | `PUT /people/{id}/newsletter`, MCP `set_person_newsletter` | Token mit `people:write` | `api` | wie auf der Personenseite |
 | Link in jedem Newsletter | die Empfänger:in | `mail_link` / `one_click` | Seite mit Knopf, dann eine Bestätigung |

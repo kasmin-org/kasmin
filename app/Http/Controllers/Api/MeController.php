@@ -14,7 +14,7 @@ class MeController extends ApiController
 
         return response()->json(['data' => [
             'token' => $token?->name, 'scopes' => $token->scopes ?? [], 'mcp' => $token?->mcp, 'expires_at' => $token?->expires_at?->toIso8601String(),
-            'person' => $token?->person !== null ? ['id' => $token->person->id, 'name' => $token->person->fullName()] : null, 'version' => config('kasmin.version'),
+            'person' => $token?->person !== null ? ['id' => $token->person->public_id, 'name' => $token->person->fullName()] : null, 'version' => config('kasmin.version'),
         ]]);
     }
 }

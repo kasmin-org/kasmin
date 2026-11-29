@@ -45,8 +45,9 @@ Die Schlüssel und Passwörter der Installation werden weggelassen; jede Ansicht
 
 ## Systembenachrichtigungen
 
-Systembenachrichtigungen gehen **nur an Personen mit der Rolle Administration**. Sie erscheinen nach der Anmeldung oben in der Verwaltung,
-bis sie ausgeblendet werden, und werden **einmal** per E-Mail gesendet:
+Systembenachrichtigungen gehen **nur an Personen mit der Rolle Administration, die sich anmelden dürfen** (nicht gesperrt, siehe
+[Anmelden](login.md#wer-sich-anmelden-darf)). Sie erscheinen nach der Anmeldung oben in der Verwaltung, bis sie ausgeblendet werden,
+und werden **einmal** per E-Mail gesendet:
 
 - der Cronjob läuft nicht
 - die installierte PHP-Version ist die niedrigste, die noch unterstützt wird (mit dem Datum ihres Supportendes) – aktualisieren Sie PHP, bevor
@@ -98,7 +99,8 @@ Mailkonto neu eingerichtet. Mit dem gesicherten Schlüssel liest die neue Instal
      eigenen Seite, die weder zwischengespeichert noch gespeichert wird; sobald Sie sie verlassen, sind sie weg.
 2. **Noch einmal bestätigen**: Administrator:innen mit zweitem Faktor geben den aktuellen Code ihrer Authenticator-App
    ein; ohne zweiten Faktor (z. B. `KASMIN_SECOND_FACTOR` aus) schickt *Code per Mail senden* einen Einmal-Code an die
-   Adresse des Logins – 10 Minuten und einmal gültig, direkt gesendet und nicht im Mailprotokoll gespeichert.
+   Anmelde-Adresse der Administratorin oder des Administrators – 10 Minuten und einmal gültig, direkt gesendet und nicht im
+   Mailprotokoll gespeichert.
 3. Bewahren Sie die Datei oder die Zeilen **getrennt von den Backups** auf: in einem Passwort-Tresor, auf einem
    USB-Stick im Safe des Vereins, bei einer zweiten Person aus dem Vorstand. Ein Schlüssel neben den Backups schützt nichts.
 
@@ -198,7 +200,7 @@ Daten öffnet – mit einem falschen Schlüssel schlägt das Entschlüsseln fehl
 | Schützt gegen | Schützt nicht gegen |
 |---|---|
 | ein Backup oder eine Kopie der Datenbank, die verloren geht oder gestohlen wird | jemanden, der die Dateien des Servers lesen kann (dort liegt `.env` neben dem Datenbankzugang) |
-| ein Datenleck der Datenbank (z. B. ein Datenbankserver, den sich mehrere Kund:innen des Hostings teilen) | Administrator:innen oder jemanden, der mit deren Konto angemeldet ist – Kasmin zeigt ihnen die Daten |
+| ein Datenleck der Datenbank (z. B. ein Datenbankserver, den sich mehrere Kund:innen des Hostings teilen) | Administrator:innen oder jemanden, der als eine von ihnen angemeldet ist – Kasmin zeigt ihnen die Daten |
 | den Blick in die Tabellen mit phpMyAdmin | einen Schlüssel, der neben den Backups liegt |
 | | den Verlust des Schlüssels: dann sind die verschlüsselten Daten weg, auch für Sie |
 

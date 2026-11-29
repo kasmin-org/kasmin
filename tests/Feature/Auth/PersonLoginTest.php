@@ -405,7 +405,7 @@ class PersonLoginTest extends TestCase
     {
         $ada = $this->admin();
         $token = ApiToken::issue($ada, 'sync', ['people:read']);
-        $this->withToken($token['plain'])->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.person.id', $ada->id)->assertJsonPath('data.person.name', 'Ada Example');
+        $this->withToken($token['plain'])->getJson('/api/v1/me')->assertOk()->assertJsonPath('data.person.id', $ada->public_id)->assertJsonPath('data.person.name', 'Ada Example');
         // Without a login address the token stops (the lock revokes it anyway).
         $ada->contactPoints()->update(['purposes' => json_encode(['information'])]);
         $this->app['auth']->forgetGuards();

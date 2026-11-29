@@ -132,7 +132,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   has reached the minimum age for an own login may log in and look after itself in the portal. Addresses from outside (sign-up,
   public forms, invitations, change of address) are confirmed by their link before they are stored; an address the
   administration enters is confirmed by the first login with a code or the link of a login mail. An address is the login of one
-  person only (422 for a second one; public forms, the sign-up and the import give the new person the address without *Login*).
+  person only (422 for a second one; public forms and the import give a new person the address without *Login*; a sign-up with
+  such an address logs in the person who has it).
   The person page shows the login: allowed or why not, the login addresses with *confirmed* / *not confirmed yet*, last login,
   second factor, a lock. REST `GET /people/{id}/login`, MCP `get_login`.
 - **Emergency action *Lock the login for now*** (V17): administrators only (person page; REST `POST /people/{id}/login/lock` and
@@ -162,7 +163,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   login (even with crossed numbers), keeps the address of each login as a login address of its person (confirmed if it was used)
   and turns audit entries of the actor `user` into `person`. Administrators log in during the pending upgrade with the old tables
   and stay logged in; all other sessions and remembered devices of the versions before end – everybody logs in again with a new
-  link or code. REST: `GET /me` answers `person` (`id`, `name`) instead of `user`; `decided_by`, `changed_by` are the name of the
+  link or code. REST: `GET /me` answers `person` (`id` – the public id –, `name`) instead of `user`; `decided_by`, `changed_by` are the name of the
   person; the audit log has the actor type `person` instead of `user`. `kasmin:login-link` looks up the person by its login address.
 - A person who gets a role for the admin interface gets its primary address as login address instead of an own login; who may
   approve expense claims or automations and who gets system notifications are people who may log in (not locked). A confirmed

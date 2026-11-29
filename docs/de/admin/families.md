@@ -134,6 +134,26 @@ Immer gilt (Portal, Verwaltung, Import, REST und MCP):
 - eine Person mit Verwaltungsrolle verknüpfen nur Administrator:innen als Kind (Erziehungsberechtigte sehen und ändern die Daten
   des Kindes im Portal).
 
+## Eigener Zugang eines Kindes
+
+*Administration → Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter* (6 bis 18, Standard **14**): Ab diesem
+Alter darf sich ein Kind selbst anmelden ([Anmelden](login.md#kinder-und-das-mindestalter)).
+
+- Ab dem Mindestalter gibt eine erziehungsberechtigte Person dem Kind im Portal auf der Seite des Kindes eine eigene Anmelde-Adresse.
+  Das Kind bekommt sofort eine Anmeldemail; seine erste Anmeldung bestätigt die Adresse. Die Adresse darf keine sein, mit der sich
+  schon eine andere Person anmeldet – eine gemeinsame Familienadresse bleibt bei der erziehungsberechtigten Person.
+- Ein Kind mit eigenem Zugang liest seine Formulare, auch das Sicherheitsblatt, ändert sie aber nicht. Die Erziehungsberechtigten
+  sehen und erledigen weiterhin alles dafür.
+- Vor dem Mindestalter kann sich das Kind nicht anmelden, auch nicht mit einer Anmelde-Adresse. **Die Verwaltung kann es für ein
+  Kind erlauben**: *Anmeldung vor dem Mindestalter erlauben* auf der Seite der Person (*Personen – Bearbeiten*), mit einer Warnung,
+  dass das von der globalen Einstellung abweicht; *Frühe Anmeldung zurücknehmen* meldet das Kind überall ab. Beides steht im
+  Audit-Protokoll. Erziehungsberechtigte können es nicht erlauben.
+- Das Mindestalter ist am Geburtstag erreicht; ein Kind ohne Geburtsdatum gilt als alt genug.
+
+Beispiel: Mindestalter 14, Kim ist 12. Die Erziehungsberechtigten können Kim noch keine eigene Anmelde-Adresse geben. Die Verwaltung
+trägt `kim@example.org` mit *Verwendung → Anmeldung* ein und erlaubt die frühe Anmeldung: Kim meldet sich mit 12 an. Ab dem 14.
+Geburtstag spielt die Ausnahme keine Rolle mehr.
+
 ## Schalter „Kinder und Erziehungsberechtigte verwenden“
 
 *Administration → Globale Einstellungen → Kinder und Erziehungsberechtigte* (nur Administrator:innen), Standard **an**. Für einen

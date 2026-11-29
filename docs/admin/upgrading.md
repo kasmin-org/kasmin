@@ -14,6 +14,11 @@ half-replaced files; it disappears by itself.
 No command line is needed. Where there is one, `php artisan kasmin:upgrade` does the same, `php artisan kasmin:status` shows the
 versions, and deployment scripts can call `POST /system/hooks/upgrade` (see [Hosting](hosting.md)). Docker upgrades by itself at the start.
 
+**Upgrade to 0.34 (BREAKING): the person is the login.** The table of accounts goes away; its fields and every reference move to
+the people ([Login](login.md#upgrade-from-033-breaking)). Administrators log in during the pending upgrade as usual and stay
+logged in afterwards. All other sessions and remembered devices of the versions before end: everybody else logs in again with a
+new link or code. No command line is needed.
+
 ## Automatic updates
 
 *Administration → Global settings → Automatic updates* (administrators, not in Docker; **on by default**, can be switched off): a new version is installed by

@@ -35,11 +35,12 @@ die ihn ausgegeben hat – eine Ausbuchung ist ein Aufwand wie eine freigegebene
 für die MCP-Werkzeuge gleichermaßen; ein Token handelt für die Person, der es gehört. Jede Änderung des Schalters steht mit
 altem und neuem Wert im Audit-Protokoll.
 
-**Wer freigeben kann.** Jede Person mit Zugang, deren Rollen *Finanzen – Bearbeiten* für alles geben: die eingebauten
-Rollen *Administration*, *Vorstand* und *Finanzen* sowie jede eigene Rolle mit diesem Recht. Nicht mitgezählt werden
-*Finanzen – Ansehen* (z. B. die *Rechnungsprüfung*), Rollen, die nur für die eigenen Veranstaltungen gelten, Rollen, die
-abgelaufen sind oder erst später beginnen, Personen ohne Zugang und anonymisierte Personen. Die Seite zeigt unter dem
-Schalter, wer freigeben kann.
+**Wer freigeben kann.** Jede Person, die sich anmelden darf (eine Anmelde-Adresse, nicht gesperrt, nicht anonymisiert – siehe
+[Anmelden](login.md#wer-sich-anmelden-darf)) und deren Rollen *Finanzen – Bearbeiten* für alles geben: die eingebauten Rollen
+*Administration*, *Vorstand* und *Finanzen* sowie jede eigene Rolle mit diesem Recht. Nicht mitgezählt werden *Finanzen – Ansehen*
+(z. B. die *Rechnungsprüfung*), Rollen, die nur für die eigenen Veranstaltungen gelten, Rollen, die abgelaufen sind oder erst später
+beginnen, Personen ohne Anmelde-Adresse, gesperrte und anonymisierte Personen. Die Seite zeigt unter dem Schalter, wer freigeben
+kann.
 
 **Warum mindestens zwei.** Kann nur eine Person freigeben, ließen sich ihre eigenen Auslagen – und jede Auslage, die sie
 für jemand anderen eingetragen hat – nie freigeben: Das Prinzip würde die Arbeit blockieren, statt sie zu schützen. Darum
@@ -47,12 +48,12 @@ lässt es sich nur einschalten, solange mindestens zwei Personen freigeben könn
 Kassier:in oder zwei Personen mit *Finanzen – Bearbeiten*. Sonst zeigt die Seite einen Hinweis und der Schalter bleibt aus;
 `PATCH /settings` antwortet mit `422` und demselben Hinweis.
 
-**Wenn später weniger als zwei bleiben** – eine Rolle läuft mit ihrem Datum ab oder wird entfernt, ein Zugang wird
-entfernt, eine Rolle verliert *Finanzen – Bearbeiten* –, zeigt Kasmin den Administratorinnen und Administratoren eine
-**Systemmeldung** (*Auslagen: Eine zweite Freigabe ist nicht mehr möglich*) und schickt sie ihnen einmal per Mail.
-Änderungen an Rollen und Zugängen prüft Kasmin sofort, Rollen, die mit ihrem Datum enden, stündlich. Das Prinzip bleibt
-eingeschaltet – Kasmin schaltet eine Absicherung nie selbst aus: Geben Sie einer zweiten Person eine solche Rolle oder
-schalten Sie das Prinzip aus. Die Meldung verschwindet, sobald wieder zwei Personen freigeben können oder der Schalter aus
+**Wenn später weniger als zwei bleiben** – eine Rolle läuft mit ihrem Datum ab oder wird entfernt, eine Anmelde-Adresse wird
+entfernt, eine Anmeldung wird gesperrt, eine Rolle verliert *Finanzen – Bearbeiten* –, zeigt Kasmin den Administratorinnen und
+Administratoren eine **Systemmeldung** (*Auslagen: Eine zweite Freigabe ist nicht mehr möglich*) und schickt sie ihnen einmal per
+Mail. Änderungen an Rollen, Anmelde-Adressen und Sperren prüft Kasmin sofort, Rollen, die mit ihrem Datum enden, stündlich. Das
+Prinzip bleibt eingeschaltet – Kasmin schaltet eine Absicherung nie selbst aus: Geben Sie einer zweiten Person eine solche Rolle
+oder schalten Sie das Prinzip aus. Die Meldung verschwindet, sobald wieder zwei Personen freigeben können oder der Schalter aus
 ist.
 
 ```text
@@ -62,7 +63,7 @@ ist.
   Können mindestens zwei Personen freigeben? ── nein ──► Hinweis, der Schalter bleibt aus
           │ ja
           ▼
-  eingeschaltet ──► nach jeder Änderung an Rollen oder Zugängen und stündlich:
+  eingeschaltet ──► nach jeder Änderung an Rollen, Anmelde-Adressen oder Sperren und stündlich:
                       weniger als zwei? ── ja ──► Systemmeldung (der Schalter bleibt an)
                             │ nein
                             ▼

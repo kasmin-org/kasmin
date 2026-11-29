@@ -134,6 +134,25 @@ Rules that always apply (portal, administration, import, REST and MCP):
 - only administrators link a person with an administrative role as a child (a legal guardian sees and changes the data
   of the child in the portal).
 
+## Own login of a child
+
+*Administration → Organisation → Children and legal guardians → Own login from age* (6 to 18, default **14**): from this age a
+child may log in itself ([Login](login.md#children-and-the-minimum-age)).
+
+- From the minimum age, a legal guardian gives the child an own login address in the portal, on the page of the child. The
+  child gets a login mail at once; its first login confirms the address. The address must not be one another person already
+  logs in with – a shared family address stays with the legal guardian.
+- A child with an own login reads its forms, also the safety sheet, but does not change them. The legal guardians keep seeing
+  and doing everything for it.
+- Before the minimum age the child cannot log in, even with a login address. **The administration can allow it for one child**:
+  *Allow the login before the minimum age* on the person page (*People – Edit*), with a warning that this differs from the global
+  setting; *Withdraw the early login* logs the child out everywhere. Both are in the audit log. Legal guardians cannot allow it.
+- The minimum age is reached on the birthday; a child without a date of birth counts as old enough.
+
+Example: minimum age 14, Kim is 12. The legal guardians cannot give Kim an own login address yet. The administration enters
+`kim@example.org` with *Used for → Login* and allows the early login: Kim logs in at 12. From the 14th birthday the exception no
+longer matters.
+
 ## Switch "Use children and legal guardians"
 
 *Administration → Global settings → Children and legal guardians* (administrators only), **on** by default. The installation

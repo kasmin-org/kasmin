@@ -30,7 +30,7 @@ Formulars, leitet die alte weiterhin dorthin weiter; ändern Sie die Links auf I
 | Anmeldung zu einer Veranstaltung | die Person wird in der gewählten Rolle angemeldet (Altersgrenzen, Plätze und Warteliste gelten) |
 | Bewerbung | wartet unter *Veranstaltungen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort |
 | Newsletter | die Person ist für den Newsletter eingetragen (nur, solange der Newsletter an ist, siehe [Newsletter](newsletter.md)), auf Wunsch eine Gruppe |
-| Registrierung (Familienkonto) | eine erziehungsberechtigte Person legt ihr Konto an (Name, E-Mail, Einwilligung); nach der Bestätigung gibt es die Person und sie ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
+| Registrierung (Familienkonto) | eine erziehungsberechtigte Person registriert sich (Name, E-Mail, Einwilligung); nach der Bestätigung gibt es die Person mit dieser Adresse als bestätigter Anmelde-Adresse, und sie ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
 
 **Registrieren** geht nur über ein Formular der Art *Registrierung (Familienkonto)*. Jede Installation hat eines, und es ist
 **ausgeschaltet** – auch nach dem Update von einer älteren Version, bei der sich bisher alle registrieren konnten. Schalten Sie
@@ -62,7 +62,7 @@ erziehungsberechtigte Person, und jede Person hat ihre eigene Adresse und ihre e
 | Einstellung | Voreinstellung |
 |---|---|
 | Erziehungsberechtigte pro Kind (höchstens) | 3 – für jedes Kind gleich, keine Ausnahme für ein einzelnes Kind; Erziehungsberechtigte laden einander im Portal ein; Administratorinnen und Administratoren werden benachrichtigt |
-| Eigener Zugang ab Alter | 14 – Erziehungsberechtigte legen den Zugang für ihr Kind an; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern |
+| Eigener Zugang ab Alter | 14 (6 bis 18) – ab diesem Alter geben die Erziehungsberechtigten ihrem Kind im Portal eine eigene Anmelde-Adresse; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern. Die Verwaltung kann einem Kind die Anmeldung früher erlauben ([Anmelden](login.md#kinder-und-das-mindestalter)) |
 | Erziehungsberechtigung endet mit Alter | 18 – beide Seiten bekommen eine Mail; künftige Rechnungen gehen an die Person |
 | Was ein Kind selbst anmeldet | bleibt verborgen; oder die Erziehungsberechtigten erfahren, dass es eine Anmeldung gibt; oder ist sichtbar |
 
@@ -72,9 +72,11 @@ siehe [families.md](families.md#schalter-kinder-und-erziehungsberechtigte-verwen
 ## Seite der Person
 
 *Personen → (Person)* zeigt die Stammdaten mit der Adresse und einen **Überblick**: Erziehungsberechtigte, wer zahlt, Kinder, Rollen,
-Gruppen, Mitgliedschaften, Veranstaltungen mit Rolle und Status, Rechnungen, Einwilligungen und die Anmeldung (Adresse, letzte
-Anmeldung, zweiter Faktor). Veranstaltungen, Rechnungen und Einwilligungen erscheinen nur für Rollen mit dem Recht dafür; Antworten
-aus Formularen wie dem Sicherheitsblatt bleiben bei der Rolle Sicherheitsdaten. Darunter fügen Rollen, die Personen bearbeiten
+Gruppen, Mitgliedschaften, Veranstaltungen mit Rolle und Status, Rechnungen, Einwilligungen und die **Anmeldung**: darf sich anmelden
+oder warum nicht, jede Anmelde-Adresse mit *bestätigt* / *noch nicht bestätigt*, eine Sperre, eine frühe Anmeldung eines Kindes,
+letzte Anmeldung, zweiter Faktor ([Anmelden](login.md#stand-der-anmeldung)). Veranstaltungen, Rechnungen und Einwilligungen
+erscheinen nur für Rollen mit dem Recht dafür; Antworten aus Formularen wie dem Sicherheitsblatt bleiben bei der Rolle
+Sicherheitsdaten. Darunter fügen Rollen, die Personen bearbeiten
 dürfen, **Erziehungsberechtigte** hinzu und beenden sie (und wählen, wer zahlt), verknüpfen **Kinder**; die Rolle Sicherheitsdaten pflegt die weiteren
 **Notfallkontakte** der Person.
 
@@ -91,7 +93,9 @@ Erziehungsberechtigte ändern Telefonnummern, E-Mail-Adressen, ihre eigene Adres
 ihre Notfallkontakte selbst; wer das Thema
 *Geänderte Angaben* abonniert hat, wird benachrichtigt. Eine neue E-Mail-Adresse zählt, nachdem sie mit einem Link bestätigt wurde (24 Stunden); alle anderen
 Adressen der Person werden informiert. Links, die an die alte Adresse für die Anmeldung gesendet wurden, enden. Die Mail mit dem Link und die Seite, die er öffnet, sagen beide,
-welche Adresse durch welche ersetzt wird oder dass eine Adresse dazukommt.
+welche Adresse durch welche ersetzt wird oder dass eine Adresse dazukommt. So ändert sich eine bestätigte Anmelde-Adresse: Die
+Verwaltung kann sie nicht entfernen (nur solange die Anmeldung gesperrt ist), und die letzte Anmelde-Adresse lässt sich im Portal
+nicht entfernen ([Anmelden](login.md#geschützte-anmelde-adressen)).
 
 Wer in der Verwaltung arbeitet und keine Kinder hat, wird zur Verwaltung geleitet: Die Startseite führt dorthin, und das Portal sagt das.
 
@@ -105,7 +109,9 @@ Geschlecht gewählt wird. Weiblich und männlich haben standardmäßig keinen; d
 > gut planen können. Gibt es genug diverse Kinder, kommen sie gemeinsam in ein Zimmer.
 
 *Daten herunterladen* liefert eine Datei mit allem, was über die Person und die Kinder gespeichert ist (Art. 15 und 20 DSGVO), ohne Daten, die der
-Person verborgen sind. Administratorinnen und Administratoren können sie auf der Seite der Person erstellen.
+Person verborgen sind. Administratorinnen und Administratoren können sie auf der Seite der Person erstellen. *Meine Daten löschen*
+beantragt die Löschung bei der Verwaltung, mit einem Kästchen zur Bestätigung und einer vollen Anmeldung
+([Datenschutz](privacy.md#löschanfragen)).
 
 ## Stornierungen und Bestätigungen
 

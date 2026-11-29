@@ -2,9 +2,11 @@
 
 ## Rollen zuweisen
 
-*Personen → Person → Rollen* (nur Administratorinnen und Administratoren): Rolle, von, bis. Eine Person mit E-Mail-Adresse bekommt
-automatisch einen Zugang. Bitte ernennen Sie mindestens **zwei Administratorinnen oder Administratoren**, damit die Organisation
-nicht von einer Person abhängt. Die letzte Administration kann nicht entfernt werden.
+*Personen → Person → Rollen* (nur Administratorinnen und Administratoren): Rolle, von, bis. Eine Person, die eine Rolle für die
+Verwaltung bekommt und keine Anmelde-Adresse hat, bekommt ihre primäre E-Mail-Adresse als Anmelde-Adresse (*Verwendung →
+Anmeldung*), außer eine andere Person meldet sich schon damit an ([Anmelden](login.md#wer-sich-anmelden-darf)). Bitte ernennen Sie
+mindestens **zwei Administratorinnen oder Administratoren**, damit die Organisation nicht von einer Person abhängt. Die letzte
+Administration kann nicht entfernt werden.
 
 ## Rollen über Gruppen
 
@@ -40,8 +42,8 @@ jedes Jahr wechseln:
   Formulare, Zahlungen (*nach Zahlung: in Gruppe aufnehmen*) und Wartelisten nehmen nie jemanden in eine Gruppe mit Rollen auf** – der
   Schritt wird ausgelassen. Entfernen (z. B. eine Automation *aus Gruppe entfernen*) bleibt möglich. Eine Gruppe mit Rollen löschen
   nur Administrator:innen; das Löschen nimmt ihre Rollen mit.
-- Mitglieder, die eine Rolle für die Verwaltung bekommen, bekommen einen Login für ihre primäre E-Mail-Adresse, wie bei einer
-  Zuweisung an eine Person.
+- Mitglieder, die eine Rolle für die Verwaltung bekommen und keine Anmelde-Adresse haben, bekommen ihre primäre E-Mail-Adresse als
+  Anmelde-Adresse, wie bei einer Zuweisung an eine Person.
 - Rollen über Gruppen gelten überall, wo eine Rolle gilt: Rechte in der Verwaltung, zweiter Faktor, eigene Veranstaltungen,
   Freigebende von Automationen, Vier-Augen-Prinzip bei Auslagen, die Gruppenregel *Rolle*. Die Personenseite zeigt sie unter den
   eigenen Rollen (*Über Gruppen: Betreuung · Sommerlager 2027 (Team Sommerlager 2027)*).
@@ -73,7 +75,7 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 | Protokoll | bearbeiten | – | – | – | – | – |
 
 Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
-öffentliche Adresse, Websites für die Einbettung, Zeitzone und KI-Einstellungen.
+öffentliche Adresse, Websites für die Einbettung, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.
 
 *Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt – auch kein Löschen –, und der Server lehnt eine Änderung ohnehin ab.
 
@@ -106,11 +108,20 @@ Bis Version 0.32 konnte die Rolle auch das Protokoll und die Datenschutzseiten l
 neue Voreinstellung. Hat eine Administratorin oder ein Administrator die Rechte der Rolle geändert, bleiben sie – prüfen Sie sie unter
 *Administration → Rollen*.
 
-## Geschützte Zugänge
+## Geschützte Anmelde-Adressen
 
 Die E-Mail-Adresse einer Person mit Verwaltungsrolle ist der Schlüssel zur Verwaltung. Nur Administratorinnen und Administratoren
 und die Person selbst können sie ändern. Das gilt auch für Importe und für das Zusammenführen doppelter Einträge. Nur
 Administratorinnen und Administratoren können eine solche Person löschen.
+
+Für alle, auch ohne Rolle: Eine **bestätigte** Anmelde-Adresse kann im Formular der Person und über REST und MCP nicht entfernt
+werden und *Anmeldung* nicht verlieren (`422`); die Person ändert sie im Portal mit einem Bestätigungslink. **Solange die Anmeldung
+gesperrt ist**, dürfen Administrator:innen sie im Formular der Person entfernen oder ersetzen – für den Fall, dass jemand Fremdes das
+Postfach übernommen hat. Siehe [Anmelden](login.md#geschützte-anmelde-adressen).
+
+Die **Notfall-Sperre** (*Anmeldung vorübergehend sperren*) gibt es nur für Administrator:innen, gleich welche Rechte eine Rolle hat:
+Sie beendet sofort alle Sitzungen, Links und API-Tokens der Person. Die eigene Anmeldung lässt sich nicht sperren, und die letzte
+Administratorin oder der letzte Administrator, die oder der sich anmelden kann, auch nicht ([Anmelden](login.md#notfall-sperre)).
 
 ## Nur eigene Veranstaltungen
 

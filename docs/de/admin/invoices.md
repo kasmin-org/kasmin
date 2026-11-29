@@ -393,4 +393,4 @@ Die 20,00 werden zurücküberwiesen: *Guthaben* 20,00 an *Bank* 20,00. Danach sc
 |---|---|
 | `php artisan kasmin:invoices:remind` | stellt alle fälligen Erinnerungen sofort in die Warteschlange, ohne Freigabe (normalerweise macht das die Automatisierung) |
 | `php artisan kasmin:book-documents [--from=2027-01-01]` | bucht die Rechnungen, Gutschriften, Zahlungen und Rückzahlungen, die noch keine Buchung haben (ab der ersten Periode oder ab dem angegebenen Tag) |
-| `php artisan kasmin:login-link <e-mail>` | gibt einen einmaligen Anmeldelink für eine Person aus (für die Unterstützung, oder wenn Mail noch nicht funktioniert) |
+| `php artisan kasmin:login-link <e-mail>` | gibt einen einmaligen Anmeldelink für die Person aus, die sich mit dieser Anmelde-Adresse anmeldet (für die Unterstützung, oder wenn Mail noch nicht funktioniert); abgelehnt, wenn sich damit niemand anmelden darf (keine solche Adresse, gesperrt, anonymisiert oder zu jung). Der Link bestätigt die Adresse nicht |

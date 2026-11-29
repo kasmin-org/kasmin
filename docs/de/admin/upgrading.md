@@ -14,6 +14,11 @@ halb ersetzten Dateien; sie verschwindet von selbst.
 Eine Kommandozeile ist nicht nötig. Wo es eine gibt, macht `php artisan kasmin:upgrade` dasselbe, `php artisan kasmin:status` zeigt die
 Versionen, und Skripte für die Bereitstellung können `POST /system/hooks/upgrade` aufrufen (siehe [Hosting](hosting.md)). Docker aktualisiert beim Start von selbst.
 
+**Upgrade auf 0.34 (BREAKING): Person und Zugang sind eins.** Die Tabelle der Konten verschwindet; ihre Felder und jeder Verweis gehen
+zu den Personen ([Anmelden](login.md#update-von-033-breaking)). Administrator:innen melden sich während des ausstehenden Upgrades wie
+gewohnt an und bleiben danach angemeldet. Alle anderen Sitzungen und gemerkten Geräte der Versionen davor enden: Alle anderen melden
+sich mit einem neuen Link oder Code wieder an. Eine Kommandozeile ist nicht nötig.
+
 ## Automatische Updates
 
 *Administration → Globale Einstellungen → Automatische Updates* (Administratorinnen und Administratoren, nicht in Docker; **standardmäßig ein**, kann abgeschaltet werden): Eine neue Version wird vom

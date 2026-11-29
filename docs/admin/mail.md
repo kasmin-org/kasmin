@@ -29,7 +29,7 @@ exist. A mail to everybody knows no invoice number:
 
 | Group | For | Placeholders in addition to the general ones |
 |---|---|---|
-| General | mail to everybody or to a group, newsletter, mails about the account | none |
+| General | mail to everybody or to a group, newsletter, mails about the login | none |
 | Event and forms | information about an event, safety sheet (request, reminder, thanks) | event |
 | Registration and waitlist | confirmation, waitlist position, offer of a place, cancellation | event, registration |
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |

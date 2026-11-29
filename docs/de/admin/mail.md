@@ -29,7 +29,7 @@ es gibt. Eine Mail an alle kennt keine Rechnungsnummer:
 
 | Gruppe | Wofür | Platzhalter zusätzlich zu den allgemeinen |
 |---|---|---|
-| Allgemein | Mail an alle oder an eine Gruppe, Newsletter, Mails zum Konto | keine |
+| Allgemein | Mail an alle oder an eine Gruppe, Newsletter, Mails zur Anmeldung | keine |
 | Veranstaltung und Formulare | Infos zu einer Veranstaltung, Sicherheitsblatt (Bitte, Erinnerung, Dank) | Veranstaltung |
 | Anmeldung und Warteliste | Bestätigung, Wartelistenplatz, Platzangebot, Abmeldung | Veranstaltung, Anmeldung |
 | Rechnung und Zahlung | Rechnung, Zahlungserinnerung, Mahnung, Zahlungsbestätigung | Rechnung, Veranstaltung |

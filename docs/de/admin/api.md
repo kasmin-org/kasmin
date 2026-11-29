@@ -2,7 +2,8 @@
 
 Alles, was eine Anbindung oder ein KI-Assistent braucht, läuft über **API-Tokens**. Ein Token handelt im Namen der
 Administratorin oder des Administrators, die oder der es erstellt hat, begrenzt auf die dafür gewählten **Berechtigungen (Scopes)**.
-Es funktioniert nicht mehr, sobald diese Person die Rolle Administration verliert.
+Es funktioniert nicht mehr, sobald diese Person die Rolle Administration verliert oder sich nicht mehr anmelden darf (z. B. weil
+ihre Anmeldung gesperrt ist: Die Sperre widerruft alle ihre Tokens, siehe [Anmelden](login.md#notfall-sperre)).
 
 ## API-Tokens
 
@@ -27,6 +28,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 | `settings:write` | Einstellungen lesen und ändern – nicht Bankdaten, öffentliche Adresse, Testmodus, Einbettung, Zeitzone und KI-Einstellungen; Absenderprofile ändern; Webhooks; Stammdatenfelder anlegen, ändern und löschen |
 | `roles:write` | Rollen geben und nehmen – nie die Rolle Administration. Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `privacy:write` | Personen anonymisieren (kann nicht rückgängig gemacht werden). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
+| `logins:write` | die Anmeldung einer Person sperren und die Sperre aufheben (Notfall-Aktion). Über MCP zusätzlich `approvals:decide`. Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 
 Begrenzung: 120 Anfragen pro Minute und Token.
 
@@ -50,7 +52,8 @@ Basisadresse `https://your-kasmin.example/api/v1`, Header `Authorization: Bearer
 - IDs von Personen und Veranstaltungen sind ihre öffentlichen IDs (ULIDs), keine Nummern der Datenbank. Alles andere
   (Teilnahmen, Rechnungen, Zahlungen, Gruppen, Einteilungen, Einheiten, Mitgliedsarten, Rollen, Formulare, Mailvorlagen,
   Automatisierungen, Raten …) hat eine Nummer – siehe [IDs und Namen](#ids-und-namen).
-- `GET /me` zeigt das verwendete Token: Name, Scopes, Ablauf und die Person, für die es handelt.
+- `GET /me` zeigt das verwendete Token: Name, Scopes, Ablauf und die Person, für die es handelt (`person` mit `id` und `name`;
+  BREAKING 0.34: bis 0.33 `user`).
 
 ### IDs und Namen
 
@@ -94,7 +97,20 @@ Scopes `people:read` / `people:write`.
   `address` und `payer` (ID und Name der zahlenden erziehungsberechtigten Person, `null` ohne Erziehungsberechtigte); bis 0.33
   stand dort `families`.
 - Kontaktdaten: `GET|POST /people/{id}/contact-points` (`type` `email` oder `phone`, `value`, `purposes`,
-  `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Die Adresse, mit der sich eine Person anmeldet, kann nicht entfernt werden.
+  `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Eine E-Mail-Adresse mit `login` in `purposes` ist eine
+  Anmelde-Adresse ([Anmelden](login.md#wer-sich-anmelden-darf)); eine Adresse kann nur die Anmeldung einer Person sein – eine zweite
+  antwortet mit `422`. Eine **bestätigte** Anmelde-Adresse kann nicht entfernt werden (`422`): Die Person ändert sie im Portal;
+  solange ihre Anmeldung gesperrt ist, ersetzen Administrator:innen sie in der Verwaltung.
+- Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
+  `refusal` (`anonymised`, `locked`, `no_address` oder `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`,
+  `second_factor`, `locked` (`at`, `reason`, `by` oder `null`), `early_login_allowed_at` und `minimum_age`.
+  `POST /people/{id}/login/early` (`people:write`, `allowed` `true` oder `false`) erlaubt einem Kind die Anmeldung vor dem
+  Mindestalter der Einstellungen oder nimmt sie zurück (das Kind wird überall abgemeldet); `422`, wenn die Person das Mindestalter
+  erreicht hat. Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,
+  höchstens 500 Zeichen) beendet sofort alle Sitzungen, Links in Mails, Anmeldecodes, Freigabe-Links und API-Tokens der Person;
+  `POST /people/{id}/login/unlock` (freiwillig `note`) hebt sie auf. Die eigene Anmeldung und die letzte Administration, die sich
+  anmelden kann, werden abgelehnt (`403`), eine zweite Sperre oder ein Aufheben ohne Sperre antwortet mit `422`. Alle vier
+  antworten mit der Anmeldung, wie `GET /people/{id}/login` sie zeigt.
 - Erziehungsberechtigte: `GET|POST /people/{id}/guardians` (`guardian` = ID der Person; die Antwort führt die laufenden
   Erziehungsberechtigten an, `pays` kennzeichnet die zahlende Person), `DELETE /people/{id}/guardians/{guardian id}` beendet die
   Erziehungsberechtigung heute. Die zuerst verknüpfte erziehungsberechtigte Person zahlt; endet die Erziehungsberechtigung der
@@ -163,8 +179,8 @@ Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
 - **Ein Token kann die Rolle `administrator` nie geben oder nehmen** (403). In der Verwaltung dürfen nur Administratorinnen und Administratoren
   Rollen ändern; ein Token ist kein Mensch, deshalb bleibt diese Rolle dort bei einem Menschen. Die letzte Administration
   kann nirgends entfernt werden.
-- Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt, bekommt auch einen Zugang für ihre erste E-Mail-Adresse, wie in der
-  Verwaltung. Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
+- Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt und keine Anmelde-Adresse hat, bekommt ihre primäre E-Mail-Adresse
+  als Anmelde-Adresse, wie in der Verwaltung. Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
 - Rollen von Gruppen, die von Hand gepflegt werden ([Rollen über Gruppen](roles.md#rollen-über-gruppen)): `GET /groups/{number}/roles`,
   `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – mit `roles:write`, über MCP
   zusätzlich `approvals:decide`; die Rolle Administrator:in wird abgelehnt (403), Gruppen nach Regeln oder mit Warteliste antworten
@@ -625,7 +641,8 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 - `GET|PATCH /settings` (`settings:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
   ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `max_guardians` zählt
   pro Kind.
-- `GET /audit` (`audit:read`).
+- `GET /audit` (`audit:read`; `action` als Anfang, z. B. `login.`, `actor_type`, `from`, `to`). Personen haben die Akteursart
+  `person` (BREAKING 0.34: bis 0.33 `user`; das Update ändert die alten Einträge).
 
 ### Webhooks über die API
 
@@ -671,6 +688,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Token | `who_am_i` | – |
 | Personen | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Kontaktdaten | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
+| Anmeldung einer Person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **und** `approvals:decide` |
 | Erziehungsberechtigte, wer zahlt | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
 | Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership` | `people:read` / `people:write` |
@@ -738,13 +756,17 @@ den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern 
 - eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
   Verwaltung öffnen. Die zwei Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle
   *administrator* kann mit einem Token nie gegeben oder genommen werden, wie in der REST-API;
-- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier`): Die IBAN entscheidet, wohin Geld geht.
+- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier`): Die IBAN entscheidet, wohin Geld geht;
+- eine Anmeldung zu sperren oder die Sperre aufzuheben (`lock_login`, `unlock_login`): Ein Assistent darf niemanden von sich aus
+  aussperren. Die zwei Tools werden nur mit `logins:write` **und** `approvals:decide` angeboten, und der Assistent wird angewiesen,
+  nur auf ausdrücklichen Wunsch eines Menschen zu handeln.
 
 Über MCP erstellt Kasmin außerdem keine SEPA-Datei: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), und
 `pay_expense_claims` von einem Bankkonto erfasst nur die Auszahlung – der Assistent erfasst, was ein Mensch bezahlt hat, denn eine
 dafür erstellte Datei bekäme niemand.
 
-Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`, `settings:write`, `roles:write` und `finance:write`.
+Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`, `settings:write`, `roles:write`, `logins:write` und
+`finance:write`.
 
 **Gesundheits- und Sicherheitsdaten folgen der Einstellung „KI-Verarbeitung erlaubt“.** Mit „Nicht vertrauliche Daten“ zählen die Scopes
 `health:read` und `health:write` über MCP nicht, was immer das Token hat:
@@ -794,9 +816,9 @@ Beispiel für die Konfiguration eines MCP-Clients (das genaue Format hängt vom 
 
 Empfehlung: Geben Sie einem KI-Assistenten `automations:run`, aber nicht `approvals:decide` – er kann Läufe vorbereiten, die
 Freigebenden entscheiden per E-Mail. Geben Sie ihm `automations:write` nur, wenn er Automatisierungen einrichten soll; ohne
-`approvals:decide` bleiben die Freigaben, wie sie sind. Geben Sie `finance:write`, `privacy:write`, `settings:write` und
-`roles:write` nur für die jeweilige Aufgabe und mit einem Ablaufdatum: Damit kann ein Assistent ohne eine zweite Person Rechnungen
-ausstellen und stornieren, Personen anonymisieren und Einstellungen ändern.
+`approvals:decide` bleiben die Freigaben, wie sie sind. Geben Sie `finance:write`, `privacy:write`, `settings:write`,
+`roles:write` und `logins:write` nur für die jeweilige Aufgabe und mit einem Ablaufdatum: Damit kann ein Assistent ohne eine zweite
+Person Rechnungen ausstellen und stornieren, Personen anonymisieren, Einstellungen ändern und Anmeldungen sperren.
 
 ## Webhooks
 
@@ -839,6 +861,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 |---|---|---|---|---|
 | Personen: suchen, lesen, anlegen, ändern | ja | ja | ja | – |
 | Kontaktdaten, Erziehungsberechtigte | ja | ja | ja | – |
+| Anmeldung einer Person: Stand, frühe Anmeldung eines Kindes, Notfall-Sperre | ja | ja (Sperre mit `logins:write`) | ja (Sperren und Aufheben brauchen zusätzlich approvals:decide) | – |
 | Wer zahlt, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (Notfallkontakte nur mit „Alle Daten“) | – |
 | Doppelte Einträge: anführen, zusammenführen, als verschieden markieren | ja | ja | ja | – |
 | Mitgliedschaften einer Person (Art zuweisen) | ja | ja | ja | – |

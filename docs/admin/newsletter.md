@@ -44,7 +44,7 @@ consent with the date, the source and – for a subscription – the text the pe
 |---|---|---|---|
 | Public form of the kind *Newsletter* | anybody | `public_form` | double opt-in: nothing happens before the link in the confirmation mail is used (3 days valid) |
 | Question on another public form | anybody | `public_form` / `sign_up` | the same confirmation as the form itself |
-| Portal profile, section *Newsletter* | the person itself | `portal` | none needed: the login address is confirmed |
+| Portal profile, section *Newsletter* | the person itself | `portal` | none needed: the person is logged in with its own login address ([Login](login.md#confirmed-addresses)) |
 | Person page, action *Subscribe to the newsletter* / *Unsubscribe* | people (edit) | `admin` | only with the consent of the person, e.g. given on paper or by phone |
 | `PUT /people/{id}/newsletter`, MCP `set_person_newsletter` | tokens with `people:write` | `api` | as on the person page |
 | Link in every newsletter | the recipient | `mail_link` / `one_click` | page with a button, then a confirmation |

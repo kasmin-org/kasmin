@@ -29,7 +29,7 @@ published form, the old one keeps forwarding to it; still change the links on yo
 | Register for an event | the person is registered in the chosen role (age rule, places and waitlist apply) |
 | Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once |
 | Newsletter | the person is subscribed to the newsletter (only while the newsletter is on, see [Newsletter](newsletter.md)), optionally a group |
-| Sign-up (family account) | a legal guardian creates an account (name, e-mail, consent); after the confirmation the person exists and is logged in, optionally in a group. Children are added in the portal |
+| Sign-up (family account) | a legal guardian signs up (name, e-mail, consent); after the confirmation the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
 
 **Signing up** is only possible through a form of the kind *Sign-up (family account)*. Every installation has one, and it
 is **switched off** – also after the update from an older version, where everybody could sign up before. Switch it on (and
@@ -58,7 +58,7 @@ and every person has its own address and emergency contacts – see [Families, l
 | Setting | Default |
 |---|---|
 | Legal guardians per child (at most) | 3 – the same for every child, no exception for a single child; guardians invite each other in the portal; administrators are notified |
-| Own login from age | 14 – guardians create the login for their child; the child sees its safety sheet but cannot change it |
+| Own login from age | 14 (6 to 18) – from this age the legal guardians give their child an own login address in the portal; the child sees its safety sheet but cannot change it. The administration can allow the login of one child earlier ([Login](login.md#children-and-the-minimum-age)) |
 | Guardianship ends at age | 18 – both sides get a mail; future invoices go to the person |
 | What a child registers itself | hidden; or the legal guardians are told that there is a registration; or visible |
 
@@ -68,7 +68,8 @@ Without children (global switch *Use children and legal guardians* off) the sett
 ## Person page
 
 *People → (person)* shows the master data with the address and an **overview**: legal guardians, who pays, children, roles,
-groups, memberships, events with role and status, invoices, consents and the login (address, last login, second factor).
+groups, memberships, events with role and status, invoices, consents and the **login**: may log in or why not, every login address
+with *confirmed* / *not confirmed yet*, a lock, an early login of a child, last login, second factor ([Login](login.md#login-status)).
 Events, invoices and consents appear only for roles with the right for them; answers of forms such as the safety sheet stay
 with the safety role. Below, people who may edit people add and end **legal guardians** (and choose who pays), link
 **children**; the role for safety data keeps the further **emergency contacts** of the person.
@@ -85,7 +86,9 @@ Legal guardians change phone numbers, e-mail addresses, their own address and th
 their emergency contacts themselves; subscribers of the topic
 *profile updates* are notified. A new e-mail address counts after it was confirmed with a link (24 hours); all other addresses of the person
 are told. Links sent to the old login address end. The mail with the link and the page it opens both say which address is replaced by
-which, or that an address is added.
+which, or that an address is added. This is the way to change a confirmed login address: the administration cannot remove it (only
+while the login is locked), and nobody can remove the last login address in the portal
+([Login](login.md#protected-login-addresses)).
 
 Who works in the administration and has no children is led to the admin interface: the start page goes there, and the portal says so.
 
@@ -99,7 +102,8 @@ gender is picked. Female and male have none by default; diverse has this one, wh
 > can plan properly. If there are enough diverse children, they share a room.
 
 *Download data* gives a file with everything stored about the person and the children (Art. 15 and 20 GDPR), without data that is hidden from
-the person. Administrators can create it on the person page.
+the person. Administrators can create it on the person page. *Delete my data* asks the administration for the deletion, with a
+confirmation checkbox and a full login ([Data protection](privacy.md#deletion-requests)).
 
 ## Cancellations and confirmations
 

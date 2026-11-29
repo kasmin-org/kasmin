@@ -45,8 +45,9 @@ The keys and passwords of the installation are left out; every view is recorded 
 
 ## System notifications
 
-System notifications go **only to users with the administrator role**. They appear at the top of the admin interface
-after login until they are dismissed and are sent **once** by e-mail:
+System notifications go **only to people with the administrator role who may log in** (not locked, see
+[Login](login.md#who-may-log-in)). They appear at the top of the admin interface after login until they are dismissed and are
+sent **once** by e-mail:
 
 - the cron job does not run
 - the installed PHP version is the lowest one still supported (with its end-of-support date) – update PHP before
@@ -98,7 +99,7 @@ key, the new installation reads everything as before.
      that is not cached and not stored; once you leave it, they are gone.
 2. **Confirm once more**: administrators with a second factor type the current code of their authenticator app;
    without a second factor (e.g. `KASMIN_SECOND_FACTOR` off) *Send the code by mail* sends a one-time code to the
-   address of the login – valid for 10 minutes and once, sent directly and not kept in the mail log.
+   login address of the administrator – valid for 10 minutes and once, sent directly and not kept in the mail log.
 3. Keep the file or the lines **apart from the backups**: in a password safe, on a USB stick in the safe of the
    organisation, with a second person of the board. A key next to the backups protects nothing.
 
@@ -198,7 +199,7 @@ key fails, it does not damage the data.
 | Protects against | Does not protect against |
 |---|---|
 | a backup or a copy of the database that gets lost or is stolen | somebody who can read the files of the server (they find `.env` next to the database access) |
-| a leak of the database (e.g. a database server shared with other customers of the hoster) | an administrator, or somebody logged in with an administrator's account – Kasmin shows them the data |
+| a leak of the database (e.g. a database server shared with other customers of the hoster) | an administrator, or somebody logged in as an administrator – Kasmin shows them the data |
 | looking into the tables with phpMyAdmin | a key kept next to the backups |
 | | losing the key: then the encrypted data are gone, also for you |
 

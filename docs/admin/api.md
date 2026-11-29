@@ -2,7 +2,8 @@
 
 Everything an integration or an AI assistant needs goes through **API tokens**. A token acts on behalf of the
 administrator who created it, limited to the **scopes** chosen for it. It stops working when that person loses the
-administrator role.
+administrator role or may no longer log in (e.g. its login is locked: the lock revokes all its tokens, see
+[Login](login.md#emergency-lock)).
 
 ## API tokens
 
@@ -27,6 +28,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 | `settings:write` | read and change settings – not bank data, public address, test mode, embedding, time zone and AI settings; change sender profiles; webhooks; create, change and delete custom fields |
 | `roles:write` | give and take roles – never the role administrator. Give it only to tokens a person controls |
 | `privacy:write` | anonymise people (cannot be undone). Give it only to tokens a person controls |
+| `logins:write` | lock the login of a person and lift the lock (emergency action). Via MCP also `approvals:decide`. Give it only to tokens a person controls |
 
 Rate limit: 120 requests per minute per token.
 
@@ -50,7 +52,8 @@ Base URL `https://your-kasmin.example/api/v1`, header `Authorization: Bearer kas
 - Ids of people and events are their public ids (ULIDs), not database numbers. Everything else
   (participations, invoices, payments, groups, divisions, units, membership types, roles, forms, mail templates,
   automations, instalments …) has a number – see [Ids and names](#ids-and-names).
-- `GET /me` shows the token in use: name, scopes, expiry and the user it acts for.
+- `GET /me` shows the token in use: name, scopes, expiry and the person it acts for (`person` with `id` and `name`; BREAKING
+  0.34: up to 0.33 `user`).
 
 ### Ids and names
 
@@ -92,7 +95,19 @@ Scopes `people:read` / `people:write`.
   `address` and `payer` (id and name of the paying legal guardian, `null` without legal guardians); up to 0.33 it
   had `families`.
 - Contact data: `GET|POST /people/{id}/contact-points` (`type` `email` or `phone`, `value`, `purposes`,
-  `is_primary`), `DELETE /people/{id}/contact-points/{number}`. The address a person logs in with cannot be removed.
+  `is_primary`), `DELETE /people/{id}/contact-points/{number}`. An e-mail address with `login` in `purposes` is a login address
+  ([Login](login.md#who-may-log-in)); an address can be the login of one person only – a second one answers `422`. A
+  **confirmed** login address cannot be removed (`422`): the person changes it in the portal; while its login is locked,
+  administrators replace it in the admin interface.
+- Login of a person ([Login](login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
+  (`anonymised`, `locked`, `no_address` or `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
+  `locked` (`at`, `reason`, `by`, or `null`), `early_login_allowed_at` and `minimum_age`. `POST /people/{id}/login/early`
+  (`people:write`, `allowed` `true` or `false`) lets a child log in before the minimum age of the settings or withdraws it (the
+  child is logged out everywhere); `422` if the person has reached the minimum age. The emergency lock needs the own scope
+  `logins:write`: `POST /people/{id}/login/lock` (`reason`, required, at most 500 characters) ends at once all sessions, links in
+  mails, login codes, approval links and API tokens of the person; `POST /people/{id}/login/unlock` (optional `note`) lifts it.
+  The own login and the last administrator who can log in are refused (`403`), a second lock or an unlock without lock answers
+  `422`. All four answer with the login as `GET /people/{id}/login` shows it.
 - Legal guardians: `GET|POST /people/{id}/guardians` (`guardian` = id of the person; the answer lists the running
   legal guardians, `pays` marks the paying one), `DELETE /people/{id}/guardians/{guardian id}` ends the guardianship
   today. The first legal guardian linked pays; if the guardianship of the paying one ends, the next one pays. `POST`
@@ -159,8 +174,8 @@ Reading with `people:read`, changing with the own scope `roles:write`.
 - **A token can never give or take the role `administrator`** (403). In the admin interface only administrators
   may change roles; a token is not a person, so this role stays with a person there. The last administrator
   cannot be removed anywhere.
-- A person who gets a role for the admin interface also gets a login for its primary e-mail address, as in the
-  admin interface. Give `roles:write` only to tokens a person controls.
+- A person who gets a role for the admin interface and has no login address gets its primary e-mail address as login
+  address, as in the admin interface. Give `roles:write` only to tokens a person controls.
 - Roles of groups kept by hand ([Roles through groups](roles.md#roles-through-groups)): `GET /groups/{number}/roles`,
   `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – with `roles:write`, via MCP also
   `approvals:decide`; the role administrator is refused (403), groups by rules or with a waitlist answer 422.
@@ -603,7 +618,8 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   them (`people:write`, `health:write` for *Safety* …), otherwise the row is an error.
 - `GET|PATCH /settings` (`settings:write`). `use_children` (*Use children and legal guardians*) is switched off only
   while nobody has a running legal guardian, else `422` with the message; `max_guardians` counts per child.
-- `GET /audit` (`audit:read`).
+- `GET /audit` (`audit:read`; `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`). People are the actor type
+  `person` (BREAKING 0.34: up to 0.33 `user`; the update changes the old entries).
 
 ### Webhooks via the API
 
@@ -648,6 +664,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Token | `who_am_i` | – |
 | People | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Contact data | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
+| Login of a person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **and** `approvals:decide` |
 | Legal guardians, who pays | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership` | `people:read` / `people:write` |
@@ -714,12 +731,16 @@ change the name, trigger and settings of an automation and to switch it on or of
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin
   interface. The two tools are only offered with `roles:write` **and** `approvals:decide`. The role
   *administrator* can never be given or taken with a token, as in the REST API;
-- give a supplier an IBAN or another one (`create_supplier`, `update_supplier`): the IBAN decides where money goes.
+- give a supplier an IBAN or another one (`create_supplier`, `update_supplier`): the IBAN decides where money goes;
+- lock a login or lift the lock (`lock_login`, `unlock_login`): an assistant must not lock somebody out on its own. The two
+  tools are only offered with `logins:write` **and** `approvals:decide`, and the assistant is told to act only on the explicit
+  wish of a human.
 
 Kasmin also makes no SEPA file via MCP: `pay_supplier_invoice(s)` with `sepa` is refused (422), and `pay_expense_claims` from a
 bank account only records the payout – the assistant records what a human has paid, as nobody would get a file made for it.
 
-These limits apply to MCP only; in the REST API `automations:write`, `settings:write`, `roles:write` and `finance:write` are enough.
+These limits apply to MCP only; in the REST API `automations:write`, `settings:write`, `roles:write`, `logins:write` and
+`finance:write` are enough.
 
 **Health and safety data follow the setting "AI processing allowed".** With "Non-confidential data" the scopes
 `health:read` and `health:write` do not count via MCP, whatever the token has:
@@ -769,9 +790,9 @@ Example configuration of an MCP client (the exact format depends on the client):
 
 Recommendation: give an AI assistant `automations:run` but not `approvals:decide` – it can prepare runs, the
 approvers decide by e-mail. Give it `automations:write` only if it should set up automations; without
-`approvals:decide` the approvals stay as they are. Give `finance:write`, `privacy:write`, `settings:write` and
-`roles:write` only for the task at hand and with an expiry date: with them an assistant can issue and cancel
-invoices, anonymise people and change settings without a second person.
+`approvals:decide` the approvals stay as they are. Give `finance:write`, `privacy:write`, `settings:write`,
+`roles:write` and `logins:write` only for the task at hand and with an expiry date: with them an assistant can issue and cancel
+invoices, anonymise people, change settings and lock logins without a second person.
 
 ## Webhooks
 
@@ -814,6 +835,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 |---|---|---|---|---|
 | People: search, read, create, change | yes | yes | yes | – |
 | Contact data, legal guardians | yes | yes | yes | – |
+| Login of a person: status, early login of a child, emergency lock | yes | yes (lock with `logins:write`) | yes (lock and unlock also need approvals:decide) | – |
 | Who pays, address, emergency contacts | yes | yes (emergency contacts need health:read) | yes (emergency contacts only with "All data") | – |
 | Duplicates: list, merge, dismiss | yes | yes | yes | – |
 | Memberships of a person (assign type) | yes | yes | yes | – |

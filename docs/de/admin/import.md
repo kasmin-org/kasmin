@@ -31,9 +31,9 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 | `first_name`, `last_name` | Pflicht |
 | `birth_date` | `YYYY-MM-DD` oder `DD.MM.YYYY` |
 | `gender` | |
-| `email`, `phone` | der Person selbst (Erwachsene; sie bekommen einen Zugang) |
+| `email`, `phone` | der Person selbst (Erwachsene; die E-Mail-Adresse wird ihre Anmelde-Adresse, außer eine andere Person meldet sich schon damit an – siehe [Anmelden](login.md#wer-sich-anmelden-darf)) |
 | `street`, `postal_code`, `city`, `country` | Adresse der Person; in der Zeile eines Kindes auch die seiner neuen Erziehungsberechtigten ohne Adresse |
-| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | erste erziehungsberechtigte Person (macht die Zeile zu einem Kind; die erziehungsberechtigte Person bekommt einen eigenen Eintrag und einen Zugang und zahlt für das Kind, wenn es noch keine zahlende erziehungsberechtigte Person hat) |
+| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | erste erziehungsberechtigte Person (macht die Zeile zu einem Kind; die erziehungsberechtigte Person bekommt einen eigenen Eintrag, ihre E-Mail-Adresse als Anmelde-Adresse – außer eine andere Person meldet sich schon damit an – und zahlt für das Kind, wenn es noch keine zahlende erziehungsberechtigte Person hat) |
 | `guardian1_name` | wahlweise der ganze Name in einem Feld („Vorname Nachname“) |
 | `guardian2_…` | zweite erziehungsberechtigte Person, dieselben Felder |
 | `family` | optionaler Schlüssel der Familie: In Zeilen mit demselben Schlüssel werden Erziehungsberechtigte ohne E-Mail-Adresse an ihrem Namen als dieselbe Person erkannt |
@@ -45,7 +45,9 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 Der Import folgt den Regeln der Verwaltung: Eine erziehungsberechtigte Person zu viel (*Erziehungsberechtigte pro Kind
 (höchstens)*) wird nicht verknüpft, ebenso wenig die Erziehungsberechtigten einer Person, die *Erziehungsberechtigung endet mit
 Alter* erreicht hat; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
-aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung abgelehnt.
+aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung abgelehnt. Importierte E-Mail-Adressen gelten als
+*noch nicht bestätigt*, bis sich die Person zum ersten Mal mit einer davon anmeldet ([Anmelden](login.md#bestätigte-adressen)); eine
+eigene Bestätigungsmail ist nicht nötig.
 
 ### Stammdatenfelder
 

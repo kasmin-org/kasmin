@@ -14,6 +14,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   Refreshing the drafts after a change of a registration (portal, list of participants, REST) took over 100 s, and the
   invoice automation worked out every pending payer again for every item. Now the event is loaded once per run (10 s,
   7 s for refreshing), with the same invoices and discounts.
+- The step *Create invoice draft* of an own automation made the draft out to any legal guardian of a child (the first the
+  database gave), not to its paying legal guardian (R2).
 
 ### Security
 

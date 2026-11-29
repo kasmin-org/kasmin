@@ -47,6 +47,7 @@ return [
         'opening_not_reversible' => 'Kasmin makes this opening from the documents from before the start of the accounting: it is corrected through them (e.g. a credit note, a refund, assigning a payment), never reversed here.',
         'closed_period' => 'The period “:period” (:from – :to) is closed. Reopen it first to book anything in it.',
         'closed' => 'The period :period is closed. Reopen it first to change anything in it.',
+        'receipt_file' => 'The receipt file must be a file uploaded for the receipt.',
         'unbalanced' => 'Debit (:debit) and credit (:credit) must be equal and more than 0.',
         'account' => 'Choose an active account for every line.',
         'both_sides' => 'A line has either a debit or a credit amount, not both.',

@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\SupplierInvoice;
 use App\Models\User;
+use App\Support\Accounting\Journal;
+use App\Support\Accounting\SupplierInvoices;
 use App\Support\Audit\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -18,7 +20,7 @@ class SupplierInvoiceReceiptController extends Controller
         abort_unless($user instanceof User && $user->canViewFinance(), 403);
         $model = SupplierInvoice::query()->findOrFail($invoice);
         $path = (string) $model->receipt_path;
-        abort_unless($path !== '' && Storage::disk('local')->exists($path), 404);
+        abort_unless(Journal::isReceiptFile($path, [SupplierInvoices::RECEIPTS]) && Storage::disk('local')->exists($path), 404);
         Audit::record('supplier_invoice.receipt_viewed', $model);
 
         return Storage::disk('local')->download($path, 'supplier-invoice-'.$model->id.'.'.pathinfo($path, PATHINFO_EXTENSION), ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);

@@ -41,6 +41,29 @@ class Journal
     /** Accounts kept per supplier (open items): the payables of supplier invoices. */
     public const PER_SUPPLIER = ['supplier_payables'];
 
+    /** The folders of receipt files: typed bookings, expense claims and supplier invoices. */
+    public const RECEIPT_FOLDERS = ['receipts', ExpenseClaims::RECEIPTS, SupplierInvoices::RECEIPTS];
+
+    /**
+     * Whether a stored path is a receipt file: in one of the folders of receipt files, with no way out of them. Every other
+     * file of the installation (backups, imports, mail attachments) is never booked or served as the receipt of a booking.
+     *
+     * @param  list<string>  $folders
+     */
+    public static function isReceiptFile(string $path, array $folders = self::RECEIPT_FOLDERS): bool
+    {
+        if ($path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_starts_with($path, '/') || str_contains($path, "\0")) {
+            return false;
+        }
+        foreach ($folders as $folder) {
+            if (str_starts_with($path, $folder.'/') && strlen($path) > strlen($folder) + 1) {
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     /**
      * Whether the booking can be reversed in the journal now. The opening of the open items and the bookings Kasmin adds to
      * it come from documents (a source): they are corrected through the documents, never reversed here.
@@ -64,8 +87,12 @@ class Journal
         $kind = $entry['kind'] ?? 'manual';
         $date = Carbon::parse($entry['date'])->startOfDay();
         $source = $entry['source'] ?? null;
+        $receiptPath = ($entry['receipt_path'] ?? null) === '' ? null : ($entry['receipt_path'] ?? null);
+        if ($receiptPath !== null && ! self::isReceiptFile($receiptPath)) {
+            throw AccountingException::because('receipt_file'); // only an uploaded receipt, never another file of the installation
+        }
 
-        return DB::transaction(function () use ($entry, $lines, $kind, $date, $source, $closing) {
+        return DB::transaction(function () use ($entry, $lines, $kind, $date, $source, $closing, $receiptPath) {
             if ($source !== null && ($entry['once'] ?? true)) {
                 // Locked, so that two requests booking the same document at once cannot both find it unbooked.
                 $source->newQuery()->whereKey($source->getKey())->lockForUpdate()->first();
@@ -95,7 +122,7 @@ class Journal
             DB::table('system_meta')->where('key', 'journal_last_number')->update(['value' => (string) $number, 'updated_at' => now()]);
             $model = JournalEntry::query()->create([
                 'number' => $number, 'date' => $date->toDateString(), 'text' => mb_substr(trim($entry['text']), 0, 250),
-                'receipt' => $entry['receipt'] ?? null, 'receipt_path' => $entry['receipt_path'] ?? null, 'kind' => $kind,
+                'receipt' => $entry['receipt'] ?? null, 'receipt_path' => $receiptPath, 'kind' => $kind,
                 'source_type' => $source?->getMorphClass(), 'source_id' => $source?->getKey(),
                 // Made by the system (e.g. the opening) when created_by_id is given as null.
                 'period_closing_id' => $entry['period_closing_id'] ?? null, 'created_by_id' => array_key_exists('created_by_id', $entry) ? $entry['created_by_id'] : auth()->id(),

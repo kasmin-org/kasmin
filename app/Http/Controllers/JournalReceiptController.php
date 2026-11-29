@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\JournalEntry;
 use App\Models\User;
+use App\Support\Accounting\Journal;
 use App\Support\Audit\Audit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
@@ -27,7 +28,8 @@ class JournalReceiptController extends Controller
     public static function download(JournalEntry $entry): StreamedResponse
     {
         $path = (string) $entry->receipt_path;
-        abort_unless($path !== '' && Storage::disk('local')->exists($path), 404, (string) __('statements.receipt.gone'));
+        // Only a file of the receipt folders – never another private file of the installation (backups, imports).
+        abort_unless(Journal::isReceiptFile($path) && Storage::disk('local')->exists($path), 404, (string) __('statements.receipt.gone'));
         Audit::record('journal.receipt_viewed', $entry, null, ['number' => $entry->number]);
 
         return Storage::disk('local')->download($path, 'receipt-'.$entry->number.'.'.pathinfo($path, PATHINFO_EXTENSION), ['Cache-Control' => 'private, no-store', 'X-Content-Type-Options' => 'nosniff']);

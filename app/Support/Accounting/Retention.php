@@ -45,16 +45,7 @@ final class Retention
     /** Whether a stored path lies in one of the folders of receipt files (no way out of them). */
     public static function inFolders(string $path): bool
     {
-        if ($path === '' || str_contains($path, '..') || str_contains($path, '\\') || str_starts_with($path, '/')) {
-            return false;
-        }
-        foreach (self::FOLDERS as $folder) {
-            if (str_starts_with($path, $folder.'/')) {
-                return true;
-            }
-        }
-
-        return false;
+        return Journal::isReceiptFile($path, self::FOLDERS);
     }
 
     /** Years receipt files are kept, or null: kept for good (also for a value that is not a number of years). */

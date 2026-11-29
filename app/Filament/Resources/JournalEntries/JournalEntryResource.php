@@ -97,7 +97,8 @@ class JournalEntryResource extends Resource
             BookingDate::make('date', __('accounting.date'))->required()->default(now()),
             TextInput::make('text')->label(__('accounting.text'))->required()->maxLength(250),
             TextInput::make('receipt')->label(__('accounting.receipt'))->maxLength(120),
-            FileUpload::make('receipt_path')->label(__('accounting.receipt_file'))->disk('local')->directory('receipts')->visibility('private')
+            // A new upload only: a path typed into the state of the form is refused (no other file of the installation).
+            FileUpload::make('receipt_path')->label(__('accounting.receipt_file'))->disk('local')->directory('receipts')->visibility('private')->preventFilePathTampering()
                 ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png', 'image/heic'])->maxSize(10240),
             Repeater::make('lines')->label(__('accounting.lines'))->minItems(2)->defaultItems(2)->columns(['md' => 5])->addActionLabel(__('accounting.add_line'))->schema([
                 Select::make('account')->label(__('accounting.account'))->required()->searchable()->options($accounts)->live()->columnSpan(['md' => 2]),

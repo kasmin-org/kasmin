@@ -278,6 +278,12 @@ Periode offen ist, sonst heute (er braucht wie jede Buchung eine offene Periode)
 Umbuchungen zwischen Fonds und eingegebene Eröffnungen; Buchungen aus Belegen und die Eröffnung der offenen Posten werden über die Belege
 korrigiert.
 
+**Die Belegdatei** ist immer eine im Formular hochgeladene Datei: Kasmin legt sie im Ordner der Belege ab und öffnet als Beleg einer
+Buchung nur Dateien der Belegordner (eingegebene Buchungen, Auslagen, Eingangsrechnungen) – nie eine andere private Datei der
+Installation wie eine Sicherung oder einen Import, auch nicht, wenn jemand statt eines Uploads einen eigenen Pfad schickt. Eine Buchung
+mit so einem Pfad wird abgelehnt (*Die Belegdatei muss eine für den Beleg hochgeladene Datei sein*), und eine Buchung, deren
+gespeicherter Pfad woandershin zeigt, antwortet mit *nicht gefunden*.
+
 ## Die Veranstaltung einer Buchung
 
 Jede Zeile einer Buchung kann die **Veranstaltung** nennen, für die sie ist. Kasmin füllt sie selbst aus, und in einer eingegebenen

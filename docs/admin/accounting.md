@@ -273,6 +273,12 @@ opposite sides, so everything stays traceable – on the day in the field *Date*
 period is open, else today (it needs an open period, like every booking). Typed-in bookings, fund transfers and typed-in
 openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents.
 
+**The receipt file** is always a file uploaded in the form: Kasmin keeps it in the folder of receipts and opens only files of
+the receipt folders (typed bookings, expense claims, supplier invoices) as the receipt of a booking – never another private file
+of the installation such as a backup or an import, also not when somebody sends a path of their own instead of an upload. A
+booking with such a path is refused (*The receipt file must be a file uploaded for the receipt*), and a booking whose stored path
+points elsewhere answers *not found*.
+
 ## The event of a booking
 
 Every line of a booking can name the **event** it is for. Kasmin fills it in by itself and you can choose it in a typed booking:

@@ -47,6 +47,7 @@ return [
         'opening_not_reversible' => 'Diese Eröffnung legt Kasmin aus den Belegen von vor dem Start der Buchhaltung an: Sie wird über diese korrigiert (z. B. mit einer Gutschrift, einer Rückzahlung, dem Zuordnen einer Zahlung), nie hier storniert.',
         'closed_period' => 'Die Periode „:period“ (:from – :to) ist abgeschlossen. Öffnen Sie sie zuerst wieder, um darin zu buchen.',
         'closed' => 'Die Periode :period ist abgeschlossen. Öffnen Sie sie zuerst wieder, um darin etwas zu ändern.',
+        'receipt_file' => 'Die Belegdatei muss eine für den Beleg hochgeladene Datei sein.',
         'unbalanced' => 'Soll (:debit) und Haben (:credit) müssen gleich und größer als 0 sein.',
         'account' => 'Wählen Sie für jede Zeile ein aktives Konto.',
         'both_sides' => 'Eine Zeile hat entweder einen Soll- oder einen Haben-Betrag, nicht beides.',

@@ -211,6 +211,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Security
 
+- **Receipt files of typed bookings:** the file field of *New booking* took any path sent instead of an upload, and the receipt
+  download (admin and `GET /accounting/bookings/{id}/receipt`) served it – a role that may book could download any private file of
+  the installation, e.g. a database backup. A booking now keeps only a file of the receipt folders (`receipts/`, `expense-receipts/`,
+  `supplier-invoices/`, no `..`; otherwise it is refused), the form refuses a path that was not uploaded, and the downloads of
+  bookings, expense claims and supplier invoices serve only files of their receipt folder (404 otherwise).
 - **Delete buttons ask the permission to delete.** The admin interface did not check it for its delete buttons: a role that may only
   view the accounting (e.g. auditors) could delete an unused account or an empty fund, and a treasurer, who may edit the prices of an
   event, could delete the event.

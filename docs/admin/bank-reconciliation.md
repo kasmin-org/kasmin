@@ -85,7 +85,10 @@ order:
 - Every transfer in a SEPA file of Kasmin has its own reference (end-to-end id): `KASMIN-A` plus the number of the
   expense claim, `KASMIN-P` plus person and claims for one transfer per person, `KASMIN-S` plus the payments of supplier
   invoices. Many banks show it on the statement (often as *EREF*). Kasmin reads the reference with and without spaces,
-  because banks break long references into lines.
+  because banks break long references into lines. SEPA allows **35 characters**: one transfer for many claims or invoices
+  keeps the numbers that fit whole and ends with `+`, e.g. `KASMIN-S10-11-12-13-14-15-16-17-18+` for the payments 10 to 24
+  of one supplier – never a number cut in two (`…-18-1` would name payment 1). The line is then matched with the payments
+  named and the others of the same file to the same IBAN, if together they make its amount.
 - Banks often book a whole SEPA file as **one line** with its total (Kasmin's files ask for that). If the statement
   shows the identifier of the file, the line is matched automatically; with only the total it is a suggestion, because
   the same amount could be something else.

@@ -198,6 +198,16 @@ class BankReconciliation
             if ($named->isNotEmpty() && $sum($named) === $amount) {
                 return [$ids($named), true];
             }
+            // A transfer of many payments names only the first ones (the end-to-end id has 35 characters, "KASMIN-S12-13+"):
+            // with the others of the same file to the same payee it makes the amount.
+            $batches = $named->pluck('batch')->unique();
+            $payees = $named->map(fn (array $c) => Iban::normalise((string) $c['iban']))->unique();
+            if ($named->isNotEmpty() && $batches->count() === 1 && $batches->first() !== null && $payees->count() === 1 && $payees->first() !== '') {
+                $transfer = $candidates->filter(fn (array $c) => $c['batch'] === $batches->first() && Iban::normalise((string) $c['iban']) === $payees->first());
+                if ($sum($transfer) === $amount) {
+                    return [$ids($transfer), true];
+                }
+            }
         }
         foreach (self::fileIds($reference) as $messageId) {
             $batch = TransferBatch::query()->where('message_id', $messageId)->value('id');

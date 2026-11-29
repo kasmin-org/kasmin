@@ -185,6 +185,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **SEPA files:** the end-to-end id of one transfer for many expense claims or supplier invoices was cut at 35 characters, often
+  in the middle of a number, which the bank reconciliation then read as the id of another payment. The id keeps only whole numbers
+  and ends with `+` when not all fit; such a line is matched with the payments named and the others of the same file to the same
+  IBAN.
 - **Split payments for a later event:** the part booked on another account (e.g. the rest of the payment as a donation) got the
   event of the invoice, was deferred like a deposit and could then never be booked as wanted – the booking of the payment failed
   from then on. Only the money, the receivables and the credits of a payment name the event now.

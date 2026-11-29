@@ -282,6 +282,29 @@ class BankReconciliationTest extends TestCase
     }
 
     /**
+     * One transfer for many invoices: the end-to-end id keeps the ids that fit into 35 characters whole and ends with "+";
+     * the statement line names the first ones, and with the others of the file to the same payee it is matched.
+     */
+    public function test_a_long_transfer_keeps_whole_ids_and_is_matched_by_its_file_and_payee(): void
+    {
+        $other = app(Suppliers::class)->create(['name' => 'Corner shop']);
+        foreach (range(1, 9) as $n) { // payments 1 to 9, so that the transfer has two-digit ids
+            app(SupplierInvoices::class)->pay([app(SupplierInvoices::class)->enter($other, ['number' => 'C-'.$n, 'issued_on' => '2027-07-01', 'amount_cents' => 500, 'text' => 'Milk'])], Account::system('cash'), '2027-07-01');
+        }
+        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $invoices = array_map(fn (int $n) => app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-'.$n, 'issued_on' => '2027-07-01', 'amount_cents' => 1000, 'text' => 'Night '.$n]), range(1, 15));
+        $xml = (string) app(SupplierInvoices::class)->pay($invoices, Account::system('bank'), '2027-07-05', true, true)['sepa'];
+        $this->assertSame(1, preg_match('#<EndToEndId>([^<]+)</EndToEndId>#', $xml, $m));
+        $this->assertSame('KASMIN-S10-11-12-13-14-15-16-17-18+', $m[1], '35 characters, no id cut in two');
+        $this->assertSame(['S10', 'S11', 'S12', 'S13', 'S14', 'S15', 'S16', 'S17', 'S18'], BankReconciliation::tokens($m[1]));
+
+        $this->import([['06.07.2027', '-150,00', $m[1].' Invoices L-1 to L-15', 'Hillside Lodge', '']]);
+        $line = $this->line('150,00');
+        $this->assertSame('matched', $line->status);
+        $this->assertCount(15, $this->numbers($line));
+    }
+
+    /**
      * Reversing a supplier payment locks its booking before it reads anything else and reads the statement with a lock: on
      * MariaDB/MySQL a plain read would come from the snapshot of the first read, so a line matched with the payment while
      * the reversal waited for the lock was not seen and a confirmed payment was reversed.

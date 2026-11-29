@@ -533,7 +533,7 @@ class ExpenseClaims
     {
         $groups = $perPerson ? $claims->groupBy('person_id')->values() : $claims->map(fn (ExpenseClaim $c) => collect([$c]));
         $payments = $groups->map(fn (Collection $group) => [
-            'id' => ($perPerson ? 'KASMIN-P'.$group->first()?->person_id.'-' : 'KASMIN-A').$group->pluck('id')->implode('-'),
+            'id' => SepaCreditTransfer::endToEndId($perPerson ? 'KASMIN-P'.$group->first()?->person_id.'-' : 'KASMIN-A', $group->pluck('id')),
             'name' => (string) $group->first()?->account_holder, 'iban' => (string) $group->first()?->iban,
             'cents' => (int) $group->sum('amount_cents'), 'text' => $this->transferText($group->pluck('purpose')->implode(', ')),
         ])->all();

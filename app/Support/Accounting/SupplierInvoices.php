@@ -424,7 +424,7 @@ class SupplierInvoices
                 $text .= ', '.self::text('transfer_customer', ['number' => (string) $supplier->customer_number]);
             }
 
-            return ['id' => 'KASMIN-S'.$group->pluck('id')->implode('-'), 'name' => $supplier->name, 'iban' => (string) $first->iban, 'cents' => (int) $group->sum('amount_cents'), 'text' => $text];
+            return ['id' => SepaCreditTransfer::endToEndId('KASMIN-S', $group->pluck('id')), 'name' => $supplier->name, 'iban' => (string) $first->iban, 'cents' => (int) $group->sum('amount_cents'), 'text' => $text];
         })->values()->all();
 
         $messageId = SepaCreditTransfer::messageId();

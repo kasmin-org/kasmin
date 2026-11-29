@@ -86,7 +86,11 @@ Reihenfolge:
 - Jede Überweisung in einer SEPA-Datei von Kasmin hat eine eigene Referenz (End-to-End-ID): `KASMIN-A` und die Nummer der
   Auslage, `KASMIN-P` und Person und Auslagen bei einer Überweisung je Person, `KASMIN-S` und die Zahlungen von
   Eingangsrechnungen. Viele Banken zeigen sie auf dem Auszug (oft als *EREF*). Kasmin liest den Verwendungszweck mit und
-  ohne Leerzeichen, weil Banken lange Texte in Zeilen umbrechen.
+  ohne Leerzeichen, weil Banken lange Texte in Zeilen umbrechen. SEPA erlaubt **35 Zeichen**: Eine Überweisung für viele
+  Auslagen oder Rechnungen behält die Nummern, die ganz hineinpassen, und endet mit `+`, z. B.
+  `KASMIN-S10-11-12-13-14-15-16-17-18+` für die Zahlungen 10 bis 24 an eine Lieferant:in – nie eine halbierte Nummer
+  (`…-18-1` nennte die Zahlung 1). Die Zeile wird dann den genannten Zahlungen und den anderen derselben Datei an dieselbe
+  IBAN zugeordnet, wenn sie zusammen ihren Betrag ergeben.
 - Banken buchen eine ganze SEPA-Datei oft als **eine Zeile** mit ihrer Summe (Kasmins Dateien verlangen das). Zeigt der
   Auszug die Kennung der Datei, wird die Zeile automatisch zugeordnet; mit nur der Summe ist es ein Vorschlag, weil
   derselbe Betrag auch etwas anderes sein könnte.

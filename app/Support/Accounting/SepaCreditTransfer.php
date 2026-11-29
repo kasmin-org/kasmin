@@ -125,6 +125,31 @@ class SepaCreditTransfer
         return mb_substr($clean === '' ? '-' : $clean, 0, $length);
     }
 
+    /**
+     * The end-to-end id of a transfer of Kasmin: the prefix and the ids of what it pays, e.g. KASMIN-S12-13. SEPA allows 35
+     * characters: a longer list keeps the ids that fit whole and ends with "+" – never a number cut in two, which the bank
+     * reconciliation would read as the id of another payment. The rest of the transfer is found by its file and payee.
+     *
+     * @param  iterable<int|string>  $ids
+     */
+    public static function endToEndId(string $prefix, iterable $ids): string
+    {
+        $all = array_map('strval', is_array($ids) ? array_values($ids) : iterator_to_array($ids, false));
+        $id = $prefix.implode('-', $all);
+        if (strlen($id) <= 35) {
+            return $id;
+        }
+        $kept = [];
+        foreach ($all as $part) {
+            if (strlen($prefix.implode('-', [...$kept, $part]).'+') > 35) {
+                break;
+            }
+            $kept[] = $part;
+        }
+
+        return $prefix.implode('-', $kept).'+';
+    }
+
     /** Identifiers: at most 35 characters without spaces. */
     private static function id(string $value): string
     {

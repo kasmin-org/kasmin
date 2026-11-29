@@ -100,9 +100,10 @@ IBAN, amount and reference automatically.
 ### Single invoices
 
 For anything that is not an instalment of an event – a camp T-shirt, a lost key, tents lent to another group –
-*Accounting → Invoices → Single invoice* writes a **draft** for one person: the recipient and any number of lines, each
-with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same through REST
-(`POST /invoices`) and MCP (`create_invoice`).
+*Accounting → Invoices → Single invoice* writes a **draft** for one person – or, with *Invoice to: an organisation*, for a
+firm, an organiser or a municipality of the [address book](organisations.md) (since 0.35) –: the recipient and any number
+of lines, each with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same
+through REST (`POST /invoices` with `payer` or `organisation`) and MCP (`create_invoice`).
 
 Every line also says **what it is booked on** in the accounting (section 7):
 

@@ -6,6 +6,33 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Invoices to organisations (V11):** one **address book** of organisations (*Accounting → Address book*) – firms,
+  organisers, municipalities –, each a *customer*, a *supplier* or both, with contact person, address, e-mail, VAT number
+  (UID), *invoices by post*, IBAN (encrypted), BIC, customer number and note; also while *Use accounting* is off. A single
+  invoice goes to a person or to an organisation (*Invoice to*); name, address with *Attn.* the contact person and the VAT
+  number are copied onto the invoice (printed as *VAT number of the recipient*) and never change. Credit notes, reminders,
+  reminder fees and payment confirmations go to the organisation (its e-mail address; mails without portal links); payments
+  are assigned as for people, more than the open amount and the payments of a cancelled invoice become a **credit of the
+  organisation**. The accounting keeps receivables and credits per organisation (the organisation in the line, also in the
+  opening, the report *Open items* and typed bookings on receivables and credits). REST `GET|POST /organisations`,
+  `GET|PATCH|DELETE /organisations/{organisation}`, `organisation` in `POST /invoices` and `GET /invoices`, `organisation` and
+  `payer_vat_id` of invoices, `credit_of_organisation` of payments, `lines.*.organisation` of bookings; MCP
+  `list_organisations`, `get_organisation`, `create_organisation`, `update_organisation`, `delete_organisation`, `create_invoice`
+  with `organisation`. Documentation: *Address book* (new page).
+
+### Changed
+
+- **BREAKING – suppliers are part of the address book (V11):** the table `suppliers` is now `organisations`; every supplier of
+  before is an organisation that is a supplier (same number, name, IBAN, customer number; supplier invoices, payments and
+  bookings keep it). The page *Suppliers* is *Address book*; a supplier invoice for an entry that is only a customer makes it a
+  supplier. REST `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{supplier}` and the MCP tools
+  `list_suppliers`, `create_supplier`, `update_supplier`, `delete_supplier` are gone – use `/organisations` and the tools of the
+  address book (`POST /organisations` needs `is_supplier` or `is_customer`). An organisation stays a supplier while it has
+  supplier invoices and a customer while it has invoices; deleting needs no invoices, supplier invoices, payments and bookings.
+- The report *Open items* names its second column *Person, organisation or supplier*.
+
 ## [0.34.0] - 2026-11-29
 
 ### Added

@@ -288,8 +288,9 @@ Scopes `finance:read` / `finance:write`.
   Jede Position hat `revenue_account` und `cost_center` (Name und `…_id`) – worauf eine Position einer Einzelrechnung gebucht
   wird; `null` bei Positionen, die nach den Regeln für Veranstaltungen und Mitgliedsbeiträge gebucht werden. Die Positionen einer
   Gutschrift spiegeln ihre Rechnung: `amount`, `gross` und `discount` mit umgekehrtem Vorzeichen.
-- `POST /invoices` schreibt eine **Einzelrechnung** als Entwurf, wie *Einzelrechnung*: `payer` (öffentliche ID der Person) und
-  `lines` (1 bis 50) mit `description`, `amount` und optional `revenue_account` (ID oder genauer Name eines Ertragskontos;
+- `POST /invoices` schreibt eine **Einzelrechnung** als Entwurf, wie *Einzelrechnung*: `payer` (öffentliche ID der Person) –
+  oder stattdessen `organisation` (Nummer oder genauer Name einer Organisation aus dem [Adressbuch](organisations.md), seit 0.35;
+  genau eines der beiden) – und `lines` (1 bis 50) mit `description`, `amount` und optional `revenue_account` (ID oder genauer Name eines Ertragskontos;
   Vorgabe *Sonstige Einnahmen*) und `cost_center` (ID oder genauer Name; Vorgabe die Standard-Kostenstelle des Kontos, sonst die
   Standard-Kostenstelle). Die Antwort ist der Entwurf; ausgestellt wird er mit `POST /invoices/{number}/issue`. MCP: `create_invoice`.
 - `POST /invoices/{number}/issue` stellt einen Entwurf aus (Nummer, Referenz, Fälligkeitsdatum) und sendet ihn an die zahlungspflichtige Person, wie
@@ -476,10 +477,13 @@ Beispiel: `POST /expense-claims/pay` mit `{"claims": [12, 13], "account": "bank"
 Scopes `finance:read` / `finance:write`. Siehe [Eingangsrechnungen](supplier-invoices.md). Lieferant:innen werden mit ID oder
 genauem Namen angesprochen; IBANs erscheinen nur maskiert.
 
-- `GET /accounting/suppliers` (`active`, `search`): mit `open` (was noch geschuldet ist) und `invoices` (ihre Anzahl),
-  `POST /accounting/suppliers` (`name`, `address`, `email`, `iban`, `bic`, `customer_number`, `note`, `active`),
-  `PATCH /accounting/suppliers/{id}` (nur die gesendeten Felder; `iban` `null` entfernt sie), `DELETE /accounting/suppliers/{id}`
-  (nur ohne Rechnungen und Buchungen – sonst `active` `false`).
+- Lieferant:innen sind Einträge im Adressbuch (seit 0.35, auch ohne Buchhaltung; siehe [Adressbuch](organisations.md)):
+  `GET /organisations` (`kind` = `supplier` oder `customer`, `active`, `search`): mit `receivable`, `payable` (`open`, wie bisher:
+  was ihr noch geschuldet wird) und `invoices` (ihre Anzahl), `GET /organisations/{Nummer oder Name}`, `POST /organisations`
+  (`name`, `is_supplier` und/oder `is_customer`, `contact_person`, `address`, `email`, `postal_mail`, `vat_id`, `iban`, `bic`,
+  `customer_number`, `note`, `active`), `PATCH /organisations/{id}` (nur die gesendeten Felder; `iban` `null` entfernt sie),
+  `DELETE /organisations/{id}` (nur ohne Rechnungen, Eingangsrechnungen, Zahlungen und Buchungen – sonst `active` `false`).
+  **BREAKING (0.35):** `/accounting/suppliers` gibt es nicht mehr.
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in Seiten,
   die früheste Fälligkeit zuerst, mit den `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
   `due_on`, `amount`, `account`, `cost_center`, `event` = öffentliche ID der Veranstaltung, für die sie ist, `text`; sofort gebucht, ohne Datei).
@@ -722,7 +726,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
 | Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
-| Lieferant:innen, Eingangsrechnungen | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
+| Adressbuch (Lieferant:innen und Kund:innen), Eingangsrechnungen | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Anlagen | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Anzahlungen für spätere Veranstaltungen | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
 | Zahlungsausgänge des Kontoauszugs | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |

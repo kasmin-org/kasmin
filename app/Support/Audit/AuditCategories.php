@@ -65,7 +65,7 @@ final class AuditCategories
         'EmergencyContact' => 'safety',
         'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',
         'AllocationRule' => 'finance', 'Fund' => 'finance', 'Period' => 'finance', 'Advance' => 'finance', 'ExpenseClaim' => 'finance',
-        'FixedAsset' => 'finance', 'Supplier' => 'finance', 'SupplierInvoice' => 'finance', 'SupplierPayment' => 'finance',
+        'FixedAsset' => 'finance', 'Supplier' => 'finance', 'Organisation' => 'finance', 'SupplierInvoice' => 'finance', 'SupplierPayment' => 'finance',
         'OutgoingPayment' => 'finance', 'EventFlatRate' => 'finance',
         'MailAccount' => 'mail', 'MailTemplate' => 'mail', 'Mailing' => 'mail', 'SenderProfile' => 'mail',
         'Automation' => 'automations',

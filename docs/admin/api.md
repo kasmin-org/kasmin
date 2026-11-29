@@ -280,8 +280,9 @@ Scopes `finance:read` / `finance:write`.
   what it is for. Every line has `revenue_account` and `cost_center` (name and `…_id`) – what a line of a single
   invoice is booked on; `null` for lines that are booked by the rules of events and membership fees. The lines of a
   credit note mirror its invoice: `amount`, `gross` and `discount` with the opposite sign.
-- `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person)
-  and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
+- `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person) –
+  or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md), since 0.35;
+  exactly one of the two) – and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
   account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
   else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
   `create_invoice`.
@@ -457,10 +458,13 @@ Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank"
 Scopes `finance:read` / `finance:write`. See [Supplier invoices](supplier-invoices.md). Suppliers are named by id or exact
 name; IBANs are only shown masked.
 
-- `GET /accounting/suppliers` (`active`, `search`): with `open` (what is still owed) and `invoices` (their number),
-  `POST /accounting/suppliers` (`name`, `address`, `email`, `iban`, `bic`, `customer_number`, `note`, `active`),
-  `PATCH /accounting/suppliers/{id}` (only the fields sent; `iban` `null` removes it), `DELETE /accounting/suppliers/{id}` (only
-  without invoices and bookings – otherwise `active` `false`).
+- Suppliers are entries of the address book (since 0.35, also without the accounting; see [Address book](organisations.md)):
+  `GET /organisations` (`kind` = `supplier` or `customer`, `active`, `search`): with `receivable`, `payable` (`open`, as before:
+  what is still owed to it) and `invoices` (their number), `GET /organisations/{id or name}`, `POST /organisations` (`name`,
+  `is_supplier` and/or `is_customer`, `contact_person`, `address`, `email`, `postal_mail`, `vat_id`, `iban`, `bic`,
+  `customer_number`, `note`, `active`), `PATCH /organisations/{id}` (only the fields sent; `iban` `null` removes it),
+  `DELETE /organisations/{id}` (only without invoices, supplier invoices, payments and bookings – otherwise `active` `false`).
+  **BREAKING (0.35):** `/accounting/suppliers` is gone.
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in
   pages, the earliest due first, with the `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
   `due_on`, `amount`, `account`, `cost_center`, `event` = public id of the event it is for, `text`; booked at once, without the file).
@@ -697,7 +701,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
-| Suppliers, supplier invoices | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
+| Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
 | Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |

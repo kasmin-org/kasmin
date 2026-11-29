@@ -8,7 +8,7 @@
   There is one sender. Templates and mailings do not choose one.
 - **Mail account**: how the mails are sent – SMTP (SSL/TLS on port 465 or STARTTLS on 587, certificate always
   checked) or direct delivery – and optionally IMAP. Only with IMAP ("send and receive") Kasmin can store a copy
-  of every sent mail in a folder (e.g. `Sent`) and assign replies and bounces to people and families. Rate limits
+  of every sent mail in a folder (e.g. `Sent`) and assign replies and bounces to people. Rate limits
   (per minute, hour, day) follow the limits of your provider – mails above the limit go out in the next run.
 - *Send test mail* checks the connection; *Generate DKIM key* is for direct delivery.
 
@@ -35,7 +35,7 @@ exist. A mail to everybody knows no invoice number:
 | Invoice and payment | invoice, payment reminder, overdue notice, payment confirmation | invoice, event |
 | Membership and groups | offer of a place in a group | group |
 
-The general ones exist in every group: salutation, recipient, family, children, organisation, links. The list of
+The general ones exist in every group: salutation, recipient, children, organisation, links. The list of
 templates is arranged by group. *Insert placeholder* and *Insert condition* offer only the placeholders of the group
 of the template, and saving refuses a placeholder of another group with a message that names it. The group of a
 standard template is fixed; for your own templates you choose it.
@@ -58,12 +58,14 @@ available):
 | `{{ salutation }}` | "Guten Tag First Last," for adults (formal), "Hallo First," for children – gender-neutral |
 | `{{ recipient.first_name }}`, `.last_name`, `.full_name`, `.age` | the recipient |
 | `{{ children }}` | list of the children the mail is about (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
-| `{{ family.name }}` | family |
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child` | registration |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | invoice (invoice, reminder and payment mails), see [Invoices](invoices.md) |
 | `{{ organisation.name }}` | your organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | personal login link (limited, valid 30 days) and portal |
+
+`{{ family.name }}` is gone since 0.34, as families are not stored: the update replaced it in the templates by
+`{{ recipient.last_name }}`.
 
 Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
@@ -87,7 +89,9 @@ Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, 
 
 *Communication → Mailings*: template (those of the group *General*; with the participants of an event as recipients
 also *Event and forms* – other groups need data a mailing does not have, and mails of the system are never offered), recipients (groups, event participants with status), send to legal
-guardians / the person / both, one mail per family. *Prepare* renders all mails and holds them: page through them,
+guardians / the person / both (while *Use children and legal guardians* is off there is no such choice: every mail goes to
+the person), and *One mail per recipient*: each recipient gets one mail that lists its own children – a legal guardian
+of two children one mail, two legal guardians of a child one each; switched off, one mail per child. *Prepare* renders all mails and holds them: page through them,
 edit single mails if wanted, then *Send*. People who opted out, have no address or a bad address are excluded and listed.
 
 *Review* shows the finished mails one by one, who is left out, and the progress while sending. A mailing can be paused,

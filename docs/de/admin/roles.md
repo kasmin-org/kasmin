@@ -13,7 +13,7 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 
 | Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Lagerleitung | Rechnungsprüfung |
 |---|---|---|---|---|---|---|
-| Personen, Familien, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – |
+| Personen, Erziehungsberechtigte, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – |
 | Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen |
 | Formulare | bearbeiten | bearbeiten | – | – | – | – |
 | Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen |
@@ -48,7 +48,7 @@ die ganze Buchhaltung und ändert nichts:
 **Personenbezogene Daten** sieht die Rechnungsprüfung so weit, wie diese Seiten sie zeigen: Namen der Zahlenden und ihre Adresse im PDF
 der Rechnung, Zahlungen, wie sie von der Bank kamen (Name, IBAN, Verwendungszweck), Namen und IBANs bei Rückzahlungen, Namen, Zwecke und
 Belege von Auslagen und Vorschüssen, Namen in den offenen Posten und im Journal, Teilnehmende von Veranstaltungen mit Stand und ermäßigten
-Plätzen. Die Rechnungsprüfung sieht **nicht** die Personenseiten mit Kontaktdaten, Familien, Gruppen, Formulare und Sicherheitsblätter,
+Plätzen. Die Rechnungsprüfung sieht **nicht** die Personenseiten mit Kontaktdaten, Erziehungsberechtigten, Gruppen, Formulare und Sicherheitsblätter,
 Gesundheitsdaten, Mails und Aussendungen, das Protokoll, die Datenschutzseiten (Löschanträge, Einwilligungen) und die Einstellungen, und
 sie kann nicht nach Personen suchen.
 
@@ -79,7 +79,7 @@ Eigene Veranstaltungen sind Veranstaltungen,
 
 Sie zählen bis 180 Tage nach dem Ende (*Administration → Organisation → Eigene Veranstaltungen: Tage Zugriff nach dem Ende*). Personen mit einer solchen Rolle sehen diese Veranstaltungen, deren Teilnehmende und die Erziehungsberechtigten dieser Teilnehmenden,
 die Listen und den Zeitplan. Hat sich ein Kind selbst angemeldet, werden seine Erziehungsberechtigten nicht angezeigt. Alles andere ist gesperrt: andere
-Veranstaltungen, Familien, Gruppen, Importe, Statistik, Aussendungen, die Liste „Zu erledigen“ und die Suche nach anderen Personen.
+Veranstaltungen, Gruppen, Importe, Statistik, Aussendungen, die Liste „Zu erledigen“ und die Suche nach anderen Personen.
 Gesundheitsdaten brauchen zusätzlich das Recht *Sicherheitsblätter und Gesundheitsdaten* in der Rolle und gelten dann ebenfalls nur
 für die eigenen Veranstaltungen.
 

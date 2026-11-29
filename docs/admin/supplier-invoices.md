@@ -74,7 +74,7 @@ file, is corrected by cancelling (section 5) and entering the invoice again.
 be paid from Kasmin, but they are **not booked**: their expense belongs to the time before. Put what is still open of
 them into the opening booking – *Payables to suppliers* with the supplier on the line (*Accounting → Bookings → New
 booking* offers the supplier on that account). Their payments are booked as usual. If the first period is later moved
-to start earlier, Kasmin books these invoices then (as it does with invoices of families).
+to start earlier, Kasmin books these invoices then (as it does with the invoices it issues).
 
 The **dates** of the invoice, of a payment and of a cancellation are checked like every date that is booked (see
 [Accounting → Which period a date belongs to](accounting.md#which-period-a-date-belongs-to)): right below the field Kasmin shows the period
@@ -137,7 +137,7 @@ moment pay it once; the second one gets a message that it is paid.
   navigation shows how many are overdue or due within a week.
 - *Accounting → Reports → Open supplier invoices* lists every invoice still to pay on a day: supplier, number, invoice
   date, due date, amount, paid, open and the days overdue, with the total – as Excel, CSV or PDF.
-- *Accounting → Reports → Open items* shows the payables **per supplier**, next to what families owe and what the
+- *Accounting → Reports → Open items* shows the payables **per supplier**, next to what payers owe and what the
   organisation owes people.
 
 ## 5. Cancelling the rest

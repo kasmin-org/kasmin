@@ -1,7 +1,7 @@
 # Mit einem KI-Assistenten umsteigen
 
 Der Umstieg von einem anderen Programm (einer Tabelle, Webling, einer anderen Vereinssoftware) ist vor allem Zuordnungsarbeit: Welche
-Spalte ist welches Feld, welche Personen gehören zu einer Familie, welche Zeilen sind doppelt. Ein KI-Assistent, der über **MCP** mit
+Spalte ist welches Feld, wer ist für wen erziehungsberechtigt, welche Zeilen sind doppelt. Ein KI-Assistent, der über **MCP** mit
 Kasmin verbunden ist (oder ein Skript mit der REST-API), kann das meiste davon erledigen: den alten Export lesen, zuordnen, Probeläufe starten,
 Ihnen das Ergebnis erklären – und erst importieren, nachdem Sie zugestimmt haben.
 
@@ -15,7 +15,7 @@ Ein Umstieg gibt personenbezogene Daten an den KI-Dienst weiter. Prüfen Sie, be
       Ihre Daten nicht zum Trainieren.
 - [ ] **Datenminimierung**: Exportieren Sie nur die Felder, die Sie übernehmen; lassen Sie weg, was Kasmin nicht braucht.
 - [ ] **Gesundheits- und Sicherheitsdaten** (Allergien, Medikamente …) werden **nicht** an die KI weitergegeben, außer Ihre Organisation
-      hat das ausdrücklich beschlossen. Importieren Sie sie getrennt (z. B. indem die Familien sie im Portal eintragen).
+      hat das ausdrücklich beschlossen. Importieren Sie sie getrennt (z. B. indem die Erziehungsberechtigten sie im Portal eintragen).
 - [ ] **Einstellung** *KI-Verarbeitung erlaubt* in Kasmin: „Nicht vertrauliche Daten“ für einen gewöhnlichen Umstieg.
 - [ ] **Token** für den Assistenten: MCP eingeschaltet, nur `people:read`, `events:read`, `import:write` (und was Sie
       wirklich brauchen), eine kurze Laufzeit; widerrufen Sie es nach dem Umstieg.
@@ -27,10 +27,12 @@ Ein Umstieg gibt personenbezogene Daten an den KI-Dienst weiter. Prüfen Sie, be
    (siehe [API und MCP](api.md)).
 2. Geben Sie dem Assistenten den Export (oder lassen Sie stattdessen Webling über den Import-Assistenten einlesen).
 3. Lassen Sie ihn die Spalten den [Importfeldern](import.md#felder) **zuordnen** und **`import_preview`** mit einem gleichbleibenden
-   Namen der Quelle (z. B. `webling`) und den IDs der Quelle ausführen.
-4. **Prüfen** Sie den Probelauf mit dem Assistenten: Fehler, doppelte Einträge, Vorschläge für Familien („mittel“ = nur dieselbe
-   Adresse). Korrigieren Sie die Daten oder ergänzen Sie Schlüssel in `family`.
-5. **`import_people`**. Prüfen Sie einige Familien in Kasmin.
+   Namen der Quelle (z. B. `webling`) und den IDs der Quelle ausführen. Ohne Kinder lassen Sie die Spalten für Erziehungsberechtigte
+   leer: Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, werden solche Zeilen abgelehnt.
+4. **Prüfen** Sie den Probelauf mit dem Assistenten: Fehler, doppelte Einträge, Vorschläge für Familien – Zeilen, deren
+   Erziehungsberechtigte dieselben Personen sind („mittel“ = nur dieselbe Adresse). Korrigieren Sie die Daten oder ergänzen Sie
+   Schlüssel in `family`.
+5. **`import_people`**. Prüfen Sie einige Kinder in Kasmin: Erziehungsberechtigte, wer zahlt, Adresse.
 6. Wenn etwas schiefgegangen ist: **`rollback_import`** (oder *Personen → Importe → Zurückrollen*), korrigieren, noch einmal importieren.
 7. Solange beide Systeme nebeneinander laufen, wiederholen Sie die Schritte 3–5 mit derselben Quelle; Zeilen werden aktualisiert, nicht verdoppelt.
 

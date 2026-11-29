@@ -12,7 +12,8 @@ hat Termine, Ort, Treffpunkt, einen Status (Entwurf → Angekündigt → Anmeldu
 
 - **Plätze** (leer = unbegrenzt) und **Reserveplätze**
 - **Mindestalter und Höchstalter** – berechnet zum Beginn der Veranstaltung oder zu einem anderen Stichtag
-- **Anmeldung durch**: Erziehungsberechtigte, die Person selbst oder nur das Team
+- **Anmeldung durch**: Erziehungsberechtigte, die Person selbst oder nur das Team (solange *Kinder und Erziehungsberechtigte
+  verwenden* aus ist: die Person selbst oder nur das Team)
 
 Anmeldungen sind standardmäßig **sofort verbindlich**. Schalten Sie das aus, dann sind Anmeldungen Anfragen, die das Team
 bestätigt.
@@ -56,8 +57,9 @@ In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Schaltfläche oben) die
    - *Alter mischen* und *Geschlechter mischen* – für Gruppen und Dienste: Jede Gruppe bekommt jüngere und ältere Kinder und etwa denselben Anteil
      jedes Geschlechts.
    - *Geschlechter trennen* – für Zimmer: Niemand teilt ein Zimmer mit einem anderen Geschlecht. In einem Zimmer sind ähnliche Altersstufen zusammen.
-   - *Geschwister* getrennt (üblich bei Gruppen), zusammen (üblich bei Zimmern) oder wie es kommt. Geschwister sind Kinder derselben Familie oder mit
-     denselben Erziehungsberechtigten.
+   - *Geschwister* getrennt (üblich bei Gruppen), zusammen (üblich bei Zimmern) oder wie es kommt. Geschwister sind alle aus derselben
+     [Familie](families.md), also über Erziehungsberechtigte verknüpft. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist,
+     wird diese Option nicht angeboten.
    - Nachwuchs-Betreuung und Teammitglieder werden zuerst verteilt: eine Person in jede Gruppe, bevor eine zweite dazukommt.
 2. **Vorschlag für alle ohne Platz** füllt die Gruppen. Die Größen bleiben gleich, und die Plätze eines Zimmers werden nie überschritten. Wer
    nicht hineinpasst, bleibt unter *Noch nicht eingeteilt*.
@@ -80,8 +82,8 @@ Storniert jemand, rücken alle dahinter nach.
 
 - **Reihung**: pro Rolle, Kriterien nacheinander – Vorrang, zuletzt dabei, Anzahl bisheriger Veranstaltungen. Zuletzt entscheidet
   immer das Anmeldedatum. Das Portal zeigt die Regel, aber nie die Gründe anderer.
-- **Vorrang** (Geschwister nimmt teil, soziale Gründe, anderer Grund) setzt das Team; ein Geschwisterkind, das teilnimmt, zählt automatisch (nicht, wenn es
-  sich selbst angemeldet hat). Vorrang und Notizen sind intern.
+- **Vorrang** (Geschwister nimmt teil, soziale Gründe, anderer Grund) setzt das Team; ein Geschwisterkind, das teilnimmt, zählt automatisch (jemand
+  aus derselben Familie, nicht, wenn es sich selbst angemeldet hat; nicht, solange *Kinder und Erziehungsberechtigte verwenden* aus ist). Vorrang und Notizen sind intern.
 - *Veranstaltungen → Warteliste* zeigt die Reihung mit ihrem Grund und offene Angebote mit ihren Fristen. Das Team kann einen Platz anbieten (außer der Reihe
   nur mit Begründung), einen Reserveplatz vergeben, Vorrang setzen oder jemanden mit Begründung **überspringen**: Der Platz auf der Liste bleibt, aber es gibt keine
   Angebote, bis das zurückgenommen wird.
@@ -98,3 +100,6 @@ und Administratoren an diesem Tag eine Mail, wenn noch Reserveplätze frei sind;
 
 Erziehungsberechtigte registrieren sich unter `/register` mit Name und E-Mail-Adresse und erhalten einen Anmeldelink. Im Portal
 legen sie Kinder an, sehen die offenen Veranstaltungen, die zum Alter des Kindes passen, melden an (oder setzen das Kind auf die Warteliste) und stornieren.
+Ein Kind, das im Portal angelegt wird, bekommt die Adresse der erziehungsberechtigten Person, die es anlegt, und diese Person zahlt für
+es; beides lässt sich auf der Seite des Kindes ändern (siehe [Familien](families.md)). Solange *Kinder und Erziehungsberechtigte
+verwenden* aus ist, hat das Portal keine Kinder: Alle melden sich selbst an.

@@ -46,9 +46,12 @@ Platzhalter in Mailvorlagen funktionieren also weiter.
 
 ## Notfallkontakte
 
-Die **Erziehungsberechtigten sind immer die ersten Notfallkontakte**. Sie werden automatisch mit ihren Telefonnummern übernommen.
-Weitere Notfallkontakte (z. B. Großeltern) gehören zur **Familie** und erscheinen auf dem Sicherheitsblatt jedes
-Kindes der Familie. Die Erziehungsberechtigten legen die Reihenfolge auf der Seite *Notfallkontakte* fest.
+Die **Erziehungsberechtigten sind immer die ersten Notfallkontakte**. Sie werden automatisch mit ihren Telefonnummern übernommen;
+ihre Reihenfolge legen sie im Portal auf der Seite *Notfallkontakte* fest. Weitere Notfallkontakte (z. B. Großeltern) gehören der
+**Person**, die sie einträgt – im Portal oder auf der Personenseite mit dem Recht *Sicherheitsblätter und Gesundheitsdaten* (Ansehen
+zum Sehen, Bearbeiten zum Ändern), bis zu zehn –, und erscheinen auf ihrem eigenen Sicherheitsblatt und auf dem jedes ihrer Kinder.
+Das Sicherheitsblatt eines Kindes zeigt seine Erziehungsberechtigten, seine eigenen Kontakte und die seiner Erziehungsberechtigten,
+jeden Kontakt einmal (siehe [Familien](families.md#notfallkontakte)).
 
 ## Bestätigung und Verlauf
 
@@ -65,8 +68,9 @@ Die Automatisierung *Erinnerungen Sicherheitsblatt* sendet zuerst die Bitte, das
 nur bestätigt werden muss –, und danach Erinnerungen. Nach der Bestätigung bekommt die erziehungsberechtigte Person eine Dankesmail; schalten Sie die
 Mailvorlage aus, wenn Sie das nicht möchten. Bestehende Installationen bekommen die zwei neuen Vorlagen mit dem Update.
 
-*Veranstaltungen → Listen → Fehlende Sicherheitsblätter* führt die Familien an; wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung
-(braucht das Recht, Veranstaltungen oder Sicherheitsblätter zu bearbeiten; eine Familie wird innerhalb von 12 Stunden nicht zweimal erinnert).
+*Veranstaltungen → Listen → Fehlende Sicherheitsblätter* führt die Familien an; wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
+jede Empfängerin und jeder Empfänger bekommt eine Mail mit den eigenen Kindern (braucht das Recht, Veranstaltungen oder
+Sicherheitsblätter zu bearbeiten; niemand wird innerhalb von 12 Stunden zweimal erinnert).
 
 Webhook `form.confirmed`: Formular, Person und Zeit, nie Werte oder Feldnamen.
 

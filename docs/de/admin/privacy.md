@@ -3,8 +3,9 @@
 ## Löschanfragen
 
 Personen können mit dem Link in jeder Mail die Löschung ihrer Daten beantragen. *Administration → Löschung und
-Aufbewahrung* führt die offenen Anfragen an. **Prüfen** zeigt, was gelöscht wird (Kontaktdaten, Zugang, Formularangaben inkl.
-Sicherheitsblätter, Mails, Verbindungen zu Familie und Gruppen) und was erhalten bleiben muss, mit dem Grund:
+Aufbewahrung* führt die offenen Anfragen an. **Prüfen** zeigt, was gelöscht wird (Kontaktdaten, Adresse, Zugang, Formularangaben inkl.
+Sicherheitsblätter, die Notfallkontakte, die die Person eingetragen hat, Mails, Verbindungen zu Erziehungsberechtigten und Kindern,
+Verbindungen zu Gruppen) und was erhalten bleiben muss, mit dem Grund:
 
 - Rechnungen innerhalb der gesetzlichen Aufbewahrungsfrist (Einstellung, Voreinstellung 7 Jahre) – der Name bleibt auf der Rechnung;
 - Teilnahmen, anonymisiert, für Statistiken (Geburtsjahr, Rolle, Jahr);
@@ -17,7 +18,13 @@ die an die Person gezahlt haben (Auslagen, Vorschüsse, Rückzahlungen), sobald 
 einer aktiven Rolle müssen sie zuerst verlieren.
 
 **Jetzt anonymisieren** ersetzt den Namen, kürzt das Geburtsdatum auf das Jahr und löscht den Rest. Das kann nicht
-rückgängig gemacht werden. Informieren Sie die Person selbst.
+rückgängig gemacht werden. Informieren Sie die Person selbst. Für Kinder, für die die Person gezahlt hat, zahlt ab dann ihre nächste
+erziehungsberechtigte Person; Antworten, die einmal für die Familie gegeben wurden, gehen an ein Geschwisterkind bei derselben
+Veranstaltung (siehe [Familien](families.md)).
+
+Die **Kopie der Daten** (*Personen → (Person) → Daten herunterladen*, im Portal *Kopie meiner Daten*) enthält die Person und die
+Kinder, für die sie erziehungsberechtigt ist, jeweils mit Adresse und zahlender erziehungsberechtigter Person, ihre
+Erziehungsberechtigten, die Notfallkontakte, die sie eingetragen hat, und die Rechnungen, die sie zahlt.
 
 ## Aufbewahrung vertraulicher Daten
 

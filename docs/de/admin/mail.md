@@ -8,7 +8,7 @@
   Es gibt einen Absender. Vorlagen und Aussendungen wählen keinen aus.
 - **Mailkonto**: wie die Mails gesendet werden – SMTP (SSL/TLS auf Port 465 oder STARTTLS auf 587, das Zertifikat wird immer
   geprüft) oder direkte Zustellung – und auf Wunsch IMAP. Nur mit IMAP („senden und empfangen“) kann Kasmin eine Kopie
-  jeder gesendeten Mail in einem Ordner ablegen (z. B. `Sent`) und Antworten und Rückläufer Personen und Familien zuordnen. Die Versandgrenzen
+  jeder gesendeten Mail in einem Ordner ablegen (z. B. `Sent`) und Antworten und Rückläufer Personen zuordnen. Die Versandgrenzen
   (pro Minute, Stunde, Tag) richten sich nach den Grenzen Ihres Anbieters – Mails über der Grenze gehen beim nächsten Durchlauf hinaus.
 - *Testmail* prüft die Verbindung; *DKIM-Schlüssel erzeugen* ist für die direkte Zustellung.
 
@@ -35,7 +35,7 @@ es gibt. Eine Mail an alle kennt keine Rechnungsnummer:
 | Rechnung und Zahlung | Rechnung, Zahlungserinnerung, Mahnung, Zahlungsbestätigung | Rechnung, Veranstaltung |
 | Mitgliedschaft und Gruppen | Platzangebot einer Gruppe | Gruppe |
 
-Die allgemeinen gibt es in jeder Gruppe: Anrede, Empfänger:in, Familie, Kinder, Organisation, Links. Die Liste der
+Die allgemeinen gibt es in jeder Gruppe: Anrede, Empfänger:in, Kinder, Organisation, Links. Die Liste der
 Vorlagen ist nach Gruppe gegliedert. *Platzhalter einfügen* und *Bedingung einfügen* bieten nur die Platzhalter der Gruppe
 der Vorlage an, und das Speichern lehnt einen Platzhalter einer anderen Gruppe mit einer Meldung ab, die ihn nennt. Die Gruppe einer
 Standardvorlage ist fest; bei eigenen Vorlagen wählen Sie sie.
@@ -58,12 +58,14 @@ zur Verfügung):
 | `{{ salutation }}` | „Guten Tag Vorname Nachname,“ für Erwachsene (förmlich), „Hallo Vorname,“ für Kinder – geschlechtsneutral |
 | `{{ recipient.first_name }}`, `.last_name`, `.full_name`, `.age` | die Empfängerin oder der Empfänger |
 | `{{ children }}` | Liste der Kinder, um die es in der Mail geht (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
-| `{{ family.name }}` | Familie |
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | Veranstaltung |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child` | Anmeldung |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | Rechnung (Mails zu Rechnung, Erinnerung und Zahlung), siehe [Rechnungen](invoices.md) |
 | `{{ organisation.name }}` | Ihre Organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | persönlicher Anmeldelink (eingeschränkt, 30 Tage gültig) und Portal |
+
+`{{ family.name }}` gibt es seit 0.34 nicht mehr, weil Familien nicht gespeichert werden: Das Update hat es in den Vorlagen durch
+`{{ recipient.last_name }}` ersetzt.
 
 Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower`, `capitalize`, `title`, `default`,
 `join`, `length`, `first`, `last`, `trim`, `nl2br`.
@@ -87,7 +89,10 @@ Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower
 
 *Kommunikation → Aussendungen*: Vorlage (jene der Gruppe *Allgemein*; mit den Teilnehmenden einer Veranstaltung als Empfängerkreis
 auch *Veranstaltung und Formulare* – andere Gruppen brauchen Daten, die eine Aussendung nicht hat, und Mails des Systems werden nie angeboten), Empfängerkreis (Gruppen, Teilnehmende einer Veranstaltung mit Status), senden an
-Erziehungsberechtigte / die Person selbst / beide, eine Mail pro Familie. *Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch,
+Erziehungsberechtigte / die Person selbst / beide (solange *Kinder und Erziehungsberechtigte verwenden* aus ist, gibt es diese Wahl
+nicht: Jede Mail geht an die Person) und *Eine Mail pro Empfänger:in*: Jede Empfängerin und jeder Empfänger bekommt eine Mail mit den
+eigenen Kindern – eine erziehungsberechtigte Person mit zwei Kindern eine Mail, zwei Erziehungsberechtigte eines Kindes je eine;
+ausgeschaltet eine Mail pro Kind. *Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch,
 bearbeiten Sie auf Wunsch einzelne Mails, dann *Senden*. Wer sich abgemeldet hat, keine Adresse oder eine unzustellbare Adresse hat, wird ausgenommen und angeführt.
 
 *Durchsehen* zeigt die fertigen Mails eine nach der anderen, wer ausgenommen ist, und den Fortschritt beim Senden. Eine Aussendung kann dort angehalten,

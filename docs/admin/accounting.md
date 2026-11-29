@@ -288,7 +288,7 @@ Every line of a booking can name the **event** it is for. Kasmin fills it in by 
 | Where the line comes from | Its event |
 |---|---|
 | an invoice of an event, its credit note, a reminder fee for it | the event of the invoice – on every line, also the receivable |
-| a payment, the move of a payment (credit, another invoice), a refund | the event of the invoices it pays – when they are all of one event; a payment for two events gets none |
+| a payment, the move of a payment (credit, another invoice), a refund | the event of the invoices it pays – when they are all of one event; a payment for two events gets none. Only the money, the receivables and the credits get it: a part of a split payment booked on another account (e.g. 200.00 of 500.00 as a donation) is not for the event and stays without it |
 | an expense claim, a flat rate, a receipt against an advance | the event of the claim – the expense, the payout, a donation |
 | a supplier invoice, its payment, its cancellation | the event chosen when it was entered (*Event*, optional) |
 | a typed booking | the one you choose on a line of income or expenses (optional) |

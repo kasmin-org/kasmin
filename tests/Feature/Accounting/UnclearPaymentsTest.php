@@ -7,6 +7,8 @@ use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\CostCenter;
+use App\Models\Event;
+use App\Models\EventSeries;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -281,6 +283,34 @@ class UnclearPaymentsTest extends TestCase
         $before = JournalEntry::query()->count();
         app(DocumentBookings::class)->backfill();
         $this->assertSame($before, JournalEntry::query()->count(), 'nothing moves between cost centres');
+    }
+
+    /**
+     * A payment split between an invoice of a later event and a part booked elsewhere: only the money and the open items
+     * name the event. On the donation the event would defer it, the part would never be booked as wanted and be booked
+     * again every time.
+     */
+    public function test_a_part_booked_elsewhere_does_not_get_the_event_of_the_invoice(): void
+    {
+        $series = EventSeries::query()->create(['name' => 'Camps']);
+        $camp = Event::query()->create(['title' => 'Camp 2028', 'event_series_id' => $series->id, 'starts_at' => '2028-07-23 10:00', 'ends_at' => '2028-07-30 12:00', 'status' => 'open']);
+        $payer = Person::factory()->create(['first_name' => 'Dana', 'last_name' => 'Dale', 'locale' => 'en']);
+        $draft = app(Invoices::class)->single($payer, [['description' => 'Deposit camp 2028', 'amount_cents' => 30000, 'revenue_account_id' => Account::system('event_income')->id]]);
+        $draft->update(['event_id' => $camp->id]);
+        $invoice = app(Invoices::class)->issue($draft);
+        $this->import([['08.03.2027', '500,00', 'Camp and a gift', 'Dale family']]);
+        $payment = Payment::query()->sole();
+        app(Payments::class)->split($payment, [$invoice->id => 30000]);
+        app(Payments::class)->bookElsewhere($payment->refresh(), Account::system('donations'), null, 'Gift');
+        $count = JournalEntry::query()->count();
+
+        app(DocumentBookings::class)->bookPayment($payment->refresh());
+        app(DocumentBookings::class)->backfill();
+        $this->assertSame($count, JournalEntry::query()->count(), 'nothing is missing, nothing is booked again');
+        $this->assertSame([-20000, -30000, 0], [$this->balance('donations'), $this->balance('deferred_income'), $this->balance('suspense')], 'the gift is income of 2027, the deposit deferred');
+        $donation = JournalLine::query()->where('account_id', Account::system('donations')->id)->sole();
+        $this->assertNull($donation->event_id);
+        $this->assertSame($camp->id, JournalLine::query()->where('account_id', Account::system('receivables')->id)->where('credit_cents', 30000)->value('event_id'));
     }
 
     /** Not offered, and refused: the accounts Kasmin keeps for documents, deposits and the asset register. */

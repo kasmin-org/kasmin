@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Split payments for a later event:** the part booked on another account (e.g. the rest of the payment as a donation) got the
+  event of the invoice, was deferred like a deposit and could then never be booked as wanted – the booking of the payment failed
+  from then on. Only the money, the receivables and the credits of a payment name the event now.
 - **Book on another account** (an unclear payment) offered *Payables to suppliers*, *Prepaid expenses*, *Deferred income* and
   *Equipment (fixed assets)*, and *Book* on an outgoing line of the statement offered the equipment (and the deferral accounts and
   *Unclear payments*, which it then refused): a booking there had no supplier invoice, event or asset behind it. They are no longer

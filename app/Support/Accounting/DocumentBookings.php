@@ -225,15 +225,17 @@ class DocumentBookings
     private function postPayment(Payment $root, Collection $rows, array $delta, Account $money, ?int $creditPerson): JournalEntry
     {
         $lines = [];
-        // The event of the invoices it pays, when they are of one event (0.33).
+        // The event of the invoices it pays, when they are of one event (0.33) – on the money and the open items only: a part
+        // booked elsewhere (e.g. a donation) is not for the event, and on an income account it would be deferred.
         $events = $rows->map(fn (Payment $p) => $p->invoice?->event_id)->filter()->unique();
         $event = $events->count() === 1 ? (int) $events->first() : null;
+        $results = $this->resultAccounts();
         // Debit before credit, as an entry is read ("bank to receivables").
         foreach ([...array_filter($delta, fn (int $c) => $c > 0), ...array_filter($delta, fn (int $c) => $c < 0)] as $key => $cents) {
             [$account, $person, $center] = array_pad(explode(':', $key, 3), 3, '');
             $lines[] = $this->side((int) $account, $cents) + ['cost_center' => $center !== '' ? (int) $center : null, 'person_id' => match (true) {
                 $person === 'c' => $creditPerson, $person !== '' => (int) $person, default => null,
-            }, 'event' => $event];
+            }, 'event' => in_array((int) $account, $results, true) ? null : $event];
         }
         $receipt = array_key_exists(self::key($money->id), $delta);
         $payer = $root->payer_name ?? $rows->first(fn (Payment $p) => $p->invoice !== null)->invoice->payer_name ?? '–';
@@ -283,7 +285,7 @@ class DocumentBookings
         $lines = $this->paymentLines($payment);
         $net = [];
         foreach ($lines as $line) {
-            $key = $line->account_id.':'.($line->person_id ?? '').':'.($line->cost_center_id ?? '');
+            $key = ($line->deferred_account_id ?? $line->account_id).':'.($line->person_id ?? '').':'.($line->cost_center_id ?? '');
             $net[$key] = ($net[$key] ?? 0) + $line->debit_cents - $line->credit_cents;
         }
         $net = array_filter($net);
@@ -292,10 +294,11 @@ class DocumentBookings
         }
         $rows = [];
         $events = $lines->pluck('event_id')->filter()->unique();
+        $results = $this->resultAccounts();
         foreach ([...array_filter($net, fn (int $c) => $c < 0), ...array_filter($net, fn (int $c) => $c > 0)] as $key => $cents) {
             [$account, $person, $center] = array_pad(explode(':', $key, 3), 3, '');
             $rows[] = $this->side((int) $account, -$cents) + ['person_id' => $person !== '' ? (int) $person : null, 'cost_center' => $center !== '' ? (int) $center : null,
-                'event' => $events->count() === 1 ? (int) $events->first() : null];
+                'event' => $events->count() === 1 && ! in_array((int) $account, $results, true) ? (int) $events->first() : null];
         }
         $paidOn = $payment->paid_on->copy();
         $day = Period::of($paidOn)?->isClosed() === false ? $paidOn : Carbon::today();
@@ -475,7 +478,9 @@ class DocumentBookings
         $credits = Account::system('credits')->id;
         $balances = [];
         foreach ($lines as $line) {
-            $key = self::key($line->account_id, match ($line->account_id) {
+            // A line deferred by Kasmin counts on its real account: that is the account the payment wants it on.
+            $account = $line->deferred_account_id ?? $line->account_id;
+            $key = self::key($account, match ($account) {
                 $receivables => $line->person_id, $credits => 'c', default => null,
             }, $line->cost_center_id);
             $balances[$key] = ($balances[$key] ?? 0) + $line->debit_cents - $line->credit_cents;
@@ -642,6 +647,12 @@ class DocumentBookings
         $locale = Settings::get('default_locale');
 
         return in_array($locale, ['de', 'en'], true) ? $locale : app()->getLocale();
+    }
+
+    /** @return list<int> the income and expense accounts */
+    private function resultAccounts(): array
+    {
+        return array_values(Account::query()->whereIn('type', ['income', 'expense'])->pluck('id')->map(fn ($id) => (int) $id)->all());
     }
 
     /** @return array{account: Account|int, debit?: int, credit?: int} a positive amount on the debit side, a negative one on the credit side */

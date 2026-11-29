@@ -58,6 +58,9 @@ class Journal
      */
     public function post(array $entry, array $lines, bool $closing = false): JournalEntry
     {
+        if (! Accounting::used()) {
+            throw AccountingException::because('accounting_off'); // "use accounting" is off: nothing is booked
+        }
         $kind = $entry['kind'] ?? 'manual';
         $date = Carbon::parse($entry['date'])->startOfDay();
         $source = $entry['source'] ?? null;

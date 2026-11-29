@@ -68,7 +68,8 @@ class GlobalSettingsPage extends SettingsPage
         $hint = fn (string $key) => self::hint($key);
 
         return [
-            Section::make(__('accounting.switch.title'))->description(__('accounting.switch.intro'))->columns(['md' => 2])->schema([
+            // Only while the accounting is used (0.33); switched off, the fields are not saved and keep their values.
+            Section::make(__('accounting.switch.title'))->description(__('accounting.switch.intro'))->columns(['md' => 2])->visible(fn () => Accounting::used())->schema([
                 Toggle::make('use_cost_centers')->label(__('accounting.switch.cost_centers'))->helperText(__('accounting.switch.cost_centers_hint'))->live()
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                         if (! $value && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {

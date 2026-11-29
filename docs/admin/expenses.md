@@ -9,7 +9,8 @@ quantity, instead of a receipt. An **advance** is money handed out before; it is
 Who can use it: in the portal every person with a role in the team (e.g. *Counsellor*) and everybody who already has a
 claim or an advance – each person sees only their own. In the admin interface *Accounting → Expense claims* and
 *Advances* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
-accounting needs a first period (*Accounting → Settings → Periods*).
+accounting needs a first period (*Accounting → Settings → Periods*). With *Use accounting* switched off there are no expense claims,
+advances and flat rates at all – also not in the portal (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
 
 ## 1. Settings
 

@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Models\Period;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Opening;
 use App\Support\Accounting\Periods;
 use Closure;
@@ -47,6 +48,9 @@ final class BookingDate
     /** Why the day cannot be booked, or null (also for an empty or unreadable date, which other rules refuse). */
     public static function refusal(mixed $value): ?string
     {
+        if (! Accounting::used()) {
+            return null; // nothing is booked: no period to check (0.33)
+        }
         $day = self::day($value);
 
         return $day === null ? null : app(Periods::class)->refusal($day);
@@ -56,7 +60,7 @@ final class BookingDate
     public static function hint(mixed $state, bool $document = false, bool $beforeStart = false, string $beforeStartText = 'accounting.periods.before_start_payout'): ?Text
     {
         $day = self::day($state);
-        if ($day === null) {
+        if ($day === null || ! Accounting::used()) {
             return null;
         }
         if ($beforeStart && self::beforeStart($day)) {

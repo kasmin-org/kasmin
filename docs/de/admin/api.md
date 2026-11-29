@@ -348,6 +348,12 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `bmd_datev`; `names` = `true` für Namen von Personen und die Notizen der Zeilen, sonst öffentliche IDs): die CSV-Datei der
   Verwaltung, mit `format` `json` ihre `headers` und `rows`. Die Aufbauten beschreibt [Buchhaltung](accounting.md#export-für-die-steuerberatung).
   Jeder Export wird protokolliert (`accounting.journal_exported`).
+- **Buchhaltung verwenden:** `use_accounting` in `GET|PATCH /settings` (`settings:write`, MCP `update_settings`): `false` = nur
+  Rechnungen (siehe [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)); ausschalten nur,
+  solange nichts gebucht ist und keine Auslage oder Eingangsrechnung offen ist, sonst `422` mit dem Grund. Solange sie aus ist,
+  antworten alle Endpunkte unter `/accounting/` und die der Auslagen, Vorschüsse, Pauschalen und `POST /payments/{id}/book-elsewhere`
+  mit **`409`** und dem Grund (MCP: der Fehler `HTTP 409`); Rechnungen, Zahlungen, Rückzahlungen und das Rechnungsarchiv gehen wie
+  gewohnt.
 - **Schalter:** `use_cost_centers` und `use_funds` in `GET|PATCH /settings` (`settings:write`), mit den Regeln der globalen
   Einstellungen; dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
   mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).

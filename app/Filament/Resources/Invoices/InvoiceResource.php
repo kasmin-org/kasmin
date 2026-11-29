@@ -117,7 +117,7 @@ class InvoiceResource extends Resource
         if ($record->hasOwnDiscountLine()) {
             $below[] = e((string) $record->discount_label);
         }
-        if ($record->revenue_account_id !== null) {
+        if ($record->revenue_account_id !== null && Accounting::used()) {
             $account = Account::query()->whereKey($record->revenue_account_id)->first()?->label();
             $center = Accounting::costCenters() && $record->cost_center_id !== null ? CostCenter::query()->whereKey($record->cost_center_id)->value('name') : null;
             $below[] = '<span class="text-xs">'.e((string) __('admin.finance.booked_on', ['what' => implode(' · ', array_filter([$account, $center]))])).'</span>';

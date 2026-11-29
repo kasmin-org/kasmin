@@ -10,7 +10,7 @@ Die Verwaltung hat fünf **Bereiche**, oben neben dem Logo: **Personen**, **Vera
 | Personen | Personen, Familien, Gruppen, Mitgliedsarten; *Pflege:* Doppelte Einträge, Personen importieren, Importe |
 | Veranstaltungen | Veranstaltungen, Veranstaltungsreihen, Neue Saison, Listen, Statistik; *Formulare:* Formulare, Öffentliche Formulare, Einsendungen; *Automatisierungen:* Automatisierungen, Läufe und Freigaben; *Vorlagen:* Veranstaltungsvorlagen |
 | Kommunikation | Aussendungen, Mailvorlagen, Mailprotokoll, Unzustellbare Adressen, Einwilligungen und Abmeldungen |
-| Buchhaltung | Rechnungen, Zahlungen, Rückzahlungen, Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Bank- und Kassakonten, Berichte; *Einstellungen:* Kontenplan, Kostenstellen, Fonds, Perioden, Rechnungseinstellungen, Buchhaltungseinstellungen |
+| Buchhaltung | Rechnungen, Zahlungen, Zahlungsausgänge, Rückzahlungen, Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, Lieferant:innen, Anlagen, Bank- und Kassakonten, Anzahlungen, Berichte; *Einstellungen:* Kontenplan, Kostenstellen, Fonds, Perioden, Rechnungseinstellungen, Buchhaltungseinstellungen. Mit *Buchhaltung verwenden* aus nur Rechnungen, Zahlungen, Rückzahlungen, Rechnungsarchiv und die beiden Einstellungsseiten (siehe [Buchhaltung](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) |
 | Administration | Globale Einstellungen, Organisation, Rollen, E-Mail-Versand, Löschung und Aufbewahrung, Audit-Protokoll, API-Tokens, Webhooks; *System:* Systemstatus, Datensicherungen, Aktualisierung |
 
 Das Logo oder **Dashboard** oben links öffnet die Startseite. Einen Bereich sehen nur Personen, die mindestens eine seiner Seiten öffnen

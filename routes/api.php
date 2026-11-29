@@ -44,6 +44,7 @@ use App\Http\Controllers\Api\UnclearPaymentsController;
 use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
 use App\Http\Middleware\Idempotency;
+use App\Http\Middleware\RequiresAccounting;
 use Illuminate\Support\Facades\Route;
 
 // REST API v1 (X01–X05). Bearer token with scopes; see docs/admin/api.md and /api/openapi.json.
@@ -108,10 +109,13 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::delete('/event-templates/{template}', [EventsController::class, 'destroyTemplate']);
     Route::get('/events/{event}/rounds', [EventPartsController::class, 'rounds']);
     Route::put('/events/{event}/rounds', [EventPartsController::class, 'saveRounds']);
-    Route::get('/events/{event}/flat-rates', [FlatRatesController::class, 'index']);
-    Route::put('/events/{event}/flat-rates', [FlatRatesController::class, 'save']);
-    Route::post('/events/{event}/flat-rates/copy', [FlatRatesController::class, 'copy']);
-    Route::post('/flat-rates/{rate}/assign', [FlatRatesController::class, 'assign'])->whereNumber('rate');
+    // Flat rates make expense claims: only with the accounting (0.33).
+    Route::middleware(RequiresAccounting::class)->group(function () {
+        Route::get('/events/{event}/flat-rates', [FlatRatesController::class, 'index']);
+        Route::put('/events/{event}/flat-rates', [FlatRatesController::class, 'save']);
+        Route::post('/events/{event}/flat-rates/copy', [FlatRatesController::class, 'copy']);
+        Route::post('/flat-rates/{rate}/assign', [FlatRatesController::class, 'assign'])->whereNumber('rate');
+    });
     Route::get('/events/{event}/documents', [EventPartsController::class, 'documents']);
     Route::post('/events/{event}/documents', [EventPartsController::class, 'storeDocument']);
     Route::get('/event-documents/{document}/download', [EventPartsController::class, 'downloadDocument'])->whereNumber('document');
@@ -138,24 +142,28 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/invoices/{invoice}/cancel', [FinanceController::class, 'cancel'])->whereNumber('invoice');
     Route::get('/payments', [FinanceController::class, 'payments']);
     Route::post('/payments/{payment}/assign', [FinanceController::class, 'assignPayment'])->whereNumber('payment');
-    Route::post('/payments/{payment}/book-elsewhere', [UnclearPaymentsController::class, 'bookElsewhere'])->whereNumber('payment');
+    Route::post('/payments/{payment}/book-elsewhere', [UnclearPaymentsController::class, 'bookElsewhere'])->whereNumber('payment')->middleware(RequiresAccounting::class);
     Route::get('/refunds', [FinanceController::class, 'refunds']);
     Route::post('/refunds/{refund}/done', [FinanceController::class, 'refundDone'])->whereNumber('refund');
     Route::post('/refunds/{refund}/keep', [FinanceController::class, 'refundKeep'])->whereNumber('refund');
     Route::get('/invoice-archive', [FinanceController::class, 'archive']);
-    Route::get('/expense-claims', [ExpensesController::class, 'index']);
-    Route::post('/expense-claims', [ExpensesController::class, 'store']);
-    Route::post('/expense-claims/pay', [ExpensesController::class, 'pay']);
-    Route::post('/expense-claims/{claim}/approve', [ExpensesController::class, 'approve'])->whereNumber('claim');
-    Route::post('/expense-claims/{claim}/reject', [ExpensesController::class, 'reject'])->whereNumber('claim');
-    Route::post('/expense-claims/{claim}/donate', [ExpensesController::class, 'donate'])->whereNumber('claim');
-    Route::get('/advances', [ExpensesController::class, 'advances']);
-    Route::post('/advances', [ExpensesController::class, 'storeAdvance']);
-    Route::post('/advances/{advance}/returns', [ExpensesController::class, 'giveBack'])->whereNumber('advance');
-    Route::post('/advances/{advance}/settle', [ExpensesController::class, 'settleAdvance'])->whereNumber('advance');
+    // Expense claims and advances belong to the accounting (0.33): refused while it is switched off.
+    Route::middleware(RequiresAccounting::class)->group(function () {
+        Route::get('/expense-claims', [ExpensesController::class, 'index']);
+        Route::post('/expense-claims', [ExpensesController::class, 'store']);
+        Route::post('/expense-claims/pay', [ExpensesController::class, 'pay']);
+        Route::post('/expense-claims/{claim}/approve', [ExpensesController::class, 'approve'])->whereNumber('claim');
+        Route::post('/expense-claims/{claim}/reject', [ExpensesController::class, 'reject'])->whereNumber('claim');
+        Route::post('/expense-claims/{claim}/donate', [ExpensesController::class, 'donate'])->whereNumber('claim');
+        Route::get('/advances', [ExpensesController::class, 'advances']);
+        Route::post('/advances', [ExpensesController::class, 'storeAdvance']);
+        Route::post('/advances/{advance}/returns', [ExpensesController::class, 'giveBack'])->whereNumber('advance');
+        Route::post('/advances/{advance}/settle', [ExpensesController::class, 'settleAdvance'])->whereNumber('advance');
+    });
 
     // Accounting (E1): references by id or exact name, amounts as decimals.
-    Route::prefix('accounting')->group(function () {
+    // While "Use accounting" is off (0.33) every endpoint of the accounting answers 409.
+    Route::prefix('accounting')->middleware(RequiresAccounting::class)->group(function () {
         Route::get('/accounts', [AccountsController::class, 'index']);
         Route::post('/accounts', [AccountsController::class, 'store']);
         Route::patch('/accounts/{account}', [AccountsController::class, 'update']);

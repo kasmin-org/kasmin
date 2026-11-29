@@ -44,6 +44,7 @@ class UpdateSettings extends ApiTool
             'digest_time' => $schema->string()->description('time of the daily digest HH:MM'),
             'approval_days' => $schema->integer()->description('days an approval request stays open'),
             'approval_summary_time' => $schema->string()->description('time(s) of day HH:MM, comma separated, at which approvers get one mail with all open approvals; empty = each request at once'),
+            'use_accounting' => $schema->boolean()->description('use the accounting: false = only invoices, payments and refunds (no periods, bookings, expense claims, reports); switched off only while nothing is booked'),
             'expense_four_eyes' => $schema->boolean()->description('expense claims are approved by a second person (not the one who entered it, not the person it is for); switched on only with at least two people who can approve. Needs approvals:decide'),
             'retention_receipt_years' => $schema->integer()->description('years receipt files of expense claims and typed bookings are kept, 1-30, counted from the end of the calendar year in which the period of the booking ends; put the name in clear to keep them for good'),
             'retention_iban_days' => $schema->integer()->description('days the IBAN copy of a paid expense claim is kept after the payout, 0 = the night after; put the name in clear to keep them for good'),

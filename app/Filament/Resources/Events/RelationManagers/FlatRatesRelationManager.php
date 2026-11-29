@@ -49,7 +49,8 @@ class FlatRatesRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        return $ownerRecord instanceof Event && (Permissions::currentEvent($ownerRecord->id) || Permissions::current('finance'));
+        // Flat rates make expense claims: only while the accounting is used (0.33).
+        return Accounting::used() && $ownerRecord instanceof Event && (Permissions::currentEvent($ownerRecord->id) || Permissions::current('finance'));
     }
 
     private function event(): Event

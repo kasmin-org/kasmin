@@ -7,7 +7,8 @@ in parts, or many at once with a **SEPA file** for online banking.
 
 Who can use it: *Accounting → Supplier invoices* and *Suppliers* for the roles with the right *Finance*
 (*Administrator*, *Board*, *Treasurer*); *Auditors* see everything but change nothing. The accounting must have started
-(a first period under *Accounting → Settings → Periods*).
+(a first period under *Accounting → Settings → Periods*). With *Use accounting* switched off the pages are not there (see
+[Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
 
 Money that a member of the team paid out of their own pocket is not a supplier invoice but an
 [expense claim](expenses.md): the person, not the shop, gets the money back.

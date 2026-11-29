@@ -55,18 +55,27 @@ class DocumentBookings
     /** An invoice or credit note was issued; it is booked once the change is saved. */
     public function invoiceIssued(Invoice $invoice): void
     {
+        if (! Accounting::used()) {
+            return; // only invoicing: the documents are booked when the accounting is switched on and its first period created
+        }
         DB::afterCommit(fn () => $this->safely($this->describe($invoice), fn () => $this->bookInvoice($invoice)));
     }
 
     /** A payment was assigned, became a credit or moved; booked once the change is saved. */
     public function paymentChanged(Payment $payment): void
     {
+        if (! Accounting::used()) {
+            return;
+        }
         DB::afterCommit(fn () => $this->safely($this->describe($payment), fn () => $this->bookPayment($payment)));
     }
 
     /** A refund was paid out; booked once the change is saved. */
     public function refundPaid(Refund $refund): void
     {
+        if (! Accounting::used()) {
+            return;
+        }
         DB::afterCommit(fn () => $this->safely($this->describe($refund), fn () => $this->bookRefund($refund)));
     }
 
@@ -80,7 +89,7 @@ class DocumentBookings
     {
         $this->failures = [];
         $first = Period::query()->min('starts_on');
-        if ($first === null) {
+        if ($first === null || ! Accounting::used()) {
             return 0;
         }
         $begin = Carbon::parse((string) $first)->startOfDay();
@@ -261,6 +270,9 @@ class DocumentBookings
      */
     public function removePayment(Payment $payment): void
     {
+        if (! Accounting::used()) {
+            return; // nothing was booked
+        }
         $opening = app(Opening::class);
         if (! $this->started($payment->paid_on) && $opening->has($payment)) {
             // Part of the opening: what it left on the open items goes back against the general fund.

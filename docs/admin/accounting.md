@@ -6,6 +6,45 @@ same amount. Invoices, payments, refunds and expenses are booked automatically; 
 
 Expense claims of the team and advances: see [Expense claims and advances](expenses.md).
 
+## Use accounting, or only invoicing
+
+*Accounting → Settings → Accounting settings → Use accounting* (on by default). Some organisations keep their books in another
+program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
+
+| Stays | Is gone (pages, REST, MCP) |
+|---|---|
+| invoices, credit notes, reminders, payments, refunds, credits, the invoice archive, the invoice settings, the bank import of incoming payments | periods, bookings, chart of accounts, cost centres, funds, budgets, closing, reports, report pack and export, bank and cash accounts, expense claims (also in the portal), advances, flat rates, suppliers and supplier invoices, fixed assets, deposits, outgoing payments, *book a payment on another account* |
+
+- **Nothing is booked, also not in the background**: no period, no opening, no nightly booking. The income account and cost centre
+  fields of instalments, membership types, single invoices and series are hidden; the statistics show income and discounts, but no
+  costs (they come from the bookings).
+- Invoice numbers are set freely in the invoice settings (format, next number, a counter per year), so they can follow the numbers of
+  the other program.
+- The switches *Use cost centres* and *Use funds* of the global settings are hidden while it is off.
+
+```text
+ Use accounting: off ──────────────► invoices, payments, refunds as always; nothing is booked
+        │ switch on
+        ▼
+ Accounting → Settings → Periods → New period (e.g. from 01.04.2027)
+        │  Kasmin books every document dated from 01.04.2027 on
+        │  and makes the opening of what was open on that day
+        ▼
+ the accounting runs; it cannot be switched off any more once something is booked
+```
+
+**Switching on later:** create the first period. Kasmin books every invoice, credit note, payment and refund from its start on and
+makes the **opening** of what is open on the start day (see [Start of the accounting](#start-of-the-accounting-the-opening)) – the
+same as for an organisation that starts with Kasmin. If a period exists already (it had no bookings when the accounting was switched
+off), switching on books what waits at once.
+
+**Switching off** is possible only while **nothing is booked** – the books must never have a gap, and the data stays – and while no
+expense claim (submitted or approved) or supplier invoice is open, because nobody could handle them while it is off. Otherwise the
+switch says why. Every change is in the audit log (*accounting.use_changed* with the old and the new value).
+
+**How the expense and supplier features behave while it is off:** they are not there. The portal has no page *Expense claims*; claims
+entered before stay stored and come back when the accounting is switched on. The REST endpoints answer `409` with the reason.
+
 ## Basic terms
 
 | Term | Answers | Example |
@@ -858,6 +897,7 @@ settings, the bank account, numbers and reminders of invoices in the invoice set
 
 | Setting | Meaning |
 |---|---|
+| Use accounting | on; off = only invoicing – see [Use accounting, or only invoicing](#use-accounting-or-only-invoicing). While it is off, the page shows only this switch |
 | Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle) |
 | Delete receipt files after a period | on, **7 years** – see below |
 | Delete IBAN copies of paid expense claims | on, **0 days**: in the night after the payout – see below |

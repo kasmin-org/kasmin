@@ -10,7 +10,9 @@ Belegen abgerechnet.
 Wer es nutzen kann: im Portal jede Person mit einer Rolle im Team (z. B. *Betreuung*) und alle, die schon eine Auslage
 oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Buchhaltung → Auslagen* und
 *Vorschüsse* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*, *Finanzen*; die
-*Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Buchhaltung → Einstellungen → Perioden*).
+*Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Buchhaltung → Einstellungen → Perioden*). Ist
+*Buchhaltung verwenden* ausgeschaltet, gibt es keine Auslagen, Vorschüsse und Pauschalen – auch nicht im Portal (siehe
+[Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
 
 ## 1. Einstellungen
 

@@ -339,6 +339,11 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `bmd_datev`; `names` = `true` for names of persons and the notes of the lines, otherwise public ids): the CSV file of the admin
   interface, with `format` `json` its `headers` and `rows`. The layouts are described in [Accounting](accounting.md#export-for-the-tax-adviser).
   Every export is logged (`accounting.journal_exported`).
+- **Use accounting:** `use_accounting` in `GET|PATCH /settings` (`settings:write`, MCP `update_settings`): `false` = only invoicing
+  (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)); switched off only while nothing is booked and no
+  expense claim or supplier invoice is open, else `422` with the reason. While it is off, every endpoint under `/accounting/` and
+  those of expense claims, advances, flat rates and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
+  error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
 - **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
   settings; `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).

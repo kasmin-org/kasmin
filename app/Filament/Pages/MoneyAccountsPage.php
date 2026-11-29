@@ -45,7 +45,7 @@ class MoneyAccountsPage extends Page
 
     public static function canAccess(): bool
     {
-        return Permissions::current('finance');
+        return Accounting::used() && Permissions::current('finance');
     }
 
     /** @return array<string, mixed> */

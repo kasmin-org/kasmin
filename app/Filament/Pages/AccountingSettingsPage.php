@@ -5,6 +5,8 @@ namespace App\Filament\Pages;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
 use App\Models\User;
+use App\Support\Accounting\Accounting;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Auth\Permissions;
@@ -18,8 +20,8 @@ use Filament\Support\Icons\Heroicon;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Settings of the accounting (R7, R34, R38): the four-eyes principle of expense claims and the retention of receipt
- * files and IBAN copies. For the finance roles (Finance – edit), like the invoice settings; the switches "use cost
+ * Settings of the accounting (R7, R34, R38, 0.33): "use accounting", the four-eyes principle of expense claims and the
+ * retention of receipt files and IBAN copies. For the finance roles (Finance – edit), like the invoice settings; the switches "use cost
  * centres" and "use funds" stay in the global settings.
  */
 class AccountingSettingsPage extends SettingsPage
@@ -55,7 +57,7 @@ class AccountingSettingsPage extends SettingsPage
         return [];
     }
 
-    /** The four-eyes switch is saved in saved(), with the audit of FourEyes::set. */
+    /** The switches are saved in saved(), with the audit of Accounting::set and FourEyes::set. */
     protected static function switches(): array
     {
         return [];
@@ -69,7 +71,16 @@ class AccountingSettingsPage extends SettingsPage
     protected function sections(): array
     {
         return [
-            Section::make(__('accounting.expenses.settings.section'))->schema([
+            // 0.33: off = only invoicing; switched off only while nothing is booked (and no claim or supplier invoice is open).
+            Section::make(__('accounting.switch.use_section'))->description(__('accounting.switch.use_intro'))->schema([
+                Toggle::make('use_accounting')->label(__('accounting.switch.use'))->helperText(__('accounting.switch.use_hint'))
+                    ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
+                        if (! $value && Accounting::used() && ($why = Accounting::whyAccountingStays()) !== null) {
+                            $fail($why);
+                        }
+                    }),
+            ]),
+            Section::make(__('accounting.expenses.settings.section'))->visible(fn () => Accounting::used())->schema([
                 Toggle::make(FourEyes::SETTING)->label(__('accounting.expenses.settings.four_eyes'))
                     ->hintIcon('heroicon-m-question-mark-circle', __('accounting.expenses.settings.four_eyes_hint'))
                     ->helperText(function () {
@@ -86,7 +97,7 @@ class AccountingSettingsPage extends SettingsPage
                     }),
             ]),
             // R38: receipt files and IBAN copies; a change that lets the nightly run delete more needs the typed sentence.
-            Section::make(__('accounting.retention.section'))->description(fn () => __('accounting.retention.intro').' '.__('accounting.retention.current', ['what' => $this->dueNow()]))
+            Section::make(__('accounting.retention.section'))->visible(fn () => Accounting::used())->description(fn () => __('accounting.retention.intro').' '.__('accounting.retention.current', ['what' => $this->dueNow()]))
                 ->columns(['md' => 2])->schema([
                     Toggle::make('retention_receipts')->label(__('accounting.retention.receipts'))->live()->helperText(__('accounting.retention.receipts_hint')),
                     TextInput::make(Retention::RECEIPT_YEARS)->label(__('accounting.retention.receipt_years'))->numeric()->integer()->minValue(1)->maxValue(30)
@@ -114,6 +125,7 @@ class AccountingSettingsPage extends SettingsPage
     /** @param  array<string, mixed>  $data */
     protected function filling(array &$data): void
     {
+        $data['use_accounting'] = Accounting::used();
         $data[FourEyes::SETTING] = FourEyes::on();
         $years = Retention::receiptYears();
         $days = Retention::ibanDays();
@@ -131,8 +143,18 @@ class AccountingSettingsPage extends SettingsPage
      */
     protected function saved(array $data): void
     {
+        if (array_key_exists('use_accounting', $data)) {
+            try {
+                Accounting::set((bool) $data['use_accounting'], 'accounting');
+            } catch (AccountingException $e) {
+                throw ValidationException::withMessages(['data.use_accounting' => $e->getMessage()]);
+            }
+        }
         if (array_key_exists(FourEyes::SETTING, $data)) {
             FourEyes::set((bool) $data[FourEyes::SETTING], 'accounting');
+        }
+        if (! array_key_exists('retention_receipts', $data)) {
+            return; // hidden while the accounting is switched off: the retention stays as it is
         }
         [$years, $days] = $this->periods(fn (string $key) => $data[$key] ?? null);
         // Checked again with what is due now: the typed sentence must name what the nightly run will delete.

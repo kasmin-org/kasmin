@@ -71,7 +71,7 @@ class AccountingReportsPage extends Page
 
     public static function canAccess(): bool
     {
-        return Permissions::current('finance');
+        return Accounting::used() && Permissions::current('finance');
     }
 
     public function mount(): void

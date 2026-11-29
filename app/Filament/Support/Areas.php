@@ -4,6 +4,7 @@ namespace App\Filament\Support;
 
 use App\Filament\Pages;
 use App\Filament\Resources;
+use App\Support\Accounting\Accounting;
 use Filament\Pages\Page;
 use Filament\Resources\Pages\Page as ResourcePage;
 use Filament\Resources\Resource;
@@ -87,6 +88,26 @@ final class Areas
         Pages\BackupsPage::class => ['administration', 'system', 20],
         Pages\UpdatePage::class => ['administration', 'system', 30],
     ];
+
+    /**
+     * The pages of the accounting (0.33): while "Use accounting" is off they are gone – only invoices, payments, refunds,
+     * the invoice archive and the invoice and accounting settings stay in the area Accounting.
+     *
+     * @var list<class-string>
+     */
+    public const NEEDS_ACCOUNTING = [
+        Resources\OutgoingPayments\OutgoingPaymentResource::class, Resources\JournalEntries\JournalEntryResource::class,
+        Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\Advances\AdvanceResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
+        Resources\Suppliers\SupplierResource::class, Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,
+        Pages\AccountingReportsPage::class, Resources\Accounts\AccountResource::class, Resources\CostCenters\CostCenterResource::class,
+        Resources\Funds\FundResource::class, Resources\Periods\PeriodResource::class,
+    ];
+
+    /** Whether the page or resource is hidden because "Use accounting" is off. */
+    public static function withoutAccounting(string $class): bool
+    {
+        return in_array($class, self::NEEDS_ACCOUNTING, true) && ! Accounting::used();
+    }
 
     /** The area of a page or resource, or null (dashboard, user menu). */
     public static function of(string $class): ?string

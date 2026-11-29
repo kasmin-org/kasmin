@@ -8,6 +8,14 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Added
 
+- **Switch "Use accounting"** (R10 a1) in *Accounting → Settings → Accounting settings* and in REST/MCP (`use_accounting` in
+  `GET|PATCH /settings`, `update_settings`); on by default. Off, Kasmin only invoices: invoices, payments, refunds, the invoice
+  archive and the invoice settings stay; periods, bookings, chart of accounts, cost centres, funds, reports, bank and cash accounts,
+  expense claims (also in the portal), advances, flat rates, suppliers, fixed assets, deposits and outgoing payments are gone, nothing
+  is booked in the background, the statistics show no costs, and their REST endpoints answer 409 with the reason (MCP the same).
+  Switching on later: the first period books from its start and makes the opening; periods that exist already book what waits at
+  once. Switching off only while nothing is booked and no expense claim or supplier invoice is open (422 with the reason otherwise);
+  every change is in the audit log.
 - **Deposits for later events are deferred automatically.** A line of expenses or income whose event starts after the end of the
   period of the booking goes on the new system accounts *Prepaid expenses* (asset) or *Deferred income* (liability), with its real
   account, cost centre and event; on the first day of the period of the event – as soon as that period exists – Kasmin moves it there

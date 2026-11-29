@@ -6,6 +6,46 @@ Buchungen* ein. Alles finden Sie im Bereich **Buchhaltung**.
 
 Auslagen des Teams und Vorschüsse: siehe [Auslagen und Vorschüsse](expenses.md).
 
+## Buchhaltung verwenden – oder nur Rechnungen
+
+*Buchhaltung → Einstellungen → Buchhaltungseinstellungen → Buchhaltung verwenden* (standardmäßig ein). Manche Vereine führen ihre
+Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Aus**geschaltet stellt Kasmin nur Rechnungen:
+
+| Bleibt | Fällt weg (Seiten, REST, MCP) |
+|---|---|
+| Rechnungen, Gutschriften, Mahnungen, Zahlungen, Rückzahlungen, Guthaben, das Rechnungsarchiv, die Rechnungseinstellungen, der Bankimport der Zahlungseingänge | Perioden, Buchungen, Kontenplan, Kostenstellen, Fonds, Budgets, Abschluss, Berichte, Berichtspaket und Export, Bank- und Kassakonten, Auslagen (auch im Portal), Vorschüsse, Pauschalen, Lieferant:innen und Eingangsrechnungen, Anlagen, Anzahlungen, Zahlungsausgänge, *Zahlung auf ein anderes Konto buchen* |
+
+- **Es wird nichts gebucht, auch nicht im Hintergrund**: keine Periode, keine Eröffnung, keine nächtliche Buchung. Die Felder Ertragskonto
+  und Kostenstelle von Raten, Mitgliedschaftsarten, Einzelrechnungen und Reihen sind ausgeblendet; die Statistik zeigt Einnahmen und
+  Ermäßigungen, aber keine Kosten (die kommen aus den Buchungen).
+- Rechnungsnummern sind in den Rechnungseinstellungen frei einstellbar (Format, nächste Nummer, Zähler je Jahr), so passen sie zu den
+  Nummern des anderen Programms.
+- Die Schalter *Kostenstellen verwenden* und *Fonds verwenden* der globalen Einstellungen sind ausgeblendet, solange sie aus ist.
+
+```text
+ Buchhaltung verwenden: aus ───────► Rechnungen, Zahlungen, Rückzahlungen wie immer; nichts wird gebucht
+        │ einschalten
+        ▼
+ Buchhaltung → Einstellungen → Perioden → Neue Periode (z. B. ab 01.04.2027)
+        │  Kasmin bucht jeden Beleg ab dem 01.04.2027
+        │  und legt die Eröffnung an, was an diesem Tag offen war
+        ▼
+ die Buchhaltung läuft; ausschalten geht nicht mehr, sobald etwas gebucht ist
+```
+
+**Später einschalten:** die erste Periode anlegen. Kasmin bucht jede Rechnung, Gutschrift, Zahlung und Rückzahlung ab ihrem Beginn und
+legt die **Eröffnung** dessen an, was am Starttag offen ist (siehe [Start der Buchhaltung](#start-der-buchhaltung-die-eröffnung)) –
+genauso wie bei einem Verein, der mit Kasmin beginnt. Gibt es schon eine Periode (sie hatte keine Buchungen, als die Buchhaltung
+ausgeschaltet wurde), bucht das Einschalten sofort, was wartet.
+
+**Ausschalten** geht nur, solange **nichts gebucht** ist – die Bücher dürfen nie eine Lücke haben, und die Daten bleiben – und solange
+keine Auslage (eingereicht oder freigegeben) und keine Eingangsrechnung offen ist, weil sie niemand bearbeiten könnte, solange sie aus
+ist. Sonst sagt der Schalter, warum. Jede Änderung steht im Protokoll (*accounting.use_changed* mit altem und neuem Wert).
+
+**Wie sich Auslagen und Eingangsrechnungen verhalten, solange sie aus ist:** Es gibt sie nicht. Das Portal hat keine Seite *Auslagen*;
+schon eingetragene Auslagen bleiben gespeichert und kommen zurück, wenn die Buchhaltung eingeschaltet wird. Die REST-Endpunkte antworten
+mit `409` und dem Grund.
+
 ## Grundbegriffe
 
 | Begriff | Beantwortet | Beispiel |
@@ -885,6 +925,7 @@ in den Rechnungseinstellungen.
 
 | Einstellung | Bedeutung |
 |---|---|
+| Buchhaltung verwenden | ein; aus = nur Rechnungen – siehe [Buchhaltung verwenden – oder nur Rechnungen](#buchhaltung-verwenden--oder-nur-rechnungen). Solange sie aus ist, zeigt die Seite nur diesen Schalter |
 | Freigabe durch eine zweite Person | das Vier-Augen-Prinzip der Auslagen, einschaltbar nur, solange mindestens zwei Personen freigeben können – siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) |
 | Belegdateien nach einer Frist löschen | ein, **7 Jahre** – siehe unten |
 | IBAN-Kopien ausbezahlter Auslagen löschen | ein, **0 Tage**: in der Nacht nach der Auszahlung – siehe unten |

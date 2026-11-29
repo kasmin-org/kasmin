@@ -26,7 +26,7 @@ trait AreaAccess
 
     public static function canViewAny(): bool
     {
-        return Permissions::current(static::area());
+        return ! Areas::withoutAccounting(static::class) && Permissions::current(static::area());
     }
 
     public static function canView(Model $record): bool
@@ -36,22 +36,28 @@ trait AreaAccess
 
     public static function canCreate(): bool
     {
-        return Permissions::current(static::area(), 'edit');
+        return static::mayEdit();
     }
 
     public static function canEdit(Model $record): bool
     {
-        return Permissions::current(static::area(), 'edit');
+        return static::mayEdit();
     }
 
     public static function canDelete(Model $record): bool
     {
-        return Permissions::current(static::area(), 'edit');
+        return static::mayEdit();
     }
 
     public static function canDeleteAny(): bool
     {
-        return Permissions::current(static::area(), 'edit');
+        return static::mayEdit();
+    }
+
+    /** Edit in the area – never on a page of the accounting while "Use accounting" is off (0.33). */
+    protected static function mayEdit(): bool
+    {
+        return ! Areas::withoutAccounting(static::class) && Permissions::current(static::area(), 'edit');
     }
 
     public static function getDeleteAuthorizationResponse(Model $record): Response

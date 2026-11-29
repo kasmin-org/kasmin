@@ -7,7 +7,8 @@ sie – einzeln, in Teilen oder viele auf einmal mit einer **SEPA-Datei** fürs 
 
 Wer es nutzen kann: *Buchhaltung → Eingangsrechnungen* und *Lieferant:innen* für die Rollen mit dem Recht *Finanzen*
 (*Administration*, *Vorstand*, *Finanzen*); die *Rechnungsprüfung* sieht alles, ändert aber nichts. Die Buchhaltung muss
-begonnen haben (eine erste Periode unter *Buchhaltung → Einstellungen → Perioden*).
+begonnen haben (eine erste Periode unter *Buchhaltung → Einstellungen → Perioden*). Ist *Buchhaltung verwenden* ausgeschaltet, gibt
+es die Seiten nicht (siehe [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
 
 Geld, das jemand aus dem Team aus eigener Tasche ausgelegt hat, ist keine Eingangsrechnung, sondern eine
 [Auslage](expenses.md): Das Geld bekommt die Person zurück, nicht das Geschäft.

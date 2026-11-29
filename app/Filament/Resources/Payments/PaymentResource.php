@@ -185,8 +185,9 @@ class PaymentResource extends Resource
      */
     private static function elsewhereAction(): Action
     {
+        // Only with the accounting (0.33): the payment is booked on an account.
         return Action::make('elsewhere')->label(__('admin.finance.elsewhere'))->icon('heroicon-o-arrows-right-left')
-            ->visible(fn (Payment $record) => Money::canManage() && $record->invoice_id === null && in_array($record->match, [...Payment::UNCLEAR, 'other'], true))
+            ->visible(fn (Payment $record) => Accounting::used() && Money::canManage() && $record->invoice_id === null && in_array($record->match, [...Payment::UNCLEAR, 'other'], true))
             ->modalDescription(__('admin.finance.elsewhere_hint'))
             ->fillForm(fn (Payment $record) => ['account_id' => $record->booked_account_id, 'cost_center_id' => $record->booked_cost_center_id,
                 'text' => $record->booked_text ?? trim(($record->payer_name ?? '').' '.($record->reference ?? '')),

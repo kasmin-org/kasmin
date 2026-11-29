@@ -14,7 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Settings, also the switches of the accounting ("Use cost centres", "Use funds"), the four-eyes principle of expense
+ * Settings, also the switches of the accounting ("Use accounting", "Use cost centres", "Use funds"), the four-eyes principle of expense
  * claims and the retention of receipt files and IBAN copies. Scope: settings:write. Bank data, public address, mail test mode, embedding and AI settings are not available
  * here: they could be misused to redirect payments, logins or data.
  */
@@ -28,7 +28,7 @@ class SettingsController extends ApiController
         'max_guardians' => ['required', 'integer', 'min:1', 'max:20'], 'mailing_approval_above' => ['required', 'integer', 'min:0', 'max:100000'],
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
-        'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
+        'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
         'expense_four_eyes' => ['required', 'boolean'],
         // R38: null = kept for good; a change that lets the nightly run delete more needs the numbers repeated as confirmation.
         'retention_receipt_years' => ['nullable', 'integer', 'min:1', 'max:30'], 'retention_iban_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
@@ -91,7 +91,10 @@ class SettingsController extends ApiController
             return response()->json(['message' => (string) __('accounting.retention.api_confirm', ['what' => Retention::counts($due['receipts'], $due['ibans']),
                 'receipts' => $due['receipts'], 'ibans' => $due['ibans']]), 'receipt_files' => $due['receipts'], 'iban_copies' => $due['ibans']], 422);
         }
-        foreach (array_diff_key($data, $retention, [FourEyes::SETTING => true]) as $key => $value) {
+        if (array_key_exists('use_accounting', $data)) {
+            Accounting::set((bool) $data['use_accounting'], 'api'); // with the old and the new value in the audit log
+        }
+        foreach (array_diff_key($data, $retention, [FourEyes::SETTING => true, 'use_accounting' => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {
@@ -114,6 +117,10 @@ class SettingsController extends ApiController
      */
     private function accountingSwitches(array $data): void
     {
+        // "Use accounting" (0.33): switched off only while nothing is booked and no claim or supplier invoice is open.
+        if (array_key_exists('use_accounting', $data) && ! $data['use_accounting'] && Accounting::used() && ($why = Accounting::whyAccountingStays()) !== null) {
+            throw ValidationException::withMessages(['use_accounting' => [$why]]);
+        }
         if (array_key_exists('use_cost_centers', $data) && ! $data['use_cost_centers'] && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
             throw ValidationException::withMessages(['use_cost_centers' => [$why]]);
         }

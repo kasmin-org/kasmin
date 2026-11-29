@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('assign_role')]
-#[Description('Gives a person a role, which gives the person rights in the admin interface: a person who gets a role for the admin interface also gets a login for its primary e-mail address, and may become an approver of automations. The role administrator is always refused. Via MCP this needs the permission approvals:decide in addition to roles:write. Never give a role on your own: show the human the person and the role and ask first.')]
+#[Description('Gives a person a role, which gives the person rights in the admin interface: a person who gets a role for the admin interface and has no login address gets its primary e-mail address as login address, and may become an approver of automations. The role administrator is always refused. Via MCP this needs the permission approvals:decide in addition to roles:write. Never give a role on your own: show the human the person and the role and ask first.')]
 #[IsDestructive]
 class AssignRole extends ApiTool
 {

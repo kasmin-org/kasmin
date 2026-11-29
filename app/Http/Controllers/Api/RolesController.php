@@ -42,8 +42,8 @@ class RolesController extends ApiController
 
     /**
      * Gives a person a role: role is the id or the name of the role; event (id of an event) only for roles that count for the own events;
-     * starts_on defaults to today. A person who gets a role for the admin interface also gets a login for its
-     * primary e-mail address. The role administrator is refused (403).
+     * starts_on defaults to today. A person who gets a role for the admin interface and has no login address gets
+     * its primary e-mail address as login address. The role administrator is refused (403).
      */
     public function store(Request $request, string $person): JsonResponse
     {

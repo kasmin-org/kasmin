@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('add_contact_point')]
-#[Description('Adds an e-mail address or a phone number to a person. The first one of its type becomes the primary one. The login of the person is not changed.')]
+#[Description('Adds an e-mail address or a phone number to a person. The first one of its type becomes the primary one. An e-mail address with the purpose login is an address the person logs in with (one person per address; confirmed with the first login).')]
 class AddContactPoint extends ApiTool
 {
     public const ENDPOINT = ['POST', '/people/{person}/contact-points'];

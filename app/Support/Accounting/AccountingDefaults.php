@@ -32,7 +32,11 @@ class AccountingDefaults
         'depreciation' => ['expense', null, true], 'asset_disposals' => ['expense', null, true], 'allocations' => ['expense', null, true],
     ];
 
-    /** Creates what is missing; names in the language of the installation. Safe to call again. */
+    /**
+     * Creates what is missing; names in the language of the installation. Safe to call again. In an existing chart a system
+     * account that is missing is first looked for among the own accounts: one with its standard name (in either language)
+     * and its type becomes the system account (e.g. an own "Prepaid expenses" before 0.33), so no second one is made.
+     */
     public static function install(): void
     {
         $previous = app()->getLocale();
@@ -51,7 +55,7 @@ class AccountingDefaults
             $sort = 0;
             foreach (self::ACCOUNTS as $key => [$type, $money, $system]) {
                 $sort += 10;
-                if (Account::query()->where('system_key', $key)->exists() || (! $system && ! $fresh)) {
+                if (Account::query()->where('system_key', $key)->exists() || (! $system && ! $fresh) || ($system && ! $fresh && self::adopt($key, $type))) {
                     continue;
                 }
                 Account::query()->create(['name' => self::free(Account::class, __('accounting.defaults.accounts.'.$key)), 'type' => $type, 'money' => $money, 'system_key' => $system ? $key : null, 'sort' => $sort]);
@@ -59,6 +63,19 @@ class AccountingDefaults
         } finally {
             app()->setLocale($previous);
         }
+    }
+
+    /** An own account with the standard name (in either language) and the type becomes the system account; false if none. */
+    private static function adopt(string $key, string $type): bool
+    {
+        $names = [trans('accounting.defaults.accounts.'.$key, [], 'de'), trans('accounting.defaults.accounts.'.$key, [], 'en')];
+        $id = Account::query()->whereNull('system_key')->where('type', $type)->whereNull('money')->whereIn('name', $names)->orderBy('id')->value('id');
+        if ($id === null) {
+            return false;
+        }
+        Account::query()->whereKey($id)->update(['system_key' => $key, 'updated_at' => now()]);
+
+        return true;
     }
 
     /** While only the standard records exist, their names follow the language chosen at the installation. */

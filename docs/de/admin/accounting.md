@@ -68,6 +68,13 @@ teils auf der Bank, teils in der Kasse liegen:
 
 Darum ist der Stand eines Fonds nicht der Stand eines Kontos: Offene Rechnungen und noch nicht erstattete Auslagen zählen mit.
 
+**Systemkonten** sind die Konten, auf die Kasmin selbst bucht (Bank, Kasse, Forderungen, Ungeklärte Zahlungen, Verbindlichkeiten
+aus Lieferungen, Geleistete Anzahlungen, Abschreibungen …); ihre Namen lassen sich ändern. Ein Update, das ein neues bringt,
+schaut zuerst bei den eigenen Konten: Eines mit seinem Standardnamen (deutsch oder englisch) und seiner Art wird das Systemkonto,
+mit seinen Buchungen – z. B. ein eigenes Vermögenskonto *Geleistete Anzahlungen* aus einer früheren Version. Nur wenn es keines
+gibt, legt Kasmin das Konto in der Sprache der Installation an (mit einer Nummer, wenn ein Konto anderer Art den Namen hat, z. B.
+*Erhaltene Anzahlungen 2*).
+
 ## Perioden
 
 Eine Periode ist ein Zeitraum, z. B. 19. Oktober bis 18. Oktober, damit ein im Herbst verrechneter Mitgliedsbeitrag zum Jahr des

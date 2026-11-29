@@ -68,6 +68,12 @@ partly in the bank and partly in the cash box:
 That is also why the balance of a fund is not the balance of an account: open invoices and expenses that are not paid
 back yet count as well.
 
+**System accounts** are the accounts Kasmin books by itself (bank, cash, receivables, unclear payments, payables to suppliers,
+prepaid expenses, depreciation …); their names can be changed. An update that brings a new one first looks at the own accounts:
+one with its standard name (in German or English) and its type becomes the system account, with its bookings – e.g. an own asset
+account *Prepaid expenses* of an earlier version. Only when there is none, Kasmin adds the account in the language of the
+installation (with a number if the name is taken by an account of another type, e.g. *Deferred income 2*).
+
 ## Periods
 
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the

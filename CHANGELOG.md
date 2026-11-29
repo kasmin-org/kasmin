@@ -31,6 +31,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **OpenAPI document:** `POST|PATCH /accounting/suppliers` and `POST|PATCH /event-series` had no request body, `PATCH /settings`
   did not name *Use accounting*, the four-eyes principle and the retention periods, and no endpoint of the accounting named its
   answer 409 while the accounting is switched off. All of them are described now.
+- **Development:** tests run in the development container (`compose.dev.yaml`, which sets `MAIL_MAILER=smtp`) tried to send real
+  mails; `phpunit.xml` now forces the array mailer.
 
 ### Security
 

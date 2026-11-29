@@ -105,7 +105,7 @@ class SafetySheetTest extends TestCase
     {
         [$user, $child] = $this->family(childAge: 16);
         $this->assertSame('not_applicable', app(Forms::class)->status($this->sheet, $child));
-        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/safety_sheet')->assertNotFound();
+        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'))->assertNotFound();
     }
 
     public function test_emergency_contacts_start_with_the_legal_guardians_and_are_family_wide(): void
@@ -124,7 +124,7 @@ class SafetySheetTest extends TestCase
     public function test_guardian_fills_in_and_confirms_in_the_portal(): void
     {
         [$user, $child] = $this->family();
-        $url = '/portal/children/'.$child->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
         $this->actingAs($user)->get($url)->assertOk()->assertSee('Known allergies')->assertSee('Robin Example');
         $this->post($url, ['values' => $this->answers()])->assertRedirect('/portal/children/'.$child->public_id);
         $this->get('/portal/children/'.$child->public_id)->assertSee('Confirmed');
@@ -157,5 +157,11 @@ class SafetySheetTest extends TestCase
         $this->actingAs($safety)->withSession(['two_factor_passed' => true])
             ->get('/admin/people/'.$child->id)->assertOk()->assertSee('Safety sheet');
         $this->assertTrue(AuditEvent::query()->where('action', 'form.viewed')->exists());
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

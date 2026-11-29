@@ -7,7 +7,7 @@
     @if ($form->descriptionText())<p class="mb-6">{{ $form->descriptionText() }}</p>@endif
 
     @if ($current && $status === 'expired')
-        <form method="post" action="{{ route('portal.form.confirm', [$child->public_id, $form->key]) }}" class="mb-6 rounded-xl bg-summer-500/15 p-4">
+        <form method="post" action="{{ route('portal.form.confirm', [$child->public_id, $form->id]) }}" class="mb-6 rounded-xl bg-summer-500/15 p-4">
             @csrf
             <p class="mb-3 font-medium">{{ __('forms.confirm_hint') }}</p>
             @include('portal.forms.summary', ['id' => 'confirm'])
@@ -25,7 +25,7 @@
         </section>
     @endif
 
-    <form method="post" action="{{ route('portal.form.update', [$child->public_id, $form->key]) }}" class="space-y-4">
+    <form method="post" action="{{ route('portal.form.update', [$child->public_id, $form->id]) }}" class="space-y-4">
         @csrf
         @foreach ($form->fields as $field)
             @include('portal.forms.field', ['field' => $field, 'values' => $values])

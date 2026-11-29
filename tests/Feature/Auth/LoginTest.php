@@ -4,6 +4,7 @@ namespace Tests\Feature\Auth;
 
 use App\Mail\LoginLinkMail;
 use App\Models\AuditEvent;
+use App\Models\Form;
 use App\Models\Household;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -281,7 +282,7 @@ class LoginTest extends TestCase
         $this->assertEmpty($admin->refresh()->getRememberToken());
 
         $this->get('/portal')->assertOk();
-        foreach (['/admin', '/admin/people', '/portal/children/'.$child->public_id.'/forms/safety_sheet', '/portal/children/new'] as $page) {
+        foreach (['/admin', '/admin/people', '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'), '/portal/children/new'] as $page) {
             $this->get($page)->assertRedirect(route('step-up'));
         }
         $this->post('/portal/children', ['first_name' => 'X', 'last_name' => 'Y', 'birth_date' => '2016-01-01', 'gender' => 'male'])->assertRedirect(route('step-up'));
@@ -308,5 +309,11 @@ class LoginTest extends TestCase
         $mail = app(Composer::class)->queueRaw('a1@example.org', 'A', 'Approval needed: secret run', '<p>x</p>', 'en', 'notification', $admin->person_id);
         $this->actingAs($admin)->get('/portal')->assertOk()->assertDontSee('secret run');
         $this->actingAs($admin)->get('/portal/mails/'.$mail->uuid)->assertNotFound();
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

@@ -122,7 +122,7 @@ class SafetySheetCompleteTest extends TestCase
             ['key' => 'since', 'type' => 'date', 'label' => ['en' => 'Since'], 'options' => ['min' => '2020-01-01'], 'sort' => 4],
             ['key' => 'number', 'type' => 'text', 'label' => ['en' => 'Number'], 'options' => ['format' => 'at_social_insurance'], 'sort' => 5],
         ]);
-        $url = '/portal/children/'.$child->public_id.'/forms/extra';
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('extra');
         $this->actingAs($user)->get($url)->assertOk()->assertSee('ÖGK')->assertSee('Other');
 
         $this->post($url, ['values' => ['carrier' => FormField::OTHER, 'height' => '20', 'since' => '2019-12-31', 'number' => '1238010180']])
@@ -142,7 +142,7 @@ class SafetySheetCompleteTest extends TestCase
     {
         [$user, $guardian, $child, $household] = $this->family();
         $sibling = $this->child($household, [$guardian], 'Lou');
-        $url = fn (Person $p) => '/portal/children/'.$p->public_id.'/forms/safety_sheet';
+        $url = fn (Person $p) => '/portal/children/'.$p->public_id.'/forms/'.self::formId('safety_sheet');
         $stranger = Person::factory()->create();
 
         $this->actingAs($user)->post($url($child), ['values' => ['co_insured_with' => ['person' => $stranger->public_id]] + $this->answers()])->assertSessionHasErrors('values.co_insured_with.person');
@@ -168,7 +168,7 @@ class SafetySheetCompleteTest extends TestCase
     {
         [$user, $guardian, $child] = $this->family();
         Settings::set('default_locale', 'de'); // the language of the installation, not of the person
-        $url = '/portal/children/'.$child->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
         $this->actingAs($user)->get($url)->assertSee('„nein“ oder „unbekannt“', false);
         $this->post($url, ['values' => ['tetanus' => 'Nein', 'tbe' => 'unbekannt'] + $this->answers()])->assertSessionHasNoErrors();
         $values = app(Forms::class)->current($this->sheet, $child)->values ?? [];
@@ -224,7 +224,7 @@ class SafetySheetCompleteTest extends TestCase
     public function test_thank_you_mail_and_summary_only_on_request_without_numbers_and_never_stored(): void
     {
         [$user, $guardian, $child] = $this->family();
-        $url = '/portal/children/'.$child->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
         $this->actingAs($user)->post($url, ['values' => $this->answers()])->assertSessionHasNoErrors();
         $mail = OutgoingMail::query()->where('subject', 'Thank you: safety sheet confirmed')->sole();
         $this->assertNull($mail->attachments);
@@ -381,5 +381,11 @@ class SafetySheetCompleteTest extends TestCase
         }
         $this->withToken($settings)->putJson('/api/v1/forms/safety_sheet/definition', $definition)->assertUnprocessable();
         $this->assertSame('health', FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('sensitivity'));
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

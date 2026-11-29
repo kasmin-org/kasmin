@@ -482,7 +482,7 @@ class TwoYearReplayTest extends TestCase
             return; // above the age limit of the sheet, or confirmed already
         }
         $this->guardianLogsIn($this->families[$this->source[$id]['family']]);
-        $url = '/portal/children/'.$person->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$person->public_id.'/forms/'.self::formId('safety_sheet');
         $this->get($url)->assertOk();
         $status = app(Forms::class)->status($form, $person);
         if ($status === 'confirmed') {
@@ -862,5 +862,11 @@ class TwoYearReplayTest extends TestCase
         }
 
         return $query->max('id');
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

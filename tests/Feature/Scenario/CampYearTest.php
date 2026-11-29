@@ -298,7 +298,7 @@ class CampYearTest extends TestCase
         $sheet = Form::query()->where('key', 'safety_sheet')->firstOrFail();
         $alder = $this->children['Alder'];
         $this->logIn('ash@example.org');
-        $url = '/portal/children/'.$alder->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$alder->public_id.'/forms/'.self::formId('safety_sheet');
         $this->get($url)->assertOk()->assertSee('Known allergies')->assertSee('Alex Ash');
         $this->post($url, ['values' => [
             'diet' => 'vegetarian', 'intolerances' => FormField::NONE, 'allergies' => 'Peanuts', 'medical_needs' => FormField::NONE,
@@ -531,5 +531,11 @@ class CampYearTest extends TestCase
     private function mail(string $family, string $subject): OutgoingMail
     {
         return OutgoingMail::query()->where('to_address', $family.'@example.org')->where('subject', 'like', $subject)->sole();
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

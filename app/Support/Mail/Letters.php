@@ -136,13 +136,16 @@ class Letters
     }
 
     /**
-     * The body of a mail for paper: links are written out ("the portal (https://…)"), images from elsewhere and scripts
-     * are left out.
+     * The body of a mail for paper: links are written out ("the portal (https://…)"); images from elsewhere, scripts,
+     * styles, frames and links to files are left out, so that making the PDF loads nothing.
      */
     public static function printable(string $html): string
     {
-        $html = (string) preg_replace('#<(script|style)\b[^>]*>.*?</\1>#is', '', $html);
+        // Nothing is loaded for the PDF: no scripts, styles, frames or links to files, no images but embedded ones.
+        $html = (string) preg_replace('#<(script|style|iframe|object)\b[^>]*>.*?</\1>#is', '', $html);
+        $html = (string) preg_replace('#<(link|embed|base|meta)\b[^>]*>#i', '', $html);
         $html = (string) preg_replace('#<img\b(?![^>]*src="data:)[^>]*>#i', '', $html);
+        $html = (string) preg_replace('#url\s*\([^)]*\)#i', 'none', $html);
 
         return (string) preg_replace_callback('#<a\b[^>]*href="([^"]+)"[^>]*>(.*?)</a>#is', function (array $m): string {
             $url = html_entity_decode($m[1]);

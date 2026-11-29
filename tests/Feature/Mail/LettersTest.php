@@ -135,7 +135,8 @@ class LettersTest extends TestCase
     public function test_links_are_written_out_on_paper(): void
     {
         $this->assertSame('See <b>the portal</b> (https://example.org/portal) or https://example.org/x.',
-            Letters::printable('See <a href="https://example.org/portal"><b>the portal</b></a> or <a href="https://example.org/x">https://example.org/x</a>.<img src="https://tracker.example/p.png"><script>x()</script>'));
+            Letters::printable('See <a href="https://example.org/portal"><b>the portal</b></a> or <a href="https://example.org/x">https://example.org/x</a>.<img src="https://tracker.example/p.png"><script>x()</script><link rel="stylesheet" href="/etc/x.css"><iframe src="file:///etc/passwd"></iframe>'));
+        $this->assertSame('<p style="background: none">x</p>', Letters::printable('<p style="background: url(file:///etc/passwd)">x</p>'));
     }
 
     public function test_organisations_without_e_mail_or_by_post_get_their_invoices_as_letters(): void
@@ -212,6 +213,29 @@ class LettersTest extends TestCase
         $this->actingAs(self::loginAddress($reader->id, 'reader@example.org'))->withSession(['two_factor_passed' => true]);
         Livewire::test(ListLetters::class)->assertTableBulkActionHidden('printed')->callTableBulkAction('print', [$letter], ['mark' => true])->assertFileDownloaded();
         $this->assertSame('print', $letter?->refresh()->status);
+    }
+
+    public function test_the_treasurer_prints_the_invoices_by_post_and_others_do_not_see_the_letters(): void
+    {
+        $letter = app(Composer::class)->queue('application_welcome', $this->kim);
+        $treasurer = Person::factory()->create(['locale' => 'en']);
+        $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
+        $leader = Person::factory()->create(['locale' => 'en']);
+        $leader->roleAssignments()->create(['role_id' => Role::query()->where('key', 'camp_leader')->value('id')]);
+        $leader = self::loginAddress($leader->id, 'leader@example.org');
+        $this->actingAs(self::loginAddress($treasurer->id, 'treasurer@example.org'))->withSession(['two_factor_passed' => true]);
+        $this->get('/admin/letters')->assertOk()->assertSee('Kim Krause');
+        Livewire::test(ListLetters::class)->assertTableBulkActionVisible('printed')->callTableBulkAction('printed', [$letter]);
+        $this->assertSame('printed', $letter?->refresh()->status);
+
+        $this->actingAs($leader)->withSession(['two_factor_passed' => true]);
+        $this->get('/admin/letters')->assertForbidden();
+
+        $finance = ApiToken::issue($this->admin, 'finance', ['finance:read', 'finance:write'])['plain'];
+        $people = ApiToken::issue($this->admin, 'people', ['people:read'])['plain'];
+        $this->withToken($finance)->postJson('/api/v1/letters/printed', ['ids' => [$letter?->id], 'printed' => false])->assertOk()->assertJsonPath('data.changed', 1);
+        $this->withToken($people)->getJson('/api/v1/letters')->assertForbidden();
+        $this->withToken($people)->get('/api/v1/labels?letters=1')->assertForbidden();
     }
 
     public function test_address_labels_for_a_selection_a_group_and_from_a_start_label(): void

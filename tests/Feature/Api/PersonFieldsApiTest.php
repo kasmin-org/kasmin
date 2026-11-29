@@ -138,6 +138,12 @@ class PersonFieldsApiTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/people?field=Rank&field_value=General')->assertUnprocessable();
         $this->withToken($token)->getJson('/api/v1/people?field=Nope&field_value=1')->assertUnprocessable();
         $this->withToken($token)->getJson('/api/v1/people?field=Swimmer&field_value=yes')->assertForbidden();
+
+        // A field that is switched off is gone everywhere, also in the API: no filter, no values.
+        $rank->update(['active' => false]);
+        $this->withToken($token)->getJson('/api/v1/people?field='.$rank->id.'&field_value=corporal')->assertUnprocessable();
+        $this->withToken($this->token(['people:read', 'people:write']))->patchJson("/api/v1/people/{$ann->public_id}/fields", ['values' => [$rank->id => 'Corporal']])->assertUnprocessable();
+        $this->assertSame('Private', app(PersonFields::class)->values($ann)[$rank->id] ?? null);
     }
 
     public function test_numbers_and_deleting_a_field(): void

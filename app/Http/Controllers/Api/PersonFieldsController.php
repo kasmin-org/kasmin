@@ -107,6 +107,9 @@ class PersonFieldsController extends ApiController
         $data = $request->validate(['values' => ['required', 'array', 'max:100']]);
         foreach (array_keys($data['values']) as $ref) {
             $field = $this->fields->find($ref);
+            if ($field !== null && ! $field->active) {
+                throw ValidationException::withMessages(['values.'.$ref => (string) __('person_fields.errors.unknown', ['field' => (string) $ref])]); // switched off: gone everywhere
+            }
             if ($field !== null && ! PersonFields::apiMayEdit($field)) {
                 throw new AuthorizationException((string) __('person_fields.errors.not_allowed', ['field' => $field->name]).' Scope: '.PersonFields::apiScope($field->edit_area, 'edit'));
             }

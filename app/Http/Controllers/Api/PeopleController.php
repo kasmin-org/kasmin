@@ -27,7 +27,7 @@ class PeopleController extends ApiController
         ]);
         $query = Person::query();
         if (filled($data['field'] ?? null)) { // own fields (V8): value, or from/to
-            $field = app(PersonFields::class)->find($data['field']) ?? throw ValidationException::withMessages(['field' => 'Unknown field: give its id or its exact name, see GET /person-fields.']);
+            $field = app(PersonFields::class)->findActive($data['field']) ?? throw ValidationException::withMessages(['field' => 'Unknown field: give its id or its exact name, see GET /person-fields.']);
             PersonFields::apiMayView($field) ?: throw new AuthorizationException('The token lacks the scope '.PersonFields::apiScope($field->view_area).' for this field.');
             app(PersonFields::class)->filter($query, $field, $data['field_value'] ?? null, $data['field_from'] ?? null, $data['field_to'] ?? null);
         }

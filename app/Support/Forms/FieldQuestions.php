@@ -58,7 +58,8 @@ class FieldQuestions
     }
 
     /**
-     * Answers to show before the questions are answered in the portal: the current values of the custom fields.
+     * Answers to show before the questions are answered in the portal: the current values of the custom fields that the
+     * portal shows (setting of the field: shown or changed by the person).
      *
      * @param  iterable<FormField>  $questions
      * @param  array<string, mixed>  $values
@@ -70,6 +71,9 @@ class FieldQuestions
         foreach ($questions as $question) {
             if ($question->type !== 'person_field' || array_key_exists($question->key, $values) || ($field = $question->personField()) === null) {
                 continue;
+            }
+            if (! in_array($field->portal, ['visible', 'editable'], true)) {
+                continue; // a field not shown in the portal is not shown through a question either
             }
             $current ??= $this->fields->values($person);
             if (isset($current[$field->id])) {

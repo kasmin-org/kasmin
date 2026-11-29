@@ -487,7 +487,7 @@ class PersonFieldsEverywhereTest extends TestCase
         app(PersonFields::class)->setMany($person, [$spirit->id => 'Old Name', $rank->id => 'Private']);
 
         $this->actingAs($user)->get('/portal/children/'.$person->public_id.'/register/'.$event->public_id.'/guest')->assertOk()
-            ->assertSee('value="Old Name"', false)->assertSee('<option value="Private" selected', false);
+            ->assertSee('value="Old Name"', false)->assertDontSee('<option value="Private" selected', false); // Rank is not shown in the portal
         $this->post('/portal/children/'.$person->public_id.'/register', ['event' => $event->public_id, 'role' => 'guest', 'values' => ['spirit' => 'New Name', 'since' => '2026-05-01', 'rank' => 'Corporal']])
             ->assertSessionHasNoErrors()->assertRedirect();
         $values = app(PersonFields::class)->values($person);

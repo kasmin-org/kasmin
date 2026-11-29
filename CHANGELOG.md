@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.33.0] - 2026-11-29
+
 ### Added
 
 - **Switch "Use accounting"** (R10 a1) in *Accounting → Settings → Accounting settings* and in REST/MCP (`use_accounting` in
@@ -1028,7 +1030,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.32.2...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.33.0...develop
+[0.33.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.0
 [0.32.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.32.2
 [0.32.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.32.1
 [0.32.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.32.0

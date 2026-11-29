@@ -22,6 +22,7 @@ use App\Support\Finance\FirstYearFees;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\People\Memberships;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -184,6 +185,36 @@ class JoiningFeesTest extends TestCase
         $this->assertSame(0, $membership->fresh()?->joining_fee_cents);
         $free = MembershipType::query()->create(['name' => 'Honorary', 'pays_fee' => false, 'joining_fee_cents' => 5000]);
         $this->assertSame(0, Memberships::add($person, $free, '2027-01-01')->joining_fee_cents, 'a type without fees charges no joining fee');
+    }
+
+    public function test_the_fees_of_children_are_on_the_invoice_of_their_paying_legal_guardian(): void
+    {
+        // Kim and Sam have the same two legal guardians; Robin pays for Kim, Alex (linked first) for Sam (R2 with V18).
+        $this->type->update(['joining_fee_cents' => 10000]);
+        $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1980-01-01', 'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1981-01-01', 'street' => 'Side street 2', 'postal_code' => '8010', 'city' => 'Graz']);
+        $guardianships = app(Guardianships::class);
+        $children = [];
+        foreach (['Kim' => '2027-04-01', 'Sam' => '2027-01-10'] as $first => $startsOn) {
+            $child = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => '2015-05-05']);
+            $guardianships->add($child, $alex, 'admin');
+            $guardianships->add($child, $robin, 'admin');
+            Memberships::add($child, $this->type->fresh() ?? $this->type, $startsOn);
+            $children[$first] = $child;
+        }
+        $guardianships->setPayer($children['Kim'], $robin, 'admin');
+
+        $fees = app(MembershipFees::class);
+        $this->assertCount(2, $fees->pending(2027), 'one invoice per paying person, not one per family');
+        $this->yearlyRun(2027);
+        $invoices = Invoice::query()->where('installment_key', 'membership-2027')->with('lines')->get()
+            ->map(fn (Invoice $i) => [$i->payer_id, $i->payer_address, $i->total_cents, $i->lines->sortBy('sort')->map(fn (InvoiceLine $l) => [$l->person_id, $l->kind])->values()->all()])
+            ->sortBy(fn (array $row) => $row[0])->values()->all();
+        $this->assertSame([
+            [$alex->id, "Main street 1\n1010 Vienna", 16000, [[$children['Sam']->id, null], [$children['Sam']->id, 'joining_fee']]],
+            [$robin->id, "Side street 2\n8010 Graz", 16000, [[$children['Kim']->id, null], [$children['Kim']->id, 'joining_fee']]],
+        ], $invoices);
+        $this->assertCount(0, $fees->pending(2027));
     }
 
     public function test_admin_interface_and_api(): void

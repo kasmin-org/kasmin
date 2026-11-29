@@ -11,11 +11,13 @@ use App\Models\Group;
 use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
+use App\Models\PersonField;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use App\Support\People\Memberships;
+use App\Support\People\PersonFields;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -110,6 +112,24 @@ class MembershipsTest extends TestCase
         Livewire::test(MembershipsRelationManager::class, $page)->callTableAction('edit', $old, data: ['starts_on' => '2014-09-01', 'ends_on' => '2019-12-31']);
         $this->assertSame('2014-09-01', $old->fresh()?->getAttribute('starts_on')?->toDateString());
         $this->assertTrue(AuditEvent::query()->where('action', 'Membership.updated')->where('subject_id', $old->id)->exists());
+    }
+
+    public function test_a_membership_on_the_person_page_gives_the_member_number_shown_beside_the_membership(): void
+    {
+        // Memberships (V2) and custom fields (V8) together: the automatic number "with the first membership" and both columns.
+        $this->login('administrator');
+        $number = new PersonField;
+        $number->fill(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'members', 'next_number' => 7])->save();
+        $ann = $this->person('Ann');
+        $this->assertSame([], app(PersonFields::class)->values($ann));
+
+        Livewire::test(MembershipsRelationManager::class, ['ownerRecord' => $ann, 'pageClass' => ViewPerson::class])
+            ->callTableAction('create', data: ['membership_type_id' => $this->member->id, 'starts_on' => '2027-03-01'])->assertHasNoTableActionErrors();
+        $this->assertSame('M-0007', app(PersonFields::class)->values($ann)[$number->id] ?? null);
+
+        Livewire::test(ListPeople::class)->assertTableColumnStateSet('membership_type', 'Member', $ann)
+            ->assertTableColumnStateSet('membership_since', '2027-03-01', $ann)->assertTableColumnStateSet('person_field_'.$number->id, 'M-0007', $ann)
+            ->filterTable('membership_state', ['state' => 'running'])->assertCanSeeTableRecords([$ann]);
     }
 
     public function test_people_who_only_view_see_the_memberships_but_change_nothing(): void

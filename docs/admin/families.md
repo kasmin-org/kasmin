@@ -38,7 +38,7 @@ households) and was often wrong. The links are entered anyway, for the portal an
 from them.
 
 **Limits:** Kasmin does not know families without links. Two siblings whose legal guardians are not entered are two
-families. A legal guardian who is not entered (e.g. a parent who has no contact) does not connect anybody.
+families. A legal guardian who is not entered (e.g. one who has no contact with the club) does not connect anybody.
 
 ## Who pays
 

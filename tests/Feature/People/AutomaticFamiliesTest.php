@@ -107,7 +107,7 @@ class AutomaticFamiliesTest extends TestCase
         $this->assertSame($a->id, $child->refresh()->payer_id); // the first legal guardian pays
         $links->add($child, $b, 'test');
         $links->add($child, $c, 'test');
-        $this->refused(fn () => $links->add($child, $d, 'test'), 'The child already has 3 legal guardians, the highest number (global settings).');
+        $this->refused(fn () => $links->add($child, $d, 'test'), 'The child already has 3 legal guardians, the highest number (Administration → Organisation).');
         $this->refused(fn () => $links->add($child, $child, 'test'), 'A person cannot be its own legal guardian.');
         $noBirthDate = $this->person('E', null);
         $links->setPayer($child, $a, 'test');
@@ -278,6 +278,12 @@ class AutomaticFamiliesTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/people/'.$alex->public_id.'/emergency-contacts', ['contacts' => [['name' => 'Aunt', 'phone' => '+43 5']]])->assertOk()
             ->assertJsonPath('data.own.0.name', 'Aunt');
         $this->withToken($read)->getJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts')->assertOk()->assertJsonPath('data.all.2.name', 'Aunt');
+        $this->assertDatabaseHas('audit_events', ['action' => 'person.emergency_contacts_viewed', 'subject_id' => $kim->id]); // safety data: every read is logged
+        // The data export of a legal guardian holds the contacts of its children too – then it needs health:read.
+        $kim->emergencyContacts()->create(['name' => 'Neighbour', 'phone' => '+43 7', 'sort' => 0]);
+        $export = $this->token(['audit:read', 'people:read', 'health:read']);
+        $this->withToken($export)->getJson('/api/v1/people/'.$robin->public_id.'/export')->assertOk()->assertJsonPath('data.children.0.emergency_contacts.0.name', 'Neighbour');
+        $this->withToken($this->token(['audit:read', 'people:read']))->getJson('/api/v1/people/'.$robin->public_id.'/export')->assertForbidden();
         $this->withToken($read)->putJson('/api/v1/people/'.$alex->public_id.'/emergency-contacts', ['contacts' => []])->assertForbidden();
         $this->withToken($this->token(['people:read', 'people:write']))->getJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts')->assertForbidden(); // safety data
         $this->withToken($token)->putJson('/api/v1/people/'.$alex->public_id.'/emergency-contacts', ['contacts' => [['name' => 'No phone']]])->assertStatus(422);

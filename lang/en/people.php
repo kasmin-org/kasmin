@@ -15,7 +15,7 @@ return [
     ],
     'guardianship' => [
         'self' => 'A person cannot be its own legal guardian.', 'too_old' => 'The person is too old for legal guardians.',
-        'circle' => 'This person is a child of the person.', 'full' => 'The child already has :max legal guardians, the highest number (global settings).',
+        'circle' => 'This person is a child of the person.', 'full' => 'The child already has :max legal guardians, the highest number (Administration → Organisation).',
         'add' => 'Add legal guardian', 'add_child' => 'Add child', 'end' => 'End guardianship', 'end_hint' => 'Ends today. Both stay people; if this legal guardian paid for the child, the next one pays.',
         'none' => 'No legal guardians.', 'no_children' => 'No children.',
     ],

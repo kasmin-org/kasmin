@@ -3,6 +3,8 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Person;
+use App\Support\Api\ApiContext;
+use App\Support\Audit\Audit;
 use App\Support\Forms\Forms;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\Guardianships;
@@ -79,6 +81,7 @@ class GuardiansController extends ApiController
         $this->scope('people:read');
         $this->scope('health:read');
         $model = $this->person($person);
+        Audit::record('person.emergency_contacts_viewed', $model, null, ['source' => ApiContext::viaMcp() ? 'mcp' : 'api']); // every read of safety data is logged
 
         return response()->json(['data' => [
             'own' => $model->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'note' => $c->note])->values(),
@@ -88,7 +91,7 @@ class GuardiansController extends ApiController
 
     /**
      * Replaces the further emergency contacts of a person (at most 10; they apply to the person and to its children).
-     * Rows without name or phone are left out.
+     * Every contact needs a name and a phone number (422 otherwise); an empty list removes them.
      */
     public function saveEmergencyContacts(Request $request, string $person): JsonResponse
     {

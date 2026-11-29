@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Consent;
+use App\Models\EmergencyContact;
 use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Person;
@@ -104,10 +105,10 @@ class PrivacyController extends ApiController
         return $person->activeRoleKeys() !== [] ? [(string) __('privacy.has_roles')] : [];
     }
 
-    /** Whether the export holds emergency contacts: those the person entered (R2). */
+    /** Whether the export holds emergency contacts: those the person or one of its children entered (R2). */
     private function hasEmergencyContacts(Person $person): bool
     {
-        return $person->emergencyContacts()->exists();
+        return EmergencyContact::query()->whereIn('person_id', [$person->id, ...$person->wards()->pluck('people.id')->all()])->exists();
     }
 
     /** Whether the export of the person (with the children it is a legal guardian of) holds answers to confidential questions. */

@@ -211,6 +211,8 @@ class PeopleImporter
                 app(Guardianships::class)->add($person, $guardian, 'import');
             } catch (RuntimeException $e) {
                 $this->rowMessages[] = $guardian->fullName().': '.$e->getMessage();
+
+                continue; // not linked: the address of the row is not its address
             }
             if ($address !== [] && $guardian->street === null && $guardian->city === null) {
                 $this->recordUpdated($guardian);

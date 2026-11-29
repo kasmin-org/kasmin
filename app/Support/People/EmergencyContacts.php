@@ -18,7 +18,8 @@ class EmergencyContacts
     public const MAX = 10;
 
     /**
-     * Replaces the further contacts of a person; rows without name or phone are left out.
+     * Replaces the further contacts of a person. Rows without name or phone are left out (the empty rows of the portal
+     * form); REST and MCP refuse them before.
      *
      * @param  array<int|string, mixed>  $contacts  each with name, relation, phone, note
      */

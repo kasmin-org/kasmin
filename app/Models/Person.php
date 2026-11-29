@@ -29,7 +29,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $postal_code
  * @property string|null $city
  * @property string|null $country two letters (ISO 3166)
- * @property int|null $payer_id the paying legal guardian of a child (R2); see Payers::of()
+ * @property int|null $payer_id the paying legal guardian of a child (R2); see Guardianships::payerOf()
  */
 class Person extends Model
 {
@@ -104,7 +104,7 @@ class Person extends Model
     }
 
     /**
-     * The paying legal guardian as stored; Payers::of() checks that it is still a legal guardian.
+     * The paying legal guardian as stored; Guardianships::payerOf() checks that it is still a legal guardian.
      *
      * @return BelongsTo<Person, $this>
      */

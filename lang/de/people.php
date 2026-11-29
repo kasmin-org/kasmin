@@ -15,7 +15,7 @@ return [
     ],
     'guardianship' => [
         'self' => 'Eine Person kann nicht ihre eigene erziehungsberechtigte Person sein.', 'too_old' => 'Die Person ist zu alt für Erziehungsberechtigte.',
-        'circle' => 'Diese Person ist ein Kind der Person.', 'full' => 'Das Kind hat schon :max Erziehungsberechtigte, die Höchstzahl (globale Einstellungen).',
+        'circle' => 'Diese Person ist ein Kind der Person.', 'full' => 'Das Kind hat schon :max Erziehungsberechtigte, die Höchstzahl (Administration → Organisation).',
         'add' => 'Erziehungsberechtigte Person hinzufügen', 'add_child' => 'Kind hinzufügen', 'end' => 'Erziehungsberechtigung beenden', 'end_hint' => 'Endet heute. Beide bleiben als Personen erhalten; hat diese Person für das Kind gezahlt, zahlt die nächste.',
         'none' => 'Keine Erziehungsberechtigten.', 'no_children' => 'Keine Kinder.',
     ],

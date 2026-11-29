@@ -13,6 +13,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   of the series then booked on the standard cost centre. It is refused now (422), as when a series is created.
 - **MCP `update_settings`** refused `expense_four_eyes: false` when it was off already ("needs approvals:decide"), e.g. when an
   assistant sent all settings back to change only the name: the switch was compared as text. It is compared as a switch now.
+- **Fixed assets: disposing of an asset after the last period** showed the raw text `accounting.errors.no_period`. It names the
+  last period with its dates now, and the date field of *Dispose* shows the period of the day while it is typed, as every booked
+  date does.
 
 ### Security
 

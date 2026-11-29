@@ -5,6 +5,7 @@ namespace App\Filament\Resources\FixedAssets;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\FixedAssets\Pages\ManageFixedAssets;
 use App\Filament\Support\AreaAccess;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -166,7 +167,7 @@ class FixedAssetResource extends Resource
                     ->visible(fn (FixedAsset $record) => self::canCreate() && ! $record->isDisposed())
                     ->modalDescription(fn (FixedAsset $record) => __('accounting.assets.dispose_hint', ['amount' => Money::format($plan->bookValue($record, today()))]))
                     ->schema([
-                        DatePicker::make('date')->label(__('accounting.assets.disposed_on'))->required()->default(now())->maxDate(now()),
+                        BookingDate::make('date', __('accounting.assets.disposed_on'))->required()->default(now())->maxDate(now()),
                         MoneyInput::input('proceeds', __('accounting.assets.proceeds'))->live(),
                         Select::make('account_id')->label(__('accounting.assets.proceeds_into'))->required(fn (Get $get) => MoneyInput::toCents($get('proceeds')) > 0)
                             ->visible(fn (Get $get) => MoneyInput::toCents($get('proceeds')) > 0)

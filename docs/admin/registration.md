@@ -72,7 +72,7 @@ Without children (global switch *Use children and legal guardians* off) the sett
 groups, memberships, events with role and status, invoices, consents and the login (address, last login, second factor).
 Events, invoices and consents appear only for roles with the right for them; answers of forms such as the safety sheet stay
 with the safety role. Below, people who may edit people add and end **legal guardians** (and choose who pays), link
-**children**, and keep the further **emergency contacts** of the person (the safety role sees them).
+**children**; the role for safety data keeps the further **emergency contacts** of the person.
 
 ## Duplicates
 

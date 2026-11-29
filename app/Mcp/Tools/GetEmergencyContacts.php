@@ -9,9 +9,11 @@ use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
+use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
+#[IsReadOnly]
 #[Name('get_emergency_contacts')]
-#[Description('The emergency contacts of a person: "all" as on its safety sheet (its legal guardians first, then the further contacts of the person and those its legal guardians entered) and "own", the further contacts the person entered itself (they apply to it and to its children).')]
+#[Description('The emergency contacts of a person: "all" as on its safety sheet (its legal guardians first, then the further contacts of the person and those its legal guardians entered) and "own", the further contacts the person entered itself (they apply to it and to its children). Safety data: also needs health:read and is refused via MCP unless the organisation allows AI processing of all data.')]
 class GetEmergencyContacts extends ApiTool
 {
     public const ENDPOINT = ['GET', '/people/{person}/emergency-contacts'];

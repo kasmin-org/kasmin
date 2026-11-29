@@ -4,7 +4,6 @@ namespace App\Filament\Resources\People\RelationManagers;
 
 use App\Models\EmergencyContact;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\People\EmergencyContacts;
 use Filament\Actions\CreateAction;
@@ -19,8 +18,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Further emergency contacts of a person (R2): they apply to the person and to its children. The legal guardians of a
- * child are its emergency contacts anyway. Seen by people who may edit people or see safety sheets; changed by people
- * who may edit people.
+ * child are its emergency contacts anyway. Safety data, like the emergency list of an event: seen and changed with the
+ * right for safety data (view / edit).
  */
 class EmergencyContactsRelationManager extends RelationManager
 {
@@ -33,14 +32,12 @@ class EmergencyContactsRelationManager extends RelationManager
 
     public static function canViewForRecord(Model $ownerRecord, string $pageClass): bool
     {
-        $user = auth()->user();
-
-        return Permissions::current('people', 'edit') || ($user instanceof User && Permissions::allows($user, 'safety'));
+        return Permissions::current('safety');
     }
 
     public function isReadOnly(): bool
     {
-        return ! Permissions::current('people', 'edit');
+        return ! Permissions::current('safety', 'edit');
     }
 
     public function form(Schema $schema): Schema
@@ -62,10 +59,10 @@ class EmergencyContactsRelationManager extends RelationManager
             TextColumn::make('note')->label(__('forms.contact_note'))->placeholder('–'),
         ])->headerActions([
             CreateAction::make()->label(__('people.emergency.add'))
-                ->visible(fn () => Permissions::current('people', 'edit') && $this->getOwnerRecord() instanceof Person && $this->getOwnerRecord()->emergencyContacts()->count() < EmergencyContacts::MAX),
+                ->visible(fn () => Permissions::current('safety', 'edit') && $this->getOwnerRecord() instanceof Person && $this->getOwnerRecord()->emergencyContacts()->count() < EmergencyContacts::MAX),
         ])->recordActions([
-            EditAction::make()->visible(fn () => Permissions::current('people', 'edit')),
-            DeleteAction::make()->visible(fn () => Permissions::current('people', 'edit'))->using(fn (EmergencyContact $record) => (bool) $record->delete()),
+            EditAction::make()->visible(fn () => Permissions::current('safety', 'edit')),
+            DeleteAction::make()->visible(fn () => Permissions::current('safety', 'edit'))->using(fn (EmergencyContact $record) => (bool) $record->delete()),
         ])->emptyStateHeading(__('people.emergency.none'))->emptyStateDescription(__('people.emergency.hint'));
     }
 }

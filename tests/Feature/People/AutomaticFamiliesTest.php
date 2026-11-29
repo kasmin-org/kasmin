@@ -266,8 +266,8 @@ class AutomaticFamiliesTest extends TestCase
         $robin = $this->person('Robin');
         $kim = $this->person('Kim', '2015-01-01');
         $this->link($kim, $alex, $robin);
-        $token = $this->token(['people:read', 'people:write']);
-        $read = $this->token(['people:read']);
+        $token = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
+        $read = $this->token(['people:read', 'health:read']);
 
         $this->withToken($token)->putJson('/api/v1/people/'.$kim->public_id.'/payer', ['payer' => $robin->public_id])->assertOk()
             ->assertJsonPath('data.1.pays', true);
@@ -279,6 +279,7 @@ class AutomaticFamiliesTest extends TestCase
             ->assertJsonPath('data.own.0.name', 'Aunt');
         $this->withToken($read)->getJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts')->assertOk()->assertJsonPath('data.all.2.name', 'Aunt');
         $this->withToken($read)->putJson('/api/v1/people/'.$alex->public_id.'/emergency-contacts', ['contacts' => []])->assertForbidden();
+        $this->withToken($this->token(['people:read', 'people:write']))->getJson('/api/v1/people/'.$kim->public_id.'/emergency-contacts')->assertForbidden(); // safety data
         $this->withToken($token)->putJson('/api/v1/people/'.$alex->public_id.'/emergency-contacts', ['contacts' => [['name' => 'No phone']]])->assertStatus(422);
 
         $this->withToken($token)->patchJson('/api/v1/people/'.$kim->public_id, ['street' => 'Lane 1', 'city' => 'Vienna', 'country' => 'at'])->assertOk();

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('save_emergency_contacts')]
-#[Description('Replaces the further emergency contacts a person entered (at most 10; an empty list removes them). They apply to the person and to its children; the legal guardians of a child are its emergency contacts anyway and are not entered here.')]
+#[Description('Replaces the further emergency contacts a person entered (at most 10; an empty list removes them). They apply to the person and to its children; the legal guardians of a child are its emergency contacts anyway and are not entered here. Safety data: also needs health:write and is refused via MCP unless the organisation allows AI processing of all data.')]
 class SaveEmergencyContacts extends ApiTool
 {
     public const ENDPOINT = ['PUT', '/people/{person}/emergency-contacts'];

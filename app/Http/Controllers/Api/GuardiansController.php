@@ -12,7 +12,8 @@ use RuntimeException;
 
 /**
  * Legal guardians of a person, the paying legal guardian (R2) and the further emergency contacts of a person. Scopes:
- * people:read, people:write. The same rules as the admin interface and the portal (Guardianships); without children and
+ * people:read, people:write; emergency contacts are safety data like the emergency list of an event and also need
+ * health:read (writing: health:write) – via MCP only when the organisation allows the AI processing of all data (MI12). The same rules as the admin interface and the portal (Guardianships); without children and
  * legal guardians (setting use_children, V6) no new legal guardian can be added.
  */
 class GuardiansController extends ApiController
@@ -76,6 +77,7 @@ class GuardiansController extends ApiController
     public function emergencyContacts(string $person): JsonResponse
     {
         $this->scope('people:read');
+        $this->scope('health:read');
         $model = $this->person($person);
 
         return response()->json(['data' => [
@@ -91,6 +93,7 @@ class GuardiansController extends ApiController
     public function saveEmergencyContacts(Request $request, string $person): JsonResponse
     {
         $this->scope('people:write');
+        $this->scope('health:write');
         $model = $this->person($person);
         $data = $request->validate([
             'contacts' => ['present', 'array', 'max:'.EmergencyContacts::MAX],

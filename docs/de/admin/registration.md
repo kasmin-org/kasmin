@@ -76,8 +76,8 @@ siehe [families.md](families.md#schalter-kinder-und-erziehungsberechtigte-verwen
 Gruppen, Mitgliedschaften, Veranstaltungen mit Rolle und Status, Rechnungen, Einwilligungen und die Anmeldung (Adresse, letzte
 Anmeldung, zweiter Faktor). Veranstaltungen, Rechnungen und Einwilligungen erscheinen nur für Rollen mit dem Recht dafür; Antworten
 aus Formularen wie dem Sicherheitsblatt bleiben bei der Rolle Sicherheitsdaten. Darunter fügen Rollen, die Personen bearbeiten
-dürfen, **Erziehungsberechtigte** hinzu und beenden sie (und wählen, wer zahlt), verknüpfen **Kinder** und pflegen die weiteren
-**Notfallkontakte** der Person (die Rolle Sicherheitsdaten sieht sie).
+dürfen, **Erziehungsberechtigte** hinzu und beenden sie (und wählen, wer zahlt), verknüpfen **Kinder**; die Rolle Sicherheitsdaten pflegt die weiteren
+**Notfallkontakte** der Person.
 
 ## Doppelte Einträge
 

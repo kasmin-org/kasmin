@@ -108,6 +108,7 @@ class PersonResource extends Resource
     public static function getRelations(): array
     {
         return [
+            RelationManagers\MembershipsRelationManager::class,
             RelationManagers\RolesRelationManager::class,
         ];
     }

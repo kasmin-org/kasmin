@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\People\Tables;
 
+use App\Filament\Support\MembershipColumns;
 use App\Filament\Support\PeopleBulkActions;
 use App\Models\Event;
 use App\Models\MembershipType;
@@ -30,18 +31,21 @@ class PeopleTable
     {
         return $table
             ->defaultSort('last_name')
+            ->modifyQueryUsing(fn (Builder $query) => MembershipColumns::eagerLoad($query))
             ->columns([
                 TextColumn::make('last_name')->label(__('admin.person.last_name'))->searchable()->sortable(),
                 TextColumn::make('first_name')->label(__('admin.person.first_name'))->searchable()->sortable(),
                 TextColumn::make('birth_date')->label(__('admin.person.birth_date'))->date()->sortable()->toggleable(),
                 TextColumn::make('age')->label(__('admin.person.age'))->state(fn (Person $record) => $record->ageAt()),
                 TextColumn::make('households.name')->label(__('admin.household.singular'))->badge()->toggleable(),
+                ...MembershipColumns::columns(), // V2
             ])
             ->filters([
                 Filter::make('children')->label(__('admin.person.filter_children'))
                     ->query(fn (Builder $query) => $query->whereHas('guardians')),
                 Filter::make('guardians')->label(__('admin.person.filter_guardians'))
                     ->query(fn (Builder $query) => $query->whereHas('wards')),
+                MembershipColumns::filter(), // V2
                 // Age at a date (AD11), e.g. "14 to 15 at the start of the camp".
                 Filter::make('age')->schema([
                     TextInput::make('min')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
@@ -80,6 +84,6 @@ class PeopleTable
                 ]),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()])
-            ->toolbarActions([BulkActionGroup::make(PeopleBulkActions::make())]);
+            ->toolbarActions([BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction()])]);
     }
 }

@@ -131,6 +131,7 @@ class EventForm
                         Toggle::make('counts_as_sibling')->label(__('admin.finance.counts_as_sibling'))->default(true)->inline(false)->visible(fn () => Children::used())
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.counts_as_sibling_hint')),
                         Toggle::make('for_guests')->label(__('participant_roles.for_guests'))->default(false)->inline(false)
+                            ->rule(static fn (Field $component) => self::oneInRepeater($component, 'for_guests', __('participant_roles.one_for_guests')))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('participant_roles.for_guests_hint')),
                         Select::make('waitlist_order')->label(__('events.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())->columnSpanFull()
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
@@ -237,6 +238,25 @@ class EventForm
             $item = (string) str($component->getStatePath())->after($repeater->getStatePath().'.')->before('.');
             foreach ((array) $repeater->getRawState() as $key => $row) {
                 if ((string) $key !== $item && is_array($row) && Records::normalise((string) ($row[$field] ?? '')) === Records::normalise($value)) {
+                    $fail($message);
+
+                    return;
+                }
+            }
+        };
+    }
+
+    /** At most one item of the repeater has the switch on (the role of the guests, V4). */
+    private static function oneInRepeater(Field $component, string $field, string $message): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($component, $field, $message): void {
+            $repeater = $component->getParentRepeater();
+            if ($repeater === null || ! $value) {
+                return;
+            }
+            $item = (string) str($component->getStatePath())->after($repeater->getStatePath().'.')->before('.');
+            foreach ((array) $repeater->getRawState() as $key => $row) {
+                if ((string) $key !== $item && is_array($row) && (bool) ($row[$field] ?? false)) {
                     $fail($message);
 
                     return;

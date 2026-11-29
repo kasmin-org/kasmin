@@ -67,6 +67,9 @@ class EventRole extends Model
 
     protected static function booted(): void
     {
+        static::saving(function (EventRole $role) {
+            $role->name = trim((string) preg_replace('/\s+/u', ' ', (string) $role->getAttribute('name')));
+        });
         // A role made without a name or key (older clients, demo data, tests) gets them from its template or its name.
         static::creating(function (EventRole $role) {
             $key = (string) $role->getAttribute('role_key');

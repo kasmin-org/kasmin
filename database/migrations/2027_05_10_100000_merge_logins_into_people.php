@@ -157,10 +157,14 @@ return new class extends Migration
         }
         $purposes = json_decode((string) ($point->purposes ?? '[]'), true);
         $purposes = is_array($purposes) ? array_values(array_filter($purposes, 'is_string')) : [];
-        DB::table('contact_points')->where('id', $point->id)->update(array_filter([
+        $changes = array_filter([
             'purposes' => in_array('login', $purposes, true) ? null : json_encode([...$purposes, 'login']),
             'verified_at' => $point->verified_at === null ? $confirmed : null,
-        ], fn ($value) => $value !== null));
+        ], fn ($value) => $value !== null);
+        // Nothing to change (already "login" and confirmed, or never logged in): an empty update is invalid SQL.
+        if ($changes !== []) {
+            DB::table('contact_points')->where('id', $point->id)->update($changes);
+        }
     }
 
     /**

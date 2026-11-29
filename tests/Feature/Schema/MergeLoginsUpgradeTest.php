@@ -173,6 +173,18 @@ class MergeLoginsUpgradeTest extends TestCase
         $this->assertAuthenticatedAs($this->ada->refresh());
     }
 
+    public function test_an_address_that_is_already_the_confirmed_login_needs_no_change(): void
+    {
+        // Installations of 0.33 have "login" on the address of the administrator, often confirmed already: nothing to update.
+        DB::table('contact_points')->where('person_id', $this->ada->id)->where('value', 'admin@example.org')->update(['verified_at' => now()->subMonth()]);
+
+        $this->artisan('migrate', ['--force' => true])->assertExitCode(0); // @phpstan-ignore method.nonObject
+
+        $this->assertFalse(Schema::hasTable('users'));
+        $this->assertTrue($this->ada->fresh()?->mayLogIn());
+        $this->assertSame($this->ada->id, Logins::find('admin@example.org')?->id);
+    }
+
     public function test_every_reference_moves_to_the_person_of_the_login(): void
     {
         // A first try was cut off after the invoices were raised: the migration continues there.

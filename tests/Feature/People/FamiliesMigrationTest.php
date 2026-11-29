@@ -124,6 +124,34 @@ class FamiliesMigrationTest extends TestCase
         $this->assertSame(1, $robin->emergencyContacts()->count());
     }
 
+    public function test_long_family_addresses_old_refunds_and_waiting_plans_survive_the_update(): void
+    {
+        app(Defaults::class)->install('en');
+        $this->oldSchema();
+        $alex = Person::factory()->create(['first_name' => 'Alex', 'birth_date' => '1985-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2015-01-01']);
+        $id = DB::table('households')->insertGetId(['public_id' => '01JXAMPLE0000000000000002', 'name' => 'Ash', 'street' => str_repeat('Long street ', 20), 'postal_code' => '1010',
+            'city' => str_repeat('City', 40), 'country' => 'at', 'invoice_recipient_id' => $alex->id, 'created_at' => now(), 'updated_at' => now()]);
+        foreach ([[$alex, 'guardian'], [$kim, 'child']] as [$person, $role]) {
+            DB::table('household_members')->insert(['household_id' => $id, 'person_id' => $person->id, 'role' => $role, 'created_at' => now(), 'updated_at' => now()]);
+        }
+        // 0.33 stored the refund of a family's credit with the family only.
+        $refund = DB::table('refunds')->insertGetId(['household_id' => $id, 'amount_cents' => 1500, 'reason' => 'Credit', 'status' => 'proposed', 'created_at' => now(), 'updated_at' => now()]);
+        // A request for approval of 0.33 with a plan by families.
+        $automation = DB::table('automations')->where('key', 'membership_invoices')->value('id');
+        $run = DB::table('automation_runs')->insertGetId(['automation_id' => $automation, 'trigger' => 'manual', 'plan' => json_encode([['key' => 'group:'.$id, 'label' => 'Ash']]),
+            'status' => 'pending_approval', 'expires_at' => now()->addDays(3), 'created_at' => now(), 'updated_at' => now()]);
+
+        (require base_path(self::MIGRATION))->up();
+
+        // MariaDB/MySQL refuse values longer than the columns of the person (and the update would lose the address).
+        $this->assertSame(200, mb_strlen((string) $kim->refresh()->street));
+        $this->assertSame(120, mb_strlen((string) $kim->city));
+        $this->assertSame('AT', $kim->country);
+        $this->assertSame($alex->id, (int) DB::table('refunds')->where('id', $refund)->value('payer_id'), 'the refund keeps a person');
+        $this->assertSame('expired', DB::table('automation_runs')->where('id', $run)->value('status'), 'would report "already invoiced" and invoice nobody');
+    }
+
     public function test_a_new_installation_has_no_families(): void
     {
         $this->assertFalse(Schema::hasTable('households'));

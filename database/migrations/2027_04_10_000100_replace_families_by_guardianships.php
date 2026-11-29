@@ -88,6 +88,7 @@ return new class extends Migration
         // Old import batches cannot bring back a family any more.
         DB::table('import_records')->where('model_type', 'App\\Models\\Household')->delete();
 
+        $this->expireFamilyPlans();
         $this->dropFamilies();
     }
 
@@ -115,10 +116,13 @@ return new class extends Migration
             }
         }
 
-        $address = ['street' => $household->street, 'postal_code' => $household->postal_code, 'city' => $household->city];
-        if (array_filter($address, fn ($v) => $v !== null && trim((string) $v) !== '') !== []) {
+        // Cut to the columns of the person (MariaDB/MySQL refuse longer values; the family columns were longer).
+        $cut = fn (mixed $value, int $length) => $value !== null && trim((string) $value) !== '' ? mb_substr(trim((string) $value), 0, $length) : null;
+        $address = ['street' => $cut($household->street, 200), 'postal_code' => $cut($household->postal_code, 16), 'city' => $cut($household->city, 120)];
+        if (array_filter($address, fn ($v) => $v !== null) !== []) {
+            $country = $cut($household->country ?? null, 2);
             DB::table('people')->whereIn('id', $members->pluck('person_id')->all())->whereNull('street')->whereNull('postal_code')->whereNull('city')
-                ->update($address + ['country' => $household->country]);
+                ->update($address + ['country' => $country !== null ? mb_strtoupper($country) : null]);
         }
 
         if (Schema::hasTable('household_emergency_contacts')) {
@@ -167,6 +171,25 @@ return new class extends Migration
                 }
             }
         });
+        // Refunds of a family's credit (0.33 stored only the family) and invoices to a family without a payer: the payer of
+        // the payment, otherwise the invoice recipient or the first legal guardian of the family – so that no credit and no
+        // invoice is left without a person once the families are gone.
+        $ofFamily = fn (int $household) => DB::table('households')->where('id', $household)->value('invoice_recipient_id')
+            ?? DB::table('household_members')->where('household_id', $household)->where('role', 'guardian')->orderBy('id')->value('person_id');
+        foreach (['refunds', 'invoices'] as $table) {
+            if (! Schema::hasColumn($table, 'household_id') || ! Schema::hasColumn($table, 'payer_id')) {
+                continue;
+            }
+            DB::table($table)->whereNull('payer_id')->whereNotNull('household_id')->orderBy('id')->chunkById(500, function (Collection $rows) use ($table, $ofFamily) {
+                foreach ($rows as $row) {
+                    $payer = $table === 'refunds' && ($row->payment_id ?? null) !== null ? DB::table('payments')->where('id', $row->payment_id)->value('payer_id') : null;
+                    $payer ??= $ofFamily((int) $row->household_id);
+                    if ($payer !== null && DB::table('people')->where('id', $payer)->exists()) {
+                        DB::table($table)->where('id', $row->id)->update(['payer_id' => (int) $payer]);
+                    }
+                }
+            });
+        }
     }
 
     /** Answers of a family: kept at the first child of the family that takes part in the event. */
@@ -184,22 +207,41 @@ return new class extends Migration
         }
     }
 
+    /**
+     * Requests for approval made before the update name families in their plan ("group:12"): such a run would report
+     * "already invoiced" and invoice nobody. They end as out of date; the next run plans by paying person.
+     */
+    private function expireFamilyPlans(): void
+    {
+        if (! Schema::hasTable('automation_runs')) {
+            return;
+        }
+        DB::table('automation_runs')->where('status', 'pending_approval')->orderBy('id')->chunkById(200, function (Collection $runs) {
+            foreach ($runs as $run) {
+                $plan = json_decode((string) $run->plan, true);
+                $old = is_array($plan) && collect($plan)->contains(fn ($item) => is_array($item) && preg_match('/^group:p?\d+$/', (string) ($item['key'] ?? '')) === 1);
+                if ($old) {
+                    DB::table('automation_runs')->where('id', $run->id)->update(['status' => 'expired', 'comment' => 'plan out of date: families were replaced by paying people (0.34)', 'updated_at' => now()]);
+                }
+            }
+        });
+    }
+
     private function dropFamilies(): void
     {
-        if (Schema::hasColumn('registration_answers', 'household_id')) {
-            Schema::table('registration_answers', function (Blueprint $table) {
-                $table->dropUnique(['event_id', 'household_id', 'form_id']);
-            });
-            Schema::table('registration_answers', function (Blueprint $table) {
-                $table->dropConstrainedForeignId('household_id');
-            });
-        }
-        foreach (['invoices', 'payments', 'refunds', 'outgoing_mails', 'incoming_mails', 'guardian_invitations'] as $name) {
-            if (Schema::hasColumn($name, 'household_id')) {
-                Schema::table($name, function (Blueprint $table) {
-                    $table->dropConstrainedForeignId('household_id');
-                });
+        // Each step checks what is left: MariaDB/MySQL commit every change of the schema, so an update that was cut off
+        // between them continues here instead of failing on an index or key that is already gone.
+        foreach (['registration_answers', 'invoices', 'payments', 'refunds', 'outgoing_mails', 'incoming_mails', 'guardian_invitations'] as $name) {
+            if (! Schema::hasColumn($name, 'household_id')) {
+                continue;
             }
+            if ($name === 'registration_answers' && Schema::hasIndex($name, ['event_id', 'household_id', 'form_id'], 'unique')) {
+                Schema::table($name, fn (Blueprint $table) => $table->dropUnique(['event_id', 'household_id', 'form_id']));
+            }
+            if (collect(Schema::getForeignKeys($name))->contains(fn (array $key) => $key['columns'] === ['household_id'])) {
+                Schema::table($name, fn (Blueprint $table) => $table->dropForeign(['household_id']));
+            }
+            Schema::table($name, fn (Blueprint $table) => $table->dropColumn('household_id'));
         }
         Schema::dropIfExists('household_emergency_contacts');
         Schema::dropIfExists('household_members');

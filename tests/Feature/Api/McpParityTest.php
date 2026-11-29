@@ -123,6 +123,15 @@ class McpParityTest extends TestCase
         'roles:write,approvals:decide' => ['assign_group_role', 'remove_group_role'],
     ];
 
+    /**
+     * The tools of the login of a person (0.34), by the scopes they need via MCP.
+     */
+    private const LOGIN_TOOLS = [
+        'people:read' => ['get_login'],
+        'people:write' => ['set_early_login'],
+        'logins:write,approvals:decide' => ['lock_login', 'unlock_login'],
+    ];
+
     private Person $user;
 
     protected function setUp(): void
@@ -333,7 +342,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(82, $new);
-        $this->assertCount(228, $names);
+        $this->assertCount(232, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -683,6 +692,24 @@ class McpParityTest extends TestCase
         }
         // Roles of groups also need approvals:decide via MCP.
         $this->assertNotContains('assign_group_role', $this->listed($this->token(['people:read', 'roles:write'])));
+    }
+
+    public function test_tools_of_the_login_are_listed_by_scope(): void
+    {
+        $scopes = array_values(array_unique(explode(',', implode(',', array_keys(self::LOGIN_TOOLS)))));
+        $all = $this->listed($this->token($scopes));
+        $without = $this->listed($this->token(['automations:run']));
+        $none = $this->token(['automations:run']);
+        foreach (self::LOGIN_TOOLS as $needed => $tools) {
+            foreach ($tools as $name) {
+                $this->assertContains($name, $all, "{$name} is offered with its scopes");
+                $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
+                $this->refused($none, $name, ['person' => $this->user->public_id, 'reason' => 'x', 'allowed' => true], 'refused without its scope');
+            }
+        }
+        // Locking also needs approvals:decide via MCP.
+        $this->assertNotContains('lock_login', $this->listed($this->token(['people:read', 'logins:write'])));
+        $this->assertNull($this->user->refresh()->login_locked_at);
     }
 
     public function test_accounting_tools_by_scope_and_a_year_through_them(): void

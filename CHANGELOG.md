@@ -127,7 +127,47 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Documentation: *Families, legal guardians and who pays* (de/en) with drawings and a worked example of the sibling discount across
   two payers.
 
+- **Login for every person with a confirmed e-mail address** (V17/R26 new). There is no switch *Can log in*: every person who
+  has a login address (an e-mail address used for *Login*), is not locked or anonymised and – with children and legal guardians –
+  has reached the minimum age for an own login may log in and look after itself in the portal. Addresses from outside (sign-up,
+  public forms, invitations, change of address) are confirmed by their link before they are stored; an address the
+  administration enters is confirmed by the first login with a code or the link of a login mail. An address is the login of one
+  person only (422 for a second one; public forms, the sign-up and the import give the new person the address without *Login*).
+  The person page shows the login: allowed or why not, the login addresses with *confirmed* / *not confirmed yet*, last login,
+  second factor, a lock. REST `GET /people/{id}/login`, MCP `get_login`.
+- **Emergency action *Lock the login for now*** (V17): administrators only (person page; REST `POST /people/{id}/login/lock` and
+  `…/unlock` with the new scope `logins:write`, MCP `lock_login`/`unlock_login` also with `approvals:decide`). A reason is required
+  and kept in the audit log, as is lifting the lock. Locking ends at once all sessions and remembered devices, login links and
+  codes, links in mails, approval links, a pending change of the address and the API tokens of the person; the guard finds only
+  people who may log in, so also sessions outside the database end at the next request. Administrators cannot lock themselves,
+  the last administrator who can log in cannot be locked. The rights under the GDPR stay (by mail or letter). While a login is
+  locked, administrators may replace a confirmed login address in the person form.
+- **Children before the minimum age** (R26): people (edit) can allow a child to log in before the minimum age of the settings –
+  with a warning that it differs from them – and withdraw it (the child is logged out everywhere); REST
+  `POST /people/{id}/login/early`, MCP `set_early_login`. Legal guardians give their children an own login address from the
+  minimum age, as before.
+- **Portal per link** (V17): *Delete my data* in the portal profile – the deletion request no longer needs the link of a mail; the
+  start page shows members their memberships. Everybody who may log in sees the own data, the copy of the data and the newsletter
+  switch; members also their invoices, legal guardians their children.
+- Documentation: *Login* (de/en) with who may log in, confirmed addresses, the emergency lock, children and the upgrade, with
+  examples and drawings.
+
 ### Changed
+
+- **BREAKING – login and person are one** (R26, "Login and person merged: A"). The person is the login (`App\Models\Person`
+  implements the login of Laravel and Filament); the table `users` and Laravel's unused password reset tokens are gone. Remember
+  token, second factor, last login, lock and early login are fields of the person; sessions, login links and codes, API tokens,
+  approval links and approvals, notifications, saved views, system notifications (`system_notification_person`) and every
+  "created/changed/decided by" point to the person. The update moves the fields and every reference to the person of each old
+  login (even with crossed numbers), keeps the address of each login as a login address of its person (confirmed if it was used)
+  and turns audit entries of the actor `user` into `person`. Administrators log in during the pending upgrade with the old tables
+  and stay logged in; all other sessions and remembered devices of the versions before end – everybody logs in again with a new
+  link or code. REST: `GET /me` answers `person` (`id`, `name`) instead of `user`; `decided_by`, `changed_by` are the name of the
+  person; the audit log has the actor type `person` instead of `user`. `kasmin:login-link` looks up the person by its login address.
+- A person who gets a role for the admin interface gets its primary address as login address instead of an own login; who may
+  approve expense claims or automations and who gets system notifications are people who may log in (not locked). A confirmed
+  login address can be removed neither in the person form nor via REST (the person changes it in the portal).
+- The data export of a person has a section *login* (addresses, confirmed, last login, second factor, lock and reason).
 
 - Children with their own login only read their forms, adults fill in theirs; before, a person under 18 without a legal
   guardian could not change its own forms and adults only read their safety sheet.
@@ -175,6 +215,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Data export and anonymisation: address, emergency contacts and who pays instead of families; an anonymised payer is replaced by
   the next legal guardian, family answers move to another child of the family.
 - Only administrators link a person with an administrative role as a child.
+
+### Security
+
+- The guard has a session and remember cookie of its own (`PersonGuard`): a session or cookie of the versions before, which held
+  the number of an account, is never read as the number of a person. The provider finds only people who may log in (not locked,
+  not anonymised, with a login address, old enough), for every request and every session driver; API tokens need an
+  administrator who may log in. Login fields are never filled from input and never in the generic audit entries or exports; the
+  import keeps no copy of them.
+- The update of the merged login runs without a transaction: SQLite rebuilds the table of people for its foreign keys and cannot
+  switch off their checks inside one (which would delete the contact data and roles of everybody).
 
 ## [0.33.1] - 2026-11-29
 

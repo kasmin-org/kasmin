@@ -190,10 +190,16 @@ class RoundsTest extends TestCase
         // Each legal guardian hears about its own children, with the invoice it pays.
         $mails = OutgoingMail::query()->where('subject', 'like', 'Camp 2027: place for%')->get()->keyBy('to_address');
         $this->assertCount(2, $mails);
-        $this->assertSame('Camp 2027: place for Kim and Sam', $mails['alex@example.org']->subject);
-        $this->assertSame('Camp 2027: place for Sam and Lou', $mails['robin@example.org']->subject);
-        $this->assertEquals([['invoice_id' => $invoices->firstWhere('payer_id', $alex->id)->id, 'paid' => false]], $mails['alex@example.org']->attachments);
-        $this->assertEquals([['invoice_id' => $invoices->firstWhere('payer_id', $robin->id)->id, 'paid' => false]], $mails['robin@example.org']->attachments);
+        [$toAlex, $toRobin] = [$mails->get('alex@example.org'), $mails->get('robin@example.org')];
+        [$ofAlex, $ofRobin] = [$invoices->firstWhere('payer_id', $alex->id), $invoices->firstWhere('payer_id', $robin->id)];
+        $this->assertNotNull($toAlex);
+        $this->assertNotNull($toRobin);
+        $this->assertNotNull($ofAlex);
+        $this->assertNotNull($ofRobin);
+        $this->assertSame('Camp 2027: place for Kim and Sam', $toAlex->subject);
+        $this->assertSame('Camp 2027: place for Sam and Lou', $toRobin->subject);
+        $this->assertEquals([['invoice_id' => $ofAlex->id, 'paid' => false]], $toAlex->attachments);
+        $this->assertEquals([['invoice_id' => $ofRobin->id, 'paid' => false]], $toRobin->attachments);
     }
 
     public function test_selection_by_rule_order_and_capacity(): void

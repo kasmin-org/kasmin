@@ -340,6 +340,7 @@ class AutomationsTest extends TestCase
         $families = Families::group($participations);
         $this->assertCount(1, $families, 'one family');
         $family = $families->first();
+        $this->assertNotNull($family);
         $this->assertEqualsCanonicalizing([$alex->id, $robin->id], array_map(fn (Person $p) => $p->id, $family['recipients']));
         $this->assertSame([$kim->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($family, $alex)));
         $this->assertSame([$kim->id, $sam->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($family, $robin)));
@@ -350,9 +351,12 @@ class AutomationsTest extends TestCase
         $this->assertSame('done', $run?->status);
         $mails = OutgoingMail::query()->where('subject', 'like', '%safety sheet%')->get()->keyBy('to_address');
         $this->assertCount(2, $mails, 'one mail per legal guardian');
-        $this->assertStringContainsString('safety sheet of Kim.', strip_tags((string) $mails['alex@example.org']->html));
-        $this->assertStringNotContainsString('Sam', (string) $mails['alex@example.org']->html, 'not about a child Alex is no legal guardian of');
-        $this->assertStringContainsString('safety sheet of Kim and Sam.', strip_tags((string) $mails['robin@example.org']->html));
+        [$toAlex, $toRobin] = [$mails->get('alex@example.org'), $mails->get('robin@example.org')];
+        $this->assertNotNull($toAlex);
+        $this->assertNotNull($toRobin);
+        $this->assertStringContainsString('safety sheet of Kim.', strip_tags((string) $toAlex->html));
+        $this->assertStringNotContainsString('Sam', (string) $toAlex->html, 'not about a child Alex is no legal guardian of');
+        $this->assertStringContainsString('safety sheet of Kim and Sam.', strip_tags((string) $toRobin->html));
     }
 
     public function test_before_event_trigger_runs_once_per_event(): void

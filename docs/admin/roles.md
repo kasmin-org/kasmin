@@ -14,19 +14,48 @@ its own (two roles cannot have the same name). Defaults:
 | Area | Administrator | Board | Treasurer | Safety officer | Camp leader | Auditor |
 |---|---|---|---|---|---|---|
 | People, families, groups | edit | edit | view | view | view | – |
-| Events and participants | edit | edit | prices only | view | edit | list only |
+| Events and participants | edit | edit | prices only | view | edit | view |
 | Forms | edit | edit | – | – | – | – |
 | Finance | edit | edit | edit | – | – | view |
 | Mailings and mail log | edit | edit | – | – | – | – |
 | Mail accounts and senders | edit | – | – | – | – | – |
 | Automations | edit | edit | – | – | – | – |
 | Settings | edit | edit | invoice data | – | – | – |
-| Privacy and consents | edit | edit | – | – | – | view |
+| Privacy and consents | edit | edit | – | – | – | – |
 | Safety sheets and health data | edit | – | – | edit | – | – |
-| Audit log | edit | – | – | – | – | view |
+| Audit log | edit | – | – | – | – | – |
 
 Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, websites for
 embedding, time zone and AI settings.
+
+*View* means view: no button that changes something is shown – also no delete button – and the server refuses a change anyway.
+
+## Auditors
+
+The role **Auditor** is meant for the auditors of an association (in Austria the *Rechnungsprüfer:innen*, who check the finances
+every year, see [Accounting](accounting.md#which-statements-does-an-organisation-need)). It has *Finance: view* and nothing else, so an
+auditor reads the whole accounting and changes nothing:
+
+| Can read | Where |
+|---|---|
+| every booking with its lines, who booked it and when, and its **receipt file** (photo or PDF) | *Accounting → Bookings* (*Show*, *Receipt*) |
+| the periods: dates, status, closed on and by, the reason of the last reopening, active cost centres, allocation keys and – while a period is open – what a closing would book now | *Accounting → Settings → Periods → Details* |
+| every report as Excel, CSV or PDF, the **report pack** and the **export for the tax adviser** | *Accounting → Reports* |
+| expense claims with their receipts, advances, bank and cash accounts, chart of accounts, cost centres, funds | *Accounting* |
+| invoices (also as PDF), payments, refunds, the invoice archive | *Accounting* |
+| events with their prices, instalments and participants, to compare them with the invoices | *Events* |
+
+**Personal data** an auditor sees is what these pages show: names of payers and their address on the invoice PDF, payments as they
+came from the bank (name, IBAN, reference), names and IBANs on refunds, names, purposes and receipts of expense claims and advances,
+names on open items and in the journal, participants of events with their status and reduced places. An auditor does **not** see
+the people pages with their contact data, families, groups, forms and safety sheets, health data, mails and mailings, the audit log,
+the privacy pages (deletion requests, consents), the settings, and cannot search for people.
+
+Every view of a receipt and every download – report, report pack, export – is recorded in the audit log. Like the other roles of the
+admin interface, the role asks for the second factor at the login where the installation uses it.
+
+Up to version 0.32 the role could also read the audit log and the privacy pages; the update to 0.33 gives existing installations the
+new standard. If an administrator had changed the permissions of the role, they stay – check them under *Administration → Roles*.
 
 ## Protected logins
 

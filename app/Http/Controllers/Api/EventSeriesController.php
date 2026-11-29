@@ -2,13 +2,17 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
 use App\Models\CostCenter;
 use App\Models\EventSeries;
+use App\Support\Accounting\CostCenters;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
- * Event series: events of the same kind over the years. Scopes: events:read, events:write.
+ * Event series: events of the same kind over the years, and the cost centre their events book on (0.33: none per event).
+ * Scopes: events:read, events:write.
  */
 class EventSeriesController extends ApiController
 {
@@ -20,11 +24,22 @@ class EventSeriesController extends ApiController
         return response()->json(['data' => EventSeries::query()->withCount('events')->orderBy('name')->get()->map(fn (EventSeries $s) => $this->present($s))->values()]);
     }
 
-    /** Creates a series. */
+    /**
+     * Creates a series. While the accounting and cost centres are used, it books on a cost centre: without cost_center a new
+     * one with the name of the series (or the one that has that name already), else the one named (id or exact name).
+     */
     public function store(Request $request): JsonResponse
     {
         $this->scope('events:write');
-        $series = EventSeries::query()->create($this->data($request, true));
+        $data = $this->data($request, true);
+        if (EventSeriesForm::shown()) {
+            if (! array_key_exists('cost_center_id', $data)) {
+                $data['cost_center_id'] = app(CostCenters::class)->forSeries((string) $data['name'])->id;
+            } elseif ($data['cost_center_id'] === null) {
+                throw ValidationException::withMessages(['cost_center' => ['A series books on a cost centre: leave cost_center out for a new one with the name of the series, or name one.']]);
+            }
+        }
+        $series = EventSeries::query()->create($data);
 
         return response()->json(['data' => $this->present($series->loadCount('events'))], 201);
     }

@@ -60,6 +60,12 @@ class EventResource extends Resource
         return $record instanceof Event && (Permissions::currentEvent($record->id, 'edit') || Permissions::current('finance', 'edit'));
     }
 
+    /** An event that bookings name is never deleted (0.33): its statistics and its deposits in the accounting need it. */
+    public static function canDelete(Model $record): bool
+    {
+        return Permissions::current('events', 'edit') && ! Event::namedByAccounting((int) $record->getKey());
+    }
+
     protected static ?string $recordTitleAttribute = 'title';
 
     /** Global search (AD10). */
@@ -97,6 +103,7 @@ class EventResource extends Resource
         return [
             RelationManagers\ParticipationsRelationManager::class,
             RelationManagers\WaitlistRelationManager::class,
+            RelationManagers\FlatRatesRelationManager::class,
         ];
     }
 

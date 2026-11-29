@@ -9,6 +9,7 @@ use App\Http\Controllers\ExpenseReceiptController;
 use App\Http\Controllers\GuardianController;
 use App\Http\Controllers\InstallController;
 use App\Http\Controllers\InvoicePdfController;
+use App\Http\Controllers\JournalReceiptController;
 use App\Http\Controllers\MailImageController;
 use App\Http\Controllers\MailPreferencesController;
 use App\Http\Controllers\ParticipationPdfController;
@@ -22,6 +23,7 @@ use App\Http\Controllers\PublicEventController;
 use App\Http\Controllers\PublicFormController;
 use App\Http\Controllers\PublicRegistrationController;
 use App\Http\Controllers\StatisticsExportController;
+use App\Http\Controllers\SupplierInvoiceReceiptController;
 use App\Http\Controllers\System\BackupController;
 use App\Http\Controllers\System\UpgradeController;
 use App\Http\Controllers\ViewAsController;
@@ -118,6 +120,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/reports/events/{event}/age-groups.{format}', [StatisticsExportController::class, 'ageGroups'])->whereNumber('event')->where('format', 'pdf|xlsx|csv')->name('admin.reports.age-groups');
         Route::get('/admin/events/{event}/camp-folder/{person?}', [EventListController::class, 'folder'])->whereNumber(['event', 'person'])->name('admin.lists.folder');
         Route::get('/admin/expense-claims/{claim}/receipt', [ExpenseReceiptController::class, 'show'])->whereNumber('claim')->name('admin.expense-claims.receipt');
+        Route::get('/admin/journal-entries/{entry}/receipt', [JournalReceiptController::class, 'show'])->whereNumber('entry')->name('admin.journal-entries.receipt');
+        Route::get('/admin/supplier-invoices/{invoice}/receipt', [SupplierInvoiceReceiptController::class, 'show'])->whereNumber('invoice')->name('admin.supplier-invoices.receipt');
     });
     Route::post('/portal/view-as/end', [ViewAsController::class, 'end'])->name('portal.view-as.end');
     Route::middleware([RequireSecondFactor::class, ReadOnlyPortalPreview::class])->prefix('portal')->group(function () {

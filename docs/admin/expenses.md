@@ -3,32 +3,93 @@
 Somebody of the team pays for the organisation – craft material, train tickets, the shopping for the camp – and gets
 the money back. Kasmin takes the receipt (a photo from the phone or a PDF), lets the treasurer approve it, pays it out
 by bank transfer or in cash and books every step in the [accounting](accounting.md). Somebody who waives the refund
-makes a donation. An **advance** is money handed out before; it is settled with the receipts.
+makes a donation. A **flat rate** (e.g. mileage per km) belongs to an event and is assigned by the administration, with a
+quantity, instead of a receipt. An **advance** is money handed out before; it is settled with the receipts.
 
 Who can use it: in the portal every person with a role in the team (e.g. *Counsellor*) and everybody who already has a
 claim or an advance – each person sees only their own. In the admin interface *Accounting → Expense claims* and
 *Advances* for the roles with the right *Finance* (*Administrator*, *Board*, *Treasurer*; *Auditors* only read). The
-accounting needs a first period (*Accounting → Settings → Periods*).
+accounting needs a first period (*Accounting → Settings → Periods*). With *Use accounting* switched off there are no expense claims,
+advances and flat rates at all – also not in the portal (see [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
 
 ## 1. Settings
 
-*Accounting → Settings → Invoice settings → Expense claims*:
+| Setting | Where | Meaning |
+|---|---|---|
+| Approval by a second person | *Accounting → Settings → Accounting settings → Expense claims* | four-eyes principle: nobody approves a claim they entered or that is their own (see below) |
+| Retention of receipts and IBAN copies | *Accounting → Settings → Accounting settings* | see [Accounting](accounting.md#retention-of-receipts-and-iban-copies) |
+| Flat rates | at each event | see [section 4](#4-flat-rates-of-an-event) |
 
-| Setting | Meaning |
-|---|---|
-| Approval by a second person | four-eyes principle: nobody approves a claim they entered or that is their own |
-| Flat rates | one per line as `name: amount`, e.g. `Travel allowance per event: 90` or `Mileage: 0.42`. A flat rate needs no receipt and is claimed once per person and event; with a quantity (e.g. kilometres) the amount is rate × quantity. Empty by default |
+The *Accounting settings* are a page of their own in the area *Accounting*, for the roles that may edit *Finance*
+(*Administrator*, *Board*, *Treasurer*). The finance roles get a mail about new claims under *My notifications →
+Expense claims* (immediately or as a digest).
 
-The finance roles get a mail about new claims under *My notifications → Expense claims* (immediately or as a digest).
+### Approval by a second person (four-eyes principle)
+
+**How it works.** With the switch on, Kasmin refuses an approval when the approving person entered the claim (centrally,
+or in the portal for themselves) or when the claim is their own. The same holds for **writing off the rest of an advance**
+(section 8): not by the person who has the advance, not by the one who handed it out – a write-off is an expense like an
+approved claim. This holds for the buttons, for REST and for the MCP tools alike; a token acts for its owner. Every change
+of the switch is in the audit log with the old and the new value.
+
+**Who can approve.** Every person with a login whose roles give *Finance – Edit* for everything: the built-in roles
+*Administrator*, *Board* and *Treasurer*, and every role of your own with this permission. Not counted: *Finance – View*
+(e.g. *Auditors*), roles that count only for the own events, roles that have ended or start later, people without a
+login and anonymised people. The page lists the people who can approve below the switch.
+
+**Why at least two.** With only one person who can approve, the claims of this person – and every claim they entered for
+somebody else – could never be approved: the principle would block the work instead of protecting it. That is why it can
+be switched on only while at least two people can approve, e.g. an administrator and a treasurer, or two people with
+*Finance – Edit*. Otherwise the page shows a message and the switch stays off; `PATCH /settings` answers `422` with the
+same message.
+
+**When later fewer than two remain** – a role ends on its date or is removed, a login is removed, a role loses
+*Finance – Edit* – Kasmin shows the administrators a **system notification** (*Expense claims: a second approval is no
+longer possible*) and mails it to them once. Changes of roles and logins are checked at once, roles that end on their date
+every hour. The principle stays on – Kasmin never switches a safeguard off by itself: give a second person such a role, or
+switch the principle off. The notification disappears as soon as two people can approve again or the switch is off.
+
+```text
+Switch on "Approval by a second person"
+          │
+          ▼
+  At least two people can approve? ──── no ───► message, the switch stays off
+          │ yes
+          ▼
+  switched on ──► after every change of roles or logins, and every hour:
+                    fewer than two? ── yes ──► system notification (the switch stays on)
+                          │ no
+                          ▼
+                  notification resolved
+```
+
+**Example.** Toni (*Treasurer*) and Ada (*Administrator*) can approve, so the principle can be switched on.
+
+| Claim | Entered by | Who may approve |
+|---|---|---|
+| Kim's train ticket, 25.00 | Toni (centrally) | Ada |
+| Toni's own postage, 18.00 | Toni in the portal | Ada |
+| Ada's own craft material, 42.00 | Ada in the portal | Toni |
+
+Toni's role ends on 30 June. From 1 July only Ada can approve: Ada's claims and those she entered can no longer be
+approved, and the administrators get the system notification until somebody else gets *Finance – Edit* or the principle is
+switched off.
+
+**Advantages and limits.** Nobody can approve money for themselves or what they typed in themselves. The principle does
+not stop two people who work together, and the payout itself is done by any person who may edit *Finance* – it pays only
+claims that were approved before.
 
 ## 2. Submitting in the portal
 
 In the portal the link **Expenses and advances** opens the page of the person:
 
-1. **Date of the receipt**, **amount** and **what for** – or a flat rate and the quantity.
+1. **Date of the receipt**, **amount** and **what for**. Flat rates (e.g. mileage) are not submitted here: the
+   administration assigns them at the event (section 4), and the claim appears in the list below.
 2. Optional: the **event** (its cost centre is used), the **category** (expense account, default *Other expenses*),
    the cost centre (when cost centres are switched on) and the open **advance** the receipt settles.
-3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB.
+3. **Receipt**: on a phone the field offers the camera and the files; photos and PDFs up to 10 MB. Once the claim is done,
+   the file is kept for the retention period of the accounting (default 7 years) and then deleted – the claim stays (see
+   [Retention](accounting.md#retention-of-receipts-and-iban-copies)).
 4. *I waive the refund* makes the amount a donation once it is approved.
 
 Below the form the person sees all own claims with their status (submitted, approved, rejected with the reason, paid,
@@ -39,10 +100,89 @@ submitted or approved can still be turned into a donation (*Waive the refund*).
 ## 3. Entering centrally
 
 For somebody who does not use the portal: *Accounting → Expense claims → Enter expense claim* with person, date, amount
-and purpose (or flat rate), account, event, cost centre, advance and optionally the receipt and the IBAN of the person.
+and purpose, account, event, cost centre, advance and optionally the receipt and the IBAN of the person.
 From there it is the same as a claim from the portal; the list marks it *entered centrally*.
 
-## 4. Approving and rejecting
+## 4. Flat rates of an event
+
+Some costs are paid back as a fixed amount instead of a receipt: mileage per kilometre, an extra night, meals per day, a
+travel allowance. These **flat rates belong to the event** – every event has its own list – and **only the administration
+assigns them**; nobody chooses a flat rate in the portal.
+
+**The list.** *Events → (the event) → Flat rates → Add flat rate*: the name (e.g. *Mileage*), the amount per unit, the unit
+(*per km*, *per day*, *per night*, *per hour*, *per piece*, or *once* – a fixed amount), the expense account (default *Other
+expenses*) and, with cost centres, a cost centre (empty: the cost centre of the series of the event). An event can have
+any number of flat rates; a name is used once per event. **Copy from …** takes over the list of the latest event of the same
+series – only the names that are missing –, and then you adapt it. Copying an event (also from a template or for a new
+season) copies its flat rates as well, but never who has one.
+
+**Who.** The people who may edit the event (e.g. its camp leader) and the finance roles that may edit set up the list and
+assign. Everybody else who may open the event sees the rates; who got which amount (the column *Assigned to*) only those
+who manage the event and the finance roles (also *Auditors*).
+
+**Assigning.** *Assign* in the row of a rate asks for the person (the team of the event is suggested; anybody else can be
+searched by the finance roles and those who may see the people – somebody who may only edit the event chooses from its team,
+and REST and MCP refuse anybody else for them too), the **quantity** (e.g. 230 km; not for a rate *once*), the day (default: the last day of the event, at most
+today) and an optional note. Kasmin makes an **expense claim** of rate × quantity without a receipt, on the account and cost
+centre of the rate, with a purpose like *Mileage: 230 km × 0,42 € – to the camp and back*. A person gets **each rate once**:
+a second time is refused. A rejected claim does not count – a wrong quantity is corrected by rejecting the claim and
+assigning the rate again.
+
+**Approved at once – or not.** The claim is approved (and booked) at once when the person who assigns may approve it: a
+role with *Finance – Edit*, and only while the [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) is
+off. With the principle on, the one who assigns – who entered the claim – never approves it, so a second person approves it
+under *Expense claims*. Assigned by somebody without finance rights (e.g. the camp leader), it waits for the approval like a
+claim from the portal, and the finance roles get the notification *Expense claims*. After that it is paid out or waived as
+a donation like every other claim, and the person sees it in the portal with its status.
+
+```text
+Event → Flat rates: the list (copied from the latest event of the series, then adapted)
+        │
+        ▼
+Assign: person + quantity ──► expense claim of rate × quantity, without a receipt
+        │
+        ├── the one who assigns may approve (Finance – Edit, four-eyes off) ──► approved and booked
+        └── otherwise ──► submitted; a finance role approves it
+                                   │
+                                   ▼
+              paid out (SEPA file, payment code, cash) or waived as a donation
+```
+
+**Why.** Rates differ from event to event (another place, another year), and the administration knows who drove or stayed
+longer. Assigned centrally, with the quantity, nobody has to fill in a form for a flat rate, nothing is claimed twice, and
+every flat rate lands on the right account and cost centre.
+
+**Example** – *Summer camp 2027*, 24 to 31 July 2027, cost centre *Summer camp* through its series:
+
+| Flat rate | Rate | Account |
+|---|---|---|
+| Mileage | 0.42 per km | Travel |
+| Extra night | 25.00 per night | Accommodation |
+| Meals | 15.00 per day | Food |
+
+On 2 August 2027 Toni (*Treasurer*, four-eyes principle off) assigns:
+
+| Person | Flat rate | Quantity | Claim | Purpose | Status |
+|---|---|---|---|---|---|
+| Kim | Mileage | 230 | 96.60 | *Mileage: 230 km × 0,42 € – to the camp and back* | approved |
+| Kim | Extra night | 3 | 75.00 | *Extra night: 3 nights × 25,00 €* | approved |
+| Kim | Meals | 7 | 105.00 | *Meals: 7 days × 15,00 €* | approved |
+
+Each approval books on the day of the claim, 31 July 2027, e.g. *Travel (Summer camp)* to *Expenses to pay back (Kim)*
+96.60. Paid out with *One transfer per person*, Kim gets one transfer of 276.60. A second *Mileage* for Kim is refused. Had
+Lou, the camp leader of this event, assigned the extra nights, the claim would wait for Toni's approval; with the four-eyes
+principle on, Toni's own assignments wait for a second person (e.g. Bo of the board). These examples are tests of Kasmin.
+
+**Limits.** A change of a rate (amount, account) counts for the next assignments only; claims keep their amount. A rate
+somebody has cannot be deleted – reject the claims first, or keep it. A rate whose expense account was switched off cannot
+be assigned until another account is chosen in the rate – Kasmin does not book it silently elsewhere. Once per rate means once per person: for two trips,
+add both distances into one quantity or a second rate (e.g. *Mileage, second trip*).
+
+**Existing installations.** Until 0.32 there was one list of flat rates in the invoice settings, chosen by the people in the
+portal. It is no longer used: after the update the administrators see a system notification with its lines, so that they can
+enter them at the events. Claims made with it keep their amounts.
+
+## 5. Approving and rejecting
 
 The list shows the open claims (submitted and approved) first; the filter shows the others. *Receipt* opens the photo or
 PDF. **Approve** can still correct the expense account and the cost centre and books:
@@ -50,36 +190,97 @@ PDF. **Approve** can still correct the expense account and the cost centre and b
 - the expense on its account and cost centre, against **Expenses to pay back** of the person;
 - for a receipt against an advance: against **Advances** of the person instead (status *settled with the advance*).
 
-The cost centre is the one of the event (or of its series), else the one chosen, else the standard cost centre of the
-account, else the standard cost centre. The booking gets the date of the receipt – or today, if that period is closed.
-**Reject** needs a reason; it goes to the person by mail. The person gets a mail at the approval and at the payout as
+The cost centre is the one of the series of the event, else the one chosen, else the standard cost centre of the
+account, else the standard cost centre. The booking gets the day in the field **Booked on**: it starts with the date of the
+receipt – or today, if that period is closed or before the first period – and can be changed. Next to it Kasmin shows the period
+of the day; a day without an open period is refused at once with the period in the way and its dates (see
+[Accounting → Which period a date belongs to](accounting.md#which-period-a-date-belongs-to)). Kasmin never creates the period by
+itself. **Reject** needs a reason; it goes to the person by mail. The person gets a mail at the approval and at the payout as
 well.
 
-## 5. Paying out
+**Receipts from before the start of the accounting** (the first day of the first period) that are still owed on the start day
+are part of the opening: *Expenses to pay back* of the person against the general fund (see
+[Accounting → Start of the accounting](accounting.md#start-of-the-accounting-the-opening)). Their expense belongs to the time
+before, so approving them books nothing – the form says so instead of asking for *Booked on* –, paying them out books only the
+payment, waiving only the donation, and rejecting them takes them out of the opening again (*Expenses to pay back* to *General
+fund*). The payout form also takes a day before the start for them: such a payout belongs to the time before and is not booked
+(if the opening already lists the claim as owed, Kasmin takes it out again). A receipt from before the start that is submitted only after the opening was made is booked as usual, on the day of the
+approval.
 
-- **Pay out** a single claim or select several and **Pay out selected**: choose the bank or cash account and the day.
-  The claims are booked (*Expenses to pay back* to the bank or cash account) and marked as paid.
+## 6. Paying out
+
+- **Pay out** a single claim or select several and **Pay out selected**: choose the bank or cash account and the day
+  (with its period shown next to it; it must lie in an open period). The claims are booked (*Expenses to pay back* to the bank
+  or cash account) and marked as paid.
 - From a **bank account** Kasmin downloads a **SEPA file** (pain.001.001.09) to upload in online banking: one transfer
   per claim, or with *One transfer per person* the sum per person. The debtor is the IBAN of the bank account (or the
   IBAN of the invoice settings) and the name of the organisation. Every person needs an IBAN for refunds; Kasmin names
-  who has none. The IBAN is copied into the claim at the payout.
+  who has none. The IBAN is copied into the claim at the payout; the copy is deleted after its retention period, by default
+  in the night after the payout (see [Retention](accounting.md#retention-of-receipts-and-iban-copies)).
 - **Payment code**: for one claim a QR code for banking apps (IBAN, amount and text filled in); then *Pay out* to book.
 - From a **cash account** no IBAN is needed.
+- A payout **counts as paid as soon as it is triggered** – with the SEPA file, the payment code or the cash. The bank
+  statement confirms it later without booking it again; a claim transferred in online banking only is paid out from the
+  line of the statement. See [Bank reconciliation](bank-reconciliation.md).
 
-## 6. Waiving as a donation
+## 7. Waiving as a donation
 
 *Waived (donation)* on an approved claim – or *Waive the refund* by the person in the portal – books the amount from
 *Expenses to pay back* to **Donations** in the cost centre of the expense. Expense and donation even out there; the
 donation stays visible with the person (for a donation confirmation later).
 
-## 7. Advances
+## 8. Advances
 
-*Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day and purpose. The person submits
-the receipts against the advance (portal or centrally). Once all receipts are decided, **Settle**: the person gives back
-exactly what is still open, into a bank or cash account. If the receipts are more than the advance, the difference
-becomes an approved claim of the person and is paid out like every other.
+*Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day (in an open period, shown next to it,
+as for *Settle*) and purpose. The person submits the receipts against the advance (portal or centrally); every approved
+receipt lowers what is **open**:
 
-## 8. Bookings, step by step
+```text
+open = advance − approved receipts − returns − written off
+```
+
+What is left comes back in one of three ways, all in the row of the advance:
+
+- **Record return** books what the person gives back now – a part or all of it – into a bank or cash account. The advance
+  **stays open** with the rest. Several returns are possible, at any time, but never more than is open. The optional
+  *receipt no.* (e.g. the number in the cash book) is unique per advance: saved twice by mistake, the return is booked once;
+  the same number with another amount is refused.
+- **Settle** closes the advance once all receipts are decided. Enter what the person gives back now – the whole rest,
+  less, or 0. After the settlement nothing may be open:
+  - a rest that does not come back is **written off** as an expense: with a reason (e.g. *receipt lost*), on an expense
+    account (default *Other expenses*) and a cost centre (default the cost centre of the last receipt of the advance, else
+    the standard cost centre). The reason is kept with the advance and shown to the person in the portal. With the
+    [four-eyes principle](#approval-by-a-second-person-four-eyes-principle) on, a second person writes off: not the person
+    who has the advance and not the one who handed it out;
+  - if the receipts are more than the advance, the difference becomes an approved claim of the person and is paid out like
+    every other.
+- To keep a rest open because the person brings it later, use *Record return* now and *Settle* later – not *Settle*.
+
+```text
+Hand out advance ── Advances (person) ← Bank or Cash
+        │
+        ▼
+Receipts approved against it ── expense ← Advances (person)      open goes down
+        │
+        ├──► Record return (any time, in parts) ── Cash/Bank ← Advances (person); the advance stays open
+        │
+        ▼
+Settle (all receipts decided), with what comes back now:
+        ├── nothing open after it ─────────────────────────────────────► settled
+        ├── a rest is open ── write it off: expense ← Advances (person) ─► settled
+        └── receipts above the advance ── a claim of the person ───────► settled, paid out like every claim
+```
+
+**Why.** Money from a camp rarely comes back in one go: the cash box is counted after the camp, a team member pays the
+rest a week later, and sometimes a receipt is lost. Returns in parts keep the advance open and correct at every moment; the
+write-off makes a loss visible in the books, with its reason and in the right cost centre, instead of a rest that stays on
+the person forever. Afterwards *Advances* is 0 for the person, so the open items are right.
+
+**Limits.** A return or a write-off cannot be changed or undone in Kasmin – check the amount before saving. If written-off
+money turns up later, book it as a typed booking (*Cash* to *Other income*, or to the expense account of the write-off, in
+the same cost centre). The person gets no mail about returns or the settlement; the portal shows the state.
+
+## 9. Bookings, step by step
 
 An example with invented numbers: Kim buys craft material for the summer camp, Robin waives the postage, Sam gets
 300.00 in cash for the shopping of the camp.
@@ -99,5 +300,47 @@ Afterwards *Expenses to pay back* and *Advances* are 0 again; the summer camp ha
 18.30, a result of −289.20. Had Sam's receipts been 325.00, the 25.00 above the advance would become a claim of Sam (*Advances* to *Expenses
 to pay back*, 25.00) and be paid out like any other (*Expenses to pay back* to *Cash*, 25.00).
 
-REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`). An AI assistant never gets the SEPA file and sees
-IBANs only masked.
+In the **income and expenditure account** (see [Accounting](accounting.md#income-and-expenditure-account-money-in-money-out)) only
+money counts. When all of this happens in one period, material 61.70, food 184.50 and travel 43.00 are expenditure (289.20 – the same
+as the result above); the waived postage is neither expenditure nor income, because no money moved; and the advance does not show at
+all: its 300.00 became food and travel, and the 72.50 that came back cancel the rest. An advance that is settled only in the next
+period stays under *Advances* in the year it was handed out.
+
+### Advances: returns in parts and a write-off
+
+The same advance of 300.00 in cash to Sam on 1 July, with the receipts of 8 July – 72.50 are open. These examples are tests
+of Kasmin.
+
+**A – the rest comes back in two parts.**
+
+| Day | Step | Debit | Credit | Amount | Open |
+|---|---|---|---|---|---|
+| 1 July | Advance to Sam | Advances (Sam) | Cash | 300.00 | 300.00 |
+| 8 July | Receipt for food approved | Food (Summer camp) | Advances (Sam) | 184.50 | 115.50 |
+| 8 July | Bus tickets approved | Travel (Summer camp) | Advances (Sam) | 43.00 | 72.50 |
+| 20 July | *Record return* 50.00 | Cash | Advances (Sam) | 50.00 | 22.50, still open |
+| 27 July | *Settle*, given back now 22.50 | Cash | Advances (Sam) | 22.50 | 0, settled |
+
+A second return of 30.00 on 21 July is refused: only 22.50 are open. The advance lists both returns.
+
+**B – the rest does not come back.** As in A until 20 July. On 27 July the receipt for drinks of 22.50 is lost:
+*Settle* with *given back now* 0 shows *22.50 do not come back* and asks for the reason, the expense account (*Other
+expenses*) and the cost centre (*Summer camp*, the one of the receipts).
+
+| Day | Step | Debit | Credit | Amount |
+|---|---|---|---|---|
+| 27 July | Write-off: *Receipt for drinks lost* | Other expenses (Summer camp) | Advances (Sam) | 22.50 |
+
+*Advances* is 0, the cash box is 250.00 lower (300.00 out, 50.00 back), and the summer camp has costs of 184.50 + 43.00 +
+22.50 = 250.00 – exactly the money that is gone. The income and expenditure account shows the same: food 184.50, travel
+43.00 and *Other expenses* 22.50 are expenditure, nothing stays under *Advances* – the write-off takes the money that left
+with the advance, the returns cancel the rest.
+
+**C – a part at the settlement, the rest written off elsewhere.** Sam brings 70.00 at the settlement and 2.50 in coins are
+lost: *Settle* with 70.00 given back books *Cash* to *Advances (Sam)* 70.00 and the write-off of 2.50 on the account and cost
+centre chosen in the form, e.g. *Food* in the standard cost centre.
+
+REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). An AI assistant never
+gets the SEPA file and sees IBANs only masked. Via MCP Kasmin makes no SEPA file at all: `pay_expense_claims` from a bank account
+records the payout as a transfer (a human has paid it in online banking) – a file nobody gets would leave the claims paid in Kasmin
+and the money never sent.

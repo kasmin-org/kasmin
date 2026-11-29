@@ -2,15 +2,19 @@
 
 namespace Tests\Feature\Reports;
 
+use App\Models\Account;
 use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Accounting\Journal;
+use App\Support\Accounting\Periods;
 use App\Support\Demo\DemoData;
 use App\Support\Install\Defaults;
 use App\Support\Reports\Statistics;
+use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Tests\TestCase;
@@ -47,9 +51,13 @@ class StatisticsTest extends TestCase
 
     public function test_costs_years_and_page(): void
     {
-        $this->event->costs()->create(['label' => 'House', 'category' => 'accommodation', 'amount_cents' => 300000]);
+        // The costs come from the bookings that name the event (0.33, R10): the house on accommodation.
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        app(Journal::class)->post(['date' => '2027-03-01', 'text' => 'House'], [['account' => Account::query()->where('name', 'Accommodation')->firstOrFail(), 'debit' => 300000, 'event' => $this->event],
+            ['account' => 'bank', 'credit' => 300000]]);
         $costs = app(Statistics::class)->costs($this->event);
         $this->assertSame([0, 300000, -300000, 10, 30000], [$costs['income'], $costs['costs'], $costs['result'], $costs['participants'], $costs['per_participant']]);
+        $this->assertSame(['Accommodation' => 300000], $costs['costs_by_account']);
 
         app(DemoData::class)->generate('en', 4, 1);
         $this->assertNotEmpty(app(Statistics::class)->years());
@@ -59,6 +67,27 @@ class StatisticsTest extends TestCase
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $user = User::query()->create(['name' => 't', 'email' => 't@example.org', 'password' => 'x', 'person_id' => $person->id]);
         $this->actingAs($user)->withSession(['two_factor_passed' => true])->get('/admin/reports')->assertOk()->assertSee('Age distribution')->assertSee('Costs and income');
+    }
+
+    public function test_the_costs_of_an_event_come_only_from_its_expense_lines_and_only_with_the_accounting(): void
+    {
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $other = Event::query()->create(['title' => 'Weekend', 'starts_at' => '2027-05-01', 'ends_at' => '2027-05-02', 'status' => 'open']);
+        $food = Account::query()->where('name', 'Food')->firstOrFail();
+        $journal = app(Journal::class);
+        $journal->post(['date' => '2027-03-01', 'text' => 'Food'], [['account' => $food, 'debit' => 50000, 'event' => $this->event], ['account' => 'bank', 'credit' => 50000]]);
+        // A refund of the supplier booked with the event takes its part back; another event and a line without event do not count.
+        $journal->post(['date' => '2027-03-05', 'text' => 'Refund'], [['account' => 'bank', 'debit' => 5000], ['account' => $food, 'credit' => 5000, 'event' => $this->event]]);
+        $journal->post(['date' => '2027-03-02', 'text' => 'Weekend'], [['account' => $food, 'debit' => 7000, 'event' => $other], ['account' => 'bank', 'credit' => 7000]]);
+        $journal->post(['date' => '2027-03-02', 'text' => 'No event'], [['account' => $food, 'debit' => 9000], ['account' => 'bank', 'credit' => 9000]]);
+        // Income on an income line with the event is no cost.
+        $journal->post(['date' => '2027-03-03', 'text' => 'Gift'], [['account' => 'bank', 'debit' => 1000], ['account' => 'donations', 'credit' => 1000, 'event' => $this->event]]);
+        $costs = app(Statistics::class)->costs($this->event);
+        $this->assertSame([45000, ['Food' => 45000], -45000, 4500], [$costs['costs'], $costs['costs_by_account'], $costs['result'], $costs['per_participant']]);
+
+        Settings::set('use_accounting', '0');
+        $costs = app(Statistics::class)->costs($this->event);
+        $this->assertSame([null, [], null, null, 0], [$costs['costs'], $costs['costs_by_account'], $costs['result'], $costs['per_participant'], $costs['income']]);
     }
 
     private function user(string $role): User

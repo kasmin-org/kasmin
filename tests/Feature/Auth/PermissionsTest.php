@@ -3,6 +3,7 @@
 namespace Tests\Feature\Auth;
 
 use App\Filament\Pages\InvoiceSettingsPage;
+use App\Filament\Resources\Accounts\Pages\ManageAccounts;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\RelationManagers\ParticipationsRelationManager;
@@ -11,6 +12,7 @@ use App\Filament\Resources\OutgoingMails\Pages\ListOutgoingMails;
 use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\People\RelationManagers\RolesRelationManager;
 use App\Filament\Resources\Roles\Pages\ManageRoles;
+use App\Models\Account;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\ImportBatch;
@@ -65,7 +67,7 @@ class PermissionsTest extends TestCase
             'treasurer' => ['treasurer', ['people', 'households', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
             'safety_officer' => ['safety_officer', ['people', 'households', 'groups', 'events', 'event-series', 'event-templates', 'lists', 'reports']],
             'camp_leader' => ['camp_leader', []], // without own events; with own events: OwnEventsTest
-            'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'consents', 'audit-events', 'reports']],
+            'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'reports']], // the accounting only: no consents, no audit log (0.33)
         ];
     }
 
@@ -203,5 +205,21 @@ class PermissionsTest extends TestCase
         Livewire::test(ListOutgoingMails::class)->assertTableActionVisible('resend', $mail);
         Livewire::test(ListAutomations::class)->assertTableActionVisible('run_now', $automation);
         Livewire::test(ListImportBatches::class)->assertTableActionVisible('rollback', $batch);
+    }
+
+    /** Filament's delete buttons follow canDelete() of the resource (AreaAccess), not only the edit permission of the page. */
+    public function test_delete_buttons_need_the_permission_to_delete(): void
+    {
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addWeek(), 'status' => 'open']);
+        $unused = Account::query()->create(['name' => 'Unused', 'type' => 'expense']);
+        // The treasurer may change the prices of an event, but not delete it; it may delete an unused account.
+        $this->actingAs($this->user('treasurer'))->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEvent::class, ['record' => $event->getRouteKey()])->assertActionHidden('delete');
+        Livewire::test(ManageAccounts::class)->assertTableActionVisible('delete', $unused);
+        // Who may only view deletes nothing.
+        $this->actingAs($this->user('auditor'));
+        Livewire::test(ManageAccounts::class)->assertTableActionHidden('delete', $unused);
+        $this->assertTrue($event->exists() && $unused->exists());
     }
 }

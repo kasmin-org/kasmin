@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_statistics')]
-#[Description('Statistics of one event (default: the next event with participants): age distribution, age groups for activities and participants per year; with finance:read also costs and discounts. Counts only, no names.')]
+#[Description('Statistics of one event (default: the next event with participants): age distribution, age groups for activities and participants per year; with finance:read also income, discounts and – while the accounting is used – the costs from the bookings that name the event, per expense account. Counts only, no names.')]
 #[IsReadOnly]
 class GetStatistics extends ApiTool
 {

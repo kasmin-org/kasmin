@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Accounting\FourEyes;
 use App\Support\Auth\Permissions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -21,6 +22,9 @@ class RoleAssignment extends Model
     {
         static::saving(fn (RoleAssignment $assignment) => Permissions::guardAssignment($assignment, false));
         static::deleting(fn (RoleAssignment $assignment) => Permissions::guardAssignment($assignment, true));
+        // Fewer than two people who can approve expense claims while the four-eyes principle is on: a system notification (R34).
+        static::saved(fn () => FourEyes::checkAfterCommit());
+        static::deleted(fn () => FourEyes::checkAfterCommit());
         // Somebody who gets an administrative role needs a login.
         static::created(function (RoleAssignment $assignment): void {
             $person = $assignment->person;

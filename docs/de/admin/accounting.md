@@ -6,6 +6,49 @@ Buchungen* ein. Alles finden Sie im Bereich **Buchhaltung**.
 
 Auslagen des Teams und Vorschüsse: siehe [Auslagen und Vorschüsse](expenses.md).
 
+## Buchhaltung verwenden – oder nur Rechnungen
+
+*Buchhaltung → Einstellungen → Buchhaltungseinstellungen → Buchhaltung verwenden* (standardmäßig ein). Manche Vereine führen ihre
+Bücher in einem anderen Programm und wollen von Kasmin nur die Rechnungen. **Aus**geschaltet stellt Kasmin nur Rechnungen:
+
+| Bleibt | Fällt weg (Seiten, REST, MCP) |
+|---|---|
+| Rechnungen, Gutschriften, Mahnungen, Zahlungen, Rückzahlungen, Guthaben, das Rechnungsarchiv, die Rechnungseinstellungen, der Bankimport der Zahlungseingänge | Perioden, Buchungen, Kontenplan, Kostenstellen, Fonds, Budgets, Abschluss, Berichte, Berichtspaket und Export, Bank- und Kassakonten, Auslagen (auch im Portal), Vorschüsse, Pauschalen, Lieferant:innen und Eingangsrechnungen, Anlagen, Anzahlungen, Zahlungsausgänge, *Zahlung auf ein anderes Konto buchen* |
+
+- **Es wird nichts gebucht, auch nicht im Hintergrund**: keine Periode, keine Eröffnung, keine nächtliche Buchung. Die Felder Ertragskonto
+  und Kostenstelle von Raten, Mitgliedschaftsarten, Einzelrechnungen und Reihen sind ausgeblendet; die Statistik zeigt Einnahmen und
+  Ermäßigungen, aber keine Kosten (die kommen aus den Buchungen).
+- Der **Bankimport** übernimmt nur die Zahlungseingänge; die Ausgangszeilen des Auszugs werden übersprungen (es gibt keinen
+  Bankabgleich, dem sie zugeordnet werden könnten). Später eingeschaltet, bringt ein neuer Import derselben Datei sie herein – die
+  Zahlungen werden nicht doppelt übernommen.
+- Rechnungsnummern sind in den Rechnungseinstellungen frei einstellbar (Format, nächste Nummer, Zähler je Jahr), so passen sie zu den
+  Nummern des anderen Programms.
+- Die Schalter *Kostenstellen verwenden* und *Fonds verwenden* der globalen Einstellungen sind ausgeblendet, solange sie aus ist.
+
+```text
+ Buchhaltung verwenden: aus ───────► Rechnungen, Zahlungen, Rückzahlungen wie immer; nichts wird gebucht
+        │ einschalten
+        ▼
+ Buchhaltung → Einstellungen → Perioden → Neue Periode (z. B. ab 01.04.2027)
+        │  Kasmin bucht jeden Beleg ab dem 01.04.2027
+        │  und legt die Eröffnung an, was an diesem Tag offen war
+        ▼
+ die Buchhaltung läuft; ausschalten geht nicht mehr, sobald etwas gebucht ist
+```
+
+**Später einschalten:** die erste Periode anlegen. Kasmin bucht jede Rechnung, Gutschrift, Zahlung und Rückzahlung ab ihrem Beginn und
+legt die **Eröffnung** dessen an, was am Starttag offen ist (siehe [Start der Buchhaltung](#start-der-buchhaltung-die-eröffnung)) –
+genauso wie bei einem Verein, der mit Kasmin beginnt. Gibt es schon eine Periode (sie hatte keine Buchungen, als die Buchhaltung
+ausgeschaltet wurde), bucht das Einschalten sofort, was wartet.
+
+**Ausschalten** geht nur, solange **nichts gebucht** ist – die Bücher dürfen nie eine Lücke haben, und die Daten bleiben – und solange
+keine Auslage (eingereicht oder freigegeben) und keine Eingangsrechnung offen ist, weil sie niemand bearbeiten könnte, solange sie aus
+ist. Sonst sagt der Schalter, warum. Jede Änderung steht im Protokoll (*accounting.use_changed* mit altem und neuem Wert).
+
+**Wie sich Auslagen und Eingangsrechnungen verhalten, solange sie aus ist:** Es gibt sie nicht. Das Portal hat keine Seite *Auslagen*;
+schon eingetragene Auslagen bleiben gespeichert und kommen zurück, wenn die Buchhaltung eingeschaltet wird. Die REST-Endpunkte antworten
+mit `409` und dem Grund.
+
 ## Grundbegriffe
 
 | Begriff | Beantwortet | Beispiel |
@@ -28,23 +71,198 @@ teils auf der Bank, teils in der Kasse liegen:
 
 Darum ist der Stand eines Fonds nicht der Stand eines Kontos: Offene Rechnungen und noch nicht erstattete Auslagen zählen mit.
 
+**Systemkonten** sind die Konten, auf die Kasmin selbst bucht (Bank, Kasse, Forderungen, Ungeklärte Zahlungen, Verbindlichkeiten
+aus Lieferungen, Geleistete Anzahlungen, Abschreibungen …); ihre Namen lassen sich ändern. Ein Update, das ein neues bringt,
+schaut zuerst bei den eigenen Konten: Eines mit seinem Standardnamen (deutsch oder englisch) und seiner Art wird das Systemkonto,
+mit seinen Buchungen – z. B. ein eigenes Vermögenskonto *Geleistete Anzahlungen* aus einer früheren Version. Nur wenn es keines
+gibt, legt Kasmin das Konto in der Sprache der Installation an (mit einer Nummer, wenn ein Konto anderer Art den Namen hat, z. B.
+*Erhaltene Anzahlungen 2*).
+
 ## Perioden
 
 Eine Periode ist ein Zeitraum, z. B. 19. Oktober bis 18. Oktober, damit ein im Herbst verrechneter Mitgliedsbeitrag zum Jahr des
 nächsten Sommerlagers gehört. *Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode*: Die erste Periode startet die
-Buchhaltung; jede weitere folgt lückenlos auf die vorige und übernimmt deren aktive Kostenstellen und Umlageschlüssel. Belege nach
-der letzten Periode legen die nächste selbst an (höchstens zwei Jahre im Voraus).
+Buchhaltung; jede weitere folgt lückenlos auf die vorige und übernimmt deren aktive Kostenstellen und Umlageschlüssel.
+
+**Kasmin legt nie selbst eine Periode an** – weder für eine eingegebene Buchung noch für eine Rechnung, Zahlung oder Auslage.
+Legen Sie die nächste Periode rechtzeitig an, z. B. einige Wochen bevor die aktuelle endet. Warum: Perioden (Name, Länge, aktive
+Kostenstellen, Umlageschlüssel) sind eine Entscheidung der Kassierin bzw. des Kassiers, und ein Tippfehler im Datum (2072 statt 2027)
+darf nie Jahre an Perioden anlegen.
+
+### Zu welcher Periode ein Datum gehört
+
+Überall, wo ein Datum eingegeben wird, das gebucht wird – *Neue Buchung*, *Geld in einen anderen Fonds umbuchen*, *Stornieren*,
+Freigeben (*Gebucht am*) und Auszahlen von Auslagen, Ausgeben und Abrechnen von Vorschüssen, eine Zahlung auf ein anderes Konto
+buchen, eine Eingangsrechnung eintragen, bezahlen und stornieren –, zeigt Kasmin direkt unter dem Feld schon beim Eintippen, zu welcher Periode der Tag gehört, z. B. *Periode „2027“:
+01.01.2027 – 31.12.2027*. Ein Tag, an dem nicht gebucht werden kann, ist sofort ein Fehler, noch vor dem Speichern, und die Meldung
+nennt die betroffene Periode mit Beginn und Ende:
+
+| Der Tag liegt … | Meldung (Beispiel) | Was tun |
+|---|---|---|
+| vor der ersten Periode | *Der 12.10.2026 liegt vor der ersten Periode „2027“ (19.10.2026 – 18.10.2027). Wählen Sie einen Tag ab dem 19.10.2026 oder legen Sie zuerst eine frühere Periode an …* | einen späteren Tag wählen oder eine Periode vor der ersten anlegen (nur solange diese offen ist) |
+| nach der letzten Periode | *Der 03.01.2028 liegt nach der letzten Periode „2027“ (01.01.2027 – 31.12.2027). Legen Sie zuerst die nächste Periode an …* | die nächste Periode anlegen |
+| in einer abgeschlossenen Periode | *Die Periode „2026“ (01.01.2026 – 31.12.2026) ist abgeschlossen. Öffnen Sie sie zuerst wieder, um darin zu buchen.* | einen Tag in einer offenen Periode wählen oder die Periode wiedereröffnen |
+| es gibt noch gar keine Periode | *Für den 03.01.2028 gibt es noch keine Periode: Die Buchhaltung beginnt mit ihrer ersten Periode …* | die erste Periode anlegen |
+
+Beim Speichern prüft Kasmin dasselbe, und die REST-API und MCP antworten mit derselben Meldung (HTTP 422). Vor dem Buchen kann ein
+Programm oder ein KI-Assistent `GET /accounting/booking-date?date=2028-01-03` fragen (MCP `check_booking_date`); die Antwort enthält
+`bookable`, die Periode und die Meldung.
+
+Das Datum eines **Belegs** – der Tag einer Zahlung (*Zahlung erfassen*) oder einer Rückzahlung (*Zurückgezahlt*) – wird nie
+abgelehnt, denn der Beleg wird in jedem Fall gespeichert (siehe nächster Abschnitt). Für so einen Tag zeigt das Feld den Grund als
+Warnung: *… Es wird trotzdem gespeichert: Kasmin bucht es, sobald der Tag in einer offenen Periode liegt.*
+
+### Belege warten auf ihre Periode
+
+Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es keine gibt, hängt davon ab, wer bucht:
+
+| Wer bucht | Keine offene Periode am Tag | Dann |
+|---|---|---|
+| Sie geben es ein: eine Buchung, eine Fonds-Umbuchung, ein Storno, Freigeben oder Auszahlen einer Auslage, Ausgeben oder Abrechnen eines Vorschusses | sofort abgelehnt, nichts ändert sich; die Meldung nennt die betroffene Periode mit ihren Daten | einen anderen Tag wählen oder zuerst die Periode anlegen (wiedereröffnen) |
+| Kasmin, aus einem Beleg: Rechnung, Gutschrift, Zahlung, Rückzahlung | der Beleg wird **trotzdem gespeichert** (eine Rechnung wird ausgestellt, eine Zahlung macht die Rechnung bezahlt), seine Buchung **wartet**; die Administration bekommt die Systemmeldung *Eine Buchung ist fehlgeschlagen* mit dem Grund und einem Link zu den Buchungsperioden | die fehlende Periode anlegen (oder die abgeschlossene wiedereröffnen): Kasmin bucht die wartenden Belege |
+
+```
+ 03.01.2028  Zahlung über 300,00 wird erfasst
+              │  letzte Periode: „2027“ (01.01.2027 – 31.12.2027)
+              ▼
+ nicht gebucht: „Der 03.01.2028 liegt nach der letzten Periode „2027“ (01.01.2027 – 31.12.2027) …“
+              │  die Zahlung ist gespeichert, die Rechnung bezahlt, die Systemmeldung verlinkt die Buchungsperioden
+              ▼
+ 10.01.2028  Neue Periode „2028“ (01.01.2028 – 31.12.2028)
+              │  Kasmin bucht jeden Beleg dieser Tage, der gewartet hat
+              ▼
+ Buchung „Zahlung …“ am 03.01.2028: Bank 300,00 an Forderungen 300,00 – Systemmeldung erledigt
+```
+
+- **Die Periode fehlt** (das Jahr hat begonnen, aber niemand hat die Periode angelegt): *Buchhaltung → Einstellungen →
+  Buchungsperioden → Neue Periode*. Das Anlegen bucht sofort jeden wartenden Beleg ihrer Tage. Wird das Ende der letzten Periode
+  nach hinten oder der Beginn der ersten nach vorne verschoben (*Name und Daten ändern*), bucht Kasmin genauso die Belege der Tage,
+  die sie jetzt abdeckt.
+- **Die Periode ist abgeschlossen** (z. B. eine Zahlung mit einem Datum in einem schon abgeschlossenen Jahr): Kasmin verschiebt die
+  Buchung nie selbst auf einen anderen Tag. Gehört der Beleg in dieses Jahr, öffnen Sie die Periode wieder und verwenden Sie
+  *Fehlende Belege buchen*; sonst bleibt er ungebucht.
+- *Fehlende Belege buchen* (*Buchungsperioden*; auch REST `POST /accounting/book-documents` und MCP `book_documents`) bucht alles,
+  was wartet, ab der ersten Periode. Kasmin versucht es außerdem jede Nacht (als Alternative auf der Kommandozeile:
+  `php artisan kasmin:book-documents`). Jeder Beleg wird nur einmal gebucht, es kann also jederzeit laufen.
+
+Grenze: Solange eine Periode fehlt, stehen die Belege ihrer Tage in keinem Bericht – legen Sie die Periode rechtzeitig an.
 
 Wird die erste Periode angelegt – oder ihr Beginn nach vorne verschoben –, bucht Kasmin jede Rechnung, Gutschrift, Zahlung und
-Rückzahlung ab ihrem Beginn. *Fehlende Belege buchen* auf derselben Seite macht das jederzeit noch einmal (z. B. nachdem eine Buchung
-fehlgeschlagen ist, weil ihre Periode abgeschlossen war); Kasmin versucht es außerdem jede Nacht. Belege von **vor dem Start** werden
-nicht gebucht: Was zum Start offen ist (Forderungen und Guthaben je Familie, noch zu erstattende Auslagen), kommt in eine
-**Eröffnungsbuchung**, eingegeben mit der Person in jeder Zeile. Auch Zahlungen von vor dem Start, die später umgebucht werden (z. B. auf
-ein Guthaben nach einer Stornierung), werden nicht gebucht – prüfen Sie danach die offenen Posten und korrigieren Sie sie mit einer
-eingegebenen Buchung für die Person.
+Rückzahlung ab ihrem Beginn und legt für das Ältere die **Eröffnung der offenen Posten** an (nächster Abschnitt).
 
 Die erste Periode kann nicht nach ihrer ersten Buchung beginnen und die letzte nicht vor ihrer letzten Buchung enden: Keine Buchung
 darf ohne Periode bleiben. Eine Periode vor einer abgeschlossenen lässt sich erst nach deren Wiedereröffnung anlegen.
+
+## Start der Buchhaltung: die Eröffnung
+
+Der erste Tag der ersten Periode ist der **Start der Buchhaltung**. Belege von davor – Rechnungen, Gutschriften, Zahlungen,
+Rückzahlungen, Auslagen – gehören zur Zeit davor (zur bisherigen Buchhaltung) und werden nicht einzeln gebucht. Was von ihnen am
+Starttag noch **offen** ist, bucht Kasmin selbst als eine **Eröffnungsbuchung**, mit dem Datum des Starttags, vom System angelegt
+(ohne Person), von der Art *Eröffnung*:
+
+| Offener Posten am Starttag | Aus | Konto, je Person |
+|---|---|---|
+| was von Rechnungen von vor dem Start noch zu zahlen ist | Rechnungen und Gutschriften, abzüglich ihrer Zahlungen von vor dem Start | *Forderungen* der zahlenden Person |
+| noch nicht verwendete Guthaben | Überzahlungen, Zahlungen stornierter Rechnungen, abzüglich Rückzahlungen von vor dem Start | *Guthaben von Familien* der Person |
+| noch nicht zugeordnete Zahlungen | Bankimport von vor dem Start | *Ungeklärte Zahlungen* |
+| noch zu erstattende Auslagen | Auslagen mit einem Beleg von vor dem Start, eingereicht oder freigegeben und nicht vor dem Start ausbezahlt (oder gespendet) | *Offene Auslagen* der Person |
+
+Die Gegenzeile ist der **Allgemeine Fonds** (das freie Eigenkapital). Jede Zeile nennt die Belege, aus denen sie kommt, z. B.
+*Rechnung R12, Zahlung 15.09.2026 Alex Ash*. Nicht in der Eröffnung: die Stände der Bank- und Kassakonten, die Fonds und alles, wofür
+Kasmin keine Belege hat – geben Sie sie selbst als Buchung am Starttag ein (z. B. *Bank* 6.000,00 an *Fonds (Eigenkapital)* 6.000,00).
+
+**Wann:** gleich beim Anlegen der ersten Periode, wenn ihr Starttag gekommen ist; bei einer ersten Periode, die in der Zukunft
+beginnt, am Starttag (durch den Nachtlauf, *Fehlende Belege buchen* oder die nächste Buchung). Die Eröffnung wird über die Belege
+korrigiert, nie in der Buchungsliste storniert.
+
+### Spätere Änderungen werden vom Startstand aus gebucht
+
+Für jeden Beleg von vor dem Start merkt sich Kasmin, wie er stand, als die Eröffnung angelegt wurde – seinen **Startstand** –, und
+behandelt ihn als schon gebucht. Eine spätere Änderung bucht nur noch den Unterschied, an dem Tag, an dem sie passiert. So stimmen die
+offenen Posten, und auch die Bank und das Ergebnis der neuen Periode:
+
+```
+ Zeit davor                      │ Start (19.10.)      │ die neue Periode
+ ────────────────────────────────┼─────────────────────┼────────────────────────────────────────────────
+ 10.09. Rechnung R12 300,00      │                     │ 10.11. storniert: Gutschrift R31
+ 15.09. bezahlt 300,00           │ offene Posten:      │        Ertrag 300,00 an Forderungen 300,00
+                                 │ keine (Startstand:  │        die Zahlung wird ein Guthaben:
+                                 │  Zahlung auf R12)   │        Forderungen 300,00 an Guthaben 300,00
+                                 │                     │ 05.12. zurückgezahlt: Guthaben 300,00 an Bank 300,00
+```
+
+| Nach dem Start … | Kasmin bucht |
+|---|---|
+| eine zum Start offene Rechnung wird bezahlt | *Bank* an *Forderungen* (Zahlungstag), wie jede Zahlung |
+| eine Rechnung von vor dem Start wird storniert | die Gutschrift: *Ertrag* an *Forderungen* an ihrem Tag – sie mindert den Ertrag der neuen Periode |
+| eine Zahlung von vor dem Start wird ein Guthaben (Stornierung, Korrektur) | *Forderungen* an *Guthaben von Familien* (Tag der Änderung) |
+| ein Guthaben von vor dem Start wird zurückgezahlt / für eine Rechnung verwendet | *Guthaben* an *Bank* / *Guthaben* an *Forderungen* |
+| eine nicht zugeordnete Zahlung von vor dem Start wird zugeordnet / auf ein anderes Konto gebucht | *Ungeklärte Zahlungen* an *Forderungen* / an dieses Konto |
+| eine Auslage von vor dem Start wird freigegeben | nichts: der Aufwand gehört zur Zeit davor |
+| … ausbezahlt / gespendet | nur die Zahlung: *Offene Auslagen* an *Bank* oder *Kasse* / an *Spenden* (ab dem Start) |
+| … mit einem Tag vor dem Start ausbezahlt (erst nach der Eröffnung erfasst) | die Auszahlung gehört zur Zeit davor und wird nicht gebucht; die Auslage war am Starttag also doch nicht offen: *Offene Auslagen* an *Allgemeiner Fonds*, am Starttag, solange die erste Periode offen ist, sonst heute |
+| … abgelehnt | *Offene Auslagen* an *Allgemeiner Fonds* (Tag der Ablehnung): sie war in der Eröffnung und ist nicht mehr offen |
+| eine Zahlung oder Rückzahlung mit Datum vor dem Start wird erst nach der Eröffnung erfasst (z. B. ein alter Auszug später importiert) | sie wird zur Eröffnung **ergänzt**: ihr offener Posten gegen den *Allgemeinen Fonds*, am Starttag, solange die erste Periode offen ist, sonst heute |
+| eine Auslage mit einem Beleg von vor dem Start wird erst nach der Eröffnung eingereicht | wie üblich: der Aufwand am Tag der Freigabe – und sie bleibt aus jeder später angelegten Eröffnung draußen, weil sie gebucht ist |
+
+**Das Beispiel der Entscheidung** (erfundene Zahlen; es ist ein Test von Kasmin): Rechnung R12 über 300,00 an Alex Ash am 10.09.2026,
+bezahlt am 15.09.2026; die Buchhaltung startet am 19.10.2026; am 10.11.2026 wird die Rechnung storniert, am 05.12.2026 das Geld
+zurückgezahlt.
+
+| Tag | Buchung | Soll | Haben |
+|---|---|---|---|
+| 19.10. | Eröffnung: nichts ist offen (voll bezahlt) | – | – |
+| 10.11. | Gutschrift zu R12 | *Sonstige Einnahmen* 300,00 | *Forderungen* (Alex Ash) 300,00 |
+| 10.11. | die Zahlung vom 15.09. wird ein Guthaben | *Forderungen* (Alex Ash) 300,00 | *Guthaben von Familien* (Alex Ash) 300,00 |
+| 05.12. | Rückzahlung | *Guthaben von Familien* (Alex Ash) 300,00 | *Bank* 300,00 |
+
+Ergebnis: die Bank −300,00, der Ertrag der Periode −300,00 (die Stornierung), und Alex Ash hat offene Posten von 0 – Forderungen 0,00
+und Guthaben 0,00. (Vor 0.33 wurde das Umbuchen der alten Zahlung nicht gebucht, und die offenen Posten zeigten −300,00 Forderung und
+−300,00 Guthaben.)
+
+Weitere Beispiele (ebenfalls Tests):
+
+- **Eine zum Start offene Rechnung, später bezahlt:** Rechnung über 250,00 im September, unbezahlt. Eröffnung: *Forderungen* (zahlende
+  Person) 250,00 an *Allgemeiner Fonds* 250,00. Bezahlt am 05.11.: *Bank* 250,00 an *Forderungen* 250,00 – Forderungen 0,00, der
+  Allgemeine Fonds hält die 250,00, die eingegangen sind.
+- **Ein Guthaben zum Start, später verwendet:** Rechnung über 100,00, im September mit 130,00 bezahlt. Eröffnung: *Allgemeiner Fonds*
+  30,00 an *Guthaben von Familien* (zahlende Person) 30,00. Am 02.11. wird eine neue Rechnung über 80,00 ausgestellt und das Guthaben
+  verwendet: *Guthaben* 30,00 an *Forderungen* 30,00 – 50,00 sind noch offen, das Guthaben ist 0,00, die Bank bewegt sich nicht.
+- **Eine Auslage, vor dem Start freigegeben und später ausbezahlt:** Die erste Periode wurde im Voraus angelegt; Kims Beleg vom
+  03.10. über 42,00 wird am 10.10. freigegeben – gebucht wird nichts. Am Starttag hat die Eröffnung *Allgemeiner Fonds* 42,00 an
+  *Offene Auslagen* (Kim) 42,00. Bar ausbezahlt am 05.11.: *Offene Auslagen* 42,00 an *Kasse* 42,00. In der neuen Periode wird kein
+  Aufwand gebucht.
+
+### Den Start verschieben
+
+Der Start lässt sich nur verschieben, solange die erste Periode offen ist (dann sind alle Perioden offen). Kasmin **legt die Eröffnung
+dann neu an**: Die Eröffnung, was zu ihr ergänzt und was vom Startstand aus gebucht wurde, wird entfernt, und die Eröffnung wird für den
+neuen Start neu angelegt – so, als wäre die erste Periode heute mit ihm angelegt worden.
+
+- **Früher** (*Name und Daten ändern* oder eine neue Periode vor der ersten): Die Belege der Tage, die jetzt dazugehören, werden an
+  ihren Tagen gebucht – eine Zahlung von vor dem alten Start mit ihrem jetzigen Stand in einer Buchung, eine Auslage der alten
+  Eröffnung mit ihrem Aufwand (und ihrer Auszahlung) –, und was älter ist als der neue Start, ist die neue Eröffnung. Eine Auszahlung
+  oder ein Verzicht ab dem neuen Start bei einer Auslage, die weiter zur Eröffnung gehört, wird ebenfalls gebucht (sie geschah, als noch
+  nichts gebucht wurde).
+- **Später:** nur, solange kein Beleg der Tage dazwischen gebucht ist (die Eröffnung selbst zählt nicht); deren Belege gehören dann zur
+  Eröffnung.
+- In beide Richtungen nur, solange keine Anlage einen *Buchwert zu Beginn* hat (er ist der Wert am alten ersten Tag); siehe
+  [Anlagen](fixed-assets.md#6-anlagen-von-vor-dem-beginn-der-buchhaltung).
+
+### Grenzen und Vorteile
+
+- Die Eröffnung nimmt die Belege **so, wie sie beim Anlegen sind**, nicht wie am Starttag: Ob eine Zahlung zugeordnet, ein Guthaben oder
+  ungeklärt ist, hat in Kasmin kein Datum. Hat sich so eine Zahlung zwischen Starttag und Anlegen der Eröffnung geändert (z. B. eine
+  Rechnung von vor dem Start wurde in dieser Zeit storniert), hat die Eröffnung schon den neuen Stand – die Forderung der stornierten
+  Rechnung und das Guthaben stehen beide am Starttag, bis die Gutschrift an ihrem Tag gebucht ist. Die Endstände stimmen; legen Sie die
+  erste Periode am oder vor ihrem Starttag an, dann stimmt auch der Starttag genau.
+- Aufwände und Erträge von vor dem Start stehen nicht in den Ergebnissen von Kasmin; nur die offenen Posten und was Sie für den Start
+  selbst eingeben.
+- Eine Installation, deren Buchhaltung vor 0.33 begonnen hat, bekommt die Eröffnung in der nächsten Nacht (oder mit *Fehlende Belege
+  buchen*) – außer ihre erste Periode ist abgeschlossen. Haben Sie eine Eröffnung der offenen Posten von Hand eingegeben, stornieren Sie
+  sie vorher.
+- Vorteile: Keine Eröffnung der offenen Posten muss eingegeben werden, und jede spätere Änderung eines alten Belegs wird von selbst
+  gebucht – die offenen Posten je Person, die Bank und das Ergebnis der neuen Periode stimmen ohne Korrektur von Hand.
 
 Die Daten einer **offenen** Periode lassen sich nachträglich ändern (*Name und Daten ändern*): Buchungen gehören über ihr Datum zu
 einer Periode, also wandern sie mit, und die Nachbarperiode zieht mit. Kasmin zeigt vorher, wie viele Buchungen danach zu einer
@@ -67,7 +285,56 @@ Einkauf für Verpflegung und Material, bar bezahlt:
 
 Erträge und Aufwände bekommen immer eine Kostenstelle; ohne Angabe die Standard-Kostenstelle des Kontos oder die
 Standard-Kostenstelle. Die Nummern laufen über alle Jahre. Eine Buchung wird nie geändert oder gelöscht: **Stornieren** bucht dieselben
-Beträge auf den Gegenseiten, so bleibt alles nachvollziehbar.
+Beträge auf den Gegenseiten, so bleibt alles nachvollziehbar – am Tag im Feld *Datum*, ohne Änderung der Tag der Buchung, solange ihre
+Periode offen ist, sonst heute (er braucht wie jede Buchung eine offene Periode). Hier storniert werden eingegebene Buchungen,
+Umbuchungen zwischen Fonds und eingegebene Eröffnungen; Buchungen aus Belegen und die Eröffnung der offenen Posten werden über die Belege
+korrigiert.
+
+**Die Belegdatei** ist immer eine im Formular hochgeladene Datei: Kasmin legt sie im Ordner der Belege ab und öffnet als Beleg einer
+Buchung nur Dateien der Belegordner (eingegebene Buchungen, Auslagen, Eingangsrechnungen) – nie eine andere private Datei der
+Installation wie eine Sicherung oder einen Import, auch nicht, wenn jemand statt eines Uploads einen eigenen Pfad schickt. Eine Buchung
+mit so einem Pfad wird abgelehnt (*Die Belegdatei muss eine für den Beleg hochgeladene Datei sein*), und eine Buchung, deren
+gespeicherter Pfad woandershin zeigt, antwortet mit *nicht gefunden*.
+
+## Die Veranstaltung einer Buchung
+
+Jede Zeile einer Buchung kann die **Veranstaltung** nennen, für die sie ist. Kasmin füllt sie selbst aus, und in einer eingegebenen
+Buchung wählen Sie sie:
+
+| Woher die Zeile kommt | Ihre Veranstaltung |
+|---|---|
+| eine Rechnung einer Veranstaltung, ihre Gutschrift, eine Mahngebühr dazu | die Veranstaltung der Rechnung – in jeder Zeile, auch in der Forderung |
+| eine Zahlung, das Umbuchen einer Zahlung (Guthaben, andere Rechnung), eine Rückzahlung | die Veranstaltung der Rechnungen, die sie bezahlt – wenn alle von einer Veranstaltung sind; eine Zahlung für zwei Veranstaltungen bekommt keine. Nur das Geld, die Forderungen und die Guthaben bekommen sie: Ein Teil einer aufgeteilten Zahlung, der auf ein anderes Konto gebucht ist (z. B. 200,00 von 500,00 als Spende), ist nicht für die Veranstaltung und bleibt ohne sie |
+| eine Auslage, eine Pauschale, ein Beleg gegen einen Vorschuss | die Veranstaltung der Auslage – Aufwand, Auszahlung, Spende |
+| eine Eingangsrechnung, ihre Zahlung, ihre Stornierung | die beim Eintragen gewählte (*Veranstaltung*, optional) |
+| eine eingegebene Buchung | die, die Sie in einer Zeile mit Ertrag oder Aufwand wählen (optional) |
+| eine Eröffnung, ein Abschluss, eine Umlage, eine Abschreibung, eine Anlage | keine – sie betreffen das Jahr oder eine Kostenstelle, nicht eine Veranstaltung |
+
+In einer **eingegebenen Buchung** steht das Feld *Veranstaltung* in jeder Zeile mit Ertrag oder Aufwand und bietet nur die
+Veranstaltungen der Kostenstelle an, die in der Zeile gewählt ist (die Kostenstelle einer Veranstaltung ist die ihrer Reihe, siehe
+[Eine Kostenstelle je Veranstaltungsreihe](#eine-kostenstelle-je-veranstaltungsreihe)); ohne gewählte Kostenstelle stehen alle
+Veranstaltungen zur Wahl, und die Zeile bekommt die Kostenstelle der Veranstaltung. Eine Veranstaltung einer anderen Kostenstelle wird
+abgelehnt, ebenso eine Veranstaltung in einer Zeile mit Geld, Forderungen oder einem anderen Bilanzkonto. Ein Storno behält die
+Veranstaltungen.
+
+```text
+ Eingegebene Buchung 12.03.2027 „Brot für das Lager"
+   Verpflegung  15,00  Kostenstelle: (leer)   Veranstaltung: Sommerlager 2027 ──► Kostenstelle Sommerlager (ihrer Reihe)
+   Kasse               15,00
+```
+
+**Wo Sie sie sehen:** in den Details einer Buchung (*Veranstaltung: …* in der Zeile), im Filter *Veranstaltung* der Buchungen, im
+Kontoblatt (nach dem Text), im Journal und im Berichtspaket, im Export für die Steuerberatung (die letzte Spalte *Veranstaltung*) und in
+REST und MCP (`event` mit öffentlicher ID und Titel in jeder Zeile; `GET /accounting/bookings?event=…`). Die Statistik einer
+Veranstaltung nimmt ihre Kosten aus diesen Zeilen (siehe [Startseite und Berichte](dashboard-and-reports.md)), und eine Zeile für eine
+Veranstaltung in einer späteren Periode ist eine Anzahlung, die Kasmin abgrenzt (siehe
+[Anzahlungen für spätere Veranstaltungen](#anzahlungen-für-spätere-veranstaltungen)).
+
+**Grenzen:** Buchungen von vor 0.33 haben keine Veranstaltung. Anlagen bekommen keine, weil ein Zelt vielen Veranstaltungen dient: Ihr
+Kauf kann über seine Eingangsrechnung eine nennen, ihre Abschreibung nie. Eine Zahlung für Rechnungen zweier Veranstaltungen nennt
+keine. Eine Veranstaltung, die Buchungen nennen, lässt sich nicht mehr löschen (archivieren Sie sie stattdessen): Ihre Statistik und
+ihre Anzahlungen brauchen sie. Dasselbe gilt, solange eine noch nicht gebuchte Eingangsrechnung oder Auslage sie nennt (vor dem Beginn
+der Buchhaltung eingetragen, eine Auslage noch nicht entschieden): Sie bucht später mit der Veranstaltung.
 
 ## Kostenstellen
 
@@ -87,6 +354,45 @@ aktiviert – sein Fonds läuft weiter. Jede Kostenstelle hat eine Art:
 Buchungen in abgeschlossenen Perioden hat (diese wiedereröffnen oder die Kostenstelle stattdessen inaktiv schalten). Ihre Buchungen werden in
 eine andere Kostenstelle verschoben; eingegebene Buchungen in offenen Perioden lassen sich stattdessen endgültig löschen, nachdem Sie den
 angezeigten Satz eingetippt haben, z. B. *3 Buchungen sollen endgültig gelöscht werden.* Vorher wird eine Sicherung erstellt.
+
+Alles, was die Kostenstelle nennt, zieht mit den Buchungen um: Veranstaltungsreihen, Raten, Mitgliedsarten, Zeilen von
+Einzelrechnungen, die Startstände der Eröffnung, Budgets, die Standard-Kostenstelle von Konten – und die Belege, die später auf sie
+buchen: Auslagen, Eingangsrechnungen (ihre Zahlungen und eine Stornierung buchen auf die Kostenstelle der Rechnung), Anlagen
+(Abschreibung und Ausscheiden) und Pauschalen. Löschen *mit* den Buchungen wird abgelehnt, solange offene Belege sie nennen, z. B.
+*Belege, die noch buchen, nennen diese Kostenstelle (1 offene Auslage, 1 Anlage)*: Sie würden später sonst auf die
+Standard-Kostenstelle buchen. Verschieben Sie sie mit den Buchungen, oder schließen Sie sie zuerst ab (Auslage entscheiden, Anlage
+ausscheiden, Pauschale löschen); erledigte Belege verlieren nur die Kostenstelle.
+
+### Eine Kostenstelle je Veranstaltungsreihe
+
+Jede **Veranstaltungsreihe** bucht auf eine Kostenstelle, und jede Veranstaltung der Reihe bucht darauf – eine **Kostenstelle je
+Veranstaltung gibt es nicht**. *Veranstaltungen → Veranstaltungsreihen → Neu*: Das Feld *Kostenstelle* schlägt **Neue Kostenstelle
+mit dem Namen der Reihe** vor; beim Speichern wird sie angelegt (sie trägt ihr Ergebnis in den Allgemeinen Fonds und ist in jeder
+offenen Periode aktiv), oder die Kostenstelle, die schon so heißt, wird verwendet. Wählen Sie stattdessen eine bestehende, wenn zwei
+Reihen zum selben Projekt gehören.
+
+```text
+ Reihe „Sommerlager" ────────────────► Kostenstelle „Sommerlager"
+   ├─ Sommerlager 2027  ─┐               ▲
+   ├─ Sommerlager 2028  ─┼── Rechnungen, Auslagen, Pauschalen und Eingangsrechnungen der Veranstaltung
+   └─ Sommerlager 2029  ─┘
+ Reihe „Alumni-Wochenende" ──────────► Kostenstelle „Alumni-Wochenende"
+ eine Veranstaltung ohne Reihe ──────► die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle
+```
+
+Worauf eine Buchung einer Veranstaltung kommt, in dieser Reihenfolge: die Kostenstelle der Rate oder der Mitgliedschaftsart (bei
+Beiträgen), dann die der **Reihe** der Veranstaltung, dann die Standard-Kostenstelle des Kontos, dann die Standard-Kostenstelle.
+
+**Warum eine je Reihe:** Die Jahre eines Projekts werden auf einer Kostenstelle verglichen, und ihr Fonds sammelt sie über die Jahre;
+eine Kostenstelle je Veranstaltung ergäbe jedes Jahr eine neue. Die Statistik je Veranstaltung und das Feld *Veranstaltung* in den
+Zeilen einer Buchung unterscheiden die Veranstaltungen einer Reihe trotzdem (siehe
+[Die Veranstaltung einer Buchung](#die-veranstaltung-einer-buchung)).
+
+**Grenzen:** Das Feld gibt es nur, solange Buchhaltung und Kostenstellen verwendet werden; eine Reihe, die vorher (oder während sie
+ausgeschaltet waren) angelegt wurde, hat keine – wählen Sie eine beim Bearbeiten. Eine Reihe umzubenennen benennt ihre Kostenstelle
+nicht um. **BREAKING (0.33):** Die Kostenstelle einer einzelnen Veranstaltung gibt es nicht mehr; das Update hat einer Reihe ohne
+Kostenstelle die ihrer letzten Veranstaltung gegeben, die eine hatte. REST und MCP lehnen `cost_center` bei einer Veranstaltung ab und
+zeigen die ihrer Reihe.
 
 ## Fonds
 
@@ -130,26 +436,611 @@ Tests von Kasmin.
 
 ## Budget
 
-*Buchungsperioden → Budget* nimmt das geplante Ergebnis jeder Kostenstelle auf, die in der Periode aktiv ist: Erträge minus Kosten,
-geplante Kosten also mit Minus. Beispiel: Das Sommerlager plant 1.500,00 Überschuss, die Verwaltung −300,00. Der Bericht *Kostenstellen*
-zeigt das Budget neben dem Ergebnis nach der Umlage und die Differenz (Ergebnis − Budget; positiv = besser als geplant). Ein Budget bucht
-nichts, darum lässt es sich jederzeit ändern, auch in einer abgeschlossenen Periode. Ein leeres Feld heißt: kein Budget.
+Ein Budget ist der Plan einer Periode: was jede Kostenstelle einnehmen und ausgeben soll. Es bucht nichts, darum lässt es sich jederzeit
+ändern, auch in einer abgeschlossenen Periode. *Buchungsperioden → Budget* plant jede Kostenstelle, die in der Periode aktiv ist, auf
+**eine von zwei Arten**:
+
+1. **Geplantes Ergebnis** – ein Betrag: Erträge minus Kosten, ein geplanter Verlust also mit Minus. Beispiel: Die Verwaltung plant
+   −300,00.
+2. **Budget je Konto** (*Konto hinzufügen*) – der geplante Betrag jedes Ertrags- und Aufwandskontos, so wie die Erfolgsrechnung ihn
+   zeigt: geplante Erträge und geplante Kosten sind beide positiv (Verpflegung 2.000,00, nicht −2.000,00). Das geplante Ergebnis der
+   Kostenstelle ist dann **ihre Summe: geplante Erträge minus geplante Kosten**. Der Dialog zeigt es unter den Konten; zusätzlich
+   eintippen lässt es sich nicht.
+
+```text
+Sommerlager 2027, Budget je Konto
+  Einnahmen aus Veranstaltungen   9.000,00  (Ertrag)   ┐
+  Verpflegung                     2.000,00  (Kosten)   ├──► geplantes Ergebnis = 9.000,00 − 2.000,00 − 1.800,00 = 5.200,00
+  Fahrtkosten                     1.800,00  (Kosten)   ┘
+```
+
+**Warum zwei Arten:** Eine kleine Kostenstelle braucht eine Zahl; ein Projekt wie das Sommerlager plant man besser je Konto – der
+Vorstand sieht früh, wo es vom Plan abweicht (Verpflegung teurer als geplant), und der Plan des nächsten Jahres kann bei echten Zahlen
+beginnen.
+
+Regeln:
+
+- **Eine Art je Kostenstelle und Periode.** Bekommt eine Kostenstelle mit geplantem Ergebnis Konten, ersetzt deren Summe das Ergebnis.
+  Nimmt man alle Konten heraus (oder setzt sie auf 0), lässt sich wieder ein geplantes Ergebnis eintippen. Über REST und MCP wird ein
+  geplantes Ergebnis neben Budgets je Konto abgelehnt, außer es ist genau ihre Summe.
+- Ein Budget haben nur **Ertrags- und Aufwandskonten**. In einer Kostenstelle, die je Konto geplant ist, gilt ein Konto ohne Budget als
+  mit 0 geplant: alles, was darauf gebucht ist, ist eine Differenz.
+- *Gewährte Ermäßigungen* ist ein Ertragskonto, das die Erträge senkt: Planen Sie es negativ (z. B. −150,00), so wie die Erfolgsrechnung
+  es zeigt.
+- **Umlagen** werden beim Abschluss auf das Aufwandskonto *Interne Umlagen* gebucht. Um sie zu vergleichen, planen Sie sie dort: Das
+  Sommerlager, das die Kosten der Verwaltung trägt, plant *Interne Umlagen* 300,00; die Verwaltung plant ihre Kosten (z. B. Porto 300,00)
+  und *Interne Umlagen* −300,00 – ihr geplantes Ergebnis ist 0,00, wie ihr Ergebnis nach jedem Abschluss.
+- Ein Budget gehört zu einer Periode. Eine neue Periode beginnt ohne.
+- **Wird eine Kostenstelle gelöscht,** wandert ihr Budget mit ihren Buchungen zu der Kostenstelle, die Sie wählen: Konto für Konto,
+  wo beide gleich geplant sind, als ein geplantes Ergebnis – die Summe beider –, wo eine je Konto und die andere mit einem geplanten
+  Ergebnis geplant ist. Das geplante Ergebnis beider zusammen bleibt gleich.
+- Ein Konto ohne Buchungen kann seine Art noch ändern; als Vermögens- oder Schuldenkonto zählt sein Budget nicht mehr.
+
+### Plan und Ist
+
+Der Bericht **Kostenstellen** zeigt das geplante Ergebnis jeder Kostenstelle neben ihrem Ergebnis nach der Umlage und die Differenz
+(Ergebnis − Plan; positiv = besser als geplant).
+
+Der Bericht **Budget (Plan und Ist)** zeigt je Kostenstelle – oder für die gewählte – jedes Ertrags- und Aufwandskonto, das ein Budget
+oder Buchungen in der Periode hat, mit Plan, Ist und Differenz, die Summen der Erträge und Aufwände und das Ergebnis. Die Beträge stehen
+wie in der Erfolgsrechnung (Erträge und Kosten positiv); die **Differenz ist positiv, wo es besser ist als geplant**: mehr Erträge,
+weniger Kosten. Umlagen zählen, sobald sie gebucht sind (beim Abschluss), die Abschlussbuchungen nicht. Eine Kostenstelle mit nur einem
+geplanten Ergebnis zeigt ihre Konten ohne Plan und vergleicht das Ergebnis.
+
+Beispiel (erfundene Zahlen): Das Sommerlager ist wie oben geplant. Gebucht wurden 2027: Teilnahmebeiträge 9.350,00 mit 150,00
+Ermäßigungen, Verpflegung 2.140,00 und Fahrtkosten 1.800,00.
+
+| Konto | Plan | Ist | Differenz |
+|---|---|---|---|
+| **Sommerlager** | | | |
+| *Erträge* | | | |
+| Einnahmen aus Veranstaltungen | 9.000,00 | 9.350,00 | 350,00 |
+| Gewährte Ermäßigungen | 0,00 | −150,00 | −150,00 |
+| Summe Erträge | 9.000,00 | 9.200,00 | 200,00 |
+| *Aufwände* | | | |
+| Verpflegung | 2.000,00 | 2.140,00 | −140,00 |
+| Fahrtkosten | 1.800,00 | 1.800,00 | 0,00 |
+| Summe Aufwände | 3.800,00 | 3.940,00 | −140,00 |
+| **Ergebnis** | 5.200,00 | 5.260,00 | 60,00 |
+
+Gelesen: Das Lager hat 200,00 mehr eingenommen als geplant (mehr Teilnehmende, abzüglich Ermäßigungen, die niemand geplant hat) und
+140,00 mehr für Verpflegung ausgegeben – insgesamt 60,00 besser als geplant. Der Bericht *Kostenstellen* sagt dasselbe in einer Zeile:
+Ergebnis 5.260,00, Budget 5.200,00, Differenz 60,00.
+
+Dasselbe mit der Umlage: Das Sommerlager plant zusätzlich *Interne Umlagen* 300,00 (geplantes Ergebnis 4.900,00), die Verwaltung plant
+Porto 300,00 und *Interne Umlagen* −300,00 (geplantes Ergebnis 0,00). Die Verwaltung gibt 280,00 für Porto aus; der Abschluss legt sie
+auf das Lager um (Schlüssel: der Rest an das Sommerlager):
+
+| Kostenstelle | Konto | Plan | Ist | Differenz |
+|---|---|---|---|---|
+| Sommerlager | Interne Umlagen | 300,00 | 280,00 | 20,00 |
+| Sommerlager | Ergebnis | 4.900,00 | 4.980,00 | 80,00 |
+| Verwaltung | Porto | 300,00 | 280,00 | 20,00 |
+| Verwaltung | Interne Umlagen | −300,00 | −280,00 | −20,00 |
+| Verwaltung | Ergebnis | 0,00 | 0,00 | 0,00 |
+
+Gut zu wissen:
+
+- **Grenzen:** Ein Budget gilt je Kostenstelle und Periode – nicht je Veranstaltung und nicht über mehrere Perioden; es wird nicht in die
+  nächste Periode übernommen. Ohne Kostenstellen gibt es ein Budget, das der Standard-Kostenstelle.
+- **Vorteile:** Nichts doppelt tippen – das Ist kommt aus den Buchungen; der Plan lässt sich jederzeit ändern, ohne Spuren in den Büchern;
+  der Bericht lässt sich als Excel, CSV oder PDF für den Vorstand oder die Generalversammlung exportieren.
+- REST und MCP: siehe [API](api.md) (`get_budgets`, `save_budgets`, `get_report` mit `budget`).
+
+Diese Beispiele sind Tests von Kasmin.
+
+## Anzahlungen für spätere Veranstaltungen
+
+Ein Lagerhaus wird oft ein bis drei Jahre im Voraus gebucht, mit einer Anzahlung. Als Aufwand im Jahr der Zahlung gebucht, ließe sie
+dieses Jahr schlechter und das Lagerjahr besser aussehen, als sie sind – und der Fonds des Lagers trüge Kosten des falschen Jahres.
+Umgekehrt passiert dasselbe, wenn Familien für eine Veranstaltung eines späteren Jahres bezahlen. Kasmin **grenzt** solche Beträge
+deshalb selbst **ab**:
+
+- Eine Zeile auf einem **Aufwandskonto**, deren **Veranstaltung** nach dem Ende der Periode der Buchung beginnt, wird stattdessen auf das
+  Systemkonto **Geleistete Anzahlungen** (Vermögen) gebucht. Eine Zeile auf einem **Ertragskonto** kommt auf **Erhaltene Anzahlungen**
+  (Verbindlichkeit). Die Zeile behält ihr eigentliches Konto, ihre Kostenstelle und ihre Veranstaltung (das Journal zeigt
+  *Geleistete Anzahlungen → Unterkunft*).
+- Am **ersten Tag der Periode der Veranstaltung** – sobald es diese Periode gibt – bucht Kasmin sie auf das eigentliche Konto und die
+  Kostenstelle um: eine Buchung je Veranstaltung, der Art *Anzahlung umgebucht*, vom System, mit dem Datum dieses ersten Tages. Ergebnis,
+  Fonds und Statistik der Veranstaltung haben sie dann im Jahr der Veranstaltung.
+
+Woher die Zeile kommt, ist gleich: eine Eingangsrechnung oder eine Auslage mit der Veranstaltung, eine eingegebene Buchung mit der
+Veranstaltung in einer Aufwandszeile, eine Rechnung an Familien für die Veranstaltung. Ohne Veranstaltung wird nichts abgegrenzt –
+wählen Sie die Veranstaltung (siehe [Die Veranstaltung einer Buchung](#die-veranstaltung-einer-buchung)).
+
+### Das Beispiel: eine Anzahlung von 1.000,00 zwei Jahre im Voraus (ein Test von Kasmin)
+
+Die Perioden sind Kalenderjahre. *Sommerlager 2029* beginnt am 22. Juli 2029, seine Reihe bucht auf die Kostenstelle *Sommerlager*.
+
+```text
+ 2027                              2028                       2029
+ ──┬───────────────────────────────┬──────────────────────────┬──────────────────────────────────────
+   │10.03. Eingangsrechnung 1.000   │ nichts wird umgebucht:   │01.01. Kasmin bucht die Anzahlungen um
+   │       Geleistete Anzahlungen   │ die Periode 2029 gibt    │       Unterkunft 1.000 (Sommerlager)
+   │       1.000 → Unterkunft       │ es noch nicht            │         an Geleistete Anzahlungen 1.000
+   │       an Verbindlichkeiten     │                          │       Erhaltene Anzahlungen 400 an
+   │15.03. von der Bank bezahlt     │ Abschluss 2028:          │         Einnahmen aus Veranstaltungen 400
+   │15.11. Rechnung an Familie 400  │  noch abgegrenzt         │22.07. das Lager
+   │       Forderungen an           │                          │31.12. Abschluss 2029: beides im Ergebnis
+   │       Erhaltene Anzahlungen 400│                          │       von 2029, der Fonds des Lagers
+   │Abschluss 2027: Ergebnis        │                          │       trägt es
+   │       0, Bilanz: geleistete    │                          │
+   │       1.000, erhaltene 400     │                          │
+```
+
+| Tag | Buchung | Soll | Haben |
+|---|---|---|---|
+| 10.03.2027 | Eingangsrechnung *Hillside Lodge* mit der Veranstaltung | *Geleistete Anzahlungen* (→ Unterkunft, Sommerlager) 1.000,00 | *Verbindlichkeiten aus Lieferungen* 1.000,00 |
+| 15.03.2027 | Zahlung | *Verbindlichkeiten aus Lieferungen* 1.000,00 | *Bank* 1.000,00 |
+| 15.11.2027 | Rechnung an eine Familie für das Lager 2029 | *Forderungen* 400,00 | *Erhaltene Anzahlungen* (→ Einnahmen aus Veranstaltungen) 400,00 |
+| 01.01.2029 | Anzahlung umgebucht (Kasmin) | *Unterkunft* (Sommerlager) 1.000,00 | *Geleistete Anzahlungen* 1.000,00 |
+| 01.01.2029 | Anzahlung umgebucht (Kasmin, dieselbe Buchung) | *Erhaltene Anzahlungen* 400,00 | *Einnahmen aus Veranstaltungen* (Sommerlager) 400,00 |
+
+Ergebnis: Die Erfolgsrechnungen 2027 und 2028 haben weder die 1.000,00 noch die 400,00; ihre Bilanzen zeigen *Geleistete Anzahlungen*
+1.000,00 und *Erhaltene Anzahlungen* 400,00. 2029 hat Aufwand und Ertrag, und die Statistik von *Sommerlager 2029* zählt die 1.000,00
+als Unterkunft. In diesem Beispiel wurde die Periode 2029 am 5. Jänner 2029 angelegt: Das Anlegen hat die Anzahlungen sofort umgebucht,
+mit Datum 1. Jänner. Im Voraus angelegt (z. B. im November 2028), bucht der Nachtlauf sie am 1. Jänner um.
+
+### Wann Kasmin umbucht
+
+| Lage | Was passiert |
+|---|---|
+| Die Periode der Veranstaltung gibt es, und ihr erster Tag ist gekommen | umgebucht vom Nachtlauf, von *Fehlende Belege buchen*, beim Anlegen der Periode – und spätestens beim **Abschluss** dieser Periode, der zuerst umbucht, was fällig ist |
+| Die Periode der Veranstaltung gibt es noch nicht | sie warten; die Seite *Anzahlungen* sagt *wenn ihre Periode angelegt wird* |
+| Die Veranstaltung wird **verschoben**, bevor umgebucht wurde | sie folgen dem neuen Datum (gebucht wird nichts) |
+| Die Veranstaltung wird in eine Periode verschoben, die **begonnen hat** (oder ins Jahr der Zahlung) | sofort umgebucht, mit dem ersten Tag dieser Periode – nie vor der letzten Buchung der Anzahlung |
+| Die Veranstaltung wird nach dem Umbuchen in eine spätere Periode **verschoben** | die Umbuchung wird zurückgenommen, mit Datum heute (*Anzahlung … wieder abgegrenzt*), und sie warten auf die neue Periode |
+| Die Veranstaltung wird in eine spätere Periode **verschoben**, nachdem Erträge oder Aufwände mit ihr **direkt ins Ergebnis** gebucht wurden (die Veranstaltung lag damals in der Periode der Buchung) | sie werden in ihrer Periode abgegrenzt – mit Datum heute oder, wenn heute später ist, dem letzten Tag der Periode, nie vor der letzten von ihnen – (Art *Abgegrenzt: Veranstaltung verschoben*) und warten wie eine Anzahlung auf die neue Periode; zurück in diese Periode verschoben, werden sie zurückgebucht. Nur offene Perioden: Eine abgeschlossene Periode behält ihr Ergebnis |
+| Die Veranstaltung wird **abgesagt** | *Buchhaltung → Anzahlungen → Anhalten*: Kasmin bucht sie nicht mehr um. Eine Rückzahlung, **mit der Veranstaltung** gebucht, solange sie noch in einer späteren Periode liegt, nimmt die Anzahlung von selbst zurück (die Gutschrift kommt auch auf *Geleistete Anzahlungen*). Was verloren ist: **Jetzt ins Ergebnis buchen** (Datum und Grund) – auf das eigentliche Konto und die Kostenstelle, endgültig |
+| Eine Buchung für eine Veranstaltung, deren Periode schon begonnen hat (ein alter Beleg, spät gebucht) | in ihrem eigenen Jahr abgegrenzt und sofort ins Jahr der Veranstaltung umgebucht |
+
+*Buchhaltung → Anzahlungen* zeigt jede Veranstaltung mit Abgrenzungen: die Beträge auf beiden Konten, den Tag der Umbuchung und das
+Anhalten. Die **Abschlussvorschau** zeigt *In diese Periode umgebuchte Anzahlungen* (gebucht oder *beim Abschluss*) und *In spätere
+Perioden abgegrenzte Anzahlungen* und warnt, wenn eine Veranstaltung der Periode angehalten ist.
+
+**Korrigiert wird über die Belege**, wie immer: Die Gutschrift einer abgegrenzten Rechnung wird ebenfalls abgegrenzt (oder nimmt, wenn
+schon umgebucht wurde, den Ertrag im Jahr der Veranstaltung zurück), das Storno einer eingegebenen Buchung geht über das eigentliche
+Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin führt sie.
+
+### Grenzen und Vorteile
+
+- **Vorteile:** Das Ergebnis jedes Jahres, die Fonds und die Statistik je Veranstaltung stimmen ohne eine Buchung von Hand; die Bilanz
+  zeigt dazwischen den Anspruch (geleistete) und die Verpflichtung (erhaltene Anzahlungen).
+- **Nur mit Veranstaltung:** Die Veranstaltung muss es geben, wenn die Anzahlung gebucht wird – legen Sie die Veranstaltung des
+  übernächsten Jahres früh an, als Entwurf. Eine Anzahlung ohne Veranstaltung ist Aufwand ihres Jahres.
+- **Nach Zahlung:** Die Einnahmen-Ausgaben-Rechnung zählt Geld, wenn es fließt: Die Anzahlung ist Geld, das 2027 gegangen ist, und steht
+  dort unter *sonstige Einnahmen und Ausgaben* (bei einer Eingangsrechnung als *Verbindlichkeiten aus Lieferungen*, bei einer
+  eingegebenen Buchung als *Geleistete Anzahlungen*) – nicht als Ausgabe von 2029, weil sich die Rechnung eines abgeschlossenen Jahres nie
+  ändert.
+- **Daten der Perioden:** Ändern sich die Daten einer Periode, nachdem Kasmin Anzahlungen in sie umgebucht hat, behält die Umbuchung
+  ihren Tag.
+- Belege von vor dem Beginn der Buchhaltung werden nicht abgegrenzt (sie gehören in die Zeit davor, siehe die Eröffnung). Anlagen,
+  Umlagen und Abschlüsse werden nie abgegrenzt.
+- REST und MCP: `GET /accounting/deferrals` (`list_deferrals`), `POST /accounting/deferrals/{event}/hold` mit `hold` true oder false
+  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` mit `date` und `reason` (`write_off_deferrals`); jede Zeile einer
+  Buchung hat `real_account`; die Abschlussvorschau hat `deferrals` mit `moved` und `carried`.
 
 ## Abschluss
 
 *Buchungsperioden → Abschließen* zeigt zuerst eine Vorschau: je Kostenstelle das Ergebnis, die Umlage und das Ergebnis danach; je Fonds
 den Wert vorher, das Ergebnis und den Wert danach; und jede Warnung (gekürzte Fixbeträge, eine Kostenstelle mit Erträgen, die in keinem
-Schlüssel vorkommt, ein Fonds, der negativ wird). Fehler (eine umgelegte Kostenstelle ohne Schlüssel, eine frühere Periode noch offen)
-verhindern den Abschluss. Das Abschließen bucht die Umlagen, überträgt jedes Ergebnis in seinen Fonds, stellt Erträge und Aufwände auf 0
-und sperrt die Periode. Perioden werden in der Reihenfolge ihrer Daten abgeschlossen.
+Schlüssel vorkommt, ein Fonds, der negativ wird, eine Veranstaltung der Periode, deren Anzahlungen angehalten sind); die in die Periode
+umgebuchten und die in spätere abgegrenzten Anzahlungen (siehe [Anzahlungen für spätere Veranstaltungen](#anzahlungen-für-spätere-veranstaltungen)).
+Fehler (eine umgelegte Kostenstelle ohne Schlüssel, eine frühere Periode noch offen) verhindern den Abschluss. Das Abschließen bucht zuerst
+die Anzahlungen für Veranstaltungen der Periode in sie um, dann die Abschreibungen und die Umlagen, überträgt jedes Ergebnis in seinen
+Fonds, stellt Erträge und Aufwände auf 0 und sperrt die Periode. Perioden werden in der Reihenfolge ihrer Daten abgeschlossen.
+
+Was der Abschluss bucht, wird **im Moment, in dem er die Periode sperrt,** noch einmal berechnet und nicht aus der Vorschau übernommen:
+Eine Buchung, die dazwischen kommt – von einer anderen Person, einem Import oder dem Nachtlauf –, wird wie jede andere abgeschrieben,
+umgelegt und in den Fonds übertragen. Während ein Abschluss läuft, warten Buchungen in die Periode auf ihn und werden dann abgelehnt
+(die Periode ist abgeschlossen); ein Abschluss wartet auf die Buchungen, die gerade laufen.
 
 ## Bank- und Kassakonten
 
 *Buchhaltung → Bank- und Kassakonten* zeigt den Stand jedes Geldkontos. Tippen Sie den Stand laut Kontoauszug ein, um zu vergleichen, und
 sehen Sie die Fonds, die dem Konto zugeordnet sind. *Kontoblatt* öffnet alle Zeilen des Kontos mit dem laufenden Stand.
 
+Der Bankimport ordnet die Zeilen des Auszugs den Buchungen zu: Eingänge den Rechnungen, Ausgänge den schon gebuchten Auszahlungen
+(*Buchhaltung → Zahlungsausgänge*) – siehe [Bankabgleich](bank-reconciliation.md).
+
+Der Stand eines Bankkontos stimmt auch dann mit dem Auszug überein, wenn Zahlungen noch nicht zugeordnet sind: Jede importierte
+Zahlung wird am Tag der Zahlung gebucht, die noch nicht zugeordneten gegen das Systemkonto **Ungeklärte Zahlungen** (siehe
+[Rechnungen und Zahlungen → Ungeklärte Zahlungen](invoices.md#ungeklärte-zahlungen)). Unter den Konten zeigt die Seite, wie viel noch
+ungeklärt ist und wie viele Zahlungen warten, mit einem Link zu den Zahlungen. Auf *Ungeklärte Zahlungen* wird nichts von Hand
+eingegeben.
+
 ## Berichte
 
-*Buchhaltung → Berichte*: Bilanz an einem Tag, Erfolgsrechnung einer Periode (auf Wunsch einer Kostenstelle), Kostenstellen (Erträge,
-Aufwände, Umlage, Ergebnis, Budget und Differenz), Fondsspiegel (Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode
-offen ist), Kontoblatt eines Kontos und offene Posten je Person. Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen.
+*Buchhaltung → Berichte*:
+
+| Bericht | Zeigt | Für |
+|---|---|---|
+| Bilanz | Vermögen, Verbindlichkeiten und Eigenkapital (Fonds und noch nicht abgeschlossenes Ergebnis) | einen Tag |
+| Erfolgsrechnung | Erträge und Aufwände je Konto, auf Wunsch einer Kostenstelle | eine Periode |
+| **Einnahmen-Ausgaben-Rechnung** | Geld, das herein- und hinausging, nach dem, wofür es war (nach Zahlung) – siehe unten | eine Periode |
+| **Vermögensübersicht** | Geld, Forderungen und sonstiges Vermögen, Schulden, Reinvermögen und die Fonds – siehe unten | einen Tag, auf Wunsch im Vergleich mit einem zweiten Tag |
+| Kostenstellen | Erträge, Aufwände, Umlage, Ergebnis, Budget und Differenz | eine Periode |
+| **Budget (Plan und Ist)** | Plan, Ist und Differenz je Ertrags- und Aufwandskonto, die Summen und das Ergebnis je Kostenstelle, auf Wunsch nur einer – siehe [Plan und Ist](#plan-und-ist) | eine Periode |
+| Fondsspiegel | Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode offen ist | eine Periode |
+| Kontoblatt | alle Zeilen eines Kontos mit laufendem Stand | von – bis |
+| Offene Posten | was Personen schulden und was ihnen geschuldet wird, je Person (vertraulich), mit den ungeklärten Zahlungen als *noch nicht zugeordnet* | einen Tag |
+| **Journal** | jede Buchung der Periode mit ihren Zeilen (vertraulich) | eine Periode |
+
+Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen; jeder Download wird im Protokoll vermerkt. Das Journal kommt als PDF in
+ausgerichteten Spalten aus reinem Text statt als Tabelle: Ein Jahr hat einige Tausend Zeilen, und als Tabelle bräuchte das PDF mehr
+Speicher, als ein kleines Webhosting hergibt.
+
+Oben auf der Seite gibt es zwei weitere Knöpfe: **Berichtspaket (PDF)** für die Rechnungsprüfung und **Export für die Steuerberatung**
+– beide weiter unten.
+
+## Einnahmen-Ausgaben-Rechnung und Vermögensübersicht
+
+### Welche Abschlüsse braucht eine Organisation?
+
+Das hängt vom Land und von der Größe der Organisation ab. Für **Vereine in Österreich** (Vereinsgesetz 2002), so wie wir das Gesetz
+verstehen:
+
+| Größe | Abschluss | In Kasmin |
+|---|---|---|
+| Gewöhnliche Einnahmen **oder** gewöhnliche Ausgaben bis 1 Million Euro – die meisten Vereine | eine **Einnahmen-Ausgaben-Rechnung** samt **Vermögensübersicht**, innerhalb von fünf Monaten nach dem Ende des Rechnungsjahres (§ 21) | *Einnahmen-Ausgaben-Rechnung*, *Vermögensübersicht* |
+| Mehr als 1 Million Euro in zwei Rechnungsjahren hintereinander | ab dem folgenden Jahr ein **Jahresabschluss**: Bilanz und Gewinn- und Verlustrechnung (§ 22) | *Bilanz*, *Erfolgsrechnung* |
+| Mehr als 3 Millionen Euro in zwei Rechnungsjahren hintereinander (oder mehr als 1 Million Euro im Jahr an öffentlich gesammelten Spenden) | ein **erweiterter Jahresabschluss** mit Anhang, **geprüft** von einer Abschlussprüferin oder einem Abschlussprüfer (§ 22) | Bilanz und Erfolgsrechnung als Grundlage; Anhang und Prüfung liegen außerhalb von Kasmin |
+
+Die Rechnungsprüfer:innen des Vereins prüfen die Finanzen innerhalb von vier Monaten, nachdem die Einnahmen-Ausgaben-Rechnung erstellt
+ist (§ 21) – dafür ist das [Berichtspaket](#berichtspaket-für-die-rechnungsprüfung) gedacht.
+
+**Bitte klären Sie mit Ihrer Steuerberatung**, welche Abschlüsse Sie brauchen: Die Grenzen oben sind unser Verständnis des Gesetzes und
+können sich ändern, das Steuerrecht (z. B. die Umsatzsteuer) hat eigene Regeln, und andere Länder haben andere Regeln und Grenzen –
+auch in Deutschland und der Schweiz hängt es von der Rechtsform, der Größe und davon ab, ob die Organisation ein Unternehmen betreibt.
+Kasmin hat immer alle vier Abschlüsse, Sie können also abgeben, was verlangt wird.
+
+### Einnahmen-Ausgaben-Rechnung: Geld herein, Geld hinaus
+
+Die Einnahmen-Ausgaben-Rechnung zählt **Geld, wenn es fließt** (nach Zahlung): was in der Periode auf die Bank- und Kassakonten kam und
+von ihnen wegging, und wofür. Kasmin braucht dafür keine zweite Buchhaltung – sie wird aus den normalen doppelten Buchungen abgeleitet:
+
+```text
+ eine Buchung, die Geld auf einem Bank- oder Kassakonto bewegt
+   │
+   │  wofür war es? – die anderen Zeilen der Buchung sagen es:
+   │
+   ├─ ein Ertrags- oder Aufwandskonto ......... dieses Konto (mit seiner Kostenstelle)
+   ├─ ein offener Posten: eine Rechnung, eine
+   │  Auslage, ein Guthaben, ein Vorschuss .... wofür der offene Posten steht – Kasmin verfolgt ihn
+   │                                            zurück zur Buchung, die ihn angelegt hat
+   ├─ ein anderes Bank- oder Kassakonto ....... eine Umbuchung zwischen eigenen Konten: bleibt weg
+   └─ Ausrüstung, ein Darlehen, Eigenkapital .. „sonstige Ein- und Auszahlungen“ mit diesem Konto
+```
+
+**Offene Posten zurückverfolgen.** Eine Rechnung bucht die Forderung an die zahlende Person gegen ihre Ertragszeilen; die Zahlung bucht
+dann die Bank gegen die Forderung. In der Zahlungszeile steht nur „Forderungen“, also sieht Kasmin nach, wofür die Forderung dieser
+Rechnung steht:
+
+```text
+ 1. April: Rechnung 2027-014 (Alex Ash)          15. April: Zahlung von 400,00
+ Forderungen  Alex Ash          400,00  Soll      Bank                      400,00  Soll
+   Einnahmen aus Veranstaltungen 450,00 Haben       Forderungen Alex Ash    400,00  Haben
+   Gewährte Ermäßigungen         50,00  Soll        (Beleg: 2027-014)
+            │                                                │
+            └──────── der offene Posten „2027-014“ ──────────┘
+                                   │
+                                   ▼
+   Einnahmen-Ausgaben-Rechnung:  Einnahmen aus Veranstaltungen  +450,00,  Gewährte Ermäßigungen  −50,00
+```
+
+Ebenso ist die Auszahlung einer Auslage eine Ausgabe auf dem Konto und der Kostenstelle, mit denen die Auslage freigegeben wurde, und die
+Rückzahlung einer stornierten Rechnung nimmt die Einnahmen dieser Rechnung zurück.
+
+**Geld, das in einem offenen Posten wartet** – ein ausgegebener Vorschuss, eine Familie, die im Voraus zahlt (ein Guthaben), eine noch
+nicht zugeordnete Zahlung (auf *Ungeklärte Zahlungen*) –, bleibt zuerst bei seinem Konto. Wird der offene Posten später in derselben Periode erledigt, bekommt das
+Geld die Kategorien dessen, was ihn erledigt hat:
+
+```text
+ 1. Juni: Vorschuss 300,00 per Überweisung   20. August: Belege Verpflegung 250,00    20. August: 50,00 bar zurück
+ Bank −300,00  ──▶  „Vorschüsse“  ──────────▶ rechnen 250,00 des Vorschusses ab ───▶ erledigt den Rest von 50,00
+                                              → die 300,00 vom Juni sind jetzt          → +50,00 und die letzten −50,00
+                                                Verpflegung −250,00, Vorschüsse −50,00    vom Juni heben sich auf
+ Ergebnis in der Rechnung des Jahres:  Verpflegung 250,00 Ausgaben, nichts unter „Vorschüsse“
+```
+
+**Sonstige Ein- und Auszahlungen** sind Geldbewegungen, die weder Einnahme noch Ausgabe sind: ein noch nicht verwendetes Guthaben einer
+Familie, ein Vorschuss, der am Ende der Periode noch nicht abgerechnet ist, ein Darlehen, der Kauf von Ausrüstung, die als Vermögen
+geführt wird, und im ersten Jahr die Zahlungen offener Posten aus der Zeit vor dem Start der Buchhaltung (*Forderungen aus der Zeit vor
+dem Start*). Sie stehen in einem eigenen Abschnitt, damit die Rechnung immer aufgeht:
+
+> Geldbestand am Anfang + Einnahmen − Ausgaben ± sonstige Ein- und Auszahlungen = Geldbestand am Ende
+
+Die letzte Zeile, *Kontrolle (muss 0 sein)*, zeigt genau das. Eröffnungsbuchungen sind keine Bewegung: Ihr Geld zählt zum Geldbestand am
+Anfang. Mit einer gewählten **Kostenstelle** zeigt der Bericht nur die Einnahmen und Ausgaben dieser Kostenstelle (Geld wird nicht je
+Kostenstelle geführt, darum fehlen Geldbestand und sonstige Ein- und Auszahlungen).
+
+### Beispiel: ein Jahr, zwei Sichten
+
+Ein kleiner Verein, Periode 1. Jänner bis 31. Dezember 2027:
+
+1. 1. Jänner: 1.000,00 auf der Bank aus der Zeit vor dem Start (Eröffnungsbuchung).
+2. 1. Februar: Versicherung 120,00 von der Bank bezahlt.
+3. 10. März: drei Mitgliedsbeiträge zu 50,00 verrechnet; zwei werden am 20. März bezahlt, einer ist am Jahresende noch offen.
+4. 1. April: das Sommerlager, 450,00 mit 50,00 Geschwisterermäßigung – Rechnung über 400,00, bezahlt am 15. April.
+5. 1. Juni: ein Vorschuss von 300,00 per Überweisung für die Verpflegung im Lager; 20. August: Belege über 250,00, 50,00 kommen bar
+   zurück.
+6. 10. Juli: eine Spende von 200,00.
+7. 1. Dezember: eine Auslage für Material über 80,00 wird freigegeben; erstattet wird sie am 15. Jänner 2028.
+
+| | Erfolgsrechnung (nach Entstehung) | Einnahmen-Ausgaben-Rechnung (nach Zahlung) |
+|---|---:|---:|
+| Mitgliedsbeiträge | 150,00 | 100,00 |
+| Einnahmen aus Veranstaltungen | 450,00 | 450,00 |
+| Spenden | 200,00 | 200,00 |
+| Gewährte Ermäßigungen | −50,00 | −50,00 |
+| **Summe Erträge / Einnahmen** | **750,00** | **700,00** |
+| Verpflegung | 250,00 | 250,00 |
+| Material | 80,00 | – |
+| Versicherungen | 120,00 | 120,00 |
+| **Summe Aufwände / Ausgaben** | **450,00** | **370,00** |
+| **Ergebnis / Überschuss** | **300,00** | **330,00** |
+
+Die Einnahmen-Ausgaben-Rechnung geht weiter: Geldbestand am Anfang 1.000,00 (Bank), Geldbestand am Ende 1.330,00 (Bank 1.280,00, Kasse
+50,00), Kontrolle 0,00. Der Unterschied von 30,00 zwischen den beiden Ergebnissen ist genau das, was noch offen ist: der noch nicht
+bezahlte Mitgliedsbeitrag (−50,00) und das noch nicht erstattete Material (+80,00). 2028 sind die 80,00 eine Ausgabe von 2028, die
+Rechnung von 2027 bleibt, wie sie ist.
+
+| | Einnahmen-Ausgaben-Rechnung | Erfolgsrechnung |
+|---|---|---|
+| Zählt | Geld, das herein- oder hinausging | was verdient oder verbraucht wurde, bezahlt oder nicht |
+| Ein Beitrag, im Dezember verrechnet, im Jänner bezahlt | nächstes Jahr | dieses Jahr |
+| Eine Auslage, im Dezember freigegeben, im Jänner erstattet | nächstes Jahr | dieses Jahr |
+| Ausrüstung um 1.200,00, als Vermögen geführt | 1.200,00 unter sonstigen Auszahlungen, wenn bezahlt | ihre Abschreibung über die Jahre |
+| Gehört zusammen mit | der Vermögensübersicht | der Bilanz |
+
+### Vermögensübersicht
+
+Die Vermögensübersicht zeigt an einem Tag, was die Organisation **hat** und was sie **schuldet**:
+
+- **Geld:** jedes Bank- und Kassakonto;
+- **Forderungen und sonstiges Vermögen:** offene Rechnungen, nicht abgerechnete Vorschüsse, Ausrüstung und jedes andere Vermögenskonto;
+- **Schulden:** offene Auslagen, Guthaben von Familien, Verbindlichkeiten, Darlehen und jedes andere Verbindlichkeitskonto;
+- **Reinvermögen** = Vermögen − Schulden;
+- **Fonds und Eigenkapital:** wofür das Reinvermögen da ist – die Fonds, andere Eigenkapitalkonten und das noch nicht abgeschlossene
+  Ergebnis. Reinvermögen und Fonds sind immer gleich; *Kontrolle (muss 0 sein)* zeigt es.
+
+*Vergleichen mit* fügt einen zweiten Tag als zweite Spalte hinzu, z. B. den Tag vor dem Beginn der Periode. Im Beispiel oben am
+31. Dezember 2027: Bank 1.280,00, Kasse 50,00 (Geld 1.330,00), Forderungen 50,00 (Summe Vermögen 1.380,00), offene Auslagen 80,00
+(Schulden 80,00), Reinvermögen 1.300,00 = Allgemeiner Fonds 1.000,00 + noch nicht abgeschlossenes Ergebnis 300,00.
+
+Die **Bilanz** hat dieselben Zahlen in der formalen Ordnung der doppelten Buchhaltung (Vermögen = Verbindlichkeiten + Eigenkapital); die
+Vermögensübersicht ordnet sie so, wie das Vereinsgesetz sie neben einer Einnahmen-Ausgaben-Rechnung erwartet. Verwenden Sie die, die Ihre
+Organisation braucht (siehe Tabelle oben).
+
+### Grenzen
+
+- **Ein Beleg teilweise bezahlt:** Bezahlt eine Buchung nur einen Teil eines offenen Postens, wird der Teil anteilig aufgeteilt – eine
+  Zahlung von 200,00 auf die Rechnung aus dem Beispiel zählt als 225,00 Einnahmen aus Veranstaltungen und −25,00 Ermäßigung. Eine Zahlung,
+  die keinen Beleg nennt (eingegeben ohne Belegnummer), wird anteilig auf alle offenen Posten der Person aufgeteilt.
+- **Geld, das über die Periode hinaus wartet:** Ein Vorschuss oder ein Guthaben, das erst in einer späteren Periode erledigt wird, bleibt
+  unter *sonstige Ein- und Auszahlungen* (z. B. *Vorschüsse*) im Jahr, in dem das Geld floss – der Bericht einer abgeschlossenen Periode
+  ändert sich danach nie mehr. Rechnen Sie Vorschüsse vor dem Ende der Periode ab, wenn ihre Belege als Ausgaben erscheinen sollen.
+- **Ausrüstung und Darlehen** bleiben mit ihrem Konto unter den sonstigen Ein- und Auszahlungen; eine Abschreibung ist nie eine Ausgabe.
+  Soll kleine Ausrüstung als Ausgabe erscheinen, buchen Sie sie auf ein Aufwandskonto.
+- **Vor dem Start:** Offene Posten der Eröffnungsbuchung erscheinen beim Bezahlen als *… aus der Zeit vor dem Start*.
+- **Offene Perioden** sind vorläufig: Der Titel sagt es, und es können noch Buchungen dazukommen.
+- Die **Umsatzsteuer** ist nicht Teil der Buchhaltung von Kasmin.
+
+## Berichtspaket für die Rechnungsprüfung
+
+*Buchhaltung → Berichte → Berichtspaket (PDF)*, Periode wählen: ein PDF für die Rechnungsprüfer:innen mit
+
+1. einem **Deckblatt**: Organisation, Periode mit Daten und Stand (abgeschlossen am … von …, oder *offen – vorläufig*), Grund der letzten
+   Wiedereröffnung, wann und von wem das Paket erstellt wurde, Kennzahlen (Einnahmen, Ausgaben und Überschuss nach Zahlung, Ergebnis der
+   Erfolgsrechnung, Geldbestand am Anfang und am Ende, Reinvermögen, Zahl der Buchungen), **Kontrollen**, die aufgehen müssen
+   (Einnahmen-Ausgaben-Rechnung, Vermögensübersicht, Journal: Soll = Haben), und dem Inhalt;
+2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz, der Erfolgsrechnung, den
+   Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
+   **Anlagenverzeichnis** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
+   Eingangsrechnungen gibt) und dem Journal.
+
+Ein Bericht ohne Inhalt bleibt weg, damit das Paket eines kleinen Vereins kurz bleibt; der Inhalt auf dem Deckblatt sagt, was drin ist.
+
+Jede Seite trägt den Titel, das Datum des Pakets und *Seite n / m*. Das Paket enthält Namen von Personen (offene Posten, Journal) und ist
+als vertraulich gekennzeichnet. Das Erstellen wird im Protokoll vermerkt (*accounting.report_pack_created*), auch über REST
+(`GET /accounting/report-pack`, als JSON oder PDF) und MCP (`get_report_pack`, der Inhalt als Tabellen). Am besten erstellen Sie es nach
+dem Abschluss der Periode – davor sagt das Deckblatt, dass alle Zahlen vorläufig sind. Belegdateien sind nicht Teil des Pakets: Die
+Rechnungsprüfer:innen öffnen sie unter *Buchhaltung → Buchungen* (*Beleg*), jede Ansicht wird protokolliert.
+
+Wer prüft, bekommt die Rolle **Rechnungsprüfung** – sie liest die ganze Buchhaltung und ändert nichts; siehe
+[Rollen und Rechte](roles.md#rechnungsprüfung).
+
+## Export für die Steuerberatung
+
+*Buchhaltung → Berichte → Export für die Steuerberatung*: alle Buchungen einer Periode als CSV-Datei (Strichpunkte), in einem von zwei
+Aufbauten. Jeder Export wird im Protokoll vermerkt (*accounting.journal_exported*, mit dem Aufbau und ob Namen dabei waren); auch über
+REST (`GET /accounting/journal-export`) und MCP (`export_journal`).
+
+### Aufbau „Kasmin“: eine Zeile je Buchungszeile
+
+Jede Zeile jeder Buchung, nach dem Datum geordnet, mit diesen Spalten – stabil: Neue Spalten kämen nur je hinten dazu. Die Datei ist
+UTF-8 mit Byte-Order-Mark (Excel zeigt Umlaute richtig); Daten als `JJJJ-MM-TT`; Beträge mit zwei Nachkommastellen ohne
+Tausendertrennzeichen, mit Dezimalkomma in deutschen und Dezimalpunkt in englischen Installationen.
+
+| Nr. | Spalte | Inhalt |
+|---|---|---|
+| 1 | Datum | Datum der Buchung |
+| 2 | Buchungsnummer | Nummern laufen über alle Jahre; die Zeilen einer Buchung haben dieselbe |
+| 3 | Beleg | Belegnummer, z. B. die Rechnungsnummer |
+| 4–5 | Kontonummer, Konto | das Konto der Zeile |
+| 6–7 | Gegenkontonummer, Gegenkonto | das Konto auf der anderen Seite, **wenn diese Seite genau eine Zeile hat** (bei Buchungen mit zwei Zeilen immer); sonst leer |
+| 8–9 | Soll, Haben | der Betrag auf seiner Seite, die andere leer |
+| 10 | Kostenstelle | bei Erträgen und Aufwänden |
+| 11 | Fonds | beim Eigenkapital der Fonds |
+| 12 | Person | bei Forderungen, Guthaben, offenen Auslagen und Vorschüssen: die **öffentliche ID** der Person, der Name nur, wenn gewählt |
+| 13 | Text | der Text der Buchung |
+| 14 | Notiz der Zeile | nur mit Namen (Notizen von Rechnungszeilen nennen oft Teilnehmende) |
+| 15 | Art | Eingegeben, Rechnung, Zahlung, Abschluss … |
+| 16 | Storniert Buchung | bei einem Storno: die Nummer der stornierten Buchung |
+| 17 | Veranstaltung | der Titel der Veranstaltung der Zeile (0.33), siehe [Die Veranstaltung einer Buchung](#die-veranstaltung-einer-buchung) |
+
+Der Einkauf aus [Buchungen](#buchungen) – Verpflegung 30,00 und Material 12,50 bar bezahlt, Beleg S-17, auf der Kostenstelle
+*Sommerlager*, mit den Kontonummern 5000 für Verpflegung und 2700 für die Kasse, Material ohne Nummer – wird zu:
+
+```text
+Datum;Buchungsnummer;Beleg;Kontonummer;Konto;Gegenkontonummer;Gegenkonto;Soll;Haben;Kostenstelle;Fonds;Person;Text;Notiz der Zeile;Art;Storniert Buchung;Veranstaltung
+2027-03-01;1;S-17;5000;Verpflegung;2700;Kasse;30,00;;Sommerlager;;;Einkauf;;Eingegeben;;
+2027-03-01;1;S-17;;Material;2700;Kasse;12,50;;Sommerlager;;;Einkauf;;Eingegeben;;
+2027-03-01;1;S-17;2700;Kasse;;;;42,50;;;;Einkauf;;Eingegeben;;
+```
+
+Die Zeile der Kasse hat kein Gegenkonto: Ihre andere Seite hat zwei Zeilen.
+
+### Aufbau für Buchhaltungsprogramme (BMD, DATEV)
+
+Buchhaltungsprogramme importieren Buchungen als **Konto gegen Gegenkonto**: eine Zeile je Paar, der Betrag immer positiv. Kasmin ordnet die
+Sollzeilen einer Buchung ihren Habenzeilen in ihrer Reihenfolge zu; eine Buchung mit mehr Zeilen wird zu mehreren Zeilen mit demselben Beleg,
+und die Beträge ergeben zusammen die Buchung. Die Rechnung aus dem Beispiel (Forderungen 400,00 und Ermäßigung 50,00 gegen Einnahmen 450,00)
+wird zu zwei Zeilen: 400,00 Forderungen / Einnahmen und 50,00 Ermäßigungen / Einnahmen.
+
+Die Spalten tragen die Namen des DATEV-Buchungsstapels; bei BMD heißen dieselben Felder im Import ähnlich (Konto, Gegenkonto, Betrag,
+Buchungscode, Belegnummer, Belegdatum, Text, Kostenstelle):
+
+| Spalte | Inhalt | DATEV | BMD |
+|---|---|---|---|
+| Umsatz | Betrag, immer positiv, Dezimalkomma, z. B. `400,00` | Umsatz (ohne Soll/Haben-Kz) | Betrag |
+| Soll/Haben-Kennzeichen | immer `S`: *Konto* im Soll, *Gegenkonto* im Haben | Soll/Haben-Kennzeichen | Buchungscode (Soll) |
+| WKZ Umsatz | `EUR` | WKZ Umsatz | – |
+| Konto | Nummer des Sollkontos (der Name, wenn es keine hat) | Konto | Konto |
+| Gegenkonto (ohne BU-Schlüssel) | Nummer des Habenkontos | Gegenkonto | Gegenkonto |
+| BU-Schlüssel | leer: Kasmin hat keine Umsatzsteuer | BU-Schlüssel | Steuercode |
+| Belegdatum | Datum der Buchung, `TT.MM.JJJJ` | Belegdatum | Belegdatum |
+| Belegfeld 1 | Belegnummer, sonst die Buchungsnummer (36 Zeichen) | Belegfeld 1 | Belegnummer |
+| Buchungstext | Text der Buchung (60 Zeichen) | Buchungstext | Text |
+| KOST1 - Kostenstelle | Name der Kostenstelle (36 Zeichen) | KOST1 | Kostenstelle |
+| Kontobezeichnung … Veranstaltung | Namen der Konten, Fonds, Person, Buchungsnummer und Art von Kasmin, die Veranstaltung – für Menschen; im Import weglassen | – | – |
+
+Die Datei ist in **Windows-1252 (ANSI)** mit Windows-Zeilenenden, wie diese Programme sie meist lesen.
+
+```text
+Umsatz;Soll/Haben-Kennzeichen;WKZ Umsatz;Konto;Gegenkonto (ohne BU-Schlüssel);BU-Schlüssel;Belegdatum;Belegfeld 1;Buchungstext;KOST1 - Kostenstelle;…
+30,00;S;EUR;5000;2700;;01.03.2027;S-17;Einkauf;Sommerlager;…
+12,50;S;EUR;Material;2700;;01.03.2027;S-17;Einkauf;Sommerlager;…
+```
+
+**Grenzen – bitte stimmen Sie den Import mit Ihrer Steuerberatung ab; wir konnten ihn mit diesen Programmen nicht testen:**
+
+- Es ist **nicht** das DATEV-Format mit Kopfzeile (*EXTF*) und festen Spalten, das die Nummern der Steuerberatung und der Mandantin
+  bzw. des Mandanten braucht. Beide Programme importieren eine CSV-Datei mit einer **Feldzuordnung**, die die Steuerberatung einmal mit der
+  Tabelle oben einrichtet.
+- Der Import braucht die **Kontonummern aus dem Kontenplan Ihrer Steuerberatung**. Geben Sie Ihren Konten diese Nummern (*Buchhaltung →
+  Einstellungen → Kontenplan → Nummer*); ein Konto ohne Nummer erscheint mit seinem Namen, und der Import lehnt die Zeile ab. Das
+  Exportfenster sagt, wie viele Konten der Periode keine Nummer haben.
+- **Keine Umsatzsteuer:** Der Steuercode bleibt leer. Ist die Organisation umsatzsteuerpflichtig, ergänzt ihn die Steuerberatung.
+- **Kostenstellen** gehen mit ihrem Namen; ein Programm, das Nummern erwartet, braucht entsprechend benannte Kostenstellen oder eine
+  Zuordnung.
+- Texte über 60 Zeichen und Belegnummern über 36 werden gekürzt; Zeichen, die es in Windows-1252 nicht gibt, werden zu `?` (der Aufbau
+  „Kasmin“ behält alles in UTF-8).
+- **Abschlüsse und Umlagen** sind Buchungen des Jahresabschlusses von Kasmin (Ergebnisse in die Fonds, siehe [Abschluss](#abschluss));
+  Steuerberatungen buchen den Jahresabschluss meist selbst. Exportieren Sie vor dem Abschluss oder lassen Sie die Zeilen der Arten
+  *Abschluss* und *Umlage* weg.
+- Welche Sollzeile mit welcher Habenzeile ein Paar bildet, ist eine Festlegung (in der Reihenfolge der Zeilen); Beträge und Konten stimmen
+  immer.
+
+### Namen von Personen
+
+Ohne **Mit Namen von Personen** enthält der Export keine Namen, die Kasmin selbst einfügt: In der Spalte Person steht die **öffentliche
+ID** der Person (dieselbe wie in der REST-API), und die Notizen der Zeilen – die auf Rechnungszeilen oft Teilnehmende nennen – fehlen. Die
+**Texte der Buchungen** bleiben, wie sie gebucht wurden; automatische Buchungen nennen dort die zahlende Person, wie es ein Kontoauszug tut,
+weil die Steuerberatung sie zum Abgleich mit den Belegen braucht. Wählen Sie Namen nur, wenn die Steuerberatung sie braucht; das Protokoll
+vermerkt es.
+
+## Buchhaltungseinstellungen
+
+*Buchhaltung → Einstellungen → Buchhaltungseinstellungen* enthält die Einstellungen, die zur Buchhaltung gehören, für die
+Rollen, die *Finanzen* bearbeiten dürfen (*Administration*, *Vorstand*, *Finanzen*); die Schalter *Kostenstellen
+verwenden* und *Fonds verwenden* bleiben in den globalen Einstellungen, Bankkonto, Nummern und Erinnerungen der Rechnungen
+in den Rechnungseinstellungen.
+
+| Einstellung | Bedeutung |
+|---|---|
+| Buchhaltung verwenden | ein; aus = nur Rechnungen – siehe [Buchhaltung verwenden – oder nur Rechnungen](#buchhaltung-verwenden--oder-nur-rechnungen). Solange sie aus ist, zeigt die Seite nur diesen Schalter |
+| Freigabe durch eine zweite Person | das Vier-Augen-Prinzip der Auslagen, einschaltbar nur, solange mindestens zwei Personen freigeben können – siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) |
+| Belegdateien nach einer Frist löschen | ein, **7 Jahre** – siehe unten |
+| IBAN-Kopien ausbezahlter Auslagen löschen | ein, **0 Tage**: in der Nacht nach der Auszahlung – siehe unten |
+
+### Aufbewahrung von Belegen und IBAN-Kopien
+
+**Was gelöscht wird.** Zwei Arten von Dateien und Daten, jede mit ihrer eigenen Frist, und **sonst nichts** – nie eine
+Buchung, ein Betrag, ein Datum oder ein Text:
+
+| | Was | Bleibt | Wird gelöscht |
+|---|---|---|---|
+| Belegdateien | das Foto oder PDF einer erledigten Auslage (ausbezahlt, gespendet, mit einem Vorschuss abgerechnet oder abgelehnt) und einer eingegebenen Buchung | Auslage und Buchung mit allem anderen, die Belegnummer | die Datei; Auslage und Buchung zeigen *Beleg nach der Aufbewahrungsfrist gelöscht am …* |
+| IBAN-Kopien | die IBAN, die Kasmin bei der Auszahlung per Bank in die Auslage kopiert | die Auslage, der Name der Kontoinhaberin oder des Kontoinhabers, die IBAN, die die Person für Erstattungen gespeichert hat | die Kopie in der Auslage |
+
+Eine Auslage, die auf eine Entscheidung oder die Auszahlung wartet, behält ihren Beleg, egal wie alt er ist. Belegdateien
+eingegebener Buchungen zählen mit: Sie sind Belege der Buchhaltung wie die Belege der Auslagen, und eine Regel für alle ist
+leichter einzuhalten. Jede Frist lässt sich ausschalten – dann bleiben die Dateien oder Kopien unbegrenzt. Gelöscht werden
+nur Dateien in den Ordnern der Belege, und eine Datei, die eine andere Auslage oder Buchung noch braucht, bleibt, bis auch
+diese fällig ist.
+
+**Wie lange.** Eine Belegdatei bleibt die eingestellten Jahre, gezählt ab dem **Ende des Kalenderjahres, in dem die
+Buchungsperiode ihrer Buchung endet** – so wird die gesetzliche Aufbewahrung von Buchhaltungsbelegen in vielen Ländern
+gezählt (in Österreich 7 Jahre, § 132 BAO; andere Länder anders – klären Sie es mit Ihrer Steuerberatung). Der Tag der
+Buchung ist die letzte Buchung der Auslage (Freigabe, Auszahlung, Spende) oder das Datum einer eingegebenen Buchung; eine
+abgelehnte Auslage zählt mit ihrem Datum. Ohne Periode zählt das Kalenderjahr dieses Tages. Eine IBAN-Kopie bleibt die
+eingestellten Tage nach dem Tag, an dem die Auszahlung in Kasmin **erfasst** wurde – nicht nach dem eingetragenen Tag der
+Auszahlung, der in der Vergangenheit oder Zukunft liegen kann; 0 löscht sie in der Nacht danach, denn sie wird nur für die
+SEPA-Datei der Auszahlung gebraucht.
+
+**Wann.** Jede Nacht (um 03:40, mit den anderen Nachtläufen) löscht Kasmin, was fällig ist, und schreibt es ins
+Audit-Protokoll: ein Eintrag je geänderter Auslage und einer für den Lauf mit den Zahlen. Beim Speichern einer Einstellung
+wird nichts gelöscht. Der Befehl `php artisan kasmin:accounting:retention --dry-run` zeigt, was fällig ist, ohne
+`--dry-run` löscht er sofort – nur als Alternative; nichts braucht die Kommandozeile.
+
+**Eine kürzere Frist.** Lässt eine Änderung den nächsten Nachtlauf mehr löschen als die gespeicherten Fristen – eine Frist
+verkürzt oder wieder eingeschaltet –, zeigt die Seite, was gelöscht wird, z. B. *Mit diesen Fristen löscht der nächste
+Nachtlauf 38 Belegdateien und 12 IBAN-Kopien*, und speichert erst, wenn der genannte Satz eingetippt ist, z. B. *38
+Belegdateien und 12 IBAN-Kopien werden gelöscht.* Eine längere Frist oder das Ausschalten braucht keine Bestätigung.
+Gelöschte Dateien lassen sich nicht wiederherstellen: Die Datensicherungen von Kasmin enthalten die Datenbank, nicht die
+Dateien, und IBAN-Kopien nur, bis die Sicherung ausgetauscht wird (standardmäßig nach 7 Tagen). Brauchen Sie Dateien länger
+als eingestellt, bewahren Sie anderswo eine Kopie auf.
+
+```text
+Auszahlung per Bank ──► IBAN in die Auslage kopiert ──► SEPA-Datei
+                                          │
+                        Tage nach der Auszahlung (0 = die nächste Nacht)
+                                          ▼
+                          Nachtlauf: IBAN-Kopie gelöscht
+
+Buchung mit Beleg (Auslage erledigt oder eingegebene Buchung)
+        │
+        ▼
+Ende des Kalenderjahres, in dem ihre Periode endet + Jahre (7)
+        │
+        ▼
+Nachtlauf am Tag danach: Datei gelöscht, Buchung und Auslage bleiben
+```
+
+**Beispiel** (Perioden vom 19. Oktober bis 18. Oktober, wie im Beispiel der Perioden oben):
+
+| Beleg | Gebucht | Seine Periode endet | Aufbewahrt bis | Gelöscht in der Nacht zum |
+|---|---|---|---|---|
+| Kims Bastelmaterial, 61,70, ausbezahlt per Bank am 5. November 2026 – IBAN-Kopie | 5.11.2026 | – | 5.11.2026 (0 Tage) | 6.11.2026 |
+| Kims Bastelmaterial – Belegdatei | 5.11.2026 (Auszahlung) | 18.10.2027 | 31.12.2034 | 1.1.2035 |
+| Eingegebene Buchung *Einkauf*, 42,50 bar, mit Beleg | 15.3.2027 | 18.10.2027 | 31.12.2034 | 1.1.2035 |
+| Robins Porto, 18,30, ausbezahlt am 26. Oktober 2027 – Belegdatei | 26.10.2027 | 18.10.2028 | 31.12.2035 | 1.1.2036 |
+| Eine abgelehnte Auslage vom 2. November 2027 | 2.11.2027 | 18.10.2028 | 31.12.2035 | 1.1.2036 |
+| Eine Auslage vom 10. November 2027, die noch auf die Entscheidung wartet | – | – | solange sie offen ist | – |
+
+Am 2. Jänner 2030 verkürzt die Kassierin die Frist der Belegdateien von 7 auf 2 Jahre und schaltet die IBAN-Kopien wieder
+ein (sie waren unbegrenzt aufbewahrt): Die Seite nennt *2 Belegdateien und 2 IBAN-Kopien* – Kims Beleg und die eingegebene
+Buchung (Periode endet 2027, also aufbewahrt bis 31. Dezember 2029) und die zwei IBAN-Kopien – und speichert erst, wenn *2
+Belegdateien und 2 IBAN-Kopien werden gelöscht.* eingetippt ist. Gelöscht wird in der folgenden Nacht. Diese Beispiele sind
+Tests von Kasmin.
+
+**Bestehende Installationen.** Eine Installation, die vor dieser Version schon Belegdateien oder ausbezahlte Auslagen hatte,
+bekommt mit dem Update beide Fristen **ausgeschaltet** (unbegrenzt aufbewahrt), und die Administration eine Systemmeldung
+*Aufbewahrung von Belegen und IBAN-Kopien festlegen*: Gelöscht wird nichts, bevor jemand die Fristen auf der Seite gewählt
+hat. Eine neue Installation beginnt mit 7 Jahren und 0 Tagen.
+
+**Vorteile und Grenzen.** Personenbezogene Daten bleiben nicht länger als nötig (IBANs) oder als das Gesetz verlangt
+(Belege), ohne dass jemand daran denken muss. Die Bücher bleiben vollständig: Beträge, Texte und Belegnummern bleiben,
+Berichte und Abschluss ändern sich nie. Kasmin kann nicht wissen, welche Frist Ihr Recht verlangt – die Voreinstellung von
+7 Jahren passt zu Österreich. Dateien, die andere Programme aufbewahren (z. B. die Bank), berührt Kasmin nicht.

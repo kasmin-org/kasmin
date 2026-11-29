@@ -10,11 +10,11 @@ use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
-#[Name('add_event_cost')]
-#[Description('Adds a cost to an event. Costs are only used in the report "costs and income"; they change no invoice.')]
-class AddEventCost extends ApiTool
+#[Name('copy_event_flat_rates')]
+#[Description('Copies the flat rates of the latest event of the same series into this event (only names it does not have yet); they can be changed afterwards with save_event_flat_rates. The answer names the event they came from.')]
+class CopyEventFlatRates extends ApiTool
 {
-    public const ENDPOINT = ['POST', '/events/{event}/costs'];
+    public const ENDPOINT = ['POST', '/events/{event}/flat-rates/copy'];
 
     protected string $scope = 'finance:write';
 
@@ -28,9 +28,6 @@ class AddEventCost extends ApiTool
     {
         return [
             'id' => $schema->string()->description('event id')->required(),
-            'label' => $schema->string()->description('what the cost is for')->required(),
-            'category' => $schema->string()->description('accommodation, food, transport, material, staff or other'),
-            'amount' => $schema->number()->description('amount in the currency of the event'),
         ];
     }
 }

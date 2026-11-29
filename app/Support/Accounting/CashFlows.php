@@ -1,0 +1,459 @@
+<?php
+
+namespace App\Support\Accounting;
+
+use App\Models\Account;
+use App\Models\Invoice;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * What the money moved for (cash basis, for the income and expenditure account): every booking of a period that changes
+ * a bank or cash account, with its money split into categories – an income or expense account with its cost centre, an
+ * equity account, or a balance-sheet account where the money still is (e.g. an advance that is not settled).
+ *
+ * Open items are followed back to the bookings that created them. Every balance-sheet account that is no money account
+ * is a "pool" per person, kept per document (receipt number): a booking that makes an open item grow puts in what it
+ * stands for (an invoice: its income lines and discounts with their cost centres; an approved expense claim: its expense
+ * line), a booking that settles it takes that out – of the documents it names (the invoice a payment is for, the invoice
+ * a credit note cancels), otherwise of all open items on the other side, in proportion. So the payment of an invoice is
+ * income of the accounts and cost centres of the invoice, the payout of an expense claim an expense of its account.
+ *
+ * Money that goes to an open item first (an advance handed out, a credit paid in advance, money not assigned yet) stays
+ * with that account until a later booking without money settles the open item: then it takes the categories of what
+ * settled it (the receipts of the advance, the invoice the credit paid). For other balance-sheet accounts (equipment, a
+ * loan) only a move to or from an open item does that – a depreciation never turns money into an expense.
+ *
+ * Nothing is stored: the result only depends on the bookings up to the end of the period, so the report of a closed
+ * period never changes. Bookings of the kind "opening" are the start, not a movement.
+ *
+ * @phpstan-type Chunk array{cat: string, cents: int, flow: int|null, tag: string|null}
+ * @phpstan-type Flow array{entry: int, number: int, date: string, cents: int, parts: array<string, int>}
+ * @phpstan-type Item array{cat: string, cents: int, flow: int|null, tag: string|null, pool: bool, personal: bool}
+ */
+final class CashFlows
+{
+    /** @var array<string, list<Chunk>> pool ("account:person") => what its balance stands for */
+    private array $pools = [];
+
+    /** @var array<string, array<string, true>> pool => the receipt numbers it has ever kept */
+    private array $known = [];
+
+    /** @var array<int, string> credit note booking => number of the invoice it cancels */
+    private array $cancels = [];
+
+    /** @var list<Flow> the bookings with money in the period */
+    private array $flows = [];
+
+    /** @var array<int, array{type: string, money: string|null, personal: bool}> */
+    private array $accounts = [];
+
+    /**
+     * The movements of the money accounts from $from to $to (inclusive) and their balances at the start and the end.
+     * The start includes the opening bookings dated in the period.
+     *
+     * @return array{flows: list<Flow>, start: array<int, int>, end: array<int, int>}
+     */
+    public function between(Carbon $from, Carbon $to): array
+    {
+        $this->pools = [];
+        $this->known = [];
+        $this->flows = [];
+        $this->accounts = [];
+        $this->cancels = $this->cancels($to);
+        foreach (Account::query()->get(['id', 'type', 'money', 'system_key']) as $account) {
+            $this->accounts[$account->id] = ['type' => $account->type, 'money' => $account->money, 'personal' => in_array($account->system_key, Journal::PERSONAL, true)];
+        }
+        $start = [];
+        $end = [];
+        $first = $from->toDateString();
+        $entry = null;
+        $lines = [];
+        $rows = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->whereDate('journal_entries.date', '<=', $to->toDateString())
+            ->orderBy('journal_entries.date')->orderBy('journal_entries.number')->orderBy('journal_lines.id')
+            ->select(['journal_entries.id as entry_id', 'journal_entries.number', 'journal_entries.date', 'journal_entries.kind', 'journal_entries.receipt',
+                'journal_lines.account_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents', 'journal_lines.cost_center_id', 'journal_lines.fund_id', 'journal_lines.person_id'])
+            ->cursor();
+        foreach ($rows as $row) {
+            $date = substr((string) $row->date, 0, 10);
+            $line = [
+                'account' => (int) $row->account_id, 'value' => (int) $row->debit_cents - (int) $row->credit_cents,
+                'cost_center' => $row->cost_center_id !== null ? (int) $row->cost_center_id : 0, 'fund' => $row->fund_id !== null ? (int) $row->fund_id : 0,
+                'person' => $row->person_id !== null ? (int) $row->person_id : 0,
+            ];
+            if (($this->accounts[$line['account']]['money'] ?? null) !== null) {
+                $end[$line['account']] = ($end[$line['account']] ?? 0) + $line['value'];
+                if ($date < $first || $row->kind === 'opening') {
+                    $start[$line['account']] = ($start[$line['account']] ?? 0) + $line['value'];
+                }
+            }
+            if ($entry !== null && $entry['id'] !== (int) $row->entry_id) {
+                $this->entry($entry, $lines, $entry['date'] >= $first);
+                $lines = [];
+            }
+            $entry = ['id' => (int) $row->entry_id, 'number' => (int) $row->number, 'date' => $date, 'kind' => (string) $row->kind, 'receipt' => $row->receipt !== null ? (string) $row->receipt : null];
+            $lines[] = $line;
+        }
+        if ($entry !== null) {
+            $this->entry($entry, $lines, $entry['date'] >= $first);
+        }
+
+        return ['flows' => $this->flows, 'start' => $start, 'end' => $end];
+    }
+
+    /**
+     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null}  $entry
+     * @param  list<array{account: int, value: int, cost_center: int, fund: int, person: int}>  $lines
+     */
+    private function entry(array $entry, array $lines, bool $inPeriod): void
+    {
+        // The documents a booking names: its receipt numbers ("2027-014, 2027-015"); a credit note the invoice it cancels.
+        $tags = isset($this->cancels[$entry['id']]) ? [$this->cancels[$entry['id']]]
+            : array_values(array_filter(array_map('trim', explode(',', (string) $entry['receipt'])), fn (string $tag) => $tag !== ''));
+        $money = 0;
+        $hasMoney = false;
+        foreach ($lines as $line) {
+            if ($this->kind($line['account']) === 'money') {
+                $money += $line['value'];
+                $hasMoney = true;
+            }
+        }
+        if ($entry['kind'] === 'opening') {
+            $this->opening($lines, $tags);
+        } elseif ($hasMoney) {
+            $this->money($entry, $lines, $money, $inPeriod, $tags);
+        } else {
+            $this->withoutMoney($lines, $tags);
+        }
+    }
+
+    /**
+     * Credit notes and the number of the invoice they cancel (a credit note has its own number).
+     *
+     * @return array<int, string>
+     */
+    private function cancels(Carbon $to): array
+    {
+        return DB::table('journal_entries')->join('invoices as credit', 'credit.id', '=', 'journal_entries.source_id')
+            ->join('invoices as original', 'original.id', '=', 'credit.corrects_id')
+            ->where('journal_entries.kind', 'credit_note')->where('journal_entries.source_type', (new Invoice)->getMorphClass())
+            ->whereDate('journal_entries.date', '<=', $to->toDateString())->whereNotNull('original.number')
+            ->pluck('original.number', 'journal_entries.id')->map(fn ($number) => (string) $number)->all();
+    }
+
+    /** money, result, equity or pool */
+    private function kind(int $account): string
+    {
+        $a = $this->accounts[$account] ?? ['type' => 'asset', 'money' => null, 'personal' => false];
+
+        return match (true) {
+            $a['money'] !== null => 'money',
+            in_array($a['type'], ['income', 'expense'], true) => 'result',
+            $a['type'] === 'equity' => 'equity',
+            default => 'pool',
+        };
+    }
+
+    /** @param  array{account: int, value: int, cost_center: int, fund: int, person: int}  $line */
+    private function category(array $line): string
+    {
+        return $this->kind($line['account']) === 'result' ? 'r:'.$line['account'].':'.$line['cost_center'] : 'e:'.$line['account'].':'.$line['fund'];
+    }
+
+    /** @param  array{account: int, value: int, cost_center: int, fund: int, person: int}  $line */
+    private function pool(array $line): string
+    {
+        return $line['account'].':'.$line['person'];
+    }
+
+    /**
+     * What open items an opening booking brings: they stand for "before the start".
+     *
+     * @param  list<array{account: int, value: int, cost_center: int, fund: int, person: int}>  $lines
+     * @param  list<string>  $tags
+     */
+    private function opening(array $lines, array $tags): void
+    {
+        foreach ($lines as $line) {
+            if ($this->kind($line['account']) === 'pool') {
+                [, $rest, $tag] = $this->settle($this->pool($line), $line['value'], $tags);
+                if ($rest !== 0) {
+                    $this->put($this->pool($line), ['cat' => 'o:'.$line['account'], 'cents' => $rest, 'flow' => null, 'tag' => $tag]);
+                }
+            }
+        }
+    }
+
+    /**
+     * A booking that moves money: the other lines say what for. Money that goes into an open item waits there for what
+     * settles it.
+     *
+     * @param  array{id: int, number: int, date: string, kind: string, receipt: string|null}  $entry
+     * @param  list<array{account: int, value: int, cost_center: int, fund: int, person: int}>  $lines
+     * @param  list<string>  $tags
+     */
+    private function money(array $entry, array $lines, int $money, bool $inPeriod, array $tags): void
+    {
+        $flow = $inPeriod ? count($this->flows) : null;
+        $parts = [];
+        foreach ($lines as $line) {
+            $kind = $this->kind($line['account']);
+            if ($kind === 'money') {
+                continue; // a transfer between own money accounts cancels out
+            }
+            if ($kind !== 'pool') {
+                $parts[$this->category($line)] = ($parts[$this->category($line)] ?? 0) - $line['value'];
+
+                continue;
+            }
+            [$taken, $rest, $tag] = $this->settle($this->pool($line), $line['value'], $tags);
+            foreach ($taken as $chunk) {
+                $parts[$chunk['cat']] = ($parts[$chunk['cat']] ?? 0) + $chunk['cents'];
+            }
+            if ($rest !== 0) {
+                $parts['b:'.$line['account']] = ($parts['b:'.$line['account']] ?? 0) - $rest;
+                $this->put($this->pool($line), ['cat' => 'b:'.$line['account'], 'cents' => $rest, 'flow' => $flow, 'tag' => $tag]);
+            }
+        }
+        if ($flow !== null) {
+            // Also a transfer between own accounts (nothing to show): waiting money may name this flow.
+            $this->flows[] = ['entry' => $entry['id'], 'number' => $entry['number'], 'date' => $entry['date'], 'cents' => $money, 'parts' => array_filter($parts, fn (int $cents) => $cents !== 0)];
+        }
+    }
+
+    /**
+     * A booking without money moves what open items stand for: a growing open item gets what the other lines stand for
+     * (an invoice, a move between receivables and credits); money waiting in an open item takes the categories of what
+     * settles it.
+     *
+     * @param  list<array{account: int, value: int, cost_center: int, fund: int, person: int}>  $lines
+     * @param  list<string>  $tags
+     */
+    private function withoutMoney(array $lines, array $tags): void
+    {
+        /** @var list<Item> $items */
+        $items = [];
+        $sinks = [];
+        foreach ($lines as $line) {
+            if ($this->kind($line['account']) !== 'pool') {
+                $items[] = ['cat' => $this->category($line), 'cents' => $line['value'], 'flow' => null, 'tag' => null, 'pool' => false, 'personal' => false];
+
+                continue;
+            }
+            [$taken, $rest, $tag] = $this->settle($this->pool($line), $line['value'], $tags);
+            foreach ($taken as $chunk) {
+                $items[] = ['cat' => $chunk['cat'], 'cents' => -$chunk['cents'], 'flow' => $chunk['flow'], 'tag' => $chunk['tag'], 'pool' => true,
+                    'personal' => $this->accounts[$line['account']]['personal'] ?? false];
+            }
+            if ($rest !== 0) {
+                $sinks[] = ['pool' => $this->pool($line), 'account' => $line['account'], 'cents' => $rest, 'tag' => $tag];
+            }
+        }
+        if ($sinks !== []) {
+            $this->fill($sinks, $items);
+
+            return;
+        }
+        $this->explain($items);
+    }
+
+    /**
+     * Growing open items get what the other lines stand for, in proportion to their amounts; if that is not clear (open
+     * items growing on both sides), each stands for itself.
+     *
+     * @param  list<array{pool: string, account: int, cents: int, tag: string|null}>  $sinks
+     * @param  list<Item>  $items
+     */
+    private function fill(array $sinks, array $items): void
+    {
+        $total = array_sum(array_column($sinks, 'cents'));
+        $positive = array_filter($sinks, fn (array $s) => $s['cents'] > 0);
+        $vector = [];
+        $chunks = [];
+        foreach ($items as $item) {
+            $key = $item['cat'].'|'.$item['flow'].'|'.$item['tag'];
+            $vector[$key] = ($vector[$key] ?? 0) - $item['cents'];
+            $chunks[$key] = ['cat' => $item['cat'], 'flow' => $item['flow'], 'tag' => $item['tag']];
+        }
+        $vector = array_filter($vector, fn (int $cents) => $cents !== 0);
+        $oneSide = count($positive) === 0 || count($positive) === count($sinks);
+        if (! $oneSide || $vector === [] || array_sum($vector) !== $total) {
+            foreach ($sinks as $sink) {
+                $this->put($sink['pool'], ['cat' => 'b:'.$sink['account'], 'cents' => $sink['cents'], 'flow' => null, 'tag' => $sink['tag']]);
+            }
+
+            return;
+        }
+        $left = $vector;
+        foreach ($sinks as $i => $sink) {
+            $share = $i === count($sinks) - 1 ? $left : $this->scale($vector, $sink['cents']);
+            foreach ($share as $key => $cents) {
+                $left[$key] -= $cents;
+                if ($cents !== 0) {
+                    // What comes from a document keeps its number; what a booking brings gets the document of the line.
+                    $this->put($sink['pool'], ['cat' => $chunks[$key]['cat'], 'cents' => $cents, 'flow' => $chunks[$key]['flow'], 'tag' => $chunks[$key]['tag'] ?? $sink['tag']]);
+                }
+            }
+        }
+    }
+
+    /**
+     * Money that waited in an open item and is settled by this booking takes the categories of what settles it: the
+     * receipts of an advance, the invoice a credit pays. Only when the booking is clear – all of it settles open items
+     * of one kind, and for accounts not kept per person (equipment, a loan) only other open items, never an income or
+     * expense line (a depreciation is no expenditure).
+     *
+     * @param  list<Item>  $items
+     */
+    private function explain(array $items): void
+    {
+        $waiting = array_values(array_filter($items, fn (array $i) => $i['flow'] !== null && isset($this->flows[$i['flow']])));
+        if ($waiting === []) {
+            return;
+        }
+        $others = array_values(array_filter($items, fn (array $i) => $i['flow'] === null));
+        $personal = array_unique(array_column($waiting, 'personal'));
+        $signs = array_unique(array_map(fn (array $i) => $i['cents'] > 0, $waiting));
+        if (count($personal) !== 1 || count($signs) !== 1 || $others === []) {
+            return;
+        }
+        if ($personal === [false] && in_array(false, array_column($others, 'pool'), true)) {
+            return; // equipment, loans: money stays where it went
+        }
+        $by = [];
+        foreach ($others as $other) {
+            $by[$other['cat']] = ($by[$other['cat']] ?? 0) - $other['cents'];
+        }
+        $by = array_filter($by, fn (int $cents) => $cents !== 0);
+        $sum = array_sum(array_column($waiting, 'cents'));
+        if ($by === [] || array_sum($by) !== $sum) {
+            return;
+        }
+        $left = $by;
+        foreach ($waiting as $i => $item) {
+            $share = $i === count($waiting) - 1 ? $left : $this->scale($by, $item['cents']);
+            $flow = (int) $item['flow'];
+            $parts = $this->flows[$flow]['parts'];
+            $parts[$item['cat']] = ($parts[$item['cat']] ?? 0) - $item['cents'];
+            foreach ($share as $cat => $cents) {
+                $left[$cat] -= $cents;
+                $parts[$cat] = ($parts[$cat] ?? 0) + $cents;
+            }
+            $this->flows[$flow]['parts'] = array_filter($parts, fn (int $cents) => $cents !== 0);
+        }
+    }
+
+    /**
+     * A line on a pool settles open items on the other side – of the documents the booking names if the pool knows one of
+     * them, otherwise of all its documents in proportion – and the rest makes an open item grow (of the named document,
+     * else of the receipt of the booking).
+     *
+     * @param  list<string>  $tags
+     * @return array{0: list<Chunk>, 1: int, 2: string|null} what was taken out (in the sign of the pool), the rest, and the document of the rest
+     */
+    private function settle(string $pool, int $value, array $tags): array
+    {
+        $named = array_values(array_filter($tags, fn (string $tag) => isset($this->known[$pool][$tag])));
+        $chunks = $this->pools[$pool] ?? [];
+        $groups = [];
+        foreach ($chunks as $chunk) {
+            if ($named === [] || in_array($chunk['tag'], $named, true)) {
+                $groups[(string) $chunk['tag']] = ($groups[(string) $chunk['tag']] ?? 0) + $chunk['cents'];
+            }
+        }
+        // Only open items on the other side: a discount inside an invoice is never settled on its own.
+        $groups = array_filter($groups, fn (int $sum) => $sum !== 0 && ($sum > 0) !== ($value > 0));
+        $available = array_sum($groups);
+        $release = $value === 0 || $available === 0 ? 0 : ($value > 0 ? min($value, -$available) : max($value, -$available));
+        $taken = [];
+        if ($release !== 0) {
+            foreach ($this->scale($groups, -$release) as $group => $amount) {
+                $keys = array_keys(array_filter($chunks, fn (array $c) => (string) $c['tag'] === (string) $group));
+                $taken = [...$taken, ...$this->takeFrom($chunks, $keys, $amount)];
+            }
+            $chunks = array_values(array_filter($chunks, fn (array $c) => $c['cents'] !== 0));
+        }
+        $this->pools[$pool] = $chunks;
+        $tag = $named[0] ?? ($tags[0] ?? null);
+
+        return [$taken, $value - $release, $tag];
+    }
+
+    /**
+     * @param  list<Chunk>  $chunks
+     * @param  list<int>  $keys
+     * @return list<Chunk>
+     */
+    private function takeFrom(array &$chunks, array $keys, int $amount): array
+    {
+        $vector = [];
+        foreach ($keys as $key) {
+            $vector[$key] = $chunks[$key]['cents'];
+        }
+        $taken = [];
+        foreach ($this->scale($vector, $amount) as $key => $cents) {
+            if ($cents !== 0) {
+                $chunk = $chunks[$key];
+                $chunks[$key] = ['cat' => $chunk['cat'], 'cents' => $chunk['cents'] - $cents, 'flow' => $chunk['flow'], 'tag' => $chunk['tag']];
+                $taken[] = ['cat' => $chunk['cat'], 'cents' => $cents, 'flow' => $chunk['flow'], 'tag' => $chunk['tag']];
+            }
+        }
+
+        return $taken;
+    }
+
+    /**
+     * A vector of cents scaled to the sum $target, in proportion; the cents left by rounding go to the largest remainders.
+     *
+     * @template K of array-key
+     *
+     * @param  array<K, int>  $vector
+     * @return array<K, int>
+     */
+    private function scale(array $vector, int $target): array
+    {
+        $total = array_sum($vector);
+        if ($total === 0) {
+            return array_map(fn () => 0, $vector);
+        }
+        $shares = [];
+        $remainders = [];
+        foreach ($vector as $key => $cents) {
+            $shares[$key] = intdiv($cents * $target, $total);
+            $remainders[$key] = ($cents * $target - $shares[$key] * $total) * ($total > 0 ? 1 : -1);
+        }
+        $missing = $target - array_sum($shares);
+        if ($missing !== 0) {
+            arsort($remainders);
+            $order = array_keys($remainders);
+            if ($missing < 0) {
+                $order = array_reverse($order);
+            }
+            foreach (array_slice($order, 0, abs($missing)) as $key) {
+                $shares[$key] += $missing > 0 ? 1 : -1;
+            }
+        }
+
+        return $shares;
+    }
+
+    /** @param  Chunk  $chunk */
+    private function put(string $pool, array $chunk): void
+    {
+        if ($chunk['tag'] !== null) {
+            $this->known[$pool][$chunk['tag']] = true;
+        }
+        $chunks = $this->pools[$pool] ?? [];
+        foreach ($chunks as $i => $existing) {
+            if ($existing['cat'] === $chunk['cat'] && $existing['flow'] === $chunk['flow'] && $existing['tag'] === $chunk['tag']) {
+                $chunks[$i] = ['cat' => $existing['cat'], 'cents' => $existing['cents'] + $chunk['cents'], 'flow' => $existing['flow'], 'tag' => $existing['tag']];
+                $this->pools[$pool] = array_values(array_filter($chunks, fn (array $c) => $c['cents'] !== 0));
+
+                return;
+            }
+        }
+        $chunks[] = $chunk;
+        $this->pools[$pool] = $chunks;
+    }
+}

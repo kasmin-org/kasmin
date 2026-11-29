@@ -10,6 +10,7 @@ use App\Models\CostCenter;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Money;
+use App\Support\Auth\Permissions;
 use BackedEnum;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
@@ -54,7 +55,8 @@ class AccountResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return parent::canDelete($record) && $record instanceof Account && $record->system_key === null && ! $record->lines()->exists();
+        // Never parent::canDelete() (see AreaAccess): only roles that may edit the accounting delete.
+        return Permissions::current(static::area(), 'edit') && $record instanceof Account && $record->system_key === null && ! $record->lines()->exists();
     }
 
     public static function form(Schema $schema): Schema

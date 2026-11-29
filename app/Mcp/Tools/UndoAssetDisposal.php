@@ -11,25 +11,25 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
-#[Name('delete_event_cost')]
-#[Description('Deletes a cost of an event for good.')]
+#[Name('undo_asset_disposal')]
+#[Description('Undoes the disposal of a fixed asset while the period of the disposal is open: its bookings are reversed and the asset is depreciated again at the closing.')]
 #[IsDestructive]
-class DeleteEventCost extends ApiTool
+class UndoAssetDisposal extends ApiTool
 {
-    public const ENDPOINT = ['DELETE', '/costs/{cost}'];
+    public const ENDPOINT = ['POST', '/accounting/assets/{asset}/undo-disposal'];
 
     protected string $scope = 'finance:write';
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->args($request), ['cost' => 'id']);
+        return $this->callEndpoint($this->args($request));
     }
 
     /** @return array<string, Type> */
     public function schema(JsonSchema $schema): array
     {
         return [
-            'id' => $schema->integer()->description('cost id from list_event_costs')->required(),
+            'asset' => $schema->integer()->description('id of the asset')->required(),
         ];
     }
 }

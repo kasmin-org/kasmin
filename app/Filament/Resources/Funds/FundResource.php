@@ -6,6 +6,7 @@ use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\Funds\Pages\ManageFunds;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\Areas;
+use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
@@ -15,11 +16,11 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
+use App\Support\Auth\Permissions;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
-use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -65,7 +66,8 @@ class FundResource extends Resource
 
     public static function canDelete(Model $record): bool
     {
-        return parent::canDelete($record) && $record instanceof Fund && ! $record->is_default
+        // Never parent::canDelete() (see AreaAccess): only roles that may edit the accounting delete.
+        return Permissions::current(static::area(), 'edit') && $record instanceof Fund && ! $record->is_default
             && app(Balances::class)->fund($record, '9999-12-31') === 0 && ! $record->costCenters()->exists()
             && ! JournalLine::query()->where('fund_id', $record->id)->exists(); // its bookings stay part of the history
     }
@@ -96,7 +98,7 @@ class FundResource extends Resource
                 ->schema(fn (Fund $record) => [
                     Select::make('to')->label(__('accounting.funds.transfer_to'))->required()->options(fn () => Fund::query()->whereKeyNot($record->id)->orderBy('name')->pluck('name', 'id')->all()),
                     MoneyInput::input('amount', __('accounting.amount'))->required(),
-                    DatePicker::make('date')->label(__('accounting.date'))->required()->default(now()),
+                    BookingDate::make('date', __('accounting.date'))->required()->default(now()),
                     TextInput::make('text')->label(__('accounting.funds.decision'))->required()->maxLength(200),
                 ])
                 ->action(fn (Fund $record, array $data) => CostCenterResource::attempt(fn () => app(Journal::class)->post(

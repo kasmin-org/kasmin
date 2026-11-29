@@ -48,7 +48,7 @@ return [
     ],
     'dry_run' => 'Probelauf', 'dry_run_empty' => 'Derzeit nichts zu tun.', 'dry_run_title' => 'Das würde jetzt passieren (:count)',
     'run_now' => 'Jetzt ausführen', 'run_now_hint' => 'Zeigt, was passieren würde. Wer freigeben darf, startet direkt; sonst werden die Freigebenden gefragt.',
-    'event' => 'Veranstaltung', 'event_needed' => 'Diese Automatisierung braucht eine Veranstaltung.',
+    'event' => 'Veranstaltung',
     'started' => 'Lauf gestartet (:status).', 'nothing' => 'Nichts zu tun.',
     'approve' => 'Freigeben', 'approve_selected' => 'Ausgewählte freigeben', 'deny' => 'Ablehnen', 'comment' => 'Kommentar',
     'planned' => 'Geplante Aktionen', 'results' => 'Ergebnisse', 'decided_by' => 'Entschieden von', 'excluded' => 'Nicht ausgeführt',

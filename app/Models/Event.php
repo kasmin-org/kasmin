@@ -4,12 +4,15 @@ namespace App\Models;
 
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
+use App\Support\Accounting\AccountingException;
+use App\Support\Accounting\Deferrals;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * @property int $id
@@ -43,7 +46,7 @@ use Illuminate\Support\Carbon;
  * @property int $sibling_min_children
  * @property string $sibling_order
  * @property list<int>|null $reminder_days_before
- * @property int|null $cost_center_id
+ * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
  */
 class Event extends Model
 {
@@ -54,7 +57,7 @@ class Event extends Model
     protected $guarded = ['id', 'public_id'];
 
     /** Defaults like in the database, also before the model is reloaded. */
-    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest'];
+    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false];
 
     protected static function booted(): void
     {
@@ -66,6 +69,35 @@ class Event extends Model
                 $event->reserve_reminded_at = null;
             }
         });
+        // A deposit follows the event (0.33): moved to a period that has begun, it is moved into it; moved back into a later
+        // one, the move is taken back. After the change is saved; a failure waits for the nightly run.
+        // An event that bookings name stays (0.33): the deposits deferred for it and its statistics need it. So does one that
+        // supplier invoices or expense claims name that are not booked yet (before the start of the accounting, while it is
+        // switched off, a claim not decided): they book with it later.
+        static::deleting(function (Event $event) {
+            if (JournalLine::query()->where('event_id', $event->id)->exists()) {
+                throw AccountingException::because('event_booked', ['event' => $event->title]);
+            }
+            if (self::namedByDocuments($event->id)) {
+                throw AccountingException::because('event_documents', ['event' => $event->title]);
+            }
+        });
+        static::updated(function (Event $event) {
+            if ($event->wasChanged('starts_at') && ! $event->is_template) {
+                DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
+            }
+        });
+    }
+
+    /** Whether bookings, supplier invoices or expense claims name the event: then it is archived, never deleted. */
+    public static function namedByAccounting(int $id): bool
+    {
+        return JournalLine::query()->where('event_id', $id)->exists() || self::namedByDocuments($id);
+    }
+
+    private static function namedByDocuments(int $id): bool
+    {
+        return DB::table('supplier_invoices')->where('event_id', $id)->exists() || DB::table('expense_claims')->where('event_id', $id)->exists();
     }
 
     /** @return list<string> */
@@ -76,7 +108,7 @@ class Event extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class, 'deferrals_held' => 'boolean'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */
@@ -121,10 +153,21 @@ class Event extends Model
         return $this->hasMany(RegistrationRound::class)->orderBy('sort')->orderBy('id');
     }
 
-    /** @return HasMany<EventCost, $this> */
-    public function costs(): HasMany
+    /**
+     * The cost centre the event books on: the one of its series – there is no cost centre per event (0.33). Null: the
+     * next rule applies (the account's standard cost centre, else the standard cost centre).
+     */
+    public function costCenterId(): ?int
     {
-        return $this->hasMany(EventCost::class)->orderBy('sort');
+        $id = $this->series?->cost_center_id;
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /** @return HasMany<EventFlatRate, $this> the flat rates of the event (R39), in their order */
+    public function flatRates(): HasMany
+    {
+        return $this->hasMany(EventFlatRate::class)->orderBy('sort')->orderBy('id');
     }
 
     /** Date at which ages are calculated (EE04, default: event start). */

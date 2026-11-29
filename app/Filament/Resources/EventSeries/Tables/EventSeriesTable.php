@@ -2,6 +2,7 @@
 
 namespace App\Filament\Resources\EventSeries\Tables;
 
+use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -17,6 +18,7 @@ class EventSeriesTable
                 TextColumn::make('name')
                     ->label(__('admin.form.name'))
                     ->searchable(),
+                TextColumn::make('costCenter.name')->label(__('accounting.fields.cost_center'))->visible(fn () => EventSeriesForm::shown()),
                 TextColumn::make('created_at')
                     ->dateTime()
                     ->sortable()

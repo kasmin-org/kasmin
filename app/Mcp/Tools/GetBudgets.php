@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_budgets')]
-#[Description('The budget of a period: the planned result per cost centre (income minus costs, so planned costs are negative). The cost centre report compares it with the result.')]
+#[Description('The budget of a period per cost centre: amount is the planned result (income minus costs, negative for a planned loss); per_account says whether it is the sum of the budgets per account, listed in accounts with the planned amount of each account as the income statement shows it (income and costs positive). The reports cost_centers and budget compare the plan with what was booked.')]
 #[IsReadOnly]
 class GetBudgets extends ApiTool
 {

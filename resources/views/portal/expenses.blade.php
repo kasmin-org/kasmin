@@ -13,22 +13,11 @@
         <h2 id="submit" class="mb-3 text-lg font-semibold">{{ __('accounting.expenses.portal.submit') }}</h2>
         <form method="post" action="{{ route('portal.expenses.store') }}" enctype="multipart/form-data" class="space-y-3" data-expense-form>
             @csrf
-            @if ($flatRates !== [])
-                <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.kind') }}</span>
-                    <select name="kind" class="{{ $input }}" data-kind>
-                        <option value="receipt">{{ __('accounting.expenses.portal.kind_receipt') }}</option>
-                        @foreach ($flatRates as $rate)<option value="{{ $rate['name'] }}" @selected(old('kind') === $rate['name'])>{{ $rate['name'] }} ({{ \App\Support\Accounting\Money::format($rate['cents']) }})</option>@endforeach
-                    </select></label>
-            @endif
             <div class="grid gap-3 sm:grid-cols-2">
                 <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.date') }}</span>
                     <input type="date" name="date" required max="{{ now()->toDateString() }}" value="{{ old('date', now()->toDateString()) }}" class="{{ $input }}"></label>
-                <label class="block" data-receipt-only><span class="{{ $label }}">{{ __('accounting.expenses.portal.amount') }}</span>
+                <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.amount') }}</span>
                     <input type="number" name="amount" step="0.01" min="0.01" inputmode="decimal" value="{{ old('amount') }}" class="{{ $input }}" required></label>
-                @if ($flatRates !== [])
-                    <label class="block" data-flat-only hidden><span class="{{ $label }}">{{ __('accounting.expenses.portal.quantity') }}</span>
-                        <input type="number" name="quantity" step="0.01" min="0.01" inputmode="decimal" value="{{ old('quantity', '1') }}" class="{{ $input }}"></label>
-                @endif
             </div>
             <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.purpose') }}</span>
                 <input name="purpose" maxlength="250" value="{{ old('purpose') }}" class="{{ $input }}" required></label>
@@ -59,7 +48,7 @@
                         </select></label>
                 @endif
             </div>
-            <label class="block" data-receipt-only><span class="{{ $label }}">{{ __('accounting.expenses.portal.receipt') }}</span>
+            <label class="block"><span class="{{ $label }}">{{ __('accounting.expenses.portal.receipt') }}</span>
                 {{-- No "capture": phones then offer the camera and the files. --}}
                 <input type="file" name="receipt" accept="image/*,application/pdf" required class="block w-full rounded-lg border border-kasmin-200 bg-white px-3 py-3 text-sm">
                 <span class="mt-1 block text-xs text-kasmin-700">{{ __('accounting.expenses.portal.receipt_hint') }}</span></label>
@@ -79,7 +68,7 @@
                         <span class="min-w-0">
                             <span class="block font-medium">{{ $claim->purpose }}</span>
                             <span class="text-kasmin-700">{{ $claim->date->isoFormat('L') }}@if ($claim->event) · {{ $claim->event->title }}@endif</span>
-                            @if ($claim->receipt_path)<a class="ml-1 underline" href="{{ route('portal.expenses.receipt', $claim->id) }}">{{ __('accounting.expenses.portal.show_receipt') }}</a>@endif
+                            @if ($claim->receipt_path)<a class="ml-1 underline" href="{{ route('portal.expenses.receipt', $claim->id) }}">{{ __('accounting.expenses.portal.show_receipt') }}</a>@elseif ($claim->receipt_deleted_at)<span class="block text-kasmin-700" data-receipt-deleted>{{ __('accounting.retention.deleted', ['date' => $claim->receipt_deleted_at->isoFormat('L')]) }}</span>@endif
                             @if ($claim->waived && $claim->status === 'submitted')<span class="block text-kasmin-700" data-waived>{{ __('accounting.expenses.portal.waive_label') }}</span>@endif
                             @if ($claim->status === 'rejected' && $claim->reason)<span class="block text-red-800">{{ __('accounting.expenses.mail.reason') }} {{ $claim->reason }}</span>@endif
                         </span>
@@ -102,10 +91,15 @@
             <h2 id="advances" class="mb-2 text-lg font-semibold">{{ __('accounting.expenses.portal.advances') }}</h2>
             <ul class="divide-y divide-kasmin-100 text-sm">
                 @foreach ($advances as $advance)
-                    <li class="flex flex-wrap items-baseline justify-between gap-2 py-2">
-                        <span>{{ $advance->paid_on->isoFormat('L') }}@if ($advance->purpose) · {{ $advance->purpose }}@endif</span>
-                        <span class="text-right">{{ \App\Support\Accounting\Money::format($advance->amount_cents) }}
-                            <span class="block text-xs text-kasmin-700">{{ $advance->isSettled() ? __('accounting.expenses.portal.settled', ['date' => $advance->settled_on?->isoFormat('L')]) : __('accounting.expenses.portal.open', ['amount' => \App\Support\Accounting\Money::format($advance->openCents())]) }}</span></span>
+                    @php($money = fn (int $cents) => \App\Support\Accounting\Money::format($cents))
+                    <li class="flex flex-wrap items-baseline justify-between gap-2 py-2" data-advance>
+                        <span class="min-w-0">{{ $advance->paid_on->isoFormat('L') }}@if ($advance->purpose) · {{ $advance->purpose }}@endif
+                            {{-- What happened to the advance (R37): receipts, returns in parts, a rest written off. --}}
+                            <span class="block text-xs text-kasmin-700">{{ __('accounting.expenses.portal.advance_receipts', ['amount' => $money($advance->receiptsCents())]) }}@if ($advance->returned_cents > 0) · {{ __('accounting.expenses.portal.advance_returned', ['amount' => $money($advance->returned_cents)]) }}@endif</span>
+                            @if ($advance->written_off_cents > 0)<span class="block text-xs text-kasmin-700" data-written-off>{{ __('accounting.expenses.portal.advance_written_off', ['amount' => $money($advance->written_off_cents), 'reason' => (string) $advance->write_off_reason]) }}</span>@endif
+                        </span>
+                        <span class="text-right">{{ $money($advance->amount_cents) }}
+                            <span class="block text-xs text-kasmin-700">{{ $advance->isSettled() ? __('accounting.expenses.portal.settled', ['date' => $advance->settled_on?->isoFormat('L')]) : __('accounting.expenses.portal.open', ['amount' => $money($advance->openCents())]) }}</span></span>
                     </li>
                 @endforeach
             </ul>
@@ -122,22 +116,4 @@
         </form>
     </section>
 
-    @if ($flatRates !== [])
-        <script>
-            // A flat rate needs no amount and no receipt, but a quantity; the purpose becomes a note.
-            (() => {
-                const form = document.querySelector('[data-expense-form]');
-                const kind = form?.querySelector('[data-kind]');
-                if (!form || !kind) return;
-                const update = () => {
-                    const flat = kind.value !== 'receipt';
-                    form.querySelectorAll('[data-receipt-only]').forEach((el) => { el.hidden = flat; el.querySelectorAll('input').forEach((i) => { i.required = !flat; i.disabled = flat; }); });
-                    form.querySelectorAll('[data-flat-only]').forEach((el) => { el.hidden = !flat; });
-                    form.querySelector('[name=purpose]').required = !flat;
-                };
-                kind.addEventListener('change', update);
-                update();
-            })();
-        </script>
-    @endif
 @endsection

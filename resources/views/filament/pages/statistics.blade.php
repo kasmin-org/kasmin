@@ -68,17 +68,27 @@
 
             @if ($costs)
                 <x-filament::section :heading="__('reports.costs')">
-                    <table class="w-full text-sm">
+                    <table class="w-full text-sm" data-costs>
                         <tr><td class="py-1 pe-4">{{ __('reports.income') }}</td><td class="py-1 ps-4" style="text-align:right">{{ $money($costs['income']) }}</td></tr>
                         <tr><td class="text-gray-500">{{ __('reports.of_which_open') }}</td><td style="text-align:right" class="text-gray-500">{{ $money($costs['open']) }}</td></tr>
                         <tr><td class="text-gray-500">{{ __('reports.discounts_given') }}</td><td style="text-align:right" class="text-gray-500">{{ $money($costs['discounts']) }}</td></tr>
-                        @foreach ($costs['costs_by_category'] as $cat => $cents)
-                            <tr><td class="py-1 pe-4">– {{ __('admin.finance.cost_categories.'.$cat) }}</td><td class="py-1 ps-4" style="text-align:right">{{ $money($cents) }}</td></tr>
-                        @endforeach
-                        <tr><td class="py-1 pe-4"><strong>{{ __('reports.result') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong @if ($costs['result'] < 0) style="color:#b91c1c" @endif>{{ $money($costs['result']) }}</strong></td></tr>
-                        <tr><td class="py-1 pe-4">{{ __('reports.cost_per_participant', ['count' => $costs['participants']]) }}</td><td class="py-1 ps-4" style="text-align:right">{{ $costs['per_participant'] !== null ? $money($costs['per_participant']) : '–' }}</td></tr>
+                        @if ($costs['costs'] !== null)
+                            <tr><td class="py-1 pe-4">{{ __('reports.costs_booked') }}</td><td class="py-1 ps-4" style="text-align:right">{{ $money($costs['costs']) }}</td></tr>
+                            @foreach ($costs['costs_by_account'] as $account => $cents)
+                                <tr><td class="py-1 pe-4 text-gray-500">– {{ $account }}</td><td class="py-1 ps-4 text-gray-500" style="text-align:right">{{ $money($cents) }}</td></tr>
+                            @endforeach
+                            <tr><td class="py-1 pe-4"><strong>{{ __('reports.result') }}</strong></td><td class="py-1 ps-4" style="text-align:right"><strong @if ($costs['result'] < 0) style="color:#b91c1c" @endif>{{ $money((int) $costs['result']) }}</strong></td></tr>
+                            <tr><td class="py-1 pe-4">{{ __('reports.cost_per_participant', ['count' => $costs['participants']]) }}</td><td class="py-1 ps-4" style="text-align:right">{{ $costs['per_participant'] !== null ? $money($costs['per_participant']) : '–' }}</td></tr>
+                        @endif
                     </table>
-                    @if ($costs['costs'] === 0)<p class="mt-2 text-xs text-gray-500">{{ __('reports.no_costs') }}</p>@endif
+                    @if ($costs['costs'] === null)
+                        <p class="mt-2 text-xs text-gray-500">{{ __('reports.costs_without_accounting') }}</p>
+                    @elseif ($costs['costs'] === 0)
+                        <p class="mt-2 text-xs text-gray-500">{{ __('reports.no_costs') }}</p>
+                    @endif
+                    @if (($costs['deferred'] ?? 0) !== 0)
+                        <p class="mt-2 text-xs text-gray-500" data-deferred>{{ __('reports.costs_deferred', ['amount' => $money($costs['deferred'])]) }}</p>
+                    @endif
                 </x-filament::section>
             @endif
 

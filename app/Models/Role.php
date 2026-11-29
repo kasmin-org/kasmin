@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
+use App\Support\Accounting\FourEyes;
 use Illuminate\Database\Eloquent\Model;
 
 /**
@@ -24,6 +25,13 @@ class Role extends Model
     public const BUILT_IN = ['administrator', 'board', 'treasurer', 'safety_officer', 'camp_leader', 'counsellor', 'auditor'];
 
     protected $guarded = ['id'];
+
+    protected static function booted(): void
+    {
+        // Permissions that change can change who approves expense claims (R34).
+        static::saved(fn () => FourEyes::checkAfterCommit());
+        static::deleted(fn () => FourEyes::checkAfterCommit());
+    }
 
     protected function casts(): array
     {

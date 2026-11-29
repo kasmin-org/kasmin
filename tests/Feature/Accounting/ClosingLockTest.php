@@ -48,6 +48,7 @@ class ClosingLockTest extends TestCase
                 app(Journal::class)->post(['date' => '2027-12-30', 'text' => 'More stamps'], [['account' => $postage, 'debit' => 4000, 'cost_center' => $admin->id], ['account' => 'cash', 'credit' => 4000]]);
             }
         });
+        /** @var array{allocations: array<int, array{cost: int}>, rows: list<array{cost_center: CostCenter, before: int, allocation: int, after: int}>} $preview */
         $preview = app(Closing::class)->close($year);
 
         $this->assertTrue($late);

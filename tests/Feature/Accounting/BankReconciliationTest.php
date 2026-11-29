@@ -296,16 +296,17 @@ class BankReconciliationTest extends TestCase
         $paid = app(SupplierInvoices::class)->pay($invoices, Account::system('bank'), '2027-07-05', true, true);
         $ids = array_map(fn ($p) => 'S'.$p->id, $paid['payments']);
         $this->assertSame(1, preg_match('#<EndToEndId>([^<]+)</EndToEndId>#', (string) $paid['sepa'], $m));
-        $this->assertLessThanOrEqual(35, strlen($m[1]));
-        $this->assertStringEndsWith('+', $m[1], 'not all ids fit');
-        $named = BankReconciliation::tokens($m[1]);
+        $id = $m[1] ?? '';
+        $this->assertLessThanOrEqual(35, strlen($id));
+        $this->assertStringEndsWith('+', $id, 'not all ids fit');
+        $named = BankReconciliation::tokens($id);
         $this->assertSame(array_slice($ids, 0, count($named)), $named, 'only whole ids, the first ones of the transfer');
         $this->assertLessThan(15, count($named));
         if ($ids[0] === 'S10') { // a fresh database (SQLite): the ids of the documentation
-            $this->assertSame('KASMIN-S10-11-12-13-14-15-16-17-18+', $m[1]);
+            $this->assertSame('KASMIN-S10-11-12-13-14-15-16-17-18+', $id);
         }
 
-        $this->import([['06.07.2027', '-150,00', $m[1].' Invoices L-1 to L-15', 'Hillside Lodge', '']]);
+        $this->import([['06.07.2027', '-150,00', $id.' Invoices L-1 to L-15', 'Hillside Lodge', '']]);
         $line = $this->line('150,00');
         $this->assertSame('matched', $line->status);
         $this->assertCount(15, $this->numbers($line));
@@ -334,8 +335,8 @@ class BankReconciliationTest extends TestCase
         $this->assertLessThan($period, $entry, 'the booking is read (and locked) before the period');
         $this->assertLessThan($period, $statement, 'and the statement before anything else is read');
         if (DB::getDriverName() !== 'sqlite') {
-            $this->assertStringContainsString('for update', $queries[$entry]);
-            $this->assertMatchesRegularExpression('/lock in share mode|for share/', $queries[$statement]);
+            $this->assertStringContainsString('for update', $queries[(int) $entry]);
+            $this->assertMatchesRegularExpression('/lock in share mode|for share/', $queries[(int) $statement]);
         }
         $this->assertSame('open', SupplierInvoice::query()->findOrFail($house->id)->status);
     }

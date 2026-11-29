@@ -161,7 +161,7 @@ class ExpenseClaimsAdminTest extends TestCase
         $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'pay_expense_claims', 'arguments' => ['claims' => [$second['id']], 'account' => 'bank', 'date' => now()->toDateString()]]])->assertOk();
         $this->assertFalse((bool) $answer->json('result.isError'), (string) $answer->json('result.content.0.text'));
-        $this->assertSame('paid', ExpenseClaim::query()->findOrFail($second['id'])->status);
+        $this->assertSame('paid', ExpenseClaim::query()->findOrFail((int) $second['id'])->status);
         $this->assertSame(1, TransferBatch::query()->count(), 'no transfer file for the payout via MCP');
 
         $advance = $this->withToken($write)->postJson('/api/v1/advances', ['person' => $this->kim->public_id, 'amount' => 50, 'account' => 'cash', 'date' => now()->toDateString()])->assertCreated()->json('data');

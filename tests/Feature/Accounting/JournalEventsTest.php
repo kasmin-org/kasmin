@@ -247,12 +247,7 @@ class JournalEventsTest extends TestCase
             'account_id' => Account::query()->where('name', 'Accommodation')->value('id'), 'event_id' => $this->weekend->id]);
         $this->assertFalse(JournalLine::query()->where('event_id', $this->weekend->id)->exists());
         Livewire::test(EditEvent::class, ['record' => $this->weekend->getRouteKey()])->assertActionHidden('delete');
-        try {
-            $this->weekend->delete();
-            $this->fail('deleted');
-        } catch (AccountingException $e) {
-            $this->assertStringContainsString('supplier invoices or expense claims', $e->getMessage());
-        }
+        $this->assertThrows(fn () => $this->weekend->delete(), AccountingException::class, 'supplier invoices or expense claims');
         $invoice->forceFill(['event_id' => null])->save();
 
         // A claim waiting for its decision.

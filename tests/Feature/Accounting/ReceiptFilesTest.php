@@ -49,7 +49,7 @@ class ReceiptFilesTest extends TestCase
         $this->treasurer = User::query()->create(['name' => 'Terry', 'email' => 'treasurer@example.org', 'password' => 'x', 'person_id' => $person->id]);
     }
 
-    /** @return list<array<string, mixed>> */
+    /** @return list<array{account: Account|string, debit?: int, credit?: int}> */
     private function lines(): array
     {
         return [['account' => Account::query()->where('name', 'Food')->firstOrFail(), 'debit' => 1000], ['account' => 'cash', 'credit' => 1000]];

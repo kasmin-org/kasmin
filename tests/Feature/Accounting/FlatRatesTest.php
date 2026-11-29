@@ -217,7 +217,12 @@ class FlatRatesTest extends TestCase
         // The form: a search finds only the team, not everybody of the organisation.
         $this->actingAs($login)->withSession(['two_factor_passed' => true]);
         $page = Livewire::test(FlatRatesRelationManager::class, ['ownerRecord' => $this->camp, 'pageClass' => EditEvent::class])->mountTableAction('assign', $this->rate('Mileage'));
-        $select = collect($page->instance()->getSchema('mountedActionSchema0')?->getFlatComponents() ?? [])->first(fn ($c) => $c instanceof Select && $c->getName() === 'person_id');
+        $component = $page->instance();
+        $this->assertInstanceOf(FlatRatesRelationManager::class, $component);
+        $select = null;
+        foreach ($component->getSchema('mountedActionSchema0')?->getFlatComponents() ?? [] as $field) {
+            $select = $field instanceof Select && $field->getName() === 'person_id' ? $field : $select;
+        }
         $this->assertInstanceOf(Select::class, $select);
         $this->assertSame([], $select->getSearchResults('Kim'));
         $this->assertSame([$team->id => 'Tess Lee'], $select->getSearchResults('tess'));

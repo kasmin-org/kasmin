@@ -447,8 +447,10 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 - **Pauschalen einer Veranstaltung:** `GET /events/{id}/flat-rates` – die Pauschalen (`name`, `amount` je Einheit, `unit`,
   `rate` als Text, `account`, `cost_center`) mit den Auslagen, die daraus entstanden sind (`assignments`: Person, Menge,
   Betrag, Status). `PUT /events/{id}/flat-rates` mit `rates` ersetzt die Liste in der gesendeten Reihenfolge: `id` für eine
-  bestehende Pauschale, `name` (eindeutig in der Veranstaltung), `amount` in Euro je Einheit, `unit` = `km`, `day`, `night`,
-  `hour`, `piece` oder `once`, `account` und `cost_center` per ID oder genauem Namen (ohne Angabe *Sonstige Ausgaben* und die
+  bestehende Pauschale, `name` (eindeutig in der Veranstaltung), `amount` in Euro je Einheit, `unit` = eine Standardeinheit
+  (`km`, `day`, `night`, `hour`, `piece`; auch ihre deutschen oder englischen Namen, z. B. `Nacht`), ein beliebiger anderer Text bis
+  30 Zeichen (z. B. `Mahlzeit`) oder leer/`null` für einen festen Betrag (`once` früherer Versionen heißt dasselbe; Antworten zeigen
+  `unit` wie gespeichert und `unit_label` wie angezeigt), `account` und `cost_center` per ID oder genauem Namen (ohne Angabe *Sonstige Ausgaben* und die
   Kostenstelle der Reihe der Veranstaltung); eine Pauschale, die jemand hat, darf nicht fehlen. `POST /events/{id}/flat-rates/copy`
   übernimmt die Pauschalen der letzten Veranstaltung derselben Reihe (`copied`, `from`). `POST /flat-rates/{id}/assign`
   (`person`, `quantity`, optional `note` und `date`) weist einer Person eine Pauschale einmal zu und antwortet mit der

@@ -433,7 +433,9 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - **Flat rates of an event:** `GET /events/{id}/flat-rates` – the rates (`name`, `amount` per unit, `unit`, `rate` as text,
   `account`, `cost_center`) with the claims made from each (`assignments`: person, quantity, amount, status).
   `PUT /events/{id}/flat-rates` with `rates` replaces the list in the order sent: `id` for an existing rate, `name` (unique in
-  the event), `amount` in euro per unit, `unit` = `km`, `day`, `night`, `hour`, `piece` or `once`, `account` and
+  the event), `amount` in euro per unit, `unit` = a standard unit (`km`, `day`, `night`, `hour`, `piece`; also their names in German or English, e.g. `Nacht`),
+  any other text up to 30 characters (e.g. `meal`), or empty/`null` for a fixed amount (`once` of earlier versions means the same;
+  answers show `unit` as stored and `unit_label` as shown), `account` and
   `cost_center` by id or exact name (default: *Other expenses* and the cost centre of the series of the event); a rate somebody has cannot
   be left out. `POST /events/{id}/flat-rates/copy` copies the rates of the latest event of the same series (`copied`,
   `from`). `POST /flat-rates/{id}/assign` (`person`, `quantity`, optional `note` and `date`) assigns a rate to a person once

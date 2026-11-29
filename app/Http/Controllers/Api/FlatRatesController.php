@@ -10,7 +10,6 @@ use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\FlatRates;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 
 /**
  * Flat rates of an event (R39): the list (name, amount per unit, unit, expense account, cost centre) and the
@@ -28,7 +27,8 @@ class FlatRatesController extends ApiController
 
     /**
      * Replaces the list, in the order sent: a rate with "id" is changed, one without is new, one that is not listed is
-     * removed – refused while somebody has it. amount per unit in euro; unit km, day, night, hour, piece or once;
+     * removed – refused while somebody has it. amount per unit in euro; unit: a standard unit (km, day, night, hour, piece),
+     * any other text up to 30 characters (e.g. "meal"), or empty/null for a fixed amount without a quantity (Q18);
      * account and cost_center by id or exact name (empty: the standard expense account, the cost centre of the event).
      * A change counts for the next assignments only; claims keep their amount.
      */
@@ -41,13 +41,13 @@ class FlatRatesController extends ApiController
             'rates.*.id' => ['sometimes', 'nullable', 'integer', 'distinct'],
             'rates.*.name' => ['required', 'string', 'max:80'],
             'rates.*.amount' => ['required', 'numeric', 'min:0.01', 'max:100000'],
-            'rates.*.unit' => ['required', Rule::in(EventFlatRate::UNITS)],
+            'rates.*.unit' => ['sometimes', 'nullable', 'string', 'max:'.EventFlatRate::UNIT_LENGTH],
             'rates.*.account' => ['sometimes', 'nullable'],
             'rates.*.cost_center' => ['sometimes', 'nullable'],
         ]);
         $rates = [];
         foreach (array_values($data['rates']) as $i => $rate) {
-            $rates[] = ['id' => $rate['id'] ?? null, 'name' => (string) $rate['name'], 'amount_cents' => (int) round(((float) $rate['amount']) * 100), 'unit' => (string) $rate['unit'],
+            $rates[] = ['id' => $rate['id'] ?? null, 'name' => (string) $rate['name'], 'amount_cents' => (int) round(((float) $rate['amount']) * 100), 'unit' => $rate['unit'] ?? null,
                 'account_id' => $this->expenseAccountRef($rate['account'] ?? null, "rates.{$i}.account"), 'cost_center_id' => $this->costCenterRef($rate['cost_center'] ?? null, "rates.{$i}.cost_center")];
         }
         try {
@@ -74,7 +74,7 @@ class FlatRatesController extends ApiController
     }
 
     /**
-     * Assigns a flat rate to a person (public id), once per rate, with a quantity (not for a rate "once"), an optional note
+     * Assigns a flat rate to a person (public id), once per rate, with a quantity (not for a fixed amount without a unit), an optional note
      * and the day (default: the last day of the event, not after today). The answer is the expense claim: approved at once
      * when the owner of the token may approve it (not with the four-eyes principle on), otherwise submitted.
      */
@@ -108,7 +108,7 @@ class FlatRatesController extends ApiController
     public static function rate(EventFlatRate $rate): array
     {
         return [
-            'id' => $rate->id, 'name' => $rate->name, 'amount' => $rate->amount_cents / 100, 'unit' => $rate->unit, 'rate' => $rate->rate(),
+            'id' => $rate->id, 'name' => $rate->name, 'amount' => $rate->amount_cents / 100, 'unit' => $rate->unit, 'unit_label' => EventFlatRate::unitLabel($rate->unit), 'rate' => $rate->rate(),
             'account' => $rate->account_id, 'account_name' => $rate->account?->name, 'cost_center' => $rate->cost_center_id, 'cost_center_name' => $rate->costCenter?->name,
             'assignments' => array_values($rate->claims()->with('person')->orderBy('id')->get()->map(fn (ExpenseClaim $claim) => [
                 'claim' => $claim->id, 'person' => $claim->person->public_id, 'name' => $claim->person->fullName(),

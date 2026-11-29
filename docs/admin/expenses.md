@@ -111,11 +111,23 @@ travel allowance. These **flat rates belong to the event** – every event has i
 assigns them**; nobody chooses a flat rate in the portal.
 
 **The list.** *Events → (the event) → Flat rates → Add flat rate*: the name (e.g. *Mileage*), the amount per unit, the unit
-(*per km*, *per day*, *per night*, *per hour*, *per piece*, or *once* – a fixed amount), the expense account (default *Other
+(typed freely, with suggestions – see *Units* below; empty: a fixed amount), the expense account (default *Other
 expenses*) and, with cost centres, a cost centre (empty: the cost centre of the series of the event). An event can have
 any number of flat rates; a name is used once per event. **Copy from …** takes over the list of the latest event of the same
 series – only the names that are missing –, and then you adapt it. Copying an event (also from a template or for a new
 season) copies its flat rates as well, but never who has one.
+
+**Units.** The field *Unit* takes any text and suggests the standard units – *km*, *day*, *night*, *hour*, *piece* – and every
+unit already used by a flat rate of any event (e.g. *meal* or *bag*), so the same unit is written the same way everywhere. The
+standard units are stored as such and shown in the language of the installation (typed as *Tag* or *days*, it is the unit
+*day*: *0,42 € per km*, *25,00 € per night*, *2 nights*); any other unit is shown as typed (*12,00 € per meal*, *3 meal*).
+**Empty** means a fixed amount without a quantity: *90,00 € once* – assigning asks for no quantity. Up to 30 characters.
+
+```text
+Unit  [ meal          ▾ ]   suggestions: km · day · night · hour · piece · bag · meal (used before)
+Meals  12,00 € per meal  ──► assigned with quantity 3 ──► expense claim 36,00 "Meals: 3 meal × 12,00 €"
+Travel allowance (empty unit)  90,00 € once  ──► assigned ──► expense claim 90,00
+```
 
 **Who.** The people who may edit the event (e.g. its camp leader) and the finance roles that may edit set up the list and
 assign. Everybody else who may open the event sees the rates; who got which amount (the column *Assigned to*) only those
@@ -123,7 +135,7 @@ who manage the event and the finance roles (also *Auditors*).
 
 **Assigning.** *Assign* in the row of a rate asks for the person (the team of the event is suggested; anybody else can be
 searched by the finance roles and those who may see the people – somebody who may only edit the event chooses from its team,
-and REST and MCP refuse anybody else for them too), the **quantity** (e.g. 230 km; not for a rate *once*), the day (default: the last day of the event, at most
+and REST and MCP refuse anybody else for them too), the **quantity** (e.g. 230 km; not for a fixed amount), the day (default: the last day of the event, at most
 today) and an optional note. Kasmin makes an **expense claim** of rate × quantity without a receipt, on the account and cost
 centre of the rate, with a purpose like *Mileage: 230 km × 0,42 € – to the camp and back*. A person gets **each rate once**:
 a second time is refused. A rejected claim does not count – a wrong quantity is corrected by rejecting the claim and

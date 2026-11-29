@@ -86,7 +86,10 @@ class FlatRatesRelationManager extends RelationManager
         return $schema->columns(['md' => 2])->components([
             TextInput::make('name')->label(__('accounting.flat_rates.name'))->required()->maxLength(80)->placeholder(__('accounting.flat_rates.name_placeholder')),
             MoneyInput::input('amount_cents', __('accounting.flat_rates.amount'))->required()->minValue(0.01),
-            Select::make('unit')->label(__('accounting.flat_rates.unit'))->options(__('accounting.flat_rates.unit_options'))->default('km')->required()->selectablePlaceholder(false),
+            // Q18: typed freely, with the standard units and the units used so far as suggestions; empty: a fixed amount.
+            TextInput::make('unit')->label(__('accounting.flat_rates.unit'))->default(fn () => EventFlatRate::unitLabel('km'))->maxLength(EventFlatRate::UNIT_LENGTH)
+                ->datalist(fn () => EventFlatRate::suggestions())->placeholder(__('accounting.flat_rates.unit_none'))->helperText(__('accounting.flat_rates.unit_hint'))
+                ->formatStateUsing(fn (?string $state) => EventFlatRate::unitLabel($state)),
             Select::make('account_id')->label(__('accounting.expenses.admin.account'))->default(fn () => ExpenseClaims::defaultAccount()?->id)
                 ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
             Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
@@ -156,8 +159,8 @@ class FlatRatesRelationManager extends RelationManager
                         : array_filter(FlatRates::team($this->event()), fn (string $name) => str_contains(mb_strtolower($name), mb_strtolower($search))))
                     ->getOptionLabelUsing(fn ($value) => $this->mayChooseAnybody() ? Person::query()->whereKey((int) $value)->first()?->fullName() : (FlatRates::team($this->event())[(int) $value] ?? null))
                     ->helperText(fn () => $this->mayChooseAnybody() ? __('accounting.flat_rates.person_hint') : __('accounting.flat_rates.person_team_hint')),
-                TextInput::make('quantity')->label(__('accounting.flat_rates.quantity', ['unit' => trans_choice('accounting.flat_rates.units.'.$record->unit, 2)]))
-                    ->numeric()->minValue(0.01)->maxValue(100000)->required()->visible($record->unit !== 'once'),
+                TextInput::make('quantity')->label(__('accounting.flat_rates.quantity', ['unit' => EventFlatRate::unitLabel($record->unit, 2)]))
+                    ->numeric()->minValue(0.01)->maxValue(100000)->required()->visible(! $record->fixed()),
                 DatePicker::make('date')->label(__('accounting.expenses.admin.date'))->required()->maxDate(now()),
                 TextInput::make('note')->label(__('accounting.flat_rates.note'))->maxLength(150),
             ])

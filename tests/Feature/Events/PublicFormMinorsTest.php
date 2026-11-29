@@ -17,14 +17,17 @@ use App\Models\PublicForm;
 use App\Models\Role;
 use App\Support\Auth\Logins;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardians;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
+use RuntimeException;
 use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
@@ -216,6 +219,26 @@ class PublicFormMinorsTest extends TestCase
         $this->assertSame(0, GuardianInvitation::query()->count());
         $this->assertSame([], $mia->guardians()->pluck('people.id')->all());
         $this->assertSame('existing_person', AuditEvent::query()->where('action', 'guardian.consent_not_asked')->sole()->meta['reason'] ?? null);
+    }
+
+    /** F6 (0.36): the mail to the legal guardian goes only once the confirmation of the minor is saved. */
+    public function test_the_mail_to_the_legal_guardian_waits_for_the_commit(): void
+    {
+        $form = $this->form();
+        $mia = Person::factory()->create(['first_name' => 'Mia', 'last_name' => 'Lee', 'birth_date' => '2014-05-05', 'locale' => 'en']);
+        $guardian = ['first_name' => 'Sam', 'last_name' => 'Lee', 'email' => 'sam.lee@example.org', 'consent' => 'agreed'];
+        try {
+            DB::transaction(function () use ($mia, $guardian, $form) {
+                app(Guardians::class)->requestConsent($mia, $guardian, $form);
+                throw new RuntimeException('rolled back');
+            });
+        } catch (RuntimeException) {
+        }
+        Mail::assertNotSent(GuardianConsentMail::class);
+        $this->assertSame(0, GuardianInvitation::query()->count());
+
+        DB::transaction(fn () => app(Guardians::class)->requestConsent($mia, $guardian, $form));
+        Mail::assertSent(GuardianConsentMail::class, 1);
     }
 
     public function test_adults_and_installations_without_children_name_no_legal_guardian(): void

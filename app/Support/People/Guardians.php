@@ -131,7 +131,10 @@ class Guardians
                 'email' => $email, 'child_ids' => [$child->id], 'consent' => (string) ($guardian['consent'] ?? '')],
         ]);
         Audit::record('guardian.consent_requested', $child, null, ['form' => $form->slug], 'system');
-        Mail::to($email)->locale(Language::current())->send(new GuardianConsentMail($child->fullName(), $form->titleText(), route('guardian.invitation', $token), self::INVITATION_DAYS));
+        // Only once the confirmation of the minor is saved (F6): a confirmation rolled back sends no link that leads nowhere.
+        $mail = new GuardianConsentMail($child->fullName(), $form->titleText(), route('guardian.invitation', $token), self::INVITATION_DAYS);
+        $locale = Language::current();
+        DB::afterCommit(fn () => Mail::to($email)->locale($locale)->send($mail));
     }
 
     public function find(string $token): ?GuardianInvitation

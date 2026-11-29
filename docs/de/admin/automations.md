@@ -64,10 +64,43 @@ Der Scheduler (Cronjob, siehe [Hosting](hosting.md)) prüft die Automatisierunge
 3. **Bedingungen**: dieselben Regeln wie bei Gruppen (Alter, Mitgliedschaft, Rolle, Gruppe, Anzahl der Veranstaltungen) und *Nur einmal pro Person*.
 4. **Was passiert**, Schritt für Schritt: E-Mail senden, in eine Gruppe aufnehmen oder aus einer Gruppe entfernen, den Status der Anmeldung ändern (bestätigt,
    teilgenommen, nicht erschienen, storniert – nie an der Warteliste vorbei), eine Aufgabe für das Team (Benachrichtigungsthema *Aufgaben aus Automatisierungen*),
-   Webhooks aufrufen (`automation.custom`), einen Rechnungsentwurf erstellen (diesen Schritt kann nur ergänzen, wer Rechnungen erstellen darf).
+   Webhooks aufrufen (`automation.custom`), einen Rechnungsentwurf auf ein eigenes Ertragskonto und eine eigene Kostenstelle erstellen (diesen Schritt kann nur ergänzen, wer
+   Rechnungen erstellen darf, siehe unten).
 
 Automatisierungen können andere Automatisierungen starten; Ketten werden nach drei Schritten abgeschnitten, damit nichts im Kreis läuft. Ein Problem in einer Automatisierung
 hält nie die Änderung auf, die sie gestartet hat. Mitgelieferte Automatisierungen können ausgeschaltet, aber nicht gelöscht werden.
+
+### Rechnungsentwürfe einer eigenen Automatisierung
+
+Der Schritt *Rechnungsentwurf erstellen* erstellt eine Einzelrechnung für die Person (an ihre erste erziehungsberechtigte Person, wenn sie
+eine hat) mit einer Position: Beschreibung und Betrag. Wie jede Position einer Einzelrechnung ([Rechnungen](invoices.md)) wird sie auf
+ein **Ertragskonto** und eine **Kostenstelle** des Schritts gebucht:
+
+| Feld | Vorgeschlagen (und wenn leer) | Sichtbar |
+|---|---|---|
+| *Ertragskonto* | *Sonstige Einnahmen* | solange die Buchhaltung verwendet wird |
+| *Kostenstelle* | die Standard-Kostenstelle des Ertragskontos, sonst die Standard-Kostenstelle; sie folgt dem Konto, bis eine andere gewählt ist | solange Kostenstellen verwendet werden |
+
+Wählbar sind nur aktive Ertragskonten, nicht *Gewährte Ermäßigungen*. Was das Formular nicht zeigt, gilt nicht: Ohne Buchhaltung wird der
+Entwurf auf *Sonstige Einnahmen* gebucht, ohne Kostenstellen auf die Standard-Kostenstelle des Kontos. Der Probelauf nennt beides, z. B.
+`Rechnungsentwurf erstellen: T-Shirt 15 € (T-Shirts · Sommerlager)`.
+
+Beispiel: Die Automatisierung *T-Shirts* (Teilnehmende einer Veranstaltung, per Knopf) erstellt für 12 Teilnehmende je einen Entwurf über
+15,00 auf das eigene Ertragskonto *T-Shirts* und die Kostenstelle *Sommerlager*. Nach der Freigabe gibt es 12 Entwürfe, zusammen 180,00;
+jeder wird wie gewohnt geprüft und ausgestellt, danach zeigt das Lager 180,00 Ertrag auf *T-Shirts*:
+
+```text
+Automatisierung „T-Shirts“ ──► 12 × Entwurf „T-Shirt 15,00“ ──► prüfen, ausstellen ──► Buchung: Forderungen 15,00 / T-Shirts 15,00 [Sommerlager]
+```
+
+Der Entwurf entsteht, wenn der Schritt läuft: Ein inzwischen ausgeschaltetes Konto oder eine gelöschte Kostenstelle **hält den Schritt mit
+einem Fehler an** (der Lauf gilt als fehlgeschlagen, das Team bekommt die Benachrichtigung *Fehler in Automatisierungen*), statt
+unbemerkt anderswo zu buchen – wählen Sie in der Automatisierung ein anderes. Automatisierungen von vor 0.34 haben keines der Felder und
+behalten den Vorschlag.
+
+REST und MCP: In `config.steps` von `POST|PATCH /automations` (`create_automation`, `update_automation`) nimmt der Schritt `invoice`
+`revenue_account` und `cost_center` – Id oder genauer Name, leer für den Vorschlag. `GET` zeigt beide mit Name und Id
+(`revenue_account`, `revenue_account_id`, `cost_center`, `cost_center_id`); was es antwortet, lässt sich unverändert zurückschicken.
 
 ## Zeitplan
 

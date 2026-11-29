@@ -64,10 +64,42 @@ The scheduler (cron job, see [Hosting](hosting.md)) checks the automations every
 3. **Conditions**: the same rules as for groups (age, membership, role, group, number of events), and *only once per person*.
 4. **What happens**, step by step: send a mail, add to or remove from a group, change the status of the registration (confirmed,
    attended, not shown up, cancelled – never past the waitlist), a task for the team (notification topic *Tasks from automations*),
-   call webhooks (`automation.custom`), create an invoice draft (only people with the right to make invoices can add this step).
+   call webhooks (`automation.custom`), create an invoice draft on an income account and a cost centre of its own (only people with the right to make invoices can add this
+   step, see below).
 
 Automations can start other automations; chains are cut after three steps, so nothing runs in circles. A problem in an automation
 never stops the change that started it. Shipped automations can be switched off, but not deleted.
+
+### Invoice drafts of an own automation
+
+The step *Create invoice draft* makes a single invoice for the person (to its first legal guardian, if it has one) with one line:
+description and amount. Like every line of a single invoice ([Invoices](invoices.md)) the line is booked on an **income account** and a
+**cost centre** of the step:
+
+| Field | Suggested (and when empty) | Shown |
+|---|---|---|
+| *Income account* | *Other income* | while the accounting is used |
+| *Cost centre* | the standard cost centre of the income account, otherwise the standard cost centre; it follows the account until another one is chosen | while cost centres are used |
+
+Only active income accounts can be chosen, not *Discounts given*. What the form does not show is not in effect: without the accounting
+the draft is booked on *Other income*, without cost centres on the standard cost centre of the account. The dry run names both, e.g.
+`Create invoice draft: T-shirt 15 € (T-shirts · Summer camp)`.
+
+Example: the automation *T-shirts* (participants of an event, by button) creates for 12 participants a draft of 15.00 each on the own
+income account *T-shirts* and the cost centre *Summer camp*. After the approval there are 12 drafts of 180.00 in all; each is checked and
+issued as usual, and once issued the camp shows 180.00 income on *T-shirts*:
+
+```text
+automation "T-shirts" ──► 12 × draft "T-shirt 15.00" ──► check, issue ──► booking: Receivables 15.00 / T-shirts 15.00 [Summer camp]
+```
+
+The draft is made when the step runs: an account switched off or a cost centre deleted since then **stops the step with an error** (the
+run is marked as failed, the team gets the notification *Automation errors*) instead of booking somewhere else unnoticed – choose
+another one in the automation. Automations from before 0.34 have neither field and keep the suggestion.
+
+REST and MCP: in `config.steps` of `POST|PATCH /automations` (`create_automation`, `update_automation`) the step `invoice` takes
+`revenue_account` and `cost_center` – id or exact name, empty for the suggestion. `GET` shows both with name and id
+(`revenue_account`, `revenue_account_id`, `cost_center`, `cost_center_id`); what it answers can be sent back unchanged.
 
 ## Schedule
 

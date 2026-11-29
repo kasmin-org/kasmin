@@ -2,7 +2,7 @@
 
 ## Questions of an event
 
-1. *Events → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family* (the family that the legal guardians link, see [families.md](families.md)); consents that
+1. *Events → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family* (shared by the children with exactly the same legal guardians, see [families.md](families.md)); consents that
    are marked required must be given.
 2. *Events → edit → Roles*: choose the form under **Questions when registering**. Every role can have its own form.
 

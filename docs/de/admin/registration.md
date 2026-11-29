@@ -3,7 +3,7 @@
 ## Fragen einer Veranstaltung
 
 1. *Veranstaltungen → Formulare → Neu*: Art **Fragen einer Veranstaltung**. Jede Frage wird *pro teilnehmender Person* oder *einmal pro Familie*
-   (der Familie, die die Erziehungsberechtigten verbinden, siehe [families.md](families.md)) gestellt; Einwilligungen, die als Pflicht markiert sind, müssen gegeben werden.
+   (geteilt von den Kindern mit genau denselben Erziehungsberechtigten, siehe [families.md](families.md)) gestellt; Einwilligungen, die als Pflicht markiert sind, müssen gegeben werden.
 2. *Veranstaltungen → Bearbeiten → Rollen, Plätze und Altersgrenzen*: Wählen Sie das Formular unter **Fragen bei der Anmeldung**.
    Jede Rolle kann ihr eigenes Formular haben.
 

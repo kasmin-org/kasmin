@@ -229,7 +229,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 - **BREAKING: families are no longer stored** (R2). Everybody linked through child ↔ legal guardian is one family automatically
   (siblings, half and step siblings, large patchwork families); the sibling discount, the waitlist priority *Sibling takes part*,
-  divisions, registration rounds, questions *once per family* and mails to families work with it. Invoices: one per paying person
+  divisions, registration rounds and mails to families work with it; questions *once per family* are shared only by children
+  with exactly the same legal guardians (a half sibling is asked again: privacy). Invoices: one per paying person
   and instalment of an event (all its children together, never split); the sibling discount counts the whole family whoever pays.
   Invoices in the portal are seen by their payer only. Mails to a family go to each recipient with its own children only. The
   update converts every family once (best effort: links stay, the invoice recipient pays, the family address goes to the members

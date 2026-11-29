@@ -30,7 +30,7 @@ What uses the family:
 | Waitlist | with the criterion *priority*, whoever has somebody of the family taking part gets the priority *Sibling takes part* |
 | Group division | "siblings apart / together" treats everybody of the family as siblings |
 | Registration rounds | one offer per family, listing its children |
-| Questions "once per family" | answered for the first child, not asked again for its siblings |
+| Questions "once per family" | answered for the first child, not asked again for its siblings with **exactly the same legal guardians**; a half sibling with another legal guardian is asked again (its legal guardians must not read or overwrite what the other side answered) |
 | Mails to families | one mail per recipient, listing *its* children (see below) |
 
 **Why:** a stored family had to be kept up to date by hand (new partner, separated legal guardians, a child of two

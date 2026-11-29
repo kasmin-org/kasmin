@@ -31,7 +31,7 @@ Wo die Familie verwendet wird:
 | Warteliste | mit dem Kriterium *Vorrang* bekommt den Vorrang *Geschwister nimmt teil*, wer jemanden aus der Familie dabei hat |
 | Gruppeneinteilung | „Geschwister getrennt / zusammen“ behandelt alle aus der Familie als Geschwister |
 | Anmelderunden | ein Angebot je Familie mit ihren Kindern |
-| Fragen „einmal pro Familie“ | beim ersten Kind beantwortet, bei den Geschwistern nicht noch einmal gefragt |
+| Fragen „einmal pro Familie“ | beim ersten Kind beantwortet, bei Geschwistern mit **genau denselben Erziehungsberechtigten** nicht noch einmal gefragt; ein Halbgeschwister mit anderen Erziehungsberechtigten wird erneut gefragt (dessen Erziehungsberechtigte sollen nicht lesen oder überschreiben, was die andere Seite geantwortet hat) |
 | Mails an Familien | eine Mail je Empfänger:in mit *ihren* Kindern (siehe unten) |
 
 **Warum:** Eine gespeicherte Familie musste von Hand gepflegt werden (neue:r Partner:in, getrennt lebende

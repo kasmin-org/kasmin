@@ -107,8 +107,10 @@ class RegistrationAnswersTest extends TestCase
         $this->assertSame(['friends', 'friends'], array_column($answers->rows, $column));
         $this->assertNotContains('Wish', $answers->headers, 'confidential answers are not on the list');
 
-        // The family is found through the legal guardians: a half sibling (another legal guardian of Ben) is not asked
-        // again, a child of another family is.
+        // Shared only between children with exactly the same legal guardians (privacy, decided for 0.34): a half sibling
+        // (Robin is a further legal guardian of Ben and the only one of the half sibling) is asked again – Robin must not read
+        // or overwrite what Ann's legal guardian answered. A child of another family is asked anyway. A full sibling with the
+        // same legal guardians shares the answer (Ann and Ben above).
         $form = Form::query()->where('key', 'camp_questions')->with('fields')->firstOrFail();
         $robin = Person::factory()->create();
         app(Guardianships::class)->add($this->ben, $robin, 'test');
@@ -116,7 +118,11 @@ class RegistrationAnswersTest extends TestCase
         app(Guardianships::class)->add($half, $robin, 'test');
         $other = Person::factory()->create(['birth_date' => '2017-01-01']);
         app(Guardianships::class)->add($other, Person::factory()->create(), 'test');
-        $this->assertSame([false, true], [app(RegistrationAnswers::class)->asksFamily($this->event, $form, $half), app(RegistrationAnswers::class)->asksFamily($this->event, $form, $other)]);
+        $this->assertSame([true, true], [app(RegistrationAnswers::class)->asksFamily($this->event, $form, $half), app(RegistrationAnswers::class)->asksFamily($this->event, $form, $other)]);
+        $this->assertTrue(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $this->ben->refresh()), 'Ben has another legal guardian now than Ann');
+        $twin = Person::factory()->create(['birth_date' => '2016-01-01']);
+        app(Guardianships::class)->add($twin, Person::query()->findOrFail($this->person->id), 'test');
+        $this->assertFalse(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $twin), 'the same legal guardian as Ann: shared');
     }
 
     public function test_answers_can_be_changed_until_the_date(): void

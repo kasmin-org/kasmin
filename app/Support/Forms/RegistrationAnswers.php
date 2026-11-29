@@ -10,6 +10,7 @@ use App\Models\Person;
 use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\People\Families;
+use App\Support\People\Guardianships;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -47,9 +48,27 @@ class RegistrationAnswers
         if (count($family) < 2) {
             return null;
         }
+        // Shared only between children with exactly the same legal guardians (running guardianships): in a patchwork family
+        // the legal guardians of a half sibling must not read or overwrite what the other side answered. The sibling
+        // discount still counts the whole family (Billing).
+        $mine = self::guardiansOf($person->id);
+        foreach (RegistrationAnswer::query()->where('event_id', $eventId)->where('form_id', $form->id)->whereNull('participation_id')
+            ->whereIn('person_id', $family)->latest('id')->get() as $answer) {
+            if ((int) $answer->person_id === $person->id || ($mine !== [] && self::guardiansOf((int) $answer->person_id) === $mine)) {
+                return $answer;
+            }
+        }
 
-        return RegistrationAnswer::query()->where('event_id', $eventId)->where('form_id', $form->id)->whereNull('participation_id')
-            ->whereIn('person_id', $family)->latest('id')->first();
+        return null;
+    }
+
+    /** @return list<int> the running legal guardians of a person, sorted */
+    private static function guardiansOf(int $personId): array
+    {
+        $ids = Guardianships::guardianIds($personId);
+        sort($ids);
+
+        return $ids;
     }
 
     /**

@@ -9,6 +9,8 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
+use App\Support\Api\ApiContext;
+use App\Support\Auth\Permissions;
 use App\Support\Events\Organisers;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
@@ -42,7 +44,10 @@ final class AttendanceList
     {
         $columns = [];
         foreach (self::STANDARD as $key) {
-            $columns[$key] = (string) __('calendar.attendance.columns.'.$key);
+            // The address is on the person page, not on the lists of an event: only with the area People for this event.
+            if ($key !== 'address' || self::mayPeople($event)) {
+                $columns[$key] = (string) __('calendar.attendance.columns.'.$key);
+            }
         }
         foreach ($this->personFields->fields() as $field) {
             if (PersonFields::visibleNow($field, $event->id)) {
@@ -54,6 +59,17 @@ final class AttendanceList
         }
 
         return $columns;
+    }
+
+    /** Whether whoever asks now may see the people of the event (People: view, also for the own events; via the API people:read). */
+    private static function mayPeople(Event $event): bool
+    {
+        if (ApiContext::token() !== null) {
+            return ApiContext::allows('people:read');
+        }
+        $user = auth()->user();
+
+        return ! $user instanceof Person || Permissions::allowsEvent($user, $event->id, 'view', 'people');
     }
 
     /** @return list<string> the role and the questions marked for the attendance list (e.g. the proxy) */

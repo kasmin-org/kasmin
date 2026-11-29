@@ -56,6 +56,7 @@ return [
             'both' => 'Entweder den letzten Tag oder die Anzahl der Termine, nicht beides.', 'until_range' => 'Der letzte Tag ist am oder nach dem ersten und höchstens :years Jahre später.',
             'count' => 'Die Anzahl der Termine ist 1 bis :max.', 'already' => 'Diese Veranstaltung ist schon ein Termin einer Wiederholung (oder eine Vorlage).', 'no_dates' => 'Die Regel ergibt keinen Termin nach diesem.',
             'none' => 'Diese Veranstaltung ist kein Termin einer Wiederholung.', 'scope' => 'Wählen Sie „following“ oder „all“.', 'from' => 'Die Regel lässt sich erst ab dem ersten Termin ändern.',
+            'rights' => 'Sie dürfen diese Termine nicht ändern: Dazu braucht es das Recht, Veranstaltungen anzulegen, und jeden Termin der Wiederholung zu bearbeiten.',
             'no_source' => 'Es gibt keinen Termin mehr, von dem kopiert werden kann.',
         ],
     ],

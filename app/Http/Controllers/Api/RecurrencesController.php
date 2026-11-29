@@ -118,8 +118,7 @@ class RecurrencesController extends ApiController
     /** Whoever changes the rule creates and removes dates: the right to create events and to edit every date. */
     private function mayChange(EventRecurrence $recurrence): void
     {
-        $editable = $recurrence->events()->pluck('id')->every(fn ($id) => Permissions::currentEvent((int) $id, 'edit'));
-        abort_unless(Permissions::currentCreatesEvents() && $editable, 403, 'You may not change the dates of this recurrence.');
+        abort_unless($this->recurrences->mayChange($recurrence), 403, 'You may not change the dates of this recurrence.');
     }
 
     /** @return array<string, list<mixed>> */

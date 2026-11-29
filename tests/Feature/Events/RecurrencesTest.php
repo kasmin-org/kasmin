@@ -19,6 +19,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -284,6 +285,18 @@ class RecurrencesTest extends TestCase
         $result = app(Recurrences::class)->apply($dates[0]->refresh(), 'all', ['location', 'organiser_id']);
         $this->assertSame([['date' => $dates[2]->starts_at->toDateString(), 'title' => 'Open evening', 'reason' => 'you may not edit it']], $result['skipped']);
         $this->assertSame(['Hall', 'Hall', 'Club house'], collect($dates)->map(fn (Event $e) => $e->refresh()->location)->all());
+
+        // Changing the rule would remove the date of somebody else: not for the organiser, neither on the page nor in the service.
+        $this->assertFalse(app(Recurrences::class)->mayChange($recurrence));
+        Livewire::test(EventRecurrencePage::class, ['record' => $dates[0]->getRouteKey()])->assertOk()->assertActionHidden('change_rule')->assertActionHidden('dissolve');
+        try {
+            app(Recurrences::class)->change($recurrence, ['frequency' => 'weekly', 'count' => 1], $dates[0]->starts_at);
+            $this->fail('the rule was changed');
+        } catch (AuthorizationException) {
+            $this->assertSame(3, $recurrence->events()->count());
+        }
+        $this->expectException(AuthorizationException::class);
+        app(Recurrences::class)->dissolve($recurrence);
     }
 
     public function test_rest_and_mcp(): void

@@ -35,7 +35,8 @@ class EventRecurrencePage extends Page
 
     protected function getHeaderActions(): array
     {
-        $editable = fn () => EventResource::canEdit($this->event()) && EventResource::canCreate();
+        // Changing the rule creates and removes dates: only who may edit every date of it (V14).
+        $editable = fn () => ($recurrence = $this->recurrence()) !== null && app(Recurrences::class)->mayChange($recurrence);
 
         return [
             RecurrenceActions::change(fn () => $this->recurrence() ?? abort(404), fn () => $this->event())->visible($editable),

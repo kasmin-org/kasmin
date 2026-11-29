@@ -119,6 +119,7 @@ class AttendanceListTest extends TestCase
         $this->assertSame(['No.', 'Name', 'Member number', 'Date of birth', 'Signature'], $chosen->headers);
         $this->assertSame(['1', 'Example Ash', 'M-1', $chosen->rows[0][3], ''], $chosen->rows[0]);
         $this->assertSame(['6', '', '', '', ''], $chosen->rows[5], 'empty rows at the end, numbered on');
+        $this->assertArrayHasKey('address', $columns);
         $this->assertCount(6, $chosen->rows);
         $this->assertContains('attendance', array_keys(array_filter(EventLists::LISTS, fn (bool $confidential) => ! $confidential)), 'not confidential');
     }
@@ -159,6 +160,15 @@ class AttendanceListTest extends TestCase
         Livewire::test(EventListsPage::class)->set('event', $this->meeting->id)->set('list', 'attendance')->assertSee('Signature')->assertSee('Bo Birch')
             ->assertSee('One part per group')->set('groups', [(string) $this->north->id])->set('members', true)->assertSee('Absent Fay')
             ->set('blank', 3)->assertSee('attendance.pdf', false);
+    }
+
+    public function test_the_address_needs_the_people_area(): void
+    {
+        $this->login('auditor_with_log');
+        $this->assertArrayNotHasKey('address', app(AttendanceList::class)->columns($this->meeting), 'the auditor sees events, not people');
+        $this->assertSame(['No.', 'Name', 'Signature'], app(AttendanceList::class)->build($this->meeting, null, ['columns' => ['address']])->headers);
+        $this->login('camp_leader', $this->meeting);
+        $this->assertArrayHasKey('address', app(AttendanceList::class)->columns($this->meeting), 'people of the own event');
     }
 
     public function test_rest_and_mcp(): void

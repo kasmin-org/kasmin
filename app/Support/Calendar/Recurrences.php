@@ -10,6 +10,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Events\EventCopier;
 use App\Support\Events\Organisers;
 use Carbon\CarbonImmutable;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
@@ -57,6 +58,10 @@ class Recurrences
      */
     public function create(Event $event, array $rule): EventRecurrence
     {
+        // Whoever repeats an event creates events: the right to create them and to edit this one (V14).
+        if (Auth::user() !== null && ! (Permissions::currentCreatesEvents() && Permissions::currentEvent($event->id, 'edit'))) {
+            throw new AuthorizationException(__('calendar.recurrence.errors.rights'));
+        }
         if ($event->is_template || $event->getAttribute('recurrence_id') !== null) {
             throw ValidationException::withMessages(['event' => __('calendar.recurrence.errors.already')]);
         }
@@ -90,6 +95,7 @@ class Recurrences
      */
     public function change(EventRecurrence $recurrence, array $rule, Carbon|CarbonImmutable $from, bool $dryRun = false): array
     {
+        $this->guard($recurrence);
         $first = $recurrence->events()->first();
         if ($first !== null && CarbonImmutable::parse($from->toDateString())->lt(CarbonImmutable::parse($first->starts_at->toDateString()))) {
             throw ValidationException::withMessages(['from' => __('calendar.recurrence.errors.from')]);
@@ -159,6 +165,9 @@ class Recurrences
         if ($recurrence === null) {
             throw ValidationException::withMessages(['event' => __('calendar.recurrence.errors.none')]);
         }
+        if (Auth::user() !== null && ! Permissions::currentEvent($from->id, 'edit')) {
+            throw new AuthorizationException(__('calendar.recurrence.errors.rights'));
+        }
         if (! in_array($scope, ['following', 'all'], true)) {
             throw ValidationException::withMessages(['scope' => __('calendar.recurrence.errors.scope')]);
         }
@@ -208,9 +217,33 @@ class Recurrences
         return $result;
     }
 
+    /**
+     * Whether the logged-in person may change the rule or dissolve the recurrence: that creates and removes dates, so it needs
+     * the right to create events and to edit every date (a date somebody else organises now is not removed by the organiser).
+     * Commands and the scheduler have nobody logged in.
+     */
+    public function mayChange(EventRecurrence $recurrence): bool
+    {
+        if (Auth::user() === null) {
+            return true;
+        }
+
+        return Permissions::currentCreatesEvents() && $recurrence->events()->pluck('id')->every(fn ($id) => Permissions::currentEvent((int) $id, 'edit'));
+    }
+
+    /** @throws AuthorizationException */
+    private function guard(EventRecurrence $recurrence): void
+    {
+        if (! $this->mayChange($recurrence)) {
+            throw new AuthorizationException(__('calendar.recurrence.errors.rights'));
+        }
+    }
+
     /** The dates become single events; nothing else changes. */
     public function dissolve(EventRecurrence $recurrence): int
     {
+        $this->guard($recurrence);
+
         return DB::transaction(function () use ($recurrence) {
             $count = 0;
             foreach ($recurrence->events()->get() as $event) {

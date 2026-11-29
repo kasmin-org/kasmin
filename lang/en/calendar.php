@@ -56,6 +56,7 @@ return [
             'both' => 'Give either the last day or the number of dates, not both.', 'until_range' => 'The last day is on or after the first one and at most :years years later.',
             'count' => 'The number of dates is 1 to :max.', 'already' => 'This event is already a date of recurring dates (or a template).', 'no_dates' => 'The rule gives no date after this one.',
             'none' => 'This event is not a date of recurring dates.', 'scope' => 'Choose "following" or "all".', 'from' => 'The rule can only be changed from the first date on.',
+            'rights' => 'You may not change these dates: it needs the right to create events and to edit every date of the recurrence.',
             'no_source' => 'There is no date left to copy from.',
         ],
     ],

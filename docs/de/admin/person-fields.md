@@ -17,7 +17,7 @@ Kasmin hat zwei Arten, mehr über eine Person zu speichern, nebeneinander:
 | Gespeichert | **unverschlüsselt** | verschlüsselt mit dem Schlüssel der Installation |
 | Filter, Spalte, Export, Mail | ja | nein (nur eigene Listen einer Veranstaltung; nie in Mails) |
 | Verlauf | das Protokoll nennt die geänderten Felder | jede gespeicherte Version bleibt, einmal im Jahr bestätigt |
-| Wer füllt es aus | die Verwaltung (Personenseite, Import über die API) | die Person oder die Erziehungsberechtigten im Portal |
+| Wer füllt es aus | die Verwaltung (Personenseite, Import, API); die Person im Portal oder in einem Formular, wo das Feld es erlaubt | die Person (Erwachsene) oder die Erziehungsberechtigten (Kinder) im Portal |
 
 **Faustregel:** Was Sie nicht auf eine Liste schreiben würden, die an der Wand der Lagerküche hängt, gehört in ein
 Formular, nicht in ein Stammdatenfeld. Gesundheitsdaten kommen nie in ein Stammdatenfeld.
@@ -203,19 +203,78 @@ Ihre Mitgliedsnummer ist {{ recipient.fields.mitgliedsnummer|default('') }}.
   der Nummer im Protokoll (*person.number_assigned*).
 - Stammdatenfelder sind nicht verschlüsselt – siehe die Faustregel oben.
 
-## 8. REST-API und MCP
+## 8. Überall, wo Personendaten vorkommen
+
+| Wo | Was ein Feld dort tut | Wer |
+|---|---|---|
+| Personenseite, Personenliste, Filter, Export, Mails | siehe Abschnitte 2–6 | wer das Feld sehen / bearbeiten darf |
+| **Portal** | von der Person gesehen oder geändert (Abschnitt 9) | die Person, die Erziehungsberechtigten eines Kindes |
+| **Listen einer Veranstaltung** | weitere Spalten der Liste der Teilnehmenden (auch PDF, XLSX, CSV) | wer das Feld sehen darf |
+| **Regeln von Gruppen** und Bedingungen von Automationen | hat einen Wert, ist, enthält, von–bis | wer das Feld sehen darf |
+| **Import** (Datei, Webling, API) | Spalten `field:<Feld>` | wer das Feld ändern darf |
+| **Fragen** von Veranstaltungen und öffentlichen Formularen | die Antwort kommt in das Feld | wer das Feld ändern darf, richtet die Frage ein |
+
+Der Bereich eines Felds (*Wer sieht es*, *Wer bearbeitet es*) gilt überall: Ein Feld des Bereichs *Sicherheit* fehlt für
+den Vorstand auf der Personenseite, in der Liste der Teilnehmenden, in den Regeln von Gruppen, im Assistenten des Imports und
+im Formular-Editor – und in der REST-API und über MCP braucht das Token den Scope des Bereichs.
+
+### 9. Im Portal
+
+Je Feld, *Im Portal*:
+
+| Einstellung | Die Person sieht | Die Person ändert |
+|---|---|---|
+| nicht angezeigt (Voreinstellung) | – | – |
+| für die Person sichtbar | unter *Meine Daten* (bei einem Kind auf der Seite des Kindes) | – |
+| von der Person änderbar | wie oben | ja, geprüft wie auf der Personenseite (Pflicht, eindeutig, Auswahl) |
+
+Die Erziehungsberechtigten eines Kindes sehen und ändern seine Felder auf der Seite des Kindes, wie seine Adresse.
+Automatische Nummern lassen sich im Portal nie ändern (*von der Person änderbar* wird für sie nicht angeboten); was ein
+Browser für ein Feld schickt, das nicht geändert werden darf, wird ignoriert. Jede Änderung steht im Protokoll
+(*person.fields_changed*, nur die Namen der Felder) und in den Benachrichtigungen *Geänderte Angaben*.
+
+```
+  Feld              Im Portal                  Portal „Meine Daten“ von Sam
+  Mitgliedsnummer   für die Person sichtbar    Mitgliedsnummer   M-0042
+  Kraftname         von der Person änderbar    Kraftname         [ Flinker Otter ]   ← änderbar
+  Vorstandsnotiz    nicht angezeigt            (fehlt)
+```
+
+### 10. In den Listen einer Veranstaltung
+
+*Veranstaltungen → Listen → Teilnehmende → Stammdatenfelder als Spalten*: siehe [Listen](lists.md#stammdatenfelder-in-der-liste-der-teilnehmenden).
+
+### 11. In den Regeln von Gruppen
+
+Eine Regel *Stammdatenfeld* mit *hat einen Wert*, *ist*, *enthält* oder *von … bis* (Datumswerte auch `today+30`): siehe
+[Gruppen](groups.md#regeln-auf-stammdatenfelder).
+
+### 12. Im Import
+
+Spalten `field:<Feld>`, im Assistenten ein Abschnitt *Stammdatenfelder*: siehe [Import](import.md#stammdatenfelder).
+
+### 13. Als Fragen von Formularen
+
+Eine Frage der Art *Stammdatenfeld* in den Fragen einer Veranstaltung oder eines öffentlichen Formulars schreibt die
+Antwort in das Feld – in ein leeres Feld immer, über einen Wert nur im Portal und nur, wenn die Person das Feld dort ändern
+darf: siehe [Formulare](forms.md#fragen-die-in-stammdatenfelder-schreiben). **Beispiel:** Der Mitgliedsantrag (öffentliches
+Formular, Art *Bewerbung*) fragt *Kraftname* und *Eintrittsdatum*; nach der Bestätigung hat das neue Mitglied beide Felder
+ausgefüllt und, bei der Vergabe *mit der ersten Mitgliedschaft*, seine Mitgliedsnummer.
+
+## 14. REST-API und MCP
 
 Alles geht auch über die REST-API und MCP – siehe [API](api.md#personen): `GET /person-fields` (mit den Scopes, die die
 Werte brauchen, und dem Platzhalter), Felder ändern mit `settings:write`, die Werte einer Person mit
 `GET|PATCH /people/{id}/fields`, der Filter `GET /people?field=…&field_value=…` (oder `field_from`, `field_to`) und
 `POST /person-fields/{field}/numbers`. MCP: `list_person_fields`, `get_person_field_values`, `set_person_field_values`,
-`assign_person_numbers`, `create_person_field`, `update_person_field`, `delete_person_field`. Ein Feld des Bereichs
+`assign_person_numbers`, `create_person_field`, `update_person_field`, `delete_person_field` (mit `portal`). Auch die
+anderen Stellen nehmen Felder: `get_event_list` (`fields`), `create_group` / `update_group` (Regeln), `import_preview` /
+`import_people` (Spalten `field:…`), `save_form_definition` (Fragen der Art `person_field`). Ein Feld des Bereichs
 *Sicherheit* braucht `health:read` / `health:write` und über MCP die KI-Einstellung „Alle Daten“.
 
 ## Grenzen
 
-- Stammdatenfelder füllt die Verwaltung aus. Das Portal und öffentliche Formulare fragen sie noch nicht ab, und der
-  Personenimport liest sie noch nicht (die API schon: `PATCH /people/{id}/fields`).
-- In den Listen einer Veranstaltung, in den Regeln von Gruppen und in der Statistik gibt es sie noch nicht.
+- In der Statistik gibt es Stammdatenfelder noch nicht.
+- Ein öffentliches Formular überschreibt nie einen bekannten Wert, und ein Import leert nie einen.
 - Ein Wert je Feld und Person (mehrere nur bei *Auswahl (mehrere)*); kein Verlauf früherer Werte.
 - Text bis 255 Zeichen, Zahlen bis 14 Stellen mit 4 Nachkommastellen.

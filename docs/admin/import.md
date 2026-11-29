@@ -40,11 +40,31 @@ Health and safety data are not imported this way.
 | `groups` | group names, comma-separated (created if missing) |
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`) |
 | `participations` | past participations: `Event title:role:status;…`, e.g. `Summer camp 2026:child:attended` (the event must exist) |
+| `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
 
 The import follows the rules of the admin interface: a legal guardian too many (*Legal guardians per child (at most)*) is
 not linked, nor are the legal guardians of a person who has reached *Guardianship ends at age*; the row is imported and the
 result names them. While *Use children and legal guardians* is off, rows with legal guardian columns are refused with a
 message.
+
+### Custom fields
+
+Step 2 of the wizard has a section *Custom fields* with the fields the user may change; a column named like a field is
+assigned by itself. Values are checked like on the person page – dates also as `31.12.2027`, choices as written in the
+field (upper and lower case do not matter). An **empty cell leaves the value** the person has; a value is never emptied
+by an import. An **automatic number** from the file is taken as it is, and the person gets no new number for that field
+(the counter skips numbers that are taken). The values of a row are all set or none: a number that another person has
+already is reported for the row, and the other fields of that row stay as they were.
+
+```
+  first_name;last_name;source_id;Member number;Member since;Rank
+  Ann;Ash;17;M-0500;01.03.2001;corporal      → M-0500, 2001-03-01, Corporal
+  Ben;Ash;18;;;                               → gets the next free number (with "to every new person")
+```
+
+The rollback of the import restores the values the people had before. Without the right for a field (e.g. *Safety* for
+the board) its column is not offered; in the API the row is an error. Webling: assign the Webling fields to the custom
+fields in step 2; on the command line use `"field:member_number": "Mitgliedsnummer"` in `fields.json`.
 
 ## Recognising families
 

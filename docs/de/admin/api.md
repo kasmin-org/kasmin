@@ -126,7 +126,9 @@ Scopes `people:read` / `people:write`.
   braucht zusätzlich dessen Scope (*Sicherheit* → `health:read` / `health:write`, *Finanzen* → `finance:…`).
   `POST /person-fields/{field}/numbers` (`people:write`) vergibt die nächsten automatischen Nummern an `people` (IDs)
   oder an alle ohne Nummer. `GET /people` filtert mit `field` (ID oder Name) und `field_value`, oder `field_from` /
-  `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`.
+  `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`. `portal` (`hidden` – die
+  Voreinstellung –, `visible`, `editable`) sagt, ob die Person das Feld im Portal sieht und ändert; eine automatische
+  Nummer ist nie `editable` (sie wird `visible`).
 - Doppelte Einträge: `GET /duplicates` führt die Paare an, die wahrscheinlich dieselbe Person sind, mit dem Grund.
   `POST /duplicates/merge` (`keep`, `duplicate` und `fields` wie `{"birth_date": "duplicate"}` für die Werte,
   die vom doppelten Eintrag kommen sollen) verschiebt alles zur Person, die bleibt, und löscht den doppelten Eintrag – das
@@ -137,6 +139,10 @@ Scopes `people:read` / `people:write`.
   Definition eines Formulars (`settings:write` zum Ersetzen); `PUT` mit einem Namen, den kein Formular hat, legt ein neues
   Formular an. Die Definition ist dieselbe Datei wie *Exportieren* in der Verwaltung: Sie enthält die internen Schlüssel
   des Formulars und seiner Felder, damit sie in eine andere Installation passt. Ein Feld ohne `key` ist ein neues Feld.
+  Ein Personenformular hat `applies_to` (`all`, `children` – Personen mit einer laufenden Erziehungsberechtigung –,
+  `adults`); eine Frage einer Veranstaltung kann vom Typ `person_field` sein, mit `options.person_field` = dem internen
+  Schlüssel eines Stammdatenfelds (`GET /person-fields`): Speichern braucht das Recht, dieses Feld zu ändern, und
+  automatische Nummern lassen sich nicht abfragen.
 
 Beispiel: `POST /people/{id}/memberships` mit `{"type": "Ordentliches Mitglied (Team, Vorstand)", "starts_on": "2027-01-01"}`
 (oder der `id` aus `GET /membership-types`).
@@ -228,6 +234,9 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/lists` – die Listen, die das Token lesen darf, mit Titeln.
 - `GET /events/{id}/lists/{key}` (`role` optional) – `headers` und `rows` wie auf der Seite *Listen*. `events:read`
   genügt für `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` und `missing`.
+- `fields` (IDs oder Namen von Stammdatenfeldern, `fields=Größe,Dienstgrad` oder `fields[]=…`) fügt sie als Spalten von
+  `participants` hinzu. Jedes braucht zusätzlich den Scope seines Bereichs (*Personen* → `people:read`, *Sicherheit* →
+  `health:read` …): sonst `403`, `422` für ein unbekanntes Feld oder eine andere Liste.
 - Die Listen aus dem Sicherheitsblatt – `emergency`, `kitchen`, `medical`, `medication`, `insurance`, `swimmers`,
   `consents`, `changes` – sind vertraulich: Sie brauchen zusätzlich `health:read`, und jeder Lesezugriff steht im
   Audit-Protokoll (`list.viewed`), wie in der Verwaltung.
@@ -236,6 +245,11 @@ Scopes `events:read` / `events:write`.
 
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH /groups/{number}`,
 `POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`.
+
+Eine Regel auf ein Stammdatenfeld (auch als Bedingung einer eigenen Automation): `{"field": "person_field",
+"person_field": "Dienstgrad", "op": "equals", "field_value": "Korporal"}` – `op` ist `filled`, `equals`, `contains` oder
+`range` (mit `from` / `to`; Datumswerte auch als `today`, `today+30`, `today-7`). Das Token muss das Feld sehen (sonst
+`403`); ein unbekanntes Feld ist `422`.
 
 ### Rechnungen, Zahlungen und Rückzahlungen
 
@@ -592,7 +606,9 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 ### Import, Einstellungen und Audit-Protokoll
 
 - `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
-  `POST /imports/{number}/rollback` (`import:write`).
+  `POST /imports/{number}/rollback` (`import:write`). Stammdatenfelder sind Spalten `field:<interner Schlüssel, ID oder
+  Name>`, z. B. `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; das Token braucht das Recht,
+  sie zu ändern (`people:write`, `health:write` für *Sicherheit* …), sonst ist die Zeile ein Fehler.
 - `GET|PATCH /settings` (`settings:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
   ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `max_guardians` zählt
   pro Kind.
@@ -624,7 +640,9 @@ die erste noch läuft, bekommen Sie 409.
 
 Ohne Token, für Ihre eigene Website: `GET /api/v1/public/events`, `GET /api/v1/public/forms/{name}` und
 `POST /api/v1/public/forms/{name}`. Verfügbar sind nur Veranstaltungen mit öffentlicher Seite und aktive Formulare. Das Absenden eines Formulars sendet nur die
-Mail zur Bestätigung, und die Antwort ist für bekannte und unbekannte Adressen dieselbe.
+Mail zur Bestätigung, und die Antwort ist für bekannte und unbekannte Adressen dieselbe. Eine Frage auf ein
+Stammdatenfeld wird wie eine Frage der Art des Felds beschrieben (`text`, `number`, `date`, `select` mit seinen
+`choices`, `multiselect`).
 
 ## MCP für KI-Assistenten
 

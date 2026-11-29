@@ -9,10 +9,52 @@ Mit den Standardinhalten werden zwei Formulare angelegt:
   muss **jedes Jahr bestätigt** werden.
 - **Allgemeine Angaben** – T-Shirt-Größe und „Ich brauche neue T-Shirts“.
 
+Mit der [Vorlage](installation.md#vorlagen) *Verein ohne Kinder* wird stattdessen das Formular **Notfallkontakt und
+Gesundheit** angelegt: Versicherung, Ernährung, Unverträglichkeiten, Allergien, Dauermedikamente, besondere medizinische
+Bedürfnisse und Hinweise, für Erwachsene, jedes Jahr zu bestätigen.
+
+## Für Kinder, für Erwachsene oder für alle
+
+Jedes Personenformular sagt, für wen es ist (*Für*), und das entscheidet, wer es ausfüllt:
+
+| Für | Gilt für | Ausgefüllt und bestätigt von |
+|---|---|---|
+| Kinder | Personen mit einer laufenden Erziehungsberechtigung | ihren Erziehungsberechtigten; das Kind selbst liest es nur |
+| Erwachsene | Personen ohne laufende Erziehungsberechtigung | der Person selbst, im Portal |
+| Alle (Voreinstellung) | beide | jeweils wie oben |
+
+*Gilt bis zum Alter* zählt zusätzlich: Das Sicherheitsblatt der Vorlage für Lager ist für alle **bis 16** und gilt damit
+für Kinder und die wenigen Personen unter 16 ohne Erziehungsberechtigte. Für ihre Formulare ist eine Person erwachsen,
+sobald keine Erziehungsberechtigung mehr läuft – auch eine 17-Jährige, deren Erziehungsberechtigung mit *Erziehungsberechtigung
+endet mit Alter* geendet hat. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, sind alle erwachsen.
+
+```
+                    Kim, 10                 Sam, 34                 Lou, 16
+                    erziehungsberechtigt:   keine Erziehungs-       Erziehungsberechtigung
+                    Alex                    berechtigten            geendet
+  ────────────────  ──────────────────────  ──────────────────────  ──────────────────────
+  Für: Kinder       gilt – Alex füllt aus   –                       –
+  Für: Erwachsene   –                       gilt – Sam füllt aus    gilt – Lou füllt aus
+  Für: alle         gilt – Alex füllt aus   gilt – Sam füllt aus    gilt – Lou füllt aus
+```
+
+**Erwachsene füllen ihre Formulare selbst aus** – auch das Sicherheitsblatt – im Portal unter *Meine Anmeldungen*
+(ihrer eigenen Seite mit ihren Formularen), sehen die Werte des Vorjahres vorausgefüllt, bestätigen sie einmal im Jahr mit einem
+Klick und pflegen ihre **Notfallkontakte** unter *Notfallkontakte* (das Formular verlinkt dorthin). Die Startseite des
+Portals erinnert an ein fehlendes oder abgelaufenes Blatt vor einer Veranstaltung, für die die Person angemeldet ist, und
+die Automation *Erinnerungen Sicherheitsblatt* schreibt an die Person selbst. Versionen, Verschlüsselung, Rechte und
+Protokoll sind dieselben wie bei Kindern.
+
+**Beispiel:** Ein Lager möchte, dass auch das Team (Erwachsene) ein Sicherheitsblatt ausfüllt. Stellen Sie das
+Sicherheitsblatt auf *Für: alle* und leeren Sie *Gilt bis zum Alter*. Ab dann sehen die 40 Betreuerinnen und Betreuer das
+Blatt im Portal; Küchen- und Gesundheitsliste des Lagers zeigen Kinder und Team in einer Liste. Ein Verein ohne Kinder
+verwendet *Für: Erwachsene*.
+
 ## Formulare bearbeiten
 
 Administratorinnen und Administratoren bearbeiten Formulare unter *Formulare*: Felder mit Typ (Text, langer Text, Auswahl, Mehrfachauswahl, Ja/Nein, Zahl,
-Datum, Jahr oder nein/unbekannt, Telefon, E-Mail, „Keine oder Text“, wiederholbare Gruppe, Person, Einwilligung), Bezeichnungen und **Hilfetexte (Tooltips)**,
+Datum, Jahr oder nein/unbekannt, Telefon, E-Mail, „Keine oder Text“, wiederholbare Gruppe, Person, Einwilligung und in Fragen einer
+Veranstaltung *Stammdatenfeld*), Bezeichnungen und **Hilfetexte (Tooltips)**,
 Pflichtfeld, **Vertraulichkeit** (normal, Gesundheit, Ausweis-/Versicherungsnummer), Übernahme ins nächste
 Jahr und Verwendung in Listen. Jede Änderung erzeugt eine neue **Version des Formulars**; bestehende Antworten behalten ihre.
 
@@ -26,11 +68,28 @@ Jahr und Verwendung in Listen. Jede Änderung erzeugt eine neue **Version des Fo
 - **Person**: eine erziehungsberechtigte Person des Kindes oder eine andere Person, auf Wunsch mit ihrer Versicherungsnummer. Eine Nummer, die schon
   bei einem Geschwisterkind angegeben wurde, wird eingesetzt – nur bei einer Person, die für beide Kinder erziehungsberechtigt ist.
 
+- **Stammdatenfeld** (nur Fragen einer Veranstaltung): siehe [Fragen, die in Stammdatenfelder schreiben](#fragen-die-in-stammdatenfelder-schreiben).
+
 Neue Installationen mit der Zeitzone Wien, Berlin oder Zürich bekommen die Versicherungen und das Nummernformat dieses Landes.
 Ein Update ändert bestehende Formulare nicht; ändern Sie die Felder im Formular selbst, wenn Sie die neuen Typen möchten.
 
 Sobald es Antworten gibt, können nur Personen mit Zugriff auf die **Sicherheitsblätter** vertrauliche Felder entfernen oder umbenennen, sie
 weniger vertraulich machen oder das Sicherheitsblatt löschen. Das Recht für Formulare allein öffnet nie Gesundheitsdaten.
+
+### Fragen, die in Stammdatenfelder schreiben
+
+Eine Frage einer Veranstaltung (oder eines öffentlichen Formulars) kann ein [Stammdatenfeld](person-fields.md) sein, z. B.
+*Kraftname* im Formular einer Visionssuche oder *Eintrittsdatum* im Mitgliedsantrag. Sie wird wie eine Frage der Art des
+Felds gestellt (Text, Zahl, Datum, Auswahl mit den Möglichkeiten des Felds), wie das Feld geprüft, als Antwort gespeichert
+und kommt in das Feld der Person:
+
+| Wo beantwortet | Feld noch leer | Feld hat einen Wert |
+|---|---|---|
+| Öffentliches Formular (auch über die öffentliche API) | wird ausgefüllt | bleibt – ein öffentliches Formular überschreibt nie, was bekannt ist |
+| Portal (Anmeldung oder *Antworten ändern*) | wird ausgefüllt | wird ersetzt, wenn die Person das Feld im Portal ändern darf (*Im Portal: von der Person änderbar*); sonst bleibt er |
+
+Im Portal zeigt die Frage den aktuellen Wert des Felds. Wählbar sind nur Felder, die der Benutzer ändern darf, keine
+automatischen Nummern; die Listen der Veranstaltung zeigen solche Antworten nur, wer das Feld sehen darf.
 
 ## Export und Import
 
@@ -55,7 +114,7 @@ jeden Kontakt einmal (siehe [Familien](families.md#notfallkontakte)).
 
 ## Bestätigung und Verlauf
 
-Erziehungsberechtigte füllen das Formular im Portal aus; die Werte des Vorjahres sind schon eingetragen. Ist die Bestätigung fällig,
+Erziehungsberechtigte füllen das Formular im Portal aus, Erwachsene ihr eigenes (siehe oben); die Werte des Vorjahres sind schon eingetragen. Ist die Bestätigung fällig,
 können sie alles unverändert mit einem Klick bestätigen. Jedes Speichern und jede Bestätigung ist eine neue Version mit Datum und
 Person; der Verlauf zeigt, welche Felder sich geändert haben.
 
@@ -68,7 +127,7 @@ Die Automatisierung *Erinnerungen Sicherheitsblatt* sendet zuerst die Bitte, das
 nur bestätigt werden muss –, und danach Erinnerungen. Nach der Bestätigung bekommt die erziehungsberechtigte Person eine Dankesmail; schalten Sie die
 Mailvorlage aus, wenn Sie das nicht möchten. Bestehende Installationen bekommen die zwei neuen Vorlagen mit dem Update.
 
-*Veranstaltungen → Listen → Fehlende Sicherheitsblätter* führt die Familien an; wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
+*Veranstaltungen → Listen → Fehlende Sicherheitsblätter* führt die Familien an (bei Erwachsenen mit der eigenen Telefonnummer); wählen Sie einige aus und senden Sie ihnen mit einem Klick eine Erinnerung –
 jede Empfängerin und jeder Empfänger bekommt eine Mail mit den eigenen Kindern (braucht das Recht, Veranstaltungen oder
 Sicherheitsblätter zu bearbeiten; niemand wird innerhalb von 12 Stunden zweimal erinnert).
 
@@ -82,4 +141,4 @@ Webhook `form.confirmed`: Formular, Person und Zeit, nie Werte oder Feldnamen.
   eine Zusammenfassung senden, ohne Versicherungs- und Ausweisnummern (Voreinstellung: keine Zusammenfassung). Die Datei wird beim Senden der Mail
   erzeugt und nicht mit der Mail gespeichert; sie kann 48 Stunden lang gesendet werden.
 - In der Verwaltung sehen nur die **Rolle Sicherheitsdaten** und **Administratorinnen und Administratoren** die Sicherheitsdaten; jede Ansicht wird protokolliert.
-- Kinder mit eigenem Zugang sehen ihr Sicherheitsblatt, können es aber nicht ändern.
+- Kinder mit eigenem Zugang sehen ihr Sicherheitsblatt, können es aber nicht ändern; Erwachsene füllen ihr eigenes aus.

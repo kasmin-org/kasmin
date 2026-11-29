@@ -124,6 +124,8 @@ Scopes `people:read` / `people:write`.
   *Finance* → `finance:…`). `POST /person-fields/{field}/numbers` (`people:write`) gives out the next automatic
   numbers to `people` (ids) or to everybody without one. `GET /people` filters with `field` (id or name) and
   `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`.
+  `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
+  portal; an automatic number is never `editable` (it becomes `visible`).
 - Duplicates: `GET /duplicates` lists the pairs that are probably the same person with the reason.
   `POST /duplicates/merge` (`keep`, `duplicate`, and `fields` such as `{"birth_date": "duplicate"}` for the values
   that should come from the duplicate) moves everything to the person to keep and deletes the duplicate – this
@@ -133,7 +135,10 @@ Scopes `people:read` / `people:write`.
   Confidential values need `health:read` / `health:write`. `GET|PUT /forms/{form}/definition` reads and replaces
   the definition of a form (`settings:write` to replace); `PUT` with a name that no form has creates a new form. The
   definition is the same file as *Export* in the admin interface: it holds the internal keys of the form and of its
-  fields, so that it fits another installation. A field without `key` is a new field.
+  fields, so that it fits another installation. A field without `key` is a new field. A person form has `applies_to`
+  (`all`, `children` – people with a running legal guardian –, `adults`); a question of an event can be of the type
+  `person_field` with `options.person_field` = the internal key of a custom field (`GET /person-fields`): saving it
+  needs the right to change that field, and automatic numbers cannot be asked.
 
 Example: `POST /people/{id}/memberships` with `{"type": "Regular member (team, board)", "starts_on": "2027-01-01"}`
 (or the `id` from `GET /membership-types`).
@@ -223,6 +228,9 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/lists` – the lists the token may read, with titles.
 - `GET /events/{id}/lists/{key}` (`role` optional) – `headers` and `rows` as on the page *Lists*. `events:read` is
   enough for `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` and `missing`.
+- `fields` (ids or names of custom fields, `fields=Size,Rank` or `fields[]=…`) adds them as columns of `participants`.
+  Each needs the scope of its area as well (*People* → `people:read`, *Safety* → `health:read` …): `403` otherwise,
+  `422` for an unknown field or another list.
 - The lists from the safety sheet – `emergency`, `kitchen`, `medical`, `medication`, `insurance`, `swimmers`,
   `consents`, `changes` – are confidential: they need `health:read` in addition, and every read is recorded in the
   audit log (`list.viewed`), as in the admin interface.
@@ -231,6 +239,10 @@ Scopes `events:read` / `events:write`.
 
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH /groups/{number}`,
 `POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`.
+
+A rule on a custom field (also as a condition of an own automation): `{"field": "person_field", "person_field": "Rank",
+"op": "equals", "field_value": "Corporal"}` – `op` is `filled`, `equals`, `contains` or `range` (with `from` / `to`;
+dates also as `today`, `today+30`, `today-7`). The token must see the field (`403` otherwise); an unknown field is `422`.
 
 ### Invoices, payments and refunds
 
@@ -573,7 +585,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 ### Import, settings and audit log
 
 - `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
-  `POST /imports/{number}/rollback` (`import:write`).
+  `POST /imports/{number}/rollback` (`import:write`). Custom fields are columns `field:<internal key, id or name>`, e.g.
+  `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; the token needs the right to change
+  them (`people:write`, `health:write` for *Safety* …), otherwise the row is an error.
 - `GET|PATCH /settings` (`settings:write`). `use_children` (*Use children and legal guardians*) is switched off only
   while nobody has a running legal guardian, else `422` with the message; `max_guardians` counts per child.
 - `GET /audit` (`audit:read`).
@@ -604,7 +618,8 @@ the first one is still running you get 409.
 
 Without a token, for your own website: `GET /api/v1/public/events`, `GET /api/v1/public/forms/{name}` and
 `POST /api/v1/public/forms/{name}`. Only events with a public page and active forms are available. Sending a form only sends the
-confirmation mail, and the answer is the same for known and unknown addresses.
+confirmation mail, and the answer is the same for known and unknown addresses. A question on a custom field is
+described like a question of the field's type (`text`, `number`, `date`, `select` with its `choices`, `multiselect`).
 
 ## MCP for AI assistants
 

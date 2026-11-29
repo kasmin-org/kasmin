@@ -7,7 +7,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 
 | Liste | Inhalt | Sichtbar für |
 |---|---|---|
-| Teilnehmende | Name, Geschlecht, Geburtsdatum, Alter, Rolle, Status, Erziehungsberechtigte | Administration, Vorstand, Lagerleitung, Sicherheitsdaten |
+| Teilnehmende | Name, Geschlecht, Geburtsdatum, Alter, Rolle, Status, Erziehungsberechtigte – und die [Stammdatenfelder](person-fields.md), die Sie wählen | Administration, Vorstand, Lagerleitung, Sicherheitsdaten |
 | Kennzahlen für die Teambesprechung | pro Rolle: Anzahl nach Geschlecht, gesamt, schon dabei gewesen, neu, Warteliste – nur Zahlen, keine Namen | dieselben |
 | Kontakte | Erziehungsberechtigte mit Telefon und E-Mail; bei Personen ohne Erziehungsberechtigte ihre eigenen | dieselben |
 | Busliste | alle, die mit dem Bus fahren: erziehungsberechtigte Person mit Telefon, Kästchen zum Abhaken für Hin- und Rückfahrt | dieselben |
@@ -16,7 +16,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 | Geburtstage während der Veranstaltung | Geburtstage während der Veranstaltung | dieselben |
 | Antworten | nicht vertrauliche Antworten anderer Formulare, z. B. T-Shirt-Größen | dieselben |
 | Fehlende Sicherheitsblätter | Status und Telefonnummer, keine Gesundheitsdaten | dieselben |
-| Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen, Einwilligungen | aus dem Sicherheitsblatt | **nur Administration und Sicherheitsdaten** |
+| Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen, Einwilligungen | aus dem Sicherheitsblatt (und den anderen Formularen mit Notfallkontakten); Küche, Medizinisches, Versicherung und Schwimmen auch aus den Fragen der Veranstaltung | **nur Administration und Sicherheitsdaten** |
 | Änderungen seit der letzten Veranstaltung | Feld und neuer Wert | **nur Administration und Sicherheitsdaten** |
 
 - Welches Feld auf welcher Liste erscheint, wird pro Feld im Formular eingestellt (*Verwendung in Listen*).
@@ -28,6 +28,33 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 - Werte, die sich seit der letzten Veranstaltung der Person geändert haben, sind hervorgehoben.
 - Ab der Altersgrenze des Sicherheitsblatts erscheinen Personen nicht mehr auf diesen Listen.
 - Jede Ansicht und jeder Export einer vertraulichen Liste wird protokolliert (ohne die Werte).
+
+### Fragen der Veranstaltung in den Listen Küche und Medizinisches
+
+Vereine ohne Sicherheitsblatt – oder Lager, die etwas nur für eine Veranstaltung fragen – fragen *Ernährung* oder
+*Allergien* als Frage der Veranstaltung. Im Formular der Fragen sagt *Verwendung in Listen*, auf welcher Liste eine Frage
+erscheint (*Küche*, *Medizinisches*, *Versicherung*); sie ist dann eine Spalte dieser Liste, nach den Spalten des
+Sicherheitsblatts, für die Rollen, deren Anmeldung sie fragt (andere zeigen „–“). Die Küchenliste führt eine Person an,
+wenn eine ihrer Spalten etwas sagt – „keine Einschränkung“ und „keine“ zählen nicht:
+
+```
+  Küche – Klausur 2027                  Sicherheitsblatt      Fragen der Veranstaltung
+  Name            Ernährung (Blatt)  Allergien (Blatt)  Essen (Frage)
+  Sam Doe         –                  –                  Vegetarisch    ← Gast, bei der Anmeldung gefragt
+  Tom Team        Vegan              Wespen             –              ← Team: nicht gefragt, eigenes Sicherheitsblatt
+  (Pat Plain: Blatt gilt nicht, „Alles“ geantwortet → nicht angeführt)
+```
+
+Das gilt mit und ohne Kinder und Erziehungsberechtigte. Eine Frage auf ein [Stammdatenfeld](forms.md#fragen-die-in-stammdatenfelder-schreiben)
+erscheint nur für Personen, die das Feld sehen dürfen.
+
+### Stammdatenfelder in der Liste der Teilnehmenden
+
+In der Liste *Teilnehmende* wählen Sie unter *Stammdatenfelder als Spalten* Felder aus (mehrere auf einmal); sie werden
+weitere Spalten, auch im PDF, XLSX und CSV. Angeboten und exportiert werden nur Felder, die der Benutzer sehen darf – ein
+Feld des Bereichs *Sicherheit* fehlt für den Vorstand. Beispiel: *Größe* und *Mitgliedsnummer* für die T-Shirt-Bestellung
+eines Treffens. REST: `GET /api/v1/events/{id}/lists/participants?fields=Größe,Mitgliedsnummer` (mit den Scopes der
+Felder), MCP `get_event_list` mit `fields`.
 
 ## Lagermappe
 

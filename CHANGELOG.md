@@ -8,6 +8,31 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Added
 
+- **Adults keep their own details (V7):** every person form is *for children* (people with a running legal guardian,
+  filled in by the legal guardians), *for adults* (filled in by the person itself) or *for everybody* (default); the age
+  limit counts in addition. Adults fill in and confirm their own forms in the portal – the safety sheet included – with
+  the same versions, yearly confirmation, encryption, rights and audit log as for children; the form links to the own
+  emergency contacts, the start page asks for a missing sheet before an event, and the list *Still missing* shows the
+  own phone. `applies_to` in the form definition (`GET|PUT /forms/{form}/definition`, `save_form_definition`) and in
+  `GET /forms`.
+- **Kitchen, medical, insurance and swimmers lists also from the questions of the event:** a question marked for a list
+  (*Used in lists*) is a column of that list for the roles that ask it – with and without children and legal guardians.
+- **Installation templates (V8):** the web installer, `kasmin:install` (`--template=camp|club`, asked otherwise) and the
+  container (`KASMIN_TEMPLATE`) ask for *Children's and youth camp* (what Kasmin installed before) or *Club without
+  children*: children and legal guardians off, a form *Emergency contact and health* for adults instead of the safety
+  sheet, *Member number* and *Member since* as custom fields, club membership types, event types without children's roles
+  (also a general meeting), the standard automations without those for children, roles *Event leader* and *Team*.
+  Everything is an ordinary setting or record afterwards; the documentation shows what each template makes and how to
+  switch. The demo data stay a camp.
+- **Custom fields wherever people appear (V8):** the list of participants of an event takes chosen custom fields as
+  columns (page, PDF/XLSX/CSV, `GET /events/{id}/lists/participants?fields=…`, `get_event_list`); rules of groups and
+  conditions of automations on a custom field (*has a value*, *is*, *contains*, *from … to*, dates also `today+30`); the
+  people import reads columns `field:<field>` (file, Webling, REST, MCP; the wizard maps them, the rollback restores the
+  values before); per field *In the portal*: not shown (default), shown or changed by the person under *My data* (legal
+  guardians for their children; `portal` in REST/MCP); a question of an event or of a public form can be a custom field
+  – the answer fills an empty field, and in the portal also replaces a value the person may change. The area of a field
+  limits who sees and changes it everywhere, also in the API (the scope of the area).
+
 - **Custom fields for people (V8)** – *People → Custom fields* (roles that edit the settings): text, number, date, a choice of one
   or of several, and an **automatic number** (member number) with an own format (`M-{number:4}`, `{year}-{number}`), given out to
   every new person, with the first membership or only by hand – under a lock of the field and a unique index, so never twice, also
@@ -63,6 +88,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
   two payers.
 
 ### Changed
+
+- Children with their own login only read their forms, adults fill in theirs; before, a person under 18 without a legal
+  guardian could not change its own forms and adults only read their safety sheet.
+- Changes of a form with emergency contacts go to the notification topic *Safety sheets*, and the dashboard counts the
+  safety sheet or else the first form with emergency contacts.
 
 - **BREAKING:** a database server without **InnoDB** is no longer supported: MariaDB and MySQL always create tables with InnoDB
   (`engine` in `config/database.php`, no longer the default of the server), and the installers refuse a server without it.

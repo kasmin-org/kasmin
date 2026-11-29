@@ -6,7 +6,7 @@ an eine Gruppe gehen auch an ihre Untergruppen.
 | Art | Mitglieder |
 |---|---|
 | Von Hand | werden auf der Seite der Gruppe hinzugefügt und entfernt, durch Importe, öffentliche Formulare oder nach Zahlungen |
-| Nach Regeln | Personen, die zu allen Regeln passen (oder zu mindestens einer): Alter, Mitgliedschaft, Rolle, Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen; jede Regel lässt sich mit *Nicht* umkehren. Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
+| Nach Regeln | Personen, die zu allen Regeln passen (oder zu mindestens einer): Alter, Mitgliedschaft, Rolle, Mitglied einer anderen Gruppe, Anzahl bisheriger Veranstaltungen, ein [Stammdatenfeld](person-fields.md); jede Regel lässt sich mit *Nicht* umkehren. Mit einer Veranstaltung zählt das Alter bei dieser Veranstaltung, und nur Veranstaltungen ihrer Reihe werden gezählt |
 | Teilnehmende einer Veranstaltung | nach Status und Rolle |
 
 Gruppen nach Regeln und von Veranstaltungen werden neu berechnet: jede Stunde, beim Speichern, mit *Neu berechnen* und vor jeder
@@ -14,6 +14,23 @@ Aussendung. Eine Gruppe ohne Regeln hat keine Mitglieder. Mitgliedschaften werde
 wer wann und warum in einer Gruppe war.
 
 Die Liste zeigt, wie viele Personen in den letzten 30 Tagen dazugekommen und ausgeschieden sind.
+
+### Regeln auf Stammdatenfelder
+
+Eine Regel *Stammdatenfeld* prüft ein [Stammdatenfeld](person-fields.md) der Person:
+
+| Bedingung | Passt, wenn | Beispiel |
+|---|---|---|
+| hat einen Wert | das Feld ausgefüllt ist | *Mitgliedsnummer* hat einen Wert = alle mit Nummer |
+| ist | der Wert der angegebene ist (Groß- und Kleinschreibung zählen nicht; mehrere Auswahlen: eine davon) | *Dienstgrad* ist *Korporal* |
+| enthält | der Text den angegebenen Teil enthält | *Parzelle* enthält *B-* |
+| von … bis | Zahlen und Datumswerte innerhalb der Grenzen; eine Seite darf leer bleiben; Datumswerte auch relativ: `today`, `today+30`, `today-7` | *Erste-Hilfe-Kurs bis* von `today` bis `today+60` |
+
+**Beispiel:** Die Gruppe „Erste-Hilfe-Kurs läuft ab“ mit der Regel *Erste-Hilfe-Kurs bis* von `today` bis `today+60`
+enthält immer, wer in den nächsten zwei Monaten erneuern muss – stündlich neu berechnet, eine Aussendung an die Gruppe geht
+also an die Richtigen. Mit *Nicht* und *Mitgliedsnummer hat einen Wert* findet sie Mitglieder ohne Nummer. Wählbar sind nur
+Felder, die der Benutzer sehen darf (sonst verriete eine Gruppe, wer welchen Wert hat); ein ausgeschaltetes Feld passt auf
+niemanden. Dieselben Regeln sind die Bedingungen eigener Automationen. REST und MCP: siehe [API](api.md#gruppen).
 
 ## Wartelisten von Gruppen
 

@@ -208,7 +208,9 @@ What to do with an unclear payment:
 | *Ignore* | a row that is no payment of this account (e.g. imported from the wrong statement; for a transfer the bank sent back see [Bank reconciliation](bank-reconciliation.md#5-not-on-the-statement)) | the payment is removed; its booking is booked back on its day (today if that period is closed), so the bank matches the statement again |
 
 A payment booked on another account can still be assigned to an invoice later: Kasmin books it back from that account
-(*Donations* to *Receivables*, on the day of the assignment). Nobody types bookings on *Unclear payments* by hand – Kasmin
+(*Donations* to *Receivables*, on the day of the assignment). A payment is assigned once: when two people assign or split
+the same payment at the same moment, the second one gets *This payment has been assigned to an invoice in the meantime*
+and nothing changes. Nobody types bookings on *Unclear payments* by hand – Kasmin
 keeps it from the payments, so it is always exactly what is not assigned yet. The page *Accounting → Bank and cash
 accounts* shows the open amount and how many payments wait; the report *Open items* lists it as *not assigned yet*, the
 balance sheet under the liabilities. Assign or book them before you close a period, so the year closes with the right

@@ -207,7 +207,9 @@ Was mit einer ungeklärten Zahlung zu tun ist:
 | *Ignorieren* | eine Zeile, die keine Zahlung dieses Kontos ist (z. B. aus dem falschen Auszug importiert; für eine Überweisung, die die Bank zurückgeschickt hat, siehe [Bankabgleich](bank-reconciliation.md#5-nicht-auf-dem-auszug)) | die Zahlung wird entfernt; ihre Buchung wird an ihrem Tag zurückgebucht (heute, wenn diese Periode abgeschlossen ist), damit die Bank wieder zum Auszug passt |
 
 Eine auf ein anderes Konto gebuchte Zahlung lässt sich später noch einer Rechnung zuordnen: Kasmin bucht sie von diesem Konto
-zurück (*Spenden* an *Forderungen*, am Tag der Zuordnung). Auf *Ungeklärte Zahlungen* gibt niemand Buchungen von Hand ein – Kasmin
+zurück (*Spenden* an *Forderungen*, am Tag der Zuordnung). Eine Zahlung wird einmal zugeordnet: Ordnen oder teilen zwei Personen
+dieselbe Zahlung im selben Moment, bekommt die zweite *Diese Zahlung wurde inzwischen einer Rechnung zugeordnet.*, und nichts
+ändert sich. Auf *Ungeklärte Zahlungen* gibt niemand Buchungen von Hand ein – Kasmin
 führt das Konto aus den Zahlungen, es ist also immer genau das, was noch nicht zugeordnet ist. Die Seite *Buchhaltung → Bank- und
 Kassakonten* zeigt den offenen Betrag und wie viele Zahlungen warten; der Bericht *Offene Posten* führt es als *noch nicht
 zugeordnet*, die Bilanz unter den Verbindlichkeiten. Ordnen oder buchen Sie sie, bevor Sie eine Periode abschließen, damit das Jahr

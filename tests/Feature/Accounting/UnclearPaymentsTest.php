@@ -169,6 +169,28 @@ class UnclearPaymentsTest extends TestCase
         $this->assertSame([45000, 0, 0], [$this->balance('bank'), $this->balance('suspense'), $this->balance('credits')]);
     }
 
+    /** Two people assign the same payment at the same moment (each with the page of before): the second one is refused. */
+    public function test_a_payment_assigned_in_another_window_is_not_assigned_again(): void
+    {
+        $dana = $this->invoice('Dana', 'Dale', 20000);
+        $eli = $this->invoice('Eli', 'Elm', 20000);
+        $this->import([['08.03.2027', '200,00', 'Camp', 'Dale family']]);
+        $first = Payment::query()->sole();
+        $second = Payment::query()->sole(); // the same payment, as other windows have it
+        $third = Payment::query()->sole();
+        app(Payments::class)->assign($first, $dana);
+        foreach ([fn () => app(Payments::class)->assign($second, $eli), fn () => app(Payments::class)->split($third, [$eli->id => 10000])] as $late) {
+            try {
+                $late();
+                $this->fail('assigned twice');
+            } catch (\RuntimeException $e) {
+                $this->assertSame(__('finance.already_assigned'), $e->getMessage());
+            }
+        }
+        $this->assertSame([$dana->id, 'paid', 'issued', 1], [$first->refresh()->invoice_id, $dana->refresh()->status, $eli->refresh()->status, Payment::query()->count()]);
+        $this->assertSame([0, 0, 20000], [$this->receivable($dana), $this->balance('suspense'), $this->receivable($eli)], 'Eli still owes the whole invoice');
+    }
+
     public function test_ignore_removes_a_row_of_the_wrong_statement_and_books_it_back(): void
     {
         $this->import([['09.03.2027', '75,00', 'Interest', 'Other bank']]);

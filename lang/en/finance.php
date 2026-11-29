@@ -6,6 +6,7 @@ return [
     'notify_refund' => 'Refund proposed: :amount', 'refund_outdated' => 'This refund no longer fits the credit.', 'not_a_credit' => 'This is not a free credit.',
     'elsewhere_before_paid' => 'The payment came in on :date: it cannot be booked on another account before that day.',
     'not_unclear' => 'Only a payment that is not assigned yet can be booked on another account or ignored.', 'elsewhere_account' => 'This account cannot take a payment: choose an income, expense, liability or other asset account, or another own bank or cash account.',
+    'already_assigned' => 'This payment has been assigned to an invoice in the meantime.',
     'not_open' => 'Only open invoices can be paid.', 'overpaid' => 'Overpaid invoice :number', 'split_invalid' => 'The parts are more than the payment.',
     'correction_reason' => 'Corrected because of changed registrations or prices', 'refunds' => 'Refunds', 'refund' => 'Refund',
     'refund_status' => ['proposed' => 'Proposed', 'done' => 'Paid back', 'declined' => 'Kept as credit'],

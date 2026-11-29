@@ -54,11 +54,13 @@ class Payments
 
     /**
      * Assigns a payment to an invoice. More than the open amount is split off as a credit of the family with a refund
-     * proposal (PY05).
+     * proposal (PY05). The payment is locked and read again first (then the invoice): of two people assigning it at the
+     * same moment, the second one is refused instead of moving it – the first invoice would count it as paid.
      */
     public function assign(Payment $payment, Invoice $invoice, string $match = 'manual', bool $quiet = false, ?string $refundReason = null): void
     {
         DB::transaction(function () use ($payment, $invoice, $match, $quiet, $refundReason) {
+            $this->lockUnassigned($payment);
             $invoice = Invoice::query()->whereKey($invoice->id)->lockForUpdate()->firstOrFail();
             if ($invoice->type !== 'invoice' || ! in_array($invoice->status, ['issued', 'partially_paid'], true)) {
                 throw new RuntimeException(__('finance.not_open'));
@@ -88,6 +90,10 @@ class Payments
             throw new RuntimeException(__('finance.split_invalid'));
         }
         DB::transaction(function () use ($payment, $amounts, $match) {
+            $this->lockUnassigned($payment);
+            if (array_sum($amounts) > $payment->amount_cents) {
+                throw new RuntimeException(__('finance.split_invalid'));
+            }
             foreach ($amounts as $invoiceId => $cents) {
                 $invoice = Invoice::query()->findOrFail($invoiceId);
                 $part = $cents === $payment->amount_cents ? $payment : $this->part($payment, $cents);
@@ -180,6 +186,16 @@ class Payments
     }
 
     /** Takes a part out of a payment as an own payment; the sum stays the same. */
+    /** Inside a transaction: the payment read again and locked; refused when it was assigned in the meantime. */
+    private function lockUnassigned(Payment $payment): void
+    {
+        $fresh = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
+        $payment->setRawAttributes($fresh->getAttributes(), true);
+        if ($payment->invoice_id !== null) {
+            throw new RuntimeException(__('finance.already_assigned'));
+        }
+    }
+
     private function part(Payment $payment, int $cents): Payment
     {
         $part = $payment->replicate(['hash']);

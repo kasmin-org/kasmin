@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Assigning a payment** did not lock it: two people assigning (or splitting) the same payment at the same moment could move it
+  to a second invoice while the first one already counted it as paid. The payment is locked and read again; the second one is
+  refused.
 - **Supplier invoices:** *Edit* replaced the invoice file of a booked invoice while its booking kept the old one (or none). A file
   added to a booked invoice without one now goes on its booking as well; an existing one is no longer replaced (the field is
   hidden, the service refuses it).

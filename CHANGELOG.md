@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Fixed assets: depreciation of closed periods** was never booked for an asset registered after the year of its purchase was
+  closed – the closing and a disposal booked only the months of their own period, so the asset account stayed too high for good.
+  Both now book everything due since the start of the accounting that is not booked yet (see *Fixed assets → Catching up*).
 - **Deleting a cost centre** moved its bookings but not the expense claims, supplier invoices, fixed assets and flat rates that
   name it: they lost it and booked their payments, cancellations, depreciation and claims on the standard cost centre later. They
   move with the bookings now; deleting the cost centre together with its bookings is refused while open documents name it (open

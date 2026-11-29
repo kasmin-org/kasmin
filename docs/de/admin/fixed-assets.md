@@ -118,6 +118,22 @@ verteilt. **Wiedereröffnen** einer Periode entfernt ihre Abschreibung mit den a
 nächste Abschluss bucht sie neu. Zwischen zwei Abschlüssen stehen die Anlagenkonten wie beim letzten Abschluss; das
 Verzeichnis zeigt schon den Buchwert von heute.
 
+**Nachholen.** Der Abschluss bucht alles, was **seit dem Beginn der Buchhaltung** fällig und noch nicht gebucht ist – meist nur
+die Monate der Periode. Eine Anlage, die erst nach dem Abschluss ihres Anschaffungsjahres erfasst wird (die Anschaffung war
+*bereits gebucht*, der Eintrag ins Verzeichnis vergessen), bekommt die Abschreibung der abgeschlossenen Jahre mit dem nächsten
+Abschluss, auf der Kostenstelle der Anlage; ein Abgang holt genauso nach. In eine abgeschlossene Periode wird nichts gebucht.
+
+```
+Zelt, gekauft am 15. März 2027 um 1.200,00 (5 Jahre, 20,00 im Monat); 2027 am 15. Jänner 2028 ohne es abgeschlossen;
+erfasst am 1. März 2028 mit „bereits gebucht“
+
+Abschluss 2028   Abschreibung 440,00 = 200,00 (März bis Dezember 2027) + 240,00 (2028)    Buchwert 760,00
+Abschluss 2029   Abschreibung 240,00                                                 Buchwert 520,00
+```
+
+Der Anlagenspiegel 2027 zeigt das Zelt nach Plan (Ende 1.000,00) und darunter den Unterschied zum Anlagenkonto, das bis zum
+Abschluss 2028 die ganzen 1.200,00 hat.
+
 ## 5. Abgang und Verkauf
 
 *Abgang / Verkauf* bei einer Anlage – sie wurde verkauft, verschenkt, ist kaputt oder verloren: der Tag, der Erlös eines

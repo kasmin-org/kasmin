@@ -173,6 +173,31 @@ class FixedAssetsTest extends TestCase
         $this->assertSame(2, JournalEntry::query()->where('kind', 'depreciation')->count(), 'booked again, once');
     }
 
+    /** An asset registered after the closing of the year it was bought in: the next closing (or a disposal) catches up. */
+    public function test_the_depreciation_of_closed_periods_is_caught_up(): void
+    {
+        $this->years(2027, 2029);
+        app(Closing::class)->close($this->period(2027));
+        $tent = $this->asset('Tent', '2027-03-15', 120000, 5); // already booked by a typed booking in 2027, registered now
+
+        $preview = app(Closing::class)->preview($this->period(2028));
+        $this->assertSame(['Tent' => 44000], collect($preview['depreciation'])->mapWithKeys(fn (array $d) => [$d['asset']->name => $d['cents']])->all(),
+            '200.00 of 2027 (closed without it) and 240.00 of 2028');
+        app(Closing::class)->close($this->period(2028));
+        $this->assertSame(-44000, $this->balance('fixed_assets', '2028-12-31'));
+        $this->assertSame(24000, app(FixedAssets::class)->forPeriod($this->period(2029))[0]['cents']);
+
+        // A disposal catches up as well: a projector of 2027 registered in 2029 and sold in 2029.
+        $projector = $this->asset('Projector', '2027-01-01', 120000, 5);
+        $this->assets->dispose($projector, '2029-07-10', 0, null, null, $this->treasurer);
+        $until = JournalEntry::query()->where('kind', 'depreciation')->where('source_id', $projector->id)->sole();
+        $this->assertSame(12 * 2000 + 12 * 2000 + 6 * 2000, $until->totalCents(), '2027, 2028 and January to June 2029');
+        $this->assertSame(120000 - 30 * 2000, $this->balance('asset_disposals', '2029-12-31', $this->camp->id));
+        $this->assertSame(-44000 - 120000, $this->balance('fixed_assets', '2029-12-31'), 'the projector is off the books completely');
+        $this->assertSame(24000, app(FixedAssets::class)->forPeriod($this->period(2029))[0]['cents'], 'the tent only');
+        $this->assertSame($tent->id, app(FixedAssets::class)->forPeriod($this->period(2029))[0]['asset']->id);
+    }
+
     public function test_a_sale_books_the_depreciation_until_then_the_book_value_and_the_proceeds(): void
     {
         $this->years(2027, 2029);

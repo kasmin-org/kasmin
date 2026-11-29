@@ -116,6 +116,22 @@ other costs. **Reopening** a period removes its depreciation together with the o
 closing books it again. Between two closings the asset accounts are as at the last closing; the register already shows
 the book value of today.
 
+**Catching up.** The closing books everything that has fallen due **since the start of the accounting** and is not booked
+yet – normally just the months of the period. An asset registered only after the year it was bought in was closed (the
+purchase was *already booked*, the register entry forgotten) gets the depreciation of the closed years with the next
+closing, on the cost centre of the asset; a disposal catches up the same way. Nothing is booked into a closed period.
+
+```
+Tent, bought 15 March 2027 for 1,200.00 (5 years, 20.00 a month); 2027 closed on 15 January 2028 without it;
+registered on 1 March 2028 with "already booked"
+
+Closing 2028   depreciation 440.00 = 200.00 (March to December 2027) + 240.00 (2028)    book value 760.00
+Closing 2029   depreciation 240.00                                                  book value 520.00
+```
+
+The asset schedule of 2027 shows the tent by the plan (end 1,000.00) and, below, the difference to the asset account,
+which has the whole 1,200.00 until the closing of 2028.
+
 ## 5. Disposal and sale
 
 *Dispose of / sell* on an asset – it was sold, given away, broken or lost: the day, the proceeds of a sale (if any) with

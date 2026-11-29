@@ -190,7 +190,9 @@ class FixedAssets
             $period = Period::of($date) ?? throw AccountingException::because('no_period', ['date' => $date->isoFormat('L')]);
             $planned = clone $asset;
             $planned->disposed_on = $date; // with the disposal the month of the disposal no longer counts
-            $catchUp = $this->due($planned, $date) - $this->due($planned, $period->starts_on->copy()->subDay()) - $this->bookedWithin($asset, $period->starts_on, $period->ends_on);
+            // Everything due since the start of the accounting that is not booked yet – also of closed periods before.
+            $start = $this->start() ?? $period->starts_on->copy();
+            $catchUp = $this->due($planned, $date) - $this->due($planned, $start->copy()->subDay()) - $this->bookedWithin($asset, $start, $period->ends_on);
             $created = $by->id ?? (auth()->id() !== null ? (int) auth()->id() : null);
             if ($catchUp > 0) {
                 $this->journal->post(['date' => $date, 'text' => self::text('entry.depreciation_until', ['name' => $asset->name, 'date' => $this->day($date)]), 'kind' => 'depreciation',
@@ -251,20 +253,22 @@ class FixedAssets
     }
 
     /**
-     * What the closing of a period books: per asset the depreciation of the months of the period that is not booked
-     * yet (a disposal books its part itself).
+     * What the closing of a period books: per asset the depreciation that has fallen due since the start of the accounting
+     * and is not booked yet – the months of the period, and those of closed periods before that nothing was booked for (an
+     * asset registered after the closing of the year it was bought in). A disposal books its part itself.
      *
      * @return list<array{asset: FixedAsset, cents: int, account_id: int, asset_account_id: int, cost_center_id: int}>
      */
     public function forPeriod(Period $period): array
     {
         $rows = [];
-        $before = $period->starts_on->copy()->subDay();
+        $start = $this->start() ?? $period->starts_on->copy();
+        $before = $start->copy()->subDay();
         $assets = FixedAsset::query()->whereDate('acquired_on', '<=', $period->ends_on->toDateString())
             ->where(fn ($query) => $query->whereNull('disposed_on')->orWhereDate('disposed_on', '>=', $period->starts_on->toDateString()))
             ->orderBy('acquired_on')->orderBy('id')->get();
         foreach ($assets as $asset) {
-            $cents = $this->due($asset, $period->ends_on) - $this->due($asset, $before) - $this->bookedWithin($asset, $period->starts_on, $period->ends_on);
+            $cents = $this->due($asset, $period->ends_on) - $this->due($asset, $before) - $this->bookedWithin($asset, $start, $period->ends_on);
             if ($cents > 0) {
                 $rows[] = ['asset' => $asset, 'cents' => $cents, 'account_id' => $asset->depreciation_account_id, 'asset_account_id' => $asset->account_id,
                     'cost_center_id' => $asset->cost_center_id ?? $this->costCenterOf($asset)];
@@ -460,6 +464,14 @@ class FixedAssets
     {
         $fresh = FixedAsset::query()->whereKey($asset->id)->lockForUpdate()->firstOrFail();
         $asset->setRawAttributes($fresh->getAttributes(), true);
+    }
+
+    /** The first day of the accounting (of the first period), or null before it starts. */
+    private function start(): ?Carbon
+    {
+        $first = Period::query()->min('starts_on');
+
+        return $first === null ? null : Carbon::parse((string) $first)->startOfDay();
     }
 
     /** The accounting covers the day: there is a period on or before it. */

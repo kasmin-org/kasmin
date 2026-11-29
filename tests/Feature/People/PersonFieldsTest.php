@@ -318,7 +318,7 @@ class PersonFieldsTest extends TestCase
         $board = $this->user('board', 'board@example.org');
         $safety = $this->user('safety_officer', 'safety@example.org');
         foreach ([$board, $safety] as $user) {
-            NotificationSubscription::query()->create(['user_id' => $user->id, 'topic' => 'field_reminders', 'frequency' => 'immediate', 'last_sent_at' => now()]);
+            NotificationSubscription::query()->create(['person_id' => $user->id, 'topic' => 'field_reminders', 'frequency' => 'immediate', 'last_sent_at' => now()]);
         }
 
         $this->assertSame(2, $fields->remind(), 'Ann: both dates; Ben: one too far ahead, one already past');

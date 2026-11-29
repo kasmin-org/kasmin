@@ -85,7 +85,7 @@ class PermissionsTest extends TestCase
 
     public function test_nobody_but_administrators_changes_the_login_of_an_administrator(): void
     {
-        $admin = $this->user('administrator')->person ?? $this->fail();
+        $admin = $this->user('administrator');
         $board = $this->user('board');
         $this->actingAs($board);
         foreach ([fn () => $admin->contactPoints()->create(['type' => 'email', 'value' => 'attacker@example.org', 'purposes' => ['login']]),
@@ -146,7 +146,7 @@ class PermissionsTest extends TestCase
                 $own->refresh()->update($change);
                 $this->fail('changed');
             } catch (AuthorizationException) {
-                $this->assertContains('administrator', $admin->person?->activeRoleKeys() ?? []);
+                $this->assertContains('administrator', $admin->activeRoleKeys());
             }
         }
         $this->user('administrator', 'second@example.org');

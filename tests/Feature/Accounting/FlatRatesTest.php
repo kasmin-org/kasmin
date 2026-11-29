@@ -418,6 +418,7 @@ class FlatRatesTest extends TestCase
     public function test_existing_installations_are_told_that_the_global_list_is_gone(): void
     {
         DB::table('system_meta')->updateOrInsert(['key' => 'expense_flat_rates'], ['value' => "Travel allowance per event: 90\nMileage: 0,42"]);
+        self::oldLogins(); // an installation in use, as the migration of the time knew it
         (require database_path('migrations/2027_01_30_310300_create_event_flat_rates.php'))->up();
         $notification = SystemNotification::query()->where('key', 'expense_flat_rates_moved')->sole();
         $this->assertStringContainsString('It held: Travel allowance per event: 90; Mileage: 0,42', $notification->text('message', 'en'));

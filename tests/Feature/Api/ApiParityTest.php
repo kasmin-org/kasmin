@@ -578,7 +578,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/mail-templates/invoice', $contents('Second change'))->assertOk();
         $versions = $this->withToken($token)->getJson('/api/v1/mail-templates/invoice/versions')->assertOk()->assertJsonCount(3, 'data')->json('data');
         $this->assertSame('Second change', $versions[0]['subject']);
-        $this->assertSame('Owner', $versions[0]['changed_by']);
+        $this->assertSame($this->user->fullName(), $versions[0]['changed_by']);
         $this->withToken($token)->postJson('/api/v1/mail-templates/invoice/versions/999/restore')->assertNotFound();
         $this->withToken($token)->postJson('/api/v1/mail-templates/invoice/versions/'.$versions[1]['version'].'/restore')->assertOk()->assertJsonPath('data.version', $versions[0]['version'] + 1);
         $this->assertSame('First change', MailTemplate::query()->where('key', 'invoice')->firstOrFail()->content('en')?->subject);

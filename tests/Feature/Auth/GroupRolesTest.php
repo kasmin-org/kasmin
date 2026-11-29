@@ -204,7 +204,7 @@ class GroupRolesTest extends TestCase
         }
         // An import of a non-administrator leaves the person out instead of failing.
         $this->assertFalse(GroupMembers::join($group, $ownId, 'import'));
-        $this->assertNotContains('treasurer', ($board->person ?? $this->fail())->activeRoleKeys());
+        $this->assertNotContains('treasurer', $board->activeRoleKeys());
 
         // The page of the group: members can be seen, not changed; the roles tab is read-only.
         Livewire::test(PeopleRelationManager::class, ['ownerRecord' => $group, 'pageClass' => EditGroup::class])->assertOk()->assertTableActionHidden('add');
@@ -293,9 +293,9 @@ class GroupRolesTest extends TestCase
         $this->give($group, 'treasurer');
         $member = $this->person('Penny');
         self::loginAddress($member->id, 'penny.member@example.org');
-        $this->assertNotContains($member->id, FourEyes::approvers()->pluck('person_id')->all());
+        $this->assertNotContains($member->id, FourEyes::approvers()->pluck('id')->all());
         GroupMembers::join($group, $member->id, 'manual');
-        $this->assertContains($member->id, FourEyes::approvers()->pluck('person_id')->all());
+        $this->assertContains($member->id, FourEyes::approvers()->pluck('id')->all());
     }
 
     public function test_rules_of_groups_see_roles_through_groups(): void
@@ -324,6 +324,7 @@ class GroupRolesTest extends TestCase
         $group = $this->group('One');
         $this->give($group, 'counsellor');
         GroupMembers::join($group, $member->id, 'manual');
+        $count(); // the state of the database is read once per request (SchemaGuard), not per check
         $one = $count();
         foreach (['Two', 'Three', 'Four', 'Five'] as $name) {
             $other = $this->group($name);

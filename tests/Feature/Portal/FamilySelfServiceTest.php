@@ -190,7 +190,7 @@ class FamilySelfServiceTest extends TestCase
         $sam = $this->samBirch();
         app(Guardianships::class)->add($this->child, $sam, 'test');
         Person::factory()->create(['first_name' => 'Strangername']);
-        $this->actingAs($this->person)->get('/portal/children/new')->assertOk()->assertSee('data-co-guardians', false)->assertSee('Sam Birch')->assertDontSee('Strangername');
+        $this->actingAs($this->person->refresh())->get('/portal/children/new')->assertOk()->assertSee('data-co-guardians', false)->assertSee('Sam Birch')->assertDontSee('Strangername');
         $child = ['last_name' => 'Ash', 'birth_date' => now()->subYears(7)->toDateString(), 'gender' => 'female'];
         $this->post('/portal/children', $child + ['first_name' => 'Robin', 'co_guardians' => [$sam->public_id, Person::query()->where('first_name', 'Strangername')->value('public_id')]])->assertSessionHasNoErrors();
         $robin = Person::query()->where('first_name', 'Robin')->sole();

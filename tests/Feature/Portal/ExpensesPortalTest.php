@@ -49,7 +49,7 @@ class ExpensesPortalTest extends TestCase
 
     private function person(Person $user): Person
     {
-        return $user->person ?? throw new \LogicException('no person');
+        return $user;
     }
 
     public function test_a_team_member_submits_a_receipt_from_the_phone_and_sees_its_status(): void

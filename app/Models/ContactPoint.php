@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Accounting\FourEyes;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +52,10 @@ class ContactPoint extends Model
             }
         });
         static::deleting(fn (ContactPoint $point) => Permissions::guardContact($point, true));
+        // A login address that comes or goes can change who approves expense claims (R34), as a login did before 0.34.
+        $login = fn (ContactPoint $point) => $point->type === 'email' && (in_array('login', $point->purposes ?? [], true) || in_array('login', (array) json_decode((string) ($point->getRawOriginal('purposes') ?? '[]'), true), true));
+        static::saved(fn (ContactPoint $point) => $login($point) ? FourEyes::checkAfterCommit() : null);
+        static::deleted(fn (ContactPoint $point) => $login($point) ? FourEyes::checkAfterCommit() : null);
     }
 
     /** @return BelongsTo<Person, $this> */

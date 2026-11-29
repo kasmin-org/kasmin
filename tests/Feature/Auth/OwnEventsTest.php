@@ -135,7 +135,7 @@ class OwnEventsTest extends TestCase
     public function test_own_events_by_taking_part_in_the_team_but_not_by_registering_oneself(): void
     {
         $user = $this->user('camp_leader');
-        $person = $user->person ?? $this->fail();
+        $person = $user;
         $seen = [];
         $look = function () use (&$seen, $user): void {
             $seen[] = Permissions::ownEvents($user);
@@ -184,7 +184,7 @@ class OwnEventsTest extends TestCase
     {
         $this->child($this->mine, 'Mine');
         $user = $this->user('counsellor');
-        $this->take($this->mine, $user->person ?? $this->fail(), 'staff');
+        $this->take($this->mine, $user, 'staff');
         $this->get('/admin')->assertForbidden();
         $this->get('/portal')->assertOk()->assertSee('My events (team)')->assertSee('My camp')->assertDontSee('Other camp');
         $this->get('/portal/team/'.$this->mine->public_id)->assertOk()->assertSee('Mine');

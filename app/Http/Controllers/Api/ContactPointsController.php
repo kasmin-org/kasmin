@@ -5,7 +5,6 @@ namespace App\Http\Controllers\Api;
 use App\Models\ContactPoint;
 use App\Models\Person;
 use App\Support\Auth\Logins;
-use App\Support\Auth\Permissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -58,14 +57,17 @@ class ContactPointsController extends ApiController
         return $this->list($model, 201);
     }
 
-    /** Removes an address or number. A confirmed login address of the person is removed only by a token of an administrator. */
+    /**
+     * Removes an address or number. A confirmed login address cannot be removed here: the person changes it in the portal
+     * with a confirmation (after an emergency lock, an administrator removes it in the admin interface).
+     */
     public function destroy(string $person, int $point): JsonResponse
     {
         $this->scope('people:write');
         $model = $this->person($person);
         /** @var ContactPoint $contact */
         $contact = $model->contactPoints()->findOrFail($point);
-        abort_if($contact->type === 'email' && ! Permissions::administrator() && in_array($contact->value, Logins::confirmedAddresses($model), true), 422, 'This address is needed for the login of the person.');
+        abort_if($contact->type === 'email' && in_array($contact->value, Logins::confirmedAddresses($model), true), 422, 'This address is needed for the login of the person.');
         $contact->delete();
 
         return $this->list($model);

@@ -129,7 +129,7 @@ class SystemPageTest extends TestCase
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->post('/admin/system/disclaimer', ['disclaimer' => '1'])->assertRedirect();
         $this->assertSame('admin', app(Disclaimer::class)->accepted()['via'] ?? null);
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/system')->assertOk()
-            ->assertSee('data-disclaimer-accepted', false)->assertSee('Administrator &lt;admin@example.org&gt; (system page)', false)->assertDontSee('data-disclaimer-form', false);
+            ->assertSee('data-disclaimer-accepted', false)->assertSee(e($admin->fullName()).' &lt;admin@example.org&gt; (system page)', false)->assertDontSee('data-disclaimer-form', false);
     }
 
     public function test_a_confirmation_of_an_older_text_does_not_count(): void

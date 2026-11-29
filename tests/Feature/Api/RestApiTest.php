@@ -151,7 +151,7 @@ class RestApiTest extends TestCase
             ->assertHasNoActionErrors()->assertNotified();
         $token = ApiToken::query()->where('name', 'Website')->firstOrFail();
         $this->assertSame(['events:read'], $token->scopes);
-        $this->assertSame($admin->id, $token->user_id);
+        $this->assertSame($admin->id, $token->person_id);
     }
 
     public function test_audit_needs_its_own_scope(): void

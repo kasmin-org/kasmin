@@ -36,7 +36,7 @@ class PersonForm
                 Repeater::make('contactPoints')->relationship()->disabled(fn (?Person $record) => Permissions::administrative($record) && ! Permissions::administrator())->label('')->columns(3)->defaultItems(0)
                     ->addActionLabel(__('admin.person.add_contact'))
                     // A confirmed login address cannot be taken away here; the person changes it in the portal with a confirmation (as
-                    // in the API). Only administrators may, e.g. after an emergency lock (0.34).
+                    // in the API). Only while the login is locked, administrators may (e.g. the mailbox was taken over, V17).
                     ->rule(fn (?Person $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
                         $purposes = [];
                         foreach (is_array($value) ? $value : [] as $row) {
@@ -44,7 +44,8 @@ class PersonForm
                                 $purposes[mb_strtolower(trim((string) ($row['value'] ?? '')))] = (array) ($row['purposes'] ?? []);
                             }
                         }
-                        foreach ($record !== null && ! Permissions::administrator() ? Logins::confirmedAddresses($record) : [] as $login) {
+                        $locked = $record?->login_locked_at !== null && Permissions::administrator();
+                        foreach ($record !== null && ! $locked ? Logins::confirmedAddresses($record) : [] as $login) {
                             if (! in_array('login', $purposes[$login] ?? [], true)) {
                                 $fail(__('admin.person.login_address_needed', ['address' => $login]));
                             }

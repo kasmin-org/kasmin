@@ -45,6 +45,9 @@ class PortalController extends Controller
             'teamEvents' => $person !== null && $user->id === $person->id ? Event::query()->whereIn('id', PortalTeamController::events($user))->orderBy('starts_at')->get() : collect(),
             'expenses' => $person !== null && $user->id === $person->id && PortalExpensesController::mayUse($person),
             'invitable' => $person !== null ? app(Guardians::class)->invitable($person) : collect(),
+            // Members see their memberships (V17: what the portal shows depends on the links of the person).
+            'memberships' => $person !== null ? $person->memberships()->with('type')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->subYear()->toDateString()))
+                ->orderByDesc('starts_on')->get() : collect(),
             'limited' => $request->session()->get('login_scope') === 'limited',
         ]);
     }

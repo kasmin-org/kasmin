@@ -69,6 +69,7 @@ class SignUpFormTest extends TestCase
         app(Defaults::class)->install('en');
         DB::table('system_meta')->where('key', 'default_locale')->delete();
         config(['app.locale' => 'de']);
+        self::oldLogins(); // an installation in use, as the migration of the time knew it
         $b16 = require database_path('migrations/2026_12_26_000000_sign_up_only_through_a_public_form.php');
         $fix = require database_path('migrations/2026_12_29_000000_sign_up_form_in_the_language_of_the_installation.php');
 
@@ -161,7 +162,7 @@ class SignUpFormTest extends TestCase
     public function test_the_update_tells_administrators_of_existing_installations(): void
     {
         PublicForm::query()->where('kind', 'signup')->delete();
-        self::loginAddress(Person::factory()->create()->id, 'a@example.org');
+        self::oldLogins(); // an installation in use, as the migration of the time knew it
         $migration = require database_path('migrations/2026_12_26_000000_sign_up_only_through_a_public_form.php');
         $migration->up();
         $this->assertFalse(PublicForm::query()->where('kind', 'signup')->sole()->active);

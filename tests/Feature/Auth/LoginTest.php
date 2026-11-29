@@ -230,7 +230,7 @@ class LoginTest extends TestCase
     public function test_portal_shows_the_children_with_their_legal_guardians_and_who_pays(): void
     {
         $user = $this->guardian();
-        $guardian = $user->person ?? $this->fail();
+        $guardian = $user;
         $other = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Other']);
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears(10)]);
         app(Guardianships::class)->add($child, $guardian, 'test');
@@ -258,7 +258,7 @@ class LoginTest extends TestCase
         ['token' => $token] = app(LoginLinks::class)->issue($treasurer);
         $this->post('/login/link/'.$token)->assertRedirect('/admin');
 
-        $mails = OutgoingMail::query()->where('subject', 'Administrator login: treasurer')->get();
+        $mails = OutgoingMail::query()->where('subject', 'Administrator login: '.$treasurer->fullName())->get();
         $this->assertEqualsCanonicalizing(['a1@example.org', 'a2@example.org'], $mails->pluck('to_address')->all());
         $this->assertStringContainsString('t@example.org', $mails->first()->html ?? '');
         $this->assertStringContainsString('127.0.0.1', $mails->first()->html ?? '');

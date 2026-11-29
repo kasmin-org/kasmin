@@ -163,6 +163,6 @@ class JournalExportTest extends TestCase
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'export_journal', 'arguments' => ['period' => '2027']]])->assertOk();
         $answer = json_decode((string) $mcp->json('result.content.0.text'), true);
         $this->assertSame(['kasmin', 8, $this->payer->public_id], [$answer['data']['layout'] ?? null, count($answer['data']['rows'] ?? []), $answer['data']['rows'][3][11] ?? null]);
-        $this->assertSame(['csv', 'json', 'json'], AuditEvent::query()->where('action', 'accounting.journal_exported')->where('actor_type', '!=', 'user')->orderBy('id')->get()->map(fn (AuditEvent $e) => $e->meta['format'] ?? null)->all());
+        $this->assertSame(['csv', 'json', 'json'], AuditEvent::query()->where('action', 'accounting.journal_exported')->where('actor_type', '!=', 'person')->orderBy('id')->get()->map(fn (AuditEvent $e) => $e->meta['format'] ?? null)->all());
     }
 }

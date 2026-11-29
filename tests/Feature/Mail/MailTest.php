@@ -174,8 +174,8 @@ class MailTest extends TestCase
         };
         $admin = $user('administrator', 'Admin');
         $board = $user('board', 'Board');
-        NotificationSubscription::query()->create(['user_id' => $admin->id, 'topic' => 'registrations', 'frequency' => 'immediate']);
-        NotificationSubscription::query()->create(['user_id' => $board->id, 'topic' => 'registrations', 'frequency' => 'daily']);
+        NotificationSubscription::query()->create(['person_id' => $admin->id, 'topic' => 'registrations', 'frequency' => 'immediate']);
+        NotificationSubscription::query()->create(['person_id' => $board->id, 'topic' => 'registrations', 'frequency' => 'daily']);
 
         app(Notifier::class)->event('registrations', 'New sign-up: Robin Example');
         $this->assertSame(1, OutgoingMail::query()->where('to_address', 'admin@example.org')->count());

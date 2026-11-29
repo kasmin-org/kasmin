@@ -48,7 +48,7 @@ class NotificationsTest extends TestCase
         $this->actingAs($treasurer)->withSession(['two_factor_passed' => true]);
         Livewire::test(NotificationsPage::class)->assertOk()->assertSee('Payments')->assertDontSee('Safety sheets')
             ->set('choices', ['payments' => 'immediate', 'safety_updates' => 'immediate', 'profile_updates' => 'nonsense'])->call('save');
-        $this->assertSame(['payments' => 'immediate'], NotificationSubscription::query()->where('user_id', $treasurer->id)->where('frequency', '!=', 'off')->pluck('frequency', 'topic')->all());
+        $this->assertSame(['payments' => 'immediate'], NotificationSubscription::query()->where('person_id', $treasurer->id)->where('frequency', '!=', 'off')->pluck('frequency', 'topic')->all());
 
         $notifier = app(Notifier::class);
         $notifier->event('payments', 'Payment of 10 €');
@@ -60,8 +60,8 @@ class NotificationsTest extends TestCase
     public function test_rights_are_checked_again_when_something_is_sent(): void
     {
         $treasurer = $this->user('treasurer');
-        NotificationSubscription::query()->create(['user_id' => $treasurer->id, 'topic' => 'payments', 'frequency' => 'immediate']);
-        NotificationSubscription::query()->create(['user_id' => $treasurer->id, 'topic' => 'safety_updates', 'frequency' => 'immediate']);
+        NotificationSubscription::query()->create(['person_id' => $treasurer->id, 'topic' => 'payments', 'frequency' => 'immediate']);
+        NotificationSubscription::query()->create(['person_id' => $treasurer->id, 'topic' => 'safety_updates', 'frequency' => 'immediate']);
         $notifier = app(Notifier::class);
         $notifier->event('safety_updates', 'x');
         $this->assertSame(0, $this->mails($treasurer));
@@ -75,7 +75,7 @@ class NotificationsTest extends TestCase
         $leader = $this->user('camp_leader');
         $event = Event::query()->create(['title' => 'Camp', 'status' => 'open', 'starts_at' => now()->addDays(30), 'ends_at' => now()->addDays(37)]);
         $leader->roleAssignments()->toBase()->update(['event_id' => $event->id]);
-        NotificationSubscription::query()->create(['user_id' => $leader->id, 'topic' => 'registrations', 'frequency' => 'immediate']);
+        NotificationSubscription::query()->create(['person_id' => $leader->id, 'topic' => 'registrations', 'frequency' => 'immediate']);
         app(Notifier::class)->event('registrations', 'Somebody registered for another event');
         $this->assertSame(0, $this->mails($leader));
         $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/notifications')->assertForbidden();

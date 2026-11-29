@@ -59,7 +59,7 @@ class PersonLoginTest extends TestCase
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Example', 'birth_date' => $born]);
 
-        return $email !== null ? self::loginAddress($person, $email, $confirmed) : $person;
+        return $email !== null ? self::loginAddress($person, $email, $confirmed, young: false) : $person;
     }
 
     private function admin(string $first = 'Ada', ?string $email = null): Person

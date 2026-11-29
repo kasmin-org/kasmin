@@ -91,6 +91,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
         static::deleting(fn (Person $person) => Permissions::guardPerson($person));
         // Who may log in can change who approves expense claims (R34).
         static::updated(fn (Person $person) => $person->wasChanged(['login_locked_at', 'anonymised_at']) ? FourEyes::checkAfterCommit() : null);
+        static::deleted(fn () => FourEyes::checkAfterCommit());
     }
 
     protected function casts(): array

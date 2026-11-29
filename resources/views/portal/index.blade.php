@@ -67,6 +67,16 @@
     @if (\App\Support\People\SignUps::mayAddChildren($person))
         <a href="{{ route('portal.child.create') }}" class="mt-2 block w-full rounded-lg bg-kasmin-600 px-4 py-3 text-center font-semibold text-white">{{ __('portal.add_child') }}</a>
     @endif
+    @if ($memberships->isNotEmpty())
+        <section class="mb-6" data-memberships>
+            <h2 class="mb-2 text-lg font-semibold">{{ __('portal.memberships') }}</h2>
+            <ul class="divide-y divide-kasmin-100 text-sm">
+                @foreach ($memberships as $membership)
+                    <li class="py-2">{{ $membership->type?->label() ?? '–' }} · {{ __('portal.membership_since', ['date' => $membership->starts_on?->isoFormat('LL')]) }}@if ($membership->ends_on) · {{ __('portal.membership_until', ['date' => $membership->ends_on->isoFormat('LL')]) }}@endif</li>
+                @endforeach
+            </ul>
+        </section>
+    @endif
     @if ($invoices->isNotEmpty())
         <section class="mt-8" id="invoices">
             <h2 class="mb-2 text-lg font-semibold">{{ __('finance.invoices') }}</h2>

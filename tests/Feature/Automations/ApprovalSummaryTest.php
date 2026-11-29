@@ -139,7 +139,7 @@ class ApprovalSummaryTest extends TestCase
     {
         $other = $this->approver('second@example.org');
         $run = $this->request('payment_reminders', 'Remind family Ash');
-        $run->approvals()->create(['user_id' => $other->id]); // several approvals needed, this one has given theirs
+        $run->approvals()->create(['person_id' => $other->id]); // several approvals needed, this one has given theirs
         app(Approvals::class)->sendSummaries(); // the first look only notes the time
         $this->travelTo(Carbon::parse('2027-03-02 07:05'));
         $this->assertSame(1, app(Approvals::class)->sendSummaries());

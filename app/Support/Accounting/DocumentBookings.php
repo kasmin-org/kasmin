@@ -603,8 +603,8 @@ class DocumentBookings
     }
 
     /**
-     * Whose credit it is: who it was booked for, else the payer whose receivables it leaves, else the payer of the refund
-     * proposal or of an invoice of the payment.
+     * Whose credit it is: who it was booked for, else the payer whose receivables it leaves, else the payer stored with the
+     * payment (R22), else the payer of the refund proposal or of an invoice of the payment.
      *
      * @param  Collection<int, JournalLine>  $booked
      * @param  Collection<int, Payment>  $rows
@@ -613,6 +613,7 @@ class DocumentBookings
     {
         return $booked->first(fn (JournalLine $l) => $l->account_id === Account::system('credits')->id && $l->person_id !== null)->person_id
             ?? $booked->first(fn (JournalLine $l) => $l->account_id === Account::system('receivables')->id && $l->person_id !== null)->person_id
+            ?? $rows->first(fn (Payment $p) => $p->payer_id !== null)?->payer_id // whose credit it is (R22)
             ?? Refund::query()->whereIn('payment_id', $rows->pluck('id')->all())->whereNotNull('payer_id')->orderByDesc('id')->value('payer_id')
             ?? $rows->first(fn (Payment $p) => $p->invoice?->payer_id !== null)?->invoice?->payer_id;
     }

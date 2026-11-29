@@ -13,7 +13,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Support\Api\ApiContext;
@@ -50,12 +49,12 @@ class SafetySheetCompleteTest extends TestCase
         $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
     }
 
-    /** @return array{0: User, 1: Person, 2: Person} user, legal guardian, child */
+    /** @return array{0: Person, 1: Person, 2: Person} login (the legal guardian), legal guardian, child */
     private function family(): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1985-05-05']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true, 'verified_at' => now()]);
-        $user = User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'robin@example.org');
 
         return [$user, $guardian, $this->child([$guardian], 'Kim')];
     }
@@ -85,12 +84,12 @@ class SafetySheetCompleteTest extends TestCase
         return $event;
     }
 
-    private function login(string $role): User
+    private function login(string $role): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
         return $user;
@@ -259,7 +258,7 @@ class SafetySheetCompleteTest extends TestCase
     {
         [, $guardian, $child] = $this->family();
         $event = $this->event($child, null);
-        $this->login('camp_leader')->person?->roleAssignments()->toBase()->update(['event_id' => $event->id]);
+        $this->login('camp_leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         $key = 'family:'.Families::key($child->id);
         $page = Livewire::test(EventListsPage::class)->set('event', $event->id)->set('list', 'missing')->assertSee('Kim Example')->set('selected', [$key])->call('remind');
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->where('subject', 'like', 'Reminder: safety sheet%')->count());
@@ -372,7 +371,7 @@ class SafetySheetCompleteTest extends TestCase
         app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
         $token = fn (array $scopes): string => ApiToken::issue($admin, 't', array_values(array_map('strval', $scopes)))['plain'];
         $read = $token(['people:read']);
         $definition = $this->withToken($read)->getJson('/api/v1/forms/safety_sheet/definition')->assertOk()->json('data');

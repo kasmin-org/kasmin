@@ -13,7 +13,6 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\Periods;
 use App\Support\Finance\Invoices;
@@ -36,7 +35,7 @@ class SingleInvoicesTest extends TestCase
 
     private Person $payer;
 
-    private User $admin;
+    private Person $admin;
 
     private CostCenter $camp;
 
@@ -54,7 +53,7 @@ class SingleInvoicesTest extends TestCase
             'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT']);
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->admin = self::loginAddress($person->id, 'admin@example.org');
         // The example of docs/admin/invoices.md: an own income account "Sales" that belongs to the summer camp.
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $this->sales = Account::query()->create(['name' => 'Sales', 'type' => 'income', 'default_cost_center_id' => $this->camp->id, 'sort' => 125]);

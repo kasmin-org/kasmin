@@ -29,7 +29,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
-use App\Models\User;
 use App\Models\Webhook;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Invoices;
@@ -124,7 +123,7 @@ class McpParityTest extends TestCase
         'roles:write,approvals:decide' => ['assign_group_role', 'remove_group_role'],
     ];
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -134,7 +133,7 @@ class McpParityTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'alex@example.org');
     }
 
     /** @param  list<string>  $scopes */
@@ -413,7 +412,7 @@ class McpParityTest extends TestCase
         $both = $this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $kim->public_id]);
         $this->assertSame([$kim->public_id => false, $robin->public_id => true], array_column($both['data'] ?? [], 'pays', 'id'));
         $this->assertSame(['id' => $robin->public_id, 'name' => 'Robin Birch'], $this->tool($token, 'get_person', ['id' => $ann->public_id])['data']['payer'] ?? null);
-        $admin = Person::query()->findOrFail($this->user->person_id);
+        $admin = $this->user;
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'set_payer', ['person' => $ann->public_id, 'payer' => $admin->public_id], 'only a legal guardian of the child pays for it'));
         $paid = $this->tool($token, 'set_payer', ['person' => $ann->public_id, 'payer' => $kim->public_id]);
         $this->assertSame([$kim->public_id => true, $robin->public_id => false], array_column($paid['data'] ?? [], 'pays', 'id'));
@@ -517,8 +516,8 @@ class McpParityTest extends TestCase
         $this->assertStringContainsString('HTTP 403', $error);
         $this->assertSame(['treasurer'], $robin->refresh()->activeRoleKeys());
         // The administrator role of somebody cannot be taken either.
-        $own = (int) Person::query()->findOrFail($this->user->person_id)->roleAssignments()->value('id');
-        $this->assertStringContainsString('HTTP 403', $this->refused($decider, 'remove_role', ['person' => Person::query()->findOrFail($this->user->person_id)->public_id, 'id' => $own]));
+        $own = (int) $this->user->roleAssignments()->value('id');
+        $this->assertStringContainsString('HTTP 403', $this->refused($decider, 'remove_role', ['person' => $this->user->public_id, 'id' => $own]));
         $this->assertSame([], $this->tool($decider, 'remove_role', ['person' => $robin->public_id, 'id' => $given['data'][0]['id']])['data'] ?? null);
 
         // The REST API keeps roles:write as it is.
@@ -979,7 +978,7 @@ class McpParityTest extends TestCase
         $this->assertSame([false, 1], [$preview['data']['anonymised'] ?? null, $preview['data']['plan']['delete']['contact_points'] ?? null]);
         $this->assertStringContainsString('HTTP 422', $this->refused($write, 'anonymise_person', $arguments, 'the reason is required'));
         $this->assertNull($ann->refresh()->anonymised_at);
-        $admin = Person::query()->findOrFail($this->user->person_id);
+        $admin = $this->user;
         $this->assertStringContainsString('HTTP 422', $this->refused($write, 'anonymise_person', ['id' => $admin->public_id, 'reason' => 'x'], 'not while the person has a role'));
         $this->assertTrue($this->tool($write, 'anonymise_person', $arguments + ['reason' => 'Asked for it'])['data']['anonymised'] ?? false);
         $this->assertNotNull($ann->refresh()->anonymised_at);

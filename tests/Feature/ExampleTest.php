@@ -5,7 +5,6 @@ namespace Tests\Feature;
 use App\Models\Event;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -39,7 +38,7 @@ class ExampleTest extends TestCase
     public function test_who_is_logged_in_goes_on_to_the_portal(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $user = User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $user = self::loginAddress(Person::factory()->create()->id, 'kim@example.org');
         $this->actingAs($user)->get('/')->assertRedirect(route('portal'));
     }
 
@@ -50,7 +49,7 @@ class ExampleTest extends TestCase
         app()->setLocale('en');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
 
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/')->assertRedirect('/admin');
         $this->get('/portal')->assertOk()->assertSee(__('portal.no_family_admin'))->assertSee('href="/admin"', false)->assertDontSee('data-child', false);

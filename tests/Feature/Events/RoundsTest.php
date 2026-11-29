@@ -13,7 +13,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RegistrationRound;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Engine;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
@@ -223,7 +222,7 @@ class RoundsTest extends TestCase
         $one = $this->child('One', '2016-01-01', []);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'a', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => $person->id]));
+        $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
         $component = fn () => Livewire::test(ParticipationsRelationManager::class, ['ownerRecord' => $this->event, 'pageClass' => EditEvent::class]);
         $data = ['person_id' => $one->id, 'role_key' => 'child', 'until' => '2027-02-01', 'reason' => ''];
         $component()->callTableAction('offer', data: $data)->assertHasTableActionErrors(['reason']);

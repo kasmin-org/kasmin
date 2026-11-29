@@ -8,7 +8,6 @@ use App\Models\GuardianInvitation;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\People\EmergencyContacts;
@@ -44,7 +43,7 @@ class AutomaticFamiliesTest extends TestCase
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Ash', 'birth_date' => $born]);
         if ($email !== null) {
             $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => true]);
-            User::query()->create(['name' => $first, 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+            self::loginAddress($person->id, $email);
         }
 
         return $person;
@@ -148,9 +147,9 @@ class AutomaticFamiliesTest extends TestCase
 
         $admin = $this->person('Admin', null, 'admin@example.org');
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->where('person_id', $board->id)->firstOrFail());
+        $this->actingAs(Person::query()->findOrFail($board->id));
         $this->refused(fn () => app(Guardianships::class)->add($treasurer, $other, 'admin'), __('roles.contact_protected'));
-        $this->actingAs(User::query()->where('person_id', $admin->id)->firstOrFail());
+        $this->actingAs(Person::query()->findOrFail($admin->id));
         $this->assertTrue(app(Guardianships::class)->add($treasurer, $other, 'admin'));
     }
 
@@ -162,7 +161,7 @@ class AutomaticFamiliesTest extends TestCase
         $robin = $this->person('Robin');
         $kim = $this->person('Kim', '2015-01-01');
         $this->link($kim, $alex, $robin);
-        $user = User::query()->where('person_id', $alex->id)->firstOrFail();
+        $user = Person::query()->findOrFail($alex->id);
 
         $this->actingAs($user)->get('/portal/children/new')->assertOk()->assertSee('Robin Ash')->assertSee('Further legal guardians');
         $this->post('/portal/children', ['first_name' => 'Lou', 'last_name' => 'Ash', 'birth_date' => '2018-02-02', 'gender' => 'diverse', 'co_guardians' => [$robin->public_id]])->assertRedirect();
@@ -185,7 +184,7 @@ class AutomaticFamiliesTest extends TestCase
         $kim = $this->person('Kim', '2015-01-01');
         $stranger = $this->person('Stranger', '2015-01-01');
         $this->link($kim, $alex, $robin);
-        $user = User::query()->where('person_id', $robin->id)->firstOrFail();
+        $user = Person::query()->findOrFail($robin->id);
 
         $this->actingAs($user)->get('/portal/children/'.$kim->public_id)->assertOk()->assertSee('Pays');
         $this->post('/portal/children/'.$kim->public_id.'/payer', ['payer' => $robin->public_id])->assertSessionHasNoErrors();
@@ -214,7 +213,7 @@ class AutomaticFamiliesTest extends TestCase
         $this->assertSame(2, $guardians->leftFor($sam));
         $this->assertSame([$sam->id], $guardians->invitable($alex)->pluck('id')->all());
 
-        $user = User::query()->where('person_id', $alex->id)->firstOrFail();
+        $user = Person::query()->findOrFail($alex->id);
         $this->actingAs($user)->post('/portal/guardians', ['first_name' => 'Lee', 'last_name' => 'Birch', 'email' => 'lee@example.org', 'children' => [$kim->public_id]])
             ->assertSessionHasErrors('email');
         $this->post('/portal/guardians', ['first_name' => 'Lee', 'last_name' => 'Birch', 'email' => 'lee@example.org', 'children' => [$sam->public_id]])->assertSessionHasNoErrors();
@@ -244,7 +243,7 @@ class AutomaticFamiliesTest extends TestCase
         app(EmergencyContacts::class)->replace($robin, [['name' => 'Grandma', 'relation' => 'grandmother', 'phone' => '+43 2']], 'test');
         app(EmergencyContacts::class)->replace($kim, [['name' => 'Neighbour', 'phone' => '+43 3'], ['name' => '', 'phone' => '+43 4']], 'test');
 
-        $user = User::query()->where('person_id', $alex->id)->firstOrFail();
+        $user = Person::query()->findOrFail($alex->id);
         $this->actingAs($user)->get('/portal/emergency-contacts')->assertOk()->assertSee('Order of the legal guardians of Kim');
         $this->post('/portal/emergency-contacts', [
             'contacts' => [['name' => 'Aunt', 'relation' => 'aunt', 'phone' => '+43 5'], ['name' => 'Uncle', 'relation' => '', 'phone' => '+43 6'], ['name' => 'Grandma', 'phone' => '+43 2']],
@@ -298,11 +297,11 @@ class AutomaticFamiliesTest extends TestCase
     /** @param  list<string>  $scopes */
     private function token(array $scopes): string
     {
-        $user = User::query()->whereHas('person.roleAssignments')->first();
+        $user = Person::query()->whereHas('roleAssignments')->mayLogIn()->first();
         if ($user === null) {
             $admin = $this->person('Api', null, 'api@example.org');
             $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-            $user = User::query()->where('person_id', $admin->id)->firstOrFail();
+            $user = Person::query()->findOrFail($admin->id);
         }
 
         return ApiToken::issue($user, 'test', $scopes)['plain'];

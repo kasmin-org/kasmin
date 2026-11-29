@@ -24,7 +24,6 @@ use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Models\Webhook;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
@@ -46,7 +45,7 @@ class ApiParityTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     private Person $owner;
 
@@ -57,7 +56,7 @@ class ApiParityTest extends TestCase
         app()->setLocale('en');
         $this->owner = Person::factory()->create(['first_name' => 'Olive', 'last_name' => 'Oak', 'locale' => 'en', 'birth_date' => '1980-01-01']);
         $this->owner->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Owner', 'email' => 'owner@example.org', 'password' => 'x', 'person_id' => $this->owner->id]);
+        $this->user = self::loginAddress($this->owner->id, 'owner@example.org');
     }
 
     /** @param  list<string>  $scopes */

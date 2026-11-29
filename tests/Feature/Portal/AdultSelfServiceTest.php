@@ -13,7 +13,6 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\RegistrationAnswer;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Forms\Audience;
 use App\Support\Forms\FormDefinitions;
 use App\Support\Forms\Forms;
@@ -52,12 +51,12 @@ class AdultSelfServiceTest extends TestCase
         $this->sheet->load('fields');
     }
 
-    /** @return array{0: User, 1: Person} */
+    /** @return array{0: Person, 1: Person} */
     private function adult(string $first = 'Sam'): array
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Doe', 'birth_date' => '1990-05-01']);
         $person->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 111', 'is_primary' => true]);
-        $user = User::query()->create(['name' => $first, 'email' => strtolower($first).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, strtolower($first).'@example.org');
 
         return [$user, $person];
     }
@@ -143,7 +142,7 @@ class AdultSelfServiceTest extends TestCase
         [$guardianUser, $guardian] = $this->adult('Robin');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2012-01-01']);
         app(Guardianships::class)->add($child, $guardian, 'test');
-        $childUser = User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => $child->id]);
+        $childUser = self::loginAddress($child->id, 'kim@example.org');
 
         $this->actingAs($childUser)->get('/portal/children/'.$child->public_id.'/forms/'.Form::query()->where('key', 'general_information')->value('id'))->assertOk()->assertSee(__('portal.read_only'));
         $this->post('/portal/children/'.$child->public_id.'/forms/'.Form::query()->where('key', 'general_information')->value('id'), ['values' => ['tshirt_size' => 'M']])->assertForbidden();
@@ -197,7 +196,7 @@ class AdultSelfServiceTest extends TestCase
 
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $token = ApiToken::issue(User::query()->create(['name' => 'A', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => $admin->id]), 'test', ['people:read', 'settings:write'])['plain'];
+        $token = ApiToken::issue(self::loginAddress($admin->id, 'a@example.org'), 'test', ['people:read', 'settings:write'])['plain'];
         $forms = array_column((array) $this->withToken($token)->getJson('/api/v1/forms')->assertOk()->json('data'), null, 'name');
         $this->assertSame('children', $forms['Safety sheet']['applies_to']);
         $this->withToken($token)->putJson('/api/v1/forms/'.$this->sheet->id.'/definition', ['applies_to' => 'all'] + $exported)->assertOk()->assertJsonPath('data.applies_to', 'all');
@@ -260,7 +259,7 @@ class AdultSelfServiceTest extends TestCase
     {
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'A', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => $admin->id]));
+        $this->actingAs(self::loginAddress($admin->id, 'a@example.org'));
         $this->withoutMiddleware(AuthenticateSession::class);
         Livewire::test(EditForm::class, ['record' => $this->sheet->id])->fillForm(['applies_to' => 'adults'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('adults', $this->sheet->refresh()->applies_to);

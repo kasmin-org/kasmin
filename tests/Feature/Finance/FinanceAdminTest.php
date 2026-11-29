@@ -16,7 +16,6 @@ use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
@@ -58,12 +57,12 @@ class FinanceAdminTest extends TestCase
         $this->participation = app(Registrations::class)->register($this->event, $child, 'child');
     }
 
-    private function actAs(string $role): User
+    private function actAs(string $role): Person
     {
         auth()->forgetUser(); // roles are assigned by the system here
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user);
 
         return $user;
@@ -198,7 +197,7 @@ class FinanceAdminTest extends TestCase
 
     public function test_portal_shows_the_cancellation_conditions_before_cancelling(): void
     {
-        $user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
+        $user = self::loginAddress($this->guardian->id, 'alex@example.org');
         $child = $this->participation->person ?? $this->guardian;
         $this->actingAs($user)->get(route('portal.child', $child->public_id))->assertOk()
             ->assertSee('Our conditions')->assertSee('Deposit: not refundable.')->assertSee('Balance: refundable until 2 July 2027.')->assertSee('Cancellation fee: '.Invoice::money(1500));

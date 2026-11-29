@@ -20,7 +20,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\ExpenseClaims;
@@ -46,7 +45,7 @@ class BookingDateFieldTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private Person $admin;
 
     private Period $old;
 
@@ -59,7 +58,7 @@ class BookingDateFieldTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->admin = self::loginAddress($person->id, 'ada@example.org');
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
         $this->old = app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');

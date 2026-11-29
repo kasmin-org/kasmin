@@ -7,7 +7,6 @@ use App\Models\AutomationRun;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Approvals;
 use App\Support\Automations\Engine;
 use App\Support\Install\Defaults;
@@ -26,7 +25,7 @@ class ApprovalSummaryTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $board;
+    private Person $board;
 
     protected function setUp(): void
     {
@@ -37,12 +36,12 @@ class ApprovalSummaryTest extends TestCase
         $this->board = $this->approver('board@example.org');
     }
 
-    private function approver(string $email): User
+    private function approver(string $email): Person
     {
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
 
-        return User::query()->create(['name' => 'Rowan Board', 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $email);
     }
 
     private function request(string $automation, string $label): AutomationRun

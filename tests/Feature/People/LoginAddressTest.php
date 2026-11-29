@@ -5,7 +5,6 @@ namespace Tests\Feature\People;
 use App\Filament\Resources\People\Pages\EditPerson;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -24,11 +23,11 @@ class LoginAddressTest extends TestCase
         app()->setLocale('en');
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $admin->id]));
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
 
         $person = Person::factory()->create(['locale' => 'en']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
-        User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        self::loginAddress($person->id, 'kim@example.org');
 
         Livewire::test(EditPerson::class, ['record' => $person->getRouteKey()])
             ->set('data.contactPoints', [])

@@ -13,7 +13,6 @@ use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use App\Support\People\Memberships;
@@ -48,10 +47,10 @@ class MembershipsTest extends TestCase
         $this->board = MembershipType::query()->create(['name' => 'Board member', 'pays_fee' => false]);
     }
 
-    private function login(string $role): User
+    private function login(string $role): Person
     {
         $person = Person::factory()->create(['first_name' => 'Office', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 

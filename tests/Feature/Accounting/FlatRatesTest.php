@@ -17,7 +17,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\ExpenseClaims;
@@ -45,7 +44,7 @@ class FlatRatesTest extends TestCase
 
     private FlatRates $rates;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     private Event $camp;
 
@@ -80,13 +79,13 @@ class FlatRatesTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $assignment */
-    private function login(string $role, string $first, array $assignment = []): User
+    private function login(string $role, string $first, array $assignment = []): Person
     {
         $person = $this->person($first);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')] + $assignment);
 
-        return User::query()->where('person_id', $person->id)->first()
-            ?? User::query()->create(['name' => $first, 'email' => strtolower($first).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return Person::query()->find($person->id)
+            ?? self::loginAddress($person->id, strtolower($first).'@example.org');
     }
 
     private function account(string $name): int
@@ -202,7 +201,7 @@ class FlatRatesTest extends TestCase
         $editor = Role::query()->create(['key' => 'event_editor', 'name' => 'Event editor', 'is_admin' => true, 'permissions' => ['events' => 'edit']]);
         $ed = $this->person('Ed');
         $ed->roleAssignments()->create(['role_id' => $editor->id]);
-        $login = User::query()->firstOrCreate(['person_id' => $ed->id], ['name' => 'Ed', 'email' => 'ed@example.org', 'password' => 'x']);
+        $login = self::loginAddress($ed->id, 'ed@example.org');
         $this->assertFalse(FlatRates::mayChooseAnybody($login));
         $this->assertTrue(FlatRates::mayChooseAnybody($this->treasurer));
 
@@ -362,7 +361,7 @@ class FlatRatesTest extends TestCase
         $viewer = Role::query()->create(['key' => 'own_viewer', 'name' => 'Event viewer', 'is_admin' => true, 'permissions' => ['events' => 'view']]);
         $eve = $this->person('Eve');
         $eve->roleAssignments()->create(['role_id' => $viewer->id]);
-        $eveLogin = User::query()->firstOrCreate(['person_id' => $eve->id], ['name' => 'Eve', 'email' => 'eve@example.org', 'password' => 'x']);
+        $eveLogin = self::loginAddress($eve->id, 'eve@example.org');
         $this->actingAs($this->login('auditor', 'Audrey'));
         Livewire::test(FlatRatesRelationManager::class, ['ownerRecord' => $this->camp, 'pageClass' => EditEvent::class])
             ->assertTableActionHidden('assign', $rate)->assertTableActionHidden('create')->assertTableColumnVisible('assigned')->assertSee('Tess Lee (96,60 €');
@@ -376,7 +375,7 @@ class FlatRatesTest extends TestCase
     {
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $ada = User::query()->firstOrCreate(['person_id' => $admin->id], ['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x']);
+        $ada = self::loginAddress($admin->id, 'ada@example.org');
         $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
         $read = ApiToken::issue($ada, 'read', ['finance:read'])['plain'];
         $url = '/api/v1/events/'.$this->camp->public_id.'/flat-rates';

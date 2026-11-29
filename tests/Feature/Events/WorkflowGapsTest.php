@@ -8,7 +8,6 @@ use App\Models\EventSeries;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Automations\Actions\OfferExpiry;
 use App\Support\Automations\Actions\StartSeason;
 use App\Support\Events\Registrations;
@@ -125,18 +124,18 @@ class WorkflowGapsTest extends TestCase
         $child = $this->child('Ash');
         $p = app(Registrations::class)->register($this->event, $child);
         $guardian = $child->guardians()->firstOrFail();
-        $user = User::query()->create(['name' => 'Kim', 'email' => 'ash@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $person = self::loginAddress($guardian->id, 'ash@example.org');
         $url = route('portal.child.confirmation', [$child->public_id, $p->id]);
         $this->withoutMiddleware(AuthenticateSession::class);
 
-        $this->actingAs($user)->get($url)->assertNotFound(); // the event is not over
+        $this->actingAs($person)->get($url)->assertNotFound(); // the event is not over
         $this->travelTo(Carbon::parse('2027-09-01 12:00'));
-        $this->actingAs($user)->get(route('portal.child', $child->public_id))->assertOk()->assertSee('Confirmation of participation');
-        $response = $this->actingAs($user)->get($url)->assertOk();
+        $this->actingAs($person)->get(route('portal.child', $child->public_id))->assertOk()->assertSee('Confirmation of participation');
+        $response = $this->actingAs($person)->get($url)->assertOk();
         $this->assertStringStartsWith('%PDF', (string) $response->getContent());
 
         $other = $this->child('Birch')->guardians()->firstOrFail();
-        $stranger = User::query()->create(['name' => 'Other', 'email' => 'birch@example.org', 'password' => 'x', 'person_id' => $other->id]);
+        $stranger = self::loginAddress($other->id, 'birch@example.org');
         $this->actingAs($stranger)->get($url)->assertNotFound();
         $this->actingAs($stranger)->get(route('admin.participation.confirmation', $p))->assertForbidden();
     }

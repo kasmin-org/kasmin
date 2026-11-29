@@ -7,7 +7,6 @@ use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\InstallmentPosition;
 use App\Support\Install\Defaults;
 use Filament\Forms\Components\Select;
@@ -93,7 +92,7 @@ class StandardInvoiceRunsTest extends TestCase
         // The form shows the position; "Previous setting" is gone.
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
         Livewire::test(EditAutomation::class, ['record' => $deposit->id])->assertFormSet(['config.installment' => 'pos:1'])
             ->assertFormFieldExists('config.installment', fn ($field) => $field instanceof Select && array_keys($field->getOptions()) === InstallmentPosition::CHOICES);
     }

@@ -13,7 +13,6 @@ use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\Journal;
@@ -38,7 +37,7 @@ class AccountingAdminTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]));
+        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'));
         $this->withSession(['two_factor_passed' => true]);
     }
 

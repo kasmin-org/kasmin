@@ -6,7 +6,6 @@ use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Models\AuditEvent;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -26,7 +25,7 @@ class ViewAsTest extends TestCase
         app(Guardianships::class)->add($child, $guardian, 'test');
         $adminPerson = Person::factory()->create();
         $adminPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $adminPerson->id]);
+        $admin = self::loginAddress($adminPerson->id, 'admin@example.org');
 
         $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(ViewPerson::class, ['record' => $guardian->id])->callAction('view_as')->assertRedirect(route('portal'));
@@ -54,7 +53,7 @@ class ViewAsTest extends TestCase
             auth()->forgetUser(); // roles are assigned by the system here
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-            $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            $user = self::loginAddress($person->id, $role.'@example.org');
             $this->actingAs($user)->withSession(['two_factor_passed' => true, 'portal_view_as' => $family->id]);
             $this->get('/portal')->assertDontSee('Secretfamily');
             $page = Livewire::test(ViewPerson::class, ['record' => $family->id]);
@@ -65,7 +64,7 @@ class ViewAsTest extends TestCase
     public function test_non_administrators_cannot_use_a_preview_session(): void
     {
         $other = Person::factory()->create(['first_name' => 'Secret']);
-        $user = User::query()->create(['name' => 'G', 'email' => 'g@example.org', 'password' => 'x', 'person_id' => Person::factory()->create(['first_name' => 'Me'])->id]);
+        $user = self::loginAddress(Person::factory()->create(['first_name' => 'Me'])->id, 'g@example.org');
         $this->actingAs($user)->withSession(['portal_view_as' => $other->id])->get('/portal')->assertOk()->assertDontSee('Secret');
     }
 }

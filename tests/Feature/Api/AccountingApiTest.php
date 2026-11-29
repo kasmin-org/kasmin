@@ -11,7 +11,6 @@ use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Money;
@@ -33,7 +32,7 @@ class AccountingApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -42,7 +41,7 @@ class AccountingApiTest extends TestCase
         app()->setLocale('en');
         $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Owner', 'email' => 'owner@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
 
     /** @param  list<string>  $scopes */

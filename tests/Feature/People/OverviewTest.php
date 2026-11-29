@@ -6,7 +6,6 @@ use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\RelationManagers\EmergencyContactsRelationManager;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Demo\DemoData;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
@@ -22,13 +21,13 @@ class OverviewTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function user(string $role): User
+    private function user(string $role): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $role.'@example.org');
     }
 
     public function test_blocks_follow_the_rights_of_the_viewer(): void
@@ -55,7 +54,7 @@ class OverviewTest extends TestCase
         // Emergency contacts only with the safety right or the right to change people.
         foreach ([[$treasurer, false], [$safety, true], [$admin, true]] as [$viewer, $sees]) {
             $this->actingAs($viewer);
-            $this->assertSame($sees, EmergencyContactsRelationManager::canViewForRecord($child, ViewPerson::class), $viewer->name);
+            $this->assertSame($sees, EmergencyContactsRelationManager::canViewForRecord($child, ViewPerson::class), $viewer->fullName());
         }
 
         $this->withoutMiddleware(AuthenticateSession::class);

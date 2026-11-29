@@ -12,7 +12,6 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Periods;
@@ -32,7 +31,7 @@ class SupplierInvoicesAdminTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -45,12 +44,12 @@ class SupplierInvoicesAdminTest extends TestCase
         $this->treasurer = $this->user('treasurer', 'Toni');
     }
 
-    private function user(string $role, string $name): User
+    private function user(string $role, string $name): Person
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $name, 'email' => strtolower($name).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, strtolower($name).'@example.org');
     }
 
     private function invoice(Supplier $supplier, string $number, int $cents): SupplierInvoice

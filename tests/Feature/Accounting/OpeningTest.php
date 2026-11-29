@@ -16,7 +16,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\DocumentBookings;
@@ -48,7 +47,7 @@ class OpeningTest extends TestCase
 
     private Person $alex;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -59,7 +58,7 @@ class OpeningTest extends TestCase
         $this->alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Treasurer', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
     private function on(string $day): void

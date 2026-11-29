@@ -5,7 +5,6 @@ namespace Tests\Feature\Schema;
 use App\Mail\LoginLinkMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\LoginLinks;
 use App\Support\Install\Defaults;
 use App\Support\Schema\SchemaGuard;
@@ -34,12 +33,12 @@ class WebUpgradeTest extends TestCase
         Storage::fake('local');
     }
 
-    private function user(string $role): User
+    private function user(string $role): Person
     {
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $role.'@example.org');
     }
 
     private function newFilesInstalled(): void
@@ -48,7 +47,7 @@ class WebUpgradeTest extends TestCase
         $this->assertSame(SchemaStatus::UpgradeRequired, app(SchemaGuard::class)->status(fresh: true));
     }
 
-    private function link(User $user, string $purpose = 'login', string $scope = 'full'): string
+    private function link(Person $user, string $purpose = 'login', string $scope = 'full'): string
     {
         return '/login/link/'.app(LoginLinks::class)->issue($user, $purpose, $scope)['token'];
     }
@@ -74,9 +73,9 @@ class WebUpgradeTest extends TestCase
         $board = $this->user('board');
         $this->newFilesInstalled();
         Mail::fake();
-        $this->post('/login', ['email' => $board->email])->assertRedirect('/login/code');
+        $this->post('/login', ['email' => $board->loginEmail()])->assertRedirect('/login/code');
         Mail::assertNothingSent();
-        $this->post('/login', ['email' => $admin->email])->assertRedirect('/login/code');
+        $this->post('/login', ['email' => $admin->loginEmail()])->assertRedirect('/login/code');
         Mail::assertSent(LoginLinkMail::class, 1);
 
         $this->post($this->link($board))->assertRedirect('/login')->assertSessionHasErrors('email');

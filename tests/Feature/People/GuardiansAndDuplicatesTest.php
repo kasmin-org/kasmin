@@ -15,7 +15,6 @@ use App\Models\Participation;
 use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
@@ -39,7 +38,7 @@ class GuardiansAndDuplicatesTest extends TestCase
 
     private Person $child;
 
-    private User $user;
+    private Person $user;
 
     private Event $event;
 
@@ -53,7 +52,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->guardian = $this->person('Alex', 'Ash', '1985-01-01', 'alex@example.org');
         $this->child = $this->person('Kim', 'Ash', '2012-06-01', null);
         app(Guardianships::class)->add($this->child, $this->guardian, 'test');
-        $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
+        $this->user = self::loginAddress($this->guardian->id, 'alex@example.org');
         $this->event = Event::query()->create(['title' => 'Young weekend', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 13, 'registered_by' => 'self', 'price_cents' => 5000]);
         $this->event->installments()->create(['key' => 'rest', 'label' => ['en' => 'Price'], 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
@@ -100,7 +99,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertSame("Lane 1\n1010 Vienna", $sam->addressLines(), 'without an own address the new legal guardian gets the one of the inviting person');
         $this->assertNull(GuardianInvitation::query()->sole()->data);
         $this->post('/guardian/'.$token)->assertSee('no longer valid');
-        $this->actingAs(User::query()->where('email', 'sam@example.org')->firstOrFail())->get(route('portal.child', $this->child->public_id))->assertOk();
+        $this->actingAs(self::loginOf('sam@example.org'))->get(route('portal.child', $this->child->public_id))->assertOk();
         $this->get(route('portal.child', $lee->public_id))->assertNotFound();
     }
 
@@ -132,7 +131,7 @@ class GuardiansAndDuplicatesTest extends TestCase
 
         // Somebody who is not a legal guardian of the child invites nobody for it.
         $stranger = $this->person('X', 'Y', '1980-01-01', null);
-        $this->actingAs(User::query()->create(['name' => 's', 'email' => 's@example.org', 'password' => 'x', 'person_id' => $stranger->id]))
+        $this->actingAs(self::loginAddress($stranger->id, 's@example.org'))
             ->post($url, $data + ['children' => [$this->child->public_id]])->assertSessionHasErrors('email');
         $this->assertSame(2, GuardianInvitation::query()->count());
     }
@@ -153,7 +152,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->actingAs($this->user)->post(route('portal.child.login', $this->child->public_id), ['email' => 'alex@example.org'])->assertSessionHasErrors('email');
         $this->post(route('portal.child.login', $this->child->public_id), ['email' => 'kim@example.org'])->assertSessionHasNoErrors();
         Mail::assertSent(LoginLinkMail::class);
-        $kim = User::query()->where('email', 'kim@example.org')->firstOrFail();
+        $kim = self::loginOf('kim@example.org');
         $this->actingAs($kim)->get(route('portal.form.edit', [$this->child->public_id, self::formId('safety_sheet')]))->assertOk()->assertSee('Nuts')->assertDontSee('<textarea', false);
         $this->post(route('portal.form.update', [$this->child->public_id, self::formId('safety_sheet')]), ['values' => []])->assertForbidden();
         $this->post(route('portal.form.confirm', [$this->child->public_id, self::formId('safety_sheet')]))->assertForbidden();
@@ -222,7 +221,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $invoice = Invoice::query()->create(['payer_id' => $double->id, 'payer_name' => 'Kim Asch', 'total_cents' => 100]);
         $invoice->lines()->create(['person_id' => $double->id, 'participation_id' => $participation->id, 'description' => 'x', 'amount_cents' => 100, 'discount_cents' => 0]);
         app(Invoices::class)->issue($invoice);
-        $login = User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => $double->id]);
+        $login = self::loginAddress($double->id, 'kim@example.org');
 
         app(Duplicates::class)->merge($this->child, $double, ['birth_date' => '2012-06-02']);
         $this->assertNull(Person::query()->find($double->id));
@@ -231,7 +230,8 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertSame($this->child->id, $participation->fresh()?->person_id);
         $this->assertSame($this->child->id, $invoice->fresh()?->payer_id);
         $this->assertSame($this->child->id, $invoice->lines()->sole()->person_id);
-        $this->assertSame($this->child->id, $login->fresh()?->person_id);
+        $this->assertNull($login->fresh(), 'the duplicate is gone');
+        $this->assertSame($this->child->id, self::loginOf('kim@example.org')->id, 'its login address moved to the kept person');
         $this->assertSame(2, $this->child->contactPoints()->count());
         $this->assertSame(1, $this->child->guardians()->count());
         $this->assertSame($this->guardian->id, Guardianships::payerOf($this->child->refresh())?->id);
@@ -296,12 +296,12 @@ class GuardiansAndDuplicatesTest extends TestCase
     public function test_duplicates_page(): void
     {
         $double = $this->person('Kim', 'Ash', '2012-06-01', 'kim@example.org');
-        $make = function (string $role): User {
+        $make = function (string $role): Person {
             auth()->forgetUser(); // roles are assigned by the system here
             $person = $this->person('Role', $role, null, null);
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, $role.'@example.org');
         };
         $this->actingAs($make('camp_leader'));
         $this->assertFalse(DuplicatesPage::canAccess());

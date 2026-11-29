@@ -33,7 +33,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
@@ -61,9 +60,9 @@ class AuditorTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $auditor;
+    private Person $auditor;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     private Period $period;
 
@@ -81,12 +80,12 @@ class AuditorTest extends TestCase
         $this->period = app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
     }
 
-    private function user(string $role, string $name): User
+    private function user(string $role, string $name): Person
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => ucfirst($role), 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $name, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $role.'@example.org');
     }
 
     /** A year with one of everything the accounting has. */

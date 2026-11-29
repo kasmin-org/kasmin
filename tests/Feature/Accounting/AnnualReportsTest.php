@@ -16,7 +16,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\CashFlows;
@@ -50,7 +49,7 @@ class AnnualReportsTest extends TestCase
 
     private Person $payer;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -61,7 +60,7 @@ class AnnualReportsTest extends TestCase
         $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
         $person = Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Terry', 'email' => 'terry@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'terry@example.org');
     }
 
     private function year(string $name = '2027', string $from = '2027-01-01', string $to = '2027-12-31'): Period
@@ -472,7 +471,7 @@ class AnnualReportsTest extends TestCase
         $this->book('2027-03-01', ['bank' => 5000, 'donations' => -5000]);
         $admin = Person::factory()->create(['locale' => 'en']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $user = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $admin->id]);
+        $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
         Livewire::test(AccountingReportsPage::class)->set('report', 'cash')->set('period', $period->id)

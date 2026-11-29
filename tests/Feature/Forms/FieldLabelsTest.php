@@ -9,7 +9,6 @@ use App\Models\FormField;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Forms\FieldLabels;
 use App\Support\Install\Defaults;
 use App\Support\System\SystemNotifications;
@@ -26,7 +25,7 @@ class FieldLabelsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -35,7 +34,7 @@ class FieldLabelsTest extends TestCase
         app(Defaults::class)->install('en');
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
-        $this->admin = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->admin = self::loginAddress($person->id, 'ada@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
     }
 
@@ -98,7 +97,7 @@ class FieldLabelsTest extends TestCase
         $guardian = Person::factory()->create(['first_name' => 'Gia', 'last_name' => 'Guardian', 'birth_date' => '1980-01-01']);
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Guardian', 'birth_date' => now()->subYears(9)->toDateString()]);
         $child->guardians()->attach($guardian->id);
-        $user = User::query()->create(['name' => 'Gia', 'email' => 'gia@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'gia@example.org');
         $this->assertStringEndsWith('/portal/children/'.$child->public_id.'/forms/'.$form->id, route('portal.form.edit', [$child->public_id, $form->id]));
         $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.$form->id)->assertOk();
         // The internal name no longer works and is not forwarded.

@@ -16,7 +16,6 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Placeholders;
 use App\Support\Mail\TemplateCatalogue;
@@ -47,22 +46,22 @@ class PersonFieldsTest extends TestCase
         app()->setLocale('en');
     }
 
-    private function actAs(string $role, string $mail): User
+    private function actAs(string $role, string $mail): Person
     {
         $person = Person::factory()->create(['first_name' => ucfirst($role), 'last_name' => 'Holder']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $mail, 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $mail);
         $this->actingAs($user);
 
         return $user;
     }
 
-    private function user(string $role, string $mail): User
+    private function user(string $role, string $mail): Person
     {
         $person = Person::factory()->create(['first_name' => ucfirst($role), 'last_name' => 'Holder']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $mail, 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $mail);
     }
 
     /** @param  array<string, mixed>  $attributes */

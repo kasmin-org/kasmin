@@ -15,7 +15,6 @@ use App\Models\GroupRoleAssignment;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\FourEyes;
 use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
@@ -37,7 +36,7 @@ class GroupRolesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -48,11 +47,11 @@ class GroupRolesTest extends TestCase
         $this->admin = $this->login('administrator', 'Ada');
     }
 
-    private function login(?string $role, string $name): User
+    private function login(?string $role, string $name): Person
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'Tester', 'birth_date' => '1985-01-01']);
         $person->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true]);
-        $user = User::query()->create(['name' => $name, 'email' => strtolower($name).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, strtolower($name).'@example.org');
         if ($role !== null) {
             $person->roleAssignments()->create(['role_id' => $this->role($role)->id]);
         }
@@ -98,7 +97,7 @@ class GroupRolesTest extends TestCase
         $group = $this->group();
         $this->give($group, 'treasurer');
         $member = $this->person('Toni');
-        $user = User::query()->create(['name' => 'Toni', 'email' => 'toni.member@example.org', 'password' => 'x', 'person_id' => $member->id]);
+        $user = self::loginAddress($member->id, 'toni.member@example.org');
         $this->assertFalse(Permissions::allows($user, 'finance', 'edit'));
 
         $this->assertTrue(GroupMembers::join($group, $member->id, 'manual'));
@@ -191,7 +190,7 @@ class GroupRolesTest extends TestCase
         $this->give($group, 'treasurer');
         $board = $this->login('board', 'Bea');
         $this->actingAs($board)->withSession(['two_factor_passed' => true]);
-        $ownId = (int) $board->person_id;
+        $ownId = (int) $board->id;
 
         try {
             GroupMembers::join($group, $ownId, 'manual');
@@ -241,7 +240,7 @@ class GroupRolesTest extends TestCase
         $group = $this->group();
         $this->give($group, 'camp_leader', $mine);
         $member = $this->person('Cora');
-        $user = User::query()->create(['name' => 'Cora', 'email' => 'cora.member@example.org', 'password' => 'x', 'person_id' => $member->id]);
+        $user = self::loginAddress($member->id, 'cora.member@example.org');
         GroupMembers::join($group, $member->id, 'manual');
 
         $this->assertSame([$mine->id], Permissions::ownEvents($user));
@@ -265,7 +264,7 @@ class GroupRolesTest extends TestCase
         $group = $this->group();
         $this->give($group, 'camp_leader');
         $member = $this->person('Lee');
-        $user = User::query()->create(['name' => 'Lee', 'email' => 'lee.member@example.org', 'password' => 'x', 'person_id' => $member->id]);
+        $user = self::loginAddress($member->id, 'lee.member@example.org');
         Participation::query()->create(['event_id' => $event->id, 'person_id' => $member->id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
         $this->assertSame([], Permissions::ownEvents($user));
         GroupMembers::join($group, $member->id, 'manual');
@@ -278,11 +277,11 @@ class GroupRolesTest extends TestCase
         $first = $this->person('First');
         GroupMembers::join($group, $first->id, 'manual');
         $this->give($group, 'board');
-        $this->assertNotNull($first->fresh()?->user);
+        $this->assertTrue((bool) $first->fresh()?->mayLogIn(), 'the primary address became a login address');
         $second = $this->person('Second');
         GroupMembers::join($group, $second->id, 'manual');
-        $this->assertNotNull($second->fresh()?->user);
-        $login = User::query()->where('person_id', $second->id)->firstOrFail();
+        $this->assertTrue((bool) $second->fresh()?->mayLogIn());
+        $login = Person::query()->findOrFail($second->id);
         $panel = filament()->getPanel('admin');
         $this->assertNotNull($panel);
         $this->assertTrue($login->canAccessPanel($panel));
@@ -293,7 +292,7 @@ class GroupRolesTest extends TestCase
         $group = $this->group();
         $this->give($group, 'treasurer');
         $member = $this->person('Penny');
-        User::query()->create(['name' => 'Penny', 'email' => 'penny.member@example.org', 'password' => 'x', 'person_id' => $member->id]);
+        self::loginAddress($member->id, 'penny.member@example.org');
         $this->assertNotContains($member->id, FourEyes::approvers()->pluck('person_id')->all());
         GroupMembers::join($group, $member->id, 'manual');
         $this->assertContains($member->id, FourEyes::approvers()->pluck('person_id')->all());

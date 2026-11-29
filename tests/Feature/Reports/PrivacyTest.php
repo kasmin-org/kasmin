@@ -13,7 +13,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RegistrationAnswer;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Notifier;
@@ -38,7 +37,7 @@ class PrivacyTest extends TestCase
     {
         $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => '2012-05-17']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org']);
-        User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        self::loginAddress($person->id, 'robin@example.org');
         $person->forceFill(['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT'])->save();
         $person->emergencyContacts()->create(['name' => 'Alex Grand', 'phone' => '+43 1 234', 'sort' => 0]);
         $guardian = Person::factory()->create(['first_name' => 'Sam']);
@@ -62,7 +61,7 @@ class PrivacyTest extends TestCase
         $this->assertSame(['', null, null, null], [$person->addressLines(), $person->country, $person->payer_id, $person->emergencyContacts()->first()]);
         $this->assertSame(0, \DB::table('guardianships')->where('child_id', $person->id)->count());
         $this->assertNotNull($guardian->fresh(), 'the legal guardian stays');
-        $this->assertFalse(User::query()->where('email', 'robin@example.org')->exists());
+        $this->assertFalse(self::canLogIn('robin@example.org'));
         $this->assertSame(1, $person->participations()->count());
         $this->assertSame([], $privacy->openRequests()->all());
         $this->assertTrue(AuditEvent::query()->where('action', 'privacy.anonymised')->exists());
@@ -148,7 +147,7 @@ class PrivacyTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
         foreach (['/admin/privacy', '/admin/audit-events', '/admin/consents'] as $page) {
             $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
         }

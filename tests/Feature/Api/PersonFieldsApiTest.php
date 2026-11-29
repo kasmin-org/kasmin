@@ -7,7 +7,6 @@ use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\People\PersonFields;
 use App\Support\Settings;
@@ -24,7 +23,7 @@ class PersonFieldsApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -33,7 +32,7 @@ class PersonFieldsApiTest extends TestCase
         app()->setLocale('en');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'alex@example.org');
     }
 
     /** @param  list<string>  $scopes */
@@ -152,7 +151,7 @@ class PersonFieldsApiTest extends TestCase
         $this->withToken($write)->postJson("/api/v1/person-fields/{$number->id}/numbers", ['people' => [$ann->public_id]])->assertOk()->assertJsonPath('data.assigned', 1);
         $this->assertSame('M1', app(PersonFields::class)->values($ann)[$number->id] ?? null);
         $this->withToken($write)->postJson('/api/v1/person-fields/Member number/numbers')->assertOk()->assertJsonPath('data.assigned', 2)->assertJsonPath('data.next_number', 4);
-        $this->assertSame('M2', app(PersonFields::class)->values($this->user->person()->firstOrFail())[$number->id] ?? null, 'in the order people were added');
+        $this->assertSame('M2', app(PersonFields::class)->values($this->user)[$number->id] ?? null, 'in the order people were added');
         $this->assertSame('M3', app(PersonFields::class)->values($ben)[$number->id] ?? null);
 
         $settings = $this->token(['settings:write']);

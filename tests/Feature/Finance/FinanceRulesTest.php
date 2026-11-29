@@ -13,7 +13,6 @@ use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Engine;
 use App\Support\Events\Registrations;
 use App\Support\Finance\Billing;
@@ -328,7 +327,7 @@ class FinanceRulesTest extends TestCase
     {
         $board = Person::factory()->create(['locale' => 'en']);
         $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $user = User::query()->create(['name' => 'B', 'email' => 'b@example.org', 'password' => 'x', 'person_id' => $board->id]);
+        $user = self::loginAddress($board->id, 'b@example.org');
         $ann = $this->child('Ann', '2014-01-01');
         $deposit = $this->invoice('deposit'); // due 29 January
         $engine = app(Engine::class);

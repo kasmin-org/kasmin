@@ -8,7 +8,6 @@ use App\Models\NotificationSubscription;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Notifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -29,18 +28,18 @@ class NotificationsTest extends TestCase
         app(Defaults::class)->install('en');
     }
 
-    private function user(string $role): User
+    private function user(string $role): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $role.'@example.org');
     }
 
-    private function mails(User $user): int
+    private function mails(Person $user): int
     {
-        return OutgoingMail::query()->where('to_address', $user->email)->count();
+        return OutgoingMail::query()->where('to_address', $user->loginEmail())->count();
     }
 
     public function test_everyone_chooses_the_topics_of_the_own_rights(): void
@@ -66,7 +65,7 @@ class NotificationsTest extends TestCase
         $notifier = app(Notifier::class);
         $notifier->event('safety_updates', 'x');
         $this->assertSame(0, $this->mails($treasurer));
-        $treasurer->person?->roleAssignments()->toBase()->update(['ends_on' => now()->subDay()->toDateString()]);
+        $treasurer->roleAssignments()->toBase()->update(['ends_on' => now()->subDay()->toDateString()]);
         $notifier->event('payments', 'x');
         $this->assertSame(0, $this->mails($treasurer), 'the role has ended');
     }
@@ -75,7 +74,7 @@ class NotificationsTest extends TestCase
     {
         $leader = $this->user('camp_leader');
         $event = Event::query()->create(['title' => 'Camp', 'status' => 'open', 'starts_at' => now()->addDays(30), 'ends_at' => now()->addDays(37)]);
-        $leader->person?->roleAssignments()->toBase()->update(['event_id' => $event->id]);
+        $leader->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         NotificationSubscription::query()->create(['user_id' => $leader->id, 'topic' => 'registrations', 'frequency' => 'immediate']);
         app(Notifier::class)->event('registrations', 'Somebody registered for another event');
         $this->assertSame(0, $this->mails($leader));
@@ -109,7 +108,7 @@ class NotificationsTest extends TestCase
         $notifier->event('registrations', 'After');
         $this->travel(1)->minutes();
         $notifier->digests();
-        $mail = OutgoingMail::query()->where('to_address', $board->email)->sole();
+        $mail = OutgoingMail::query()->where('to_address', $board->loginEmail())->sole();
         $this->assertStringContainsString('After', $mail->html);
         $this->assertStringNotContainsString('Before', $mail->html);
     }

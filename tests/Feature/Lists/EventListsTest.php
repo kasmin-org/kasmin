@@ -9,7 +9,6 @@ use App\Models\Form;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Lists\CampFolder;
@@ -63,12 +62,12 @@ class EventListsTest extends TestCase
         app(Forms::class)->save($this->sheet, $person, $values + ['diet' => 'none', 'allergies' => ':none', 'intolerances' => ':none', 'medical_needs' => ':none', 'swimmer' => 'yes'], null);
     }
 
-    private function actAs(string $role): User
+    private function actAs(string $role): Person
     {
         auth()->forgetUser(); // roles are assigned by the system here
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user);
 
         return $user;
@@ -176,7 +175,7 @@ class EventListsTest extends TestCase
     public function test_confidential_lists_are_for_the_safety_role_only(): void
     {
         $leader = $this->actAs('camp_leader');
-        $leader->person?->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
+        $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
         foreach (EventLists::LISTS as $key => $confidential) {
             $response = $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.export', [$this->event, $key, 'csv']));
             $confidential ? $response->assertForbidden() : $response->assertOk();

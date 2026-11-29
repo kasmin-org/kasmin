@@ -2,7 +2,7 @@
 
 namespace Tests\Feature\Install;
 
-use App\Models\User;
+use App\Models\Person;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
@@ -45,7 +45,7 @@ class InstallerTest extends TestCase
             'disclaimer' => '1',
         ])->assertOk()->assertSee('Kasmin is installed');
 
-        $this->assertSame('admin@example.org', User::query()->value('email'));
+        $this->assertSame('admin@example.org', Person::query()->mayLogIn()->first()?->loginEmail());
         $this->assertSame('en', DB::table('system_meta')->where('key', 'installed_defaults')->value('value'));
         $this->get('/')->assertOk();
         $this->get('/install')->assertRedirect('/');
@@ -69,7 +69,7 @@ class InstallerTest extends TestCase
             '--template' => 'camp',
         ])->assertSuccessful(); // @phpstan-ignore method.nonObject
 
-        $this->assertSame(1, User::query()->count());
+        $this->assertSame(1, Person::query()->mayLogIn()->count());
         $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-name' => 'x', '--admin-email' => 'a@b.c'])->assertFailed(); // @phpstan-ignore method.nonObject
     }
 }

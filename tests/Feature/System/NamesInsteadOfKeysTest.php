@@ -23,7 +23,6 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
 use App\Support\Finance\Invoices;
@@ -46,7 +45,7 @@ class NamesInsteadOfKeysTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -56,7 +55,7 @@ class NamesInsteadOfKeysTest extends TestCase
         $person = Person::factory()->create(['locale' => 'en']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@example.org', 'is_primary' => true, 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->firstOrCreate(['person_id' => $person->id], ['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x']);
+        $this->admin = self::loginAddress($person->id, 'admin@example.org');
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
     }
 

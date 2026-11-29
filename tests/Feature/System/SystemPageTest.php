@@ -6,7 +6,6 @@ use App\Models\AuditEvent;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\Disclaimer;
@@ -32,12 +31,12 @@ class SystemPageTest extends TestCase
         Http::fake(['*' => Http::response([], 404)]);
     }
 
-    private function user(string $role, string $email): User
+    private function user(string $role, string $email): Person
     {
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => ucfirst($role), 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $email);
     }
 
     /** A MariaDB server with one table that was moved over as MyISAM. */

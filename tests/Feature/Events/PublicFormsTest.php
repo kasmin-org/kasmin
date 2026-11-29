@@ -17,7 +17,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Guests;
 use App\Support\Events\PublicForms;
 use App\Support\Install\Defaults;
@@ -105,11 +104,11 @@ class PublicFormsTest extends TestCase
     {
         $known = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example']);
         $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
-        User::query()->create(['name' => 'Alex', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $known->id]);
+        self::loginAddress($known->id, 'robin@example.org');
         $this->send($this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff']));
         $this->post('/confirm/'.$this->token())->assertOk();
         $this->assertNotSame($known->id, Participation::query()->sole()->person_id);
-        $this->assertSame(1, User::query()->where('email', 'robin@example.org')->count());
+        $this->assertSame(1, self::loginCount('robin@example.org'));
     }
 
     public function test_age_rule_and_closed_forms(): void
@@ -151,7 +150,7 @@ class PublicFormsTest extends TestCase
 
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'b', 'email' => 'b@example.org', 'password' => 'x', 'person_id' => $admin->id]));
+        $this->actingAs(self::loginAddress($admin->id, 'b@example.org'));
         $submission = PublicSubmission::query()->sole();
         Livewire::test(ListPublicSubmissions::class)->assertCanSeeTableRecords([$submission])->callTableAction('approve', $submission);
         $person = Person::query()->where('last_name', 'Example')->sole();
@@ -182,7 +181,7 @@ class PublicFormsTest extends TestCase
     public function test_guests_register_personally_within_the_limit(): void
     {
         $person = Person::factory()->create(['birth_date' => '1990-01-01', 'locale' => 'en']);
-        $user = User::query()->create(['name' => 'H', 'email' => 'h@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, 'h@example.org');
         $this->actingAs($user)->post(route('portal.child.register', $person->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertSessionHasNoErrors();
         $host = Participation::query()->sole();
         $this->get(route('portal.child', $person->public_id))->assertOk()->assertSee('invite 1 more');

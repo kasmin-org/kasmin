@@ -11,7 +11,6 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Accounting\FourEyes;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -49,11 +48,11 @@ class FourEyesTest extends TestCase
     }
 
     /** @param  array<string, mixed>  $assignment */
-    private function user(string $role, string $first, array $assignment = []): User
+    private function user(string $role, string $first, array $assignment = []): Person
     {
         $person = $this->person($role, $first, $assignment);
 
-        return User::query()->create(['name' => $first, 'email' => strtolower($first).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, strtolower($first).'@example.org');
     }
 
     /**
@@ -63,7 +62,7 @@ class FourEyesTest extends TestCase
      */
     private function approvers(): array
     {
-        return array_values(FourEyes::approvers()->map(fn (User $user) => (string) $user->person?->first_name)->sort()->values()->all());
+        return array_values(FourEyes::approvers()->map(fn (Person $user) => (string) $user->first_name)->sort()->values()->all());
     }
 
     /** @phpstan-impure */
@@ -89,18 +88,18 @@ class FourEyesTest extends TestCase
         $this->user('treasurer', 'Later', ['starts_on' => now()->addDay()->toDateString()]);
         $this->person('treasurer', 'Nologin');
         $gone = $this->user('treasurer', 'Gone');
-        $gone->person?->forceFill(['anonymised_at' => now()])->save();
+        $gone->forceFill(['anonymised_at' => now()])->save();
         $own = Role::query()->create(['key' => 'own_cashier', 'name' => 'Camp cashier', 'is_admin' => true, 'scope' => 'own', 'permissions' => ['finance' => 'edit']]);
         $owen = Person::factory()->create(['first_name' => 'Owen']);
         $owen->roleAssignments()->create(['role_id' => $own->id]);
-        User::query()->firstOrCreate(['person_id' => $owen->id], ['name' => 'Owen', 'email' => 'owen@example.org', 'password' => 'x']);
+        self::loginAddress($owen->id, 'owen@example.org');
         $this->assertSame(['Ada', 'Bo', 'Toni'], $this->approvers());
 
         // A role of one's own with Finance – Edit counts.
         $cashier = Role::query()->create(['key' => 'own_cash', 'name' => 'Cash desk', 'is_admin' => true, 'permissions' => ['finance' => 'edit', 'people' => 'view']]);
         $cleo = Person::factory()->create(['first_name' => 'Cleo', 'last_name' => 'Lee']);
         $cleo->roleAssignments()->create(['role_id' => $cashier->id]);
-        User::query()->firstOrCreate(['person_id' => $cleo->id], ['name' => 'Cleo', 'email' => 'cleo@example.org', 'password' => 'x']);
+        self::loginAddress($cleo->id, 'cleo@example.org');
         $this->assertSame(['Ada', 'Bo', 'Cleo', 'Toni'], $this->approvers());
     }
 
@@ -186,7 +185,7 @@ class FourEyesTest extends TestCase
         Settings::set(FourEyes::SETTING, '1');
 
         // The role of the treasurer is removed: only Ada can approve.
-        RoleAssignment::query()->where('person_id', $toni->person_id)->sole()->delete();
+        RoleAssignment::query()->where('person_id', $toni->id)->sole()->delete();
         $notification = $this->notification();
         $this->assertNotNull($notification);
         $this->assertStringContainsString('only Ada Lee can still approve them', $notification->text('message', 'en'));
@@ -204,19 +203,19 @@ class FourEyesTest extends TestCase
         $this->assertNotNull($this->notification());
 
         // Removing a login counts too.
-        RoleAssignment::query()->where('person_id', $bo->person_id)->update(['ends_on' => null]);
+        RoleAssignment::query()->where('person_id', $bo->id)->update(['ends_on' => null]);
         FourEyes::check();
         $this->assertNull($this->notification());
         $bo->delete();
         $this->assertSame('warning', $this->notification()?->level);
 
         // Nobody at all: the text says so.
-        RoleAssignment::query()->where('person_id', $ada->person_id)->update(['ends_on' => now()->subDay()->toDateString()]);
+        RoleAssignment::query()->where('person_id', $ada->id)->update(['ends_on' => now()->subDay()->toDateString()]);
         FourEyes::check();
         $this->assertStringContainsString('nobody can approve them any more', (string) $this->notification()?->text('message', 'en'));
 
         // Switched off: resolved, and it stays off (an existing principle is never switched off by Kasmin itself).
-        RoleAssignment::query()->where('person_id', $ada->person_id)->update(['ends_on' => null]);
+        RoleAssignment::query()->where('person_id', $ada->id)->update(['ends_on' => null]);
         $this->actingAs($ada)->withSession(['two_factor_passed' => true]);
         Livewire::test(AccountingSettingsPage::class)->assertFormSet([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
         $this->assertTrue(FourEyes::on(), 'a principle that is on already can be saved with one approver');

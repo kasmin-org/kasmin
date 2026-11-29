@@ -15,7 +15,6 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Mail\MailException;
 use App\Support\Mail\Mailings;
@@ -64,11 +63,11 @@ class NewsletterTest extends TestCase
         return $person;
     }
 
-    private function login(string $role): User
+    private function login(string $role): Person
     {
         auth()->forgetUser();
         $person = $this->person(ucfirst($role), $role.'.office@example.org');
-        $user = User::query()->create(['name' => $role, 'email' => $role.'.office@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'.office@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
@@ -147,7 +146,7 @@ class NewsletterTest extends TestCase
     {
         $this->on();
         $person = $this->person('Pat');
-        $user = User::query()->create(['name' => 'Pat', 'email' => 'pat@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, 'pat@example.org');
         $this->actingAs($user);
         $this->get(route('portal.profile'))->assertOk()->assertSee(__('newsletter.portal_off'));
         $this->post(route('portal.profile.newsletter'), ['subscribed' => '1'])->assertRedirect();

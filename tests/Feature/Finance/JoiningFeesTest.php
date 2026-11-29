@@ -15,7 +15,6 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Periods;
 use App\Support\Finance\Billing;
 use App\Support\Finance\FirstYearFees;
@@ -220,7 +219,7 @@ class JoiningFeesTest extends TestCase
     public function test_admin_interface_and_api(): void
     {
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
-        $user = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, 'ada@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);

@@ -11,7 +11,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\ParticipationConfirmation;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Finance\Invoices;
@@ -303,11 +302,11 @@ class InvoicesTest extends TestCase
         $this->child('Ann', '2014-01-01');
         $invoice = $this->issuedDeposit();
         $this->withoutMiddleware(AuthenticateSession::class);
-        $make = function (string $role): User {
+        $make = function (string $role): Person {
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, $role.'@example.org');
         };
         $treasurer = $make('treasurer');
         $leader = $make('camp_leader');
@@ -326,7 +325,7 @@ class InvoicesTest extends TestCase
         $this->child('Ann', '2014-01-01');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 't', 'email' => 't@example.org', 'password' => 'x', 'person_id' => $person->id]));
+        $this->actingAs(self::loginAddress($person->id, 't@example.org'));
         $deposit = $this->event->installments()->where('key', 'deposit')->firstOrFail();
 
         Livewire::test(ListInvoices::class)->callAction('run', data: ['event_id' => $this->event->id, 'installment_id' => $deposit->id])->assertHasNoActionErrors();
@@ -353,9 +352,9 @@ class InvoicesTest extends TestCase
         app(Guardianships::class)->add(Person::query()->findOrFail($ann->person_id), $robin, 'admin');
         $invoice = $this->issuedDeposit();
         $this->assertSame($this->guardian->id, $invoice->payer_id);
-        $user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
-        $other = User::query()->create(['name' => 'Other', 'email' => 'other@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
-        $coGuardian = User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $robin->id]);
+        $user = self::loginAddress($this->guardian->id, 'alex@example.org');
+        $other = self::loginAddress(Person::factory()->create()->id, 'other@example.org');
+        $coGuardian = self::loginAddress($robin->id, 'robin@example.org');
 
         // English dates are written day first, not in the ambiguous American order.
         $this->assertSame('08/12/2026', Carbon::parse('2026-12-08')->isoFormat('L'));

@@ -7,7 +7,6 @@ use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\People\EmergencyContacts;
@@ -31,12 +30,12 @@ class SafetySheetTest extends TestCase
         $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
     }
 
-    /** @return array{0: User, 1: Person, 2: Person} user, child, legal guardian */
+    /** @return array{0: Person, 1: Person, 2: Person} login (the legal guardian), child, legal guardian */
     private function family(int $childAge = 10): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
         $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 1234567', 'purposes' => ['emergency']]);
-        $user = User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'robin@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears($childAge)->subDay()]);
         app(Guardianships::class)->add($child, $guardian, 'test');
 
@@ -152,11 +151,11 @@ class SafetySheetTest extends TestCase
         [, $child] = $this->family();
         app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
 
-        $make = function (string $role, string $email): User {
+        $make = function (string $role, string $email): Person {
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $role, 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, $email);
         };
         // Filament checks the password hash of the session; these users are logged in directly in the test.
         $this->withoutMiddleware(AuthenticateSession::class);

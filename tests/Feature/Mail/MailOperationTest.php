@@ -11,7 +11,6 @@ use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Mail\BadAddresses;
 use App\Support\Mail\MailBody;
@@ -41,7 +40,7 @@ class MailOperationTest extends TestCase
         app(Defaults::class)->install('en');
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]))->withSession(['two_factor_passed' => true]);
+        $this->actingAs(self::loginAddress($person->id, 'admin@example.org'))->withSession(['two_factor_passed' => true]);
     }
 
     private function person(string $email): Person

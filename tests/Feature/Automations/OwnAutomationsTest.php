@@ -16,7 +16,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Support\Auth\Permissions;
@@ -79,14 +78,14 @@ class OwnAutomationsTest extends TestCase
         return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'Eigene', 'en' => 'Own'], 'action' => 'custom', 'config' => $config, 'trigger' => $name, 'trigger_config' => $trigger, 'mode' => $mode, 'active' => true]);
     }
 
-    private function user(string $role, string $name): User
+    private function user(string $role, string $name): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['locale' => 'en']);
         $person->contactPoints()->create(['type' => 'email', 'value' => $name.'@example.org', 'is_primary' => true, 'verified_at' => now()]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->firstOrCreate(['email' => $name.'@example.org'], ['name' => $name, 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $name.'@example.org');
     }
 
     public function test_status_change_runs_the_steps_for_the_person(): void
@@ -229,8 +228,8 @@ class OwnAutomationsTest extends TestCase
         $engine->decide($run, $two, true);
         $this->assertSame('done', $run->refresh()->status);
         $this->assertSame([$keys[0]], $run->excluded, 'what one approver left out stays out');
-        $this->assertSame(1, OutgoingMail::query()->where('to_address', $three->email)->where('subject', 'like', 'Decided:%')->count());
-        $this->assertSame(0, OutgoingMail::query()->where('to_address', $two->email)->where('subject', 'like', 'Decided:%')->count());
+        $this->assertSame(1, OutgoingMail::query()->where('to_address', $three->loginEmail())->where('subject', 'like', 'Decided:%')->count());
+        $this->assertSame(0, OutgoingMail::query()->where('to_address', $two->loginEmail())->where('subject', 'like', 'Decided:%')->count());
 
         $second = $engine->trigger($own, 'before_event', $this->event, 'event:2');
         $this->assertNotNull($second);
@@ -252,7 +251,7 @@ class OwnAutomationsTest extends TestCase
         $this->assertTrue($this->event->starts_at->copy()->subDays(50)->isSameDay($own[0]['at']));
         $this->assertSame(['Own'], array_column(array_filter(app(DashboardData::class)->automations()['upcoming'], fn (array $u) => $u['event'] === 'Camp'), 'name'));
         $leader = $this->user('camp_leader', 'leader');
-        $leader->person?->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
+        $leader->roleAssignments()->toBase()->update(['event_id' => $this->event->id]);
         $this->actingAs($leader)->withSession(['two_factor_passed' => true])->get('/admin/events/'.$this->event->id.'/schedule')->assertOk()->assertSee('Registration closes')->assertSee('Own');
     }
 

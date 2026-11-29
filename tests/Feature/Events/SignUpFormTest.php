@@ -8,7 +8,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\SignUp;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -105,12 +104,12 @@ class SignUpFormTest extends TestCase
         $form->update(['active' => false]);
         $this->get('/register/confirm/'.$token)->assertOk()->assertSee(__('public.no_signup_title'));
         $this->post('/register/confirm/'.$token)->assertOk()->assertSee(__('public.no_signup_title'));
-        $this->assertFalse(User::query()->where('email', 'robin@example.org')->exists());
+        $this->assertFalse(self::canLogIn('robin@example.org'));
 
         // Switched on again within the three days, the same link works.
         $form->update(['active' => true]);
         $this->post('/register/confirm/'.$token)->assertRedirect();
-        $this->assertTrue(User::query()->where('email', 'robin@example.org')->exists());
+        $this->assertTrue(self::canLogIn('robin@example.org'));
     }
 
     public function test_in_the_portal_only_legal_guardians_of_children_or_an_open_sign_up_add_children(): void
@@ -118,7 +117,7 @@ class SignUpFormTest extends TestCase
         app(Defaults::class)->install('en');
         // E.g. someone who confirmed a "stay informed" form: a login, but no children.
         $person = Person::factory()->create(['last_name' => 'Stranger', 'street' => 'Main Street 1', 'postal_code' => '1010', 'city' => 'Town', 'country' => 'AT']);
-        $user = User::query()->create(['name' => 'Sam Stranger', 'email' => 'sam@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, 'sam@example.org');
         $child = ['first_name' => 'Kim', 'last_name' => 'Stranger', 'birth_date' => now()->subYears(9)->toDateString(), 'gender' => 'female'];
 
         $this->actingAs($user)->get('/portal')->assertOk()->assertDontSee(route('portal.child.create'));
@@ -162,7 +161,7 @@ class SignUpFormTest extends TestCase
     public function test_the_update_tells_administrators_of_existing_installations(): void
     {
         PublicForm::query()->where('kind', 'signup')->delete();
-        User::query()->create(['name' => 'A', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        self::loginAddress(Person::factory()->create()->id, 'a@example.org');
         $migration = require database_path('migrations/2026_12_26_000000_sign_up_only_through_a_public_form.php');
         $migration->up();
         $this->assertFalse(PublicForm::query()->where('kind', 'signup')->sole()->active);

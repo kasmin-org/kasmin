@@ -11,7 +11,6 @@ use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\JournalExport;
 use App\Support\Accounting\Periods;
@@ -141,24 +140,24 @@ class JournalExportTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $user = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $admin->id]);
+        $person = self::loginAddress($admin->id, 'ada@example.org');
         $auditorPerson = Person::factory()->create();
         $auditorPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
-        $auditor = User::query()->create(['name' => 'Audrey', 'email' => 'audrey@example.org', 'password' => 'x', 'person_id' => $auditorPerson->id]);
+        $auditor = self::loginAddress($auditorPerson->id, 'audrey@example.org');
 
         $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
         Livewire::test(AccountingReportsPage::class)->assertActionVisible('tax_export')
             ->callAction('tax_export', ['period' => $this->period->id, 'layout' => 'bmd_datev', 'names' => false])->assertFileDownloaded('journal-2027-01-01-2027-12-31-bmd_datev.csv');
         $this->assertSame($auditor->id, AuditEvent::query()->where('action', 'accounting.journal_exported')->sole()->actor_id);
 
-        $token = ApiToken::issue($user, 'tax', ['finance:read'], true)['plain'];
+        $token = ApiToken::issue($person, 'tax', ['finance:read'], true)['plain'];
         $this->withToken($token)->get('/api/v1/accounting/journal-export?period=2027')->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')
             ->assertHeader('Content-Disposition', 'attachment; filename="journal-2027-01-01-2027-12-31-kasmin.csv"');
         $json = $this->withToken($token)->getJson('/api/v1/accounting/journal-export?from=2027-03-01&to=2027-03-10&layout=bmd_datev&format=json&names=1')->assertOk();
         $this->assertSame([4, 'Alex Ash'], [count((array) $json->json('data.rows')), $json->json('data.rows.2.13')]);
         $this->withToken($token)->getJson('/api/v1/accounting/journal-export?layout=excel')->assertJsonValidationErrors('layout');
         $this->withToken($token)->getJson('/api/v1/accounting/journal-export?from=2027-03-10')->assertJsonValidationErrors('to');
-        $this->withToken(ApiToken::issue($user, 'people', ['people:read'])['plain'])->getJson('/api/v1/accounting/journal-export')->assertForbidden();
+        $this->withToken(ApiToken::issue($person, 'people', ['people:read'])['plain'])->getJson('/api/v1/accounting/journal-export')->assertForbidden();
 
         $mcp = $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'export_journal', 'arguments' => ['period' => '2027']]])->assertOk();

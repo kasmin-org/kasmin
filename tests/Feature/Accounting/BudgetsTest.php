@@ -10,7 +10,6 @@ use App\Models\CostCenter;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Budgets;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\Journal;
@@ -29,7 +28,7 @@ class BudgetsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -40,7 +39,7 @@ class BudgetsTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'admin@example.org');
     }
 
     public function test_the_budget_is_entered_per_cost_centre_and_compared_in_the_report(): void

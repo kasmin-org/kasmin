@@ -11,7 +11,6 @@ use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
@@ -40,7 +39,7 @@ class FixedAssetsTest extends TestCase
 
     private CostCenter $camp;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -53,7 +52,7 @@ class FixedAssetsTest extends TestCase
         $this->camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
     /** Calendar years from $from to $to. */

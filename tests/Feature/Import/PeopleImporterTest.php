@@ -7,7 +7,6 @@ use App\Models\Event;
 use App\Models\ImportBatch;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Import\FamilyBuilder;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
@@ -90,8 +89,8 @@ class PeopleImporterTest extends TestCase
         $this->assertSame("Main street 1\n1010 Vienna", $ann->addressLines());
         $this->assertSame("Main street 1\n1010 Vienna", $chris->addressLines());
         $this->assertSame(['', ''], [$ben->addressLines(), $dana->addressLines()], 'no address in the row of Ben');
-        $this->assertTrue(User::query()->where('email', 'chris.brook@example.org')->exists());
-        $this->assertTrue(User::query()->where('email', 'hana@example.org')->exists());
+        $this->assertTrue(self::canLogIn('chris.brook@example.org'));
+        $this->assertTrue(self::canLogIn('hana@example.org'));
         $this->assertSame(['Camp 2027'], $ann->groups()->pluck('name')->all());
         $this->assertSame('attended', $ann->participations()->firstOrFail()->status);
         $this->assertSame(1, $ann->memberships()->count());
@@ -166,7 +165,7 @@ class PeopleImporterTest extends TestCase
 
         app(PeopleImporter::class)->rollback($first);
         $this->assertSame(0, Person::query()->count());
-        $this->assertSame(0, User::query()->count());
+        $this->assertSame(0, Person::query()->mayLogIn()->count());
         $this->assertSame(0, DB::table('external_ids')->count());
     }
 
@@ -191,7 +190,7 @@ class PeopleImporterTest extends TestCase
     {
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'a', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => $person->id]));
+        $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
         Storage::fake('local');
         Storage::disk('local')->put('imports/list.csv', "Vorname;last_name;source_id;guardian1_name\nUla;Vogt;7;Rita Vogt\nUwe;Vogt;8;Rita Vogt\n");
 

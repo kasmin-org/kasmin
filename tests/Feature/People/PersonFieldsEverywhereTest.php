@@ -19,7 +19,6 @@ use App\Models\PersonFieldValue;
 use App\Models\PublicForm;
 use App\Models\RegistrationAnswer;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Forms\FormDefinitions;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
@@ -67,19 +66,19 @@ class PersonFieldsEverywhereTest extends TestCase
         return $field->refresh();
     }
 
-    private function user(string $role, string $mail): User
+    private function user(string $role, string $mail): Person
     {
         $person = Person::factory()->create(['first_name' => ucfirst($role), 'last_name' => 'Holder']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $mail, 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $mail);
     }
 
-    /** @return array{0: User, 1: Person} */
+    /** @return array{0: Person, 1: Person} */
     private function member(string $first = 'Sam'): array
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => 'Doe', 'birth_date' => '1990-05-01']);
-        $user = User::query()->create(['name' => $first, 'email' => strtolower($first).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, strtolower($first).'@example.org');
 
         return [$user, $person];
     }

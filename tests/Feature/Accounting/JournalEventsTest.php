@@ -16,7 +16,6 @@ use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
@@ -53,7 +52,7 @@ class JournalEventsTest extends TestCase
 
     private Person $payer;
 
-    private User $admin;
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -71,7 +70,7 @@ class JournalEventsTest extends TestCase
         $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
         $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->admin = self::loginAddress($person->id, 'ada@example.org');
     }
 
     private function invoice(int $cents): Invoice

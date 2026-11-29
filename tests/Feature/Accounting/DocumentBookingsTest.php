@@ -22,7 +22,6 @@ use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
@@ -354,8 +353,8 @@ class DocumentBookingsTest extends TestCase
     {
         Settings::set('ai_processing', 'non_confidential');
         $this->guardian->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
-        $token = ApiToken::issue($user, 'test', ['events:read', 'events:write', 'people:read', 'people:write'])['plain'];
+        $person = self::loginAddress($this->guardian->id, 'alex@example.org');
+        $token = ApiToken::issue($person, 'test', ['events:read', 'events:write', 'people:read', 'people:write'])['plain'];
         $fees = Account::query()->create(['name' => 'Camp contributions', 'type' => 'income']);
         $id = $this->event->public_id;
 
@@ -375,7 +374,7 @@ class DocumentBookingsTest extends TestCase
         $this->withToken($token)->patchJson('/api/v1/membership-types/child', ['cost_center' => 'Nowhere'])->assertUnprocessable()->assertJsonValidationErrors('cost_center');
 
         // The same through MCP.
-        $mcp = ApiToken::issue($user, 'assistant', ['events:read', 'events:write', 'people:read', 'people:write'], true)['plain'];
+        $mcp = ApiToken::issue($person, 'assistant', ['events:read', 'events:write', 'people:read', 'people:write'], true)['plain'];
         $tool = fn (string $name, array $arguments) => (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk()->json('result.content.0.text'), true);
         $this->assertSame('Camp', $tool('get_event', ['id' => $id])['data']['cost_center'] ?? null, 'the cost centre of the series');
@@ -387,7 +386,7 @@ class DocumentBookingsTest extends TestCase
     {
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->guardian->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]));
+        $this->actingAs(self::loginAddress($this->guardian->id, 'alex@example.org'));
         $fees = Account::query()->create(['name' => 'Camp contributions', 'type' => 'income']);
         $type = MembershipType::query()->where('key', 'child')->firstOrFail();
         $series = EventSeries::query()->create(['name' => 'Camps']);

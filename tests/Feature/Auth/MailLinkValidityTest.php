@@ -7,7 +7,6 @@ use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\LoginLinks;
 use App\Support\Install\Defaults;
 use App\Support\Mail\MailLinks;
@@ -25,7 +24,7 @@ class MailLinkValidityTest extends TestCase
 
     private Person $child;
 
-    private User $user;
+    private Person $person;
 
     protected function setUp(): void
     {
@@ -35,7 +34,7 @@ class MailLinkValidityTest extends TestCase
         app()->setLocale('en');
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'locale' => 'en']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
-        $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
+        $this->person = self::loginAddress($this->guardian->id, 'alex@example.org');
         $this->child = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '2016-05-05']);
         $this->child->guardians()->attach($this->guardian->id);
     }
@@ -131,7 +130,7 @@ class MailLinkValidityTest extends TestCase
         $event = $this->event('2027-08-01 10:00', '2027-08-08 16:00');
         $this->signUp($event);
         [, $token] = $this->send($event);
-        $this->actingAs($this->user)->withSession(['login_scope' => 'full'])
+        $this->actingAs($this->person)->withSession(['login_scope' => 'full'])
             ->post('/portal/profile/links')->assertRedirect()->assertSessionHas('status');
         $this->assertNull(app(LoginLinks::class)->findByToken($token));
         $this->assertDatabaseHas('audit_events', ['action' => 'login.mail_links_revoked']);

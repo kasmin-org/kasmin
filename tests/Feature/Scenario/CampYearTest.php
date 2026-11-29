@@ -14,7 +14,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\LoginLinks;
 use App\Support\Automations\Engine;
 use App\Support\Events\EventStatus;
@@ -42,7 +41,7 @@ class CampYearTest extends TestCase
 
     private Event $event;
 
-    private User $board;
+    private Person $board;
 
     /** @var array<string, Person> children by first name */
     private array $children = [];
@@ -101,7 +100,7 @@ class CampYearTest extends TestCase
 
         $person = Person::factory()->create(['first_name' => 'Rowan', 'last_name' => 'Board', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $this->board = User::query()->create(['name' => 'Rowan Board', 'email' => 'board@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->board = self::loginAddress($person->id, 'board@example.org');
 
         $series = EventSeries::query()->create(['name' => 'Summer camp']);
         $this->event = Event::query()->create([
@@ -341,7 +340,7 @@ class CampYearTest extends TestCase
 
         $safety = Person::factory()->create(['locale' => 'en']);
         $safety->roleAssignments()->create(['role_id' => Role::query()->where('key', 'safety_officer')->value('id')]);
-        $officer = User::query()->create(['name' => 'Safety', 'email' => 'safety@example.org', 'password' => 'x', 'person_id' => $safety->id]);
+        $officer = self::loginAddress($safety->id, 'safety@example.org');
         $this->assertTrue(EventLists::mayView($officer, 'kitchen', $this->event->id));
         $this->assertFalse(EventLists::mayView($this->board, 'kitchen', $this->event->id), 'health data is not for the board');
         $this->actingAs($officer)->withSession(['two_factor_passed' => true]);
@@ -466,7 +465,7 @@ class CampYearTest extends TestCase
     /** A later visit: login link as sent by mail. */
     private function logIn(string $email): void
     {
-        $user = User::query()->where('email', $email)->firstOrFail();
+        $user = self::loginOf($email);
         $this->post(route('login.link.consume', app(LoginLinks::class)->issue($user)['token']))->assertRedirect(route('portal'));
     }
 

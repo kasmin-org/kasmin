@@ -13,7 +13,6 @@ use App\Models\JournalLine;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Events\ParticipationConfirmation;
@@ -133,7 +132,7 @@ class CreditNotesTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
         $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(ViewInvoice::class, ['record' => $credit->getRouteKey()])->assertSee('+'.Invoice::money(2500))->assertSee('sibling discount (child no. 2)');
         $token = ApiToken::issue($admin, 'read', ['finance:read'])['plain'];

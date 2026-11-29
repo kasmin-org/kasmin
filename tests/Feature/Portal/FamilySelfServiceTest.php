@@ -19,7 +19,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
-use App\Models\User;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Automations\Engine;
 use App\Support\Events\Registrations;
@@ -44,7 +43,7 @@ class FamilySelfServiceTest extends TestCase
 
     private Person $child;
 
-    private User $user;
+    private Person $person;
 
     private Event $event;
 
@@ -59,7 +58,7 @@ class FamilySelfServiceTest extends TestCase
         $this->guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1', 'is_primary' => true]);
         $this->child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(10)->toDateString(), 'locale' => 'en']);
         app(Guardianships::class)->add($this->child, $this->guardian, 'test');
-        $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
+        $this->person = self::loginAddress($this->guardian->id, 'alex@example.org');
         $series = EventSeries::query()->create(['name' => 'Summer camp']);
         $this->event = Event::query()->create(['title' => 'Camp', 'event_series_id' => $series->id, 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 1]);
@@ -81,14 +80,14 @@ class FamilySelfServiceTest extends TestCase
     {
         $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1984-01-01']);
         $sam->contactPoints()->create(['type' => 'email', 'value' => 'sam@example.org', 'purposes' => ['login'], 'is_primary' => true]);
-        User::query()->create(['name' => 'Sam', 'email' => 'sam@example.org', 'password' => 'x', 'person_id' => $sam->id]);
+        self::loginAddress($sam->id, 'sam@example.org');
 
         return $sam;
     }
 
     public function test_phones_and_the_own_address(): void
     {
-        $this->actingAs($this->user)->get('/portal/profile')->assertOk()->assertSee('alex@example.org')->assertSee(route('portal.profile.address'));
+        $this->actingAs($this->person)->get('/portal/profile')->assertOk()->assertSee('alex@example.org')->assertSee(route('portal.profile.address'));
         $this->post('/portal/profile/phones', ['phones' => ['+43 664 2', '']])->assertSessionHasNoErrors();
         $this->assertSame(['+43 664 2'], $this->guardian->contactPoints()->where('type', 'phone')->pluck('value')->all());
         $this->post('/portal/profile/phones', ['phones' => ['<script>']])->assertSessionHasErrors();
@@ -105,7 +104,7 @@ class FamilySelfServiceTest extends TestCase
     public function test_the_address_of_a_child_is_changed_on_its_page_by_its_legal_guardians_only(): void
     {
         $url = fn (Person $p) => route('portal.child.address', $p->public_id);
-        $this->actingAs($this->user)->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee($url($this->child));
+        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee($url($this->child));
         $this->post($url($this->child), ['street' => 'Garden 2', 'postal_code' => '1020', 'city' => 'Vienna', 'country' => 'AT'])->assertSessionHasNoErrors();
         $this->assertSame("Garden 2\n1020 Vienna", $this->child->fresh()?->addressLines());
         $this->assertNull($this->guardian->fresh()?->street, 'the own address stays');
@@ -131,7 +130,7 @@ class FamilySelfServiceTest extends TestCase
         app(Guardianships::class)->add($this->child, $sam, 'test');
         $this->assertSame($this->guardian->id, $this->child->fresh()?->payer_id, 'the legal guardian linked first pays');
         $url = route('portal.child.payer', $this->child->public_id);
-        $this->actingAs($this->user)->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee('data-payer-form', false)->assertSee('Sam Birch');
+        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee('data-payer-form', false)->assertSee('Sam Birch');
 
         // Only a legal guardian of the child can pay for it.
         $stranger = Person::factory()->create();
@@ -160,7 +159,7 @@ class FamilySelfServiceTest extends TestCase
         $this->get('/portal')->assertOk()->assertDontSee('Pay invoice '.$invoice->number)->assertDontSee((string) $invoice->reference);
         $this->get(route('portal.child', $this->child->public_id))->assertOk()->assertDontSee((string) $invoice->reference);
         $this->get(route('portal.invoice.pdf', $invoice))->assertNotFound();
-        $this->actingAs(User::query()->where('email', 'sam@example.org')->firstOrFail());
+        $this->actingAs(self::loginOf('sam@example.org'));
         $this->get('/portal')->assertOk()->assertSee('Pay invoice '.$invoice->number)->assertSee((string) $invoice->reference);
         $this->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee((string) $invoice->number);
         $this->get(route('portal.invoice.pdf', $invoice))->assertOk()->assertHeader('Content-Type', 'application/pdf');
@@ -174,7 +173,7 @@ class FamilySelfServiceTest extends TestCase
         app(Guardianships::class)->add($lou, $this->guardian, 'test');
         app(Guardianships::class)->add($lou, $this->samBirch(), 'test');
         // Lou has two legal guardians already: only Kim can get a further one.
-        $this->actingAs($this->user)->get('/portal')->assertOk()->assertSee('data-invite-guardian', false)
+        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('data-invite-guardian', false)
             ->assertSee('name="children[]" value="'.$this->child->public_id.'"', false)->assertDontSee('value="'.$lou->public_id.'"', false);
         $data = ['first_name' => 'Jo', 'last_name' => 'Ash', 'email' => 'jo@example.org'];
         $this->post(route('portal.guardian.invite'), $data + ['children' => [$this->child->public_id, $lou->public_id]])->assertSessionHasErrors('email');
@@ -191,7 +190,7 @@ class FamilySelfServiceTest extends TestCase
         $sam = $this->samBirch();
         app(Guardianships::class)->add($this->child, $sam, 'test');
         Person::factory()->create(['first_name' => 'Strangername']);
-        $this->actingAs($this->user)->get('/portal/children/new')->assertOk()->assertSee('data-co-guardians', false)->assertSee('Sam Birch')->assertDontSee('Strangername');
+        $this->actingAs($this->person)->get('/portal/children/new')->assertOk()->assertSee('data-co-guardians', false)->assertSee('Sam Birch')->assertDontSee('Strangername');
         $child = ['last_name' => 'Ash', 'birth_date' => now()->subYears(7)->toDateString(), 'gender' => 'female'];
         $this->post('/portal/children', $child + ['first_name' => 'Robin', 'co_guardians' => [$sam->public_id, Person::query()->where('first_name', 'Strangername')->value('public_id')]])->assertSessionHasNoErrors();
         $robin = Person::query()->where('first_name', 'Robin')->sole();
@@ -209,18 +208,18 @@ class FamilySelfServiceTest extends TestCase
     {
         Mail::fake();
         $point = $this->guardian->contactPoints()->where('type', 'email')->firstOrFail();
-        $this->actingAs($this->user)->post('/portal/profile/email', ['email' => 'New@Example.org', 'replaces' => $point->id])->assertSessionHasNoErrors();
-        $this->assertSame('alex@example.org', $this->user->fresh()?->email);
+        $this->actingAs($this->person)->post('/portal/profile/email', ['email' => 'New@Example.org', 'replaces' => $point->id])->assertSessionHasNoErrors();
+        $this->assertSame('alex@example.org', $this->person->fresh()?->loginEmail());
         $this->assertStringNotContainsString('new@example.org', (string) DB::table('email_changes')->get()->toJson());
         $token = $this->addressToken();
         Mail::assertSent(ConfirmAddressMail::class, fn (ConfirmAddressMail $mail) => str_contains($mail->render(), 'Your address alex@example.org will be replaced by new@example.org.'));
         $this->get('/address/'.$token)->assertOk()->assertSee('Your address alex@example.org will be replaced by new@example.org.')->assertSee('Confirm');
-        $this->assertSame('alex@example.org', $this->user->fresh()?->email);
-        $this->user->loginTokens()->create(['token_hash' => 'x', 'code_hash' => 'x', 'purpose' => 'login', 'scope' => 'full', 'expires_at' => now()->addHour()]);
+        $this->assertSame('alex@example.org', $this->person->fresh()?->loginEmail());
+        $this->person->loginTokens()->create(['token_hash' => 'x', 'code_hash' => 'x', 'purpose' => 'login', 'scope' => 'full', 'expires_at' => now()->addHour()]);
         $this->post('/address/'.$token)->assertOk()->assertSee('is confirmed');
-        $this->assertSame('new@example.org', $this->user->refresh()->email);
+        $this->assertSame('new@example.org', $this->person->refresh()->loginEmail());
         $this->assertSame(['new@example.org'], $this->guardian->contactPoints()->where('type', 'email')->pluck('value')->all());
-        $this->assertSame(0, $this->user->loginTokens()->count(), 'links sent to the old address end');
+        $this->assertSame(0, $this->person->loginTokens()->count(), 'links sent to the old address end');
         Mail::assertSent(AddressChangedMail::class, fn (AddressChangedMail $mail) => $mail->hasTo('alex@example.org'));
         $this->post('/address/'.$token)->assertSee('no longer valid');
     }
@@ -229,8 +228,8 @@ class FamilySelfServiceTest extends TestCase
     {
         Mail::fake();
         $other = Person::factory()->create();
-        User::query()->create(['name' => 'O', 'email' => 'other@example.org', 'password' => 'x', 'person_id' => $other->id]);
-        $this->actingAs($this->user)->post('/portal/profile/email', ['email' => 'other@example.org'])->assertSessionHas('status', __('portal.email_sent'));
+        self::loginAddress($other->id, 'other@example.org');
+        $this->actingAs($this->person)->post('/portal/profile/email', ['email' => 'other@example.org'])->assertSessionHas('status', __('portal.email_sent'));
         Mail::assertNothingSent();
         $foreign = $other->contactPoints()->create(['type' => 'email', 'value' => 'o2@example.org']);
         $this->post('/portal/profile/email', ['email' => 'mine@example.org', 'replaces' => $foreign->id])->assertNotFound();
@@ -245,7 +244,7 @@ class FamilySelfServiceTest extends TestCase
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->guardian, [['description' => 'Camp', 'amount_cents' => 5000]]));
         $invoice->lines()->update(['person_id' => $this->child->id]);
         Consent::query()->create(['person_id' => $this->child->id, 'kind' => 'photos', 'granted' => true, 'text' => 'Photos for the album']);
-        $this->actingAs($this->user)->get('/portal')->assertOk()->assertSee('Open tasks')->assertSee('Safety sheet of Kim is missing')->assertSee('Pay invoice '.$invoice->number)->assertSee('add your address')
+        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('Open tasks')->assertSee('Safety sheet of Kim is missing')->assertSee('Pay invoice '.$invoice->number)->assertSee('add your address')
             ->assertSee('AT61 1904 3002 3457 3201')->assertSee('data:image/png;base64', false)->assertSee('Safety sheet:');
         $this->get(route('portal.child', $this->child->public_id))->assertSee((string) $invoice->number)->assertSee('Photos for the album');
         $this->post('/portal/profile/address', ['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna'])->assertSessionHasNoErrors();
@@ -264,7 +263,7 @@ class FamilySelfServiceTest extends TestCase
         $teen->guardians()->attach($this->guardian->id);
         app(Forms::class)->save($sheet, $teen, ['allergies' => 'Oldallergy'], $this->guardian);
         Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $teen->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now(), 'registered_by_id' => $teen->id]);
-        $json = (string) $this->actingAs($this->user)->get('/portal/profile/export')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
+        $json = (string) $this->actingAs($this->person)->get('/portal/profile/export')->assertOk()->assertHeader('Cache-Control', 'no-store, private')->getContent();
         foreach (['Alex', 'Kim', 'Nuts', 'Teen', 'Garden 2'] as $expected) {
             $this->assertStringContainsString($expected, $json);
         }
@@ -312,7 +311,7 @@ class FamilySelfServiceTest extends TestCase
         $notice = OutgoingMail::query()->where('to_address', 'alex@example.org')->sole();
         $this->assertStringContainsString('Kim', $notice->subject);
         $this->assertStringNotContainsString('Camp', $notice->subject.$notice->html);
-        $this->actingAs($this->user)->get(route('portal.child', $this->child->public_id))->assertDontSee('Cancel this registration');
+        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertDontSee('Cancel this registration');
     }
 
     public function test_moving_up_on_the_waitlist_is_told_once(): void
@@ -383,7 +382,7 @@ class FamilySelfServiceTest extends TestCase
     public function test_a_further_address_is_named_in_the_mail_and_on_the_page(): void
     {
         Mail::fake();
-        $this->actingAs($this->user)->post('/portal/profile/email', ['email' => 'second@example.org'])->assertSessionHasNoErrors();
+        $this->actingAs($this->person)->post('/portal/profile/email', ['email' => 'second@example.org'])->assertSessionHasNoErrors();
         $token = $this->addressToken();
         Mail::assertSent(ConfirmAddressMail::class, fn (ConfirmAddressMail $mail) => str_contains($mail->render(), 'The address second@example.org will be added to your account.'));
         $this->get('/address/'.$token)->assertOk()->assertSee('The address second@example.org will be added to your account.')->assertDontSee('replaced');
@@ -391,7 +390,7 @@ class FamilySelfServiceTest extends TestCase
 
     public function test_the_gender_of_a_child_must_be_chosen_and_can_carry_a_note(): void
     {
-        $this->actingAs($this->user)->get('/portal/children/new')->assertOk()
+        $this->actingAs($this->person)->get('/portal/children/new')->assertOk()
             ->assertSee('data-gender-note="diverse"', false)->assertSee('We separate the children by gender per room.')
             ->assertDontSee('data-gender-note="female"', false)->assertDontSee('value="unspecified"', false)->assertDontSee('not specified');
         $child = ['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)->toDateString()];

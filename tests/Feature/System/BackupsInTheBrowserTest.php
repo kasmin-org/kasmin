@@ -4,7 +4,6 @@ namespace Tests\Feature\System;
 
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Backup\BackupCrypt;
 use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
@@ -35,13 +34,13 @@ class BackupsInTheBrowserTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
     }
 
-    private function user(string $role): User
+    private function user(string $role): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $role.'@example.org');
     }
 
     public function test_the_format_can_be_opened_again_and_a_wrong_passphrase_is_noticed(): void

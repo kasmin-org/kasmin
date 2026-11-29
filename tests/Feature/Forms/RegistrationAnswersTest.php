@@ -9,7 +9,6 @@ use App\Models\FormField;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RegistrationAnswer;
-use App\Models\User;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
@@ -35,7 +34,7 @@ class RegistrationAnswersTest extends TestCase
 
     private Person $ben;
 
-    private User $user;
+    private Person $person;
 
     protected function setUp(): void
     {
@@ -53,13 +52,13 @@ class RegistrationAnswersTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 42000, 'registration_form_id' => $form->id]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'sort' => 1]);
         $guardian = Person::factory()->create(['locale' => 'en']);
-        $this->user = User::query()->create(['name' => 'G', 'email' => 'g@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $this->person = self::loginAddress($guardian->id, 'g@example.org');
         $this->ann = Person::factory()->create(['birth_date' => '2016-01-01']);
         $this->ben = Person::factory()->create(['birth_date' => '2015-01-01']);
         foreach ([$this->ann, $this->ben] as $child) {
             app(Guardianships::class)->add($child, $guardian, 'test');
         }
-        $this->actingAs($this->user);
+        $this->actingAs($this->person);
     }
 
     /**
@@ -137,17 +136,17 @@ class RegistrationAnswersTest extends TestCase
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
         $p = Participation::query()->sole();
         $this->get(route('portal.child.answers', [$this->ben->public_id, $p->id]))->assertNotFound();
-        $stranger = User::query()->create(['name' => 'S', 'email' => 's@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $stranger = self::loginAddress(Person::factory()->create()->id, 's@example.org');
         $this->actingAs($stranger)->get(route('portal.child.answers', [$this->ann->public_id, $p->id]))->assertNotFound();
 
         $this->event->roles()->create(['role_key' => 'staff', 'capacity' => null, 'registered_by' => 'admin']);
-        $this->actingAs($this->user)->post(route('portal.child.register', $this->ben->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertNotFound();
+        $this->actingAs($this->person)->post(route('portal.child.register', $this->ben->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertNotFound();
     }
 
     public function test_placeholders_contain_only_answers_that_are_not_confidential(): void
     {
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes', 'wish' => 'secret thing']);
-        $context = app(Placeholders::class)->for($this->user->person ?? $this->ann, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
+        $context = app(Placeholders::class)->for($this->person, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
         $this->assertSame('Yes', $context['registration']['answers']['bus']);
         $this->assertArrayNotHasKey('wish', $context['registration']['answers']);
     }
@@ -168,11 +167,11 @@ class RegistrationAnswersTest extends TestCase
         FormField::query()->where('key', 'bus')->firstOrFail()->update(['label' => 'Travel by bus']);
         $this->assertSame('Answer: Travel by bus', array_merge(...array_values(TemplateCatalogue::placeholders('registration')))["{{ registration.answers.bus|default('') }}"] ?? null);
         $this->register($this->ann, ['bus' => 'yes', 'heard' => 'friends', 'terms' => 'yes']);
-        $context = app(Placeholders::class)->for($this->user->person ?? $this->ann, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
+        $context = app(Placeholders::class)->for($this->person, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
         $this->assertSame('<p>Bus: Yes</p><p>Seat booked</p>', $renderer->renderStrings('Hello', $html, null, $context)['html']);
         // An event without this question: the mail is sent without the answer.
         $this->event->roles()->update(['registration_form_id' => null]);
-        $context = app(Placeholders::class)->for($this->user->person ?? $this->ann, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
+        $context = app(Placeholders::class)->for($this->person, 'en', ['event' => $this->event, 'participation' => Participation::query()->with('event', 'person')->sole()]);
         $this->assertSame('<p>Bus: </p>', $renderer->renderStrings('Hello', $html, null, $context)['html']);
         // A field added later gets its own key from its label, even with the same label.
         $form = Form::query()->where('key', 'camp_questions')->firstOrFail();

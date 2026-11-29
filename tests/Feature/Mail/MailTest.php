@@ -16,7 +16,6 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SenderProfile;
-use App\Models\User;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Mailings;
@@ -49,7 +48,7 @@ class MailTest extends TestCase
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'de', 'birth_date' => now()->subYears(40)]);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['login'], 'is_primary' => true]);
-        User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        self::loginAddress($guardian->id, 'robin@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->addMonths(6)->subYears(10)]);
         app(Guardianships::class)->add($child, $guardian, 'admin');
 
@@ -167,11 +166,11 @@ class MailTest extends TestCase
 
     public function test_notifications_immediately_and_as_digest(): void
     {
-        $user = function (string $role, string $name): User {
+        $user = function (string $role, string $name): Person {
             $person = Person::factory()->create(['locale' => 'en']);
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $name, 'email' => strtolower($name).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, strtolower($name).'@example.org');
         };
         $admin = $user('administrator', 'Admin');
         $board = $user('board', 'Board');
@@ -192,7 +191,7 @@ class MailTest extends TestCase
         auth()->forgetUser();
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
         $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
 
         // No list: the menu entry leads to the one form.

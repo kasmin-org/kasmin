@@ -8,7 +8,6 @@ use App\Models\EventDivision;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Divisions;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
@@ -132,12 +131,12 @@ class DivisionsTest extends TestCase
     public function test_the_page_creates_proposes_and_moves_and_only_editors_may_change(): void
     {
         $this->withoutMiddleware(AuthenticateSession::class);
-        $make = function (string $role): User {
+        $make = function (string $role): Person {
             auth()->forgetUser();
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, $role.'@example.org');
         };
         $admin = $make('administrator');
         $safety = $make('safety_officer');

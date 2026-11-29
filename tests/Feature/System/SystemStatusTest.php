@@ -7,7 +7,6 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Backup\DatabaseRestore;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
@@ -44,12 +43,12 @@ class SystemStatusTest extends TestCase
         Cache::flush();
     }
 
-    private function user(string $role, string $email): User
+    private function user(string $role, string $email): Person
     {
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $email);
     }
 
     public function test_lowest_php_version_and_new_release_are_detected(): void

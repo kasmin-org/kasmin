@@ -7,7 +7,6 @@ use App\Filament\Resources\PublicForms\PublicFormResource;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -25,11 +24,11 @@ class PublicFormAddressTest extends TestCase
         app()->setLocale('en');
     }
 
-    private function admin(): User
+    private function admin(): Person
     {
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $user = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, 'admin@example.org');
         $this->actingAs($user);
 
         return $user;

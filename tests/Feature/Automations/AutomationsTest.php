@@ -12,7 +12,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Approvals;
 use App\Support\Automations\Engine;
 use App\Support\Automations\Families;
@@ -37,7 +36,7 @@ class AutomationsTest extends TestCase
 
     private Event $event;
 
-    private User $board;
+    private Person $board;
 
     protected function setUp(): void
     {
@@ -58,7 +57,7 @@ class AutomationsTest extends TestCase
 
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $this->board = User::query()->create(['name' => 'Board Member', 'email' => 'board@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->board = self::loginAddress($person->id, 'board@example.org');
     }
 
     private function family(string $name): Participation
@@ -156,7 +155,7 @@ class AutomationsTest extends TestCase
         app(Registrations::class)->cancel($a->load('event'));
         $child = Person::query()->findOrFail($c->person_id);
         $guardian = $child->guardians()->firstOrFail();
-        $user = User::query()->create(['name' => 'G', 'email' => 'gamma@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'gamma@example.org');
 
         $this->actingAs($user)->get('/portal/children/'.$child->public_id)->assertSee('A place has become free!');
         $this->post('/portal/children/'.$child->public_id.'/participations/'.$c->id.'/offer', ['answer' => 'decline'])->assertRedirect();
@@ -233,7 +232,7 @@ class AutomationsTest extends TestCase
         $this->assertSame(['denied', 'not now'], [$again->refresh()->status, $again->refresh()->comment]);
         $this->assertSame(1, Invoice::query()->count());
 
-        $outsider = User::query()->create(['name' => 'x', 'email' => 'x@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $outsider = self::loginAddress(Person::factory()->create()->id, 'x@example.org');
         $third = $engine->trigger($automation, 'scheduled', $this->event, 'z');
         $this->assertNotNull($third);
         $this->expectException(\RuntimeException::class);

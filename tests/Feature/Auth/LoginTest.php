@@ -8,7 +8,6 @@ use App\Models\Form;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\LoginLinks;
 use App\Support\Install\Defaults;
 use App\Support\Install\MailTemplateDefaults;
@@ -17,7 +16,6 @@ use App\Support\Mail\MailLinks;
 use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
-use Illuminate\Support\Str;
 use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
@@ -32,12 +30,12 @@ class LoginTest extends TestCase
         app(Defaults::class)->install('en');
     }
 
-    private function guardian(string $email = 'guardian@example.org'): User
+    private function guardian(string $email = 'guardian@example.org'): Person
     {
         $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
         $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login']]);
 
-        return User::query()->create(['name' => 'Robin Example', 'email' => $email, 'password' => Str::password(64), 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $email);
     }
 
     public function test_unknown_address_gets_the_same_answer_and_no_mail(): void
@@ -77,7 +75,7 @@ class LoginTest extends TestCase
 
     public function test_cli_login_link_works_once_and_is_audited(): void
     {
-        $user = User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $user = self::loginAddress(Person::factory()->create()->id, 'robin@example.org');
         $this->artisan('kasmin:login-link', ['email' => 'nobody@example.org'])->assertExitCode(1); // @phpstan-ignore method.nonObject
         $this->artisan('kasmin:login-link', ['email' => 'Robin@Example.org'])->assertExitCode(0); // @phpstan-ignore method.nonObject
         $token = $user->loginTokens()->latest('id')->firstOrFail();
@@ -110,12 +108,12 @@ class LoginTest extends TestCase
         $wrong = $code === '111-111' ? '222-222' : '111-111';
 
         for ($i = 0; $i < 5; $i++) {
-            $this->post('/login/code', ['email' => $user->email, 'code' => $wrong])->assertSessionHasErrors('code');
+            $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $wrong])->assertSessionHasErrors('code');
         }
         // After five wrong attempts the code entry is closed for this person – also for a fresh code …
-        $this->post('/login/code', ['email' => $user->email, 'code' => $code])->assertSessionHasErrors('code');
+        $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $code])->assertSessionHasErrors('code');
         ['code' => $fresh, 'token' => $link] = app(LoginLinks::class)->issue($user);
-        $this->post('/login/code', ['email' => $user->email, 'code' => $fresh])->assertSessionHasErrors('code');
+        $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $fresh])->assertSessionHasErrors('code');
         $this->assertGuest();
         $this->assertDatabaseHas('audit_events', ['action' => 'login.code_locked']);
 
@@ -125,7 +123,7 @@ class LoginTest extends TestCase
         auth()->logout();
         $this->travel(31)->minutes();
         ['code' => $later] = app(LoginLinks::class)->issue($user);
-        $this->post('/login/code', ['email' => $user->email, 'code' => $later])->assertRedirect('/portal');
+        $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $later])->assertRedirect('/portal');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -135,7 +133,7 @@ class LoginTest extends TestCase
         ['code' => $code, 'token' => $link] = app(LoginLinks::class)->issue($user);
         $wrong = $code === '111-111' ? '222-222' : '111-111';
         for ($i = 0; $i < 6; $i++) {
-            $this->post('/login/code', ['email' => $user->email, 'code' => $wrong])->assertSessionHasErrors('code');
+            $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $wrong])->assertSessionHasErrors('code');
         }
         // Someone who only knows the address cannot lock the person out: the link of that very mail still works.
         $this->post('/login/link/'.$link)->assertRedirect('/portal');
@@ -145,7 +143,7 @@ class LoginTest extends TestCase
     public function test_the_portal_copy_of_a_mail_shows_no_placeholder_of_the_link_date(): void
     {
         $user = $this->guardian();
-        $mail = app(Composer::class)->queueRaw($user->email, 'Robin', 'Your invoice', '<p>Hello</p>', 'en', 'invoice', $user->person_id);
+        $mail = app(Composer::class)->queueRaw((string) $user->loginEmail(), 'Robin', 'Your invoice', '<p>Hello</p>', 'en', 'invoice', $user->id);
         $mail->update(['text' => "Hello\n\nThe link is valid until ".MailLinks::UNTIL_PLACEHOLDER.".\n\nSee you"]);
         $this->actingAs($user)->get('/portal/mails/'.$mail->uuid)->assertOk()->assertSee('See you')->assertDontSee(MailLinks::UNTIL_PLACEHOLDER, false);
     }
@@ -155,7 +153,7 @@ class LoginTest extends TestCase
         $user = $this->guardian();
         ['code' => $code] = app(LoginLinks::class)->issue($user);
         $typed = strtr(strtolower(str_replace('-', ' ', $code)), ['0' => 'o', '1' => 'i', '5' => 's', 'v' => 'u']);
-        $this->post('/login/code', ['email' => $user->email, 'code' => $typed])->assertRedirect('/portal');
+        $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $typed])->assertRedirect('/portal');
         $this->assertAuthenticatedAs($user);
     }
 
@@ -165,7 +163,7 @@ class LoginTest extends TestCase
         ['code' => $old, 'token' => $oldLink] = app(LoginLinks::class)->issue($user);
         ['code' => $new] = app(LoginLinks::class)->issue($user);
         if ($old !== $new) {
-            $this->post('/login/code', ['email' => $user->email, 'code' => $old])->assertSessionHasErrors('code');
+            $this->post('/login/code', ['email' => $user->loginEmail(), 'code' => $old])->assertSessionHasErrors('code');
         }
         $this->post('/login/link/'.$oldLink)->assertRedirect('/portal');
         $this->assertAuthenticatedAs($user);
@@ -181,10 +179,10 @@ class LoginTest extends TestCase
         // Wrong guesses are counted per person, not per open code.
         // From many IP addresses, so the limit per address of the requests does not hide it.
         for ($i = 0; $i < 5; $i++) {
-            $this->withServerVariables(['REMOTE_ADDR' => '10.1.0.'.$i])->post('/login/code', ['email' => $user->email, 'code' => 'ZZZ-ZZ'.$i])->assertSessionHasErrors('code');
+            $this->withServerVariables(['REMOTE_ADDR' => '10.1.0.'.$i])->post('/login/code', ['email' => $user->loginEmail(), 'code' => 'ZZZ-ZZ'.$i])->assertSessionHasErrors('code');
         }
         foreach ($codes as $n => $code) {
-            $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.'.$n])->post('/login/code', ['email' => $user->email, 'code' => $code])->assertSessionHasErrors('code');
+            $this->withServerVariables(['REMOTE_ADDR' => '10.2.0.'.$n])->post('/login/code', ['email' => $user->loginEmail(), 'code' => $code])->assertSessionHasErrors('code');
         }
         $this->assertGuest();
     }
@@ -194,11 +192,11 @@ class LoginTest extends TestCase
         Mail::fake();
         $user = $this->guardian();
         foreach (['10.0.0.1', '10.0.0.2', '10.0.0.3', '10.0.0.4', '10.0.0.5'] as $ip) {
-            $this->withServerVariables(['REMOTE_ADDR' => $ip])->post('/login', ['email' => $user->email])->assertRedirect('/login/code');
+            $this->withServerVariables(['REMOTE_ADDR' => $ip])->post('/login', ['email' => $user->loginEmail()])->assertRedirect('/login/code');
         }
         Mail::assertSent(LoginLinkMail::class, 3);
         $this->travel(16)->minutes();
-        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])->post('/login', ['email' => $user->email]);
+        $this->withServerVariables(['REMOTE_ADDR' => '10.0.0.9'])->post('/login', ['email' => $user->loginEmail()]);
         Mail::assertSent(LoginLinkMail::class, 4);
     }
 
@@ -206,7 +204,7 @@ class LoginTest extends TestCase
     {
         config(['kasmin.second_factor' => true]);
         $user = $this->guardian('admin@example.org');
-        $user->person?->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $user->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         ['token' => $token] = app(LoginLinks::class)->issue($user);
 
         $this->post('/login/link/'.$token)->assertRedirect('/two-factor');
@@ -242,13 +240,13 @@ class LoginTest extends TestCase
             ->assertSee('Sam Other')->assertSee(__('portal.payer').': Robin Example');
     }
 
-    private function admin(string $role, string $email): User
+    private function admin(string $role, string $email): Person
     {
         app(Defaults::class)->installRoles();
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $email);
     }
 
     public function test_every_administrative_login_is_reported_to_all_administrators(): void
@@ -267,7 +265,7 @@ class LoginTest extends TestCase
         $this->assertEmpty($treasurer->refresh()->getRememberToken(), 'administrative roles are not remembered');
         auth()->logout();
 
-        $guardian = User::query()->create(['name' => 'G', 'email' => 'g@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $guardian = self::loginAddress(Person::factory()->create()->id, 'g@example.org');
         ['token' => $token] = app(LoginLinks::class)->issue($guardian);
         $this->post('/login/link/'.$token);
         $this->assertSame(2, OutgoingMail::query()->where('subject', 'like', 'Administrator login%')->count(), 'not for other people');
@@ -278,7 +276,7 @@ class LoginTest extends TestCase
         Mail::fake();
         $admin = $this->admin('administrator', 'a1@example.org');
         $child = Person::factory()->create(['birth_date' => now()->subYears(9)]);
-        $child->guardians()->attach($admin->person_id);
+        $child->guardians()->attach($admin->id);
         ['token' => $token] = app(LoginLinks::class)->issue($admin, 'mail_link', 'limited');
         $this->post('/login/link/'.$token)->assertRedirect(route('portal'));
         $this->assertEmpty($admin->refresh()->getRememberToken());
@@ -308,7 +306,7 @@ class LoginTest extends TestCase
     public function test_approval_requests_are_not_shown_among_the_mails_in_the_portal(): void
     {
         $admin = $this->admin('administrator', 'a1@example.org');
-        $mail = app(Composer::class)->queueRaw('a1@example.org', 'A', 'Approval needed: secret run', '<p>x</p>', 'en', 'notification', $admin->person_id);
+        $mail = app(Composer::class)->queueRaw('a1@example.org', 'A', 'Approval needed: secret run', '<p>x</p>', 'en', 'notification', $admin->id);
         $this->actingAs($admin)->get('/portal')->assertOk()->assertDontSee('secret run');
         $this->actingAs($admin)->get('/portal/mails/'.$mail->uuid)->assertNotFound();
     }

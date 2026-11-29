@@ -6,7 +6,6 @@ use App\Livewire\SystemUpdate;
 use App\Models\AuditEvent;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\System\Changelog;
 use App\Support\System\Releases;
@@ -81,12 +80,12 @@ class ChooseUpdateTest extends TestCase
         ]);
     }
 
-    private function admin(): User
+    private function admin(): Person
     {
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
 
-        return User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, 'admin@example.org');
     }
 
     public function test_all_newer_versions_are_offered_newest_first_without_pre_releases(): void
@@ -135,7 +134,7 @@ class ChooseUpdateTest extends TestCase
         $this->assertSame('1.1.1', AuditEvent::query()->where('action', 'system.update_started')->latest('id')->firstOrFail()->meta['to'] ?? null);
 
         auth()->forgetUser();
-        $other = User::query()->create(['name' => 'x', 'email' => 'x@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $other = self::loginAddress(Person::factory()->create()->id, 'x@example.org');
         Livewire::actingAs($other)->test(SystemUpdate::class)->call('check')->assertForbidden();
     }
 

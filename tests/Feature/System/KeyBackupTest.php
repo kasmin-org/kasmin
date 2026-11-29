@@ -8,7 +8,6 @@ use App\Models\AuditEvent;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Auth\Reconfirm;
 use App\Support\Install\Defaults;
 use App\Support\System\KeyBackup;
@@ -41,28 +40,28 @@ class KeyBackupTest extends TestCase
         Mail::fake();
     }
 
-    private function user(string $role, string $email): User
+    private function user(string $role, string $email): Person
     {
         $person = Person::factory()->create(['first_name' => ucfirst($role), 'last_name' => 'Example']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => ucfirst($role).' Example', 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $email);
     }
 
-    private function as(User $user): self
+    private function as(Person $user): self
     {
         return $this->actingAs($user)->withSession(['two_factor_passed' => true]);
     }
 
     /** Asks for a code by mail and returns it, as the administrator reads it in the mail. */
-    private function mailedCode(User $admin): string
+    private function mailedCode(Person $admin): string
     {
         $this->as($admin)->post('/admin/system/key/code')->assertRedirect();
         $code = '';
         Mail::assertSent(ConfirmationCodeMail::class, function (ConfirmationCodeMail $mail) use (&$code, $admin) {
             $code = $mail->code;
 
-            return $mail->hasTo($admin->email);
+            return $mail->hasTo((string) $admin->loginEmail());
         });
 
         return $code;

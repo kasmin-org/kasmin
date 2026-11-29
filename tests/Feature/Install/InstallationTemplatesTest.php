@@ -10,7 +10,6 @@ use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Forms\Forms;
 use App\Support\Install\ClubDefaults;
 use App\Support\Install\Defaults;
@@ -111,7 +110,7 @@ class InstallationTemplatesTest extends TestCase
     {
         $this->install('club');
         $person = Person::factory()->create(['first_name' => 'Kim', 'birth_date' => '1980-01-01']);
-        $user = User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, 'kim@example.org');
         $form = Form::query()->where('key', ClubDefaults::FORM)->with('fields')->firstOrFail();
         $this->assertSame('missing', app(Forms::class)->status($form, $person));
 

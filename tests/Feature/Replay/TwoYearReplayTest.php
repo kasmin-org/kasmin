@@ -17,8 +17,8 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Automations\Engine;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
@@ -56,7 +56,7 @@ class TwoYearReplayTest extends TestCase
     /** @var array<string, mixed> */
     private array $data;
 
-    private User $admin;
+    private Person $admin;
 
     private EventSeries $series;
 
@@ -159,7 +159,7 @@ class TwoYearReplayTest extends TestCase
         $person = Person::query()->create(['first_name' => 'Demo', 'last_name' => 'Admin', 'birth_date' => '1985-05-05', 'locale' => 'de']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'admin@'.$domain, 'is_primary' => true]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->firstOrCreate(['person_id' => $person->id], ['name' => 'Demo Admin', 'email' => 'admin@'.$domain, 'password' => 'x']);
+        $this->admin = self::loginAddress($person->id, 'admin@'.$domain);
 
         $this->series = EventSeries::query()->create(['name' => 'Sommerlager']);
         Automation::query()->whereIn('key', ['waitlist_offers', 'waitlist_positions', 'deposit_invoices', 'balance_invoices', 'payment_followup', 'safety_sheet_reminders', 'close_event', 'event_information', 'offer_expiry'])->update(['active' => true]);
@@ -344,12 +344,12 @@ class TwoYearReplayTest extends TestCase
             // The address belongs to the legal guardian (R2); children added afterwards get it.
             $this->post(route('portal.profile.address'), ['street' => $family['street'], 'postal_code' => $family['postal_code'], 'city' => $family['city'], 'country' => $family['country']])
                 ->assertSessionHasNoErrors()->assertRedirect();
-            $person = User::query()->where('email', $guardian['email'])->first()?->person;
+            $person = Logins::find($guardian['email']);
             $this->check($person?->addressLines() === $family['street']."\n".$family['postal_code'].' '.$family['city'], 'address of '.$family['id'].' not saved');
 
             return;
         }
-        $user = User::query()->where('email', $guardian['email'])->firstOrFail();
+        $user = self::loginOf($guardian['email']);
         $this->post(route('login.link.consume', app(LoginLinks::class)->issue($user)['token']))->assertRedirect(route('portal'));
     }
 
@@ -468,7 +468,7 @@ class TwoYearReplayTest extends TestCase
         $person->contactPoints()->create(['type' => 'email', 'value' => $adult['email'], 'is_primary' => true]);
         $person->contactPoints()->create(['type' => 'phone', 'value' => $adult['phone'], 'is_primary' => true]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
-        User::query()->firstOrCreate(['person_id' => $person->id], ['name' => $person->fullName(), 'email' => $adult['email'], 'password' => 'x']);
+        self::loginAddress($person->id, $adult['email']);
 
         return $this->people[$adult['id']] = $person;
     }
@@ -600,7 +600,7 @@ class TwoYearReplayTest extends TestCase
             }
             $this->on(Carbon::parse($open)->addDays(1 + $n % 8)->toDateString(), function () use ($year, $adult): void {
                 $person = $this->adult($adult);
-                $user = User::query()->where('email', $adult['email'])->firstOrFail();
+                $user = self::loginOf($adult['email']);
                 $this->post(route('login.link.consume', app(LoginLinks::class)->issue($user)['token']))->assertRedirect();
                 $this->post('/portal/children/'.$person->public_id.'/register', ['event' => $this->camps[-$year]->public_id, 'role' => 'guest'])->assertSessionHasNoErrors()->assertRedirect();
                 $this->post('/logout');

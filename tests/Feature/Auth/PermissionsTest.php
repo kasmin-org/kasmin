@@ -21,7 +21,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
@@ -45,14 +44,14 @@ class PermissionsTest extends TestCase
         app()->setLocale('en');
     }
 
-    private function user(string $role, ?string $mail = null): User
+    private function user(string $role, ?string $mail = null): Person
     {
         auth()->forgetUser(); // roles are assigned by the system here
         $person = Person::factory()->create(['locale' => 'en', 'first_name' => 'Role', 'last_name' => ucfirst($role)]);
         $person->contactPoints()->create(['type' => 'email', 'value' => $mail ?? $role.'@example.org', 'purposes' => ['login'], 'is_primary' => true]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->where('person_id', $person->id)->first() ?? User::query()->create(['name' => $role, 'email' => $mail ?? $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return Person::query()->find($person->id) ?? self::loginAddress($person->id, $mail ?? $role.'@example.org');
     }
 
     /** @return array<string, array{0: string, 1: list<string>}> */
@@ -93,7 +92,7 @@ class PermissionsTest extends TestCase
             fn () => $admin->contactPoints()->firstOrFail()->update(['value' => 'attacker@example.org']),
             fn () => $admin->contactPoints()->firstOrFail()->delete(),
             fn () => $admin->contactPoints()->create(['type' => 'phone', 'value' => '1'])->update(['type' => 'email', 'value' => 'attacker@example.org']),
-            fn () => $board->person?->contactPoints()->firstOrFail()->forceFill(['person_id' => $admin->id])->save(),
+            fn () => $board->contactPoints()->firstOrFail()->forceFill(['person_id' => $admin->id])->save(),
             fn () => $admin->delete()] as $i => $attempt) {
             try {
                 $attempt();
@@ -113,7 +112,7 @@ class PermissionsTest extends TestCase
         // Unchanged contacts do not get in the way of other changes, and the own address may be changed.
         Livewire::test(EditPerson::class, ['record' => $admin->id])->fillForm(['first_name' => 'New'])->call('save')->assertHasNoFormErrors();
         $this->assertSame('New', $admin->refresh()->first_name);
-        $board->person?->contactPoints()->firstOrFail()->update(['value' => 'mine@example.org']);
+        $board->contactPoints()->firstOrFail()->update(['value' => 'mine@example.org']);
         $this->actingAs($this->user('administrator', 'second@example.org'));
         $admin->contactPoints()->firstOrFail()->update(['value' => 'new@example.org']);
         $this->assertSame('new@example.org', $admin->contactPoints()->where('type', 'email')->value('value'));
@@ -137,10 +136,10 @@ class PermissionsTest extends TestCase
         Livewire::test(RolesRelationManager::class, ['ownerRecord' => $person, 'pageClass' => EditPerson::class])
             ->callTableAction('create', data: ['role_id' => Role::query()->where('key', 'treasurer')->value('id'), 'starts_on' => now()->toDateString()])->assertHasNoTableActionErrors();
         $this->assertSame(['treasurer'], $person->activeRoleKeys());
-        $this->assertSame('treasurer.new@example.org', $person->user()->value('email'), 'gets a login');
+        $this->assertSame('treasurer.new@example.org', $person->loginEmail(), 'gets a login address');
 
-        $own = RoleAssignment::query()->where('person_id', $admin->person_id)->sole();
-        Livewire::test(RolesRelationManager::class, ['ownerRecord' => $admin->person, 'pageClass' => EditPerson::class])->callTableAction('delete', $own);
+        $own = RoleAssignment::query()->where('person_id', $admin->id)->sole();
+        Livewire::test(RolesRelationManager::class, ['ownerRecord' => $admin, 'pageClass' => EditPerson::class])->callTableAction('delete', $own);
         $this->assertNotNull($own->fresh(), 'the last administrator stays');
         foreach ([['ends_on' => now()->subDay()], ['starts_on' => now()->addDay()], ['role_id' => Role::query()->where('key', 'board')->value('id')]] as $change) {
             try {

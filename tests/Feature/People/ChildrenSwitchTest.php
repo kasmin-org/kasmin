@@ -10,7 +10,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Finance\SiblingDiscounts;
 use App\Support\Install\Defaults;
 use App\Support\People\Children;
@@ -31,7 +30,7 @@ class ChildrenSwitchTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $admin;
+    private Person $admin;
 
     protected function setUp(): void
     {
@@ -42,7 +41,7 @@ class ChildrenSwitchTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['first_name' => 'Admin', 'last_name' => 'Ash']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->admin = self::loginAddress($person->id, 'admin@example.org');
     }
 
     /** @return array{0: Person, 1: Person} guardian and child */
@@ -87,7 +86,7 @@ class ChildrenSwitchTest extends TestCase
         Settings::set(Children::SETTING, '0');
         $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'purposes' => ['login'], 'is_primary' => true]);
-        $user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'alex@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => '2015-01-01']);
         PublicForm::query()->where('kind', 'signup')->update(['active' => true]);
 

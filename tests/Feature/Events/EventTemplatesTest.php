@@ -14,7 +14,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\EventCopier;
 use App\Support\Events\EventStatus;
 use App\Support\Install\Defaults;
@@ -45,11 +44,11 @@ class EventTemplatesTest extends TestCase
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_date' => '2027-04-01', 'sort' => 1]);
     }
 
-    private function actAs(string $role): User
+    private function actAs(string $role): Person
     {
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user);
 
         return $user;
@@ -163,7 +162,7 @@ class EventTemplatesTest extends TestCase
         $child = Person::factory()->create();
         $guardian = Person::factory()->create();
         $child->guardians()->attach($guardian->id);
-        $user = User::query()->create(['name' => 'G', 'email' => 'g@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'g@example.org');
         $this->actingAs($user)->get($url)->assertNotFound();
         $p = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
         $this->get($url)->assertNotFound();

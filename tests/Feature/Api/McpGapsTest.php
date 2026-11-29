@@ -10,7 +10,6 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -34,7 +33,7 @@ class McpGapsTest extends TestCase
         'create_event' => 'events:write', 'update_event' => 'events:write', 'set_participation_travel' => 'events:write',
     ];
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -44,7 +43,7 @@ class McpGapsTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'alex@example.org');
     }
 
     /** @param  list<string>  $scopes */
@@ -227,7 +226,7 @@ class McpGapsTest extends TestCase
         $this->refused($token, 'update_event', ['id' => $id, 'clear' => ['title']], 'a required field cannot be emptied');
         $this->assertSame('Summer camp', $event->refresh()->title);
 
-        $adult = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->user->person_id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
+        $adult = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->user->id, 'role_key' => 'staff', 'status' => 'confirmed', 'registered_at' => now()]);
         $child = Participation::query()->create(['event_id' => $event->id, 'person_id' => $this->child()->id, 'role_key' => 'child', 'status' => 'confirmed', 'registered_at' => now()]);
         $travel = $this->tool($token, 'set_participation_travel', ['id' => $adult->id, 'travel' => 'car']);
         $this->assertSame('car', $travel['data']['travel'] ?? null);

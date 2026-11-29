@@ -6,6 +6,7 @@ use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
 use App\Models\User;
 use App\Support\Auth\Permissions;
+use App\Support\Mail\Notifier;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -78,7 +79,7 @@ class NotificationsPage extends Page
     {
         $topics = NotificationSubscription::topicsFor($this->user());
 
-        return ['topics' => $topics, 'latest' => NotificationEvent::query()->whereIn('topic', $topics)->latest('id')->limit(50)->get(),
+        return ['topics' => $topics, 'latest' => NotificationEvent::query()->whereIn('topic', $topics)->latest('id')->limit(50)->get()->filter(fn (NotificationEvent $e) => Notifier::mayRead($this->user(), $e))->values(),
             'mayOpen' => fn (?string $url) => $url !== null && $url !== '' && self::mayOpen($url)];
     }
 

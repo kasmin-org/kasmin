@@ -12,7 +12,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 
 | Scope | Allows |
 |---|---|
-| `people:read` / `people:write` | read / create and change people, contact data, legal guardians and who pays, memberships, groups and membership types; read roles; list / merge duplicates; read / decide public submissions |
+| `people:read` / `people:write` | read / create and change people, contact data, legal guardians and who pays, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan), series, templates, rounds and documents, register, change participations, offer places, groups and rooms |
 | `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the costs and the flat rates of an event; read the accounting (accounts, cost centres, funds, periods, bookings, reports, outgoing payments of the bank statement) / write single invoices, issue, send and cancel invoices, record and assign payments, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the costs and the flat rates of an event and assign flat rates; book and reverse, close and reopen periods, change the chart of accounts, cost centres, funds and allocation keys, match and book the outgoing payments of the bank statement |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses and sender profiles / change and restore templates, create, prepare and release mailings |
@@ -22,9 +22,9 @@ each token was last used. Every write via the API is recorded in the audit log w
 | `approvals:decide` | decide approvals (and start runs directly). Give it only to tokens a person controls |
 | `import:write` | import people, roll imports back |
 | `audit:read` | read the audit log, consents and deletion requests; with `people:read` export the data of a person |
-| `health:read` | confidential values of forms, e.g. the safety sheet, and the confidential lists of an event (separate on purpose; every read is logged); with `people:read` the emergency contacts of a person |
+| `health:read` | confidential values of forms, e.g. the safety sheet, and the confidential lists of an event (separate on purpose; every read is logged); with `people:read` the emergency contacts of a person; the values of custom fields of the area *Safety* (`health:write` to change them) |
 | `health:write` | change confidential values; the legal guardians have to confirm them in the portal; with `people:write` the emergency contacts of a person |
-| `settings:write` | read and change settings – not bank data, public address, test mode, embedding, time zone and AI settings; change sender profiles; webhooks |
+| `settings:write` | read and change settings – not bank data, public address, test mode, embedding, time zone and AI settings; change sender profiles; webhooks; create, change and delete custom fields |
 | `roles:write` | give and take roles – never the role administrator. Give it only to tokens a person controls |
 | `privacy:write` | anonymise people (cannot be undone). Give it only to tokens a person controls |
 
@@ -114,6 +114,16 @@ Scopes `people:read` / `people:write`.
 - Membership types: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = id or name; `name`,
   unique, `pays_fee`, `fee`, `revenue_account` and `cost_center`: what the fee is booked on in the
   accounting, the id or the exact name; `null` empties).
+- Custom fields ([Custom fields](person-fields.md)): `GET /person-fields` lists the fields with their settings, the
+  scopes their values need and the placeholder for mails; `POST /person-fields`, `PATCH /person-fields/{field}` and
+  `DELETE /person-fields/{field}` (`{field}` = id or name; deleting a field with values needs `"confirm": true`) need
+  `settings:write`. The values of a person: `GET /people/{id}/fields` (also part of `GET /people/{id}` as `fields`) and
+  `PATCH /people/{id}/fields` with `{"values": {"Member number": "M-0042", "Duties": ["Kitchen"], "Passport until":
+  "2029-05-31"}}` – all are checked first, nothing is stored when one is wrong; `null` empties a field that is not
+  required. A field whose area is not *People* needs its scope as well (*Safety* → `health:read` / `health:write`,
+  *Finance* → `finance:…`). `POST /person-fields/{field}/numbers` (`people:write`) gives out the next automatic
+  numbers to `people` (ids) or to everybody without one. `GET /people` filters with `field` (id or name) and
+  `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`.
 - Duplicates: `GET /duplicates` lists the pairs that are probably the same person with the reason.
   `POST /duplicates/merge` (`keep`, `duplicate`, and `fields` such as `{"birth_date": "duplicate"}` for the values
   that should come from the duplicate) moves everything to the person to keep and deletes the duplicate – this
@@ -580,7 +590,9 @@ Scope `settings:write` (in the admin interface: administrators).
 ### Interface only
 
 Own notifications (which events a person is told about) belong to the person who is logged in, so there is no
-endpoint for them. API tokens, system status, backups and updates are deliberately only in the admin interface.
+endpoint for them. API tokens, system status, backups and updates are deliberately only in the admin interface – and
+so is saving the key of the installation (APP_KEY): it opens every encrypted value, a token never confirms anew, and
+an assistant would pass the key on to its provider ([System → Saving the key](system.md#why-not-in-the-rest-api-or-mcp)).
 
 ## Repeating requests safely
 
@@ -611,6 +623,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Legal guardians, who pays | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership` | `people:read` / `people:write` |
+| Custom fields | `list_person_fields`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write`, via MCP only with "All data") |
 | Roles | `list_roles`, `list_person_roles` / `assign_role`, `remove_role` | `people:read` / `roles:write` **and** `approvals:decide` |
 | Duplicates | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
@@ -777,6 +790,8 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Duplicates: list, merge, dismiss | yes | yes | yes | – |
 | Memberships of a person (assign type) | yes | yes | yes | – |
 | Membership types | yes | yes | yes | – |
+| Custom fields: fields, values, filter, automatic numbers | yes | yes | yes | – |
+| Saving the key of the installation | yes | no | no | n/a: deliberately interface only (see [System](system.md#why-not-in-the-rest-api-or-mcp)) |
 | Roles: list, assign to a person | yes | yes (not the role administrator) | yes (also needs approvals:decide) | – |
 | Groups, members | yes | yes | yes | – |
 | Group waitlist | yes | no | no | both |

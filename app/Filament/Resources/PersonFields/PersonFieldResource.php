@@ -1,0 +1,175 @@
+<?php
+
+namespace App\Filament\Resources\PersonFields;
+
+use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
+use App\Filament\Support\AreaAccess;
+use App\Filament\Support\InArea;
+use App\Models\PersonField;
+use App\Models\PersonFieldValue;
+use App\Support\Auth\Permissions;
+use App\Support\People\PersonFields;
+use App\Support\Records\UniqueName;
+use BackedEnum;
+use Closure;
+use Filament\Actions\Action;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
+use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
+use Filament\Resources\Resource;
+use Filament\Schemas\Components\Grid;
+use Filament\Schemas\Schema;
+use Filament\Support\Icons\Heroicon;
+use Filament\Tables\Columns\IconColumn;
+use Filament\Tables\Columns\TextColumn;
+use Filament\Tables\Table;
+
+/**
+ * Own fields for people (V8), managed by roles with the right to edit the settings: name, type, required, order, who
+ * sees and edits the field, the reminder before a date expires and the format of an automatic number.
+ */
+class PersonFieldResource extends Resource
+{
+    use AreaAccess;
+    use InArea;
+
+    protected static ?string $model = PersonField::class;
+
+    protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedAdjustmentsHorizontal;
+
+    public static function area(): string
+    {
+        return 'settings';
+    }
+
+    public static function getModelLabel(): string
+    {
+        return __('person_fields.singular');
+    }
+
+    public static function getPluralModelLabel(): string
+    {
+        return __('person_fields.plural');
+    }
+
+    /** @return array<string, string> */
+    public static function areas(): array
+    {
+        $labels = (array) __('roles.areas');
+
+        return array_combine(Permissions::AREAS, array_map(fn (string $area) => (string) ($labels[$area] ?? $area), Permissions::AREAS));
+    }
+
+    public static function form(Schema $schema): Schema
+    {
+        $is = fn (string ...$types) => fn ($get) => in_array($get('type'), $types, true);
+
+        return $schema->components([
+            TextInput::make('name')->label(__('person_fields.name'))->helperText(__('person_fields.name_hint'))->required()->maxLength(150)
+                ->rule(fn (?PersonField $record) => new UniqueName(PersonField::query(), $record?->getKey())),
+            Select::make('type')->label(__('person_fields.type'))->options(__('person_fields.types'))->required()->live()->default('text')
+                ->disabled(fn (?PersonField $record) => $record !== null && $record->values()->exists())
+                ->helperText(fn (?PersonField $record) => $record !== null && $record->values()->exists() ? __('person_fields.type_locked') : null),
+            TagsInput::make('choices')->label(__('person_fields.choices'))->helperText(__('person_fields.choices_hint'))->reorderable()->visible($is('choice', 'choices'))
+                ->required($is('choice', 'choices'))->rule(fn (?PersonField $record) => self::choicesRule($record)),
+            TextInput::make('help')->label(__('person_fields.help'))->helperText(__('person_fields.help_hint'))->maxLength(255),
+            Grid::make(2)->schema([
+                Select::make('view_area')->label(__('person_fields.view_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.areas_hint')),
+                Select::make('edit_area')->label(__('person_fields.edit_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false),
+            ]),
+            Grid::make(2)->schema([
+                Toggle::make('required')->label(__('person_fields.required'))->helperText(__('person_fields.required_hint'))->visible(fn ($get) => $get('type') !== 'auto_number'),
+                Toggle::make('is_unique')->label(__('person_fields.is_unique'))->helperText(__('person_fields.is_unique_hint'))->visible($is('text', 'number')),
+            ]),
+            TextInput::make('reminder_days')->label(__('person_fields.reminder_days'))->helperText(__('person_fields.reminder_days_hint'))->integer()->minValue(1)->maxValue(3650)->visible($is('date')),
+            Grid::make(3)->visible($is('auto_number'))->schema([
+                TextInput::make('number_format')->label(__('person_fields.number_format'))->helperText(__('person_fields.number_format_hint'))->default(PersonField::DEFAULT_FORMAT)->maxLength(64)
+                    ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
+                        if (! PersonField::validFormat(is_string($value) ? $value : null)) {
+                            $fail((string) __('person_fields.format_invalid'));
+                        }
+                    }),
+                TextInput::make('next_number')->label(__('person_fields.next_number'))->helperText(__('person_fields.next_number_hint'))->integer()->minValue(1)->maxValue(PersonFields::MAX_NUMBER)->default(1),
+                Select::make('auto_assign')->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_options'))->default('new')->selectablePlaceholder(false),
+            ]),
+            Toggle::make('active')->label(__('person_fields.active'))->helperText(__('person_fields.active_hint'))->default(true),
+        ])->columns(1);
+    }
+
+    /** A choice that people have chosen stays. */
+    private static function choicesRule(?PersonField $record): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($record): void {
+            if ($record === null || ! in_array($record->type, ['choice', 'choices'], true)) {
+                return;
+            }
+            $kept = array_map(fn ($c) => mb_strtolower(trim((string) $c)), is_array($value) ? $value : []);
+            foreach (PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->pluck('text_value') as $used) {
+                if (! in_array(mb_strtolower((string) $used), $kept, true)) {
+                    $fail((string) __('person_fields.choice_in_use', ['choice' => (string) $used]));
+                }
+            }
+        };
+    }
+
+    /**
+     * Only what belongs to the type is stored.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    public static function clean(array $data, ?PersonField $record = null): array
+    {
+        $type = (string) ($data['type'] ?? ($record !== null ? $record->type : 'text'));
+        $data['choices'] = in_array($type, ['choice', 'choices'], true) ? array_values(array_unique(array_filter(array_map(fn ($c) => trim((string) $c), (array) ($data['choices'] ?? []))))) : null;
+        if ($type !== 'date') {
+            $data['reminder_days'] = null;
+        }
+        if ($type !== 'auto_number') {
+            $data['number_format'] = null;
+            $data['auto_assign'] = null;
+        } else {
+            $data['required'] = false;
+            $data['number_format'] = trim((string) ($data['number_format'] ?? '')) ?: PersonField::DEFAULT_FORMAT;
+            $data['auto_assign'] = in_array($data['auto_assign'] ?? null, PersonField::AUTO_ASSIGN, true) ? $data['auto_assign'] : 'new';
+        }
+        if (! in_array($type, ['text', 'number'], true)) {
+            $data['is_unique'] = false;
+        }
+
+        return $data;
+    }
+
+    public static function table(Table $table): Table
+    {
+        return $table->defaultSort('sort')->reorderable('sort', fn () => static::mayEdit())->columns([
+            TextColumn::make('name')->label(__('person_fields.name'))->searchable(),
+            TextColumn::make('type')->label(__('person_fields.type'))->formatStateUsing(fn ($state) => __('person_fields.types.'.$state)),
+            IconColumn::make('required')->label(__('person_fields.required'))->boolean(),
+            TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
+            TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
+            TextColumn::make('people_count')->label(__('person_fields.values_count'))->alignEnd()
+                ->state(fn (PersonField $record) => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')),
+            IconColumn::make('active')->label(__('person_fields.active'))->boolean(),
+        ])->recordActions([
+            EditAction::make()->mutateDataUsing(fn (array $data, PersonField $record) => self::clean($data, $record)),
+            Action::make('assign_missing')->label(__('person_fields.assign_missing'))->icon('heroicon-o-hashtag')->color('gray')->requiresConfirmation()
+                ->visible(fn (PersonField $record) => $record->type === 'auto_number' && $record->active && Permissions::current('people', 'edit'))
+                ->action(function (PersonField $record): void {
+                    $count = app(PersonFields::class)->assignMissing($record);
+                    Notification::make()->title(trans_choice('person_fields.assigned', $count, ['count' => $count, 'number' => '']))->success()->send();
+                }),
+            DeleteAction::make()->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
+        ]);
+    }
+
+    public static function getPages(): array
+    {
+        return ['index' => ManagePersonFields::route('/')];
+    }
+}

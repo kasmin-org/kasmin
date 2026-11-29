@@ -13,6 +13,7 @@ use App\Models\Person;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\People\Guardianships;
+use App\Support\People\PersonFields;
 
 /**
  * Copy of the data of a person and the children it is a legal guardian of (N03, Art. 15 and 20 GDPR).
@@ -48,6 +49,7 @@ class DataExport
             'paying_legal_guardian' => Guardianships::payerOf($person)?->fullName(),
             'emergency_contacts' => $person->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'note' => $c->note])->values()->all(),
             'contacts' => $person->contactPoints()->get()->map(fn ($c) => ['type' => $c->type, 'value' => $c->value])->values()->all(),
+            'fields' => app(PersonFields::class)->export($person), // own fields (V8), also those switched off
             'memberships' => $person->memberships()->with('type')->get()->map(fn (Membership $m) => ['type' => $m->type?->label(), 'from' => (string) $m->getAttribute('starts_on'), 'to' => $m->getAttribute('ends_on') !== null ? (string) $m->getAttribute('ends_on') : null])->values()->all(),
             'groups' => $person->groups()->pluck('name')->all(),
             'group_waitlists' => GroupWaitlistEntry::query()->where('person_id', $person->id)->with('group')->get()->map(fn (GroupWaitlistEntry $e) => ['group' => $e->group?->name, 'status' => $e->status, 'since' => $e->listed_at->toIso8601String()])->values()->all(),

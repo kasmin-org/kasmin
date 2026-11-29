@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\MembershipTypesController;
 use App\Http\Controllers\Api\OutgoingPaymentsController;
 use App\Http\Controllers\Api\PeopleController;
 use App\Http\Controllers\Api\PeriodsController;
+use App\Http\Controllers\Api\PersonFieldsController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\PublicController;
 use App\Http\Controllers\Api\PublicFormsController;
@@ -84,6 +85,14 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/membership-types', [MembershipTypesController::class, 'index']);
     Route::post('/membership-types', [MembershipTypesController::class, 'store']);
     Route::patch('/membership-types/{type}', [MembershipTypesController::class, 'update']);
+    // Own fields of people (V8, 0.34).
+    Route::get('/person-fields', [PersonFieldsController::class, 'index']);
+    Route::post('/person-fields', [PersonFieldsController::class, 'store']);
+    Route::patch('/person-fields/{field}', [PersonFieldsController::class, 'update']);
+    Route::delete('/person-fields/{field}', [PersonFieldsController::class, 'destroy']);
+    Route::post('/person-fields/{field}/numbers', [PersonFieldsController::class, 'numbers']);
+    Route::get('/people/{person}/fields', [PersonFieldsController::class, 'values']);
+    Route::patch('/people/{person}/fields', [PersonFieldsController::class, 'setValues']);
 
     Route::get('/events', [EventsController::class, 'index']);
     Route::post('/events', [EventsController::class, 'store']);

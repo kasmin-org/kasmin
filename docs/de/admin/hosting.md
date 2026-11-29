@@ -36,7 +36,7 @@ erst nach 15 Minuten ohne Aufruf.
 | Was | Wofür |
 |---|---|
 | PHP 8.3 oder neuer | die unterstützten Versionen stehen im README |
-| MariaDB oder MySQL | die Daten |
+| MariaDB oder MySQL mit der Speicher-Engine **InnoDB** | die Daten. InnoDB ist der Standard beider; Kasmin braucht seine Transaktionen, Zeilensperren und Fremdschlüssel. Die Installer lehnen einen Server ohne InnoDB ab, und der Systemstatus meldet Tabellen, die nicht InnoDB sind (siehe [System → InnoDB](system.md#innodb-die-speicher-engine-der-tabellen)) |
 | **128 MB** Speicher für PHP (`memory_limit`) | genug für alle Seiten. Nur große PDFs (eine Lagermappe für mehr als etwa 60 Personen) brauchen mehr; Kasmin verlangt dann für diese eine Anfrage 256 MB, was die meisten Hoster erlauben. Eine `.user.ini` ist nicht nötig. |
 | ein Cronjob, jede Minute oder alle paar Minuten | Mail-Warteschlange, Erinnerungen, Automatisierungen, Datensicherungen, automatische Updates |
 
@@ -63,6 +63,7 @@ Empfohlen (Kasmin funktioniert ohne sie, mit den genannten Einschränkungen):
 | Punkt | Ohne ihn |
 |---|---|
 | Erweiterung `curl` | die Suche nach neuen Versionen, die Sicherung außerhalb des Servers und Webhooks funktionieren möglicherweise nicht |
+| Erweiterung `sodium` | der Schlüssel der Installation lässt sich nur anzeigen, nicht als verschlüsselte Datei herunterladen ([Schlüssel sichern](system.md#schlüssel-sichern)); seit PHP 7.2 Teil von PHP, fast jedes Hosting hat sie |
 | Funktion `proc_open()` | der Cronjob kann seine Aufgaben nicht als Befehl starten – verwenden Sie die Cron-Adresse über HTTP (unten) |
 | Funktion `set_time_limit()` | ein langes Upgrade oder ein großer Import kann an die Zeitgrenze des Servers stoßen |
 | Funktion `dns_get_record()` | die DNS-Einträge für Mail (SPF, DKIM, DMARC) können nicht geprüft werden |

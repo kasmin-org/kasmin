@@ -4,7 +4,7 @@
 
 Personen können mit dem Link in jeder Mail die Löschung ihrer Daten beantragen. *Administration → Löschung und
 Aufbewahrung* führt die offenen Anfragen an. **Prüfen** zeigt, was gelöscht wird (Kontaktdaten, Adresse, Zugang, Formularangaben inkl.
-Sicherheitsblätter, die Notfallkontakte, die die Person eingetragen hat, Mails, Verbindungen zu Erziehungsberechtigten und Kindern,
+Sicherheitsblätter, [Stammdatenfelder](person-fields.md) inkl. Mitgliedsnummer, die Notfallkontakte, die die Person eingetragen hat, Mails, Verbindungen zu Erziehungsberechtigten und Kindern,
 Verbindungen zu Gruppen) und was erhalten bleiben muss, mit dem Grund:
 
 - Rechnungen innerhalb der gesetzlichen Aufbewahrungsfrist (Einstellung, Voreinstellung 7 Jahre) – der Name bleibt auf der Rechnung;

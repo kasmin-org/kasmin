@@ -1,0 +1,668 @@
+<?php
+
+namespace App\Support\People;
+
+use App\Models\Membership;
+use App\Models\Person;
+use App\Models\PersonField;
+use App\Models\PersonFieldValue;
+use App\Models\User;
+use App\Support\Api\ApiContext;
+use App\Support\Audit\Audit;
+use App\Support\Auth\Permissions;
+use App\Support\Language;
+use App\Support\Mail\Notifier;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
+use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
+use RuntimeException;
+use Throwable;
+
+/**
+ * Own fields for people (V8): the values of a person, checked and stored; who sees and edits them; automatic numbers;
+ * reminders before a date expires; and what the fields give to mails, the data export, the API and the anonymisation.
+ *
+ * Values are unencrypted on purpose (they are filtered, listed, exported, put into mails). Who may see or edit a field
+ * is an area of the permissions (RO04): "people" for everybody who sees people, or e.g. "safety" or "finance" for a
+ * field only these roles need. In the REST API and MCP the area becomes a scope (safety → health:read …).
+ */
+class PersonFields
+{
+    /** The dynamic relation of a person to its values (kept out of the model of the person). */
+    public const RELATION = 'fieldValues';
+
+    /** Area of the permissions => scope of the API (base or exact). */
+    private const SCOPES = [
+        'people' => 'people', 'events' => 'events', 'forms' => 'events', 'finance' => 'finance', 'mailings' => 'mail', 'mail_settings' => 'mail',
+        'automations' => 'automations', 'settings' => 'settings:write', 'privacy' => 'privacy:write', 'safety' => 'health', 'audit' => 'audit:read',
+    ];
+
+    public const MAX_NUMBER = 99999999999999;
+
+    private static bool $ready = false;
+
+    /** Registered once by the service provider. */
+    public static function listen(): void
+    {
+        Person::resolveRelationUsing(self::RELATION, fn (Person $person) => $person->hasMany(PersonFieldValue::class));
+        Person::created(fn (Person $person) => app(self::class)->assignOnEvent($person, 'new'));
+        Membership::created(function (Membership $membership): void {
+            $person = Person::query()->whereKey($membership->getAttribute('person_id'))->first();
+            if ($person instanceof Person) {
+                app(self::class)->assignOnEvent($person, 'members');
+            }
+        });
+    }
+
+    /** Whether the tables exist (an upgrade creates people before this version's migrations ran). */
+    private static function ready(): bool
+    {
+        if (self::$ready) {
+            return true;
+        }
+        try {
+            return self::$ready = Schema::hasTable('person_fields');
+        } catch (Throwable) {
+            return false;
+        }
+    }
+
+    /** @return Collection<int, PersonField> in their order */
+    public function fields(bool $withInactive = false): Collection
+    {
+        return PersonField::query()->when(! $withInactive, fn ($q) => $q->where('active', true))->orderBy('sort')->orderBy('id')->get();
+    }
+
+    /** The field with this id or exact name (B8), or null. */
+    public function find(mixed $ref): ?PersonField
+    {
+        if (is_int($ref) || (is_string($ref) && ctype_digit($ref))) {
+            $field = PersonField::query()->find((int) $ref);
+            if ($field !== null) {
+                return $field;
+            }
+        }
+        if (! is_string($ref) || trim($ref) === '') {
+            return null;
+        }
+        $matches = PersonField::query()->get()->filter(fn (PersonField $f) => mb_strtolower(trim($f->name)) === mb_strtolower(trim($ref)));
+
+        return $matches->count() === 1 ? $matches->first() : null;
+    }
+
+    // --- Who sees and edits ------------------------------------------------------------------------------------------
+
+    public static function mayView(?User $user, PersonField $field): bool
+    {
+        return $user instanceof User && (Permissions::allows($user, $field->view_area) || Permissions::ownEvents($user, $field->view_area) !== []);
+    }
+
+    public static function mayEdit(?User $user, PersonField $field): bool
+    {
+        return $user instanceof User && self::mayView($user, $field)
+            && (Permissions::allows($user, $field->edit_area, 'edit') || Permissions::ownEvents($user, $field->edit_area, 'edit') !== []);
+    }
+
+    /** The scope of the API that stands for an area of the permissions. */
+    public static function apiScope(string $area, string $level = 'view'): string
+    {
+        $scope = self::SCOPES[$area] ?? 'people';
+
+        return str_contains($scope, ':') ? $scope : $scope.':'.($level === 'edit' ? 'write' : 'read');
+    }
+
+    public static function apiMayView(PersonField $field): bool
+    {
+        return ApiContext::allows(self::apiScope($field->view_area));
+    }
+
+    public static function apiMayEdit(PersonField $field): bool
+    {
+        return self::apiMayView($field) && ApiContext::allows(self::apiScope($field->edit_area, 'edit'));
+    }
+
+    // --- Values ------------------------------------------------------------------------------------------------------
+
+    /**
+     * The values of a person: text and choice as text, number as int or float, date as YYYY-MM-DD, several choices as a
+     * list (in the order of the choices).
+     *
+     * @param  iterable<PersonFieldValue>|null  $rows  rows already loaded (the list of people loads them in one query)
+     * @param  \Illuminate\Support\Collection<int|string, PersonField>|null  $fields  the fields by id
+     * @return array<int, string|int|float|list<string>> field id => value
+     *
+     * @phpstan-impure
+     */
+    public function values(Person $person, ?iterable $rows = null, ?\Illuminate\Support\Collection $fields = null): array
+    {
+        $rows ??= PersonFieldValue::query()->where('person_id', $person->id)->orderBy('id')->get();
+        $fields ??= $this->fields(true)->keyBy('id');
+        /** @var array<int, string|int|float|list<string>> $values */
+        $values = [];
+        /** @var array<int, list<string>> $several */
+        $several = [];
+        foreach ($rows as $row) {
+            $field = $fields->get($row->person_field_id);
+            if (! $field instanceof PersonField) {
+                continue;
+            }
+            $value = self::rowValue($field, $row);
+            if ($value === null) {
+                continue;
+            }
+            if ($field->isMultiple()) {
+                $several[$field->id][] = (string) $value;
+            } else {
+                $values[$field->id] = $value;
+            }
+        }
+        foreach ($several as $id => $list) {
+            $field = $fields->get($id);
+            $order = $field instanceof PersonField ? array_flip($field->choiceList()) : [];
+            $list = array_values(array_unique($list));
+            usort($list, fn (string $a, string $b) => ($order[$a] ?? PHP_INT_MAX) <=> ($order[$b] ?? PHP_INT_MAX));
+            $values[$id] = $list;
+        }
+
+        return $values;
+    }
+
+    private static function rowValue(PersonField $field, PersonFieldValue $row): string|int|float|null
+    {
+        return match ($field->type) {
+            'number' => $row->number_value === null ? null : self::number((string) $row->number_value),
+            'date' => $row->date_value?->toDateString(),
+            default => $row->text_value,
+        };
+    }
+
+    private static function number(string $stored): int|float
+    {
+        $value = (float) $stored;
+
+        return floor($value) === $value && abs($value) < PHP_INT_MAX ? (int) $value : $value;
+    }
+
+    /**
+     * The value as people read it, in the language of the installation.
+     *
+     * @param  string|int|float|list<string>|null  $value
+     */
+    public static function display(PersonField $field, mixed $value, ?string $locale = null): string
+    {
+        $locale ??= Language::current();
+        if ($value === null || $value === '' || $value === []) {
+            return '';
+        }
+
+        return match ($field->type) {
+            'number' => self::numberText((float) $value, $locale),
+            'date' => Carbon::parse(is_scalar($value) ? (string) $value : '')->settings(['locale' => $locale])->translatedFormat($locale === 'de' ? 'd.m.Y' : 'j F Y'),
+            'choices' => implode(', ', array_map('strval', (array) $value)),
+            default => is_scalar($value) ? (string) $value : implode(', ', array_map('strval', (array) $value)),
+        };
+    }
+
+    private static function numberText(float $value, string $locale): string
+    {
+        $decimals = 0;
+        while ($decimals < 4 && round($value, $decimals) !== round($value, 4)) {
+            $decimals++;
+        }
+
+        return $locale === 'de' ? number_format($value, $decimals, ',', '.') : number_format($value, $decimals, '.', ',');
+    }
+
+    /**
+     * Checks a value and brings it into its stored form; null for "empty".
+     *
+     * @return string|int|float|list<string>|null
+     *
+     * @throws InvalidArgumentException with a message for people
+     */
+    public function normalise(PersonField $field, mixed $value): string|int|float|array|null
+    {
+        if ($value === null || $value === '' || $value === []) {
+            return null;
+        }
+        switch ($field->type) {
+            case 'number':
+                $text = is_string($value) ? str_replace([' ', ','], ['', '.'], trim($value)) : $value;
+                if (! is_numeric($text) || abs((float) $text) > self::MAX_NUMBER) {
+                    throw new InvalidArgumentException((string) __('person_fields.errors.number'));
+                }
+
+                return self::number(number_format(round((float) $text, 4), 4, '.', ''));
+            case 'date':
+                $text = $value instanceof \DateTimeInterface ? $value->format('Y-m-d') : substr(trim((string) (is_scalar($value) ? $value : '')), 0, 10);
+                try {
+                    $date = Carbon::createFromFormat('!Y-m-d', $text);
+                } catch (Throwable) {
+                    $date = null;
+                }
+                if (! $date instanceof Carbon || $date->format('Y-m-d') !== $text || $date->year < 1000) {
+                    throw new InvalidArgumentException((string) __('person_fields.errors.date'));
+                }
+
+                return $date->toDateString();
+            case 'choice':
+                return $this->choice($field, $value);
+            case 'choices':
+                $list = is_array($value) ? $value : explode(',', (string) (is_scalar($value) ? $value : ''));
+                $chosen = [];
+                foreach ($list as $item) {
+                    if (trim((string) (is_scalar($item) ? $item : '')) !== '') {
+                        $chosen[] = $this->choice($field, $item);
+                    }
+                }
+                $chosen = array_values(array_unique($chosen));
+
+                return $chosen === [] ? null : $chosen;
+            default: // text, auto_number
+                if (! is_scalar($value)) {
+                    throw new InvalidArgumentException((string) __('person_fields.errors.text'));
+                }
+                $text = trim((string) preg_replace('/\s+/u', ' ', (string) $value));
+                if (mb_strlen($text) > 255) {
+                    throw new InvalidArgumentException((string) __('person_fields.errors.too_long'));
+                }
+
+                return $text === '' ? null : $text;
+        }
+    }
+
+    private function choice(PersonField $field, mixed $value): string
+    {
+        $text = trim((string) (is_scalar($value) ? $value : ''));
+        foreach ($field->choiceList() as $choice) {
+            if (mb_strtolower($choice) === mb_strtolower($text)) {
+                return $choice;
+            }
+        }
+        throw new InvalidArgumentException((string) __('person_fields.errors.choice', ['value' => $text, 'choices' => implode(', ', $field->choiceList())]));
+    }
+
+    /**
+     * Sets the values of several fields of a person at once, all or none. Keys are ids or exact names of fields.
+     * Required fields cannot be emptied. Who may edit which field is checked by the caller (interface or API).
+     *
+     * @param  array<int|string, mixed>  $values
+     * @return list<string> internal keys of the fields that changed
+     *
+     * @throws ValidationException
+     */
+    public function setMany(Person $person, array $values, string $errorPrefix = 'values.'): array
+    {
+        if ($person->getAttribute('anonymised_at') !== null) {
+            throw ValidationException::withMessages([rtrim($errorPrefix, '.') => (string) __('person_fields.errors.anonymised')]);
+        }
+        $plan = [];
+        $errors = [];
+        foreach ($values as $ref => $value) {
+            $field = $this->find($ref);
+            if ($field === null) {
+                $errors[$errorPrefix.$ref] = (string) __('person_fields.errors.unknown', ['field' => (string) $ref]);
+
+                continue;
+            }
+            try {
+                $normalised = $this->normalise($field, $value);
+                if ($normalised === null && $field->required) {
+                    throw new InvalidArgumentException((string) __('person_fields.errors.required', ['field' => $field->name]));
+                }
+                if ($normalised !== null && $field->isUnique() && $this->taken($field, $normalised, $person)) {
+                    throw new InvalidArgumentException((string) __('person_fields.errors.taken', ['field' => $field->name]));
+                }
+                $plan[$field->id] = [$field, $normalised];
+            } catch (InvalidArgumentException $e) {
+                $errors[$errorPrefix.$ref] = $field->name.': '.$e->getMessage();
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+
+        try {
+            $changed = DB::transaction(function () use ($person, $plan) {
+                $changed = [];
+                foreach ($plan as [$field, $value]) {
+                    if ($this->store($person, $field, $value)) {
+                        $changed[] = $field->key;
+                    }
+                }
+
+                return $changed;
+            });
+        } catch (QueryException $e) {
+            if ((string) $e->getCode() === '23000') { // a unique value taken by a request at the same moment
+                throw ValidationException::withMessages([rtrim($errorPrefix, '.') => (string) __('person_fields.errors.taken', ['field' => ''])]);
+            }
+            throw $e;
+        }
+        if ($changed !== []) {
+            // Keys only, like the answers of forms: who reads the log does not need the values.
+            Audit::record('person.fields_changed', $person, null, ['fields' => $changed]);
+        }
+
+        return $changed;
+    }
+
+    /** @param  string|int|float|list<string>  $value */
+    private function taken(PersonField $field, string|int|float|array $value, Person $person): bool
+    {
+        return PersonFieldValue::query()->where('person_field_id', $field->id)->where('unique_value', self::uniqueOf($field, $value))->where('person_id', '!=', $person->id)->exists();
+    }
+
+    /** @param  string|int|float|list<string>  $value */
+    private static function uniqueOf(PersonField $field, string|int|float|array $value): ?string
+    {
+        if (! $field->isUnique() || is_array($value)) {
+            return null;
+        }
+
+        return mb_strtolower(mb_substr((string) $value, 0, 255));
+    }
+
+    /**
+     * Stores one normalised value; returns whether something changed.
+     *
+     * @param  string|int|float|list<string>|null  $value
+     */
+    private function store(Person $person, PersonField $field, string|int|float|array|null $value): bool
+    {
+        $rows = PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->orderBy('id')->get();
+        if ($field->isMultiple()) {
+            $wanted = (array) ($value ?? []);
+            $have = $rows->pluck('text_value')->map(fn ($v) => (string) $v)->all();
+            $remove = $rows->filter(fn (PersonFieldValue $r) => ! in_array((string) $r->text_value, $wanted, true));
+            $add = array_values(array_diff($wanted, $have));
+            PersonFieldValue::query()->whereKey($remove->modelKeys())->delete();
+            foreach ($add as $choice) {
+                PersonFieldValue::query()->create(['person_id' => $person->id, 'person_field_id' => $field->id, 'text_value' => $choice]);
+            }
+
+            return $remove->isNotEmpty() || $add !== [];
+        }
+        if ($value === null) {
+            PersonFieldValue::query()->whereKey($rows->modelKeys())->delete();
+
+            return $rows->isNotEmpty();
+        }
+        $first = $rows->first();
+        if ($rows->count() > 1) {
+            PersonFieldValue::query()->whereKey($rows->slice(1)->modelKeys())->delete();
+        }
+        $stored = $field->type === 'number' ? number_format((float) $value, 4, '.', '') : (is_array($value) ? '' : (string) $value);
+        $attributes = ['text_value' => null, 'number_value' => null, 'date_value' => null, $field->column() => $stored, 'unique_value' => self::uniqueOf($field, $value)];
+        if ($first === null) {
+            PersonFieldValue::query()->create(['person_id' => $person->id, 'person_field_id' => $field->id] + $attributes);
+
+            return true;
+        }
+        if (self::rowValue($field, $first) == $value) {
+            return false;
+        }
+        $first->forceFill($attributes + ($field->type === 'date' ? ['reminded_for' => null] : []))->save();
+
+        return true;
+    }
+
+    /**
+     * Narrows a query of people to a value of the field (REST and MCP): equal to "value" (text without regard to upper
+     * and lower case; with several choices: has this one), or within "from" and "to" for numbers and dates.
+     *
+     * @param  Builder<Person>  $query
+     * @return Builder<Person>
+     *
+     * @throws ValidationException for a value that does not fit the field
+     */
+    public function filter(Builder $query, PersonField $field, mixed $value, mixed $from = null, mixed $to = null): Builder
+    {
+        try {
+            $equal = $value === null || $value === '' ? null : (in_array($field->type, ['choice', 'choices'], true) ? $this->choice($field, $value) : $this->normalise($field, $value));
+            $lower = $from === null || $from === '' ? null : $this->normalise($field, $from);
+            $upper = $to === null || $to === '' ? null : $this->normalise($field, $to);
+        } catch (InvalidArgumentException $e) {
+            throw ValidationException::withMessages(['field_value' => $field->name.': '.$e->getMessage()]);
+        }
+        $column = $field->column();
+
+        // A subquery instead of whereHas: the relation of the values is added at runtime, not in the model of the person.
+        return $query->whereIn($query->qualifyColumn('id'), function (QueryBuilder $q) use ($field, $column, $equal, $lower, $upper): void {
+            $q->select('person_id')->from('person_field_values')->where('person_field_id', $field->id);
+            if (is_string($equal) && $column === 'text_value') {
+                $q->whereRaw('lower(text_value) = ?', [mb_strtolower($equal)]);
+            } elseif ($equal !== null && ! is_array($equal)) {
+                $q->where($column, $equal);
+            }
+            if ($lower !== null && ! is_array($lower)) {
+                $q->where($column, '>=', $lower);
+            }
+            if ($upper !== null && ! is_array($upper)) {
+                $q->where($column, '<=', $upper);
+            }
+        });
+    }
+
+    // --- Automatic numbers -------------------------------------------------------------------------------------------
+
+    /** Gives the person the next number of every active automatic field with this mode (new, members). */
+    public function assignOnEvent(Person $person, string $mode): void
+    {
+        if (! self::ready() || $person->getAttribute('anonymised_at') !== null) {
+            return;
+        }
+        try {
+            $fields = PersonField::query()->where('type', 'auto_number')->where('active', true)->where('auto_assign', $mode)->get();
+        } catch (QueryException) {
+            self::$ready = false;
+
+            return;
+        }
+        foreach ($fields as $field) {
+            $this->assignNumber($person, $field);
+        }
+    }
+
+    /**
+     * Gives the person the next free number of the field, unless it has one. The row of the field is locked while the
+     * number is chosen, and the database refuses a number twice: two requests at the same moment never get the same
+     * number. A number that is already taken (typed in by hand) is skipped.
+     */
+    public function assignNumber(Person $person, PersonField $field): ?string
+    {
+        if ($field->type !== 'auto_number' || $person->getAttribute('anonymised_at') !== null) {
+            return null;
+        }
+
+        return DB::transaction(function () use ($person, $field): ?string {
+            $locked = PersonField::query()->whereKey($field->id)->lockForUpdate()->first();
+            if ($locked === null || PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->exists()) {
+                return null;
+            }
+            $next = max(1, $locked->next_number);
+            for ($tries = 0; $tries < 10000; $tries++, $next++) {
+                $number = $locked->formatNumber($next);
+                if (PersonFieldValue::query()->where('person_field_id', $field->id)->where('unique_value', mb_strtolower($number))->exists()) {
+                    continue;
+                }
+                PersonFieldValue::query()->create(['person_id' => $person->id, 'person_field_id' => $field->id, 'text_value' => $number, 'unique_value' => mb_strtolower($number)]);
+                $locked->forceFill(['next_number' => $next + 1])->saveQuietly(); // the counter is not a change worth a line in the log
+                Audit::record('person.number_assigned', $person, null, ['field' => $field->key, 'number' => $number]);
+
+                return $number;
+            }
+            throw new RuntimeException('No free number for '.$field->name);
+        });
+    }
+
+    /**
+     * Numbers for everybody (or the given people) without one, in the order they were added to Kasmin; with the mode
+     * "members" only people with a membership.
+     *
+     * @param  list<int>|null  $personIds
+     */
+    public function assignMissing(PersonField $field, ?array $personIds = null): int
+    {
+        if ($field->type !== 'auto_number') {
+            return 0;
+        }
+        $count = 0;
+        Person::query()->whereNull('anonymised_at')
+            ->when($personIds !== null, fn (Builder $q) => $q->whereKey($personIds ?? []))
+            ->when($personIds === null && $field->auto_assign === 'members', fn (Builder $q) => $q->whereHas('memberships'))
+            ->whereNotIn('id', PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id))
+            ->orderBy('id')->chunkById(200, function ($people) use ($field, &$count): void {
+                foreach ($people as $person) {
+                    $count += $this->assignNumber($person, $field) !== null ? 1 : 0;
+                }
+            });
+
+        return $count;
+    }
+
+    // --- Reminders ---------------------------------------------------------------------------------------------------
+
+    /**
+     * Reminds of dates that expire within the days of their field (daily): one notification per person and date, to
+     * the subscribers of "Expiring dates" who may see the field. A new date (renewed) is reminded of again.
+     */
+    public function remind(): int
+    {
+        $today = now()->startOfDay();
+        $sent = 0;
+        $locale = Language::current();
+        foreach (PersonField::query()->where('type', 'date')->where('active', true)->whereNotNull('reminder_days')->get() as $field) {
+            $until = $today->copy()->addDays((int) $field->reminder_days);
+            $rows = PersonFieldValue::query()->where('person_field_id', $field->id)
+                ->whereDate('date_value', '>=', $today->toDateString())->whereDate('date_value', '<=', $until->toDateString())
+                ->where(fn ($q) => $q->whereNull('reminded_for')->orWhereColumn('reminded_for', '!=', 'date_value'))
+                ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->with('person')->orderBy('date_value')->get();
+            foreach ($rows as $row) {
+                $person = $row->person;
+                if ($person === null || $row->date_value === null) {
+                    continue;
+                }
+                $days = (int) $today->diffInDays($row->date_value);
+                app(Notifier::class)->event('field_reminders', (string) __('person_fields.reminder', [
+                    'field' => $field->name, 'name' => $person->fullName(), 'date' => self::display($field, $row->date_value->toDateString(), $locale), 'days' => $days,
+                ], $locale), url('/admin/people/'.$person->id), $field->view_area);
+                $row->forceFill(['reminded_for' => $row->date_value])->save();
+                $sent++;
+            }
+        }
+
+        return $sent;
+    }
+
+    // --- Mails, export, API, privacy ---------------------------------------------------------------------------------
+
+    /** @return array<string, string> internal key => text, for {{ recipient.fields.key }} in mails */
+    public function placeholders(Person $person): array
+    {
+        if (! self::ready()) {
+            return [];
+        }
+        $fields = $this->fields();
+        $values = $this->values($person, null, $fields->keyBy('id'));
+        $result = [];
+        foreach ($fields as $field) {
+            $result[$field->key] = self::display($field, $values[$field->id] ?? null);
+        }
+
+        return $result;
+    }
+
+    /** The expression of the field in a mail template, e.g. recipient.fields.member_number|default(''). */
+    public static function placeholder(PersonField $field, string $path = 'recipient'): string
+    {
+        $access = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $field->key) === 1 ? '.'.$field->key : "['".$field->key."']";
+
+        return $path.'.fields'.$access."|default('')";
+    }
+
+    /** @return array<string, string> internal key => name, for the examples of the mail editor */
+    public function sample(): array
+    {
+        if (! self::ready()) {
+            return [];
+        }
+
+        return $this->fields()->mapWithKeys(fn (PersonField $f) => [$f->key => '['.$f->name.']'])->all();
+    }
+
+    /**
+     * Every value of the person, also of fields that are switched off – for the copy of the own data (Art. 15 GDPR).
+     *
+     * @return list<array{field: string, value: string|int|float|list<string>}>
+     */
+    public function export(Person $person): array
+    {
+        $fields = $this->fields(true);
+        $values = $this->values($person, null, $fields->keyBy('id'));
+        $result = [];
+        foreach ($fields as $field) {
+            if (isset($values[$field->id])) {
+                $result[] = ['field' => $field->name, 'value' => $values[$field->id]];
+            }
+        }
+
+        return $result;
+    }
+
+    /**
+     * The values for the REST API and MCP, only of fields the token may see.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function forApi(Person $person): array
+    {
+        $fields = $this->fields();
+        $values = $this->values($person, null, $fields->keyBy('id'));
+        $result = [];
+        foreach ($fields as $field) {
+            if (! self::apiMayView($field)) {
+                continue;
+            }
+            $value = $values[$field->id] ?? null;
+            $result[] = ['id' => $field->id, 'name' => $field->name, 'type' => $field->type, 'value' => $value, 'text' => $value === null ? null : self::display($field, $value)];
+        }
+
+        return $result;
+    }
+
+    /** Anonymising deletes every value, the member number included. */
+    public function deleteFor(Person $person): int
+    {
+        return self::ready() ? PersonFieldValue::query()->where('person_id', $person->id)->delete() : 0;
+    }
+
+    public function countFor(Person $person): int
+    {
+        return self::ready() ? PersonFieldValue::query()->where('person_id', $person->id)->count() : 0;
+    }
+
+    /**
+     * Before two people are merged: the values of the duplicate that the kept person has as well are dropped (the kept
+     * person's value wins); the others move with everything else.
+     */
+    public function beforeMerge(Person $keep, Person $duplicate): void
+    {
+        if (! self::ready()) {
+            return;
+        }
+        foreach (PersonFieldValue::query()->where('person_id', $duplicate->id)->with('field')->get() as $row) {
+            $field = $row->field;
+            $kept = PersonFieldValue::query()->where('person_id', $keep->id)->where('person_field_id', $row->person_field_id);
+            if ($field !== null && ($field->isMultiple() ? $kept->where('text_value', $row->text_value)->exists() : $kept->exists())) {
+                $row->delete();
+            }
+        }
+    }
+}

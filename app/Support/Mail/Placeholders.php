@@ -12,6 +12,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\PersonFields;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -102,9 +103,9 @@ class Placeholders
     private static function fullSample(): array
     {
         return [
-            'recipient' => ['first_name' => 'Alex', 'last_name' => 'Example', 'full_name' => 'Alex Example', 'age' => 40],
+            'recipient' => ['first_name' => 'Alex', 'last_name' => 'Example', 'full_name' => 'Alex Example', 'age' => 40, 'fields' => app(PersonFields::class)->sample()],
             'salutation' => 'Guten Tag Alex Example,',
-            'children' => [['first_name' => 'Kim', 'last_name' => 'Example', 'full_name' => 'Kim Example', 'age' => 10]],
+            'children' => [['first_name' => 'Kim', 'last_name' => 'Example', 'full_name' => 'Kim Example', 'age' => 10, 'fields' => app(PersonFields::class)->sample()]],
             'organisation' => ['name' => 'Example Camp'],
             'group' => ['name' => 'Junior team', 'offer_until' => '01.06.2027'],
             'event' => ['title' => 'Summer camp', 'starts_at' => '15.08.2027', 'ends_at' => '22.08.2027', 'location' => 'Example place', 'meeting_point' => 'Station'],
@@ -137,7 +138,8 @@ class Placeholders
     /** @return array<string, mixed> */
     private function person(Person $person): array
     {
-        return ['first_name' => $person->first_name, 'last_name' => $person->last_name, 'full_name' => $person->fullName(), 'age' => $person->ageAt()];
+        return ['first_name' => $person->first_name, 'last_name' => $person->last_name, 'full_name' => $person->fullName(), 'age' => $person->ageAt(),
+            'fields' => app(PersonFields::class)->placeholders($person)]; // own fields (V8) by their internal key
     }
 
     /** @return array<string, mixed> */

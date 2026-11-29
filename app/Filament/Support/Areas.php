@@ -32,6 +32,7 @@ final class Areas
         Resources\People\PersonResource::class => ['people', null, 10],
         Resources\Groups\GroupResource::class => ['people', null, 30],
         Resources\MembershipTypes\MembershipTypeResource::class => ['people', null, 40],
+        Resources\PersonFields\PersonFieldResource::class => ['people', null, 50],
         Pages\DuplicatesPage::class => ['people', 'people_care', 10],
         Pages\ImportPeoplePage::class => ['people', 'people_care', 20],
         Resources\ImportBatches\ImportBatchResource::class => ['people', 'people_care', 30],

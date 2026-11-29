@@ -13,8 +13,8 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Kasmin')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TXT'
-Kasmin manages the members, families, events, waitlists, invoices and automations of an organisation (e.g. a holiday camp).
-Areas of the tools: people with contact data, legal guardians, families, memberships, roles, duplicates and groups; events with series, templates, registration rounds, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; suppliers and supplier invoices; fixed assets and their depreciation; deposits for later events (deferrals); the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings and the mail log; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
+Kasmin manages the members, legal guardians and children, events, waitlists, invoices and automations of an organisation (e.g. a holiday camp).
+Areas of the tools: people with contact data, address, legal guardians and who pays, emergency contacts, memberships, custom fields (e.g. member number), roles, duplicates and groups; events with series, templates, registration rounds, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; suppliers and supplier invoices; fixed assets and their depreciation; deposits for later events (deferrals); the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings and the mail log; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
 Rules:
 - Use the wording "legal guardians", never "parents". Address adults formally, children informally.
 - Personal data: request only what the task needs. Health and safety data are not available unless the organisation allows it.
@@ -31,12 +31,14 @@ class KasminServer extends Server
 {
     protected array $tools = [
         Tools\WhoAmI::class,
-        // People, families, memberships, roles
+        // People, legal guardians, memberships, roles
         Tools\SearchPeople::class, Tools\GetPerson::class, Tools\CreatePerson::class, Tools\UpdatePerson::class,
         Tools\ListContactPoints::class, Tools\AddContactPoint::class, Tools\RemoveContactPoint::class,
         Tools\ListGuardians::class, Tools\AddGuardian::class, Tools\EndGuardianship::class,
         Tools\SetPayer::class, Tools\GetEmergencyContacts::class, Tools\SaveEmergencyContacts::class,
         Tools\ListMembershipTypes::class, Tools\CreateMembershipType::class, Tools\UpdateMembershipType::class,
+        Tools\ListPersonFields::class, Tools\CreatePersonField::class, Tools\UpdatePersonField::class, Tools\DeletePersonField::class, Tools\AssignPersonNumbers::class,
+        Tools\GetPersonFieldValues::class, Tools\SetPersonFieldValues::class,
         Tools\ListMemberships::class, Tools\AddMembership::class, Tools\UpdateMembership::class,
         Tools\ListRoles::class, Tools\ListPersonRoles::class, Tools\AssignRole::class, Tools\RemoveRole::class,
         Tools\ListDuplicates::class, Tools\MergeDuplicates::class, Tools\DismissDuplicate::class,

@@ -57,6 +57,7 @@ available):
 |---|---|
 | `{{ salutation }}` | "Guten Tag First Last," for adults (formal), "Hallo First," for children – gender-neutral |
 | `{{ recipient.first_name }}`, `.last_name`, `.full_name`, `.age` | the recipient |
+| `{{ recipient.fields.member_number\|default('') }}`, `{{ children[0].fields.… }}` | a [custom field](person-fields.md#6-in-mails) of the recipient or of a child, listed by name under *Insert placeholder* |
 | `{{ children }}` | list of the children the mail is about (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
 | `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child` | registration |
@@ -129,7 +130,8 @@ immediately and errors of automations once a day. The page also shows the latest
 
 Topics (new registrations, waitlist, changed information, safety sheets, bounces, deletion requests …) can be
 received immediately or as a daily digest (07:00, last 24 hours) or weekly digest (Mondays, last 7 days). They never
-contain confidential values.
+contain confidential values. *Expiring dates (custom fields)* announces dates of [custom fields](person-fields.md#5-reminders-before-a-date-expires)
+with a reminder; it only reaches people who may also see the field.
 
 ## Test mode
 

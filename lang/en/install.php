@@ -18,4 +18,8 @@ return [
     'done_title' => 'Kasmin is installed',
     'done_text' => 'Kasmin :version has been installed.',
     'to_start' => 'Go to the start page',
+    'innodb' => 'Database: storage engine InnoDB (MariaDB/MySQL)',
+    'innodb_missing' => 'The database server cannot store tables with InnoDB. Kasmin needs InnoDB (transactions, row locks, foreign keys) and is not installed. Ask your hoster for a database with InnoDB – it is the standard of MariaDB and MySQL.',
+    'disclaimer_hint' => 'Please read the disclaimer and confirm it. The confirmation is stored with the installation.',
+    'disclaimer_required' => 'Please confirm the disclaimer.',
 ];

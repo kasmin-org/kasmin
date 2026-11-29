@@ -31,11 +31,12 @@ return [
         'deletion_requests' => 'Löschanträge',
         'automation_errors' => 'Fehler in Automatisierungen',
         'expense_claims' => 'Auslagen',
+        'field_reminders' => 'Ablaufende Daten (Stammdatenfelder)',
     ],
     'notifications' => 'Meine Benachrichtigungen', 'notifications_by_mail' => 'Per E-Mail', 'notifications_hint' => 'Nur Themen, für die Sie die Rechte haben. Zusammenfassungen kommen um 07:00 (oder zur Zeit in den Einstellungen), wöchentliche am Montag. Sie enthalten nie vertrauliche Werte.', 'notifications_latest' => 'Letzte Benachrichtigungen',
     'frequencies' => ['immediate' => 'sofort', 'daily' => 'tägliche Zusammenfassung', 'weekly' => 'wöchentliche Zusammenfassung', 'off' => 'aus'],
     'placeholders' => [
-        'answer' => 'Antwort: :field', 'and' => 'und', 'example' => 'z. B. :value', 'first_child' => 'Erstes Kind', 'children_names' => 'Vornamen aller Kinder („Kim, Robin und Sam“)', 'children_count' => 'Anzahl der Kinder', 'present' => ':what ist vorhanden',
+        'person_field' => 'Feld: :field', 'answer' => 'Antwort: :field', 'and' => 'und', 'example' => 'z. B. :value', 'first_child' => 'Erstes Kind', 'children_names' => 'Vornamen aller Kinder („Kim, Robin und Sam“)', 'children_count' => 'Anzahl der Kinder', 'present' => ':what ist vorhanden',
         'of_group' => 'Angeboten werden nur die Platzhalter der Gruppe „:group“.', 'insert' => 'Platzhalter einfügen', 'placeholder' => 'Platzhalter', 'insert_condition' => 'Bedingung einfügen', 'condition' => 'Bedingung', 'field' => 'Wenn', 'operator' => 'ist', 'value' => 'Wert', 'then' => 'dann dieser Text', 'otherwise' => 'sonst dieser Text (optional)',
         'condition_hint' => 'Der Text darf Platzhalter enthalten. Kasmin schreibt die Bedingung in der richtigen Schreibweise in die Vorlage.',
         'operators' => ['filled' => 'ausgefüllt / ja', 'empty' => 'leer / nein', 'equals' => 'gleich', 'not_equals' => 'ungleich', 'greater' => 'größer als', 'less' => 'kleiner als'],

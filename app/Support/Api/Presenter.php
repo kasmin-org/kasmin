@@ -19,6 +19,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Bus;
 use App\Support\People\Guardianships;
+use App\Support\People\PersonFields;
 
 /**
  * Plain arrays for the REST API and MCP. Confidential data (safety sheets, health) is never included here; it has
@@ -43,6 +44,7 @@ class Presenter
             $data['payer'] = $payer !== null ? ['id' => $payer->public_id, 'name' => $payer->fullName()] : null;
             $data['groups'] = $p->groups->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values()->all();
             $data['participations'] = $p->participations->map(fn (Participation $x) => self::participation($x))->values()->all();
+            $data['fields'] = app(PersonFields::class)->forApi($p); // own fields (V8) the token may see
         }
 
         return $data;

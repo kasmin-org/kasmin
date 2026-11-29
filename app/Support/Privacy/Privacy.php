@@ -22,6 +22,7 @@ use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
+use App\Support\People\PersonFields;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -52,6 +53,7 @@ class Privacy
                 'family_links' => $person->guardians()->count() + $person->wards()->count(),
                 'emergency_contacts' => $person->emergencyContacts()->count(),
                 'groups' => $person->groups()->count(),
+                'person_fields' => app(PersonFields::class)->countFor($person),
             ],
             'keep' => [
                 'invoices' => [
@@ -85,6 +87,7 @@ class Privacy
                 $person->user->delete();
             }
             FormResponse::query()->where('person_id', $person->id)->delete();
+            app(PersonFields::class)->deleteFor($person); // own fields (V8), the member number too
             OutgoingMail::query()->where('person_id', $person->id)->delete();
             RegistrationAnswer::query()->whereIn('participation_id', $person->participations()->pluck('id'))->delete();
             $person->participations()->update(['price_reason' => null, 'cancel_reason' => null, 'waitlist_flags' => null, 'waitlist_note' => null, 'skip_reason' => null]);

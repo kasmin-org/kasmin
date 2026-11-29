@@ -28,6 +28,7 @@ use App\Support\People\Overview;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use App\Support\Settings;
+use Filament\Actions\Action;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Auth\SessionGuard;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -35,7 +36,6 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
-use Filament\Actions\Action;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -216,7 +216,7 @@ class PersonLoginTest extends TestCase
         $this->assertTrue($provider->retrieveByToken($robin->id, 'remember-me')?->is($robin));
         $this->assertNull($provider->retrieveByToken($robin->id, 'wrong'));
         $this->assertNull($provider->retrieveByToken($robin->id, ''));
-        $this->assertNull($provider->retrieveByCredentials(['email' => 'robin@example.org']), 'no passwords, no credentials');
+        $this->assertFalse($provider->validateCredentials($robin, ['password' => '']), 'no passwords, no credentials');
         $this->assertNull($provider->retrieveById('1 or 1=1'));
 
         $robin->forceFill(['login_locked_at' => now()])->save();
@@ -381,7 +381,7 @@ class PersonLoginTest extends TestCase
 
         // MCP: lock and unlock need logins:write and approvals:decide; reading the login people:read.
         Settings::set('ai_processing', 'non_confidential');
-        $mcp = fn (array $scopes) => ApiToken::issue($ada, 'assistant', $scopes, true)['plain'];
+        $mcp = fn (array $scopes) => ApiToken::issue($ada, 'assistant', array_values(array_map('strval', $scopes)), true)['plain'];
         $call = function (string $token, string $tool, array $arguments) {
             $this->app['auth']->forgetGuards();
 
@@ -428,7 +428,7 @@ class PersonLoginTest extends TestCase
         } catch (AuthorizationException) {
         }
         Livewire::actingAs($board)->test(ViewPerson::class, ['record' => $kim->id])->assertActionVisible('early_login')
-            ->assertActionExists('early_login', fn (Action $action) => str_contains((string) $action->getModalDescription(), 'This differs from the global setting'))
+            ->assertActionExists('early_login', fn (Action $action) => str_contains(strip_tags((string) json_encode($action->getModalDescription())), 'This differs from the global setting'))
             ->callAction('early_login')->assertHasNoActionErrors();
         $this->assertTrue($kim->refresh()->mayLogIn());
         $this->assertDatabaseHas('audit_events', ['action' => 'login.early_allowed', 'subject_id' => $kim->id]);

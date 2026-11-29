@@ -155,7 +155,7 @@ class MergeLoginsUpgradeTest extends TestCase
         $this->assertSame([2], DB::table('login_tokens')->pluck('user_id')->map(fn ($id) => (int) $id)->all(), 'stored for the old login of Ada');
 
         $this->post('/login/code', ['email' => 'admin@example.org', 'code' => $code])->assertRedirect('/system/upgrade');
-        $this->assertAuthenticatedAs($this->ada->fresh());
+        $this->assertAuthenticatedAs($this->ada->refresh());
         $this->get('/system/upgrade')->assertOk()->assertSee('Upgrade now');
         $this->post('/system/upgrade')->assertOk()->assertSee('Everybody can log in again');
         $this->assertSame(SchemaStatus::Ok, app(SchemaGuard::class)->status(fresh: true));
@@ -164,7 +164,7 @@ class MergeLoginsUpgradeTest extends TestCase
         // The session of the administrator is still valid after the upgrade (CI: /admin answers 200).
         Auth::forgetGuards();
         $this->get('/admin')->assertOk();
-        $this->assertAuthenticatedAs($this->ada->fresh());
+        $this->assertAuthenticatedAs($this->ada->refresh());
     }
 
     public function test_every_reference_moves_to_the_person_of_the_login(): void
@@ -193,7 +193,8 @@ class MergeLoginsUpgradeTest extends TestCase
         $this->assertSame([$gil->id, $ada->id, null], Invoice::query()->orderBy('id')->pluck('created_by_id')->map(fn ($id) => $id !== null ? (int) $id : null)->all());
         $this->assertSame([$ada->id], ApiToken::query()->pluck('person_id')->map(fn ($id) => (int) $id)->all());
         $this->assertSame([[$gil->id, 'registrations']], DB::table('notification_subscriptions')->get()->map(fn ($r) => [(int) $r->person_id, $r->topic])->all(), 'the subscription of the login without person goes');
-        $audit = DB::table('audit_events')->whereIn('action', ['test.by_gil', 'test.by_nobody', 'login.token_issued', 'test.api'])->orderBy('id')->get();
+        $audit = DB::table('audit_events')->whereIn('action', ['test.by_gil', 'test.by_nobody', 'login.token_issued', 'test.api'])->orderBy('id')->get()->all();
+        $this->assertCount(4, $audit);
         $this->assertSame(['person', $gil->id], [$audit[0]->actor_type, (int) $audit[0]->actor_id]);
         $this->assertSame(['person', null], [$audit[1]->actor_type, $audit[1]->actor_id]);
         $this->assertSame(['App\\Models\\Person', $ada->id], [$audit[2]->subject_type, (int) $audit[2]->subject_id]);

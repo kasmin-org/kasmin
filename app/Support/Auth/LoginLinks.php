@@ -57,7 +57,8 @@ class LoginLinks
             LoginToken::query()->where($column, $owner)->where('purpose', 'login')->whereNull('used_at')->whereNotNull('code_hash')->update(['code_hash' => null]);
         }
 
-        $model = LoginToken::query()->create(array_filter([
+        // forceCreate: the column of the owner differs while the upgrade is pending (mass assignment caches the columns).
+        $model = LoginToken::query()->forceCreate(array_filter([
             $column => $owner,
             'token_hash' => hash('sha256', $token),
             'code_hash' => hash('sha256', $person->id.'|'.$code),

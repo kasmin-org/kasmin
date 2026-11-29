@@ -4,6 +4,7 @@ namespace App\Support\Calendar;
 
 use App\Models\Event;
 use App\Models\EventRecurrence;
+use App\Models\EventRole;
 use App\Models\Invoice;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
@@ -72,6 +73,11 @@ class Recurrences
         }
 
         return DB::transaction(function () use ($event, $parsed, $days) {
+            // Two requests at the same time (e.g. the button pressed twice) would make the dates twice: the event is locked
+            // and checked again.
+            if (Event::query()->whereKey($event->id)->lockForUpdate()->value('recurrence_id') !== null) {
+                throw ValidationException::withMessages(['event' => __('calendar.recurrence.errors.already')]);
+            }
             $recurrence = EventRecurrence::query()->create($parsed->columns() + ['source_event_id' => $event->id, 'created_by_id' => Auth::id()]);
             $event->forceFill(['recurrence_id' => $recurrence->id, 'recurrence_date' => $parsed->startsOn->toDateString()])->save();
             foreach (array_slice($days, 1) as $day) {
@@ -96,11 +102,45 @@ class Recurrences
     public function change(EventRecurrence $recurrence, array $rule, Carbon|CarbonImmutable $from, bool $dryRun = false): array
     {
         $this->guard($recurrence);
+        $given = RecurrenceRule::fromInput($rule, $from);
+        if ($dryRun) {
+            return $this->plan($recurrence, $given, $from, false)['result'];
+        }
+
+        return DB::transaction(function () use ($recurrence, $given, $from) {
+            // Two changes at the same time would add the same days twice: the recurrence is locked, the plan made after it.
+            EventRecurrence::query()->whereKey($recurrence->id)->lockForUpdate()->first();
+            ['result' => $result, 'parsed' => $parsed, 'remove' => $remove, 'missing' => $missing, 'source' => $source] = $this->plan($recurrence, $given, $from, true);
+            foreach ($remove as $event) {
+                $event->delete();
+            }
+            foreach ($missing as $day) {
+                /** @var Event $source */
+                $this->copy($source, $recurrence, CarbonImmutable::parse($day));
+            }
+            $recurrence->fill($parsed->columns())->save();
+            Audit::record('event.recurrence_changed', $recurrence->source ?? $source, null, ['recurrence' => $recurrence->id, 'rule' => $parsed->describe(),
+                'added' => count($result['added']), 'removed' => count($result['removed']), 'kept' => count($result['kept'])]);
+
+            return $result;
+        });
+    }
+
+    /**
+     * What a new rule from a day on does. With $lock (inside the transaction of the change) the roles of every date to remove
+     * are locked before it is checked: a registration locks the role it is made for (App\Support\Events\Registrations), so
+     * one that comes in at the same time keeps the date instead of being deleted with it.
+     *
+     * @return array{result: array{added: list<string>, removed: list<string>, kept: list<array{date: string, title: string, reason: string}>}, parsed: RecurrenceRule, remove: list<Event>, missing: list<string>, source: Event|null}
+     *
+     * @throws ValidationException
+     */
+    private function plan(EventRecurrence $recurrence, RecurrenceRule $given, Carbon|CarbonImmutable $from, bool $lock): array
+    {
         $first = $recurrence->events()->first();
         if ($first !== null && CarbonImmutable::parse($from->toDateString())->lt(CarbonImmutable::parse($first->starts_at->toDateString()))) {
             throw ValidationException::withMessages(['from' => __('calendar.recurrence.errors.from')]);
         }
-        $given = RecurrenceRule::fromInput($rule, $from);
         // The new rule starts on its first day that fits the pattern, and is kept with it as first day.
         $parsed = $given->anchored() ?? $given;
         $days = $given->anchored()?->dates() ?? [];
@@ -114,6 +154,9 @@ class Recurrences
             if (in_array($this->day($event), $wanted, true)) {
                 continue;
             }
+            if ($lock) {
+                EventRole::query()->where('event_id', $event->id)->lockForUpdate()->get();
+            }
             $reason = $this->blocker($event);
             if ($reason === null) {
                 $remove[] = $event;
@@ -125,28 +168,18 @@ class Recurrences
         $have = $later->map(fn (Event $e) => $this->day($e))->all();
         $missing = array_values(array_diff($wanted, $have));
         $result['added'] = $missing;
-        if ($dryRun) {
-            return $result;
+        // At most MAX_DATES dates in a recurrence, also when it is extended again and again.
+        $total = $dates->count() - count($remove) + count($missing);
+        if ($total > RecurrenceRule::MAX_DATES) {
+            throw ValidationException::withMessages(['count' => __('calendar.recurrence.errors.too_many', ['count' => $total, 'max' => RecurrenceRule::MAX_DATES])]);
         }
         $source = $dates->filter(fn (Event $e) => $this->day($e) < $fromDay)->last()
             ?? $later->first(fn (Event $e) => ! in_array($e, $remove, true)) ?? $recurrence->source ?? $dates->first();
         if ($source === null && $missing !== []) {
             throw ValidationException::withMessages(['from' => __('calendar.recurrence.errors.no_source')]);
         }
-        DB::transaction(function () use ($recurrence, $parsed, $remove, $missing, $source, $result) {
-            foreach ($remove as $event) {
-                $event->delete();
-            }
-            foreach ($missing as $day) {
-                /** @var Event $source */
-                $this->copy($source, $recurrence, CarbonImmutable::parse($day));
-            }
-            $recurrence->fill($parsed->columns())->save();
-            Audit::record('event.recurrence_changed', $recurrence->source ?? $source, null, ['recurrence' => $recurrence->id, 'rule' => $parsed->describe(),
-                'added' => count($result['added']), 'removed' => count($result['removed']), 'kept' => count($result['kept'])]);
-        });
 
-        return $result;
+        return ['result' => $result, 'parsed' => $parsed, 'remove' => $remove, 'missing' => $missing, 'source' => $source];
     }
 
     /**
@@ -202,8 +235,20 @@ class Recurrences
         if ($dryRun || $plan === []) {
             return $result;
         }
-        DB::transaction(function () use ($from, $plan, $columns, $configuration, $result, $recurrence, $scope) {
+        return DB::transaction(function () use ($from, $plan, $columns, $configuration, $result, $recurrence, $scope) {
             foreach ($plan as [$target, $parts]) {
+                // A registration locks its role (App\Support\Events\Registrations): one that came in since the check keeps
+                // the configuration it was made with.
+                if ($parts) {
+                    EventRole::query()->where('event_id', $target->id)->lockForUpdate()->get();
+                    if ($this->hasPeople($target)) {
+                        $parts = false;
+                        $result['configuration_kept'][] = ['date' => $this->day($target), 'title' => $target->title, 'reason' => (string) __('calendar.recurrence.skipped.registrations')];
+                        if ($columns === []) {
+                            $result['changed'] = array_values(array_diff($result['changed'], [$this->day($target)]));
+                        }
+                    }
+                }
                 if ($columns !== []) {
                     $this->carry($from, $target, $columns);
                 }
@@ -212,9 +257,9 @@ class Recurrences
                 }
             }
             Audit::record('event.recurrence_applied', $from, null, ['recurrence' => $recurrence->id, 'scope' => $scope, 'fields' => $columns, 'configuration' => $configuration, 'dates' => count($result['changed'])]);
-        });
 
-        return $result;
+            return $result;
+        });
     }
 
     /**

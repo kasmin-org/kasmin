@@ -20,9 +20,11 @@ use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Events\TransactionBeginning;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Event as Events;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
@@ -222,6 +224,84 @@ class RecurrencesTest extends TestCase
         $this->assertSame(['2027-05-05', '2027-05-19'], $result['removed']);
         $this->expectException(ValidationException::class);
         app(Recurrences::class)->change($recurrence, ['frequency' => 'weekly', 'count' => 2], Carbon::parse('2026-12-01'));
+    }
+
+    /** Runs the callback once, when the next transaction begins – a request that comes in while a change is planned. */
+    private function onNextTransaction(\Closure $callback): void
+    {
+        $done = false;
+        Events::listen(TransactionBeginning::class, function () use (&$done, $callback) {
+            if (! $done) {
+                $done = true;
+                $callback();
+            }
+        });
+    }
+
+    public function test_a_registration_while_the_rule_is_changed_keeps_its_date(): void
+    {
+        $this->admin();
+        $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 3]);
+        $last = $recurrence->events()->get()->last();
+        // Somebody registers for the last date just when the rule is shortened: the date stays with the registration.
+        $this->onNextTransaction(function () use ($last, &$participation) {
+            $participation = $this->register($last);
+        });
+        $result = app(Recurrences::class)->change($recurrence, ['frequency' => 'monthly', 'count' => 2], $this->evening->starts_at);
+        $this->assertNotNull($participation);
+        $this->assertTrue(Participation::query()->whereKey($participation->id)->exists(), 'the registration was deleted with its date');
+        $this->assertSame([], $result['removed']);
+        $this->assertSame([$last->starts_at->toDateString()], array_column($result['kept'], 'date'));
+        $this->assertSame(3, $recurrence->events()->count());
+    }
+
+    public function test_a_registration_while_the_configuration_is_carried_over_keeps_it(): void
+    {
+        $this->admin();
+        $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 2]);
+        [$first, $second] = $recurrence->events()->get()->all();
+        $first->roles()->update(['price_cents' => 900]);
+        $this->onNextTransaction(function () use ($second) {
+            $this->register($second);
+        });
+        $result = app(Recurrences::class)->apply($first->refresh(), 'following', [], configuration: true);
+        $this->assertSame(500, $second->roles()->value('price_cents'), 'the registration keeps the price it was made with');
+        $this->assertSame(1, $second->participations()->count());
+        $this->assertSame([$second->starts_at->toDateString()], array_column($result['configuration_kept'], 'date'));
+        $this->assertSame([], $result['changed']);
+    }
+
+    public function test_an_event_is_repeated_once(): void
+    {
+        $this->admin();
+        // Two requests at the same time (the button pressed twice) each hold the event as it was before.
+        $once = Event::query()->findOrFail($this->evening->id);
+        $twice = Event::query()->findOrFail($this->evening->id);
+        app(Recurrences::class)->create($once, ['frequency' => 'weekly', 'count' => 3]);
+        try {
+            app(Recurrences::class)->create($twice, ['frequency' => 'weekly', 'count' => 3]);
+            $this->fail('the event was repeated twice');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('event', $e->errors());
+        }
+        $this->assertSame(1, EventRecurrence::query()->count());
+        $this->assertSame(3, Event::query()->where('title', 'Open evening')->count());
+    }
+
+    public function test_at_most_200_dates_also_when_extended(): void
+    {
+        $this->admin();
+        $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'daily', 'count' => 2]);
+        $second = $recurrence->events()->get()->last();
+        try {
+            // From the second date on 200 more: 201 dates in all.
+            app(Recurrences::class)->change($recurrence, ['frequency' => 'daily', 'count' => RecurrenceRule::MAX_DATES], $second->starts_at);
+            $this->fail('the recurrence got more than '.RecurrenceRule::MAX_DATES.' dates');
+        } catch (ValidationException $e) {
+            $this->assertArrayHasKey('count', $e->errors());
+            $this->assertStringContainsString('201', $e->errors()['count'][0]);
+        }
+        $this->assertSame(2, $recurrence->events()->count());
     }
 
     public function test_single_events_again(): void

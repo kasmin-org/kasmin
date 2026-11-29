@@ -54,7 +54,7 @@ return [
             'monthly_by' => 'Monatlich nach Tag oder nach Wochentag.', 'month_day' => 'Der Tag des Monats ist 1 bis 31.', 'week_of_month' => 'Der wievielte Wochentag im Monat: 1 bis 4, oder -1 für den letzten.',
             'weekday' => 'Der Wochentag ist 1 (Montag) bis 7 (Sonntag).', 'until' => 'Der letzte Tag ist kein Datum.', 'end' => 'Geben Sie den letzten Tag oder die Anzahl der Termine an.',
             'both' => 'Entweder den letzten Tag oder die Anzahl der Termine, nicht beides.', 'until_range' => 'Der letzte Tag ist am oder nach dem ersten und höchstens :years Jahre später.',
-            'count' => 'Die Anzahl der Termine ist 1 bis :max.', 'already' => 'Diese Veranstaltung ist schon ein Termin einer Wiederholung (oder eine Vorlage).', 'no_dates' => 'Die Regel ergibt keinen Termin nach diesem.',
+            'count' => 'Die Anzahl der Termine ist 1 bis :max.', 'too_many' => 'Die Wiederholung hätte :count Termine; möglich sind höchstens :max. Geben Sie weniger Termine oder einen früheren letzten Tag an.', 'already' => 'Diese Veranstaltung ist schon ein Termin einer Wiederholung (oder eine Vorlage).', 'no_dates' => 'Die Regel ergibt keinen Termin nach diesem.',
             'none' => 'Diese Veranstaltung ist kein Termin einer Wiederholung.', 'scope' => 'Wählen Sie „following“ oder „all“.', 'from' => 'Die Regel lässt sich erst ab dem ersten Termin ändern.',
             'rights' => 'Sie dürfen diese Termine nicht ändern: Dazu braucht es das Recht, Veranstaltungen anzulegen, und jeden Termin der Wiederholung zu bearbeiten.',
             'no_source' => 'Es gibt keinen Termin mehr, von dem kopiert werden kann.',

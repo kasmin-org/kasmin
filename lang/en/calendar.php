@@ -54,7 +54,7 @@ return [
             'monthly_by' => 'Monthly by day or by weekday.', 'month_day' => 'The day of the month is 1 to 31.', 'week_of_month' => 'Which weekday of the month: 1 to 4, or -1 for the last one.',
             'weekday' => 'The weekday is 1 (Monday) to 7 (Sunday).', 'until' => 'The last day is not a date.', 'end' => 'Give the last day or the number of dates.',
             'both' => 'Give either the last day or the number of dates, not both.', 'until_range' => 'The last day is on or after the first one and at most :years years later.',
-            'count' => 'The number of dates is 1 to :max.', 'already' => 'This event is already a date of recurring dates (or a template).', 'no_dates' => 'The rule gives no date after this one.',
+            'count' => 'The number of dates is 1 to :max.', 'too_many' => 'The recurrence would have :count dates; it can have at most :max. Give fewer dates or an earlier last day.', 'already' => 'This event is already a date of recurring dates (or a template).', 'no_dates' => 'The rule gives no date after this one.',
             'none' => 'This event is not a date of recurring dates.', 'scope' => 'Choose "following" or "all".', 'from' => 'The rule can only be changed from the first date on.',
             'rights' => 'You may not change these dates: it needs the right to create events and to edit every date of the recurrence.',
             'no_source' => 'There is no date left to copy from.',

@@ -505,6 +505,7 @@ return [
         'unconfirmed' => 'Not on the statement', 'unconfirmed_hint' => 'Payouts and typed bookings that took money out of a bank account up to the last imported line, but that no line of the statements confirms. A payout counts as paid as soon as it is triggered; if it never reaches the account (a SEPA file not uploaded, a transfer refused), correct it: reverse the payment of the supplier invoice or the typed booking, or book the expense claim or the refund back by hand. Payouts of the last days may still be on their way.',
         'unconfirmed_none' => 'Every payout up to the last imported line is on the statement.', 'days' => ':days days before the last line',
         'import_outgoing' => 'Outgoing: :outgoing imported, :outgoing_matched matched with payouts (Accounting → Outgoing payments).',
+        'import_hint_invoices' => 'CSV or Excel export of the bank account. Incoming payments are matched with invoices; outgoing ones (negative amounts) are skipped. A file imported again is recognised. The file is deleted afterwards.',
         'import_hint' => 'CSV or Excel export of the bank account. Incoming payments are matched with invoices; outgoing ones (negative amounts) with the payouts already booked – see Accounting → Outgoing payments. Duplicate rows are detected. The file is deleted afterwards.',
         'import_account' => 'Bank account',
     ],

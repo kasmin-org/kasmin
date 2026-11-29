@@ -5,6 +5,8 @@ namespace Tests\Feature\Accounting;
 use App\Filament\Pages\AccountingSettingsPage;
 use App\Filament\Support\BookingDate;
 use App\Http\Controllers\PortalExpensesController;
+use App\Filament\Resources\Payments\Pages\ListPayments;
+use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\ExpenseClaim;
@@ -26,6 +28,8 @@ use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Storage;
+use Illuminate\Http\UploadedFile;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -107,6 +111,31 @@ class UseAccountingTest extends TestCase
         } finally {
             @unlink($path);
         }
+    }
+
+    /** Off, the dialog of the bank import shows nothing of the accounting: no bank account to choose, no outgoing payments. */
+    public function test_without_accounting_the_bank_import_dialog_has_no_parts_of_the_accounting(): void
+    {
+        Account::query()->create(['name' => 'Savings', 'type' => 'asset', 'money' => 'bank']); // a second bank account
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldVisible('account_id')->assertMountedActionModalSee('Outgoing payments');
+        Accounting::set(false, 'test');
+        Livewire::test(ListPayments::class)->mountAction('import')->assertFormFieldHidden('account_id')
+            ->assertMountedActionModalDontSee('Outgoing payments')->assertMountedActionModalSee('are skipped');
+    }
+
+    /** Off, the receipt files of the accounting are not reachable by their address either. */
+    public function test_without_accounting_the_receipt_downloads_answer_404(): void
+    {
+        Storage::fake('local');
+        $claim = app(ExpenseClaims::class)->submit(Person::factory()->create(), ['date' => now()->toDateString(), 'amount_cents' => 900, 'purpose' => 'Glue',
+            'receipt' => UploadedFile::fake()->image('r.jpg')]);
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        $this->get(route('admin.expense-claims.receipt', $claim->id))->assertOk();
+        Settings::set('use_accounting', '0');
+        $this->get(route('admin.expense-claims.receipt', $claim->id))->assertNotFound();
+        $this->get(route('admin.journal-entries.receipt', 1))->assertNotFound();
+        $this->get(route('admin.supplier-invoices.receipt', 1))->assertNotFound();
     }
 
     public function test_without_accounting_rest_mcp_and_the_portal_refuse_its_parts(): void

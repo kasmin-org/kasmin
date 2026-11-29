@@ -505,6 +505,7 @@ return [
         'unconfirmed' => 'Nicht auf dem Auszug', 'unconfirmed_hint' => 'Auszahlungen und eingetippte Buchungen, die bis zur letzten importierten Zeile Geld von einem Bankkonto genommen haben, die aber keine Zeile der Auszüge bestätigt. Eine Auszahlung gilt als bezahlt, sobald sie ausgelöst ist; kommt sie nie am Konto an (SEPA-Datei nicht hochgeladen, Überweisung abgelehnt), korrigieren Sie sie: die Zahlung der Eingangsrechnung oder die eingetippte Buchung stornieren, oder die Auslage bzw. Rückzahlung von Hand zurückbuchen. Auszahlungen der letzten Tage können noch unterwegs sein.',
         'unconfirmed_none' => 'Jede Auszahlung bis zur letzten importierten Zeile steht auf dem Auszug.', 'days' => ':days Tage vor der letzten Zeile',
         'import_outgoing' => 'Ausgänge: :outgoing importiert, :outgoing_matched mit Auszahlungen zugeordnet (Buchhaltung → Zahlungsausgänge).',
+        'import_hint_invoices' => 'CSV- oder Excel-Export des Bankkontos. Eingänge werden Rechnungen zugeordnet, Ausgänge (negative Beträge) übersprungen. Eine Datei, die noch einmal importiert wird, wird erkannt. Die Datei wird danach gelöscht.',
         'import_hint' => 'CSV- oder Excel-Export des Bankkontos. Eingänge werden Rechnungen zugeordnet, Ausgänge (negative Beträge) den schon gebuchten Auszahlungen – siehe Buchhaltung → Zahlungsausgänge. Doppelte Zeilen werden erkannt. Die Datei wird danach gelöscht.',
         'import_account' => 'Bankkonto',
     ],

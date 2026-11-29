@@ -22,6 +22,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **Supplier invoices, suppliers, fixed assets:** a form that Kasmin refused (e.g. the same invoice number of a supplier twice, a
   supplier name that is taken) closed with the message, and everything typed in was lost. The form stays open now, so it can be
   corrected.
+- **"Use accounting" off:** the bank import still asked for the bank account of the statement (with more than one) and pointed
+  to *Accounting → Outgoing payments*, which is not there then; and the receipt files of bookings, expense claims and supplier
+  invoices could still be opened by their address. The import shows only what is used for invoices, the receipts answer 404.
 
 ### Security
 

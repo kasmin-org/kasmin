@@ -124,6 +124,7 @@ return [
         'asset_life' => 'Die Nutzungsdauer ist eine ganze Zahl von Jahren von 1 bis 100.',
         'asset_account' => 'Wählen Sie ein Anlagenkonto (kein Bank- oder Kassakonto).',
         'asset_depreciation_account' => 'Wählen Sie ein aktives Aufwandskonto für die Abschreibung.',
+        'asset_opening_start' => 'Der Beginn der Buchhaltung kann sich nicht verschieben, solange Anlagen einen Buchwert zum Beginn haben (:names): Er ist ihr Wert am jetzigen ersten Tag. Leeren Sie das Feld bei diesen Anlagen, verschieben Sie den Beginn und tragen Sie dann ihre Werte am neuen ersten Tag ein.',
         'asset_opening' => 'Einen Eröffnungswert gibt es nur für eine Anlage, die vor der ersten Periode angeschafft wurde, und höchstens in Höhe der Anschaffungskosten.',
         'asset_acquisition' => 'Wählen Sie, wie die Anschaffung gebucht ist: schon gebucht oder jetzt von einem Bank- oder Kassakonto.',
         'asset_booking_before_start' => 'Die Anschaffung liegt vor dem Beginn der Buchhaltung: Nehmen Sie die Anlage in die Eröffnungsbuchung auf und wählen Sie „schon gebucht“.',

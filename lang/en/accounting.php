@@ -124,6 +124,7 @@ return [
         'asset_life' => 'The useful life is a whole number of years from 1 to 100.',
         'asset_account' => 'Choose an asset account of the fixed assets (not a bank or cash account).',
         'asset_depreciation_account' => 'Choose an active expense account for the depreciation.',
+        'asset_opening_start' => 'The start of the accounting cannot move while fixed assets have a book value at the start (:names): it is their value on the present first day. Empty the field at these assets, move the start, then enter their values on the new first day.',
         'asset_opening' => 'An opening value is only for an asset bought before the first period, and at most its cost.',
         'asset_acquisition' => 'Choose how the acquisition is booked: already booked, or booked now from a bank or cash account.',
         'asset_booking_before_start' => 'The acquisition is before the start of the accounting: put the asset into the opening booking and choose “already booked”.',

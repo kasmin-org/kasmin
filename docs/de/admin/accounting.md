@@ -236,6 +236,8 @@ neuen Start neu angelegt – so, als wäre die erste Periode heute mit ihm angel
   nichts gebucht wurde).
 - **Später:** nur, solange kein Beleg der Tage dazwischen gebucht ist (die Eröffnung selbst zählt nicht); deren Belege gehören dann zur
   Eröffnung.
+- In beide Richtungen nur, solange keine Anlage einen *Buchwert zu Beginn* hat (er ist der Wert am alten ersten Tag); siehe
+  [Anlagen](fixed-assets.md#6-anlagen-von-vor-dem-beginn-der-buchhaltung).
 
 ### Grenzen und Vorteile
 

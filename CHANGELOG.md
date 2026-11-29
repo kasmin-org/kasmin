@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Fixed assets:** moving the start of the accounting (an earlier first period, other dates of the first one) kept the *book value
+  at the start* of assets, which then meant the value on another day – or, for an asset now bought within the accounting, gave a
+  wrong depreciation. Moving the start is refused while an asset has one; the message names the assets.
 - **Fixed assets:** the booking of the purchase that Kasmin types in for an asset (*booked now from a bank or cash account*) could
   be reversed under *Bookings* (and `reverse_booking`) while the asset stayed in the register. It is refused now with the name of
   the asset; deleting the asset reverses it.

@@ -168,6 +168,13 @@ ab 1. Jänner 2027. Nach dem Plan waren davor 30 Monate fällig (750,00): Der Bu
 bekommt 300,00. Mit einem Eröffnungswert von 2.000,00 werden die 2.000,00 auf die 90 restlichen Monate verteilt: 2027
 bekommt 266,67.
 
+**Den Beginn verschieben** (eine frühere erste Periode oder andere Daten der ersten): Ein Eröffnungswert ist der Wert am ersten
+Tag der Buchhaltung – mit einem anderen ersten Tag bedeutete er etwas anderes oder gar nichts mehr, bei einer Anlage, die nun
+innerhalb der Buchhaltung gekauft ist. Kasmin lehnt das Verschieben darum ab, solange eine Anlage einen hat, und nennt die
+Anlagen. Leeren Sie bei ihnen *Buchwert zu Beginn*, verschieben Sie den Beginn und tragen Sie den Wert am neuen ersten Tag ein
+(nach dem Plan zeigt ihn das Verzeichnis sofort). Im Beispiel: Mit der Buchhaltung ab 1. Jänner 2026 ergibt der Plan 18 Monate
+davor (450,00) und einen Buchwert zu Beginn von 2.550,00.
+
 ## 7. Der Bericht: Anlagenspiegel
 
 *Buchhaltung → Berichte → Anlagenspiegel* für eine Periode zeigt jede Anlage mit **Buchwert zu Beginn**, **Zugängen**

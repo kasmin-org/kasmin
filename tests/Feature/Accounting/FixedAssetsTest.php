@@ -198,6 +198,22 @@ class FixedAssetsTest extends TestCase
         $this->assertSame($tent->id, app(FixedAssets::class)->forPeriod($this->period(2029))[0]['asset']->id);
     }
 
+    /** A book value at the start is the value on the first day: the start moves only once such values are emptied. */
+    public function test_the_start_does_not_move_under_an_opening_value(): void
+    {
+        $this->years(2027, 2027);
+        $trailer = $this->asset('Trailer', '2024-07-01', 300000, 10, ['opening_value_cents' => 200000]);
+        $this->refused(fn () => app(Periods::class)->create('2026', '2026-01-01', '2026-12-31'), 'book value at the start (Trailer)');
+        $this->refused(fn () => app(Periods::class)->move($this->period(2027), '2026-07-01', '2027-12-31'), 'book value at the start (Trailer)');
+        $this->refused(fn () => app(Periods::class)->move($this->period(2027), '2027-02-01', '2027-12-31'), 'book value at the start (Trailer)');
+        $this->assertSame(['2027-01-01', 1], [$this->period(2027)->starts_on->toDateString(), Period::query()->count()]);
+        $this->assets->update($trailer, ['opening_value_cents' => null]);
+        app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
+        $this->assertSame(300000 - 18 * 2500, $this->assets->startValue($trailer->refresh()), 'by the plan at the new start: 18 months of 25.00 before');
+        app(Periods::class)->move($this->period(2027), '2027-02-01', '2027-12-31'); // the end of the first period is no start
+        $this->assertSame(['2026-01-01', '2027-01-31'], [$this->period(2026)->starts_on->toDateString(), $this->period(2026)->ends_on->toDateString()]);
+    }
+
     public function test_a_sale_books_the_depreciation_until_then_the_book_value_and_the_proceeds(): void
     {
         $this->years(2027, 2029);

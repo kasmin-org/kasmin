@@ -234,6 +234,8 @@ start – as if the first period had been created with it today.
   the new start on of a claim that is still part of the opening is booked as well (it was made while nothing was booked).
 - **Later**: only while no document of the days in between is booked (the opening itself does not count); its documents then
   belong to the opening.
+- Either way only while no fixed asset has a *book value at the start* (it is the value on the old first day); see
+  [Fixed assets](fixed-assets.md#6-assets-bought-before-the-start-of-the-accounting).
 
 ### Limits and advantages
 

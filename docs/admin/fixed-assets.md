@@ -165,6 +165,13 @@ Example: a trailer bought on 1 July 2024 for 3,000.00, useful life 10 years (120
 1 January 2027. By the plan, 30 months fell due before (750.00): the book value at the start is 2,250.00 and 2027
 gets 300.00. With an opening value of 2,000.00 the 2,000.00 are spread over the 90 months left: 2027 gets 266.67.
 
+**Moving the start** (an earlier first period, or other dates of the first one): an opening value is the value on the
+first day of the accounting – with another first day it would mean something else, or nothing at all for an asset that
+is now bought within the accounting. Kasmin therefore refuses to move the start while an asset has one and names the
+assets. Empty *Book value at the start* at them, move the start, and enter the value on the new first day (by the plan
+the register shows it at once). In the example: with the accounting from 1 January 2026 instead, the plan gives 18
+months before (450.00) and a book value at the start of 2,550.00.
+
 ## 7. The report: asset schedule
 
 *Accounting → Reports → Fixed assets* for a period lists every asset with **book value at the start**, **additions**

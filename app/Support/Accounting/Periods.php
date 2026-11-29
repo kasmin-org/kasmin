@@ -4,6 +4,7 @@ namespace App\Support\Accounting;
 
 use App\Models\AllocationRule;
 use App\Models\CostCenter;
+use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Support\Audit\Audit;
@@ -87,6 +88,9 @@ class Periods
             // Bookings before a closed period would change its opening values without reopening it (E1g).
             throw AccountingException::because('before_closed', ['period' => $first->name]);
         }
+        if ($first !== null && $earliest) {
+            self::guardOpeningValues();
+        }
 
         $period = DB::transaction(function () use ($name, $start, $end, $last, $first, $earliest) {
             if ($first !== null && $earliest) {
@@ -146,6 +150,9 @@ class Periods
         // Days that no period covered before: from them on, the documents that waited are booked. A new start of the first
         // period makes the opening anew (only while nothing is closed – the first period is open, so all are).
         $restart = $before === null && $start->notEqualTo($period->starts_on);
+        if ($restart) {
+            self::guardOpeningValues();
+        }
         $newDays = match (true) {
             $restart => $start->copy(),
             $after === null && $end->gt($period->ends_on) => $period->ends_on->copy()->addDay(),
@@ -173,6 +180,19 @@ class Periods
         }
 
         return ['moved' => $moved];
+    }
+
+    /**
+     * A book value at the start that was entered for a fixed asset (from the books before Kasmin) is the value on the first
+     * day of the accounting: with another first day it would mean something else, or nothing (an asset now bought within
+     * the accounting). The start moves only once these values are emptied; they are entered again for the new start.
+     */
+    private static function guardOpeningValues(): void
+    {
+        $names = FixedAsset::query()->whereNotNull('opening_value_cents')->orderBy('name')->pluck('name');
+        if ($names->isNotEmpty()) {
+            throw AccountingException::because('asset_opening_start', ['names' => $names->implode(', ')]);
+        }
     }
 
     /** @return Collection<int, JournalEntry> bookings that would belong to another period with the new dates */

@@ -113,12 +113,12 @@ class AdultSelfServiceTest extends TestCase
         [$user, $person] = $this->adult();
         $this->actingAs($user);
         $page = $this->get('/portal/children/'.$person->public_id)->assertOk();
-        $page->assertSee('Safety sheet')->assertSee(route('portal.form.edit', [$person->public_id, 'safety_sheet']), false);
+        $page->assertSee('Safety sheet')->assertSee(route('portal.form.edit', [$person->public_id, $this->sheet->id]), false);
 
-        $this->get('/portal/children/'.$person->public_id.'/forms/safety_sheet')->assertOk()
+        $this->get('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id)->assertOk()
             ->assertSee('data-own-contacts', false)->assertSee(route('portal.emergency'), false)->assertSee(__('forms.save_confirm'));
 
-        $this->post('/portal/children/'.$person->public_id.'/forms/safety_sheet', ['values' => $this->answers()])
+        $this->post('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id, ['values' => $this->answers()])
             ->assertRedirect(route('portal.child', $person->public_id));
         $response = FormResponse::query()->where('person_id', $person->id)->firstOrFail();
         $this->assertNotNull($response->confirmed_at);
@@ -132,7 +132,7 @@ class AdultSelfServiceTest extends TestCase
         // Yearly confirmation, as for children.
         $this->travel(366)->days();
         $this->assertSame('expired', app(Forms::class)->status($this->sheet, $person));
-        $this->post('/portal/children/'.$person->public_id.'/forms/safety_sheet/confirm')->assertRedirect();
+        $this->post('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id.'/confirm')->assertRedirect();
         $this->assertSame('confirmed', app(Forms::class)->status($this->sheet, $person));
         $this->assertSame(2, FormResponse::query()->where('person_id', $person->id)->count());
         $this->assertTrue(AuditEvent::query()->where('action', 'form.confirmed_unchanged')->exists());
@@ -145,13 +145,13 @@ class AdultSelfServiceTest extends TestCase
         app(Guardianships::class)->add($child, $guardian, 'test');
         $childUser = User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => $child->id]);
 
-        $this->actingAs($childUser)->get('/portal/children/'.$child->public_id.'/forms/general_information')->assertOk()->assertSee(__('portal.read_only'));
-        $this->post('/portal/children/'.$child->public_id.'/forms/general_information', ['values' => ['tshirt_size' => 'M']])->assertForbidden();
-        $this->post('/portal/children/'.$child->public_id.'/forms/safety_sheet', ['values' => $this->answers()])->assertForbidden();
+        $this->actingAs($childUser)->get('/portal/children/'.$child->public_id.'/forms/'.Form::query()->where('key', 'general_information')->value('id'))->assertOk()->assertSee(__('portal.read_only'));
+        $this->post('/portal/children/'.$child->public_id.'/forms/'.Form::query()->where('key', 'general_information')->value('id'), ['values' => ['tshirt_size' => 'M']])->assertForbidden();
+        $this->post('/portal/children/'.$child->public_id.'/forms/'.$this->sheet->id, ['values' => $this->answers()])->assertForbidden();
         // A missing safety sheet is not offered to the child itself.
-        $this->get('/portal/children/'.$child->public_id)->assertOk()->assertDontSee(route('portal.form.edit', [$child->public_id, 'safety_sheet']), false);
+        $this->get('/portal/children/'.$child->public_id)->assertOk()->assertDontSee(route('portal.form.edit', [$child->public_id, $this->sheet->id]), false);
 
-        $this->actingAs($guardianUser)->post('/portal/children/'.$child->public_id.'/forms/safety_sheet', ['values' => $this->answers()])->assertRedirect();
+        $this->actingAs($guardianUser)->post('/portal/children/'.$child->public_id.'/forms/'.$this->sheet->id, ['values' => $this->answers()])->assertRedirect();
         $this->assertSame('confirmed', app(Forms::class)->status($this->sheet, $child));
     }
 
@@ -159,9 +159,9 @@ class AdultSelfServiceTest extends TestCase
     {
         [$user, $person] = $this->adult();
         $this->sheet->update(['applies_to' => 'children']);
-        $this->actingAs($user)->get('/portal/children/'.$person->public_id)->assertOk()->assertDontSee(route('portal.form.edit', [$person->public_id, 'safety_sheet']), false);
-        $this->get('/portal/children/'.$person->public_id.'/forms/safety_sheet')->assertNotFound();
-        $this->post('/portal/children/'.$person->public_id.'/forms/safety_sheet', ['values' => $this->answers()])->assertNotFound();
+        $this->actingAs($user)->get('/portal/children/'.$person->public_id)->assertOk()->assertDontSee(route('portal.form.edit', [$person->public_id, $this->sheet->id]), false);
+        $this->get('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id)->assertNotFound();
+        $this->post('/portal/children/'.$person->public_id.'/forms/'.$this->sheet->id, ['values' => $this->answers()])->assertNotFound();
         $this->assertSame(0, FormResponse::query()->count());
     }
 

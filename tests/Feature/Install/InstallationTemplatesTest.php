@@ -115,7 +115,7 @@ class InstallationTemplatesTest extends TestCase
         $form = Form::query()->where('key', ClubDefaults::FORM)->with('fields')->firstOrFail();
         $this->assertSame('missing', app(Forms::class)->status($form, $person));
 
-        $this->actingAs($user)->post('/portal/children/'.$person->public_id.'/forms/'.ClubDefaults::FORM, ['values' => [
+        $this->actingAs($user)->post('/portal/children/'.$person->public_id.'/forms/'.$form->id, ['values' => [
             'diet' => 'vegan', 'intolerances' => ':none', 'allergies' => ':none', 'medical_needs' => 'Asthma',
         ]])->assertRedirect();
         $this->assertSame('confirmed', app(Forms::class)->status($form, $person));

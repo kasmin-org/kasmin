@@ -6,13 +6,14 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventInstallment;
-use App\Models\Household;
 use App\Models\Invoice;
+use App\Models\InvoiceLine;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
 use App\Support\Mail\Composer;
+use App\Support\People\Families;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Collection;
@@ -21,7 +22,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Invoice runs per family and instalment (IN01, IN02), issuing with number and RF reference (IN03, IN05),
+ * Invoice runs per paying person and instalment (IN01, IN02; R2: one invoice for everything a person pays for), issuing with number and RF reference (IN03, IN05),
  * cancellation by credit note (IN10, RF02).
  */
 class Invoices
@@ -29,14 +30,14 @@ class Invoices
     public function __construct(private readonly Billing $billing, private readonly DocumentBookings $bookings) {}
 
     /**
-     * Creates draft invoices for all families with occupying participations that have no invoice for this
+     * Creates draft invoices for all paying people with occupying participations that have no invoice for this
      * instalment yet. Returns the number of invoices created.
      */
     public function draftRun(Event $event, EventInstallment $installment): int
     {
         $created = 0;
         foreach ($this->pendingGroups($event, $installment) as $group) {
-            $this->draftFor($event, $installment, $group, self::household($group));
+            $this->draftFor($event, $installment, $group);
             $created++;
         }
 
@@ -44,8 +45,9 @@ class Invoices
     }
 
     /**
-     * Families (participations grouped by household) with occupying participations and no invoice for this
-     * instalment yet.
+     * Participations grouped by the paying person (R2) that are not invoiced for this instalment yet, for people who have
+     * no invoice for it yet. A participation that comes later for somebody who already has one is added by a
+     * correction of that invoice (SD07).
      *
      * @return Collection<string, Collection<int, Participation>>
      */
@@ -53,36 +55,38 @@ class Invoices
     {
         $event->loadMissing('roles', 'installments');
         $participations = Participation::query()->where('event_id', $event->id)
-            ->whereIn('status', Billing::BILLED)->with(['event', 'person.guardians', 'person.households'])->get();
+            ->whereIn('status', Billing::BILLED)->with(['person.guardians'])->get()->each(fn (Participation $p) => $p->setRelation('event', $event));
+        $valid = Invoice::query()->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
+        $billed = InvoiceLine::query()->whereIn('invoice_id', (clone $valid)->select('id'))->whereNotNull('participation_id')->pluck('participation_id')->map(fn ($id) => (int) $id)->all();
+        $paying = (clone $valid)->whereNotNull('payer_id')->pluck('payer_id')->map(fn ($id) => (int) $id)->all();
+        $keys = Families::keys($participations->pluck('person_id')->all());
 
         /** @var Collection<string, Collection<int, Participation>> $groups */
-        $groups = collect($participations->groupBy(fn (Participation $p) => (string) (Billing::household($p)->id ?? 'p'.$p->person_id))->all());
+        $groups = collect($participations->reject(fn (Participation $p) => in_array($p->id, $billed, true))->groupBy(fn (Participation $p) => Billing::groupKey($p))->all());
 
-        return $groups->filter(function (Collection $group) use ($event, $installment) {
-            $household = self::household($group);
-            if (array_sum(array_column($this->billing->lines($event, $installment, $group, 'en'), 'amount_cents')) <= 0) {
-                return false; // nobody of the family has to pay anything: no invoice over 0
+        return $groups->filter(function (Collection $group) use ($event, $installment, $participations, $keys, $paying) {
+            $first = $group->first();
+            if ($first === null || in_array(Billing::payer($first)->id ?? 0, $paying, true)) {
+                return false; // corrected instead: one invoice per person and instalment
             }
 
-            return ! Invoice::query()->forInstallment($installment)->where('type', 'invoice')
-                ->whereNotIn('status', ['cancelled', 'corrected'])
-                ->where(fn ($q) => $household ? $q->where('household_id', $household->id) : $q->whereHas('lines', fn ($l) => $l->whereIn('person_id', $group->pluck('person_id'))))
-                ->exists();
+            return array_sum(array_column($this->billing->lines($event, $installment, $group, 'en', $participations->toBase(), $keys), 'amount_cents')) > 0; // no invoice over 0
         });
     }
 
     /**
-     * @param  Collection<int, Participation>  $participations
+     * @param  Collection<int, Participation>  $participations  all of one paying person
      */
-    public function draftFor(Event $event, EventInstallment $installment, Collection $participations, ?Household $household): Invoice
+    public function draftFor(Event $event, EventInstallment $installment, Collection $participations): Invoice
     {
-        $payer = $this->payer($household, $participations);
+        $first = $participations->first();
+        $payer = $first !== null ? Billing::payer($first) : null;
 
-        return DB::transaction(function () use ($event, $installment, $participations, $household, $payer) {
+        return DB::transaction(function () use ($event, $installment, $participations, $payer) {
             $invoice = Invoice::query()->create([
-                'household_id' => $household?->id, 'payer_id' => $payer?->id, 'event_id' => $event->id,
+                'payer_id' => $payer?->id, 'event_id' => $event->id,
                 'installment_id' => $installment->id, 'installment_key' => $installment->key, 'currency' => $event->currency, 'created_by_id' => auth()->id(),
-                'payer_name' => $payer?->fullName(), 'payer_address' => $household ? trim(implode("\n", array_filter([$household->getAttribute('street'), trim($household->getAttribute('postal_code').' '.$household->getAttribute('city'))]))) : null,
+                'payer_name' => $payer?->fullName(), 'payer_address' => $payer?->addressLines() ?: null,
             ]);
             $total = 0;
             $sort = 0;
@@ -105,13 +109,12 @@ class Invoices
      */
     public function single(Person $payer, array $lines): Invoice
     {
-        $household = $payer->households()->wherePivot('role', 'guardian')->first();
         $lines = array_map(fn (array $line) => self::accountsOf($line), $lines);
 
-        return DB::transaction(function () use ($payer, $household, $lines) {
+        return DB::transaction(function () use ($payer, $lines) {
             $invoice = Invoice::query()->create([
-                'household_id' => $household?->id, 'payer_id' => $payer->id, 'payer_name' => $payer->fullName(), 'created_by_id' => auth()->id(), 'total_cents' => array_sum(array_column($lines, 'amount_cents')),
-                'payer_address' => $household ? trim(implode("\n", array_filter([$household->getAttribute('street'), trim($household->getAttribute('postal_code').' '.$household->getAttribute('city'))]))) : null,
+                'payer_id' => $payer->id, 'payer_name' => $payer->fullName(), 'created_by_id' => auth()->id(), 'total_cents' => array_sum(array_column($lines, 'amount_cents')),
+                'payer_address' => $payer->addressLines() ?: null,
             ]);
             foreach ($lines as $sort => $line) {
                 $invoice->lines()->create($line + ['discount_cents' => 0, 'sort' => $sort]);
@@ -189,7 +192,7 @@ class Invoices
         }
 
         return app(Composer::class)->queue('invoice', $invoice->payer, [
-            'household' => $invoice->household, 'event' => $invoice->event, 'invoice' => $invoice,
+            'event' => $invoice->event, 'invoice' => $invoice,
         ], attachments: [['invoice_id' => $invoice->id, 'paid' => false]]) !== null;
     }
 
@@ -236,11 +239,11 @@ class Invoices
         });
     }
 
-    /** Payments of an invoice that is no longer valid become a credit of the family, with a refund proposal (RF02). */
+    /** Payments of an invoice that is no longer valid become a credit of its payer (R22), with a refund proposal (RF02). */
     private function release(Invoice $invoice, ?string $refundReason): void
     {
         foreach ($invoice->payments()->get() as $payment) {
-            $payment->forceFill(['invoice_id' => null, 'household_id' => $invoice->household_id, 'match' => 'credit'])->save();
+            $payment->forceFill(['invoice_id' => null, 'payer_id' => $invoice->payer_id ?? $payment->payer_id, 'match' => 'credit'])->save();
             $this->bookings->paymentChanged($payment);
             if ($refundReason !== null) {
                 app(Credits::class)->proposeRefund($payment, $refundReason, $invoice->payer_id);
@@ -261,33 +264,5 @@ class Invoices
         $check = 98 - (int) bcmod($numeric, '97');
 
         return 'RF'.str_pad((string) $check, 2, '0', STR_PAD_LEFT).$ref;
-    }
-
-    /** @param Collection<int, Participation> $group */
-    public static function household(Collection $group): ?Household
-    {
-        $first = $group->first();
-
-        return $first !== null ? Billing::household($first) : null;
-    }
-
-    /** @param Collection<int, Participation> $participations */
-    private function payer(?Household $household, Collection $participations): ?Person
-    {
-        if ($household !== null) {
-            $recipient = $household->invoiceRecipient;
-            if ($recipient !== null) {
-                return $recipient;
-            }
-            $guardian = $household->guardians()->first();
-            if ($guardian !== null) {
-                return $guardian;
-            }
-        }
-        $first = $participations->first();
-        $person = $first?->person;
-        $itself = $first !== null && ($first->isOwn() || ($person?->ageAt($first->event?->starts_at) ?? 0) >= Settings::int('guardian_until_age'));
-
-        return $itself ? $person : ($person?->guardians->first() ?? $person);
     }
 }

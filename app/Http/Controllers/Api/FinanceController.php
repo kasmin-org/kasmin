@@ -136,7 +136,7 @@ class FinanceController extends ApiController
 
     /**
      * Cancels an issued invoice with a credit note; the reason is required and printed on the credit note. Payments
-     * of the invoice become a credit of the family with a refund proposal. The answer is the credit note.
+     * of the invoice become a credit of its payer with a refund proposal. The answer is the credit note.
      */
     public function cancel(Request $request, int $invoice): JsonResponse
     {
@@ -163,7 +163,7 @@ class FinanceController extends ApiController
     {
         $this->scope('finance:read');
         $data = $request->validate(['match' => ['sometimes', 'nullable', 'string', 'max:20']]);
-        $page = Payment::query()->with('invoice', 'suggestedInvoice', 'household', 'bookedAccount')->when($data['match'] ?? null, fn ($q, $m) => $q->where('match', $m))
+        $page = Payment::query()->with('invoice', 'suggestedInvoice', 'payer', 'bookedAccount')->when($data['match'] ?? null, fn ($q, $m) => $q->where('match', $m))
             ->orderByDesc('paid_on')->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Payment $p) => self::payment($p))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
@@ -171,7 +171,7 @@ class FinanceController extends ApiController
 
     /**
      * Assigns a payment that is not assigned yet (match suggested or unmatched) to an open invoice. Without
-     * "invoice" the suggested invoice is confirmed. More than the open amount becomes a credit of the family with
+     * "invoice" the suggested invoice is confirmed. More than the open amount becomes a credit of the payer with
      * a refund proposal; a fully paid invoice sends the payment confirmation.
      */
     public function assignPayment(Request $request, int $payment): JsonResponse
@@ -188,7 +188,7 @@ class FinanceController extends ApiController
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['data' => self::payment($model->refresh()->load('invoice', 'suggestedInvoice', 'household', 'bookedAccount'))]);
+        return response()->json(['data' => self::payment($model->refresh()->load('invoice', 'suggestedInvoice', 'payer', 'bookedAccount'))]);
     }
 
     /** Refund proposals, newest first; filter by status (proposed, done, declined). In pages. */
@@ -196,7 +196,7 @@ class FinanceController extends ApiController
     {
         $this->scope('finance:read');
         $data = $request->validate(['status' => ['sometimes', 'nullable', Rule::in(['proposed', 'done', 'declined'])]]);
-        $page = Refund::query()->with('household')->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))->orderByDesc('id')->paginate($this->perPage());
+        $page = Refund::query()->with('payer')->when($data['status'] ?? null, fn ($q, $s) => $q->where('status', $s))->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Refund $r) => $this->presentRefund($r))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
@@ -214,10 +214,10 @@ class FinanceController extends ApiController
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['data' => $this->presentRefund($model->refresh()->load('household'))]);
+        return response()->json(['data' => $this->presentRefund($model->refresh()->load('payer'))]);
     }
 
-    /** The family keeps the credit: the proposed refund is declined. */
+    /** The payer keeps the credit: the proposed refund is declined. */
     public function refundKeep(int $refund): JsonResponse
     {
         $this->scope('finance:write');
@@ -225,7 +225,7 @@ class FinanceController extends ApiController
         abort_unless($model->status === 'proposed', 422, 'Only a proposed refund can be declined.');
         app(Credits::class)->decline($model);
 
-        return response()->json(['data' => $this->presentRefund($model->refresh()->load('household'))]);
+        return response()->json(['data' => $this->presentRefund($model->refresh()->load('payer'))]);
     }
 
     /** Invoices from the system used before, newest first; search looks in number and payer. Read-only. In pages. */
@@ -251,7 +251,7 @@ class FinanceController extends ApiController
             'id' => $p->id, 'amount' => $p->amount_cents / 100, 'paid_on' => $p->paid_on->toDateString(), 'method' => $p->method, 'payer' => $p->payer_name,
             'reference' => $p->reference, 'note' => $p->note, 'match' => $p->match, 'unclear' => $p->invoice_id === null && in_array($p->match, Payment::UNCLEAR, true),
             'invoice' => $p->invoice_id, 'invoice_number' => $p->invoice?->number,
-            'suggested_invoice' => $p->suggested_invoice_id, 'suggested_invoice_number' => $p->suggestedInvoice?->number, 'family' => $p->household?->public_id,
+            'suggested_invoice' => $p->suggested_invoice_id, 'suggested_invoice_number' => $p->suggestedInvoice?->number, 'credit_of' => $p->payer?->public_id,
             'booked_elsewhere' => $p->match === 'other' && $p->bookedAccount !== null ? [
                 'account' => ['id' => $p->bookedAccount->id, 'name' => $p->bookedAccount->name], 'cost_center' => $p->booked_cost_center_id,
                 'date' => $p->booked_on?->toDateString(), 'text' => $p->booked_text,
@@ -264,7 +264,7 @@ class FinanceController extends ApiController
     {
         return [
             'id' => $r->id, 'amount' => $r->amount_cents / 100, 'currency' => $r->currency, 'status' => $r->status, 'reason' => $r->reason, 'payer' => $r->payer_name,
-            'iban' => $r->iban, 'family' => $r->household?->public_id, 'payment' => $r->payment_id, 'proposed_on' => $r->getAttribute('created_at')?->toDateString(), 'done_on' => $r->done_on?->toDateString(),
+            'iban' => $r->iban, 'credit_of' => $r->payer?->public_id, 'payment' => $r->payment_id, 'proposed_on' => $r->getAttribute('created_at')?->toDateString(), 'done_on' => $r->done_on?->toDateString(),
         ];
     }
 }

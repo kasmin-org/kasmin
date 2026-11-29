@@ -100,16 +100,19 @@ Sie werden mit den Standardinhalten angelegt und sind **ausgeschaltet**, außer 
 | Warteliste täglich prüfen | dasselbe, z. B. nachdem die Zahl der Plätze erhöht wurde | täglich 08:00 · Freigabe |
 | Unbeantwortete Angebote verfallen lassen | nach der Frist gilt das Angebot als abgesagt, und der Platz geht an die nächste Person | täglich 07:30 · automatisch |
 | Saison starten | Kinder der vorigen Veranstaltung derselben Reihe werden angemeldet, wenn ihr Alter noch passt; wer zu alt ist, wird für die nächste Rolle (z. B. Nachwuchs-Betreuung) oder zum Ausscheiden vorgeschlagen – als Hinweis an das Team. Kinder auf der Warteliste der vorigen Veranstaltung bleiben auf der Warteliste der neuen, mit dem Datum ihrer ersten Anmeldung. So verliert niemand den Platz | per Schaltfläche · manuell |
-| Anzahlungsrechnungen / Restzahlungsrechnungen | Rechnungen der ersten / letzten Rate des Ratenplans pro Familie, ausgestellt und gesendet ([Rechnungen](invoices.md)) | per Schaltfläche / 90 Tage davor · Freigabe |
+| Anzahlungsrechnungen / Restzahlungsrechnungen | Rechnungen der ersten / letzten Rate des Ratenplans pro zahlender Person, ausgestellt und gesendet ([Rechnungen](invoices.md)) | per Schaltfläche / 90 Tage davor · Freigabe |
 | Anmelderunden | Angebote in den Runden einer Veranstaltung ([Veranstaltungen planen](event-planning.md)); **aktiv** | täglich · Freigabe |
 | Zahlungserinnerungen | Erinnerungen vor und Mahnungen nach der Fälligkeit, wie unter *Rechnungseinstellungen* eingestellt ([Rechnungen](invoices.md)); **aktiv** | täglich · Freigabe |
 | Rechnungen korrigieren | Gutschrift und neue Rechnung, wo eine ausgestellte Rechnung nicht mehr passt; **aktiv** | täglich · Freigabe |
 | Plätze unbezahlter Rechnungen freigeben | storniert Plätze, die einige Tage (Voreinstellung 14) nach der letzten Mahnung noch unbezahlt sind | täglich · Freigabe |
-| Mitgliedsbeiträge | jährliche Mitgliedsbeiträge pro Familie | per Schaltfläche · Freigabe |
+| Mitgliedsbeiträge | jährliche Mitgliedsbeiträge pro zahlender Person | per Schaltfläche · Freigabe |
 | Erinnerungen Sicherheitsblatt | Familien mit fehlendem oder nicht bestätigtem Sicherheitsblatt, alle 7 Tage, höchstens 4-mal, für Veranstaltungen in den nächsten 60 Tagen; danach eine Benachrichtigung „fehlt noch“ an das Team | täglich 18:00 · Freigabe |
 | Informationen vor der Veranstaltung | Vorlage *Informationen zur Veranstaltung* an alle Familien | 14 Tage davor · Freigabe |
 | Veranstaltung abschließen | angemeldete Teilnehmende werden zu „Teilgenommen“ | 1 Tag danach · Freigabe |
 | Hinweis: Kind wird 14 | eine Benachrichtigung pro Kind an das Team | täglich 07:00 · automatisch |
+
+Solange *Kinder und Erziehungsberechtigte verwenden* aus ist ([Familien](families.md)), plant *Hinweis: Kind wird 14* nichts, und
+*Saison starten* schlägt keine nächste Rolle vor; die Mails aller Automatisierungen gehen an die Person selbst.
 
 Ein Rechnungslauf nennt keine bestimmte Rate, denn er läuft für die Veranstaltung, mit der er gestartet wird: Seine Einstellung
 *Rate* ist die Stelle im Ratenplan dieser Veranstaltung – *1. Rate*, *2. Rate*, *3. Rate* oder *Letzte Rate*, in der Reihenfolge des

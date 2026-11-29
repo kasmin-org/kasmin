@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('offer_place')]
-#[Description('Offers a person a place of an event out of turn, until the end of a day, with a reason that is recorded. The family gets the offer by mail and accepts or declines it in the portal. Refused when there is no free place or the person already has one. Ask the human first.')]
+#[Description('Offers a person a place of an event out of turn, until the end of a day, with a reason that is recorded. The legal guardians (or the person itself) get the offer by mail and accepts or declines it in the portal. Refused when there is no free place or the person already has one. Ask the human first.')]
 class OfferPlace extends ApiTool
 {
     public const ENDPOINT = ['POST', '/events/{event}/offers'];

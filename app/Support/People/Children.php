@@ -1,0 +1,59 @@
+<?php
+
+namespace App\Support\People;
+
+use App\Support\Audit\Audit;
+use App\Support\Settings;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
+
+/**
+ * Global switch "Use children and legal guardians" (V6, 0.34; on by default). Off, Kasmin is a plain club management:
+ * no legal guardians and no children in the portal, no sibling discount, no settings and automations for children; lists
+ * show the contact data of the person itself. It can be switched off only while no person has a running legal guardian
+ * (data is never deleted); switching it on is always possible.
+ */
+final class Children
+{
+    public const SETTING = 'use_children';
+
+    public static function used(): bool
+    {
+        return Settings::bool(self::SETTING);
+    }
+
+    /** Running links child ↔ legal guardian. */
+    public static function links(): int
+    {
+        return DB::table('guardianships')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))->count();
+    }
+
+    /** Why the switch cannot be turned off now, or null. */
+    public static function whyStays(): ?string
+    {
+        $links = self::links();
+
+        return $links > 0 ? trans_choice('people.children_switch.has_links', $links, ['count' => $links]) : null;
+    }
+
+    /** Switches it, checked as whyStays(), with the old and the new value in the audit log. */
+    public static function set(bool $on, string $section): void
+    {
+        $before = self::used();
+        if ($before && ! $on && ($why = self::whyStays()) !== null) {
+            throw new RuntimeException($why);
+        }
+        Settings::set(self::SETTING, $on ? '1' : '0');
+        if ($before !== $on) {
+            Audit::record('settings.use_children_changed', null, [self::SETTING => ['old' => $before, 'new' => $on]], ['section' => $section]);
+        }
+    }
+
+    /** Stops what needs children and legal guardians while the switch is off. */
+    public static function ensureUsed(): void
+    {
+        if (! self::used()) {
+            throw new RuntimeException((string) __('people.children_switch.off'));
+        }
+    }
+}

@@ -6,7 +6,6 @@ use App\Filament\Pages\EventListsPage;
 use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
-use App\Models\Household;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
@@ -17,6 +16,8 @@ use App\Support\Lists\CampFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
+use App\Support\People\EmergencyContacts;
+use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
@@ -45,15 +46,12 @@ class EventListsTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->event = Event::query()->create(['title' => 'Camp 2027', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40]);
-        $household = Household::query()->create(['name' => 'Ash']);
-        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en']);
+        $guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'locale' => 'en', 'birth_date' => '1980-01-01']);
         $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 234', 'is_primary' => true]);
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
         $this->ann = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2015-08-03']);
         $this->ben = Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Ash', 'birth_date' => '2016-01-01']);
         foreach ([$this->ann, $this->ben] as $child) {
-            $household->members()->attach($child->id, ['role' => 'child']);
-            $child->guardians()->attach($guardian->id);
+            app(Guardianships::class)->add($child, $guardian, 'test');
             Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         }
         $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
@@ -135,6 +133,35 @@ class EventListsTest extends TestCase
         $this->assertIsInt($column);
         $this->assertTrue($medical->marked(0, $column));
         $this->assertCount(1, $medical->marks);
+    }
+
+    public function test_the_emergency_list_has_the_legal_guardians_own_contacts_and_those_of_the_legal_guardians(): void
+    {
+        // Ann also has Robin as legal guardian, first in her order; Ben does not.
+        $alex = $this->ann->guardians()->sole();
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1981-01-01']);
+        $robin->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 999', 'is_primary' => true]);
+        app(Guardianships::class)->add($this->ann, $robin, 'test');
+        app(Forms::class)->orderGuardians($this->ann, [$robin->public_id => 1, $alex->public_id => 2]);
+        $contacts = app(EmergencyContacts::class);
+        $contacts->replace($this->ann, [['name' => 'Gran Ash', 'relation' => 'grandmother', 'phone' => '+43 1 111']], 'test');
+        // Contacts of the legal guardians apply to their children; the same contact twice is listed once.
+        $contacts->replace($alex, [['name' => 'Nell Neighbour', 'relation' => 'neighbour', 'phone' => '+43 1 222'], ['name' => 'gran ash', 'relation' => 'grandmother', 'phone' => '+431111']], 'test');
+        $contacts->replace($robin, [['name' => 'Uli Birch', 'relation' => 'uncle', 'phone' => '+43 1 333']], 'test');
+
+        $rows = collect($this->list('emergency')->rows)->mapWithKeys(fn (array $row) => [$row[0] => explode("\n", $row[2])])->all();
+        $this->assertSame([
+            'Robin Birch (legal guardian) +43 1 999',
+            'Alex Ash (legal guardian) +43 1 234',
+            'Gran Ash (grandmother) +43 1 111',
+            'Uli Birch (uncle) +43 1 333',
+            'Nell Neighbour (neighbour) +43 1 222',
+        ], $rows['Ann Ash'], 'contacts of the legal guardians in their order');
+        $this->assertSame([
+            'Alex Ash (legal guardian) +43 1 234',
+            'Nell Neighbour (neighbour) +43 1 222',
+            'gran ash (grandmother) +431111',
+        ], $rows['Ben Ash'], 'only the own legal guardians and their contacts');
     }
 
     public function test_children_over_the_age_limit_are_not_on_safety_lists(): void

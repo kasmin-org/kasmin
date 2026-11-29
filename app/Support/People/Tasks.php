@@ -3,7 +3,6 @@
 namespace App\Support\People;
 
 use App\Models\Form;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\Participation;
 use App\Models\Person;
@@ -19,11 +18,10 @@ class Tasks
     public function __construct(private readonly Forms $forms, private readonly RegistrationAnswers $answers) {}
 
     /**
-     * @param  Collection<int, Household>  $households
      * @param  Collection<int, Invoice>  $invoices
      * @return list<array{text: string, url: string, urgent: bool}>
      */
-    public function for(Person $person, Collection $households, Collection $invoices): array
+    public function for(Person $person, Collection $invoices): array
     {
         $tasks = [];
         $forms = Form::query()->where('kind', 'person')->where('active', true)->where('family_emergency_contacts', true)->with('fields')->get();
@@ -53,10 +51,9 @@ class Tasks
         foreach ($invoices->whereIn('status', ['issued', 'partially_paid'])->where('type', 'invoice') as $invoice) {
             $tasks[] = ['text' => (string) __('portal.task_invoice', ['number' => $invoice->number, 'amount' => Invoice::money($invoice->openCents(), $invoice->currency), 'date' => $invoice->due_on?->isoFormat('LL') ?? '–']), 'url' => route('portal').'#invoices', 'urgent' => $invoice->isOverdue()];
         }
-        foreach ($households as $household) {
-            if ($household->members->contains(fn (Person $m) => $m->is($person) && $m->getRelationValue('pivot')?->getAttribute('role') === 'guardian') && (blank($household->getAttribute('street')) || blank($household->getAttribute('city')))) {
-                $tasks[] = ['text' => (string) __('portal.task_address'), 'url' => route('portal.profile'), 'urgent' => false];
-            }
+        // The address goes on the invoices of the person and of the children it pays for (R2).
+        if (! $person->hasAddress() && ($invoices->isNotEmpty() || $person->wards()->exists())) {
+            $tasks[] = ['text' => (string) __('portal.task_address'), 'url' => route('portal.profile'), 'urgent' => false];
         }
         usort($tasks, fn (array $a, array $b) => (int) $b['urgent'] <=> (int) $a['urgent']);
 

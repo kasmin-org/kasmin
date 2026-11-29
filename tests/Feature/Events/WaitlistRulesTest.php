@@ -11,7 +11,6 @@ use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Group;
 use App\Models\GroupWaitlistEntry;
-use App\Models\Household;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
@@ -24,6 +23,7 @@ use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupWaitlist;
+use App\Support\People\Guardianships;
 use App\Support\Privacy\Privacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -55,15 +55,12 @@ class WaitlistRulesTest extends TestCase
         return $event;
     }
 
-    private function child(string $name, ?Household $household = null): Person
+    private function child(string $name): Person
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10), 'locale' => 'en']);
         $guardian = Person::factory()->create(['locale' => 'en']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true, 'verified_at' => now()]);
-        $child->guardians()->attach($guardian->id);
-        $household ??= Household::factory()->create();
-        $household->members()->attach($child->id, ['role' => 'child']);
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
 
         return $child;
     }
@@ -122,13 +119,22 @@ class WaitlistRulesTest extends TestCase
     public function test_priority_flags_and_siblings_that_take_part(): void
     {
         $event = $this->event(order: ['flags']);
-        $family = Household::factory()->create();
-        $this->join($event, $this->child('Brother', $family), 'registered');
+        $brother = $this->child('Brother');
+        $shared = $brother->guardians()->firstOrFail();
+        $this->join($event, $brother, 'registered');
         $this->join($event, $this->child('First'), minute: 1);
-        $this->join($event, $this->child('Sister', $family), minute: 2);
+        // A half sister: her own legal guardian and one she shares with the brother – the same family (R2).
+        $sister = $this->child('Sister');
+        app(Guardianships::class)->add($sister, $shared, 'test');
+        $this->join($event, $sister, minute: 2);
         $social = $this->join($event, $this->child('Social'), minute: 3);
         $social->update(['waitlist_flags' => ['social', 'other', 'unknown']]);
-        $this->assertSame(['Social', 'Sister', 'First'], $this->names($event));
+        // An ended guardianship links nobody any more: no sibling.
+        $former = $this->child('Former');
+        app(Guardianships::class)->add($former, $shared, 'test');
+        app(Guardianships::class)->end($former, $shared, 'test');
+        $this->join($event, $former);
+        $this->assertSame(['Social', 'Sister', 'Former', 'First'], $this->names($event));
     }
 
     public function test_skipped_people_keep_their_position_but_get_no_offer(): void

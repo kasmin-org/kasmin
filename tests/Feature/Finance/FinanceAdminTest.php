@@ -9,7 +9,6 @@ use App\Filament\Resources\MembershipTypes\Pages\ManageMembershipTypes;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
 use App\Models\Event;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Participation;
@@ -23,6 +22,7 @@ use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Reminders;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -51,13 +51,10 @@ class FinanceAdminTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'sort' => 2]);
-        $household = Household::query()->create(['name' => 'Ash']);
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
         $this->guardian->contactPoints()->create(['type' => 'email', 'value' => 'alex@example.org', 'is_primary' => true]);
-        $household->members()->attach($this->guardian->id, ['role' => 'guardian']);
         $child = Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Ash', 'birth_date' => '2015-01-01']);
-        $household->members()->attach($child->id, ['role' => 'child']);
-        $child->guardians()->attach($this->guardian->id);
+        app(Guardianships::class)->add($child, $this->guardian, 'admin');
         $this->participation = app(Registrations::class)->register($this->event, $child, 'child');
     }
 

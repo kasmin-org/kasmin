@@ -4,7 +4,6 @@ namespace Tests\Feature\Auth;
 
 use App\Mail\LoginLinkMail;
 use App\Models\AuditEvent;
-use App\Models\Household;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
@@ -14,6 +13,7 @@ use App\Support\Install\Defaults;
 use App\Support\Install\MailTemplateDefaults;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
+use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -216,9 +216,10 @@ class LoginTest extends TestCase
         $this->post('/two-factor', ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/admin');
         $this->assertNotNull($user->fresh()?->two_factor_confirmed_at);
         $this->get('/admin')->assertOk();
-        foreach (['/admin/people', '/admin/households', '/admin/events', '/admin/event-series', '/admin/groups'] as $page) {
+        foreach (['/admin/people', '/admin/membership-types', '/admin/events', '/admin/event-series', '/admin/groups'] as $page) {
             $this->get($page)->assertOk();
         }
+        $this->get('/admin/households')->assertNotFound(); // families are not stored any more (0.34)
     }
 
     public function test_guardians_cannot_open_the_admin_interface(): void
@@ -227,16 +228,17 @@ class LoginTest extends TestCase
         $this->actingAs($user)->get('/admin')->assertForbidden();
     }
 
-    public function test_portal_shows_the_children_of_the_family(): void
+    public function test_portal_shows_the_children_with_their_legal_guardians_and_who_pays(): void
     {
         $user = $this->guardian();
-        $household = Household::factory()->create(['name' => 'Family Example']);
-        $household->members()->attach($user->person_id, ['role' => 'guardian']);
+        $guardian = $user->person ?? $this->fail();
+        $other = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Other']);
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears(10)]);
-        $household->members()->attach($child->id, ['role' => 'child']);
-        $child->guardians()->attach($user->person_id);
+        app(Guardianships::class)->add($child, $guardian, 'test');
+        app(Guardianships::class)->add($child, $other, 'test');
 
-        $this->actingAs($user)->get('/portal')->assertOk()->assertSee('Family Example')->assertSee('Kim Example')->assertSee('10');
+        $this->actingAs($user)->get('/portal')->assertOk()->assertSee(__('portal.children'))->assertSee('Kim Example')->assertSee(__('portal.age', ['age' => 10]))
+            ->assertSee('Sam Other')->assertSee(__('portal.payer').': Robin Example');
     }
 
     private function admin(string $role, string $email): User

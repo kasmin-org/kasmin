@@ -58,14 +58,14 @@ class PermissionsTest extends TestCase
     /** @return array<string, array{0: string, 1: list<string>}> */
     public static function pages(): array
     {
-        $all = ['people', 'people/create', 'households', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'lists', 'forms', 'forms/create', 'public-forms', 'public-submissions',
+        $all = ['people', 'people/create', 'groups', 'membership-types', 'duplicates', 'import/people', 'events', 'events/create', 'event-series', 'event-templates', 'lists', 'forms', 'forms/create', 'public-forms', 'public-submissions',
             'invoices', 'payments', 'refunds', 'mailings', 'mail-templates', 'outgoing-mails', 'mail-accounts/create', 'automations', 'automation-runs', 'settings/organisation', 'settings/invoices', 'settings/global', 'privacy', 'consents', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'reports', 'system', 'backups', 'updates'];
 
         return [
             'administrator' => ['administrator', $all],
             'board' => ['board', array_values(array_diff($all, ['mail-accounts/create', 'audit-events', 'api-tokens', 'webhooks', 'roles', 'system', 'backups', 'updates', 'settings/global']))],
-            'treasurer' => ['treasurer', ['people', 'households', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
-            'safety_officer' => ['safety_officer', ['people', 'households', 'groups', 'events', 'event-series', 'event-templates', 'lists', 'reports']],
+            'treasurer' => ['treasurer', ['people', 'groups', 'membership-types', 'events', 'invoices', 'payments', 'refunds', 'settings/invoices', 'reports']],
+            'safety_officer' => ['safety_officer', ['people', 'groups', 'events', 'event-series', 'event-templates', 'lists', 'reports']],
             'camp_leader' => ['camp_leader', []], // without own events; with own events: OwnEventsTest
             'auditor' => ['auditor', ['events', 'invoices', 'payments', 'refunds', 'reports']], // the accounting only: no consents, no audit log (0.33)
         ];

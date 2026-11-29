@@ -6,7 +6,6 @@ use App\Models\Event;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Participation;
@@ -20,7 +19,7 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * Builds the placeholder context of a mail (MT03). Only plain, non-confidential values are included (MT04):
- * names, ages, family, event dates and places, registration status and waitlist position, links.
+ * names, ages, event dates and places, registration status and waitlist position, links.
  */
 class Placeholders
 {
@@ -28,7 +27,7 @@ class Placeholders
     public const ADULT_AGE = 18;
 
     /**
-     * @param  array{event?: Event|null, participation?: Participation|null, household?: Household|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
+     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
      * @return array<string, mixed>
      */
     public function for(Person $recipient, string $locale, array $about = []): array
@@ -37,7 +36,6 @@ class Placeholders
         $context = [
             'recipient' => $this->person($recipient),
             'salutation' => $this->salutation($recipient, $locale),
-            'family' => ['name' => $about['household']->name ?? ''],
             'children' => array_map(fn (Person $c) => $this->person($c), $children),
             'organisation' => ['name' => self::organisationName()],
             'group' => isset($about['group']) ? ['name' => $about['group']->name, 'offer_until' => isset($about['offer_until']) ? $about['offer_until']->copy()->settings(['locale' => $locale])->isoFormat('LL') : ''] : null,
@@ -106,7 +104,6 @@ class Placeholders
         return [
             'recipient' => ['first_name' => 'Alex', 'last_name' => 'Example', 'full_name' => 'Alex Example', 'age' => 40],
             'salutation' => 'Guten Tag Alex Example,',
-            'family' => ['name' => 'Example'],
             'children' => [['first_name' => 'Kim', 'last_name' => 'Example', 'full_name' => 'Kim Example', 'age' => 10]],
             'organisation' => ['name' => 'Example Camp'],
             'group' => ['name' => 'Junior team', 'offer_until' => '01.06.2027'],

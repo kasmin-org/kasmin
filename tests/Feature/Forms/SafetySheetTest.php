@@ -5,12 +5,13 @@ namespace Tests\Feature\Forms;
 use App\Models\AuditEvent;
 use App\Models\Form;
 use App\Models\FormField;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\People\EmergencyContacts;
+use App\Support\People\Guardianships;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -30,19 +31,16 @@ class SafetySheetTest extends TestCase
         $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
     }
 
-    /** @return array{0: User, 1: Person, 2: Household} */
+    /** @return array{0: User, 1: Person, 2: Person} user, child, legal guardian */
     private function family(int $childAge = 10): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
         $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 1234567', 'purposes' => ['emergency']]);
         $user = User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears($childAge)->subDay()]);
-        $child->guardians()->attach($guardian->id);
-        $household = Household::factory()->create();
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
-        $household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
 
-        return [$user, $child, $household];
+        return [$user, $child, $guardian];
     }
 
     /** @return array<string, mixed> */
@@ -108,17 +106,30 @@ class SafetySheetTest extends TestCase
         $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/safety_sheet')->assertNotFound();
     }
 
-    public function test_emergency_contacts_start_with_the_legal_guardians_and_are_family_wide(): void
+    public function test_emergency_contacts_start_with_the_legal_guardians_and_apply_to_their_children(): void
     {
-        [$user, $child, $household] = $this->family();
-        $this->actingAs($user)->post('/portal/families/'.$household->public_id.'/emergency-contacts', [
-            'contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234']],
+        [$user, $child, $guardian] = $this->family();
+        $this->actingAs($user)->post('/portal/emergency-contacts', [
+            'contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234'], ['name' => 'No phone', 'phone' => '']],
         ])->assertRedirect('/portal');
+        $this->assertSame(['Alex Grand'], $guardian->emergencyContacts()->pluck('name')->all(), 'rows without a phone number are left out');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Alex Grand');
 
-        $contacts = app(Forms::class)->emergencyContacts($child);
+        $forms = app(Forms::class);
+        $contacts = $forms->emergencyContacts($child);
         $this->assertSame('Robin Example', $contacts[0]['name']);
         $this->assertSame('+43 660 1234567', $contacts[0]['phone']);
         $this->assertSame('Alex Grand', $contacts[1]['name']);
+
+        // They apply to every child of the person who entered them, and not to other children.
+        $sibling = Person::factory()->create(['first_name' => 'Lou', 'birth_date' => now()->subYears(8)]);
+        app(Guardianships::class)->add($sibling, $guardian, 'test');
+        $this->assertSame(['Robin Example', 'Alex Grand'], array_column($forms->emergencyContacts($sibling), 'name'));
+        $this->assertSame([], $forms->emergencyContacts(Person::factory()->create(['birth_date' => now()->subYears(8)])));
+
+        // The own contacts of the child come after the legal guardians; a contact entered twice appears once.
+        app(EmergencyContacts::class)->replace($child, [['name' => 'alex grand', 'phone' => '+43 1 234'], ['name' => 'Pat Neighbour', 'phone' => '+43 1 555']], 'test');
+        $this->assertSame(['Robin Example', 'alex grand', 'Pat Neighbour'], array_column($forms->emergencyContacts($child), 'name'));
     }
 
     public function test_guardian_fills_in_and_confirms_in_the_portal(): void

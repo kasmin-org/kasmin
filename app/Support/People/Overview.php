@@ -3,9 +3,7 @@
 namespace App\Support\People;
 
 use App\Models\Consent;
-use App\Models\Household;
 use App\Models\Invoice;
-use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Auth\Permissions;
@@ -13,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 
 /**
- * Everything about a person (AD20) or a family (AD22) on one page: each block only for people with the right for it.
+ * Everything about a person (AD20) on one page: each block only for people with the right for it.
  * Blocks the viewer may not see are null. No answers of forms – those stay with the safety role.
  */
 class Overview
@@ -27,7 +25,7 @@ class Overview
         return [
             'guardians' => $person->guardians()->get()->map($link)->all(),
             'children' => $person->wards()->get()->map($link)->all(),
-            'families' => $person->households()->get()->map(fn (Household $h) => ['name' => $h->name, 'url' => url('/admin/households/'.$h->id.'/edit')])->all(),
+            'payer' => Children::used() && ($payer = Guardianships::payerOf($person)) !== null ? $link($payer) : null,
             'events' => ! Permissions::allows($viewer, 'events') ? null : $person->participations()->with('event')->get()->filter(fn ($p) => $p->event !== null)->sortByDesc(fn ($p) => $p->event?->starts_at)
                 ->map(fn ($p) => ['title' => (string) $p->event?->title, 'role' => $p->role_key, 'status' => $p->status,
                     'url' => Permissions::allowsEvent($viewer, $p->event_id, 'edit') ? url('/admin/events/'.$p->event_id.'/edit') : null])->values()->all(),
@@ -43,19 +41,6 @@ class Overview
                 'last' => $user?->getAttribute('last_login_at'),
                 'second_factor' => $user?->two_factor_confirmed_at !== null,
             ],
-        ];
-    }
-
-    /** @return array<string, mixed> */
-    public function household(Household $household, User $viewer): array
-    {
-        return [
-            'invoices' => ! $viewer->canViewFinance() ? null : $this->invoices(Invoice::query()->where('household_id', $household->id)),
-            'mails' => ! Permissions::allows($viewer, 'mailings') ? null : OutgoingMail::query()->where('household_id', $household->id)->latest('id')->limit(15)->get()
-                ->map(fn (OutgoingMail $m) => ['subject' => $m->subject, 'to' => $m->to_address, 'status' => $m->status, 'at' => $m->getAttribute('sent_at') ?? $m->created_at,
-                    'url' => url('/admin/outgoing-mails?tableAction=view&tableActionRecord='.$m->id)])->all(),
-            'emergency' => ! Permissions::allows($viewer, 'safety') ? null : $household->emergencyContacts()->get()
-                ->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'note' => $c->note])->all(),
         ];
     }
 

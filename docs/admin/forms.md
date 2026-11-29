@@ -46,9 +46,12 @@ placeholders in mail templates keep working.
 
 ## Emergency contacts
 
-The **legal guardians are always the first emergency contacts**, taken automatically with their phone numbers.
-Further emergency contacts (e.g. grandparents) belong to the **family** and appear on the safety sheet of every
-child of the family. The legal guardians choose their order on the page *Emergency contacts*.
+The **legal guardians are always the first emergency contacts**, taken automatically with their phone numbers; they
+choose their order on the page *Emergency contacts* in the portal. Further emergency contacts (e.g. grandparents)
+belong to the **person** who enters them – in the portal, or on the person page with the right *Safety sheets and health
+data* (view to see them, edit to change them), up to ten – and appear on its own safety sheet and on that of each of its
+children. A child's sheet shows its legal guardians, its own contacts and those of its legal guardians, each contact once
+(see [Families](families.md#emergency-contacts)).
 
 ## Confirmation and history
 
@@ -65,8 +68,9 @@ The automation *Safety sheet reminders* first sends the request to fill in the s
 only has to be confirmed, and then reminders. After confirming, the legal guardian gets a thank-you mail; switch off a
 mail template if you do not want it. Existing installations get the two new templates with the update.
 
-*Events → Lists → Safety sheets still missing* lists the families; select some and send them a reminder with one click
-(needs the right to edit events or safety sheets; a family is not reminded twice within 12 hours).
+*Events → Lists → Safety sheets still missing* lists the families; select some and send them a reminder with one click –
+each recipient gets one mail with its own children (needs the right to edit events or safety sheets; nobody is
+reminded twice within 12 hours).
 
 Webhook `form.confirmed`: form, person and time, never values or field names.
 

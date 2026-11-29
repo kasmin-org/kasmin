@@ -8,7 +8,7 @@ return [
     'has_roles' => 'This person still has an active role. Remove the role first.',
     'anonymous' => 'Anonymised',
     'items' => ['contact_points' => 'Contact data', 'login' => 'Login', 'form_responses' => 'Form answers (incl. safety sheets)', 'mails' => 'Mails sent to the person',
-        'family_links' => 'Links to family and legal guardians', 'groups' => 'Group memberships', 'invoices' => 'Invoices', 'participations' => 'Participations', 'audit' => 'Audit log'],
+        'family_links' => 'Links to legal guardians and children', 'emergency_contacts' => 'Emergency contacts entered', 'groups' => 'Group memberships', 'invoices' => 'Invoices', 'participations' => 'Participations', 'audit' => 'Audit log'],
     'reason_invoices' => 'legal retention period (:years years); the name stays on the invoice',
     'reason_statistics' => 'kept anonymised for statistics (year of birth, role, year)',
     'reason_audit' => 'the audit log cannot be changed; it records that the person was anonymised',

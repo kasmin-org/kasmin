@@ -38,6 +38,6 @@ class UnclearPaymentsController extends AccountingController
             return response()->json(['message' => $e->getMessage()], 422);
         }
 
-        return response()->json(['data' => FinanceController::payment($model->refresh()->load('invoice', 'suggestedInvoice', 'household', 'bookedAccount'))]);
+        return response()->json(['data' => FinanceController::payment($model->refresh()->load('invoice', 'suggestedInvoice', 'payer', 'bookedAccount'))]);
     }
 }

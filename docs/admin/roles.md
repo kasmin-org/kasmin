@@ -13,7 +13,7 @@ its own (two roles cannot have the same name). Defaults:
 
 | Area | Administrator | Board | Treasurer | Safety officer | Camp leader | Auditor |
 |---|---|---|---|---|---|---|
-| People, families, groups | edit | edit | view | view | view | – |
+| People, legal guardians, groups | edit | edit | view | view | view | – |
 | Events and participants | edit | edit | prices only | view | edit | view |
 | Forms | edit | edit | – | – | – | – |
 | Finance | edit | edit | edit | – | – | view |
@@ -48,7 +48,7 @@ auditor reads the whole accounting and changes nothing:
 **Personal data** an auditor sees is what these pages show: names of payers and their address on the invoice PDF, payments as they
 came from the bank (name, IBAN, reference), names and IBANs on refunds, names, purposes and receipts of expense claims and advances,
 names on open items and in the journal, participants of events with their status and reduced places. An auditor does **not** see
-the people pages with their contact data, families, groups, forms and safety sheets, health data, mails and mailings, the audit log,
+the people pages with their contact data, legal guardians, groups, forms and safety sheets, health data, mails and mailings, the audit log,
 the privacy pages (deletion requests, consents), the settings, and cannot search for people.
 
 Every view of a receipt and every download – report, report pack, export – is recorded in the audit log. Like the other roles of the
@@ -75,7 +75,7 @@ Own events are events
 
 They count until 180 days after the end (*Administration → Organisation → Own events: days of access after the end*). People with such a role see these events, their participants and the legal guardians of these,
 the lists, and the schedule. Registrations a child made itself do not show its legal guardians. Everything else is closed: other events,
-families, groups, imports, statistics, mailings, the to-do list, and searching for other people. Health data needs the additional right
+groups, imports, statistics, mailings, the to-do list, and searching for other people. Health data needs the additional right
 *Safety* in the role and then also only counts for the own events.
 
 **Counsellors** have no admin interface. They find *My events (team)* in the portal, with participants, contacts, bus list and

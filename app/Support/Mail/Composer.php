@@ -4,7 +4,6 @@ namespace App\Support\Mail;
 
 use App\Models\Event;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
@@ -22,7 +21,7 @@ class Composer
     public function __construct(private readonly TemplateRenderer $renderer, private readonly Placeholders $placeholders) {}
 
     /**
-     * @param  array{event?: Event|null, participation?: Participation|null, household?: Household|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
+     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
      * @param  list<array<string, mixed>>|null  $attachments  generated attachments, e.g. [['invoice_id' => 1, 'paid' => false]] (MT08)
      */
     public function queue(string|MailTemplate $template, Person $recipient, array $about = [], string $kind = 'transactional', string $status = 'queued', ?int $mailingId = null, ?array $attachments = null): ?OutgoingMail
@@ -51,7 +50,6 @@ class Composer
             'mailing_id' => $mailingId,
             'event_id' => $about['event']->id ?? $about['participation']->event_id ?? $about['invoice']->event_id ?? null,
             'person_id' => $recipient->id,
-            'household_id' => $about['household']->id ?? null,
             'to_address' => $address,
             'to_name' => $recipient->fullName(),
             'subject' => $rendered['subject'],

@@ -14,7 +14,6 @@ use Illuminate\Support\Carbon;
  * @property int $id
  * @property string|null $number
  * @property string $type
- * @property int|null $household_id
  * @property int|null $payer_id
  * @property int|null $event_id
  * @property string|null $installment_key
@@ -40,7 +39,7 @@ class Invoice extends Model
     protected $guarded = ['id'];
 
     /** What an issued invoice says never changes; only status, payments and due date (IN10). */
-    private const FIXED = ['number', 'type', 'household_id', 'payer_id', 'event_id', 'installment_key', 'installment_id', 'currency', 'total_cents', 'reference', 'issued_on', 'payer_name', 'payer_address', 'corrects_id', 'fee_for_id'];
+    private const FIXED = ['number', 'type', 'payer_id', 'event_id', 'installment_key', 'installment_id', 'currency', 'total_cents', 'reference', 'issued_on', 'payer_name', 'payer_address', 'corrects_id', 'fee_for_id'];
 
     protected static function booted(): void
     {
@@ -73,12 +72,6 @@ class Invoice extends Model
     public function payments(): HasMany
     {
         return $this->hasMany(Payment::class);
-    }
-
-    /** @return BelongsTo<Household, $this> */
-    public function household(): BelongsTo
-    {
-        return $this->belongsTo(Household::class);
     }
 
     /** @return BelongsTo<Person, $this> */

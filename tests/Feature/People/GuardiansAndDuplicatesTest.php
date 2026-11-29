@@ -9,10 +9,10 @@ use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\GuardianInvitation;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
+use App\Models\Payment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
@@ -22,6 +22,7 @@ use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
 use App\Support\People\Guardians;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -33,8 +34,6 @@ use Tests\TestCase;
 class GuardiansAndDuplicatesTest extends TestCase
 {
     use RefreshDatabase;
-
-    private Household $household;
 
     private Person $guardian;
 
@@ -51,12 +50,9 @@ class GuardiansAndDuplicatesTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Mail::fake();
-        $this->household = Household::query()->create(['name' => 'Ash']);
         $this->guardian = $this->person('Alex', 'Ash', '1985-01-01', 'alex@example.org');
         $this->child = $this->person('Kim', 'Ash', '2012-06-01', null);
-        $this->household->members()->attach($this->guardian->id, ['role' => 'guardian']);
-        $this->household->members()->attach($this->child->id, ['role' => 'child']);
-        $this->child->guardians()->attach($this->guardian->id);
+        app(Guardianships::class)->add($this->child, $this->guardian, 'test');
         $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $this->guardian->id]);
         $this->event = Event::query()->create(['title' => 'Young weekend', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 13, 'registered_by' => 'self', 'price_cents' => 5000]);
@@ -85,38 +81,69 @@ class GuardiansAndDuplicatesTest extends TestCase
         return $token;
     }
 
-    public function test_a_guardian_invites_another_one_with_the_same_rights(): void
+    public function test_a_guardian_invites_another_one_with_the_same_rights_for_the_chosen_children(): void
     {
-        $this->actingAs($this->user)->post(route('portal.guardian.invite', $this->household->public_id), ['first_name' => 'Sam', 'last_name' => 'Birch', 'email' => 'sam@example.org'])->assertSessionHasNoErrors();
+        $this->guardian->forceFill(['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT'])->save();
+        $lee = $this->person('Lee', 'Ash', '2016-01-01', null);
+        app(Guardianships::class)->add($lee, $this->guardian, 'test');
+        $this->actingAs($this->user)->post(route('portal.guardian.invite'), ['first_name' => 'Sam', 'last_name' => 'Birch', 'email' => 'sam@example.org', 'children' => [$this->child->public_id]])->assertSessionHasNoErrors();
+        $this->assertEquals([$this->child->id], GuardianInvitation::query()->sole()->data['child_ids'] ?? null);
         $token = $this->invitationToken();
         $this->post('/logout');
         $this->get('/guardian/'.$token)->assertOk()->assertSee('Alex Ash');
         $this->assertSame(1, $this->child->guardians()->count(), 'opening the link accepts nothing');
         $this->post('/guardian/'.$token)->assertOk()->assertSee('Done');
         $sam = Person::query()->where('first_name', 'Sam')->sole();
-        $this->assertTrue($this->child->guardians()->whereKey($sam->id)->exists());
+        $this->assertSame([$this->guardian->id, $sam->id], Guardianships::guardianIds($this->child->id));
+        $this->assertSame([$this->guardian->id], Guardianships::guardianIds($lee->id), 'only for the chosen children');
+        $this->assertSame($this->guardian->id, Guardianships::payerOf($this->child->refresh())?->id, 'who paid so far keeps paying');
+        $this->assertSame("Lane 1\n1010 Vienna", $sam->addressLines(), 'without an own address the new legal guardian gets the one of the inviting person');
         $this->assertNull(GuardianInvitation::query()->sole()->data);
         $this->post('/guardian/'.$token)->assertSee('no longer valid');
         $this->actingAs(User::query()->where('email', 'sam@example.org')->firstOrFail())->get(route('portal.child', $this->child->public_id))->assertOk();
+        $this->get(route('portal.child', $lee->public_id))->assertNotFound();
     }
 
-    public function test_limit_and_strangers(): void
+    public function test_an_invitation_without_a_choice_is_for_all_children(): void
+    {
+        $lee = $this->person('Lee', 'Ash', '2016-01-01', null);
+        app(Guardianships::class)->add($lee, $this->guardian, 'test');
+        $this->actingAs($this->user)->post(route('portal.guardian.invite'), ['first_name' => 'Sam', 'last_name' => 'Birch', 'email' => 'sam@example.org'])->assertSessionHasNoErrors();
+        $this->post('/guardian/'.$this->invitationToken())->assertOk()->assertSee('Done');
+        $sam = Person::query()->where('first_name', 'Sam')->sole();
+        $this->assertEqualsCanonicalizing([$this->child->id, $lee->id], $sam->wards()->pluck('people.id')->all());
+    }
+
+    public function test_limit_per_child_and_strangers(): void
     {
         Settings::set('max_guardians', '2');
-        $url = route('portal.guardian.invite', $this->household->public_id);
+        $url = route('portal.guardian.invite');
         $data = ['first_name' => 'Sam', 'last_name' => 'Birch', 'email' => 'sam@example.org'];
-        $this->actingAs($this->user)->post($url, $data)->assertSessionHasNoErrors();
+        $lee = $this->person('Lee', 'Ash', '2016-01-01', null);
+        app(Guardianships::class)->add($lee, $this->guardian, 'test');
+        $this->actingAs($this->user)->post($url, $data + ['children' => [$this->child->public_id]])->assertSessionHasNoErrors();
+        // Kim: one legal guardian and one open invitation, so no further one; Lee can still get one.
+        $this->assertSame([0, 1], [app(Guardians::class)->leftFor($this->child), app(Guardians::class)->leftFor($lee)]);
+        $this->post($url, ['email' => 'more@example.org'] + $data + ['children' => [$this->child->public_id]])->assertSessionHasErrors('email');
         $this->post($url, ['email' => 'more@example.org'] + $data)->assertSessionHasErrors('email');
+        $this->post($url, ['email' => 'more@example.org'] + $data + ['children' => [$lee->public_id]])->assertSessionHasNoErrors();
+        $this->assertSame(2, GuardianInvitation::query()->count());
+        $this->assertSame([], app(Guardians::class)->invitable($this->guardian)->all());
+
+        // Somebody who is not a legal guardian of the child invites nobody for it.
         $stranger = $this->person('X', 'Y', '1980-01-01', null);
-        $this->actingAs(User::query()->create(['name' => 's', 'email' => 's@example.org', 'password' => 'x', 'person_id' => $stranger->id]))->post($url, $data)->assertNotFound();
+        $this->actingAs(User::query()->create(['name' => 's', 'email' => 's@example.org', 'password' => 'x', 'person_id' => $stranger->id]))
+            ->post($url, $data + ['children' => [$this->child->public_id]])->assertSessionHasErrors('email');
+        $this->assertSame(2, GuardianInvitation::query()->count());
     }
 
     public function test_an_invitation_ends_when_the_inviting_person_is_no_guardian_any_more(): void
     {
-        $this->actingAs($this->user)->post(route('portal.guardian.invite', $this->household->public_id), ['first_name' => 'Sam', 'last_name' => 'Birch', 'email' => 'sam@example.org']);
-        $this->household->members()->detach($this->guardian->id);
+        $this->actingAs($this->user)->post(route('portal.guardian.invite'), ['first_name' => 'Sam', 'last_name' => 'Birch', 'email' => 'sam@example.org'])->assertSessionHasNoErrors();
+        app(Guardianships::class)->end($this->child, $this->guardian, 'test');
         $this->post('/guardian/'.$this->invitationToken())->assertSee('no longer valid');
-        $this->assertSame(1, $this->child->guardians()->count());
+        $this->assertSame(0, $this->child->guardians()->count());
+        $this->assertFalse(Person::query()->where('first_name', 'Sam')->exists());
     }
 
     public function test_child_login_from_the_minimum_age_and_read_only_safety_sheet(): void
@@ -133,7 +160,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->get(route('portal.child', $this->guardian->public_id))->assertNotFound();
 
         $young = $this->person('Lee', 'Ash', '2016-01-01', null);
-        $young->guardians()->attach($this->guardian->id);
+        app(Guardianships::class)->add($young, $this->guardian, 'test');
         $this->actingAs($this->user)->post(route('portal.child.login', $young->public_id), ['email' => 'lee@example.org'])->assertSessionHasErrors('email');
     }
 
@@ -148,8 +175,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->post(route('portal.child.cancel', [$this->child->public_id, $p->id]))->assertNotFound();
         app(Invoices::class)->draftRun($this->event, $this->event->installments()->firstOrFail());
         $invoice = Invoice::query()->sole();
-        $this->assertNull($invoice->household_id);
-        $this->assertSame($this->child->id, $invoice->payer_id);
+        $this->assertSame($this->child->id, $invoice->payer_id, 'not the paying legal guardian');
         app(Invoices::class)->issue($invoice);
         $this->get(route('portal'))->assertDontSee((string) $invoice->fresh()?->reference);
 
@@ -165,6 +191,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->travelTo(Carbon::parse('2027-03-02 04:00'));
         $this->assertSame(1, app(Guardians::class)->endAtAge());
         $this->assertSame(0, app(Guardians::class)->endAtAge(), 'only once');
+        $this->assertNull(Guardianships::payerOf($this->child->refresh()), 'from now on the person pays itself');
         $this->assertSame(2, OutgoingMail::query()->where('subject', 'like', 'Change for%')->count());
         $this->actingAs($this->user)->get(route('portal.child', $this->child->public_id))->assertNotFound();
         $this->get(route('portal'))->assertOk()->assertDontSee('portal/children/'.$this->child->public_id, false);
@@ -175,7 +202,7 @@ class GuardiansAndDuplicatesTest extends TestCase
         $same = $this->person('Kim', 'Ash', '2012-06-01', null);
         $sound = $this->person('Alexx', 'Asch', '1985-01-01', null);
         $this->person('Kim', 'Ash', '1970-01-01', null); // other date of birth
-        $this->person('Robin', 'Ash', '2015-01-01', 'alex@example.org'); // family address
+        $this->person('Robin', 'Ash', '2015-01-01', 'alex@example.org'); // the e-mail address of the legal guardian
         $pairs = collect(app(Duplicates::class)->all())->map(fn (array $p) => [$p['first']->id, $p['second']->id, $p['reason']])->all();
         $this->assertContains([$this->child->id, $same->id, 'name_birth'], $pairs);
         foreach ($pairs as [$first, $second]) {
@@ -189,7 +216,8 @@ class GuardiansAndDuplicatesTest extends TestCase
     {
         $double = $this->person('Kim', 'Asch', '2012-06-02', 'kim@example.org');
         $double->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 1', 'is_primary' => true]);
-        $double->guardians()->attach($this->guardian->id); // the same guardianship exists for the kept person
+        app(Guardianships::class)->add($double, $this->guardian, 'test'); // the same guardianship exists for the kept person
+        $double->emergencyContacts()->create(['name' => 'Jo Grand', 'relation' => 'grandparent', 'phone' => '+43 1 99', 'sort' => 0]);
         $participation = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $double->id, 'role_key' => 'guest', 'status' => 'registered', 'registered_at' => now()]);
         $invoice = Invoice::query()->create(['payer_id' => $double->id, 'payer_name' => 'Kim Asch', 'total_cents' => 100]);
         $invoice->lines()->create(['person_id' => $double->id, 'participation_id' => $participation->id, 'description' => 'x', 'amount_cents' => 100, 'discount_cents' => 0]);
@@ -206,7 +234,36 @@ class GuardiansAndDuplicatesTest extends TestCase
         $this->assertSame($this->child->id, $login->fresh()?->person_id);
         $this->assertSame(2, $this->child->contactPoints()->count());
         $this->assertSame(1, $this->child->guardians()->count());
+        $this->assertSame($this->guardian->id, Guardianships::payerOf($this->child->refresh())?->id);
+        $this->assertSame(['Jo Grand'], $this->child->emergencyContacts()->pluck('name')->all());
         $this->assertSame(1, AuditEvent::query()->where('action', 'person.merged')->count());
+    }
+
+    public function test_merging_a_legal_guardian_moves_what_it_pays_its_emergency_contacts_and_its_address(): void
+    {
+        $double = $this->person('Alex', 'Ash', '1985-01-01', null);
+        $double->forceFill(['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT'])->save();
+        $double->emergencyContacts()->create(['name' => 'Jo Grand', 'relation' => 'grandparent', 'phone' => '+43 1 99', 'sort' => 0]);
+        $lee = $this->person('Lee', 'Ash', '2016-01-01', null);
+        app(Guardianships::class)->add($lee, $double, 'test');
+        app(Guardianships::class)->add($this->child, $double, 'test');
+        $credit = Payment::query()->create(['amount_cents' => 2000, 'paid_on' => '2027-02-01', 'method' => 'bank', 'match' => 'credit', 'payer_id' => $double->id]);
+        $this->assertSame([$double->id, $this->guardian->id], [$lee->payer_id, $this->child->refresh()->payer_id]);
+
+        app(Duplicates::class)->merge($this->guardian, $double);
+        $this->assertNull(Person::query()->find($double->id));
+        $this->assertSame($this->guardian->id, $lee->refresh()->payer_id, 'the kept person pays from now on');
+        $this->assertSame([$this->guardian->id], Guardianships::guardianIds($lee->id));
+        $this->assertSame([$this->guardian->id], Guardianships::guardianIds($this->child->id), 'the same guardianship once');
+        $this->assertSame($this->guardian->id, $credit->refresh()->payer_id, 'the credit too');
+        $this->assertSame(['Jo Grand'], $this->guardian->emergencyContacts()->pluck('name')->all());
+        $this->assertSame("Lane 1\n1010 Vienna", $this->guardian->refresh()->addressLines(), 'the kept person had no address');
+
+        // A known address of the kept person stays.
+        $other = $this->person('Alex', 'Ash', '1985-01-01', null);
+        $other->forceFill(['street' => 'Other lane 9', 'city' => 'Graz'])->save();
+        app(Duplicates::class)->merge($this->guardian, $other);
+        $this->assertSame('Lane 1', $this->guardian->refresh()->street);
     }
 
     public function test_merging_never_gives_more_rights_and_keeps_invoiced_registrations(): void

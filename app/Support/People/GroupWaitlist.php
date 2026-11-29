@@ -63,7 +63,7 @@ class GroupWaitlist
         if ($offered && $person !== null) {
             Audit::record('group.place_offered', $entry->group, null, ['person' => $person->id, 'until' => $until->toIso8601String()]);
             foreach (Routing::recipients('group_place_offer', $person) as $recipient) {
-                app(Composer::class)->queue('group_place_offer', $recipient, ['group' => $entry->group, 'offer_until' => $until, 'children' => [$person], 'household' => $person->households()->first()]);
+                app(Composer::class)->queue('group_place_offer', $recipient, ['group' => $entry->group, 'offer_until' => $until, 'children' => [$person]]);
             }
         }
 

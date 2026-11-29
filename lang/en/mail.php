@@ -41,7 +41,7 @@ return [
         'operators' => ['filled' => 'filled in / yes', 'empty' => 'empty / no', 'equals' => 'equal to', 'not_equals' => 'not equal to', 'greater' => 'greater than', 'less' => 'less than'],
         'fields' => [
             'recipient' => 'Recipient', 'recipient.first_name' => 'First name', 'recipient.last_name' => 'Last name', 'recipient.full_name' => 'Full name', 'recipient.age' => 'Age',
-            'salutation' => 'Salutation', 'family' => 'Family', 'family.name' => 'Name of the family',
+            'salutation' => 'Salutation',
             'children' => 'Children', 'children.first_name' => 'first name', 'children.last_name' => 'last name', 'children.full_name' => 'full name', 'children.age' => 'age',
             'organisation' => 'Organisation', 'organisation.name' => 'Name of the organisation',
             'group' => 'Group', 'group.name' => 'Name of the group', 'group.offer_until' => 'Offer valid until',

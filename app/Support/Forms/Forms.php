@@ -6,7 +6,6 @@ use App\Models\Event;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
-use App\Models\Household;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
@@ -298,35 +297,31 @@ class Forms
     }
 
     /**
-     * Legal guardians of a family in the order of the emergency contacts (SF10).
+     * Legal guardians of a child in the order of the emergency contacts (SF10).
      *
      * @return list<Person>
      */
-    public function orderedGuardians(Household $household): array
+    public function orderedGuardians(Person $child): array
     {
-        $children = $household->members()->wherePivot('role', 'child')->pluck('people.id');
-        $sort = DB::table('guardianships')->whereIn('child_id', $children)->whereNotNull('emergency_sort')->pluck('emergency_sort', 'guardian_id');
-
-        return array_values($household->guardians()->get()->sortBy(fn (Person $g) => $sort[$g->id] ?? PHP_INT_MAX)->all());
+        return array_values($child->guardians()->get()->sortBy(fn (Person $g) => [$g->getRelationValue('pivot')?->getAttribute('emergency_sort') ?? PHP_INT_MAX, $g->id])->all());
     }
 
     /**
-     * Sets the order for all children of the family.
+     * Sets the order of the legal guardians as emergency contacts of a child.
      *
      * @param  array<string, int>  $order  public id of the legal guardian => position
      */
-    public function orderGuardians(Household $household, array $order): void
+    public function orderGuardians(Person $child, array $order): void
     {
         if ($order === []) {
             return;
         }
-        $children = $household->members()->wherePivot('role', 'child')->pluck('people.id');
         $position = 0;
-        $guardians = collect($this->orderedGuardians($household))->sortBy(fn (Person $g) => $order[$g->public_id] ?? PHP_INT_MAX)->values();
+        $guardians = collect($this->orderedGuardians($child))->sortBy(fn (Person $g) => $order[$g->public_id] ?? PHP_INT_MAX)->values();
         foreach ($guardians as $guardian) {
-            DB::table('guardianships')->whereIn('child_id', $children)->where('guardian_id', $guardian->id)->update(['emergency_sort' => ++$position, 'updated_at' => now()]);
+            DB::table('guardianships')->where('child_id', $child->id)->where('guardian_id', $guardian->id)->update(['emergency_sort' => ++$position, 'updated_at' => now()]);
         }
-        Audit::record('family.emergency_order', $household, null, ['order' => $guardians->pluck('id')->all()]);
+        Audit::record('person.emergency_order', $child, null, ['order' => $guardians->pluck('id')->all()]);
     }
 
     public function logView(Form $form, Person $person): void
@@ -337,22 +332,28 @@ class Forms
     }
 
     /**
-     * Emergency contacts of a person: the legal guardians first (automatically, with their phone numbers),
-     * then the family's further emergency contacts (SF10, SF11, FD02).
+     * Emergency contacts of a person (SF10, SF11, R2): the legal guardians first (automatically, with their phone numbers,
+     * in their order), then the further contacts of the person itself, then those its legal guardians entered (they apply
+     * to their children). A contact entered twice appears once.
      *
-     * @return list<array{name: string, relation: string, phone: string}>
+     * @return list<array{name: string, relation: string, phone: string, note: string}>
      */
     public function emergencyContacts(Person $person): array
     {
         $contacts = [];
-        foreach ($person->guardians()->with('contactPoints')->get()->sortBy(fn (Person $g) => $g->getRelationValue('pivot')?->getAttribute('emergency_sort') ?? PHP_INT_MAX) as $guardian) {
+        $guardians = $person->guardians()->with(['contactPoints', 'emergencyContacts'])->get()->sortBy(fn (Person $g) => [$g->getRelationValue('pivot')?->getAttribute('emergency_sort') ?? PHP_INT_MAX, $g->id]);
+        foreach ($guardians as $guardian) {
             $phones = $guardian->contactPoints->where('type', 'phone')->sortByDesc('is_primary')->pluck('value')->implode(', ');
-            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones];
+            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'note' => ''];
         }
-        foreach ($person->households as $household) {
-            foreach ($household->emergencyContacts as $contact) {
-                $contacts[] = ['name' => (string) $contact->getAttribute('name'), 'relation' => (string) $contact->getAttribute('relation'), 'phone' => (string) $contact->getAttribute('phone')];
+        $seen = [];
+        foreach ([...$person->emergencyContacts()->get()->all(), ...$guardians->flatMap(fn (Person $g) => $g->emergencyContacts)->all()] as $contact) {
+            $key = mb_strtolower(trim($contact->name)).'|'.preg_replace('/\D/', '', $contact->phone);
+            if (isset($seen[$key])) {
+                continue;
             }
+            $seen[$key] = true;
+            $contacts[] = ['name' => $contact->name, 'relation' => (string) $contact->relation, 'phone' => $contact->phone, 'note' => (string) $contact->note];
         }
 
         return $contacts;

@@ -45,7 +45,8 @@ Ohne Runden hängt die Anmeldung nur vom Status ab. Mit Runden für eine Rolle:
 | Warteliste | ab ihrem Beginn werden freie Plätze der Warteliste angeboten |
 | Offen für alle | Plätze werden direkt vergeben; davor kommen neue Anmeldungen auf die Warteliste |
 
-Die Automatisierung *Anmelderunden* läuft täglich und **bittet um Freigabe**, bevor etwas gesendet wird; jede Familie bekommt eine Mail.
+Die Automatisierung *Anmelderunden* läuft täglich und **bittet um Freigabe**, bevor etwas gesendet wird; jede Empfängerin
+und jeder Empfänger bekommt eine Mail mit den eigenen Kindern (und den Rechnungen, die sie oder er zahlt, siehe unten).
 
 - *Antwort im Portal*: annehmen oder absagen, bis die Runde schließt.
 - *Bezahlung der ersten Rate*: Die Rechnung wird mit dem Angebot gesendet, die Zahlung nimmt den Platz an. Unbezahlte Plätze werden

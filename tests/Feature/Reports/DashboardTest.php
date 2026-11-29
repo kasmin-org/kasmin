@@ -64,7 +64,7 @@ class DashboardTest extends TestCase
         }
     }
 
-    public function test_global_search_finds_people_families_events_and_invoices(): void
+    public function test_global_search_finds_people_events_and_invoices(): void
     {
         app(Defaults::class)->install('en');
         app(DemoData::class)->generate('en', 3, 1);

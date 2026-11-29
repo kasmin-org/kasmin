@@ -42,7 +42,6 @@ class Docs
         'resources.public-' => 'admin/registration',
         'resources.groups' => 'admin/groups',
         'resources.membership-types' => 'admin/groups',
-        'resources.households' => 'admin/registration',
         'resources.people' => 'admin/registration',
         'resources.journal-entries' => 'admin/accounting',
         'resources.expense-claims' => 'admin/expenses',

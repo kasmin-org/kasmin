@@ -8,6 +8,8 @@ use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
+use App\Support\People\Children;
+use App\Support\People\Guardianships;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Infolists\Components\ViewEntry;
 use Filament\Schemas\Components\Section;
@@ -22,9 +24,12 @@ class PersonInfolist
                 TextEntry::make('first_name')->label(__('admin.person.first_name')),
                 TextEntry::make('last_name')->label(__('admin.person.last_name')),
                 TextEntry::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–'),
-                TextEntry::make('guardians.last_name')->label(__('admin.household.guardians'))
+                TextEntry::make('guardians.last_name')->label(__('admin.person.guardians'))->visible(fn () => Children::used())
                     ->formatStateUsing(fn ($state, Person $record) => $record->guardians->map->fullName()->implode(', '))->placeholder('–'),
-                TextEntry::make('households.name')->label(__('admin.household.plural'))->badge()->placeholder('–'),
+                TextEntry::make('payer')->label(__('people.payer.label'))->visible(fn (Person $record) => Children::used() && $record->guardians->isNotEmpty())
+                    ->state(fn (Person $record) => Guardianships::payerOf($record)?->fullName())->placeholder('–'),
+                TextEntry::make('address')->label(__('admin.person.address'))->state(fn (Person $record) => $record->addressLines() ?: null)->placeholder('–')
+                    ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
                 TextEntry::make('contactPoints.value')->label(__('admin.person.section_contacts'))->listWithLineBreaks()->placeholder('–'),
             ]),
             Section::make(__('admin.overview.title'))->collapsible()->schema([ViewEntry::make('overview')->hiddenLabel()->view('filament.person-overview')]),

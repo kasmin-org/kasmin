@@ -6,6 +6,8 @@ use App\Models\Event;
 use App\Models\EventDivision;
 use App\Models\EventUnit;
 use App\Models\Participation;
+use App\Support\People\Children;
+use App\Support\People\Families;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
@@ -17,6 +19,9 @@ use Illuminate\Support\Facades\DB;
  */
 class Divisions
 {
+    /** @var array<int, int> person => family key, worked out once per page */
+    private array $families = [];
+
     public const STATUSES = ['registered', 'confirmed', 'attended'];
 
     /** @param  array<string, mixed>  $options */
@@ -51,9 +56,12 @@ class Divisions
     {
         $roles = (array) $division->option('roles');
 
-        return Participation::query()->where('event_id', $division->event_id)->whereIn('status', self::STATUSES)
-            ->when($roles !== [], fn ($q) => $q->whereIn('role_key', $roles))->with('person.households', 'person.guardians')->get()
+        $people = Participation::query()->where('event_id', $division->event_id)->whereIn('status', self::STATUSES)
+            ->when($roles !== [], fn ($q) => $q->whereIn('role_key', $roles))->with('person')->get()
             ->filter(fn (Participation $p) => $p->person !== null)->sortBy(fn (Participation $p) => $p->person?->last_name.' '.$p->person?->first_name)->values();
+        $this->families += Families::keys($people->pluck('person_id')->all());
+
+        return $people;
     }
 
     /** @return array<int, int> participation id => unit id */
@@ -163,13 +171,8 @@ class Divisions
     public function facts(Participation $participation, Event $event): array
     {
         $person = $participation->person;
-        $families = [];
-        foreach ($person !== null ? $person->households : [] as $household) {
-            $families[] = 'h'.$household->id;
-        }
-        foreach ($person !== null ? $person->guardians : [] as $guardian) {
-            $families[] = 'g'.$guardian->id;
-        }
+        // Siblings: the same family, i.e. linked through legal guardians (R2); not without children and legal guardians (V6).
+        $families = $person !== null && Children::used() ? ['f'.($this->families[$person->id] ??= Families::key($person->id))] : [];
 
         return ['age' => $person?->ageAt($event->starts_at), 'gender' => (string) $person?->getAttribute('gender'), 'role' => $participation->role_key, 'families' => $families];
     }

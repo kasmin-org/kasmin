@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Consent;
+use App\Models\EmergencyContact;
 use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Person;
@@ -49,7 +50,7 @@ class PrivacyController extends ApiController
     /**
      * The copy of the data of a person and the children it is a legal guardian of – the same export as in the admin
      * interface and the portal. Needs audit:read and people:read, and health:read when the export holds answers to
-     * confidential questions (e.g. a safety sheet) or emergency contacts of the family. Every export is
+     * confidential questions (e.g. a safety sheet) or emergency contacts the person entered. Every export is
      * recorded in the audit log.
      */
     public function export(string $person): JsonResponse
@@ -104,10 +105,10 @@ class PrivacyController extends ApiController
         return $person->activeRoleKeys() !== [] ? [(string) __('privacy.has_roles')] : [];
     }
 
-    /** Whether the export holds emergency contacts: those of the families the person is a legal guardian of. */
+    /** Whether the export holds emergency contacts: those the person or one of its children entered (R2). */
     private function hasEmergencyContacts(Person $person): bool
     {
-        return $person->households()->wherePivot('role', 'guardian')->whereHas('emergencyContacts')->exists();
+        return EmergencyContact::query()->whereIn('person_id', [$person->id, ...$person->wards()->pluck('people.id')->all()])->exists();
     }
 
     /** Whether the export of the person (with the children it is a legal guardian of) holds answers to confidential questions. */

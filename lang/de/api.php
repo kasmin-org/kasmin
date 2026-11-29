@@ -7,7 +7,7 @@ return [
     'mcp' => 'Darf von KI-Assistenten (MCP) verwendet werden', 'mcp_hint' => 'Zusätzlich begrenzt durch die Einstellung „KI-Verarbeitung erlaubt“. Freigaben über MCP entscheiden braucht den Scope approvals:decide.',
     'created' => 'Token erstellt', 'created_hint' => 'Jetzt kopieren – es wird nur dieses eine Mal angezeigt:',
     'scope_help' => [
-        'people:read' => 'Personen, Familien, Rollen, Dubletten und öffentliche Formulare lesen', 'people:write' => 'Personen, Familien und Mitgliedschaften anlegen und ändern, Dubletten zusammenführen, Bewerbungen entscheiden',
+        'people:read' => 'Personen, Erziehungsberechtigte, Rollen, Dubletten und öffentliche Formulare lesen', 'people:write' => 'Personen, Erziehungsberechtigte und Mitgliedschaften anlegen und ändern, Dubletten zusammenführen, Bewerbungen entscheiden',
         'events:read' => 'Veranstaltungen und Teilnehmende lesen', 'events:write' => 'Veranstaltungen anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Preise, Runden, Dokumente, Vorlagen, Gruppen und Zimmer',
         'finance:read' => 'Rechnungen, Zahlungen, Rückzahlungen und Rechnungsarchiv lesen', 'finance:write' => 'Zahlungen erfassen und zuordnen, Rechnungen ausstellen, senden und stornieren, Rückzahlungen erledigen, Kosten von Veranstaltungen',
         'mail:read' => 'E-Mail-Vorlagen, Protokoll und Absenderprofile lesen', 'mail:write' => 'Vorlagen ändern, E-Mails senden',

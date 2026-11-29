@@ -5,20 +5,21 @@ namespace App\Http\Controllers;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\PortalPerson;
 use App\Support\Forms\Forms;
 use App\Support\Mail\Composer;
+use App\Support\People\Children;
+use App\Support\People\EmergencyContacts;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Legal guardians fill in and confirm the person forms of their children (SF13–SF16, SF22) and maintain the family's
- * emergency contacts (FD01–FD02).
+ * Legal guardians fill in and confirm the person forms of their children (SF13–SF16, SF22); everybody maintains its own
+ * further emergency contacts, which apply to its children too (FD01–FD02, R2).
  */
 class PortalFormController extends Controller
 {
@@ -89,30 +90,40 @@ class PortalFormController extends Controller
         }
     }
 
-    public function emergencyContacts(Request $request, string $household): View
+    /**
+     * The own further emergency contacts (they apply to the person and its children, R2) and the order of the legal
+     * guardians on the safety sheet of each own child with more than one.
+     */
+    public function emergencyContacts(Request $request): View
     {
-        $model = $this->household($request, $household);
+        $person = $this->guardian($request);
+        $children = Children::used() ? $person->wards()->orderBy('first_name')->get() : collect();
 
-        return view('portal.forms.emergency', ['household' => $model, 'guardians' => $this->forms->orderedGuardians($model)]);
+        return view('portal.forms.emergency', [
+            'person' => $person, 'contacts' => $person->emergencyContacts()->get(),
+            'orders' => $children->mapWithKeys(fn (Person $c) => [$c->public_id => ['child' => $c, 'guardians' => $this->forms->orderedGuardians($c)]])->filter(fn (array $o) => count($o['guardians']) > 1)->all(),
+        ]);
     }
 
-    public function saveEmergencyContacts(Request $request, string $household): RedirectResponse
+    public function saveEmergencyContacts(Request $request): RedirectResponse
     {
-        $model = $this->household($request, $household);
+        $person = $this->guardian($request);
         $data = $request->validate([
-            'order' => ['nullable', 'array', 'max:10'],
-            'order.*' => ['integer', 'min:1', 'max:10'],
-            'contacts' => ['nullable', 'array', 'max:5'],
+            'order' => ['nullable', 'array', 'max:50'],
+            'order.*' => ['array', 'max:10'],
+            'order.*.*' => ['integer', 'min:1', 'max:10'],
+            'contacts' => ['nullable', 'array', 'max:'.EmergencyContacts::MAX],
             'contacts.*.name' => ['nullable', 'string', 'max:120'],
             'contacts.*.relation' => ['nullable', 'string', 'max:60'],
             'contacts.*.phone' => ['nullable', 'string', 'max:40'],
         ]);
-        $model->emergencyContacts()->get()->each->delete();
-        foreach (array_values(array_filter((array) ($data['contacts'] ?? []), fn ($c) => ! empty($c['name']) && ! empty($c['phone']))) as $i => $contact) {
-            $model->emergencyContacts()->create($contact + ['sort' => $i]);
+        app(EmergencyContacts::class)->replace($person, (array) ($data['contacts'] ?? []), 'portal');
+        foreach ((array) ($data['order'] ?? []) as $child => $order) {
+            $model = $person->wards()->where('people.public_id', (string) $child)->first();
+            if ($model !== null) {
+                $this->forms->orderGuardians($model, array_map('intval', (array) $order));
+            }
         }
-
-        $this->forms->orderGuardians($model, array_map('intval', (array) ($data['order'] ?? [])));
 
         return redirect()->route('portal')->with('status', __('forms.emergency_saved'));
     }
@@ -144,10 +155,5 @@ class PortalFormController extends Controller
     private function form(string $key): Form
     {
         return Form::query()->where('key', $key)->where('kind', 'person')->where('active', true)->with('fields')->firstOrFail();
-    }
-
-    private function household(Request $request, string $publicId): Household
-    {
-        return $this->guardian($request)->households()->wherePivot('role', 'guardian')->where('households.public_id', $publicId)->firstOrFail();
     }
 }

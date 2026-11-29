@@ -12,7 +12,7 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Reads new messages of "send and receive" accounts (IMAP): assigns replies to people/families (ML04) and marks
+ * Reads new messages of "send and receive" accounts (IMAP): assigns replies to people (ML04) and marks
  * bounced mails (MS05). Messages stay in the mailbox; only metadata and the plain text are stored.
  */
 class Inbox
@@ -71,7 +71,7 @@ class Inbox
         IncomingMail::query()->create([
             'mail_account_id' => $account->id, 'message_id' => $id ?: null, 'in_reply_to' => $inReplyTo ?: null,
             'from_address' => $from, 'subject' => Str::limit($subject, 250), 'text' => Str::limit($text, 20000),
-            'person_id' => $personId, 'household_id' => $original?->household_id, 'outgoing_mail_id' => $original?->id,
+            'person_id' => $personId, 'outgoing_mail_id' => $original?->id,
             'kind' => $isBounce ? 'bounce' : 'reply', 'received_at' => $message->date() ?? now(),
         ]);
         if ($isBounce && $original !== null && ! BadAddresses::onlyDelayed($subject, $text)) {

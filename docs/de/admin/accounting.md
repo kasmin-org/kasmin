@@ -76,7 +76,8 @@ aus Lieferungen, Geleistete Anzahlungen, Abschreibungen …); ihre Namen lassen 
 schaut zuerst bei den eigenen Konten: Eines mit seinem Standardnamen (deutsch oder englisch) und seiner Art wird das Systemkonto,
 mit seinen Buchungen – z. B. ein eigenes Vermögenskonto *Geleistete Anzahlungen* aus einer früheren Version. Nur wenn es keines
 gibt, legt Kasmin das Konto in der Sprache der Installation an (mit einer Nummer, wenn ein Konto anderer Art den Namen hat, z. B.
-*Erhaltene Anzahlungen 2*).
+*Erhaltene Anzahlungen 2*). Das Konto *Guthaben* hieß bis 0.33 *Guthaben von Familien*; eine bestehende Installation behält den
+Namen, bis Sie ihn ändern. Guthaben gehören der zahlenden Person (siehe [Familien](families.md#wer-zahlt)).
 
 ## Perioden
 
@@ -163,7 +164,7 @@ Starttag noch **offen** ist, bucht Kasmin selbst als eine **Eröffnungsbuchung**
 | Offener Posten am Starttag | Aus | Konto, je Person |
 |---|---|---|
 | was von Rechnungen von vor dem Start noch zu zahlen ist | Rechnungen und Gutschriften, abzüglich ihrer Zahlungen von vor dem Start | *Forderungen* der zahlenden Person |
-| noch nicht verwendete Guthaben | Überzahlungen, Zahlungen stornierter Rechnungen, abzüglich Rückzahlungen von vor dem Start | *Guthaben von Familien* der Person |
+| noch nicht verwendete Guthaben | Überzahlungen, Zahlungen stornierter Rechnungen, abzüglich Rückzahlungen von vor dem Start | *Guthaben* der zahlenden Person |
 | noch nicht zugeordnete Zahlungen | Bankimport von vor dem Start | *Ungeklärte Zahlungen* |
 | noch zu erstattende Auslagen | Auslagen mit einem Beleg von vor dem Start, eingereicht oder freigegeben und nicht vor dem Start ausbezahlt (oder gespendet) | *Offene Auslagen* der Person |
 
@@ -195,7 +196,7 @@ offenen Posten, und auch die Bank und das Ergebnis der neuen Periode:
 |---|---|
 | eine zum Start offene Rechnung wird bezahlt | *Bank* an *Forderungen* (Zahlungstag), wie jede Zahlung |
 | eine Rechnung von vor dem Start wird storniert | die Gutschrift: *Ertrag* an *Forderungen* an ihrem Tag – sie mindert den Ertrag der neuen Periode |
-| eine Zahlung von vor dem Start wird ein Guthaben (Stornierung, Korrektur) | *Forderungen* an *Guthaben von Familien* (Tag der Änderung) |
+| eine Zahlung von vor dem Start wird ein Guthaben (Stornierung, Korrektur) | *Forderungen* an *Guthaben* (Tag der Änderung) |
 | ein Guthaben von vor dem Start wird zurückgezahlt / für eine Rechnung verwendet | *Guthaben* an *Bank* / *Guthaben* an *Forderungen* |
 | eine nicht zugeordnete Zahlung von vor dem Start wird zugeordnet / auf ein anderes Konto gebucht | *Ungeklärte Zahlungen* an *Forderungen* / an dieses Konto |
 | eine Auslage von vor dem Start wird freigegeben | nichts: der Aufwand gehört zur Zeit davor |
@@ -213,8 +214,8 @@ zurückgezahlt.
 |---|---|---|---|
 | 19.10. | Eröffnung: nichts ist offen (voll bezahlt) | – | – |
 | 10.11. | Gutschrift zu R12 | *Sonstige Einnahmen* 300,00 | *Forderungen* (Alex Ash) 300,00 |
-| 10.11. | die Zahlung vom 15.09. wird ein Guthaben | *Forderungen* (Alex Ash) 300,00 | *Guthaben von Familien* (Alex Ash) 300,00 |
-| 05.12. | Rückzahlung | *Guthaben von Familien* (Alex Ash) 300,00 | *Bank* 300,00 |
+| 10.11. | die Zahlung vom 15.09. wird ein Guthaben | *Forderungen* (Alex Ash) 300,00 | *Guthaben* (Alex Ash) 300,00 |
+| 05.12. | Rückzahlung | *Guthaben* (Alex Ash) 300,00 | *Bank* 300,00 |
 
 Ergebnis: die Bank −300,00, der Ertrag der Periode −300,00 (die Stornierung), und Alex Ash hat offene Posten von 0 – Forderungen 0,00
 und Guthaben 0,00. (Vor 0.33 wurde das Umbuchen der alten Zahlung nicht gebucht, und die offenen Posten zeigten −300,00 Forderung und
@@ -226,7 +227,7 @@ Weitere Beispiele (ebenfalls Tests):
   Person) 250,00 an *Allgemeiner Fonds* 250,00. Bezahlt am 05.11.: *Bank* 250,00 an *Forderungen* 250,00 – Forderungen 0,00, der
   Allgemeine Fonds hält die 250,00, die eingegangen sind.
 - **Ein Guthaben zum Start, später verwendet:** Rechnung über 100,00, im September mit 130,00 bezahlt. Eröffnung: *Allgemeiner Fonds*
-  30,00 an *Guthaben von Familien* (zahlende Person) 30,00. Am 02.11. wird eine neue Rechnung über 80,00 ausgestellt und das Guthaben
+  30,00 an *Guthaben* (zahlende Person) 30,00. Am 02.11. wird eine neue Rechnung über 80,00 ausgestellt und das Guthaben
   verwendet: *Guthaben* 30,00 an *Forderungen* 30,00 – 50,00 sind noch offen, das Guthaben ist 0,00, die Bank bewegt sich nicht.
 - **Eine Auslage, vor dem Start freigegeben und später ausbezahlt:** Die erste Periode wurde im Voraus angelegt; Kims Beleg vom
   03.10. über 42,00 wird am 10.10. freigegeben – gebucht wird nichts. Am Starttag hat die Eröffnung *Allgemeiner Fonds* 42,00 an
@@ -545,7 +546,7 @@ deshalb selbst **ab**:
   Fonds und Statistik der Veranstaltung haben sie dann im Jahr der Veranstaltung.
 
 Woher die Zeile kommt, ist gleich: eine Eingangsrechnung oder eine Auslage mit der Veranstaltung, eine eingegebene Buchung mit der
-Veranstaltung in einer Aufwandszeile, eine Rechnung an Familien für die Veranstaltung. Ohne Veranstaltung wird nichts abgegrenzt –
+Veranstaltung in einer Aufwandszeile, eine Rechnung für die Veranstaltung. Ohne Veranstaltung wird nichts abgegrenzt –
 wählen Sie die Veranstaltung (siehe [Die Veranstaltung einer Buchung](#die-veranstaltung-einer-buchung)).
 
 ### Das Beispiel: eine Anzahlung von 1.000,00 zwei Jahre im Voraus (ein Test von Kasmin)
@@ -560,7 +561,7 @@ Die Perioden sind Kalenderjahre. *Sommerlager 2029* beginnt am 22. Juli 2029, se
    │       1.000 → Unterkunft       │ es noch nicht            │         an Geleistete Anzahlungen 1.000
    │       an Verbindlichkeiten     │                          │       Erhaltene Anzahlungen 400 an
    │15.03. von der Bank bezahlt     │ Abschluss 2028:          │         Einnahmen aus Veranstaltungen 400
-   │15.11. Rechnung an Familie 400  │  noch abgegrenzt         │22.07. das Lager
+   │15.11. Rechnung an Zahlende 400 │  noch abgegrenzt         │22.07. das Lager
    │       Forderungen an           │                          │31.12. Abschluss 2029: beides im Ergebnis
    │       Erhaltene Anzahlungen 400│                          │       von 2029, der Fonds des Lagers
    │Abschluss 2027: Ergebnis        │                          │       trägt es
@@ -572,7 +573,7 @@ Die Perioden sind Kalenderjahre. *Sommerlager 2029* beginnt am 22. Juli 2029, se
 |---|---|---|---|
 | 10.03.2027 | Eingangsrechnung *Hillside Lodge* mit der Veranstaltung | *Geleistete Anzahlungen* (→ Unterkunft, Sommerlager) 1.000,00 | *Verbindlichkeiten aus Lieferungen* 1.000,00 |
 | 15.03.2027 | Zahlung | *Verbindlichkeiten aus Lieferungen* 1.000,00 | *Bank* 1.000,00 |
-| 15.11.2027 | Rechnung an eine Familie für das Lager 2029 | *Forderungen* 400,00 | *Erhaltene Anzahlungen* (→ Einnahmen aus Veranstaltungen) 400,00 |
+| 15.11.2027 | Rechnung an eine zahlende Person für das Lager 2029 | *Forderungen* 400,00 | *Erhaltene Anzahlungen* (→ Einnahmen aus Veranstaltungen) 400,00 |
 | 01.01.2029 | Anzahlung umgebucht (Kasmin) | *Unterkunft* (Sommerlager) 1.000,00 | *Geleistete Anzahlungen* 1.000,00 |
 | 01.01.2029 | Anzahlung umgebucht (Kasmin, dieselbe Buchung) | *Erhaltene Anzahlungen* 400,00 | *Einnahmen aus Veranstaltungen* (Sommerlager) 400,00 |
 
@@ -731,7 +732,7 @@ Rechnung steht:
 Ebenso ist die Auszahlung einer Auslage eine Ausgabe auf dem Konto und der Kostenstelle, mit denen die Auslage freigegeben wurde, und die
 Rückzahlung einer stornierten Rechnung nimmt die Einnahmen dieser Rechnung zurück.
 
-**Geld, das in einem offenen Posten wartet** – ein ausgegebener Vorschuss, eine Familie, die im Voraus zahlt (ein Guthaben), eine noch
+**Geld, das in einem offenen Posten wartet** – ein ausgegebener Vorschuss, eine Person, die im Voraus zahlt (ein Guthaben), eine noch
 nicht zugeordnete Zahlung (auf *Ungeklärte Zahlungen*) –, bleibt zuerst bei seinem Konto. Wird der offene Posten später in derselben Periode erledigt, bekommt das
 Geld die Kategorien dessen, was ihn erledigt hat:
 
@@ -744,7 +745,7 @@ Geld die Kategorien dessen, was ihn erledigt hat:
 ```
 
 **Sonstige Ein- und Auszahlungen** sind Geldbewegungen, die weder Einnahme noch Ausgabe sind: ein noch nicht verwendetes Guthaben einer
-Familie, ein Vorschuss, der am Ende der Periode noch nicht abgerechnet ist, ein Darlehen, der Kauf von Ausrüstung, die als Vermögen
+zahlenden Person, ein Vorschuss, der am Ende der Periode noch nicht abgerechnet ist, ein Darlehen, der Kauf von Ausrüstung, die als Vermögen
 geführt wird, und im ersten Jahr die Zahlungen offener Posten aus der Zeit vor dem Start der Buchhaltung (*Forderungen aus der Zeit vor
 dem Start*). Sie stehen in einem eigenen Abschnitt, damit die Rechnung immer aufgeht:
 
@@ -799,7 +800,7 @@ Die Vermögensübersicht zeigt an einem Tag, was die Organisation **hat** und wa
 
 - **Geld:** jedes Bank- und Kassakonto;
 - **Forderungen und sonstiges Vermögen:** offene Rechnungen, nicht abgerechnete Vorschüsse, Ausrüstung und jedes andere Vermögenskonto;
-- **Schulden:** offene Auslagen, Guthaben von Familien, Verbindlichkeiten, Darlehen und jedes andere Verbindlichkeitskonto;
+- **Schulden:** offene Auslagen, Guthaben, Verbindlichkeiten, Darlehen und jedes andere Verbindlichkeitskonto;
 - **Reinvermögen** = Vermögen − Schulden;
 - **Fonds und Eigenkapital:** wofür das Reinvermögen da ist – die Fonds, andere Eigenkapitalkonten und das noch nicht abgeschlossene
   Ergebnis. Reinvermögen und Fonds sind immer gleich; *Kontrolle (muss 0 sein)* zeigt es.

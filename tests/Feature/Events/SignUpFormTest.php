@@ -4,13 +4,13 @@ namespace Tests\Feature\Events;
 
 use App\Mail\ConfirmSignUpMail;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\SignUp;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -112,26 +112,29 @@ class SignUpFormTest extends TestCase
         $this->assertTrue(User::query()->where('email', 'robin@example.org')->exists());
     }
 
-    public function test_in_the_portal_only_a_family_or_an_open_sign_up_adds_children(): void
+    public function test_in_the_portal_only_legal_guardians_of_children_or_an_open_sign_up_add_children(): void
     {
         app(Defaults::class)->install('en');
-        // E.g. someone who confirmed a "stay informed" form: a login, but no family.
-        $person = Person::factory()->create(['last_name' => 'Stranger']);
+        // E.g. someone who confirmed a "stay informed" form: a login, but no children.
+        $person = Person::factory()->create(['last_name' => 'Stranger', 'street' => 'Main Street 1', 'postal_code' => '1010', 'city' => 'Town', 'country' => 'AT']);
         $user = User::query()->create(['name' => 'Sam Stranger', 'email' => 'sam@example.org', 'password' => 'x', 'person_id' => $person->id]);
         $child = ['first_name' => 'Kim', 'last_name' => 'Stranger', 'birth_date' => now()->subYears(9)->toDateString(), 'gender' => 'female'];
 
         $this->actingAs($user)->get('/portal')->assertOk()->assertDontSee(route('portal.child.create'));
         $this->actingAs($user)->get('/portal/children/new')->assertRedirect('/portal');
         $this->actingAs($user)->post('/portal/children', $child)->assertForbidden();
-        $this->assertFalse(Household::query()->where('name', 'Stranger')->exists());
+        $this->assertSame(0, $person->wards()->count());
 
-        // While signing up is open, adding a child is signing up.
+        // While signing up is open, adding a child is signing up: the child gets the address of who adds it, who pays.
         $this->openSignUp();
         $this->actingAs($user)->get('/portal')->assertSee(route('portal.child.create'));
         $this->actingAs($user)->post('/portal/children', $child)->assertRedirect();
-        $this->assertTrue(Household::query()->where('name', 'Stranger')->exists());
+        $kim = $person->wards()->sole();
+        $this->assertSame('Kim', $kim->first_name);
+        $this->assertSame($person->id, Guardianships::payerOf($kim)?->id);
+        $this->assertSame(['Main Street 1', '1010', 'Town', 'AT'], [$kim->street, $kim->postal_code, $kim->city, $kim->country]);
 
-        // With a family of their own, also when it is closed again.
+        // As a legal guardian of children, also when it is closed again.
         PublicForm::query()->where('kind', 'signup')->update(['active' => false]);
         $this->actingAs($user)->get('/portal/children/new')->assertOk();
     }

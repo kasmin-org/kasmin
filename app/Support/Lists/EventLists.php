@@ -95,7 +95,7 @@ class EventLists
     {
         return Participation::query()->where('event_id', $event->id)->whereIn('status', self::STATUSES)
             ->when($role !== null && $role !== '', fn ($q) => $q->where('role_key', $role))
-            ->with(['event', 'person.guardians.contactPoints', 'person.contactPoints', 'person.households.emergencyContacts'])->get()
+            ->with(['event', 'person.guardians.contactPoints', 'person.guardians.emergencyContacts', 'person.contactPoints', 'person.emergencyContacts'])->get()
             ->filter(fn (Participation $p) => $p->person !== null)
             ->sortBy(fn (Participation $p) => mb_strtolower($p->person?->last_name.' '.$p->person?->first_name))->values();
     }
@@ -142,7 +142,7 @@ class EventLists
                 (string) __('events.roles.'.$p->role_key), (string) __('events.status.'.$p->status), $this->person($p)->guardians->map->fullName()->implode(', ')];
         }
 
-        return $this->table('participants', [__('lists.no'), __('admin.person.last_name'), __('admin.person.first_name'), __('admin.person.gender'), __('admin.person.birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('admin.household.guardians')], $rows);
+        return $this->table('participants', [__('lists.no'), __('admin.person.last_name'), __('admin.person.first_name'), __('admin.person.gender'), __('admin.person.birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('admin.person.guardians')], $rows);
     }
 
     /**

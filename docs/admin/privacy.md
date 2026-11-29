@@ -3,8 +3,9 @@
 ## Deletion requests
 
 People can request the deletion of their data with the link in every mail. *Administration → Deletion and
-retention* lists the open requests. **Review** shows what will be deleted (contact data, login, form answers incl.
-safety sheets, mails, family and group links) and what must be kept, with the reason:
+retention* lists the open requests. **Review** shows what will be deleted (contact data, address, login, form answers incl.
+safety sheets, the emergency contacts the person entered, mails, links to legal guardians and children, group links) and
+what must be kept, with the reason:
 
 - invoices within the legal retention period (setting, default 7 years) – the name stays on the invoice;
 - participations, anonymised, for statistics (year of birth, role, year);
@@ -17,7 +18,12 @@ person (expense claims, advances, refunds) once their retention period is over. 
 it first.
 
 **Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest. It cannot be
-undone. Inform the person yourself.
+undone. Inform the person yourself. Children the person paid for get their next legal guardian as payer; answers given
+once for the family go to a sibling in the same event (see [Families](families.md)).
+
+The **copy of the data** (*People → (person) → Download data*, in the portal *Copy of my data*) holds the person and the children
+it is a legal guardian of, each with address and paying legal guardian, its legal guardians, the emergency contacts it
+entered and the invoices it pays.
 
 ## Retention of confidential data
 

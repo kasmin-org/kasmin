@@ -12,7 +12,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 
 | Scope | Erlaubt |
 |---|---|
-| `people:read` / `people:write` | Personen, Familien, Kontaktdaten, Erziehungsberechtigte, Mitgliedschaften, Gruppen und Mitgliedsarten lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden |
+| `people:read` / `people:write` | Personen, Kontaktdaten, Erziehungsberechtigte und wer zahlt, Mitgliedschaften, Gruppen und Mitgliedsarten lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Runden, Dokumente, Vorlagen, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan), Reihen, Vorlagen, Runden und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
 | `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Kosten und die Pauschalen einer Veranstaltung lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Buchungen, Berichte, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben, Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Kosten und die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen; buchen und stornieren, Perioden abschließen und wiedereröffnen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Zahlungsausgänge des Kontoauszugs zuordnen und buchen |
 | `mail:read` / `mail:write` | Mailvorlagen und ihre Versionen, Aussendungen, das Mailprotokoll, unzustellbare Adressen und Absenderprofile lesen / Vorlagen ändern und wiederherstellen, Aussendungen anlegen, vorbereiten und freigeben |
@@ -22,8 +22,8 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 | `approvals:decide` | Freigaben entscheiden (und Läufe direkt starten). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `import:write` | Personen importieren, Importe zurückrollen |
 | `audit:read` | das Audit-Protokoll, Einwilligungen und Löschanfragen lesen; mit `people:read` die Daten einer Person exportieren |
-| `health:read` | vertrauliche Werte von Formularen, z. B. des Sicherheitsblatts, und die vertraulichen Listen einer Veranstaltung (absichtlich getrennt; jeder Lesezugriff wird protokolliert) |
-| `health:write` | vertrauliche Werte ändern; die Erziehungsberechtigten müssen sie im Portal bestätigen |
+| `health:read` | vertrauliche Werte von Formularen, z. B. des Sicherheitsblatts, und die vertraulichen Listen einer Veranstaltung (absichtlich getrennt; jeder Lesezugriff wird protokolliert); mit `people:read` die Notfallkontakte einer Person |
+| `health:write` | vertrauliche Werte ändern; die Erziehungsberechtigten müssen sie im Portal bestätigen; mit `people:write` die Notfallkontakte einer Person |
 | `settings:write` | Einstellungen lesen und ändern – nicht Bankdaten, öffentliche Adresse, Testmodus, Einbettung, Zeitzone und KI-Einstellungen; Absenderprofile ändern; Webhooks |
 | `roles:write` | Rollen geben und nehmen – nie die Rolle Administration. Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `privacy:write` | Personen anonymisieren (kann nicht rückgängig gemacht werden). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
@@ -38,16 +38,16 @@ Basisadresse `https://your-kasmin.example/api/v1`, Header `Authorization: Bearer
   (OpenAPI 3.1 als JSON: `/docs/api.json`; jede Version liefert außerdem `openapi.json` mit).
 - Alles, was die Verwaltung kann, gibt es auch hier (siehe den [Vergleich](#vergleich-verwaltung-rest-und-mcp)
   am Ende). Ein Endpunkt ruft dieselbe Funktion auf wie die Seite. Mails, Einträge im Audit-Protokoll und Regeln sind also dieselben.
-- Listen, die lang werden können (`/people`, `/households`, `/events`, `/invoices`, `/payments`, `/refunds`,
+- Listen, die lang werden können (`/people`, `/events`, `/invoices`, `/payments`, `/refunds`,
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`), kommen in Seiten:
   `page` und `per_page` (Voreinstellung 50, höchstens 200) in der Anfrage und `meta` mit `total`, `page` und `last_page` in
-  der Antwort. Sie sind nach dem Neuesten sortiert, Personen und Familien nach Namen.
+  der Antwort. Sie sind nach dem Neuesten sortiert, Personen nach Namen.
 - Anlegen antwortet mit `201`. Wo es den Eintrag schon gab (eine Person, die schon Mitglied der Gruppe
-  in `POST /groups/{id}/members` oder der Familie ist oder schon erziehungsberechtigt ist), lautet die Antwort `200`, und nichts
+  in `POST /groups/{id}/members` ist oder schon erziehungsberechtigt ist), lautet die Antwort `200`, und nichts
   ändert sich. Eine Anfrage, die die Verwaltung ablehnen würde, antwortet mit `422` und einer `message`; ein fehlender Scope mit `403`.
 - Die API ist nur für die Verwaltung gedacht: Ein Token handelt immer für eine Administratorin oder einen Administrator, und es gibt keine API für
-  Familien oder andere Personen im Portal.
-- IDs von Personen, Familien und Veranstaltungen sind ihre öffentlichen IDs (ULIDs), keine Nummern der Datenbank. Alles andere
+  Erziehungsberechtigte oder andere Personen im Portal.
+- IDs von Personen und Veranstaltungen sind ihre öffentlichen IDs (ULIDs), keine Nummern der Datenbank. Alles andere
   (Teilnahmen, Rechnungen, Zahlungen, Gruppen, Einteilungen, Einheiten, Mitgliedsarten, Rollen, Formulare, Mailvorlagen,
   Automatisierungen, Raten …) hat eine Nummer – siehe [IDs und Namen](#ids-und-namen).
 - `GET /me` zeigt das verwendete Token: Name, Scopes, Ablauf und die Person, für die es handelt.
@@ -90,12 +90,26 @@ Scopes `people:read` / `people:write`.
 
 - `GET|POST /people`, `GET|PATCH /people/{id}` – suchen (`search`, `group`, `updated_since`), lesen, anlegen (die
   Felder einer Importzeile, festgehalten als Import, der zurückgerollt werden kann) und Name, Geburtsdatum, Geschlecht
-  und Sprache ändern.
+  und Adresse ändern (`street`, `postal_code`, `city`, `country` mit zwei Buchstaben, z. B. `AT`). `GET /people/{id}` zeigt
+  `address` und `payer` (ID und Name der zahlenden erziehungsberechtigten Person, `null` ohne Erziehungsberechtigte); bis 0.33
+  stand dort `families`.
 - Kontaktdaten: `GET|POST /people/{id}/contact-points` (`type` `email` oder `phone`, `value`, `purposes`,
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Die Adresse, mit der sich eine Person anmeldet, kann nicht entfernt werden.
-- Erziehungsberechtigte: `GET|POST /people/{id}/guardians` (`guardian` = ID der Person),
-  `DELETE /people/{id}/guardians/{guardian id}` beendet die Erziehungsberechtigung. Die Einstellung *Erziehungsberechtigte pro Familie (höchstens)*
-  gilt auch hier; Familien werden nicht geändert.
+- Erziehungsberechtigte: `GET|POST /people/{id}/guardians` (`guardian` = ID der Person; die Antwort führt die laufenden
+  Erziehungsberechtigten an, `pays` kennzeichnet die zahlende Person), `DELETE /people/{id}/guardians/{guardian id}` beendet die
+  Erziehungsberechtigung heute. Die zuerst verknüpfte erziehungsberechtigte Person zahlt; endet die Erziehungsberechtigung der
+  zahlenden Person, zahlt die nächste. `POST` antwortet mit `422` und der Meldung, wo die Verwaltung ablehnt: mehr als
+  *Erziehungsberechtigte pro Kind (höchstens)*, eine Person, die *Erziehungsberechtigung endet mit Alter* erreicht hat, die Person
+  selbst oder ihr eigenes Kind – und immer, solange *Kinder und Erziehungsberechtigte verwenden* aus ist.
+- Wer zahlt: `PUT /people/{id}/payer` (`payer` = ID einer laufenden erziehungsberechtigten Person des Kindes): Die Rechnungen für das
+  Kind und ihre Guthaben gehen ab jetzt an diese Person; jemand anderer ergibt `422`. Familien werden nicht gespeichert, die Endpunkte
+  `/households` aus 0.33 gibt es nicht mehr – siehe [Familien](families.md).
+- Notfallkontakte – Sicherheitsdaten wie die Liste *Notfallkontakte* einer Veranstaltung, sie brauchen also auch `health:read` /
+  `health:write`: `GET /people/{id}/emergency-contacts` – `all` wie auf dem Sicherheitsblatt (zuerst die Erziehungsberechtigten,
+  dann die weiteren Kontakte der Person und ihrer Erziehungsberechtigten) und `own`, die weiteren Kontakte, die die Person
+  eingetragen hat. `PUT /people/{id}/emergency-contacts` mit `contacts` (jeder mit `name` und `phone`, wahlweise `relation` und
+  `note`; `[]` entfernt sie) ersetzt die eigenen; sie gelten für die Person und für ihre Kinder. Mehr als 10 oder ein Kontakt ohne
+  `name` oder `phone` ergibt `422`.
 - Mitgliedschaften einer Person: `GET|POST /people/{id}/memberships` (`type` = ID oder Name einer Mitgliedsart, `starts_on`,
   `ends_on`), `PATCH /people/{id}/memberships/{number}` mit `ends_on` beendet eine Mitgliedschaft (`null` lässt sie wieder
   laufen). Eine Person hat pro Art höchstens eine laufende Mitgliedschaft.
@@ -115,21 +129,6 @@ Scopes `people:read` / `people:write`.
 
 Beispiel: `POST /people/{id}/memberships` mit `{"type": "Ordentliches Mitglied (Team, Vorstand)", "starts_on": "2027-01-01"}`
 (oder der `id` aus `GET /membership-types`).
-
-### Familien
-
-Scopes `people:read` / `people:write`.
-
-- `GET /households` (`search`), `GET /households/{id}` – mit Mitgliedern und `invoice_recipient`.
-- `POST /households` (`name`, `street`, `postal_code`, `city`, `country`) legt eine Familie ohne
-  Mitglieder an; `PATCH /households/{id}` ändert sie. `invoice_recipient` ist die ID einer der erziehungsberechtigten Personen der
-  Familie (`null` = wird automatisch gewählt); jemand anderer wird abgelehnt.
-- `POST /households/{id}/members/{person}` mit `role` `guardian` (erziehungsberechtigt) oder `child` fügt eine Person hinzu oder
-  ändert ihre Rolle; `DELETE /households/{id}/members/{person}` nimmt sie heraus. Wie in der Verwaltung werden die
-  Erziehungsberechtigten einer Familie die Erziehungsberechtigten ihrer Kinder; eine beendete Erziehungsberechtigung bleibt beendet, und
-  wer aus einer Familie herausgenommen wird, bleibt erziehungsberechtigt.
-
-Beispiel: `POST /households` mit `{"name": "Familie Esche", "street": "Eichenweg 1", "postal_code": "1010", "city": "Wien", "country": "AT"}`.
 
 ### Rollen
 
@@ -244,7 +243,7 @@ Scopes `finance:read` / `finance:write`.
   *Ausstellen und senden*; mit `send` `false` wird er nur ausgestellt. `POST /invoices/{number}/send` sendet eine ausgestellte
   Rechnung noch einmal. Nur Entwürfe können ausgestellt werden, und Entwürfe können nicht gesendet werden.
 - `POST /invoices/{number}/cancel` mit `reason` (**Pflicht**, steht auf der Gutschrift) storniert eine ausgestellte
-  Rechnung mit einer Gutschrift. Zahlungen zur Rechnung werden ein Guthaben der Familie mit einem Vorschlag zur Rückzahlung. Die
+  Rechnung mit einer Gutschrift. Zahlungen zur Rechnung werden ein Guthaben der zahlenden Person mit einem Vorschlag zur Rückzahlung. Die
   Antwort ist die Gutschrift.
 - `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`, `note`) erfasst eine Zahlung.
 - `GET /payments` (`match` = `auto`, `manual`, `suggested`, `unmatched`, `credit`, `refunded`, `other`). `unclear` `true`
@@ -252,14 +251,16 @@ Scopes `finance:read` / `finance:write`.
   wird. `POST /payments/{number}/assign` ordnet eine noch nicht zugeordnete (oder auf ein anderes Konto gebuchte) Zahlung einer
   offenen Rechnung zu (`invoice` = ihre Nummer; ohne sie wird die vorgeschlagene Rechnung bestätigt); die Buchhaltung bucht sie am
   Tag der Zuordnung von *Ungeklärte Zahlungen* auf die Forderungen. Was zu viel bezahlt wurde, wird ein Guthaben mit einem
-  Vorschlag zur Rückzahlung.
+  Vorschlag zur Rückzahlung. `credit_of` ist die ID der Person, der ein Guthaben gehört – die zahlende Person der Rechnung (bis
+  0.33 `family`).
 - `POST /payments/{number}/book-elsewhere` bucht eine Zahlung, die keine Rechnungszahlung ist – eine Spende, eine Förderung, eine
   Überweisung von einem eigenen Konto –, auf ein anderes Konto: `account` (ID, genauer Name oder Kontonummer; Ertrags-, Aufwands-,
   Verbindlichkeits- oder sonstiges Vermögenskonto oder ein anderes eigenes Bank- oder Kassakonto), `cost_center` (bei Erträgen und
   Aufwänden), `text` und `date` (ohne Angabe der Zahlungstag bzw. heute, wenn dessen Periode abgeschlossen ist; er braucht eine
   offene Periode). Die Antwort enthält `booked_elsewhere`. MCP: `book_payment_elsewhere`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` mit `date` (der Tag der
-  Überweisung, nicht in der Zukunft), `POST /refunds/{number}/keep`, wenn die Familie das Guthaben behält.
+  Überweisung, nicht in der Zukunft), `POST /refunds/{number}/keep`, wenn die zahlende Person das Guthaben behält.
+  `credit_of` ist die Person, der das Guthaben gehört, wie bei Zahlungen.
 - `GET /invoice-archive` (`search`, `status`) – die Rechnungen aus dem bisherigen System, nur zum Lesen.
 - Nur in der Verwaltung: der Bankimport aus einer Datei, das Aufteilen einer Zahlung auf mehrere Rechnungen, das Verwenden eines Guthabens für
   eine andere Rechnung und der ermäßigte Preis eines Platzes.
@@ -504,7 +505,7 @@ Scopes `mail:read` / `mail:write`.
 - **Texte sind einzelne Werte.** Namen, Bezeichnungen und Texte (Formulare mit ihren Feldern und Auswahlmöglichkeiten, Mitgliedsarten,
   Automatisierungen, Bezeichnungen von Raten, Stornobedingungen, Mailvorlagen) sind einfache Zeichenketten. Bis 0.27 waren
   sie Objekte mit einem Text pro Sprache (`{"de": …, "en": …}`); solche Eingaben werden weiter angenommen, und es wird der Text in
-  der Sprache der Installation genommen. Personen und Familien haben kein `locale` mehr.
+  der Sprache der Installation genommen. Personen haben kein `locale` mehr.
 - Versionen: `GET /mail-templates/{template}/versions` und `POST /mail-templates/{template}/versions/{version}/restore`.
   Das Wiederherstellen erzeugt eine neue Version; nichts geht verloren.
 - `GET|POST /mailings` (`template` = ID oder Name der Vorlage), `GET /mailings/{number}`, `POST /mailings/{number}/prepare`,
@@ -537,7 +538,8 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 - `GET /deletion-requests` – Personen, die die Löschung beantragt haben, mit dem, was gelöscht würde und was erhalten bliebe.
 - `GET /people/{id}/export` – die Kopie der Daten einer Person und der Kinder, für die sie erziehungsberechtigt ist,
   dieselbe wie in der Verwaltung. Braucht `audit:read` und `people:read`, und `health:read`, wenn der Export
-  Antworten auf vertrauliche Fragen enthält (z. B. ein Sicherheitsblatt). Jeder Export steht im Audit-Protokoll.
+  Antworten auf vertrauliche Fragen (z. B. ein Sicherheitsblatt) oder Notfallkontakte enthält, die die Person eingetragen hat.
+  Jeder Export steht im Audit-Protokoll.
 - `POST /people/{id}/anonymise` mit `reason`. Das kann nicht rückgängig gemacht werden. Mit `preview` `true` wird nichts geändert, und
   die Antwort zeigt, was gelöscht würde und was erhalten bliebe. Wo die Verwaltung ablehnt – z. B. weil die Person noch eine
   Rolle hat –, lautet die Antwort `422` mit `reasons`.
@@ -580,7 +582,9 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 
 - `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
   `POST /imports/{number}/rollback` (`import:write`).
-- `GET|PATCH /settings` (`settings:write`).
+- `GET|PATCH /settings` (`settings:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
+  ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `max_guardians` zählt
+  pro Kind.
 - `GET /audit` (`audit:read`).
 
 ### Webhooks über die API
@@ -623,8 +627,8 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Token | `who_am_i` | – |
 | Personen | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Kontaktdaten | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
-| Erziehungsberechtigte | `list_guardians` / `add_guardian`, `end_guardianship` | `people:read` / `people:write` |
-| Familien | `list_households`, `get_household` / `create_household`, `update_household`, `add_household_member`, `remove_household_member` | `people:read` / `people:write` |
+| Erziehungsberechtigte, wer zahlt | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
+| Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership` | `people:read` / `people:write` |
 | Rollen | `list_roles`, `list_person_roles` / `assign_role`, `remove_role` | `people:read` / `roles:write` **und** `approvals:decide` |
 | Doppelte Einträge | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
@@ -702,10 +706,11 @@ Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`,
 
 - `get_event_list` lehnt die vertraulichen Listen ab (Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen,
   Einwilligungen, Änderungen), und `list_event_lists` nennt sie nicht;
+- `get_emergency_contacts` und `save_emergency_contacts` werden abgelehnt;
 - `get_person_form` lässt die Antworten auf vertrauliche Fragen weg (ihre Felder stehen in `hidden`), und
   `update_person_form` lehnt es ab, sie zu schreiben;
 - `export_person_data` wird abgelehnt, wenn der Export Antworten auf vertrauliche Fragen oder Notfallkontakte
-  der Familie enthält;
+  enthält, die die Person eingetragen hat;
 - `list_public_submissions` zeigt nie Antworten auf vertrauliche Fragen, bei jeder Einstellung.
 
 Mit „Alle Daten“ zählen die Scopes wie in der REST-API, und jeder Lesezugriff auf vertrauliche Daten steht im Audit-Protokoll.
@@ -789,7 +794,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 |---|---|---|---|---|
 | Personen: suchen, lesen, anlegen, ändern | ja | ja | ja | – |
 | Kontaktdaten, Erziehungsberechtigte | ja | ja | ja | – |
-| Familien (households) | ja | ja | ja | – |
+| Wer zahlt, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (Notfallkontakte nur mit „Alle Daten“) | – |
 | Doppelte Einträge: anführen, zusammenführen, als verschieden markieren | ja | ja | ja | – |
 | Mitgliedschaften einer Person (Art zuweisen) | ja | ja | ja | – |
 | Mitgliedsarten | ja | ja | ja | – |
@@ -839,4 +844,4 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Benachrichtigungen (eigene Abonnements) | ja | entfällt (nur in der Verwaltung) | nein | gehören der angemeldeten Person |
 | Webhooks | ja | ja | teils (anführen, umbenennen, Ereignisse, schalten, löschen) | entfällt für MCP: anlegen, Adresse und Signatur-Geheimnis (absichtlich nicht für einen Assistenten) |
 | API-Tokens, Systemstatus, Datensicherungen, Update, Upgrade | ja | nein | nein | entfällt (absichtlich nur in der Verwaltung) |
-| Portal der Familie (eigene Daten, Kinder, Sicherheitsblatt) | ja | entfällt | entfällt | entschieden: Die API ist nur für die Verwaltung gedacht |
+| Portal (eigene Daten, Kinder, Sicherheitsblatt) | ja | entfällt | entfällt | entschieden: Die API ist nur für die Verwaltung gedacht |

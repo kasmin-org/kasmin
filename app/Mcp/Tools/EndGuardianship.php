@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('end_guardianship')]
-#[Description('Ends the guardianship of a legal guardian for a person today. The legal guardian stays a person and a member of its families.')]
+#[Description('Ends the guardianship of a legal guardian for a person today. The legal guardian stays a person; if it paid for the child, the next legal guardian pays.')]
 #[IsDestructive]
 class EndGuardianship extends ApiTool
 {

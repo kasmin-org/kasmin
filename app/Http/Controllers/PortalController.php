@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Form;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -12,13 +11,15 @@ use App\Models\User;
 use App\Support\Auth\PortalPerson;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Forms\Forms;
+use App\Support\People\Children;
 use App\Support\People\Guardians;
 use App\Support\People\Tasks;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Portal for legal guardians and participants (mobile first).
+ * Portal for legal guardians and participants (mobile first): own things, the own children (V6: only while children and
+ * legal guardians are used), invoices the person pays (R2).
  */
 class PortalController extends Controller
 {
@@ -27,26 +28,24 @@ class PortalController extends Controller
         /** @var User $user */
         $user = $request->user();
         $person = PortalPerson::for($request);
-        $households = $person?->households()->with(['members.contactPoints'])->get() ?? collect();
-
-        $householdIds = $person?->households()->wherePivot('role', 'guardian')->pluck('households.id') ?? collect();
-        $invoices = $person !== null ? Invoice::query()->where('status', '!=', 'draft')
-            ->where(fn ($q) => $q->where('payer_id', $person->id)->orWhereIn('household_id', $householdIds))
+        // Children and legal guardians (V6): without them, the portal shows only the person's own things.
+        $children = $person !== null && Children::used() ? $person->wards()->with(['guardians', 'payer'])->orderBy('first_name')->get() : collect();
+        // Only the invoices the person pays (R2), not those another legal guardian pays.
+        $invoices = $person !== null ? Invoice::query()->where('status', '!=', 'draft')->where('payer_id', $person->id)
             ->with('event')->latest('id')->limit(20)->get() : collect();
 
         return view('portal.index', [
             'invoices' => $invoices,
             'mails' => $person !== null ? OutgoingMail::query()->where('kind', '!=', 'notification')->where('person_id', $person->id)->whereIn('status', ['sent', 'queued', 'sending'])->latest('id')->limit(10)->get() : collect(),
             'person' => $person,
-            'households' => $households,
-            'tasks' => $person !== null ? app(Tasks::class)->for($person, $households->toBase(), $invoices->toBase()) : [],
+            'children' => $children,
+            'tasks' => $person !== null ? app(Tasks::class)->for($person, $invoices->toBase()) : [],
             'sheets' => $person !== null ? $this->sheets($person) : [],
             'pay' => InvoicePdf::organisation(),
             // Not in the preview of somebody else's portal.
             'teamEvents' => $person !== null && $user->person_id === $person->id ? Event::query()->whereIn('id', PortalTeamController::events($user))->orderBy('starts_at')->get() : collect(),
             'expenses' => $person !== null && $user->person_id === $person->id && PortalExpensesController::mayUse($person),
-            'wardIds' => $person !== null ? $person->wards()->pluck('people.id')->all() : [],
-            'guardiansLeft' => $households->mapWithKeys(fn (Household $h) => [$h->id => app(Guardians::class)->left($h)])->all(),
+            'invitable' => $person !== null ? app(Guardians::class)->invitable($person) : collect(),
             'limited' => $request->session()->get('login_scope') === 'limited',
         ]);
     }

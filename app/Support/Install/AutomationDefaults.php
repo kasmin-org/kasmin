@@ -36,7 +36,7 @@ class AutomationDefaults
             ],
             'deposit_invoices' => [
                 'name' => ['de' => 'Anzahlungsrechnungen', 'en' => 'Deposit invoices'],
-                'description' => ['de' => 'Erstellt und versendet die Anzahlungsrechnungen pro Familie.', 'en' => 'Creates and sends the deposit invoices per family.'],
+                'description' => ['de' => 'Erstellt und versendet die Anzahlungsrechnungen pro zahlender Person.', 'en' => 'Creates and sends the deposit invoices per paying person.'],
                 'action' => 'invoice_run', 'config' => ['installment' => 'pos:1', 'send' => true], 'trigger' => 'manual', 'mode' => 'confirm',
             ],
             'balance_invoices' => [
@@ -81,7 +81,7 @@ class AutomationDefaults
             ],
             'membership_invoices' => [
                 'name' => ['de' => 'Mitgliedsbeiträge', 'en' => 'Membership fees'],
-                'description' => ['de' => 'Erstellt und versendet die Rechnungen für den Mitgliedsbeitrag des Jahres pro Familie.', 'en' => 'Creates and sends the invoices for the membership fee of the year per family.'],
+                'description' => ['de' => 'Erstellt und versendet die Rechnungen für den Mitgliedsbeitrag des Jahres pro zahlender Person.', 'en' => 'Creates and sends the invoices for the membership fee of the year per paying person.'],
                 'action' => 'membership_invoices', 'config' => ['send' => true], 'trigger' => 'manual', 'mode' => 'confirm',
             ],
             'safety_sheet_reminders' => [

@@ -111,6 +111,11 @@ class Duplicates
                 }
             }
             DB::table('guardianships')->whereColumn('guardian_id', 'child_id')->delete();
+            DB::table('people')->whereColumn('payer_id', 'id')->update(['payer_id' => null]);
+            // The address: the kept person's, otherwise the duplicate's (R2).
+            if (! $keep->hasAddress() && $duplicate->hasAddress()) {
+                $keep->forceFill(['street' => $duplicate->street, 'postal_code' => $duplicate->postal_code, 'city' => $duplicate->city, 'country' => $duplicate->country]);
+            }
             $seen = [];
             foreach ($keep->contactPoints()->orderByDesc('is_primary')->orderBy('id')->get() as $point) {
                 $key = $point->type.':'.Str::lower((string) $point->value);

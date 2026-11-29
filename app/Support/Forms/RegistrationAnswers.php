@@ -9,6 +9,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
+use App\Support\People\Families;
 use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -27,12 +28,28 @@ class RegistrationAnswers
         return $id === null ? null : Form::query()->where('kind', 'registration')->where('active', true)->with('fields')->whereKey($id)->first();
     }
 
-    /** Family questions are asked once: not again for the next child of the family. */
+    /**
+     * Family questions are asked once: not again for the next child of the family (everybody linked through legal
+     * guardians, R2).
+     */
     public function asksFamily(Event $event, Form $form, Person $person): bool
     {
-        $household = $person->households()->first();
+        return $this->familyAnswer($event->id, $form, $person) === null;
+    }
 
-        return $household === null || ! RegistrationAnswer::query()->where('event_id', $event->id)->where('form_id', $form->id)->where('household_id', $household->id)->exists();
+    /**
+     * The answer to the family questions given for any child of the family; null for a person without legal guardians
+     * or children (it answers everything itself).
+     */
+    private function familyAnswer(int $eventId, Form $form, Person $person): ?RegistrationAnswer
+    {
+        $family = Families::members($person->id);
+        if (count($family) < 2) {
+            return null;
+        }
+
+        return RegistrationAnswer::query()->where('event_id', $eventId)->where('form_id', $form->id)->whereNull('participation_id')
+            ->whereIn('person_id', $family)->latest('id')->first();
     }
 
     /**
@@ -70,14 +87,13 @@ class RegistrationAnswers
      */
     public function values(Participation $participation, Form $form): array
     {
-        $household = $participation->person?->households()->first();
         $values = [];
-        foreach (RegistrationAnswer::query()->where('event_id', $participation->event_id)->where('form_id', $form->id)
-            ->where(fn ($q) => $q->where('participation_id', $participation->id)->when($household !== null, fn ($q) => $q->orWhere('household_id', $household?->id)))->get() as $answer) {
+        foreach (RegistrationAnswer::query()->where('event_id', $participation->event_id)->where('form_id', $form->id)->where('participation_id', $participation->id)->get() as $answer) {
             $values += $answer->allValues();
         }
+        $family = $participation->person !== null ? $this->familyAnswer($participation->event_id, $form, $participation->person) : null;
 
-        return $values;
+        return $values + ($family?->allValues() ?? []);
     }
 
     public function editable(Event $event): bool
@@ -91,12 +107,15 @@ class RegistrationAnswers
     public function save(Participation $participation, Form $form, array $values, ?Person $by): void
     {
         DB::transaction(function () use ($participation, $form, $values, $by) {
-            $household = $participation->person?->households()->first();
+            $person = $participation->person;
+            $inFamily = $person !== null && count(Families::members($person->id)) > 1;
             $family = $form->fields->where('scope', 'family');
-            $own = $household === null ? $form->fields : $form->fields->where('scope', '!=', 'family');
-            $changed = $this->store($participation, $form, $own, $values, $by, ['participation_id' => $participation->id, 'household_id' => null]);
-            if ($household !== null && $family->contains(fn (FormField $f) => array_key_exists($f->key, $values))) {
-                $changed = array_merge($changed, $this->store($participation, $form, $family, $values, $by, ['participation_id' => null, 'household_id' => $household->id]));
+            $own = ! $inFamily ? $form->fields : $form->fields->where('scope', '!=', 'family');
+            $changed = $this->store($participation, $form, $own, $values, $by, ['participation_id' => $participation->id, 'person_id' => null]);
+            if ($inFamily && $family->contains(fn (FormField $f) => array_key_exists($f->key, $values))) {
+                // Kept at the child they were first given for; another child of the family changes the same answer.
+                $existing = $this->familyAnswer($participation->event_id, $form, $person);
+                $changed = array_merge($changed, $this->store($participation, $form, $family, $values, $by, ['participation_id' => null, 'person_id' => $existing->person_id ?? $person->id]));
             }
             if ($changed !== []) {
                 Audit::record('registration.answers_saved', $participation, null, ['form' => $form->key, 'form_version' => $form->version, 'changed_fields' => $changed]); // keys only
@@ -107,7 +126,7 @@ class RegistrationAnswers
     /**
      * @param  Collection<int, FormField>  $fields
      * @param  array<string, mixed>  $values
-     * @param  array{participation_id: int|null, household_id: int|null}  $owner
+     * @param  array{participation_id: int|null, person_id: int|null}  $owner
      * @return list<string> changed fields
      */
     private function store(Participation $participation, Form $form, Collection $fields, array $values, ?Person $by, array $owner): array

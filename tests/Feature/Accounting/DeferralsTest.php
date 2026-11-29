@@ -117,7 +117,7 @@ class DeferralsTest extends TestCase
         $this->assertSame(['Prepaid expenses', 'Accommodation', $this->center->id, $this->camp->id], [$line->account?->name, $line->deferredAccount?->name, $line->cost_center_id, $line->event_id]);
         $this->assertSame([0, 100000, -100000], [$this->expense('Accommodation', '2027'), $this->balance('prepaid_expenses', '2027-12-31'), $this->balance('bank', '2027-12-31')]);
 
-        // 15.11.2027: the families get the deposit invoice of 2029 already – income of 2029, a liability until then.
+        // 15.11.2027: the payers get the deposit invoice of 2029 already – income of 2029, a liability until then.
         $draft = app(Invoices::class)->single(Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']), [['description' => 'Deposit camp 2029', 'amount_cents' => 40000,
             'revenue_account_id' => Account::system('event_income')->id, 'cost_center_id' => $this->center->id]]);
         $draft->update(['event_id' => $this->camp->id]);

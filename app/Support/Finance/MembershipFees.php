@@ -2,16 +2,16 @@
 
 namespace App\Support\Finance;
 
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Membership;
 use App\Models\Person;
+use App\Support\People\Guardianships;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Yearly membership fees (PR04), one invoice per family. A fee that was already invoiced as the deposit of an event of the
+ * Yearly membership fees (PR04), one invoice per paying person (R2: a child's paying legal guardian). A fee that was already invoiced as the deposit of an event of the
  * same year is not invoiced again.
  */
 class MembershipFees
@@ -19,7 +19,7 @@ class MembershipFees
     /** @return Collection<string, Collection<int, Membership>> */
     public function pending(int $year): Collection
     {
-        $memberships = Membership::query()->with('type', 'person.households', 'person.guardians')
+        $memberships = Membership::query()->with('type', 'person')
             ->whereDate('starts_on', '<=', $year.'-12-31')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $year.'-01-01'))
             ->whereHas('type', fn ($q) => $q->where('fee_cents', '>', 0)->where('pays_fee', true))
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->get()->unique('person_id')
@@ -28,7 +28,7 @@ class MembershipFees
 
         $groups = [];
         foreach ($memberships as $m) {
-            $groups[(string) ($m->person?->households->first()->id ?? 'p'.$m->person_id)][] = $m;
+            $groups['payer:'.($m->person !== null ? $this->payer($m->person)->id : 'p'.$m->person_id)][] = $m;
         }
 
         return collect($groups)->mapWithKeys(fn (array $g, int|string $key) => [(string) $key => collect($g)]);
@@ -39,14 +39,13 @@ class MembershipFees
     {
         /** @var Membership $first */
         $first = $group->first();
-        $household = $first->person?->households->first();
-        $payer = $this->payer($household, $first->person);
+        $payer = $first->person !== null ? $this->payer($first->person) : null;
         $locale = $payer->locale ?? app()->getLocale();
 
-        return DB::transaction(function () use ($year, $group, $household, $payer, $locale) {
+        return DB::transaction(function () use ($year, $group, $payer, $locale) {
             $invoice = Invoice::query()->create([
-                'household_id' => $household?->id, 'payer_id' => $payer?->id, 'installment_key' => 'membership-'.$year, 'created_by_id' => auth()->id(),
-                'payer_name' => $payer?->fullName(), 'payer_address' => $household ? trim(implode("\n", array_filter([$household->getAttribute('street'), trim($household->getAttribute('postal_code').' '.$household->getAttribute('city'))]))) : null,
+                'payer_id' => $payer?->id, 'installment_key' => 'membership-'.$year, 'created_by_id' => auth()->id(),
+                'payer_name' => $payer?->fullName(), 'payer_address' => $payer?->addressLines() ?: null,
             ]);
             $sort = 0;
             foreach ($group as $m) {
@@ -62,8 +61,9 @@ class MembershipFees
         });
     }
 
-    private function payer(?Household $household, ?Person $person): ?Person
+    /** The paying legal guardian of a member who has legal guardians, else the member. */
+    private function payer(Person $person): Person
     {
-        return $household->invoiceRecipient ?? $household?->guardians()->first() ?? $person?->guardians->first() ?? $person;
+        return Guardianships::payerOf($person) ?? $person;
     }
 }

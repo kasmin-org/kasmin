@@ -314,7 +314,7 @@ class CampYearTest extends TestCase
         $run = $this->approve('safety_sheet_reminders');
         $labels = array_column($run->plan, 'label');
         sort($labels);
-        $this->assertSame(['Ash (Aspen Ash)', 'Cedar (Cy Cedar)'], $labels, 'only children without a sheet');
+        $this->assertSame(['Aspen Ash', 'Cy Cedar'], $labels, 'only children without a sheet (families have no stored name)');
         $request = $this->mail('ash', 'Please fill in or confirm the safety sheet');
         $this->assertStringContainsString('Aspen', $request->html);
         $this->assertStringNotContainsString('Alder', $request->html);
@@ -499,9 +499,10 @@ class CampYearTest extends TestCase
         return $result;
     }
 
+    /** The invoice of the paying legal guardian of a family (all of them have the last name of the family). */
     private function invoice(string $family, string $installment): Invoice
     {
-        return Invoice::query()->where('type', 'invoice')->where('installment_key', $installment)->whereHas('household', fn ($q) => $q->where('name', $family))->with('lines')->sole();
+        return Invoice::query()->where('type', 'invoice')->where('installment_key', $installment)->whereHas('payer', fn ($q) => $q->where('last_name', $family))->with('lines')->sole();
     }
 
     /**

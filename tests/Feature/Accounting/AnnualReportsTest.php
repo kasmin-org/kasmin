@@ -327,15 +327,15 @@ class AnnualReportsTest extends TestCase
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
         $deposit = $this->invoice([['description' => 'Deposit', 'amount_cents' => 10000]], null, $event);
         app(Payments::class)->record($deposit, 13000, Carbon::now()); // 30.00 too much: a credit
-        $this->assertSame(['Income from events' => 10000, 'Credits of families' => 3000],
-            array_intersect_key($this->rows($this->cash($period)), array_flip(['Income from events', 'Credits of families'])), 'until it is used, the credit is no income');
+        $this->assertSame(['Income from events' => 10000, 'Credits' => 3000],
+            array_intersect_key($this->rows($this->cash($period)), array_flip(['Income from events', 'Credits'])), 'until it is used, the credit is no income');
 
         $this->on('2027-02-01');
         $rest = $this->invoice([['description' => 'Balance', 'amount_cents' => 35000]], null, $event);
         app(Credits::class)->useFor(Payment::query()->where('match', 'credit')->sole(), $rest);
         $cash = $this->rows($this->cash($period));
         $this->assertSame(13000, $cash['Income from events']);
-        $this->assertArrayNotHasKey('Credits of families', $cash, 'the credit paid the balance');
+        $this->assertArrayNotHasKey('Credits', $cash, 'the credit paid the balance');
 
         // Another invoice is paid, cancelled and paid back: income and refund cancel out.
         $this->on('2027-03-01');

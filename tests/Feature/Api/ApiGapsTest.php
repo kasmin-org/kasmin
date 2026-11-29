@@ -133,7 +133,7 @@ class ApiGapsTest extends TestCase
         $adult = Person::factory()->create(['birth_date' => now()->subYears(30)->toDateString()]);
         $this->withToken($token)->postJson("/api/v1/people/{$adult->public_id}/guardians", ['guardian' => $three->public_id])->assertUnprocessable();
 
-        // Ending keeps the row, so the family page does not bring the guardianship back; a place is free again.
+        // Ending keeps the row (ends_on) for the history; a place is free again.
         $this->withToken($token)->deleteJson("$url/{$one->public_id}")->assertOk()->assertJsonCount(1, 'data');
         $this->assertNotNull(DB::table('guardianships')->where(['guardian_id' => $one->id, 'child_id' => $ann->id])->value('ends_on'));
         $this->withToken($token)->deleteJson("$url/{$one->public_id}")->assertNotFound();

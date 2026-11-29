@@ -2,19 +2,21 @@
 
 namespace Tests\Feature\People;
 
-use App\Models\Household;
+use App\Filament\Resources\People\Pages\ViewPerson;
+use App\Filament\Resources\People\RelationManagers\EmergencyContactsRelationManager;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Demo\DemoData;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\People\Overview;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Tests\TestCase;
 
 /**
- * Person page and family page show everything in one place, each block only with the right for it (AD20, AD22).
+ * The person page shows everything in one place, each block only with the right for it (AD20, AD22).
  */
 class OverviewTest extends TestCase
 {
@@ -34,24 +36,31 @@ class OverviewTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         app(DemoData::class)->generate('en', 6, 2);
-        $household = Household::query()->whereHas('children')->firstOrFail();
-        $child = $household->children()->whereHas('participations')->firstOrFail();
+        $child = Person::query()->whereNotNull('payer_id')->whereHas('guardians')->whereHas('participations')->firstOrFail();
+        $payer = Guardianships::payerOf($child);
+        $this->assertNotNull($payer);
         $admin = $this->user('administrator');
         $treasurer = $this->user('treasurer');
         $safety = $this->user('safety_officer');
 
         $forAdmin = app(Overview::class)->person($child, $admin);
         $this->assertNotSame([], $forAdmin['guardians']);
+        $this->assertSame($payer->fullName(), $forAdmin['payer']['name'] ?? null);
         $this->assertNotSame([], $forAdmin['events']);
         $this->assertIsArray($forAdmin['invoices']);
         $this->assertIsArray($forAdmin['consents']);
+        $this->assertContains($child->fullName(), array_column(app(Overview::class)->person($payer, $admin)['children'], 'name'));
         $this->assertNull(app(Overview::class)->person($child, $safety)['invoices'], 'no finance without the right');
-        $this->assertNull(app(Overview::class)->household($household, $treasurer)['emergency'], 'emergency contacts only with the safety right');
-        $this->assertIsArray(app(Overview::class)->household($household, $safety)['emergency']);
-        $this->assertIsArray(app(Overview::class)->household($household, $treasurer)['invoices']);
+        $this->assertIsArray(app(Overview::class)->person($payer, $treasurer)['invoices']);
+        // Emergency contacts only with the safety right or the right to change people.
+        foreach ([[$treasurer, false], [$safety, true], [$admin, true]] as [$viewer, $sees]) {
+            $this->actingAs($viewer);
+            $this->assertSame($sees, EmergencyContactsRelationManager::canViewForRecord($child, ViewPerson::class), $viewer->name);
+        }
 
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/people/'.$child->id)->assertOk()->assertSee('data-person-overview', false)->assertSee($forAdmin['guardians'][0]['name']);
-        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/households/'.$household->id.'/edit')->assertOk()->assertSee('data-household-overview', false)->assertSee('Invoices go to');
+        $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/people/'.$child->id)->assertOk()->assertSee('data-person-overview', false)
+            ->assertSee($forAdmin['guardians'][0]['name'])->assertSee('Pays');
+        $this->get('/admin/people/'.$payer->id)->assertOk()->assertSee($child->fullName());
     }
 }

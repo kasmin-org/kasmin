@@ -5,7 +5,6 @@ namespace App\Support\Privacy;
 use App\Models\Consent;
 use App\Models\FormResponse;
 use App\Models\GroupWaitlistEntry;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\Membership;
 use App\Models\OutgoingMail;
@@ -13,6 +12,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\Guardianships;
 
 /**
  * Copy of the data of a person and the children it is a legal guardian of (N03, Art. 15 and 20 GDPR).
@@ -22,19 +22,13 @@ class DataExport
     /** @return array<string, mixed> */
     public function for(Person $person): array
     {
-        $households = $person->households()->with('members', 'emergencyContacts')->get();
-        $own = $households->filter(fn (Household $h) => $h->members->contains(fn (Person $m) => $m->is($person) && $m->getRelationValue('pivot')?->getAttribute('role') === 'guardian'));
-        $invoices = Invoice::query()->where('status', '!=', 'draft')->where(fn ($q) => $q->where('payer_id', $person->id)->orWhereIn('household_id', $own->pluck('id')))->with('lines', 'payments')->get();
+        $invoices = Invoice::query()->where('status', '!=', 'draft')->where('payer_id', $person->id)->with('lines', 'payments')->get();
 
         return [
             'exported_at' => now()->toIso8601String(),
             'person' => $this->person($person, $person),
             'children' => $person->wards()->get()->map(fn (Person $c) => $this->person($c, $person))->values()->all(),
-            'families' => $own->map(fn (Household $h) => [
-                'name' => $h->name, 'street' => $h->getAttribute('street'), 'postal_code' => $h->getAttribute('postal_code'), 'city' => $h->getAttribute('city'), 'country' => $h->getAttribute('country'),
-                'members' => $h->members->map(fn (Person $m) => ['name' => $m->fullName(), 'role' => $m->getRelationValue('pivot')?->getAttribute('role')])->values()->all(),
-                'emergency_contacts' => $h->emergencyContacts->map(fn ($c) => ['name' => $c->getAttribute('name'), 'relation' => $c->getAttribute('relation'), 'phone' => $c->getAttribute('phone')])->values()->all(),
-            ])->values()->all(),
+            'legal_guardians' => $person->guardians()->get()->map(fn (Person $g) => $g->fullName())->values()->all(),
             'invoices' => $invoices->map(fn (Invoice $i) => ['number' => $i->number, 'type' => $i->type, 'status' => $i->status, 'issued_on' => $i->issued_on?->toDateString(), 'due_on' => $i->due_on?->toDateString(), 'total' => $i->total_cents / 100, 'paid' => $i->paid_cents / 100, 'currency' => $i->currency,
                 'lines' => $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'discount' => $l->discount_cents / 100, 'discount_label' => $l->discount_label])->values()->all(),
                 'payments' => $i->payments->map(fn ($p) => ['paid_on' => $p->paid_on->toDateString(), 'amount' => $p->amount_cents / 100])->values()->all()])->values()->all(),
@@ -50,6 +44,9 @@ class DataExport
 
         return [
             'first_name' => $person->first_name, 'last_name' => $person->last_name, 'birth_date' => $person->birth_date?->toDateString(), 'gender' => $person->getAttribute('gender'),
+            'address' => ['street' => $person->street, 'postal_code' => $person->postal_code, 'city' => $person->city, 'country' => $person->country],
+            'paying_legal_guardian' => Guardianships::payerOf($person)?->fullName(),
+            'emergency_contacts' => $person->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'note' => $c->note])->values()->all(),
             'contacts' => $person->contactPoints()->get()->map(fn ($c) => ['type' => $c->type, 'value' => $c->value])->values()->all(),
             'memberships' => $person->memberships()->with('type')->get()->map(fn (Membership $m) => ['type' => $m->type?->label(), 'from' => (string) $m->getAttribute('starts_on'), 'to' => $m->getAttribute('ends_on') !== null ? (string) $m->getAttribute('ends_on') : null])->values()->all(),
             'groups' => $person->groups()->pluck('name')->all(),

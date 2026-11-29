@@ -5,7 +5,6 @@ namespace App\Support\Mail;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Mailing;
 use App\Models\Participation;
 use App\Models\Person;
@@ -43,13 +42,13 @@ class Mailings
                 ->when(! empty($r['statuses'] ?? []), fn ($q) => $q->whereIn('status', $r['statuses'] ?? []))->pluck('person_id'));
         }
 
-        return Person::query()->whereIn('id', $ids->unique())->with(['guardians', 'households'])->get();
+        return Person::query()->whereIn('id', $ids->unique())->with(['guardians'])->get();
     }
 
     /**
      * Final recipients with what each mail is about; excluded people with the reason (MM04, MM05).
      *
-     * @return array{mails: list<array{to: Person, children: list<Person>, household: ?Household}>, excluded: list<array{person: Person, reason: string}>}
+     * @return array{mails: list<array{to: Person, children: list<Person>}>, excluded: list<array{person: Person, reason: string}>}
      */
     public function plan(Mailing $mailing): array
     {
@@ -92,7 +91,7 @@ class Mailings
                     continue;
                 }
                 $key = $mailing->one_per_family ? 'p'.$target->id : 'p'.$target->id.'-'.$subject->id;
-                $mails[$key] ??= ['to' => $target, 'children' => [], 'household' => $subject->households->first()];
+                $mails[$key] ??= ['to' => $target, 'children' => []];
                 if ($target->id !== $subject->id) {
                     $mails[$key]['children'][] = $subject;
                 }
@@ -134,7 +133,7 @@ class Mailings
         }
         $count = 0;
         foreach ($this->plan($mailing)['mails'] as $mail) {
-            $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children'], 'household' => $mail['household']],
+            $created = $this->composer->queue($template, $mail['to'], ['children' => $mail['children']],
                 $template->category === 'newsletter' ? 'newsletter' : 'mailing', 'held', $mailing->id, $this->attachments($mailing) ?: null);
             if ($created !== null && $mailing->sender_profile_id !== null) {
                 $created->forceFill(['sender_profile_id' => $mailing->sender_profile_id])->save();

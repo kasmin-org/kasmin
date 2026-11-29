@@ -22,7 +22,6 @@ use App\Http\Controllers\Api\FormsController;
 use App\Http\Controllers\Api\FundsController;
 use App\Http\Controllers\Api\GroupsController;
 use App\Http\Controllers\Api\GuardiansController;
-use App\Http\Controllers\Api\HouseholdsController;
 use App\Http\Controllers\Api\ImportsController;
 use App\Http\Controllers\Api\MailController;
 use App\Http\Controllers\Api\MailLogController;
@@ -68,6 +67,9 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/people/{person}/guardians', [GuardiansController::class, 'index']);
     Route::post('/people/{person}/guardians', [GuardiansController::class, 'store']);
     Route::delete('/people/{person}/guardians/{guardian}', [GuardiansController::class, 'destroy']);
+    Route::put('/people/{person}/payer', [GuardiansController::class, 'payer']);
+    Route::get('/people/{person}/emergency-contacts', [GuardiansController::class, 'emergencyContacts']);
+    Route::put('/people/{person}/emergency-contacts', [GuardiansController::class, 'saveEmergencyContacts']);
     Route::get('/people/{person}/memberships', [MembershipsController::class, 'index']);
     Route::post('/people/{person}/memberships', [MembershipsController::class, 'store']);
     Route::patch('/people/{person}/memberships/{membership}', [MembershipsController::class, 'update'])->whereNumber('membership');
@@ -78,12 +80,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/duplicates', [DuplicatesController::class, 'index']);
     Route::post('/duplicates/merge', [DuplicatesController::class, 'merge']);
     Route::post('/duplicates/dismiss', [DuplicatesController::class, 'dismiss']);
-    Route::get('/households', [PeopleController::class, 'households']);
-    Route::get('/households/{household}', [PeopleController::class, 'household']);
-    Route::post('/households', [HouseholdsController::class, 'store']);
-    Route::patch('/households/{household}', [HouseholdsController::class, 'update']);
-    Route::post('/households/{household}/members/{person}', [HouseholdsController::class, 'addMember']);
-    Route::delete('/households/{household}/members/{person}', [HouseholdsController::class, 'removeMember']);
 
     Route::get('/membership-types', [MembershipTypesController::class, 'index']);
     Route::post('/membership-types', [MembershipTypesController::class, 'store']);

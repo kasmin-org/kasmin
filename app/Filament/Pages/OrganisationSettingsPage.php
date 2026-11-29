@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
 use App\Support\Mail\MailImages;
+use App\Support\People\Children;
 use App\Support\Settings;
 use BackedEnum;
 use Filament\Forms\Components\ColorPicker;
@@ -86,15 +87,15 @@ class OrganisationSettingsPage extends SettingsPage
                 Textarea::make('mail_footer')->label(__('admin.settings.mail_footer'))->rows(3)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('mail_footer')),
             ]),
             Section::make(__('admin.settings.families'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
-                TextInput::make('max_guardians')->label(__('admin.settings.max_guardians'))->numeric()->minValue(1)->maxValue(20)->required(),
-                TextInput::make('min_login_age')->label(__('admin.settings.min_login_age'))->numeric()->minValue(6)->maxValue(18)->required(),
-                TextInput::make('guardian_until_age')->label(__('admin.settings.guardian_until_age'))->numeric()->minValue(14)->maxValue(25)->required(),
+                TextInput::make('max_guardians')->label(__('admin.settings.max_guardians'))->visible(fn () => Children::used())->numeric()->minValue(1)->maxValue(20)->required()->hintIcon(...$hint('max_guardians')),
+                TextInput::make('min_login_age')->label(__('admin.settings.min_login_age'))->visible(fn () => Children::used())->numeric()->minValue(6)->maxValue(18)->required(),
+                TextInput::make('guardian_until_age')->label(__('admin.settings.guardian_until_age'))->visible(fn () => Children::used())->numeric()->minValue(14)->maxValue(25)->required(),
                 TextInput::make('own_event_days')->label(__('admin.settings.own_event_days'))->numeric()->minValue(0)->maxValue(3650)->required()->hintIcon(...$hint('own_event_days')),
                 Select::make('own_registrations')->label(__('admin.settings.own_registrations'))->options(__('admin.settings.own_registrations_options'))->required()->hintIcon(...$hint('own_registrations')),
                 Toggle::make('newsletter_ask')->label(__('admin.settings.newsletter_ask'))->inline(false)->hintIcon(...$hint('newsletter_ask')),
-                Textarea::make('gender_note_female')->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.female')]))->rows(2)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
-                Textarea::make('gender_note_male')->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.male')]))->rows(2)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
-                Textarea::make('gender_note_diverse')->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.diverse')]))->rows(3)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
+                Textarea::make('gender_note_female')->visible(fn () => Children::used())->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.female')]))->rows(2)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
+                Textarea::make('gender_note_male')->visible(fn () => Children::used())->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.male')]))->rows(2)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
+                Textarea::make('gender_note_diverse')->visible(fn () => Children::used())->label(__('admin.settings.gender_note', ['gender' => __('admin.genders.diverse')]))->rows(3)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('gender_note')),
             ]),
             Section::make(__('admin.settings.retention'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
                 TextInput::make('retention_safety_years')->label(__('admin.settings.retention_safety_years'))->numeric()->minValue(1)->maxValue(30)->required(),

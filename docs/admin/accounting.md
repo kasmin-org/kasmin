@@ -75,7 +75,9 @@ back yet count as well.
 prepaid expenses, depreciation …); their names can be changed. An update that brings a new one first looks at the own accounts:
 one with its standard name (in German or English) and its type becomes the system account, with its bookings – e.g. an own asset
 account *Prepaid expenses* of an earlier version. Only when there is none, Kasmin adds the account in the language of the
-installation (with a number if the name is taken by an account of another type, e.g. *Deferred income 2*).
+installation (with a number if the name is taken by an account of another type, e.g. *Deferred income 2*). The account *Credits*
+was called *Credits of families* up to 0.33; an existing installation keeps its name until you change it. Credits belong to the
+paying person (see [Families](families.md#who-pays)).
 
 ## Periods
 
@@ -161,7 +163,7 @@ made by the system (no person), of the kind *Opening*:
 | Open item on the start day | From | Account, per person |
 |---|---|---|
 | what is still to be paid of invoices issued before the start | invoices and credit notes, less their payments from before the start | *Receivables* of the payer |
-| credits not used yet | overpayments, payments of cancelled invoices, less refunds from before the start | *Credits of families* of the person |
+| credits not used yet | overpayments, payments of cancelled invoices, less refunds from before the start | *Credits* of the paying person |
 | payments not assigned yet | bank import before the start | *Unclear payments* |
 | expenses still to pay back | expense claims with a receipt before the start that are submitted or approved, and not paid out (or waived) before the start | *Expenses to pay back* of the person |
 
@@ -193,7 +195,7 @@ the bank and the result of the new period too:
 |---|---|
 | an invoice open at the start is paid | *Bank* to *Receivables* (day of payment), as every payment |
 | an invoice from before the start is cancelled | the credit note: *Income* to *Receivables* on its day – it reduces the income of the new period |
-| a payment from before the start becomes a credit (cancellation, correction) | *Receivables* to *Credits of families* (day of the change) |
+| a payment from before the start becomes a credit (cancellation, correction) | *Receivables* to *Credits* (day of the change) |
 | a credit from before the start is paid back / used for an invoice | *Credits* to *Bank* / *Credits* to *Receivables* |
 | a payment from before the start that was not assigned is assigned / booked on another account | *Unclear payments* to *Receivables* / to that account |
 | an expense claim from before the start is approved | nothing: the expense belongs to the time before |
@@ -211,8 +213,8 @@ back.
 |---|---|---|---|
 | 19.10. | opening: nothing is open (paid in full) | – | – |
 | 10.11. | credit note of R12 | *Other income* 300.00 | *Receivables* (Alex Ash) 300.00 |
-| 10.11. | the payment of 15.09. becomes a credit | *Receivables* (Alex Ash) 300.00 | *Credits of families* (Alex Ash) 300.00 |
-| 05.12. | refund | *Credits of families* (Alex Ash) 300.00 | *Bank* 300.00 |
+| 10.11. | the payment of 15.09. becomes a credit | *Receivables* (Alex Ash) 300.00 | *Credits* (Alex Ash) 300.00 |
+| 05.12. | refund | *Credits* (Alex Ash) 300.00 | *Bank* 300.00 |
 
 Result: the bank −300.00, the income of the period −300.00 (the cancellation), and Alex Ash has open items of 0 – receivables
 0.00 and credits 0.00. (Before 0.33 the move of the old payment was not booked, and the open items showed −300.00 receivables and
@@ -224,7 +226,7 @@ More examples (also tests):
   *General fund* 250.00. Paid on 05.11.: *Bank* 250.00 to *Receivables* 250.00 – receivables 0.00, the general fund holds the
   250.00 that came in.
 - **A credit at the start, used later:** invoice of 100.00 paid with 130.00 in September. Opening: *General fund* 30.00 to
-  *Credits of families* (payer) 30.00. On 02.11. a new invoice of 80.00 is issued and the credit is used: *Credits* 30.00 to
+  *Credits* (payer) 30.00. On 02.11. a new invoice of 80.00 is issued and the credit is used: *Credits* 30.00 to
   *Receivables* 30.00 – 50.00 are still open, the credit is 0.00, the bank does not move.
 - **An expense claim approved before the start, paid later:** the first period was created in advance; Kim's receipt of 03.10.
   over 42.00 is approved on 10.10. – nothing is booked. On the start day the opening has *General fund* 42.00 to *Expenses to pay
@@ -525,7 +527,7 @@ itself:
   the statistics of the event then have it in the year of the event.
 
 It does not matter where the line comes from: a supplier invoice or an expense claim with the event, a typed booking with the event
-on an expense line, an invoice of families for the event. Without an event nothing is deferred – choose the event (see
+on an expense line, an invoice for the event. Without an event nothing is deferred – choose the event (see
 [The event of a booking](#the-event-of-a-booking)).
 
 ### The example: a deposit of 1,000.00 two years ahead (a test of Kasmin)
@@ -540,7 +542,7 @@ Periods are calendar years. *Summer camp 2029* starts on 22 July 2029, its serie
    │         → Accommodation        │ exist yet                │         to Prepaid expenses 1,000
    │       to Payables 1,000        │                          │       Deferred income 400 to
    │15.03. paid from the bank       │ closing 2028:            │         Income from events 400
-   │15.11. invoice to a family 400  │  still deferred          │22.07. the camp
+   │15.11. invoice to a payer 400   │  still deferred          │22.07. the camp
    │       Receivables to           │                          │31.12. closing 2029: both in the result
    │       Deferred income 400      │                          │       of 2029, the fund of the camp
    │closing 2027: result 0          │                          │       carries them
@@ -552,7 +554,7 @@ Periods are calendar years. *Summer camp 2029* starts on 22 July 2029, its serie
 |---|---|---|---|
 | 10.03.2027 | supplier invoice *Hillside Lodge* with the event | *Prepaid expenses* (→ Accommodation, Summer camp) 1,000.00 | *Payables to suppliers* 1,000.00 |
 | 15.03.2027 | payment | *Payables to suppliers* 1,000.00 | *Bank* 1,000.00 |
-| 15.11.2027 | invoice of a family for the camp 2029 | *Receivables* 400.00 | *Deferred income* (→ Income from events) 400.00 |
+| 15.11.2027 | invoice to a payer for the camp 2029 | *Receivables* 400.00 | *Deferred income* (→ Income from events) 400.00 |
 | 01.01.2029 | deposit moved (Kasmin) | *Accommodation* (Summer camp) 1,000.00 | *Prepaid expenses* 1,000.00 |
 | 01.01.2029 | deposit moved (Kasmin, same booking) | *Deferred income* 400.00 | *Income from events* (Summer camp) 400.00 |
 
@@ -708,7 +710,7 @@ stands for:
 The same way, the payout of an expense claim is an expense of the account and cost centre the claim was approved on, and the refund
 of a cancelled invoice takes back the income of that invoice.
 
-**Money that waits in an open item** – an advance handed out, a family paying in advance (a credit), a payment not assigned yet (on
+**Money that waits in an open item** – an advance handed out, a person paying in advance (a credit), a payment not assigned yet (on
 *Unclear payments*) – first stays with its account. When the open item is settled later in the same period, the money takes the categories of what settled
 it:
 
@@ -720,7 +722,7 @@ it:
  result in the account of the year:  Food  250.00 expenditure, nothing under "Advances"
 ```
 
-**Other receipts and payments** are money movements that are neither income nor expenditure: a credit of a family that is not used
+**Other receipts and payments** are money movements that are neither income nor expenditure: a credit of a payer that is not used
 yet, an advance that is not settled by the end of the period, a loan, the purchase of equipment kept as an asset, and in the first
 year the payments of open items from before the start of the accounting (*Receivables from before the start*). They have their own
 section, so that the account always adds up:
@@ -775,7 +777,7 @@ The statement of assets lists on a day what the organisation **has** and what it
 
 - **Money:** every bank and cash account;
 - **Receivables and other assets:** open invoices, advances not settled, equipment and every other asset account;
-- **Debts:** expenses to pay back, credits of families, liabilities, loans and every other liability account;
+- **Debts:** expenses to pay back, credits, liabilities, loans and every other liability account;
 - **Net assets** = assets − debts;
 - **Funds and equity:** what the net assets are for – the funds, other equity accounts and the result not closed yet. Net assets and
   funds are always equal; *Check (must be 0)* shows it.

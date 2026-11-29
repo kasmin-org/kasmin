@@ -14,7 +14,7 @@ return [
     'imported' => 'Import :batch: :created neu, :updated aktualisiert, :skipped übersprungen.',
     'result' => 'Ergebnis', 'summary' => ':create neu, :update aktualisiert, :error mit Fehlern (übersprungen).',
     'action' => 'Aktion', 'name' => 'Name', 'messages' => 'Hinweise', 'actions' => ['create' => 'neu', 'update' => 'aktualisieren', 'error' => 'Fehler'],
-    'families' => 'Familien', 'families_hint' => 'Hoch: gleiche E-Mail, Telefonnummer oder Erziehungsberechtigte – wird als eine Familie importiert. Mittel: nur gleiche Adresse – bitte selbst prüfen (zum Zusammenführen eine Spalte „family“ ergänzen).',
+    'families' => 'Familien', 'families_hint' => 'Zeilen einer Familie teilen sich ihre Erziehungsberechtigten. Hoch: gleiche E-Mail, Telefonnummer oder Erziehungsberechtigte – die Erziehungsberechtigten werden als dieselben Personen erkannt. Mittel: nur gleiche Adresse – bitte selbst prüfen (zum Zusammenführen eine Spalte „family“ ergänzen). Familien selbst werden nicht gespeichert: Wer über Erziehungsberechtigte verbunden ist, ist eine Familie.',
     'confidence' => ['high' => 'hoch', 'medium' => 'mittel'], 'rows' => 'Zeilen', 'no_families' => 'Keine Familien gefunden.',
     'time' => 'Zeit', 'by' => 'Durch', 'by_api' => 'API', 'status' => 'Status', 'statuses' => ['imported' => 'Importiert', 'rolled_back' => 'Zurückgerollt'],
     'stats' => ':created neu, :updated aktualisiert, :skipped übersprungen', 'rollback' => 'Zurückrollen',

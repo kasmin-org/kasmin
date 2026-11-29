@@ -5,7 +5,7 @@ return [
         'fund' => 'Allgemeiner Fonds', 'cost_center' => 'Allgemein',
         'accounts' => [
             'bank' => 'Bank', 'cash' => 'Kasse', 'receivables' => 'Forderungen', 'advances' => 'Vorschüsse', 'prepaid_expenses' => 'Geleistete Anzahlungen', 'deferred_income' => 'Erhaltene Anzahlungen', 'fixed_assets' => 'Ausstattung (Anlagen)',
-            'open_expenses' => 'Offene Auslagen', 'credits' => 'Guthaben von Familien', 'suspense' => 'Ungeklärte Zahlungen', 'supplier_payables' => 'Verbindlichkeiten aus Lieferungen', 'payables' => 'Verbindlichkeiten',
+            'open_expenses' => 'Offene Auslagen', 'credits' => 'Guthaben', 'suspense' => 'Ungeklärte Zahlungen', 'supplier_payables' => 'Verbindlichkeiten aus Lieferungen', 'payables' => 'Verbindlichkeiten',
             'funds' => 'Fonds (Eigenkapital)',
             'membership_fees' => 'Mitgliedsbeiträge', 'event_income' => 'Einnahmen aus Veranstaltungen', 'donations' => 'Spenden',
             'reminder_fees' => 'Mahngebühren', 'cancellation_fees' => 'Stornogebühren', 'interest' => 'Zinsen',

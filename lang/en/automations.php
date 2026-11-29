@@ -76,7 +76,7 @@ return [
         'errors' => '":name" finished with :count error(s)',
         'offered' => 'Place offered to :name (:event)',
         'offer_expired' => 'Offer to :name expired (:event)',
-        'safety_missing' => ':event: safety sheets still missing for :count famil(y/ies): :names',
+        'safety_missing' => ':event: safety sheets still missing in :count famil(y/ies): :names',
     ],
     'errors' => [
         'already_approved' => 'You have already approved this.',

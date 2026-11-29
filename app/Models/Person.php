@@ -9,6 +9,7 @@ use Database\Factories\PersonFactory;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
@@ -24,6 +25,11 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $birth_date
  * @property string $locale
  * @property string|null $payout_iban encrypted; where refunds of expenses go (E1d.3)
+ * @property string|null $street
+ * @property string|null $postal_code
+ * @property string|null $city
+ * @property string|null $country two letters (ISO 3166)
+ * @property int|null $payer_id the paying legal guardian of a child (R2); see Guardianships::payerOf()
  */
 class Person extends Model
 {
@@ -97,10 +103,35 @@ class Person extends Model
             ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', now()->toDateString()));
     }
 
-    /** @return BelongsToMany<Household, $this> */
-    public function households(): BelongsToMany
+    /**
+     * The paying legal guardian as stored; Guardianships::payerOf() checks that it is still a legal guardian.
+     *
+     * @return BelongsTo<Person, $this>
+     */
+    public function payer(): BelongsTo
     {
-        return $this->belongsToMany(Household::class, 'household_members')->withPivot('role')->withTimestamps();
+        return $this->belongsTo(Person::class, 'payer_id');
+    }
+
+    /**
+     * Further emergency contacts this person entered; they apply to the person and to its children (R2).
+     *
+     * @return HasMany<EmergencyContact, $this>
+     */
+    public function emergencyContacts(): HasMany
+    {
+        return $this->hasMany(EmergencyContact::class)->orderBy('sort')->orderBy('id');
+    }
+
+    /** Address in lines for invoices and letters: street, postal code and city; empty if none is known. */
+    public function addressLines(): string
+    {
+        return trim(implode("\n", array_filter([trim((string) $this->street), trim($this->postal_code.' '.$this->city)])));
+    }
+
+    public function hasAddress(): bool
+    {
+        return trim((string) $this->street) !== '' && trim((string) $this->city) !== '';
     }
 
     /** @return HasMany<Participation, $this> */
@@ -151,7 +182,7 @@ class Person extends Model
     }
 
     /**
-     * People and families have no language of their own: the installation has one. The column is a leftover of the
+     * People have no language of their own: the installation has one. The column is a leftover of the
      * versions up to 0.27 and is no longer read.
      */
     public function getLocaleAttribute(): string

@@ -30,7 +30,6 @@ final class Areas
     /** @var array<class-string, array{0: string, 1: string|null, 2: int}> class => [area, group, sort] */
     public const ITEMS = [
         Resources\People\PersonResource::class => ['people', null, 10],
-        Resources\Households\HouseholdResource::class => ['people', null, 20],
         Resources\Groups\GroupResource::class => ['people', null, 30],
         Resources\MembershipTypes\MembershipTypeResource::class => ['people', null, 40],
         Pages\DuplicatesPage::class => ['people', 'people_care', 10],

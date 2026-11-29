@@ -67,7 +67,7 @@ class PublicController extends Controller
         ] + (! in_array($form->kind, ['interest', 'signup'], true) ? ['birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01']] : []) + ($questions !== null ? $this->answers->rules($questions) : []));
         abort_unless(ProofOfWork::valid($request->input('pow')), 422, 'The proof of work is missing, wrong or already used.');
         if ($form->kind === 'signup') {
-            // A family account (B16): the confirmation link creates the family.
+            // An account (B16): the confirmation link creates the person.
             $this->signUps->request([
                 'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'], 'locale' => Language::current(),
                 'newsletter' => $form->ask_newsletter && Settings::bool('newsletter_ask') && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,

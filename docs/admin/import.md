@@ -1,10 +1,11 @@
-# Importing people and families
+# Importing people and legal guardians
 
-Kasmin imports people, legal guardians, families, groups, memberships and past participations from a CSV or Excel
+Kasmin imports people with their address, legal guardians, groups, memberships and past participations from a CSV or Excel
 file, from **Webling**, via the REST API or through an AI assistant (MCP). Every import:
 
 - can run as **dry run** first: what would be created, updated or skipped, with errors per row;
-- builds **families** from flat lists (see below);
+- recognises the **same legal guardians** in flat lists (see below); families are not stored, they follow from the legal
+  guardians (see [Families](families.md));
 - is **idempotent**: rows keep their source and `source_id`, so the same export can be imported again (e.g. weekly
   until the switch) without duplicates; changes in the source update the person;
 - is an **import batch** that can be **rolled back** (*People → Imports → Roll back*) as long as nothing was changed
@@ -31,20 +32,26 @@ Health and safety data are not imported this way.
 | `birth_date` | `YYYY-MM-DD` or `DD.MM.YYYY` |
 | `gender` | |
 | `email`, `phone` | of the person itself (adults; they get a login) |
-| `street`, `postal_code`, `city`, `country` | address of the family |
-| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | first legal guardian (makes the row a child; the guardian gets an own record and a login) |
+| `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardians without an address |
+| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | first legal guardian (makes the row a child; the guardian gets an own record and a login and pays for the child, unless it has a paying legal guardian already) |
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
 | `guardian2_…` | second legal guardian, same fields |
-| `family` | optional family key: rows with the same key form one family |
+| `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
 | `groups` | group names, comma-separated (created if missing) |
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`) |
 | `participations` | past participations: `Event title:role:status;…`, e.g. `Summer camp 2026:child:attended` (the event must exist) |
 
-## Family builder
+The import follows the rules of the admin interface: a legal guardian too many (*Legal guardians per child (at most)*) is
+not linked, nor are the legal guardians of a person who has reached *Guardianship ends at age*; the row is imported and the
+result names them. While *Use children and legal guardians* is off, rows with legal guardian columns are refused with a
+message.
 
-Rows are joined into one family when they share an **e-mail address**, a **phone number** or the **same legal
-guardians** (with the same last name) – confidence *high*. Rows that only share the **address** are shown as
-suggestions with confidence *medium* and are not merged automatically; add a `family` column to merge them.
+## Recognising families
+
+Rows of one family share their legal guardians. Rows count as one family when they share an **e-mail address**, a
+**phone number** or the **same legal guardians** (with the same last name) – confidence *high*: their legal guardians are
+recognised as the same people. Rows that only share the **address** are shown as suggestions with confidence *medium*
+and are not joined automatically; add a `family` column to join them. Nothing of this is stored as a family.
 
 ## Webling
 

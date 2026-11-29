@@ -165,7 +165,7 @@ Invented numbers – this example is a test of Kasmin. The camp has booked befor
 - 1 July: the expense claims of Kim (craft material, **61.70**) and Robin (postage, **18.30**) paid out with one SEPA
   file, one transfer each;
 - 2 July: invoice 2027-118 of *Hillside Lodge* over **1,000.00** (the deposit for the house) paid with a SEPA file;
-- 3 July: a refund of **20.00** to the Ash family (paid twice) marked as paid back;
+- 3 July: a refund of **20.00** to Alex Ash (paid twice) marked as paid back;
 - the invoice T-0707 of the phone company *Telco* over **45.00** entered; the company takes it by direct debit.
 
 On 15 July the statement of 1–14 July is imported:
@@ -175,7 +175,7 @@ On 15 July the statement of 1–14 July is imported:
 | 2 Jul | −61.70 | KASMIN-A12 Refund of expenses: Craft material | Kim Example | matched automatically – Kasmin's transfer (rule 1) |
 | 2 Jul | −18.30 | Refund of expenses: Postage | Robin Example, DE89… | matched automatically – IBAN and amount (rule 2) |
 | 3 Jul | −1,000.00 | Invoice 2027-118 | Hillside Lodge, AT02… | matched automatically – IBAN and amount (rule 2) |
-| 4 Jul | −20.00 | Refund | Ash family, AT13… | matched automatically – IBAN and amount (rule 2) |
+| 4 Jul | −20.00 | Refund | Alex Ash, AT13… | matched automatically – IBAN and amount (rule 2) |
 | 5 Jul | −12.40 | Account fees June | – | not matched → **Book**: a booking on *Bank fees* |
 | 10 Jul | −45.00 | Direct debit T-0707 | Telco | not matched → **Book**: the payment of T-0707 |
 | 11 Jul | +150.00 | Donation | Friend | incoming – goes to *Payments*, booked on *Unclear payments* until it is assigned |

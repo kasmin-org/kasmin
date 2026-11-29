@@ -7,10 +7,11 @@ use App\Models\Event;
 use App\Support\Automations\Action;
 use App\Support\Automations\Families;
 use App\Support\Automations\InstallmentPosition;
+use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
 
 /**
- * A02/A07: invoices for one instalment per family, issued and sent with the PDF. The setting "installment" is the
+ * A02/A07: invoices for one instalment per paying person (R2), issued and sent with the PDF. The setting "installment" is the
  * position of the instalment in the payment plan of the event (pos:1, pos:2 … pos:last, see InstallmentPosition).
  */
 class InvoiceRun implements Action
@@ -25,7 +26,9 @@ class InvoiceRun implements Action
         }
         $items = [];
         foreach ($this->invoices->pendingGroups($event, $installment) as $key => $group) {
-            $items[] = ['key' => 'group:'.$key, 'label' => Families::label(Families::group($group)->first() ?? ['household' => null, 'children' => [], 'recipients' => []]), 'details' => $installment->labelText()];
+            $first = $group->first();
+            $payer = $first !== null ? Billing::payer($first) : null;
+            $items[] = ['key' => 'group:'.$key, 'label' => ($payer?->fullName() ?? '–').' ('.Families::label(['children' => array_values($group->map(fn ($p) => $p->person)->filter()->all())]).')', 'details' => $installment->labelText()];
         }
 
         return $items;
@@ -41,7 +44,7 @@ class InvoiceRun implements Action
         if ($group === null) {
             return 'skipped: already invoiced';
         }
-        $invoice = $this->invoices->issue($this->invoices->draftFor($event, $installment, $group, Invoices::household($group)));
+        $invoice = $this->invoices->issue($this->invoices->draftFor($event, $installment, $group));
         if ((bool) $automation->setting('send', true)) {
             $this->invoices->send($invoice);
         }

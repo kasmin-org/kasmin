@@ -6,6 +6,57 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Switch "Use children and legal guardians"** (V6) in *Administration → Global settings* (administrators) and in REST/MCP
+  (`use_children` in `GET|PATCH /settings`, `update_settings`); on by default. Off, Kasmin is a plain club management: no legal
+  guardians and children on the person page and in the portal (no *Add a child*, no invitations), no sibling discount and no
+  "counts as sibling", no sibling option in divisions and on the waitlist, no settings for children (legal guardians per child,
+  own login from age, guardianship ends at age, notes on the gender of a child), the automations *Notice when a child reaches an
+  age* and the junior step of *Start season* plan nothing, templates and mailings have no choice of recipients, the import refuses
+  legal guardian columns, and adding a legal guardian answers 422. Switching off only while nobody has a running legal guardian
+  (with the number of links in the message); switching on always; both in the audit log.
+- **Paying legal guardian per child** (R2, R22): exactly one of the legal guardians pays – by default the one who adds or registers
+  the child, or the first one linked; changed by the administration (*Pays from now on*), by any legal guardian on the child's page
+  in the portal, REST `PUT /people/{id}/payer` and MCP `set_payer`. When that guardianship ends, the next legal guardian pays.
+  Credits belong to the paying person (`payments.payer_id`).
+- **Address and emergency contacts per person** (R2): every person has its own address (person page, portal profile, the page of
+  each own child, `PATCH /people/{id}` / `update_person`); a child added in the portal takes the address of its paying legal
+  guardian. Further emergency contacts (up to ten) belong to the person who enters them and apply to it and its children; the legal
+  guardians are emergency contacts automatically, in the order they choose per child (portal *Emergency contacts*, the person page,
+  `GET|PUT /people/{id}/emergency-contacts`, MCP `get_emergency_contacts`, `save_emergency_contacts`).
+- **Legal guardians on the person page:** add, end and choose who pays (section *Legal guardians*), link children (section
+  *Children*), keep the emergency contacts (section *Emergency contacts*). Invitations of further legal guardians in the portal are
+  for chosen children.
+- Documentation: *Families, legal guardians and who pays* (de/en) with drawings and a worked example of the sibling discount across
+  two payers.
+
+### Changed
+
+- **BREAKING: families are no longer stored** (R2). Everybody linked through child ↔ legal guardian is one family automatically
+  (siblings, half and step siblings, large patchwork families); the sibling discount, the waitlist priority *Sibling takes part*,
+  divisions, registration rounds, questions *once per family* and mails to families work with it. Invoices: one per paying person
+  and instalment of an event (all its children together, never split); the sibling discount counts the whole family whoever pays.
+  Invoices in the portal are seen by their payer only. Mails to a family go to each recipient with its own children only. The
+  update converts every family once (best effort: links stay, the invoice recipient pays, the family address goes to the members
+  without one, the further emergency contacts to the invoice recipient, credits to the payer of the family's last invoice, family
+  answers to a child that takes part) and then removes families: the menu *Families*, the family pages, the family address and
+  invoice recipient in the portal profile.
+- **BREAKING (REST/MCP):** `GET|POST|PATCH /households…` and the MCP tools `list_households`, `get_household`, `create_household`,
+  `update_household`, `add_household_member`, `remove_household_member` are gone. A person (details) has `address` and `payer`
+  instead of `families`; payments and refunds have `credit_of` (person id) instead of `family`. `GET /people/{id}/guardians` has
+  `pays`; adding a legal guardian answers 422 with the reason (also: circle, too old, the highest number).
+- **BREAKING: at most 3 legal guardians per child** (`max_guardians`, before: 5 per family) – one global number, no exception per
+  child; an installation with the old default 5 gets 3. Open invitations count per child.
+- **BREAKING (mail):** the placeholder `{{ family.name }}` is gone; the update replaces it in templates by `{{ recipient.last_name }}`.
+- Import (also from Webling): no families any more – the address of a row goes to the person and to its new legal guardians
+  without one, the first legal guardian of a row pays; the column `family` only recognises the same legal guardians without
+  e-mail address.
+- Data export and anonymisation: address, emergency contacts and who pays instead of families; an anonymised payer is replaced by
+  the next legal guardian, family answers move to another child of the family.
+- Only administrators link a person with an administrative role as a child.
+
+
 ## [0.33.0] - 2026-11-29
 
 ### Added

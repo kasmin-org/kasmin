@@ -40,6 +40,10 @@ beendet). Wer Personen sehen darf (Ansehen), sieht ihn; wer Personen ändern dar
 
 Jede Änderung steht im Protokoll (*Membership.created*, *.updated*, *.deleted*).
 
+Eine **Mitgliedsnummer** ist ein Stammdatenfeld der Art *automatische Nummer*; bei der Vergabe *mit der ersten Mitgliedschaft*
+bekommt eine Person die nächste Nummer, sobald ihre erste Mitgliedschaft eingetragen wird – auf der Personenseite, über die API,
+MCP oder einen Import gleichermaßen (siehe [Stammdatenfelder](person-fields.md), Abschnitt *Automatische Nummern*).
+
 ## In der Personenliste
 
 *Personen → Personen* zeigt drei Spalten, die sich ausblenden lassen: **Mitgliedschaft** (die Art; *(beendet)* oder *(beginnt
@@ -78,8 +82,10 @@ jeder Aussendung neu berechnet – eine Mitgliedschaft ab 1. Jänner bringt die 
 *Personen → Mitgliedsarten*: der Name (eindeutig), ob Mitglieder dieser Art einen Beitrag zahlen, der **Jahresbeitrag**, worauf er
 gebucht wird (Ertragskonto und Kostenstelle, siehe [Buchhaltung](accounting.md)), der **Beitrag im Eintrittsjahr** und die
 **Beitrittsgebühr**. Die Automation *Mitgliedsbeiträge* (*Veranstaltungen → Automationen*, von Hand mit Bestätigung gestartet)
-erstellt für ein Jahr je Familie eine Rechnung mit allem, was fällig und noch nicht verrechnet ist. Sie lässt sich im Lauf des
-Jahres beliebig oft wieder starten: Sie verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist).
+erstellt für ein Jahr je zahlender Person (für ein Kind seine zahlende erziehungsberechtigte Person, siehe [Familien](families.md),
+sonst das Mitglied) eine Rechnung mit allem, was fällig und noch nicht verrechnet ist – zwei Kinder mit derselben zahlenden
+erziehungsberechtigten Person stehen auf einer Rechnung. Sie lässt sich im Lauf des Jahres beliebig oft wieder starten: Sie
+verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist).
 
 ### Der Beitrag im Eintrittsjahr
 

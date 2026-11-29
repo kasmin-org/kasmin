@@ -40,6 +40,10 @@ ended). Who may see people (view) sees it; who may change people (edit) can
 
 Every change is in the audit log (*Membership.created*, *.updated*, *.deleted*).
 
+A **member number** is a custom field of the type *Automatic number*; given out *with the first membership*, a person gets
+the next number when the first membership is added – on the person page, by the API, MCP or an import alike (see
+[Custom fields](person-fields.md), section *Automatic numbers*).
+
 ## In the list of people
 
 *People → People* shows three columns, which can be hidden: **Membership** (the type; *(ended)* or *(begins later)* when it
@@ -75,9 +79,10 @@ before every mailing – a membership that begins on 1 January puts the person i
 
 *People → Membership types*: the name (unique), whether members of the type pay a fee, the **yearly fee**, what it is booked on
 (income account and cost centre, see [Accounting](accounting.md)), the **fee in the year of joining** and the **joining fee**.
-The automation *Membership fees* (*Events → Automations*, run by hand with a confirmation) makes one invoice per family
-for a year with every fee that is due and not invoiced yet. It can be run again at any time during the year: it only invoices
-what is still missing (e.g. members who joined since the last run).
+The automation *Membership fees* (*Events → Automations*, run by hand with a confirmation) makes one invoice per paying
+person (for a child its paying legal guardian, see [Families](families.md), otherwise the member) for a year with every fee
+that is due and not invoiced yet – two children with the same paying legal guardian are on one invoice. It can be run again
+at any time during the year: it only invoices what is still missing (e.g. members who joined since the last run).
 
 ### The fee in the year of joining
 

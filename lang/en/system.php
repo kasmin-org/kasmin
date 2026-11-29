@@ -89,4 +89,23 @@ return [
         'memory_more' => 'Large PDFs may take 256 MB for a moment; the server allows that.', 'memory_fixed' => 'The server does not let Kasmin take more for large PDFs: a camp folder for more than about 60 people can fail – then raise memory_limit to 256M.',
     ],
     'phpinfo' => ['title' => 'PHP configuration (phpinfo)', 'intro' => 'What the server offers: versions, extensions, limits. Hosters ask for it. Keys and passwords of the installation are left out.', 'show' => 'Show / hide', 'new_tab' => 'open in a new tab'],
+    'engine' => [
+        'label' => 'Storage engine of the tables', 'ok' => 'all :count tables use InnoDB', 'error' => ':count tables do not use InnoDB: :tables',
+        'hint' => 'Kasmin needs InnoDB for transactions, row locks and foreign keys. With another engine (usually MyISAM, e.g. after a move to another server) numbers can be given out twice and data can get lost.',
+        'convert' => 'Convert the tables to InnoDB', 'convert_hint' => 'A backup is made first. Converting takes a moment for big tables; Kasmin is not locked meanwhile.',
+        'converted' => ':count tables converted to InnoDB. Backup before: :backup', 'nothing' => 'All tables already use InnoDB.',
+        'notification_title' => 'Tables without InnoDB', 'notification' => ':count tables of the database do not use InnoDB (:tables). Convert them on the system status page.',
+    ],
+    'disclaimer' => [
+        'title' => 'Disclaimer',
+        'text' => 'Kasmin is free software under the GNU Affero General Public License v3.0 (AGPL-3.0): everybody may use, change and pass it on under the terms of this licence. Kasmin comes as it is, without any warranty (sections 15 and 16 of the AGPL). There is no claim to support, replacement, damages, warranty or guarantee – neither against the developers nor against anybody who contributes to Kasmin. You use Kasmin at your own risk, also in case of data loss. Regular backups kept outside the server, and keeping the key of the installation safe, are the responsibility of whoever runs the installation. What cannot be excluded by law (for example liability for intent or gross negligence) remains unaffected.',
+        'licence' => 'Licence (AGPL-3.0)',
+        'accepted' => 'Confirmed on :date by :name (:via).', 'not_accepted' => 'Not confirmed yet for this installation.',
+        'via' => ['web' => 'web installer', 'cli' => 'installation on the command line', 'admin' => 'system page'],
+        'accept' => 'I have read the disclaimer and accept it', 'confirm' => 'Confirm the disclaimer', 'confirmed' => 'The disclaimer is confirmed.',
+    ],
+    'about' => [
+        'title' => 'About Kasmin', 'version' => 'Version', 'licence' => 'Licence', 'source' => 'Source code', 'docs' => 'Documentation',
+        'positioning' => 'Kasmin is an open-source association management for organisations with events, especially children\'s and youth camps.',
+    ],
 ];

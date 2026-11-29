@@ -2,6 +2,8 @@
 
 namespace App\Support\Install;
 
+use App\Support\System\DatabaseEngine;
+
 /**
  * Checks the server before installation.
  */
@@ -83,6 +85,11 @@ class Requirements
         }
         foreach (['storage', 'bootstrap/cache'] as $dir) {
             $checks[] = ['label' => 'writable: '.$dir, 'ok' => is_writable(base_path($dir))];
+        }
+        // MariaDB and MySQL: the tables need InnoDB (R26). Not asked for SQLite or while the database cannot be reached.
+        $innoDb = app(DatabaseEngine::class)->innoDbAvailable();
+        if ($innoDb !== null) {
+            $checks[] = ['label' => (string) __('install.innodb'), 'ok' => $innoDb];
         }
 
         return $checks;

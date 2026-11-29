@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\Install\Installer;
 use App\Support\Install\Requirements;
+use App\Support\System\Disclaimer;
 use Illuminate\Console\Command;
 
 class InstallCommand extends Command
@@ -13,7 +14,8 @@ class InstallCommand extends Command
         {--locale=de : Default language (de, en)}
         {--defaults=de : Default content to install: de, en or none (not recommended)}
         {--admin-name= : Name of the first administrator}
-        {--admin-email= : E-mail address of the first administrator}';
+        {--admin-email= : E-mail address of the first administrator}
+        {--accept-disclaimer : Confirm the disclaimer (shown before installing) without being asked}';
 
     protected $description = 'Install Kasmin into an empty database';
 
@@ -45,7 +47,29 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
+        // N4: the disclaimer is shown before installing. Confirmed with the option or on the question; without either
+        // (a script without a terminal) Kasmin is installed and an administrator confirms it on the system page.
+        app()->setLocale(in_array($locale, ['de', 'en'], true) ? $locale : 'en');
+        $this->newLine();
+        $this->line('<comment>'.__('system.disclaimer.title').'</comment>');
+        $this->line(Disclaimer::text());
+        $this->newLine();
+        $accepted = (bool) $this->option('accept-disclaimer');
+        if (! $accepted && $this->input->isInteractive()) {
+            if (! $this->confirm((string) __('system.disclaimer.accept'))) {
+                $this->error('Not installed: the disclaimer was not accepted.');
+
+                return self::FAILURE;
+            }
+            $accepted = true;
+        }
+
         $installer->install($organisation, $locale, $defaults, $adminName, $adminEmail);
+        if ($accepted) {
+            app(Disclaimer::class)->accept('cli', $adminName.' <'.mb_strtolower($adminEmail).'>');
+        } else {
+            $this->warn('The disclaimer is not confirmed yet: an administrator confirms it on the system page (Administration → System status).');
+        }
         $this->info('Kasmin '.config('kasmin.version').' is installed.');
 
         return self::SUCCESS;

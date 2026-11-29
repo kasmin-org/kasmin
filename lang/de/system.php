@@ -89,4 +89,23 @@ return [
         'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.', 'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen: Eine Lagermappe für mehr als etwa 60 Personen kann scheitern – dann memory_limit auf 256M erhöhen.',
     ],
     'phpinfo' => ['title' => 'PHP-Konfiguration (phpinfo)', 'intro' => 'Was der Server bietet: Versionen, Erweiterungen, Grenzen. Hoster fragen danach. Schlüssel und Passwörter der Installation sind ausgelassen.', 'show' => 'Anzeigen / verbergen', 'new_tab' => 'in neuem Tab öffnen'],
+    'engine' => [
+        'label' => 'Speicher-Engine der Tabellen', 'ok' => 'alle :count Tabellen verwenden InnoDB', 'error' => ':count Tabellen verwenden nicht InnoDB: :tables',
+        'hint' => 'Kasmin braucht InnoDB für Transaktionen, Zeilensperren und Fremdschlüssel. Mit einer anderen Engine (meist MyISAM, z. B. nach einem Umzug auf einen anderen Server) können Nummern doppelt vergeben werden und Daten verloren gehen.',
+        'convert' => 'Tabellen auf InnoDB umstellen', 'convert_hint' => 'Vorher wird ein Backup gemacht. Bei großen Tabellen dauert das Umstellen einen Moment; Kasmin wird dafür nicht gesperrt.',
+        'converted' => ':count Tabellen auf InnoDB umgestellt. Backup vorher: :backup', 'nothing' => 'Alle Tabellen verwenden schon InnoDB.',
+        'notification_title' => 'Tabellen ohne InnoDB', 'notification' => ':count Tabellen der Datenbank verwenden nicht InnoDB (:tables). Stellen Sie sie auf der Seite Systemstatus um.',
+    ],
+    'disclaimer' => [
+        'title' => 'Haftungsausschluss',
+        'text' => 'Kasmin ist freie Software unter der GNU Affero General Public License v3.0 (AGPL-3.0): Alle dürfen Kasmin nach den Bedingungen dieser Lizenz verwenden, ändern und weitergeben. Kasmin wird so bereitgestellt, wie es ist, ohne jede Gewährleistung (Abschnitte 15 und 16 der AGPL). Es besteht kein Anspruch auf Support, Ersatz, Schadenersatz, Gewährleistung oder Garantie – weder gegenüber den Entwickler:innen noch gegenüber allen, die an Kasmin mitwirken. Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust. Regelmäßige Backups, die außerhalb des Servers aufbewahrt werden, und die sichere Aufbewahrung des Schlüssels der Installation sind Sache der Betreiber:innen. Was gesetzlich nicht ausgeschlossen werden kann (z. B. die Haftung für Vorsatz oder grobe Fahrlässigkeit), bleibt unberührt.',
+        'licence' => 'Lizenz (AGPL-3.0)',
+        'accepted' => 'Bestätigt am :date von :name (:via).', 'not_accepted' => 'Für diese Installation noch nicht bestätigt.',
+        'via' => ['web' => 'Web-Installer', 'cli' => 'Installation auf der Kommandozeile', 'admin' => 'Systemseite'],
+        'accept' => 'Ich habe den Haftungsausschluss gelesen und akzeptiere ihn', 'confirm' => 'Haftungsausschluss bestätigen', 'confirmed' => 'Der Haftungsausschluss ist bestätigt.',
+    ],
+    'about' => [
+        'title' => 'Über Kasmin', 'version' => 'Version', 'licence' => 'Lizenz', 'source' => 'Quellcode', 'docs' => 'Dokumentation',
+        'positioning' => 'Kasmin ist eine Open-Source-Vereinsverwaltung für Vereine mit Veranstaltungen, besonders Kinder- und Jugendlager.',
+    ],
 ];

@@ -97,6 +97,15 @@ class SystemStatus
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
         $checks[] = ['key' => 'database', 'label' => __('system.status.database'), 'status' => $this->schema->status(fresh: true) === SchemaStatus::Ok ? 'ok' : 'error', 'detail' => self::databaseVersion().' · '.__('system.schema.versions', ['code' => $this->schema->codeVersion(), 'database' => $this->schema->databaseVersion() ?? '–'])];
+        // R26: every table InnoDB (MariaDB/MySQL only; SQLite has no engines).
+        $other = app(DatabaseEngine::class)->tablesNotInnoDb();
+        if ($other !== null) {
+            $checks[] = [
+                'key' => 'engine', 'label' => __('system.engine.label'), 'status' => $other === [] ? 'ok' : 'error', 'url' => self::docsUrl('admin/hosting'),
+                'detail' => $other === [] ? __('system.engine.ok', ['count' => $this->tableCount()]) : __('system.engine.error', ['count' => count($other), 'tables' => self::tableList($other)]).' '.__('system.engine.hint'),
+                'convert' => $other !== [],
+            ];
+        }
         $backup = app(Backups::class)->all()[0] ?? null;
         $checks[] = [
             'key' => 'backup', 'label' => __('system.status.backup'), 'status' => $backup === null || $backup['at']->lt(now()->subDays(2)) ? 'warning' : 'ok',
@@ -151,6 +160,16 @@ class SystemStatus
             $notifications->resolve('php_lowest:');
         }
 
+        $other = app(DatabaseEngine::class)->tablesNotInnoDb();
+        if ($other !== null && $other !== []) {
+            $notifications->raise('database_engine', 'danger',
+                ['de' => (string) __('system.engine.notification_title', [], 'de'), 'en' => (string) __('system.engine.notification_title', [], 'en')],
+                ['de' => (string) __('system.engine.notification', ['count' => count($other), 'tables' => self::tableList($other)], 'de'), 'en' => (string) __('system.engine.notification', ['count' => count($other), 'tables' => self::tableList($other)], 'en')],
+                url('/admin/system'));
+        } elseif ($other !== null) {
+            $notifications->resolve('database_engine');
+        }
+
         $latest = $this->releases->latest();
         if ($latest !== null && $this->releases->updateAvailable()) {
             $notifications->raise('kasmin_update:'.$latest['version'], 'info',
@@ -158,6 +177,23 @@ class SystemStatus
                 ['de' => "Eine neue Kasmin-Version ist verfügbar ({$latest['version']}, installiert: ".config('kasmin.version').'). Die Aktualisierung starten Sie auf der Systemseite.',
                     'en' => "A new Kasmin version is available ({$latest['version']}, installed: ".config('kasmin.version').'). Start the update on the system page.'],
                 $latest['url']);
+        }
+    }
+
+    /** @param  array<string, string>  $tables  table => engine */
+    private static function tableList(array $tables): string
+    {
+        $names = array_map(fn (string $table, string $engine) => $table.' ('.$engine.')', array_keys($tables), $tables);
+
+        return implode(', ', array_slice($names, 0, 10)).(count($names) > 10 ? ', …' : '');
+    }
+
+    private function tableCount(): int
+    {
+        try {
+            return (int) (DB::selectOne("select count(*) as n from information_schema.TABLES where TABLE_SCHEMA = database() and TABLE_TYPE = 'BASE TABLE'")->n ?? 0);
+        } catch (Throwable) {
+            return 0;
         }
     }
 

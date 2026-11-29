@@ -42,6 +42,7 @@ class InstallerTest extends TestCase
             'defaults' => 'en',
             'admin_name' => 'Alex Example',
             'admin_email' => 'Admin@Example.org',
+            'disclaimer' => '1',
         ])->assertOk()->assertSee('Kasmin is installed');
 
         $this->assertSame('admin@example.org', User::query()->value('email'));
@@ -64,6 +65,7 @@ class InstallerTest extends TestCase
             '--defaults' => 'none',
             '--admin-name' => 'Alex Example',
             '--admin-email' => 'admin@example.org',
+            '--accept-disclaimer' => true,
         ])->assertSuccessful(); // @phpstan-ignore method.nonObject
 
         $this->assertSame(1, User::query()->count());

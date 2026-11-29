@@ -6,6 +6,7 @@ use App\Filament\Support\InArea;
 use App\Models\SystemNotification;
 use App\Models\User;
 use App\Support\Mail\MailDns;
+use App\Support\System\Disclaimer;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use BackedEnum;
@@ -54,6 +55,8 @@ class SystemStatusPage extends Page
             'dns' => app(MailDns::class)->report(),
             'notifications' => SystemNotification::query()->whereNull('resolved_at')->orderByDesc('id')->get(),
             'cronDocs' => SystemStatus::docsUrl('admin/hosting'),
+            'aboutDocs' => SystemStatus::docsUrl('admin/installation'),
+            'disclaimer' => app(Disclaimer::class)->accepted(),
         ];
     }
 }

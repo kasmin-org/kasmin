@@ -18,4 +18,8 @@ return [
     'done_title' => 'Kasmin ist installiert',
     'done_text' => 'Kasmin :version wurde installiert.',
     'to_start' => 'Zur Startseite',
+    'innodb' => 'Datenbank: Speicher-Engine InnoDB (MariaDB/MySQL)',
+    'innodb_missing' => 'Der Datenbankserver kann keine Tabellen mit InnoDB anlegen. Kasmin braucht InnoDB (Transaktionen, Zeilensperren, Fremdschlüssel) und wurde nicht installiert. Fragen Sie Ihr Hosting nach einer Datenbank mit InnoDB – bei MariaDB und MySQL ist es der Standard.',
+    'disclaimer_hint' => 'Bitte lesen Sie den Haftungsausschluss und bestätigen Sie ihn. Die Bestätigung wird mit der Installation gespeichert.',
+    'disclaimer_required' => 'Bitte bestätigen Sie den Haftungsausschluss.',
 ];

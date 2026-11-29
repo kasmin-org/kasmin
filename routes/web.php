@@ -25,6 +25,7 @@ use App\Http\Controllers\PublicRegistrationController;
 use App\Http\Controllers\StatisticsExportController;
 use App\Http\Controllers\SupplierInvoiceReceiptController;
 use App\Http\Controllers\System\BackupController;
+use App\Http\Controllers\System\SystemPageController;
 use App\Http\Controllers\System\UpgradeController;
 use App\Http\Controllers\ViewAsController;
 use App\Http\Middleware\ReadOnlyPortalPreview;
@@ -112,6 +113,11 @@ Route::middleware('auth')->group(function () {
         Route::post('/decrypt', [BackupController::class, 'decrypt'])->name('admin.backups.decrypt');
         Route::post('/restore', [BackupController::class, 'restore'])->middleware('throttle:install')->name('admin.backups.restore');
         Route::get('/{name}', [BackupController::class, 'download'])->where('name', '[A-Za-z0-9_.-]+')->name('admin.backups.download');
+    });
+    // System page (0.34): tables to InnoDB (R26), disclaimer (N4).
+    Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->prefix('admin/system')->group(function () {
+        Route::post('/tables', [SystemPageController::class, 'convertTables'])->middleware('throttle:install')->name('admin.system.tables');
+        Route::post('/disclaimer', [SystemPageController::class, 'acceptDisclaimer'])->name('admin.system.disclaimer');
     });
     Route::get('/admin/invoice-archive/{archived}/pdf', [InvoicePdfController::class, 'archived'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('archived')->name('admin.invoice-archive.pdf');
     Route::get('/admin/invoices/{invoice}/pdf', [InvoicePdfController::class, 'admin'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->name('admin.invoices.pdf');

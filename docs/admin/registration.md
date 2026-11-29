@@ -43,6 +43,55 @@ Nothing happens before the link in the mail is opened **and** confirmed with the
 recognised by address **and** name; their data is never overwritten. The page never shows whether an address is known.
 Submitted data is encrypted and deleted once it is carried out, declined or expired.
 
+### Address and minors
+
+**Address** (*Ask for the address*: *No* – the default –, *Optional* or *Required*; for forms of the kinds *Register for an
+event* and *Application*, since 0.35). The form then asks for street, postal code and town (and a country in two letters,
+empty for the own country). Optional means: all three or none. The address becomes the **address of the person**: a new
+person gets it, a known person (e-mail address and name) without an address gets it, a known person with an address keeps
+its own – a public form never overwrites data. With the address, invoices of people who registered through a form have the
+address on them, and letters by post reach them (see [Letters](letters.md)).
+
+**Minors** name a legal guardian – on every form with a date of birth (event, application) while *Use children and legal
+guardians* is on, without a setting of the form. Who is younger than the age at which guardianships end (*Guardianship ends at
+age*, by default 18) on the day of sending sees the box *Legal guardian (under 18)* as soon as the date of birth is
+entered (without JavaScript the box is always there, with the hint): first and last name, e-mail address and the box
+*My legal guardian agrees to the registration and to the processing of my data*. All four are required for a minor.
+
+```text
+Mia (13) sends the form ──► confirms her e-mail address (link, 3 days)
+                              │
+                              ├─ Mia is found or made (e-mail address + name), her address is filled in,
+                              │  she is registered (age rule, places, waitlist as always)
+                              ├─ the consent Mia gave is saved with its text (Communication → Consents and opt-outs)
+                              └─ mail to the legal guardian Sam Lee: "Mia Lee named you as legal guardian" (14 days)
+                                    │
+                                    ├─ Sam confirms ──► Sam is found or made (e-mail address + name),
+                                    │                   linked with Mia as legal guardian, pays for Mia from now on,
+                                    │                   gets Mia's address if Sam has none, can log in with the address
+                                    └─ Sam does nothing ─► nothing is linked; the link expires
+```
+
+Rules, so that nobody becomes the legal guardian of a stranger:
+
+- **Only the confirmation links.** The form itself links nobody; the mail proves the mailbox of the legal guardian (double
+  opt-in), and the consent is saved twice: the one the minor gave in the form, and the one of the legal guardian with the link.
+- **People are found as with every public form:** by e-mail address **and** name; otherwise a new person. The address of
+  somebody else is never taken over as a login: a legal guardian with an address that another person logs in with gets the
+  address without *Login*. The e-mail address of a minor never becomes a login address (it is often the mailbox of the legal
+  guardians); the legal guardians give the child an own login from the minimum age, as always.
+- **A minor that already has legal guardians gets none from a form.** Kasmin asks nobody, notes it in the audit log and tells
+  the administration (notification *Registrations*) – add the legal guardian on the person page if it is right. The same when
+  the minor cannot get another legal guardian (the most legal guardians per child, a role for the admin interface).
+- When the legal guardian confirms, the rules of every link count again: if the date of birth was corrected meanwhile so that
+  the person is of age, or the minor got a legal guardian in another way, the page says why nothing is linked.
+- A minor's registration does not wait for the legal guardian: it is made when the minor confirms, under the rules of the
+  role (minimum age, places). Invoices made before the legal guardian confirmed are to the minor; later ones to the legal
+  guardian.
+
+Applications that wait for an approval show the address and the named legal guardian under *Events → Forms → Submissions*
+and in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` has `ask_address`.
+
 ## Adults and guests
 
 Roles that are registered by *the person itself* appear in the portal under *My registrations*. With **Guests** in the event, a

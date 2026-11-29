@@ -38,6 +38,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
   *by e-mail* and switches *by post* for a selection. REST `GET /letters`, `GET /letters/pdf`, `POST /letters/printed`,
   `GET /labels`; MCP `list_letters`, `mark_letters_printed`; `postal_mail` of people. Documentation: *Letters for people
   without e-mail* (new page).
+- **Public forms: address and minors (V9):** *Ask for the address* (*No*, *Optional*, *Required*) on forms for an event and
+  applications – the address becomes the address of a new person and fills a missing one (never replaced). While children and
+  legal guardians are used, a **minor** (younger than *Guardianship ends at age* on the day of sending) names a legal guardian:
+  first and last name, e-mail address and consent (shown by the date of birth, required for minors). After the minor confirmed
+  its address and is registered, the legal guardian gets a mail (double opt-in, 14 days); only its confirmation links the two –
+  the legal guardian is found by e-mail address and name or made new (never with the login address of somebody else), pays for
+  the minor from then on and gets its address if it has none. Both consents are saved with their text. A minor that already
+  has legal guardians (or cannot get another one) gets none from a form; the administration is notified. The e-mail address of
+  a minor from a public form is never a login address. `ask_address` in `GET /public-forms`; address and `guardian` in the
+  answers of `GET /public-submissions`. Documentation: *Registration → Address and minors*.
 
 ### Changed
 
@@ -49,6 +59,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   address book (`POST /organisations` needs `is_supplier` or `is_customer`). An organisation stays a supplier while it has
   supplier invoices and a customer while it has invoices; deleting needs no invoices, supplier invoices, payments and bookings.
 - The report *Open items* names its second column *Person, organisation or supplier*.
+- Public forms for an event or an application **require** the legal guardian of a minor (name, e-mail address, consent) while
+  children and legal guardians are used; before, minors registered without one.
 - The mail log has the statuses *To print* and *Printed* and the filter *Way* (e-mail or by post); `GET /outgoing-mails` lists
   letters with the status `print` or `printed`. The PDF of an invoice is built from two partial views (unchanged look), so a
   letter can print it behind itself.

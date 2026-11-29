@@ -45,6 +45,60 @@ Nichts passiert, bevor der Link in der Mail geöffnet **und** mit der Schaltflä
 werden an Adresse **und** Name erkannt; ihre Daten werden nie überschrieben. Die Seite zeigt nie, ob eine Adresse bekannt ist.
 Eingesendete Daten werden verschlüsselt und gelöscht, sobald sie ausgeführt, abgelehnt oder abgelaufen sind.
 
+### Adresse und Minderjährige
+
+**Adresse** (*Adresse abfragen*: *Nein* – die Vorgabe –, *Optional* oder *Pflicht*; für Formulare der Arten *Für eine
+Veranstaltung anmelden* und *Antrag*, seit 0.35). Das Formular fragt dann nach Straße, Postleitzahl und Ort (und einem Land in
+zwei Buchstaben, leer für das eigene Land). Optional heißt: alle drei oder keines. Die Adresse wird zur **Adresse der Person**:
+Eine neue Person bekommt sie, eine bekannte Person (E-Mail-Adresse und Name) ohne Adresse bekommt sie, eine bekannte Person mit
+Adresse behält ihre – ein öffentliches Formular überschreibt nie Daten. Mit der Adresse stehen Rechnungen von Personen, die sich
+über ein Formular angemeldet haben, mit Anschrift da, und Briefe per Post erreichen sie (siehe [Briefe](letters.md)).
+
+**Minderjährige** nennen eine erziehungsberechtigte Person – bei jedem Formular mit Geburtsdatum (Veranstaltung, Antrag),
+solange *Kinder und Erziehungsberechtigte verwenden* an ist, ohne eigene Einstellung im Formular. Wer am Tag des Absendens
+jünger ist als das Alter, mit dem Erziehungsberechtigungen enden (*Erziehungsberechtigung endet mit Alter*, Vorgabe 18), sieht den
+Kasten *Erziehungsberechtigte Person (unter 18)*, sobald das Geburtsdatum eingetragen ist (ohne JavaScript ist der Kasten immer
+da, mit dem Hinweis): Vor- und Nachname, E-Mail-Adresse und das Häkchen *Meine erziehungsberechtigte Person ist mit der Anmeldung
+und der Verarbeitung meiner Daten einverstanden*. Für Minderjährige sind alle vier Pflicht.
+
+```text
+Mia (13) schickt das Formular ──► bestätigt ihre E-Mail-Adresse (Link, 3 Tage)
+                                    │
+                                    ├─ Mia wird gefunden oder angelegt (E-Mail-Adresse + Name), ihre Adresse ergänzt,
+                                    │  sie wird angemeldet (Altersregel, Plätze, Warteliste wie immer)
+                                    ├─ die Zustimmung, die Mia gegeben hat, wird mit ihrem Text gespeichert (Kommunikation → Einwilligungen und Abmeldungen)
+                                    └─ Mail an die erziehungsberechtigte Person Sam Lee: „Mia Lee hat Sie … genannt“ (14 Tage)
+                                          │
+                                          ├─ Sam bestätigt ─► Sam wird gefunden oder angelegt (E-Mail-Adresse + Name),
+                                          │                   als erziehungsberechtigt mit Mia verknüpft, zahlt ab jetzt für Mia,
+                                          │                   bekommt Mias Adresse, wenn Sam keine hat, kann sich mit der Adresse anmelden
+                                          └─ Sam tut nichts ─► es wird nichts verknüpft; der Link läuft ab
+```
+
+Regeln, damit niemand erziehungsberechtigt für ein fremdes Kind wird:
+
+- **Erst die Bestätigung verknüpft.** Das Formular selbst verknüpft niemanden; die Mail beweist das Postfach der
+  erziehungsberechtigten Person (Double-Opt-in), und die Zustimmung wird zweimal gespeichert: die der minderjährigen Person im
+  Formular und die der erziehungsberechtigten Person mit dem Link.
+- **Personen werden wie bei jedem öffentlichen Formular gefunden:** an E-Mail-Adresse **und** Name, sonst neu angelegt. Die Adresse
+  einer anderen Person wird nie als Login übernommen: Eine erziehungsberechtigte Person mit einer Adresse, mit der sich jemand
+  anderer anmeldet, bekommt die Adresse ohne *Anmeldung*. Die E-Mail-Adresse einer minderjährigen Person wird nie zur
+  Login-Adresse (sie ist oft das Postfach der Erziehungsberechtigten); die Erziehungsberechtigten geben dem Kind ab dem
+  Mindestalter einen eigenen Login, wie immer.
+- **Eine minderjährige Person, die schon Erziehungsberechtigte hat, bekommt keine über ein Formular.** Kasmin fragt niemanden,
+  vermerkt es im Protokoll und benachrichtigt die Verwaltung (Benachrichtigung *Anmeldungen*) – tragen Sie die
+  erziehungsberechtigte Person auf der Personenseite ein, wenn es stimmt. Ebenso, wenn die minderjährige Person keine weitere
+  erziehungsberechtigte Person bekommen kann (die meisten je Kind, eine Rolle für die Verwaltung).
+- Wenn die erziehungsberechtigte Person bestätigt, gelten wieder die Regeln jeder Verknüpfung: Wurde inzwischen das Geburtsdatum
+  so korrigiert, dass die Person volljährig ist, oder hat sie auf anderem Weg Erziehungsberechtigte bekommen, sagt die Seite,
+  warum nichts verknüpft wird.
+- Die Anmeldung einer minderjährigen Person wartet nicht auf die erziehungsberechtigte Person: Sie entsteht, wenn die
+  minderjährige Person bestätigt, nach den Regeln der Rolle (Mindestalter, Plätze). Rechnungen von davor gehen an die
+  minderjährige Person, spätere an die erziehungsberechtigte.
+
+Anträge, die auf eine Freigabe warten, zeigen Adresse und genannte erziehungsberechtigte Person unter *Veranstaltungen →
+Formulare → Einsendungen* und in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` hat `ask_address`.
+
 ## Erwachsene und Gäste
 
 Rollen, bei denen sich *die Person selbst* anmeldet, erscheinen im Portal unter *Meine Anmeldungen*. Mit **Gäste** in der Veranstaltung

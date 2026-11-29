@@ -44,6 +44,16 @@ class Registrations
             if ($existing !== null && ! in_array($existing->status, ['cancelled', 'declined'], true)) {
                 throw RegistrationException::because('already');
             }
+            // Who registers in the portal, a public form or as a guest takes one role of the event (V4: several roles can fit),
+            // never a second place, invoice and membership fee; under a lock of the person, also for two requests at once.
+            // The team may register somebody in a second role on purpose.
+            if ($registeredBy !== null && ! $force) {
+                Person::query()->whereKey($person->id)->lockForUpdate()->first();
+                if (Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->where('role_key', '!=', $role->role_key)
+                    ->whereNotIn('status', ['cancelled', 'declined'])->exists()) {
+                    throw RegistrationException::because('already');
+                }
+            }
 
             $left = $role->bookableLeft();
             // In registration rounds, places are taken directly only in an open round (RR01); the team always can.

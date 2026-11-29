@@ -15,7 +15,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   across copies, templates and the season wizard (and a new role takes the key of a role of the same name), so returning
   participants, *Start season*, group rules and automations recognise the same role in every event of a series. The portal
   offers every role that fits (with its name), lists, PDFs, mails (`{{ registration.role }}`), the public page, divisions,
-  statistics and the dashboard show the names. A role with registrations cannot be removed. Documentation: *Participant roles*
+  statistics and the dashboard show the names. A role with registrations cannot be removed. Who registers in the portal, a public form or as a guest takes one role of an
+  event (a second registration in another role is refused; the team may register somebody in a second role). Documentation: *Participant roles*
   (new page).
 - **Membership for the duration of an event (V3/P2, decisions a–d).** A membership type is *valid for* a calendar year or *the
   duration of an event* (with the text of a consent); per role *Membership for the duration*: who is no member of a yearly type

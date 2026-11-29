@@ -198,6 +198,27 @@ class ParticipantRolesTest extends TestCase
         $this->actingAs($person)->get(route('portal.child.register.form', [$person->public_id, $event->public_id, 'supporters']))->assertOk()->assertSee('Supporters');
     }
 
+    public function test_who_registers_in_the_portal_takes_one_role_of_the_event(): void
+    {
+        $event = $this->event();
+        $event->roles()->createMany([
+            ['name' => 'Vision seekers', 'registered_by' => 'self', 'price_cents' => 45000],
+            ['name' => 'Supporters', 'registered_by' => 'self', 'kind' => 'care', 'price_cents' => 20000],
+        ]);
+        $person = self::loginAddress($this->adult(), 'robin@example.org');
+        $url = route('portal.child.register', $person->public_id);
+        $this->actingAs($person)->post($url, ['event' => $event->public_id, 'role' => 'vision_seekers'])->assertRedirect();
+        // A second tab or a form sent again: no second place, invoice line or membership fee in another role.
+        $this->actingAs($person)->post($url, ['event' => $event->public_id, 'role' => 'supporters'])->assertSessionHasErrors();
+        $this->assertSame(['vision_seekers'], Participation::query()->where('person_id', $person->id)->pluck('role_key')->all());
+
+        // After a cancellation the other role is open; the team may register somebody in a second role on purpose.
+        app(Registrations::class)->cancel(Participation::query()->sole());
+        app(Registrations::class)->register($event, $person, 'supporters', $person);
+        app(Registrations::class)->register($event, $person, 'vision_seekers');
+        $this->assertSame(2, Participation::query()->where('person_id', $person->id)->where('status', 'registered')->count());
+    }
+
     public function test_statistics_take_the_roles_of_the_kind_participant_by_default(): void
     {
         $event = $this->event();

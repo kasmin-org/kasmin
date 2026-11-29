@@ -83,6 +83,11 @@ kennt: die Vorlagen und die Rollen aller Veranstaltungen und Vorlagen, jede einm
 - Das Portal bietet **jede passende Rolle** an (Alter und wer anmeldet): Passen zwei Rollen einer Veranstaltung, erscheinen beide,
   jede mit ihrem Namen – z. B. *Visionssuche 2027 · Visionssuchende* und *Visionssuche 2027 · Unterstützende*. Die Anmeldeseite
   nennt die Rolle.
+- **Eine Rolle je Veranstaltung**: Wer sich im Portal, in einem öffentlichen Formular oder als eingeladener Gast anmeldet, nimmt
+  eine Rolle einer Veranstaltung. Eine zweite Anmeldung derselben Person in einer anderen Rolle wird abgelehnt (*Diese Person ist
+  für diese Veranstaltung bereits angemeldet.*), solange die erste nicht storniert ist – kein zweiter Platz, keine zweite
+  Rechnungszeile, kein zweiter Mitgliedsbeitrag. Das Team kann jemanden bewusst in einer zweiten Rolle anmelden (*Anmelden* in der
+  Teilnehmerliste, REST/MCP).
 - Die öffentliche Seite einer Veranstaltung zeigt die Rollen, in denen man sich anmelden kann (nicht *Nur Team*), mit Name, Alter
   und Preis.
 - Ein öffentliches Formular der Art *Veranstaltung* meldet in einer Rolle seiner Veranstaltung an (im Formular gewählt).

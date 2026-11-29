@@ -80,6 +80,10 @@ and the roles of all events and event templates, each once with its newest name.
 - The portal offers **every role that fits** (age and who registers): when two roles of an event fit, both appear, each with
   its name – e.g. *Vision quest 2027 · Vision seekers* and *Vision quest 2027 · Supporters*. The registration page names the
   role.
+- **One role per event**: who registers in the portal, in a public form or as an invited guest takes one role of an event. A
+  second registration of the same person in another role is refused (*This person is already registered for this event.*) as
+  long as the first is not cancelled – no second place, invoice line or membership fee. The team can register somebody in a
+  second role on purpose (*Register* in the list of participants, REST/MCP).
 - The public page of an event lists the roles that can register (not *team only*) with name, ages and price.
 - A public form of the kind *Event* registers in one role of its event (chosen in the form).
 

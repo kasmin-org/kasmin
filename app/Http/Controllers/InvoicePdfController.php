@@ -50,16 +50,15 @@ class InvoicePdfController extends Controller
         ]);
     }
 
-    /** Payer, or a legal guardian of the invoice's family. */
+    /**
+     * Only the payer (R2): another legal guardian of the child does not see the invoice – it carries the payer's name and
+     * address.
+     */
     public static function visibleTo(Invoice $invoice, User $user, ?Person $person = null): bool
     {
         $person ??= $user->person;
-        if ($person === null) {
-            return false;
-        }
 
-        return $invoice->payer_id === $person->id
-            || ($invoice->household_id !== null && $person->households()->wherePivot('role', 'guardian')->whereKey($invoice->household_id)->exists());
+        return $person !== null && $invoice->payer_id === $person->id;
     }
 
     private function pdf(Invoice $invoice): Response

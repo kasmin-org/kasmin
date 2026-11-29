@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Support\Automations\Action;
 use App\Support\Automations\Families;
 use App\Support\Automations\InstallmentPosition;
+use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
 
 /**
@@ -25,7 +26,8 @@ class InvoiceRun implements Action
         }
         $items = [];
         foreach ($this->invoices->pendingGroups($event, $installment) as $key => $group) {
-            $items[] = ['key' => 'group:'.$key, 'label' => Families::label(Families::group($group)->first() ?? ['household' => null, 'children' => [], 'recipients' => []]), 'details' => $installment->labelText()];
+            $payer = Billing::payer($group->first());
+            $items[] = ['key' => 'group:'.$key, 'label' => ($payer?->fullName() ?? '–').' ('.Families::label(['children' => $group->map(fn ($p) => $p->person)->filter()->values()->all()]).')', 'details' => $installment->labelText()];
         }
 
         return $items;
@@ -41,7 +43,7 @@ class InvoiceRun implements Action
         if ($group === null) {
             return 'skipped: already invoiced';
         }
-        $invoice = $this->invoices->issue($this->invoices->draftFor($event, $installment, $group, Invoices::household($group)));
+        $invoice = $this->invoices->issue($this->invoices->draftFor($event, $installment, $group));
         if ((bool) $automation->setting('send', true)) {
             $this->invoices->send($invoice);
         }

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('keep_refund_as_credit')]
-#[Description('Declines a proposed refund: the family keeps the amount as a credit for later invoices. Ask the human first.')]
+#[Description('Declines a proposed refund: the payer keeps the amount as a credit for later invoices. Ask the human first.')]
 class KeepRefundAsCredit extends ApiTool
 {
     public const ENDPOINT = ['POST', '/refunds/{refund}/keep'];

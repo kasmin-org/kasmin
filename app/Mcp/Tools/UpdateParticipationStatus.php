@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('update_participation_status')]
-#[Description('Changes the status of a participation. The status cancelled frees the place for the waitlist (which can send offers to other families), sends the cancellation confirmation to the family and recalculates draft invoices; a reason can be stored. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. Other statuses are set as they are, without mails and without the checks of a registration. Ask the human first.')]
+#[Description('Changes the status of a participation. The status cancelled frees the place for the waitlist (which can send offers to others), sends the cancellation confirmation to the legal guardians and recalculates draft invoices; a reason can be stored. A participation that is cancelled, declined, attended or a no-show cannot be cancelled. Other statuses are set as they are, without mails and without the checks of a registration. Ask the human first.')]
 #[IsDestructive]
 class UpdateParticipationStatus extends ApiTool
 {

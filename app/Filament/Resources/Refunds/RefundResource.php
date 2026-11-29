@@ -64,7 +64,7 @@ class RefundResource extends Resource
         return $table->defaultSort('id', 'desc')->columns([
             TextColumn::make('created_at')->label(__('admin.finance.proposed_on'))->date(),
             TextColumn::make('amount_cents')->label(__('finance.amount'))->alignEnd()->formatStateUsing(fn (Refund $record) => Invoice::money($record->amount_cents, $record->currency)),
-            TextColumn::make('household.name')->label(__('admin.household.singular'))->placeholder('–'),
+            TextColumn::make('payer.last_name')->label(__('people.payer.credit_of'))->formatStateUsing(fn (Refund $record) => $record->payer?->fullName())->placeholder('–'),
             TextColumn::make('payer_name')->label(__('finance.recipient'))->placeholder('–')->description(fn (Refund $record) => $record->iban),
             TextColumn::make('reason')->label(__('admin.finance.reason'))->wrap(),
             TextColumn::make('status')->label(__('admin.event.status'))->badge()->formatStateUsing(fn (string $state) => __('finance.refund_status.'.$state))

@@ -35,7 +35,7 @@ class KasminServer extends Server
         Tools\SearchPeople::class, Tools\GetPerson::class, Tools\CreatePerson::class, Tools\UpdatePerson::class,
         Tools\ListContactPoints::class, Tools\AddContactPoint::class, Tools\RemoveContactPoint::class,
         Tools\ListGuardians::class, Tools\AddGuardian::class, Tools\EndGuardianship::class,
-        Tools\ListHouseholds::class, Tools\GetHousehold::class, Tools\CreateHousehold::class, Tools\UpdateHousehold::class, Tools\AddHouseholdMember::class, Tools\RemoveHouseholdMember::class,
+        Tools\SetPayer::class, Tools\GetEmergencyContacts::class, Tools\SaveEmergencyContacts::class,
         Tools\ListMembershipTypes::class, Tools\CreateMembershipType::class, Tools\UpdateMembershipType::class,
         Tools\ListMemberships::class, Tools\AddMembership::class, Tools\UpdateMembership::class,
         Tools\ListRoles::class, Tools\ListPersonRoles::class, Tools\AssignRole::class, Tools\RemoveRole::class,

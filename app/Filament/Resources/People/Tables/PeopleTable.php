@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\People\Children;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\EditAction;
 use Filament\Actions\ViewAction;
@@ -35,12 +36,12 @@ class PeopleTable
                 TextColumn::make('first_name')->label(__('admin.person.first_name'))->searchable()->sortable(),
                 TextColumn::make('birth_date')->label(__('admin.person.birth_date'))->date()->sortable()->toggleable(),
                 TextColumn::make('age')->label(__('admin.person.age'))->state(fn (Person $record) => $record->ageAt()),
-                TextColumn::make('households.name')->label(__('admin.household.singular'))->badge()->toggleable(),
+                TextColumn::make('city')->label(__('admin.person.city'))->searchable()->sortable()->toggleable(isToggledHiddenByDefault: true),
             ])
             ->filters([
-                Filter::make('children')->label(__('admin.person.filter_children'))
+                Filter::make('children')->label(__('admin.person.filter_children'))->visible(fn () => Children::used())
                     ->query(fn (Builder $query) => $query->whereHas('guardians')),
-                Filter::make('guardians')->label(__('admin.person.filter_guardians'))
+                Filter::make('guardians')->label(__('admin.person.filter_guardians'))->visible(fn () => Children::used())
                     ->query(fn (Builder $query) => $query->whereHas('wards')),
                 // Age at a date (AD11), e.g. "14 to 15 at the start of the camp".
                 Filter::make('age')->schema([
@@ -63,8 +64,7 @@ class PeopleTable
                     DateConstraint::make('birth_date')->label(__('admin.person.birth_date')),
                     RelationshipConstraint::make('groups')->label(__('admin.group.plural'))->multiple()
                         ->selectable(IsRelatedToOperator::make()->titleAttribute('name')->searchable()->multiple()),
-                    RelationshipConstraint::make('households')->label(__('admin.household.plural'))->multiple()
-                        ->selectable(IsRelatedToOperator::make()->titleAttribute('name')->searchable()->multiple()),
+                    TextConstraint::make('city')->label(__('admin.person.city')),
                     SelectConstraint::make('membership')->label(__('admin.finance.membership_type'))->multiple()
                         ->options(fn () => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all())
                         ->relationship('memberships', 'membership_type_id'),

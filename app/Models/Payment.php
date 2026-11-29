@@ -18,7 +18,7 @@ use Illuminate\Support\Carbon;
  * @property string|null $iban
  * @property string $match
  * @property int|null $suggested_invoice_id
- * @property int|null $household_id
+ * @property int|null $payer_id whose credit it is (R22): the payer of its invoice, of the refund, or as booked
  * @property int|null $parent_id
  * @property string|null $note
  * @property int|null $bank_import_id
@@ -47,10 +47,10 @@ class Payment extends Model
         return $this->belongsTo(Invoice::class);
     }
 
-    /** @return BelongsTo<Household, $this> */
-    public function household(): BelongsTo
+    /** @return BelongsTo<Person, $this> */
+    public function payer(): BelongsTo
     {
-        return $this->belongsTo(Household::class);
+        return $this->belongsTo(Person::class, 'payer_id');
     }
 
     /** @return BelongsTo<Account, $this> */

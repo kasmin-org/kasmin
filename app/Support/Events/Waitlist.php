@@ -7,8 +7,9 @@ use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\GroupWaitlistEntry;
 use App\Models\Participation;
-use App\Models\Person;
 use App\Support\Lists\EventLists;
+use App\Support\People\Children;
+use App\Support\People\Families;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -38,7 +39,7 @@ class Waitlist
     public function ofEvent(Event $event, string $roleKey): array
     {
         $criteria = self::criteria($event->roles()->where('role_key', $roleKey)->first()?->waitlist_order);
-        $waiting = Participation::query()->where('event_id', $event->id)->where('role_key', $roleKey)->where('status', 'waitlist')->with('person.households')->get();
+        $waiting = Participation::query()->where('event_id', $event->id)->where('role_key', $roleKey)->where('status', 'waitlist')->with('person')->get();
 
         return $this->sort($waiting->all(), $criteria, $event, fn (Participation $p) => $p->registered_at);
     }
@@ -46,7 +47,7 @@ class Waitlist
     /** @return list<Place> */
     public function ofGroup(Group $group): array
     {
-        $waiting = GroupWaitlistEntry::query()->where('group_id', $group->id)->where('status', 'waiting')->with('person.households')->get();
+        $waiting = GroupWaitlistEntry::query()->where('group_id', $group->id)->where('status', 'waiting')->with('person')->get();
 
         return $this->sort($waiting->all(), self::criteria($group->waitlist_order), null, fn (GroupWaitlistEntry $e) => $e->listed_at);
     }
@@ -90,12 +91,13 @@ class Waitlist
     {
         $history = $criteria === [] ? collect() : $this->history(array_map(fn ($e) => $e->person_id, $entries), $event);
         $last = in_array('previous', $criteria, true) ? $this->lastEvents($event) : [];
-        $siblings = $event !== null && in_array('flags', $criteria, true) ? $this->familiesTakingPart($event) : [];
+        $siblings = $event !== null && in_array('flags', $criteria, true) && Children::used() ? $this->familiesTakingPart($event) : [];
+        $keys = $siblings !== [] ? Families::keys(array_map(fn ($e) => $e->person_id, $entries)) : [];
         $places = [];
         foreach ($entries as $entry) {
             $person = $entry->person;
             $flags = array_values(array_intersect(self::FLAGS, $entry->waitlist_flags ?? []));
-            if ($person !== null && ! in_array('sibling', $flags, true) && $person->households->pluck('id')->intersect($siblings)->isNotEmpty()) {
+            if ($person !== null && ! in_array('sibling', $flags, true) && in_array($keys[$person->id] ?? null, $siblings, true)) {
                 $flags[] = 'sibling';
             }
             $past = $history->get($entry->person_id) ?? collect();
@@ -146,11 +148,16 @@ class Waitlist
             ->unique('event_series_id')->map(fn (Event $e) => $e->id)->all());
     }
 
-    /** @return list<int> families with a child that takes part; own registrations stay private (PE05a) */
+    /**
+     * Families (keys, R2: everybody linked through legal guardians) with a child that takes part; own registrations stay
+     * private (PE05a).
+     *
+     * @return list<int>
+     */
     private function familiesTakingPart(Event $event): array
     {
         $people = Participation::query()->where('event_id', $event->id)->whereIn('status', EventRole::OCCUPYING)->get()->reject(fn (Participation $p) => $p->isOwn())->pluck('person_id');
 
-        return array_values(Person::query()->whereIn('id', $people)->with('households')->get()->flatMap(fn (Person $p) => $p->households->pluck('id'))->unique()->map(fn ($id) => (int) $id)->all());
+        return array_values(array_unique(Families::keys($people->all())));
     }
 }

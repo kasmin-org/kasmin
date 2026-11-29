@@ -10,7 +10,7 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\Routing;
 
 /**
- * GP11, A06: tells families that a child has moved up on the waitlist. The first position is told by the registration mail.
+ * GP11, A06: tells legal guardians that a child has moved up on the waitlist. The first position is told by the registration mail.
  */
 class WaitlistPositions implements Action
 {
@@ -43,7 +43,7 @@ class WaitlistPositions implements Action
         }
         $p->forceFill(['notified_position' => $position])->saveQuietly();
         foreach (Routing::recipients('waitlist_position', $person, $p) as $recipient) {
-            app(Composer::class)->queue('waitlist_position', $recipient, ['event' => $p->event, 'participation' => $p, 'household' => $person->households()->first(), 'children' => [$person]]);
+            app(Composer::class)->queue('waitlist_position', $recipient, ['event' => $p->event, 'participation' => $p, 'children' => [$person]]);
         }
 
         return 'sent';

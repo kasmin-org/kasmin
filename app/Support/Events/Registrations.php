@@ -74,7 +74,7 @@ class Registrations
         $recipients = Routing::recipients('registration_confirmation', $person, $participation);
         foreach ($recipients as $recipient) {
             app(Composer::class)->queue('registration_confirmation', $recipient, [
-                'event' => $event, 'participation' => $participation, 'household' => $person->households()->first(), 'children' => [$person],
+                'event' => $event, 'participation' => $participation, 'children' => [$person],
             ]);
         }
         if ($participation->isOwn() && Settings::get('own_registrations') === 'informed') {
@@ -117,7 +117,7 @@ class Registrations
         return $participation;
     }
 
-    /** Confirms to the family what happened to a registration (CA01): cancelled, declined, or an offer that ran out. */
+    /** Confirms to the legal guardians what happened to a registration (CA01): cancelled, declined, or an offer that ran out. */
     public function tell(string $template, Participation $participation): void
     {
         $participation->loadMissing('event', 'person');
@@ -126,7 +126,7 @@ class Registrations
             return;
         }
         foreach (Routing::recipients($template, $person, $participation) as $recipient) {
-            app(Composer::class)->queue($template, $recipient, ['event' => $participation->event, 'participation' => $participation, 'household' => $person->households()->first(), 'children' => [$person]]);
+            app(Composer::class)->queue($template, $recipient, ['event' => $participation->event, 'participation' => $participation, 'children' => [$person]]);
         }
     }
 

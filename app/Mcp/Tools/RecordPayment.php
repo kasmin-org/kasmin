@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('record_payment')]
-#[Description('Records a payment for an open invoice; a fully paid invoice sends the payment confirmation to the family.')]
+#[Description('Records a payment for an open invoice; a fully paid invoice sends the payment confirmation to the payer.')]
 class RecordPayment extends ApiTool
 {
     public const ENDPOINT = ['POST', '/invoices/{invoice}/payments'];

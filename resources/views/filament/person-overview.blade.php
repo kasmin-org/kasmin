@@ -6,9 +6,11 @@
     $dd = 'flex:1 1 14rem;min-width:0;overflow-wrap:anywhere';
 @endphp
 <div class="text-sm" data-person-overview>
-    <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.household.guardians') }}</div><div style="{{ $dd }}">{!! $links($o['guardians']) ?: '–' !!}</div></div>
-    <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.household.children') }}</div><div style="{{ $dd }}">{!! $links($o['children']) ?: '–' !!}</div></div>
-    <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.household.plural') }}</div><div style="{{ $dd }}">{!! $links($o['families']) ?: '–' !!}</div></div>
+    @if (\App\Support\People\Children::used())
+        <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.person.guardians') }}</div><div style="{{ $dd }}">{!! $links($o['guardians']) ?: '–' !!}</div></div>
+        @if ($o['payer'])<div style="{{ $row }}"><div style="{{ $dt }}">{{ __('people.payer.label') }}</div><div style="{{ $dd }}">{!! $links([$o['payer']]) !!}</div></div>@endif
+        <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.person.children') }}</div><div style="{{ $dd }}">{!! $links($o['children']) ?: '–' !!}</div></div>
+    @endif
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.overview.roles') }}</div><div style="{{ $dd }}">{{ collect($o['roles'])->map(fn ($r) => \App\Models\Role::query()->where('key', $r)->first()?->label() ?? $r)->implode(', ') ?: '–' }}</div></div>
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.group.plural') }}</div><div style="{{ $dd }}">{{ implode(', ', $o['groups']) ?: '–' }}</div></div>
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.overview.memberships') }}</div><div style="{{ $dd }}">{{ implode(', ', $o['memberships']) ?: '–' }}</div></div>

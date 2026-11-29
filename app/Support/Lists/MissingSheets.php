@@ -3,7 +3,6 @@
 namespace App\Support\Lists;
 
 use App\Models\Event;
-use App\Models\Household;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
@@ -19,7 +18,7 @@ use Illuminate\Support\Collection;
  */
 class MissingSheets
 {
-    /** A family is not reminded by hand again within this number of hours. */
+    /** A recipient is not reminded by hand again within this number of hours. */
     public const PAUSE_HOURS = 12;
 
     public function __construct(private readonly EventLists $lists, private readonly Forms $forms, private readonly Composer $composer) {}
@@ -43,7 +42,7 @@ class MissingSheets
             foreach ($family['recipients'] as $recipient) {
                 $recent = OutgoingMail::query()->where('person_id', $recipient->id)->where('created_at', '>', now()->subHours(self::PAUSE_HOURS))
                     ->where('mail_template_id', $template)->exists();
-                $mail = $recent ? null : $this->composer->queue('safety_sheet_reminder', $recipient, ['event' => $event, 'household' => $family['household'], 'children' => $family['children']]);
+                $mail = $recent ? null : $this->composer->queue('safety_sheet_reminder', $recipient, ['event' => $event, 'children' => Families::childrenFor($family, $recipient)]);
                 $mail === null ? $skipped++ : $sent++;
             }
             array_push($reminded, ...array_map(fn (Person $p) => $p->id, $family['children']));
@@ -53,7 +52,7 @@ class MissingSheets
         return ['sent' => $sent, 'skipped' => $skipped];
     }
 
-    /** @return Collection<string, array{household: Household|null, children: list<Person>, recipients: list<Person>, participations: list<Participation>}> */
+    /** @return Collection<string, array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}> */
     private function families(Event $event, ?string $role): Collection
     {
         $forms = $this->lists->safetyForms();

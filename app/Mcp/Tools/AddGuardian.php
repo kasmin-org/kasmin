@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('add_guardian')]
-#[Description('Makes a person a legal guardian of another person. The highest number of legal guardians and the age at which guardianships end apply; families are not changed.')]
+#[Description('Makes a person a legal guardian of another person. The highest number of legal guardians per child (setting max_guardians, no exception per child) and the age at which guardianships end apply; the first legal guardian pays for the child until set_payer chooses another one. Refused while children and legal guardians are not used (setting use_children). Everybody linked through legal guardians is one family (no family records).')]
 class AddGuardian extends ApiTool
 {
     public const ENDPOINT = ['POST', '/people/{person}/guardians'];

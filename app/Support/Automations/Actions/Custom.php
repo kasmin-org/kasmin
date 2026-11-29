@@ -117,7 +117,7 @@ class Custom implements Action
             default => Routing::recipients($template->key, $person, $participation),
         };
         foreach ($recipients as $recipient) {
-            $mail = app(Composer::class)->queue($template, $recipient, ['event' => $event ?? $participation?->event, 'participation' => $participation, 'household' => $person->households()->first(), 'children' => $recipient->is($person) ? [] : [$person]]);
+            $mail = app(Composer::class)->queue($template, $recipient, ['event' => $event ?? $participation?->event, 'participation' => $participation, 'children' => $recipient->is($person) ? [] : [$person]]);
             $sent += $mail !== null ? 1 : 0;
         }
 

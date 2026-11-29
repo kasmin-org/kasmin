@@ -8,11 +8,12 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
 use App\Models\Payment;
+use App\Support\People\Families;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Compares issued invoices with what a family has to pay now – after cancellations, changed siblings, new children or
+ * Compares issued invoices with what their payer has to pay now – after cancellations, changed siblings, new children or
  * prices (SD07, RF03). Drafts are recalculated at once; issued invoices only after a decision: the old invoice is cancelled
  * with a credit note, a new one replaces it, payments move over, and the rest becomes a credit with refund proposal.
  */
@@ -21,15 +22,22 @@ class Corrections
     /** @var array<int, \Illuminate\Database\Eloquent\Collection<int, Participation>> registrations of an event while its invoices are compared */
     private array $participations = [];
 
-    /** @var array<int, int> registration => family (0 = none), while invoices are compared */
-    private array $households = [];
+    /** @var array<int, int> person => family key, while invoices are compared */
+    private array $keys = [];
+
+    /** @var array<int, string> registration => invoice group (the paying person), while invoices are compared */
+    private array $groups = [];
+
+    /** @var array<int, true> registrations on a valid invoice of the instalment being compared */
+    private array $billed = [];
 
     public function __construct(private readonly Billing $billing, private readonly Invoices $invoices) {}
 
     private function remember(Event $event): void
     {
-        $this->households = [];
-        $this->participations = [$event->id => Participation::query()->where('event_id', $event->id)->with('event', 'person.households')->get()];
+        $this->groups = [];
+        $this->participations = [$event->id => Participation::query()->where('event_id', $event->id)->with('person')->get()->each(fn (Participation $p) => $p->setRelation('event', $event))];
+        $this->keys = Families::keys($this->participations[$event->id]->pluck('person_id')->all());
     }
 
     /**
@@ -41,7 +49,7 @@ class Corrections
         $this->remember($event);
         $result = [];
         $invoices = Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid', 'paid'])
-            ->with('lines', 'payer', 'household')->get();
+            ->with('lines', 'payer')->get();
         foreach ($invoices as $invoice) {
             $installment = $invoice->installmentAmong($event->installments);
             if ($installment === null) {
@@ -54,6 +62,7 @@ class Corrections
         }
 
         $this->participations = [];
+        $this->keys = [];
 
         return $result;
     }
@@ -136,32 +145,31 @@ class Corrections
     private function expected(Event $event, EventInstallment $installment, Invoice $invoice): array
     {
         $locale = $invoice->payer->locale ?? app()->getLocale();
+        $all = $this->participations[$event->id] ?? null;
 
-        return $this->billing->lines($event, $installment, $this->family($event, $invoice), $locale);
+        return $this->billing->lines($event, $installment, $this->family($event, $installment, $invoice), $locale, $all?->whereIn('status', Billing::BILLED)->values()->toBase(), $all !== null ? $this->keys : null);
     }
 
-    /** @return Collection<int, Participation> */
-    private function family(Event $event, Invoice $invoice): Collection
+    /**
+     * What the invoice is for now: its registrations, and those its payer pays for now that are not on another valid
+     * invoice of the instalment (a new child, a child whose payer changed to this person). R2: one invoice per paying
+     * person and instalment.
+     *
+     * @return Collection<int, Participation>
+     */
+    private function family(Event $event, EventInstallment $installment, Invoice $invoice): Collection
     {
-        $billed = $invoice->lines->pluck('participation_id')->filter()->all();
-        $persons = $invoice->lines->pluck('person_id')->filter()->all();
-        $household = $invoice->household_id;
-
+        $billed = $invoice->lines->pluck('participation_id')->filter()->map(fn ($id) => (int) $id)->all();
         // Loaded once per check of an event, not once per invoice.
-        $all = $this->participations[$event->id] ?? Participation::query()->where('event_id', $event->id)->with('event', 'person.households')->get();
+        $all = $this->participations[$event->id] ?? Participation::query()->where('event_id', $event->id)->with('person')->get()->each(fn (Participation $p) => $p->setRelation('event', $event));
+        $elsewhere = InvoiceLine::query()->whereNotNull('participation_id')->where('invoice_id', '!=', $invoice->id)
+            ->whereHas('invoice', fn ($q) => $q->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']))
+            ->pluck('participation_id')->map(fn ($id) => (int) $id)->all();
+        $group = 'payer:'.($invoice->payer_id ?? -1);
+        $of = fn (Participation $p): string => isset($this->participations[$p->event_id]) ? ($this->groups[$p->id] ??= Billing::groupKey($p)) : Billing::groupKey($p);
 
-        // The family of a registration is worked out once per check, not once per invoice.
-        $of = function (Participation $p): ?int {
-            if (! isset($this->participations[$p->event_id])) {
-                return Billing::household($p)?->id;
-            }
-
-            return $this->households[$p->id] ??= Billing::household($p)->id ?? 0;
-        };
-
-        return $all
-            ->filter(fn (Participation $p) => in_array($p->id, $billed, true)
-                || ($household !== null ? $of($p) === $household : in_array($p->person_id, $persons, true) && ! $of($p)))->values()->toBase();
+        return $all->filter(fn (Participation $p) => in_array($p->id, $billed, true)
+            || (! in_array($p->id, $elsewhere, true) && $invoice->payer_id !== null && $of($p) === $group))->values()->toBase();
     }
 
     /** @param  array<int, array<string, mixed>>  $lines */

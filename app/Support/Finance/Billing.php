@@ -6,14 +6,21 @@ use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\EventPrice;
 use App\Models\EventRole;
-use App\Models\Household;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
+use App\Models\Person;
+use App\Support\People\Children;
+use App\Support\People\Families;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Support\Collection;
 
 /**
- * What a family has to pay for one instalment of an event: the single source for new invoices and corrections.
+ * What a paying person has to pay for one instalment of an event: the single source for new invoices and corrections.
+ *
+ * Who pays (R2, 0.34): for a minor registered by legal guardians its paying legal guardian, otherwise the person itself.
+ * Everything one person pays for in an event is one invoice per instalment. The sibling discount counts all children of
+ * the family (everybody linked through legal guardians), whoever pays for them.
  */
 class Billing
 {
@@ -22,13 +29,56 @@ class Billing
 
     public function __construct(private readonly SiblingDiscounts $discounts) {}
 
-    /** The family that pays; null if the person pays itself: registered itself, or of legal age (PE05, PE05a). */
-    public static function household(Participation $participation): ?Household
+    /**
+     * Whether a legal guardian pays: a minor registered by legal guardians. Who registered itself, or is of legal age,
+     * pays itself (PE05, PE05a).
+     */
+    public static function byGuardian(Participation $participation): bool
     {
         $person = $participation->person;
         $adult = ($person?->ageAt($participation->event?->starts_at) ?? 0) >= Settings::int('guardian_until_age');
 
-        return $person === null || $participation->isOwn() || $adult ? null : $person->households->first();
+        return $person !== null && ! $participation->isOwn() && ! $adult;
+    }
+
+    /** Who pays for a participation: its paying legal guardian (R2) or the person itself. */
+    public static function payer(Participation $participation): ?Person
+    {
+        $person = $participation->person;
+
+        return $person !== null && self::byGuardian($participation) ? (Guardianships::payerOf($person) ?? $person) : $person;
+    }
+
+    /** The invoice group of a participation: the paying person. */
+    public static function groupKey(Participation $participation): string
+    {
+        return 'payer:'.(self::payer($participation)->id ?? 0);
+    }
+
+    /**
+     * The participations of the event that count for the sibling discount of these participants: the minors registered by
+     * legal guardians in the same families, whoever pays for them (R2). Without children and legal guardians (V6) there
+     * are no siblings.
+     *
+     * @param  Collection<int, Participation>  $participations
+     * @param  Collection<int, Participation>|null  $all  the invoiced participations of the event, if already loaded
+     * @param  array<int, int>|null  $keys  family keys of their people, if already known
+     * @return Collection<int, Participation>
+     */
+    public function siblings(Event $event, Collection $participations, ?Collection $all = null, ?array $keys = null): Collection
+    {
+        $mine = $participations->whereIn('status', self::BILLED)->filter(fn (Participation $p) => self::byGuardian($p))->values();
+        if ($mine->isEmpty() || ! Children::used()) {
+            return $mine;
+        }
+        $all ??= Participation::query()->where('event_id', $event->id)->whereIn('status', self::BILLED)->with('person')->get()
+            ->each(fn (Participation $p) => $p->setRelation('event', $event))->toBase();
+        $all = $all->whereIn('status', self::BILLED)->filter(fn (Participation $p) => self::byGuardian($p));
+        $keys ??= Families::keys([...$all->pluck('person_id')->all(), ...$mine->pluck('person_id')->all()]);
+        $wanted = array_unique(array_map(fn (Participation $p) => $keys[$p->person_id] ?? -$p->person_id, $mine->all()));
+
+        return $all->filter(fn (Participation $p) => in_array($keys[$p->person_id] ?? -$p->person_id, $wanted, true))
+            ->concat($mine)->unique('id')->values();
     }
 
     /** Price of a participant before discounts (PR01, PR02). */
@@ -69,18 +119,20 @@ class Billing
     }
 
     /**
-     * Lines of a family for an instalment. Cancelled participants only appear if they were invoiced before and the
-     * amount is not refunded (RF01).
+     * Lines of a paying person for an instalment. Cancelled participants only appear if they were invoiced before and
+     * the amount is not refunded (RF01).
      *
-     * @param  Collection<int, Participation>  $participations  all of the family in this event
+     * @param  Collection<int, Participation>  $participations  all that this person pays for in this event
+     * @param  Collection<int, Participation>|null  $all  the invoiced participations of the event, if already loaded
+     * @param  array<int, int>|null  $keys  family keys of their people, if already known
      * @return list<array{participation_id: int, person_id: int, description: string, amount_cents: int, discount_cents: int, discount_kind: string|null, discount_label: string|null, discount_position: int|null, membership_type_id: int|null, period: int|null, kind: string|null}>
      */
-    public function lines(Event $event, EventInstallment $installment, Collection $participations, string $locale): array
+    public function lines(Event $event, EventInstallment $installment, Collection $participations, string $locale, ?Collection $all = null, ?array $keys = null): array
     {
         $event->loadMissing('roles', 'installments', 'prices');
         $participations->each(fn (Participation $p) => $p->loadMissing('person'));
         $active = $participations->whereIn('status', self::BILLED)->values();
-        $discounts = $installment->discounts_apply ? $this->discounts->compute($event, $active->whereNull('price_cents')->values()) : [];
+        $discounts = $installment->discounts_apply ? $this->discounts($event, $active, $all, $keys) : [];
         $result = [];
         foreach ($active->sortBy(fn (Participation $p) => $discounts[$p->id]['position'] ?? 99) as $p) {
             if ($installment->kind === 'member' && $this->feeAlreadyBilled($event, $installment, $p)) {
@@ -111,6 +163,25 @@ class Billing
         }
 
         return $result;
+    }
+
+    /**
+     * Sibling and role discounts: the children registered by legal guardians count with their whole family; who pays
+     * itself only gets a role discount.
+     *
+     * @param  Collection<int, Participation>  $active
+     * @param  Collection<int, Participation>|null  $all
+     * @param  array<int, int>|null  $keys
+     * @return array<int, array{position: int, discount: int, kind: ?string}>
+     */
+    private function discounts(Event $event, Collection $active, ?Collection $all, ?array $keys): array
+    {
+        $discounts = $this->discounts->compute($event, $this->siblings($event, $active, $all, $keys)->whereNull('price_cents')->values());
+        foreach ($active->reject(fn (Participation $p) => self::byGuardian($p))->whereNull('price_cents') as $p) {
+            $discounts += $this->discounts->compute($event, collect([$p]));
+        }
+
+        return $discounts;
     }
 
     /** Is the instalment paid back after a cancellation (RF01)? */

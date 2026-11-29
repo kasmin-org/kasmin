@@ -4,7 +4,6 @@ namespace App\Support\Import;
 
 use App\Models\Event;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\ImportBatch;
 use App\Models\MembershipType;
 use App\Models\Participation;
@@ -12,6 +11,8 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\People\Children;
+use App\Support\People\Guardianships;
 use App\Support\Automations\Triggers;
 use App\Support\Records\Records;
 use App\Support\Webhooks\Webhooks;
@@ -23,13 +24,14 @@ use Illuminate\Validation\ValidationException;
 use RuntimeException;
 
 /**
- * Import of people and families from flat rows (MI01–MI06), used by the import wizard, the REST API, MCP and the
+ * Import of people with their legal guardians from flat rows (MI01–MI06), used by the import wizard, the REST API, MCP and the
  * Webling connector. Every import can run as dry run first; imported records keep their source ID, so the same
  * export can be imported again without duplicates; every import is a batch that can be rolled back as long as
  * nothing was changed afterwards.
  *
  * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, locale, email,
- * phone, street, postal_code, city, country, family (explicit family key), groups (comma-separated),
+ * phone, street, postal_code, city, country, family (rows of one family: recognises the same legal guardians without
+ * e-mail address; families are not stored, R2), groups (comma-separated),
  * membership_type, membership_start, membership_end, guardian1_first_name, guardian1_last_name, guardian1_email,
  * guardian1_phone, guardian2_… (same), guardian1_name / guardian2_name (full name in one field), participations
  * ("Event title:role:status;…").
@@ -47,8 +49,8 @@ class PeopleImporter
     /** @var array<string, Person> people created or found during one run, by guardian key */
     private array $guardians = [];
 
-    /** @var array<string, Household> */
-    private array $households = [];
+    /** @var list<string> what could not be done for the current row, e.g. a legal guardian too many */
+    private array $rowMessages = [];
 
     private ?ImportBatch $batch = null;
 
@@ -101,7 +103,6 @@ class PeopleImporter
                 'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
             ]);
             $this->guardians = [];
-            $this->households = [];
             $stats = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []];
             foreach ($rows as $i => $raw) {
                 $row = $this->normalise($raw, $locale);
@@ -113,8 +114,12 @@ class PeopleImporter
                     continue;
                 }
                 $row['family'] = $row['family'] ?? ($families[$i] ?? null);
+                $this->rowMessages = [];
                 $created = $this->importRow($row, $source);
                 $stats[$created ? 'created' : 'updated']++;
+                if ($this->rowMessages !== []) {
+                    $stats['errors'][] = ['row' => $i + 1, 'messages' => $this->rowMessages];
+                }
             }
             $this->batch->forceFill(['stats' => $stats])->save();
             Audit::record('import.batch_imported', $this->batch, null, ['source' => $source, 'created' => $stats['created'], 'updated' => $stats['updated'], 'skipped' => $stats['skipped']]);
@@ -165,10 +170,13 @@ class PeopleImporter
     {
         $person = $this->find($row, $source);
         $created = $person === null;
+        // Every person has its own address (R2); the address of a child's row is also the one of its new legal guardians.
+        $address = array_filter(['street' => $row['street'] ?? null, 'postal_code' => $row['postal_code'] ?? null, 'city' => $row['city'] ?? null,
+            'country' => isset($row['country']) && $row['country'] !== '' ? mb_strtoupper((string) $row['country']) : null], fn ($v) => $v !== null && $v !== '');
         $attributes = array_filter([
             'first_name' => $row['first_name'], 'last_name' => $row['last_name'], 'birth_date' => $row['birth_date'] ?? null,
             'gender' => $row['gender'] ?? null, 'locale' => $row['locale'] ?? null,
-        ], fn ($v) => $v !== null && $v !== '');
+        ], fn ($v) => $v !== null && $v !== '') + $address;
         if ($person === null) {
             $person = Person::query()->create($attributes);
             $this->recordCreated($person);
@@ -191,19 +199,16 @@ class PeopleImporter
         if (! $isChild && ! empty($row['email'])) {
             $this->user($person, (string) $row['email']);
         }
+        // The first legal guardian of the row pays for the child, unless it has a paying legal guardian already (R2).
         foreach ($guardians as $guardian) {
-            if (! $person->guardians()->whereKey($guardian->id)->exists()) {
-                $person->guardians()->attach($guardian->id);
+            try {
+                app(Guardianships::class)->add($person, $guardian, 'import');
+            } catch (RuntimeException $e) {
+                $this->rowMessages[] = $guardian->fullName().': '.$e->getMessage();
             }
-        }
-        if ($isChild || ! empty($row['family'])) {
-            $household = $this->household($row, $guardians[0] ?? $person);
-            $this->member($household, $person, $isChild ? 'child' : 'guardian');
-            foreach ($guardians as $guardian) {
-                $this->member($household, $guardian, 'guardian');
-            }
-            if ($household->getAttribute('invoice_recipient_id') === null && isset($guardians[0])) {
-                $household->forceFill(['invoice_recipient_id' => $guardians[0]->id])->save();
+            if ($address !== [] && $guardian->street === null && $guardian->city === null) {
+                $this->recordUpdated($guardian);
+                $guardian->forceFill($address)->save();
             }
         }
         $this->groups($person, (string) ($row['groups'] ?? ''));
@@ -238,32 +243,6 @@ class PeopleImporter
         }
 
         return $this->guardians[$key] = $person;
-    }
-
-    /** @param  array<string, mixed>  $row */
-    private function household(array $row, Person $anchor): Household
-    {
-        $key = (string) ($row['family'] ?? 'person:'.$anchor->id);
-        if (isset($this->households[$key])) {
-            return $this->households[$key];
-        }
-        $household = $anchor->households()->first();
-        if ($household === null) {
-            $household = Household::query()->create([
-                'name' => $anchor->last_name, 'street' => $row['street'] ?? null, 'postal_code' => $row['postal_code'] ?? null,
-                'city' => $row['city'] ?? null, 'country' => $row['country'] ?? 'AT', 'locale' => $row['locale'] ?? 'de',
-            ]);
-            $this->recordCreated($household);
-        }
-
-        return $this->households[$key] = $household;
-    }
-
-    private function member(Household $household, Person $person, string $role): void
-    {
-        if (! $household->members()->whereKey($person->id)->exists()) {
-            $household->members()->attach($person->id, ['role' => $role]);
-        }
     }
 
     /** @param  list<string>  $purposes */
@@ -404,6 +383,9 @@ class PeopleImporter
             if (! empty($row[$field]) && filter_var($row[$field], FILTER_VALIDATE_EMAIL) === false) {
                 $messages[] = "{$field} is not an e-mail address";
             }
+        }
+        if (! Children::used() && (! empty($row['guardian1_first_name']) || ! empty($row['guardian1_email']) || ! empty($row['guardian2_first_name']) || ! empty($row['guardian2_email']))) {
+            $messages[] = 'legal guardians are not used (setting use_children): leave the guardian columns empty';
         }
         if (! empty($row['membership_type'])) {
             try {

@@ -7,7 +7,6 @@ use App\Mail\LoginLinkMail;
 use App\Models\Consent;
 use App\Models\ContactPoint;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\SignUp;
@@ -34,7 +33,7 @@ class SignUps
     public function __construct(private readonly LoginLinks $links) {}
 
     /**
-     * The sign-up form of a family account (B16): name, address, consent; then a link to confirm. The answer is the
+     * The sign-up form (B16): name, address, consent; then a link to confirm. The answer is the
      * same whether or not the address is known.
      */
     public function fromRequest(PublicForm $form, Request $request): RedirectResponse
@@ -88,7 +87,6 @@ class SignUps
         return SignUp::query()->where('token_hash', hash('sha256', $token))->where('expires_at', '>', now())->first();
     }
 
-    /** Creates person, family and login; returns a login token, because the link has proved the address (RG02). */
     /**
      * Whether the sign-up may still be confirmed: its form (or, for sign-ups requested before there were sign-up forms,
      * any sign-up form) is switched on. Switching the form off stops pending confirmations too (B16).
@@ -102,12 +100,16 @@ class SignUps
             : PublicForm::signUp() !== null;
     }
 
-    /** Whether the person may add children in the portal: only to their own family, or with a sign-up form switched on. */
+    /**
+     * Whether the person may add children in the portal: a legal guardian of children already, or anybody with a sign-up
+     * form switched on (B16); never without children and legal guardians (V6).
+     */
     public static function mayAddChildren(?Person $guardian): bool
     {
-        return $guardian !== null && ($guardian->households()->wherePivot('role', 'guardian')->exists() || PublicForm::signUp() !== null);
+        return $guardian !== null && Children::used() && ($guardian->wards()->exists() || PublicForm::signUp() !== null);
     }
 
+    /** Creates person and login; returns a login token, because the link has proved the address (RG02). */
     public function confirm(SignUp $signUp): string
     {
         $user = DB::transaction(function () use ($signUp) {
@@ -120,9 +122,6 @@ class SignUps
             }
             $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name']]);
             $person->contactPoints()->create(['type' => 'email', 'value' => $data['email'], 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true, 'verified_at' => now()]);
-            $household = Household::query()->create(['name' => $data['last_name']]);
-            $household->members()->attach($person->id, ['role' => 'guardian']);
-            $household->update(['invoice_recipient_id' => $person->id]);
             if (($data['newsletter'] ?? null) !== null) {
                 Consent::query()->create(['person_id' => $person->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'sign_up', 'text' => $data['newsletter']]);
             }

@@ -12,11 +12,11 @@ use App\Models\EventInstallment;
 use App\Models\EventPrice;
 use App\Models\EventRole;
 use App\Models\Form;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\People\Guardianships;
 use App\Models\Role;
 use App\Support\Events\Bus;
 
@@ -38,23 +38,14 @@ class Presenter
             $data['contacts'] = $p->contactPoints->map(fn (ContactPoint $c) => ['id' => (int) $c->getKey(), 'type' => $c->type, 'value' => $c->value, 'purposes' => $c->purposes, 'primary' => (bool) $c->is_primary])->values()->all();
             $data['legal_guardians'] = $p->guardians->map(fn (Person $g) => ['id' => $g->public_id, 'name' => $g->fullName()])->values()->all();
             $data['children'] = $p->wards->map(fn (Person $c) => ['id' => $c->public_id, 'name' => $c->fullName()])->values()->all();
-            $data['families'] = $p->households->map(fn (Household $h) => ['id' => $h->public_id, 'name' => $h->name, 'role' => $h->getRelationValue('pivot')?->getAttribute('role')])->values()->all();
+            $data['address'] = ['street' => $p->street, 'postal_code' => $p->postal_code, 'city' => $p->city, 'country' => $p->country];
+            $payer = $p->guardians->isNotEmpty() ? Guardianships::payerOf($p) : null;
+            $data['payer'] = $payer !== null ? ['id' => $payer->public_id, 'name' => $payer->fullName()] : null;
             $data['groups'] = $p->groups->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values()->all();
             $data['participations'] = $p->participations->map(fn (Participation $x) => self::participation($x))->values()->all();
         }
 
         return $data;
-    }
-
-    /** @return array<string, mixed> */
-    public static function household(Household $h): array
-    {
-        return [
-            'id' => $h->public_id, 'name' => $h->name, 'street' => $h->getAttribute('street'), 'postal_code' => $h->getAttribute('postal_code'),
-            'city' => $h->getAttribute('city'), 'country' => $h->getAttribute('country'),
-            'invoice_recipient' => $h->invoiceRecipient?->public_id,
-            'members' => $h->members->map(fn (Person $p) => ['id' => $p->public_id, 'name' => $p->fullName(), 'role' => $p->getRelationValue('pivot')?->getAttribute('role')])->values()->all(),
-        ];
     }
 
     /** @return array<string, mixed> */

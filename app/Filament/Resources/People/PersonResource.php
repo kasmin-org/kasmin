@@ -109,6 +109,9 @@ class PersonResource extends Resource
     {
         return [
             RelationManagers\RolesRelationManager::class,
+            RelationManagers\GuardiansRelationManager::class,
+            RelationManagers\ChildrenRelationManager::class,
+            RelationManagers\EmergencyContactsRelationManager::class,
         ];
     }
 

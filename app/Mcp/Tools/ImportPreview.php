@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('import_preview')]
-#[Description('Dry run of an import of people and families: per row create/update/error, plus family suggestions. Changes nothing. Show the result to a human before importing.')]
+#[Description('Dry run of an import of people with their legal guardians: per row create/update/error, plus suggestions which rows belong to one family (to recognise the same legal guardians). Changes nothing. Show the result to a human before importing.')]
 #[IsReadOnly]
 class ImportPreview extends ApiTool
 {

@@ -4,31 +4,53 @@ namespace App\Http\Controllers;
 
 use App\Models\Person;
 use App\Support\Auth\PortalPerson;
+use App\Support\Mail\Notifier;
 use App\Support\People\Guardians;
+use App\Support\People\Guardianships;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
 use RuntimeException;
 
 /**
- * Further legal guardians and own logins of children (RG07, GP22).
+ * Further legal guardians, the paying legal guardian (R2) and own logins of children (RG07, GP22).
  */
 class GuardianController extends Controller
 {
     public function __construct(private readonly Guardians $guardians) {}
 
-    public function invite(Request $request, string $household): RedirectResponse
+    /** Invites a further legal guardian for some of the own children (RG07; at most max_guardians per child). */
+    public function invite(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        $model = $person->households()->wherePivot('role', 'guardian')->where('households.public_id', $household)->firstOrFail();
-        $data = $request->validate(['first_name' => ['required', 'string', 'max:120'], 'last_name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:254']]);
+        $data = $request->validate([
+            'first_name' => ['required', 'string', 'max:120'], 'last_name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:254'],
+            'children' => ['nullable', 'array', 'max:50'], 'children.*' => ['string', 'max:40'],
+        ]);
         try {
-            $this->guardians->invite($model, $person, ['first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email']]);
+            $this->guardians->invite($person, ['first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email']],
+                isset($data['children']) ? array_values(array_map('strval', (array) $data['children'])) : null);
         } catch (RuntimeException $e) {
             return back()->withErrors(['email' => $e->getMessage()]);
         }
 
         return back()->with('status', __('public.invited'));
+    }
+
+    /** A legal guardian chooses who of the legal guardians pays for the child (R2). */
+    public function payer(Request $request, string $child): RedirectResponse
+    {
+        $person = $this->person($request);
+        $model = $person->wards()->where('public_id', $child)->firstOrFail();
+        $payer = $model->guardians()->where('people.public_id', (string) $request->validate(['payer' => ['required', 'string', 'max:40']])['payer'])->firstOrFail();
+        try {
+            app(Guardianships::class)->setPayer($model, $payer, 'portal');
+        } catch (RuntimeException $e) {
+            return back()->withErrors(['payer' => $e->getMessage()]);
+        }
+        app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $model->fullName()]), url('/admin/people/'.$model->id));
+
+        return back()->with('status', __('portal.saved'));
     }
 
     public function show(string $token): View

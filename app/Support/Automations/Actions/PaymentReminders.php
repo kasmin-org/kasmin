@@ -35,7 +35,7 @@ class PaymentReminders implements Action
     public function execute(Automation $automation, array $item, ?Event $event): string
     {
         [$kind, $days, $id] = explode(':', $item['key']);
-        $invoice = Invoice::query()->with('event', 'payer', 'household')->find((int) $id);
+        $invoice = Invoice::query()->with('event', 'payer')->find((int) $id);
 
         return $invoice !== null && $this->reminders->send($invoice, $kind, (int) $days) ? 'sent' : 'skipped';
     }

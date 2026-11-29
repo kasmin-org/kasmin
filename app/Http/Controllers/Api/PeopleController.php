@@ -2,7 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\Household;
 use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Import\PeopleImporter;
@@ -31,17 +30,17 @@ class PeopleController extends ApiController
         return response()->json(['data' => $page->getCollection()->map(fn (Person $p) => Presenter::person($p))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
-    /** One person with contacts, legal guardians, children, families, groups and participations (no health data). */
+    /** One person with address, contacts, legal guardians, paying legal guardian, children, groups and participations (no health data). */
     public function show(string $person): JsonResponse
     {
         $this->scope('people:read');
-        $model = $this->person($person)->load('contactPoints', 'guardians', 'wards', 'households', 'groups', 'participations.event');
+        $model = $this->person($person)->load('contactPoints', 'guardians', 'wards', 'groups', 'participations.event');
 
         return response()->json(['data' => Presenter::person($model, true)]);
     }
 
     /**
-     * Create a person (with legal guardians, family, groups) – the same fields as one import row. Recorded as an
+     * Create a person (with address, legal guardians, groups) – the same fields as one import row. Recorded as an
      * import batch with source "api", so it can be rolled back.
      */
     public function store(Request $request): JsonResponse
@@ -69,10 +68,10 @@ class PeopleController extends ApiController
         $id = DB::table('import_records')->where('import_batch_id', $batch->id)->where('model_type', Person::class)->orderBy('id')->value('model_id');
         $person = $id !== null ? Person::query()->find((int) $id) : null;
 
-        return response()->json(['data' => $person ? Presenter::person($person->load('contactPoints', 'guardians', 'wards', 'households', 'groups', 'participations.event'), true) : null, 'import_batch' => $batch->id], 201);
+        return response()->json(['data' => $person ? Presenter::person($person->load('contactPoints', 'guardians', 'wards', 'groups', 'participations.event'), true) : null, 'import_batch' => $batch->id], 201);
     }
 
-    /** Change name, date of birth, gender or language. */
+    /** Change name, date of birth, gender or address (R2: every person has its own address). */
     public function update(Request $request, string $person): JsonResponse
     {
         $this->scope('people:write');
@@ -80,26 +79,14 @@ class PeopleController extends ApiController
         $data = $request->validate([
             'first_name' => ['sometimes', 'string', 'max:120'], 'last_name' => ['sometimes', 'string', 'max:120'],
             'birth_date' => ['sometimes', 'nullable', 'date'], 'gender' => ['sometimes', 'nullable', 'string', 'max:32'],
+            'street' => ['sometimes', 'nullable', 'string', 'max:200'], 'postal_code' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
+            'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
         ]);
+        if (isset($data['country'])) {
+            $data['country'] = mb_strtoupper((string) $data['country']);
+        }
         $model->fill($data)->save();
 
         return response()->json(['data' => Presenter::person($model)]);
-    }
-
-    /** Families with their members. */
-    public function households(Request $request): JsonResponse
-    {
-        $this->scope('people:read');
-        $page = Household::query()->with('members', 'invoiceRecipient')->orderBy('name')
-            ->when($request->string('search')->toString(), fn ($q, string $s) => $q->where('name', 'like', '%'.$s.'%'))->paginate($this->perPage());
-
-        return response()->json(['data' => $page->getCollection()->map(fn (Household $h) => Presenter::household($h))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
-    }
-
-    public function household(string $household): JsonResponse
-    {
-        $this->scope('people:read');
-
-        return response()->json(['data' => Presenter::household(Household::query()->where('public_id', $household)->with('members', 'invoiceRecipient')->firstOrFail())]);
     }
 }

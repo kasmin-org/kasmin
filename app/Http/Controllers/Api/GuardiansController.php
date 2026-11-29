@@ -3,18 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Person;
-use App\Support\Audit\Audit;
-use App\Support\Settings;
+use App\Support\People\EmergencyContacts;
+use App\Support\People\Guardianships;
+use App\Support\Forms\Forms;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
- * Legal guardians of a person. Scopes: people:read, people:write.
+ * Legal guardians of a person, the paying legal guardian (R2) and the further emergency contacts of a person. Scopes:
+ * people:read, people:write. The same rules as the admin interface and the portal (Guardianships); without children and
+ * legal guardians (setting use_children, V6) no new legal guardian can be added.
  */
 class GuardiansController extends ApiController
 {
-    /** The legal guardians of a person (ended guardianships are left out). */
+    /** The legal guardians of a person (ended guardianships are left out), with the one who pays (pays: true). */
     public function index(string $person): JsonResponse
     {
         $this->scope('people:read');
@@ -23,53 +26,87 @@ class GuardiansController extends ApiController
     }
 
     /**
-     * Makes a person a legal guardian of this person. Not more than the setting max_guardians allows, and not for
-     * people who have reached the age at which guardianships end. Families are not changed.
+     * Makes a person a legal guardian of this person. Not more than the setting max_guardians allows (per child, no
+     * exception per child), not for people who have reached the age at which guardianships end, never in a circle. The
+     * first legal guardian pays until another one is chosen (PUT /people/{person}/payer).
      */
     public function store(Request $request, string $person): JsonResponse
     {
         $this->scope('people:write');
         $child = $this->person($person);
         $guardian = $this->person((string) $request->validate(['guardian' => ['required', 'string']])['guardian']);
-        abort_if($guardian->id === $child->id, 422, 'A person cannot be its own legal guardian.');
-        abort_if($child->wards()->whereKey($guardian->id)->exists(), 422, 'This person is a child of the person.');
-        abort_if($child->birth_date !== null && ($child->ageAt() ?? 0) >= Settings::int('guardian_until_age'), 422, 'The person is too old for legal guardians.');
-
-        $added = DB::transaction(function () use ($child, $guardian) {
-            Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
-            if ($child->guardians()->whereKey($guardian->id)->exists()) {
-                return false;
-            }
-            abort_if($child->guardians()->count() >= Settings::int('max_guardians'), 422, 'The person already has the highest number of legal guardians.');
-            // An ended guardianship of the same two people starts again.
-            $pair = ['guardian_id' => $guardian->id, 'child_id' => $child->id];
-            DB::table('guardianships')->where($pair)->exists()
-                ? DB::table('guardianships')->where($pair)->update(['ends_on' => null, 'updated_at' => now()])
-                : DB::table('guardianships')->insert($pair + ['created_at' => now(), 'updated_at' => now()]);
-            Audit::record('guardian.added', $guardian, null, ['child_id' => $child->id, 'children' => 1]);
-
-            return true;
-        });
+        try {
+            $added = app(Guardianships::class)->add($child, $guardian, 'api');
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return $this->list($child, $added ? 201 : 200);
     }
 
-    /** Ends the guardianship today. The guardian stays a person and a member of its families. */
+    /** Ends the guardianship today. The guardian stays a person; if it paid for the child, the next legal guardian pays. */
     public function destroy(string $person, string $guardian): JsonResponse
     {
         $this->scope('people:write');
         $child = $this->person($person);
         $model = $child->guardians()->where('people.public_id', $guardian)->firstOrFail();
-        DB::table('guardianships')->where(['guardian_id' => $model->id, 'child_id' => $child->id])->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
-        Audit::record('guardianship.ended', $child, null, ['reason' => 'api', 'guardian_id' => $model->id]);
+        app(Guardianships::class)->end($child, $model, 'api');
 
         return $this->list($child);
+    }
+
+    /** Chooses who of the legal guardians pays for the child: its invoices go to this person, and so do its credits (R2, R22). */
+    public function payer(Request $request, string $person): JsonResponse
+    {
+        $this->scope('people:write');
+        $child = $this->person($person);
+        $payer = $child->guardians()->where('people.public_id', (string) $request->validate(['payer' => ['required', 'string']])['payer'])->first();
+        if ($payer === null) {
+            return response()->json(['message' => (string) __('people.payer.not_a_guardian')], 422);
+        }
+        app(Guardianships::class)->setPayer($child, $payer, 'api');
+
+        return $this->list($child);
+    }
+
+    /**
+     * The emergency contacts of a person as on its safety sheet (all: the legal guardians first, then the further
+     * contacts of the person and of its legal guardians) and the further contacts the person entered itself (own).
+     */
+    public function emergencyContacts(string $person): JsonResponse
+    {
+        $this->scope('people:read');
+        $model = $this->person($person);
+
+        return response()->json(['data' => [
+            'own' => $model->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'note' => $c->note])->values(),
+            'all' => app(Forms::class)->emergencyContacts($model),
+        ]]);
+    }
+
+    /**
+     * Replaces the further emergency contacts of a person (at most 10; they apply to the person and to its children).
+     * Rows without name or phone are left out.
+     */
+    public function saveEmergencyContacts(Request $request, string $person): JsonResponse
+    {
+        $this->scope('people:write');
+        $model = $this->person($person);
+        $data = $request->validate([
+            'contacts' => ['present', 'array', 'max:'.EmergencyContacts::MAX],
+            'contacts.*.name' => ['required', 'string', 'max:120'], 'contacts.*.relation' => ['nullable', 'string', 'max:60'],
+            'contacts.*.phone' => ['required', 'string', 'max:40'], 'contacts.*.note' => ['nullable', 'string', 'max:250'],
+        ]);
+        app(EmergencyContacts::class)->replace($model, (array) $data['contacts'], 'api');
+
+        return $this->emergencyContacts($person);
     }
 
     private function list(Person $person, int $status = 200): JsonResponse
     {
         $guardians = $person->guardians()->orderBy('last_name')->orderBy('first_name')->get();
+        $payer = Guardianships::payerOf($person);
 
-        return response()->json(['data' => $guardians->map(fn (Person $g) => ['id' => $g->public_id, 'name' => $g->fullName()])->values()], $status);
+        return response()->json(['data' => $guardians->map(fn (Person $g) => ['id' => $g->public_id, 'name' => $g->fullName(), 'pays' => $payer?->is($g) === true])->values()], $status);
     }
 }

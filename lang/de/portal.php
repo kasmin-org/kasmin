@@ -64,5 +64,5 @@ return [
     'mail_links' => 'Links in E-Mails', 'mail_links_hint' => 'Links in unseren E-Mails öffnen das Portal ohne neue Anmeldung – bei Mails zu einer Veranstaltung bis zu deren Ende. Wenn Sie eine E-Mail weitergeleitet haben oder ein Gerät nicht mehr Ihnen gehört, machen Sie alle diese Links ungültig.',
     'mail_links_end' => 'Alle Links in älteren E-Mails ungültig machen', 'mail_links_confirm' => 'Alle Links in Ihren bisherigen E-Mails werden ungültig. Fortfahren?',
     'mail_links_ended' => '{0} Es gab keine gültigen Links.|{1} Ein Link ist jetzt ungültig.|[2,*] :count Links sind jetzt ungültig.',
-    'task_own_form' => 'Ihr :form fehlt oder muss bestätigt werden',
+    'task_own_form' => 'Ihr Formular „:form“ fehlt noch oder muss bestätigt werden',
 ];

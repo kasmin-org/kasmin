@@ -19,6 +19,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Portal *Emergency contacts*: saving the contacts again deleted the note the administration had written for a contact (the
   page had no field for it; now it has), and a contact with a name but no phone number was left out without a word (now the
   page says that the phone number is missing).
+- MCP `save_emergency_contacts` without the argument `contacts` removed all further emergency contacts of the person (which
+  also apply to its children); it is now refused like the REST call. An empty list still removes them.
 
 ### Security
 

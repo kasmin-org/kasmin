@@ -445,6 +445,8 @@ class McpParityTest extends TestCase
         $this->assertSame('+43 1 555 02', $contacts['all'][1]['phone'] ?? null);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => [['name' => 'Without phone']]], 'name and phone are required'));
         $this->assertSame(1, $kim->emergencyContacts()->count());
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id], '0.34.1: without contacts nothing is removed'));
+        $this->assertSame(1, $kim->emergencyContacts()->count());
         $this->assertSame([], $this->tool($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []])['data']['own'] ?? null, 'an empty list removes them');
 
         // Ending the guardianship of the paying legal guardian: the next one pays, both stay people.

@@ -39,6 +39,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Validation\ValidationException;
 use Livewire\Livewire;
+use PragmaRX\Google2FA\Google2FA;
 use Tests\TestCase;
 
 /**
@@ -570,5 +571,26 @@ class PersonLoginTest extends TestCase
         $sam = $this->person('Sam', 'sam@example.org');
         $token = ApiToken::issue($ada, 'p', ['people:read', 'people:write'])['plain'];
         $this->withToken($token)->deleteJson("/api/v1/people/{$sam->public_id}/contact-points/{$sam->contactPoints()->value('id')}")->assertUnprocessable();
+    }
+
+    public function test_the_session_is_renewed_at_the_login_and_administrators_need_their_second_factor(): void
+    {
+        config(['kasmin.second_factor' => true]);
+        $ada = $this->admin();
+        $mail = $this->loginMail('ada@example.org');
+        $this->assertNotNull($mail);
+        $before = session()->getId();
+        $this->post('/login/code', ['email' => 'ada@example.org', 'code' => $mail->code])->assertRedirect(route('two-factor'));
+        $this->assertNotSame($before, session()->getId(), 'no session fixation');
+        $this->assertEmpty($ada->refresh()->getRememberToken(), 'administrative roles are not remembered');
+        $this->freshRequest();
+        $this->get('/admin')->assertRedirect(route('two-factor'));
+        // The secret of the authenticator app is a field of the person, never shown again.
+        $this->get(route('two-factor'))->assertOk();
+        $secret = (string) session('two_factor_setup_secret');
+        $this->post(route('two-factor.verify'), ['code' => (new Google2FA)->getCurrentOtp($secret)])->assertRedirect('/admin');
+        $this->assertSame($secret, $ada->refresh()->two_factor_secret);
+        $this->assertDatabaseHas('audit_events', ['action' => 'two_factor.enabled', 'subject_id' => $ada->id]);
+        $this->assertFalse(AuditEvent::query()->where('action', 'Person.updated')->where('subject_id', $ada->id)->exists(), 'the secret is not in the log');
     }
 }

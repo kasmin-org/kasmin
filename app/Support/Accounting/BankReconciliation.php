@@ -64,9 +64,10 @@ class BankReconciliation
 
     /**
      * Bookings that never confirm a line: what the closing books, the opening, and the bookings of incoming payments – also
-     * an incoming payment that "Ignore" books back from the bank (R18) takes no money out of the account.
+     * an incoming payment that "Ignore" books back from the bank (R18) takes no money out of the account. A move of a
+     * payment (kind "credit") can: booked on another own bank account it is a transfer that leaves that account.
      */
-    private const NEVER = ['closing', 'allocation', 'depreciation', 'opening', 'payment', 'credit'];
+    private const NEVER = ['closing', 'allocation', 'depreciation', 'opening', 'payment'];
 
     /**
      * Accounts a line is not booked on directly: those kept per person or supplier, the equity of the funds, the allocations,

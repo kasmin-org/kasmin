@@ -99,6 +99,9 @@ Reihenfolge:
   Erstattungen der Person).
 - Eine Buchung wird von **einer** Zeile bestätigt; eine Zeile kann **mehrere** Buchungen bestätigen (eine SEPA-Datei, eine
   Überweisung je Person).
+- **Überträge zwischen eigenen Konten:** 200,00, die vom Sparkonto auf die Bank kamen und auf *Sparkonto* gebucht wurden
+  (*Zahlungen → Auf ein anderes Konto buchen*), nehmen das Geld vom Sparkonto. Die Ausgangszeile des Sparkonto-Auszugs wird
+  dieser Buchung zugeordnet – nach dem Betrag, also als Vorschlag zum Bestätigen.
 
 ## 4. Die Liste: bestätigen, zuordnen, buchen, ignorieren, zurücksetzen
 

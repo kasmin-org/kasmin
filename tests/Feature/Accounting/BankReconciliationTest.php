@@ -375,6 +375,25 @@ class BankReconciliationTest extends TestCase
         $this->refused(fn () => $this->bank->book($line, ['account_id' => $savings->id]), 'not this bank account');
     }
 
+    /** Money moved between two own bank accounts: the line of the account it left confirms the booking of the move. */
+    public function test_a_transfer_between_own_accounts_can_be_confirmed(): void
+    {
+        $savings = Account::query()->create(['name' => 'Savings', 'type' => 'asset', 'money' => 'bank', 'iban' => 'AT611904300234573201', 'sort' => 5, 'active' => true]);
+        // The bank receives 200.00 from the savings account; booked on another account: the savings account.
+        $this->import([['06.07.2027', '200,00', 'From savings', 'Example camp', '']]);
+        $payment = Payment::query()->sole();
+        app(Payments::class)->bookElsewhere($payment, $savings, null, 'From savings');
+        $move = JournalEntry::query()->where('source_id', $payment->id)->where('kind', 'credit')->sole();
+        $this->assertSame(20000, BankReconciliation::out($move, $savings->id));
+
+        // The statement of the savings account shows the money leaving it.
+        $this->import([['06.07.2027', '-200,00', 'To the bank', 'Example camp', '']], 'AT61 1904 3002 3457 3201');
+        $line = OutgoingPayment::query()->where('account_id', $savings->id)->sole();
+        $this->assertSame(['suggested', [$move->id]], [$line->status, array_map('intval', (array) $line->suggestion)]);
+        $this->bank->match($line, [], $this->treasurer);
+        $this->assertSame(['matched', [(int) $move->number]], [$line->refresh()->status, $this->numbers($line)]);
+    }
+
     public function test_a_line_that_was_reset_is_only_suggested_from_then_on(): void
     {
         $kim = $this->person('Kim', 'AT483200000012345864');

@@ -96,6 +96,9 @@ order:
   supplier), refunds (the IBAN the money came from) and advances (the IBAN for refunds of the person).
 - A booking is confirmed by **one** line; one line can confirm **several** bookings (a SEPA file, one transfer per
   person).
+- **Transfers between own accounts:** 200.00 that came into the bank from the savings account and was booked on *Savings*
+  (*Payments → Book on another account*) takes the money out of the savings account. The outgoing line of the savings
+  statement is matched with that booking – by its amount, so as a suggestion to confirm.
 
 ## 4. The list: confirm, match, book, ignore, reset
 

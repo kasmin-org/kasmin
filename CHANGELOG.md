@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Bank reconciliation: transfers between own accounts** – a payment booked on another own bank account (money from the savings
+  account) could never be confirmed by the outgoing line of that account, and *Book* would have booked it twice. Such a move is now
+  a candidate like a payout (suggested by its amount).
 - **SEPA files:** the end-to-end id of one transfer for many expense claims or supplier invoices was cut at 35 characters, often
   in the middle of a number, which the bank reconciliation then read as the id of another payment. The id keeps only whole numbers
   and ends with `+` when not all fit; such a line is matched with the payments named and the others of the same file to the same

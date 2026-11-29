@@ -1,0 +1,140 @@
+# Mitgliedschaft für die Dauer einer Veranstaltung
+
+Viele Vereine lassen Personen, die nicht Mitglied sind, an einer Veranstaltung teilnehmen – einer Visionssuche, einem offenen
+Abend, einem Kurs –, aber aus rechtlichen Gründen müssen die Teilnehmenden **für die Dauer der Veranstaltung** Mitglied sein,
+oft gegen einen kleinen Beitrag. Kasmin macht sie automatisch zu Mitgliedern, genau für die Tage der Veranstaltung, und hält ihre
+Zustimmung fest – statt einer Papierliste und eines Austrittsdatums, das danach von Hand nachgetragen wird.
+
+## So funktioniert es in Kürze
+
+1. *Personen → Mitgliedsarten*: eine Art mit **Gilt für: die Dauer einer Veranstaltung**, z. B. *Außerordentliches Mitglied
+   (Veranstaltung)*, mit ihrem Beitrag (z. B. 5,00), dem Ertragskonto und der Kostenstelle des Beitrags und dem **Text der
+   Zustimmung**.
+2. *Veranstaltungen → Veranstaltung bearbeiten → Rollen*: je Rolle **Mitgliedschaft für die Dauer** = diese Art. Wer am **ersten
+   Tag** der Veranstaltung **kein Mitglied** ist (keine laufende Mitgliedschaft einer Jahresart – auch beitragsfreie wie
+   Ehrenmitglieder zählen als Mitglied), wird vom ersten bis zum letzten Tag Mitglied dieser Art.
+3. Je Veranstaltung **Beitrag der Mitgliedschaft für die Dauer**: *im Preis enthalten* (der Rest des Preises ist Preis − Beitrag)
+   oder *zusätzlich zum Preis*.
+4. Das Anmeldeformular fragt die **Zustimmung** ab (Pflicht); der Beitrag steht als eigene Zeile auf der Rechnung der **ersten
+   Rate**.
+
+```
+Anmeldung             Rechnung der            erster Tag                letzter Tag
+angenommen            ersten Rate             der Veranstaltung         der Veranstaltung
+   │                      │                       │                          │
+───●──────────────────────●───────────────────────●══════ Mitglied ══════════●──────────▶ Zeit
+   │ die Mitgliedschaft   │ „Mitgliedsbeitrag für │ die Mitgliedschaft       │ sie endet mit
+   │ entsteht (beginnt    │  die Dauer … 5,00“    │ gilt                     │ der Veranstaltung
+   │ später)              │                       │                          │
+```
+
+## Wann die Mitgliedschaft entsteht, wandert und geht
+
+| Was passiert | Die Mitgliedschaft |
+|---|---|
+| Die Anmeldung wird **angenommen** (angemeldet, bestätigt) | entsteht sofort, vom ersten bis zum letzten Tag der Veranstaltung; bis zum ersten Tag *beginnt sie später* |
+| Auf der **Warteliste**, ein **Angebot**, eine offene **Anfrage** | noch keine – sie entsteht, wenn der Platz genommen oder die Anfrage bestätigt wird |
+| **Storno vor** dem ersten Tag | wird **gelöscht** (sie galt nie) |
+| **Storno am oder nach** dem ersten Tag | **endet am Storno-Tag** |
+| Die Veranstaltung wird **verschoben** | wandert mit (erster und letzter Tag) |
+| Die Person wird **vor** der Veranstaltung Mitglied einer Jahresart | wird gelöscht: Ein Mitglied braucht keine |
+| Die Rolle bekommt eine andere Art oder keine | folgt bei jeder Anmeldung der Rolle |
+| Die Person kommt zu **einer weiteren Veranstaltung** | bekommt eine weitere Mitgliedschaft: Jede Veranstaltung macht ihre eigene (mit eigenem Beitrag) |
+
+Jede Mitgliedschaft steht im Protokoll (*Membership.created*, *membership.for_event*, *.updated*, *.deleted*). Die Personenseite
+zeigt sie im Reiter *Mitgliedschaften* mit *für <Veranstaltung>*; eine solche Art lässt sich dort nicht von Hand wählen –
+Mitgliedschaften dieser Art entstehen nur durch Anmeldungen.
+
+Mitgliedschaften für die Dauer einer Veranstaltung kommen **nie** in den Jahreslauf der Mitgliedsbeiträge, schulden **keine
+Beitrittsgebühr** (die Art hat keine) und zählen **nicht** als *erste Mitgliedschaft* für eine automatische Mitgliedsnummer. Zwei
+Mitgliedschaften derselben Art überschneiden sich nie: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine
+Mitgliedschaft (und zahlt den Beitrag jeder Veranstaltung).
+
+## Der Beitrag auf der Rechnung
+
+Der Beitrag der Art steht als **eigene Zeile auf der Rechnung der ersten Rate** des Zahlungsplans, unter der Zeile der Person,
+gebucht auf das **Ertragskonto und die Kostenstelle der Mitgliedsart** (nicht auf die der Rate):
+
+```
+Visionssuche 2027: Preis 150,00, Anzahlung 50,00 (erste Rate), Rest = der Restbetrag; Mitgliedsbeitrag 5,00
+
+                                 im Preis enthalten            zusätzlich zum Preis
+Rechnung „Anzahlung“
+  Anzahlung – Robin Quest .......... 50,00 ..................... 50,00
+  Mitgliedsbeitrag für die Dauer
+  der Veranstaltung – Robin Quest ... 5,00 ...................... 5,00
+                                    ─────                       ─────
+                                     55,00                       55,00
+Rechnung „Restbetrag“
+  Restbetrag – Robin Quest ......... 95,00   (150 − 5 − 50) ..... 100,00  (150 − 50)
+                                   ═══════                     ═══════
+Robin zahlt insgesamt               150,00                      155,00
+```
+
+- **Keine Zeile für Mitglieder**: Wer am ersten Tag Mitglied ist, zahlt nur den Preis (*im Preis enthalten*: der Restbetrag ist
+  dann 100,00).
+- **Keine Zeile bei einem Platz um 0** – eine Rolle mit Preis 0 oder ein reduzierter Platz um 0 (z. B. ein Fonds zahlt): Die
+  Person ist trotzdem für die Dauer Mitglied.
+- Ein offener Abend mit 5,00 Beitrag: Preis der Rolle 5,00, *im Preis enthalten*, eine Rate *Rest*: Die Rechnung enthält nur
+  den Mitgliedsbeitrag (5,00).
+- **Storno**: Die Zeile bleibt, solange die Rate nicht zurückgezahlt wird; mit einer erstattbaren ersten Rate geht sie mit ihr.
+- Den Beitrag einer Art ändern Sie unter *Mitgliedsarten*; schon verrechnete Zeilen bleiben.
+
+## Die Zustimmung
+
+Der Text der Art (leer = der Standardtext *Mit der Anmeldung bin ich für die Dauer der Veranstaltung Mitglied des Vereins (…).
+Die Statuten habe ich erhalten.*) ist ein **Pflicht-Häkchen** überall, wo sich jemand anmeldet, der am ersten Tag kein Mitglied
+ist:
+
+- im **Portal** (sich selbst oder ein Kind anmelden – dann stimmt die erziehungsberechtigte Person zu),
+- in **öffentlichen Formularen** der Art *Veranstaltung*,
+- im Formular eines **eingeladenen Gastes**, wenn die Rolle der Gäste eine solche Art nennt,
+- in der öffentlichen API (`GET /public/forms/{slug}` zeigt `membership_consent`, `POST` braucht `"membership_consent": true`).
+
+Kasmin speichert bei der Anmeldung, **wann** zugestimmt wurde (bei einem öffentlichen Formular: als es abgeschickt wurde), **von
+wem** und den **Text, wie er angezeigt wurde**. Meldet das Team jemanden in der Verwaltung oder über die API an, hält *Die Person
+hat der Mitgliedschaft für die Dauer zugestimmt (z. B. auf Papier)* sie genauso fest.
+
+Die Liste **Mitglieder für die Dauer der Veranstaltung** (*Veranstaltungen → Listen*) zeigt alle in einer solchen Rolle: Name,
+Rolle, die Mitgliedschaft (Art, erster und letzter Tag – oder *schon Mitglied*), wann und von wem zugestimmt wurde, und den Text.
+Sie ersetzt die Papierliste; sie lässt sich wie jede Liste als PDF, XLSX oder CSV exportieren.
+
+## In Listen und Zahlen ausblenden
+
+- *Personen → Personen*, Filter **Mitgliedschaft**: *Art der Mitgliedschaft* = *nur für ein Kalenderjahr* blendet Mitglieder für
+  die Dauer einer Veranstaltung aus (oder zeigt nur sie).
+- *Statistik → Mitglieder am Stichtag*: Mitglieder je Art an einem Tag; Mitglieder für die Dauer einer Veranstaltung nur mit
+  *Mitglieder für die Dauer einer Veranstaltung mitzählen*.
+- Die Gruppenregel *Mitgliedschaft* gilt für eine Art: Wählen Sie eine Jahresart, dann sind Mitglieder für die Dauer nicht in der
+  Gruppe.
+
+## REST-API und MCP
+
+- Mitgliedsarten: `validity` (`year`, `event`; fest, sobald die Art Mitgliedschaften hat), `consent_text` und der angezeigte
+  `consent` in `GET|POST /membership-types`, `PATCH /membership-types/{type}`; MCP `create_membership_type`,
+  `update_membership_type`.
+- Veranstaltungen: `membership_fee` (`included`, `extra`) und je Rolle `event_membership_type` (ID oder genauer Name einer solchen
+  Art) in `GET|POST /events`, `PATCH /events/{id}`; MCP `create_event`, `update_event`.
+- `GET /people/{id}/memberships` zeigt `validity`, `participation`, `event` und `event_title`; `POST` lehnt eine Art für die Dauer
+  einer Veranstaltung ab (422).
+- `POST /events/{id}/registrations` mit `"membership_consent": true` hält eine anderswo gegebene Zustimmung fest; Teilnahmen zeigen
+  `membership_consent_at`. MCP `register_participant` (`membership_consent`).
+- `GET /events/{id}/lists/event_members` (MCP `get_event_list` mit `event_members`); `GET /statistics` mit `members_on` und
+  `event_members` (`people:read`; MCP `get_statistics`).
+- Rechnungszeilen des Beitrags haben `kind` = `event_membership`.
+
+## Beispiel: Visionssuche
+
+Ein Verein hält eine Visionssuche über vier Tage (10.–13. Juni 2027) um 150,00; wer nicht Mitglied ist, zahlt davon 5,00 als
+Beitrag einer außerordentlichen Mitgliedschaft für die Dauer.
+
+1. Mitgliedsart *Außerordentlich (Veranstaltung)*: gilt für die Dauer einer Veranstaltung, Beitrag 5,00, Ertragskonto
+   *Außerordentliche Mitglieder*, Zustimmung *Mit der Anmeldung bin ich für die Dauer der Visionssuche außerordentliches Mitglied
+   des Vereins. Die Statuten habe ich erhalten.*
+2. Veranstaltung *Visionssuche 2027*: Rolle *Visionssuchende* (meldet sich selbst an, 150,00, *Mitgliedschaft für die Dauer* =
+   *Außerordentlich (Veranstaltung)*), Rolle *Team* (nur Team, keine Art); Beitrag *im Preis enthalten*; Zahlungsplan Anzahlung
+   50,00 und der Rest.
+3. Robin (kein Mitglied) meldet sich im öffentlichen Formular an, setzt das Häkchen und bestätigt die Adresse: Robin ist vom 10.
+   bis 13. Juni Mitglied; die Anzahlungsrechnung enthält 50,00 + 5,00, der Restbetrag 95,00. Ann (Mitglied des Vereins) zahlt
+   50,00 und 100,00 und bekommt keine Mitgliedschaft.
+4. Robin storniert am 11. Juni: Die Mitgliedschaft endet am 11. Juni. Hätte Robin im Mai storniert, wäre sie gelöscht worden.

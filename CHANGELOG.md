@@ -6,6 +6,58 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Own participant roles (V4).** A role of an event has a **free name** (unique within the event), a **kind** – *participant*,
+  *care* or *team* –, the switch *Guests register in this role* and an order; an event has as many roles as it needs, each with
+  its own price, places, reserve places, ages, *Registered by*, waitlist order, questions and discounts. The four roles of
+  earlier versions (child, junior counsellor, team, guest) are **templates** that fill in the fields. Roles keep a hidden key
+  across copies, templates and the season wizard (and a new role takes the key of a role of the same name), so returning
+  participants, *Start season*, group rules and automations recognise the same role in every event of a series. The portal
+  offers every role that fits (with its name), lists, PDFs, mails (`{{ registration.role }}`), the public page, divisions,
+  statistics and the dashboard show the names. A role with registrations cannot be removed. Documentation: *Participant roles*
+  (new page).
+- **Membership for the duration of an event (V3/P2, decisions a–d).** A membership type is *valid for* a calendar year or *the
+  duration of an event* (with the text of a consent); per role *Membership for the duration*: who is no member of a yearly type
+  on the first day becomes a member of that type from the first to the last day, made as soon as the registration is accepted
+  (not on the waitlist, as an offer or an open request), deleted when cancelled before the start, ended on the day of a later
+  cancellation, moved with the event, made anew at every event. Never in the yearly run of the fees, no joining fee, not the
+  *first membership* of an automatic member number. The fee is a line of its own on the invoice of the first instalment,
+  booked on the income account and cost centre of the type; per event *part of the price* (rest = price − fee) or *in
+  addition*; no line for members and for a place of 0. The **consent** is required in the portal, public forms, the form of a
+  guest and the public API, and kept with the registration (when, by whom, the text); the team records a consent given on
+  paper. New list *Members for the duration of the event*, the filter *Kind of membership* in the list of people and *Members on
+  a day* on the statistics page (members for the duration only when asked for). REST/MCP: `validity`, `consent_text` of
+  membership types; `membership_fee` of events and `event_membership_type` of roles; `validity`, `event` in the memberships of a
+  person; `membership_consent` when registering; the list `event_members`; `members_on`, `event_members` and `members` in
+  `GET /statistics`. Documentation: *Membership for the duration of an event* (new page, with a time line and the example of a
+  vision quest).
+- **Member discount per event and role (V5).** An amount or a percentage of the price for everybody with a running membership
+  of a yearly type on the day of the registration (not for members only for the duration of an event, not for a reduced place);
+  on the same instalments as the other discounts, at most what is left, as a **position of its own** (*Member discount −20.00*,
+  *Member discount (10 %)*), together with a sibling or role discount (both apply, each its own position), in the invoice run,
+  corrections and credit notes, booked on *Discounts granted*, counted in the statistics. REST/MCP: `member_discount`,
+  `member_discount_percent` of roles; `member_discount`, `member_discount_label` of invoice lines. Documentation: *Invoices →
+  Member discount* with worked examples.
+
+### Changed
+
+- **BREAKING (V4):** what depended on the fixed roles now depends on the properties of a role: access to *own events* and the
+  flat rates of an event take roles of the kinds *care* and *team* (before: staff and junior counsellor); divisions divide
+  participant and care roles (groups) or participant roles (rooms, duties) by default and spread care and team first; the round
+  *Selection* counts events in roles of the kind *participant* (before: as a child); invited guests register in the role
+  marked for guests (before: the role guest); the statistics default to all roles of the kind participant (before: child). The
+  update names the existing roles in the language of the installation (child → *participant*, junior counsellor → *care*, staff →
+  *team*, guest → *participant*, for guests). The installation template *Club without children* names its roles *Participant*,
+  *Team* and *Member*.
+- **BREAKING (REST/MCP, V4):** roles are given by their **id or exact name** within the event (the old keys `child`,
+  `junior_counsellor`, `staff`, `guest` are still accepted for roles that have them); the roles of an event answer with `id`,
+  `name`, `kind`, `for_guests` instead of `role`; participations, webhooks (`participation.*`), prices, rounds, divisions,
+  public forms, the dashboard and the statistics answer with the **name** in `role` and the id in `role_id`. Automations and
+  groups take and show roles of all events by name. `POST /events/{id}/registrations`, offers and released reserve places accept
+  the id or the name.
+- An instalment of the kind *Membership fee* only takes membership types for a calendar year.
+
 ## [0.34.0] - 2026-11-29
 
 ### Added

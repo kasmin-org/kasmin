@@ -49,7 +49,12 @@ Eingesendete Daten werden verschlüsselt und gelöscht, sobald sie ausgeführt, 
 
 Rollen, bei denen sich *die Person selbst* anmeldet, erscheinen im Portal unter *Meine Anmeldungen*. Mit **Gäste** in der Veranstaltung
 kann eine teilnehmende Person so viele Gäste einladen: Jeder Gast bekommt einen persönlichen Link, meldet sich selbst an und bekommt
-eine eigene Rechnung.
+eine eigene Rechnung. Gäste werden in der Rolle angemeldet, bei der *Gäste melden sich in dieser Rolle an* gesetzt ist; ohne eine
+solche Rolle kann niemand Gäste einladen ([Teilnehmerrollen](participant-roles.md)).
+
+Macht eine Rolle Nicht-Mitglieder für die Dauer der Veranstaltung zu Mitgliedern, fragen das Portal, öffentliche Formulare und das
+Formular eines Gastes die **Zustimmung** zu dieser Mitgliedschaft ab (Pflicht) und speichern sie bei der Anmeldung – siehe
+[Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#die-zustimmung).
 
 ## Kinder und Erziehungsberechtigte
 

@@ -70,7 +70,7 @@ installer asks what the standard content is made for:
 | Person forms | *Safety sheet* (for everybody until 16, filled in by the legal guardians) and *General information* | *Emergency contact and health* (for adults, filled in by the person itself, confirmed every year) |
 | Custom fields | – | *Member number* (`M-0001`, with the first membership, shown in the portal) and *Member since* |
 | Membership types | Child (associate member), Junior counsellor, Regular member (team, board), Former member | Regular member, Supporting member, Honorary member, Former member |
-| Event types | camp with the roles child, junior counsellor and staff and the staggered sibling discount; alumni/team event; free meeting | event with registration (guests, team, price); free meeting; general meeting |
+| Event types | camp with the roles child, junior counsellor and staff and the staggered sibling discount; alumni/team event; free meeting | event with registration (roles *Participant* and *Team*, price); free meeting; general meeting (role *Member*) |
 | Automations (all switched off) | all standard automations | without *Start season* and *Notice: child turns 14*; the reminders are for *Emergency contact and health*, event information goes to the person |
 | Roles of the admin interface | … *Camp leader*, *Counsellor* … | the same rights, named *Event leader* and *Team* |
 | Mail templates, chart of accounts, sign-up form | the same | the same |

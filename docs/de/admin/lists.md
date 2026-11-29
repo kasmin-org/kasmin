@@ -16,6 +16,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 | Geburtstage während der Veranstaltung | Geburtstage während der Veranstaltung | dieselben |
 | Antworten | nicht vertrauliche Antworten anderer Formulare, z. B. T-Shirt-Größen | dieselben |
 | Fehlende Sicherheitsblätter | Status und Telefonnummer, keine Gesundheitsdaten | dieselben |
+| Mitglieder für die Dauer der Veranstaltung | alle in einer Rolle, die Nicht-Mitglieder für die Dauer zu Mitgliedern macht: die Mitgliedschaft (oder *schon Mitglied*), wann und von wem zugestimmt wurde, und der Text ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)) | dieselben |
 | Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen, Einwilligungen | aus dem Sicherheitsblatt (und den anderen Formularen mit Notfallkontakten); Küche, Medizinisches, Versicherung und Schwimmen auch aus den Fragen der Veranstaltung | **nur Administration und Sicherheitsdaten** |
 | Änderungen seit der letzten Veranstaltung | Feld und neuer Wert | **nur Administration und Sicherheitsdaten** |
 

@@ -23,7 +23,7 @@ return [
     'list_membership' => 'Mitgliedschaft', 'list_member' => 'schon Mitglied', 'list_none' => '–',
     // Mitgliederrabatt (V5)
     'member_discount' => 'Mitgliederrabatt', 'member_discount_cents' => 'Mitgliederrabatt (Betrag)', 'member_discount_percent' => 'Mitgliederrabatt (%)',
-    'member_discount_hint' => 'Für alle, die am Tag der Anmeldung eine laufende Mitgliedschaft einer Jahresart haben (nicht für Mitglieder nur für die Dauer einer Veranstaltung). Ein Betrag oder ein Prozentsatz des Preises; eigene Zeile auf der Rechnung, auch zusammen mit dem Geschwisterrabatt.',
+    'member_discount_hint' => 'Für alle, die am Tag der Anmeldung eine laufende Mitgliedschaft einer Jahresart haben (nicht für Mitglieder nur für die Dauer einer Veranstaltung). Ein Betrag oder ein Prozentsatz des Preises; eigene Zeile auf der Rechnung, auch zusammen mit dem Geschwisterermäßigung.',
     'member_discount_one' => 'Entweder einen Betrag oder einen Prozentsatz angeben, nicht beides.',
     'discount_line' => 'Mitgliederrabatt', 'discount_line_percent' => 'Mitgliederrabatt (:percent %)',
 ];

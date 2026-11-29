@@ -187,8 +187,10 @@ Reading with `people:read`, changing with the own scope `roles:write`.
 Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` with the fields of the event form: basic data (title, dates,
-  status, `series_id`, registration window, place, contact, `bus_booked`, `bus_seats`) and `roles` (`role`,
-  `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `registration_form` = id or name of a form with questions …).
+  status, `series_id`, registration window, place, contact, `bus_booked`, `bus_seats`, `membership_fee`) and `roles` (`id`,
+  `name`, `kind`, `for_guests`, `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `member_discount`,
+  `member_discount_percent`, `event_membership_type`, `registration_form` = id or name of a form with questions …; see
+  [Participant roles](participant-roles.md#rest-api-and-mcp)). Everywhere else a role is its id or exact name within the event.
   A booked bus needs its number of seats. The answer has `bus` with `riders`, `cars`, `free`, `over`,
   `adults_on_bus` and `children_by_car`. The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`
@@ -231,7 +233,10 @@ Scopes `events:read` / `events:write`.
   places that are not needed to the waitlist.
 - `GET /events/{id}/schedule` – the dates of the event, the automations planned before and after it and their runs.
 
-Example: `POST /events/{id}/offers` with `{"person": "01J…", "role": "child", "until": "2027-05-31", "reason": "Sibling of a counsellor"}`.
+- `POST /events/{id}/registrations` also takes `membership_consent` (a consent to the membership for the duration given
+  elsewhere, see [Membership for the duration of an event](event-memberships.md)).
+
+Example: `POST /events/{id}/offers` with `{"person": "01J…", "role": "Child", "until": "2027-05-31", "reason": "Sibling of a counsellor"}`.
 
 ### Groups, rooms and duties of an event
 
@@ -587,8 +592,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 
 ### Reports
 
-- `GET /statistics` (`event`, `role`, `groups`) – what the page *Statistics* shows: age distribution, age groups,
-  participants per year, and with `finance:read` income, discounts and the costs (`costs` = the expense lines booked for the event,
+- `GET /statistics` (`event`, `role` = `participants` (default), `all` or a role of the event, `groups`, `members_on`,
+  `event_members`) – what the page *Statistics* shows: age distribution, age groups, participants per year, with `people:read`
+  the members on a day by type (`members`), and with `finance:read` income, discounts (also `member`) and the costs (`costs` = the expense lines booked for the event,
   `costs_by_account` per expense account; `null` while the accounting is switched off; BREAKING 0.33: `costs_by_category` is gone).
   Scope `events:read`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – the members of the age groups, one row per person

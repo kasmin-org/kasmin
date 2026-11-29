@@ -173,7 +173,7 @@ Administrator kann das ändern.
 Eigene Veranstaltungen sind Veranstaltungen,
 
 - für die die Rolle zugewiesen wurde (*Person → Rollen → Veranstaltung*), und
-- an denen die Person im Team oder als Nachwuchs-Betreuung teilnimmt. Wer sich nur selbst angemeldet hat, zählt erst, wenn das Team
+- an denen die Person in einer Rolle der Art *Betreuung* oder *Team* teilnimmt ([Teilnehmerrollen](participant-roles.md)), z. B. im Team oder als Nachwuchs-Betreuung. Wer sich nur selbst angemeldet hat, zählt erst, wenn das Team
   die Anmeldung bestätigt.
 
 Sie zählen bis 180 Tage nach dem Ende (*Administration → Organisation → Eigene Veranstaltungen: Tage Zugriff nach dem Ende*). Personen mit einer solchen Rolle sehen diese Veranstaltungen, deren Teilnehmende und die Erziehungsberechtigten dieser Teilnehmenden,

@@ -16,6 +16,7 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 | Birthdays | birthdays during the event | same |
 | Answers | non-confidential answers of other forms, e.g. T-shirt sizes | same |
 | Safety sheets still missing | status and phone number, no health data | same |
+| Members for the duration of the event | everybody in a role that makes non-members members for the duration: the membership (or *member already*), when and by whom the consent was given and its text ([Membership for the duration of an event](event-memberships.md)) | same |
 | Emergency contacts, kitchen, medical needs, medication, insurance, swimmers, consents | from the safety sheet (and the other forms with emergency contacts); kitchen, medical needs, insurance and swimmers also from the questions of the event | **administrator and safety officer only** |
 | Changes since the last event | field and new value | **administrator and safety officer only** |
 

@@ -192,8 +192,11 @@ Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
 Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` mit den Feldern des Veranstaltungsformulars: Grunddaten (Titel, Termine,
-  Status, `series_id`, Anmeldezeitraum, Ort, Kontakt, `bus_booked`, `bus_seats`) und `roles` (`role`,
-  `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `registration_form` = ID oder Name eines Formulars mit Fragen einer Veranstaltung …).
+  Status, `series_id`, Anmeldezeitraum, Ort, Kontakt, `bus_booked`, `bus_seats`, `membership_fee`) und `roles` (`id`, `name`,
+  `kind`, `for_guests`, `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`,
+  `event_membership_type`, `registration_form` = ID oder Name eines Formulars mit Fragen einer Veranstaltung …; siehe
+  [Teilnehmerrollen](participant-roles.md#rest-api-und-mcp)). Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der
+  Veranstaltung.
   Ein gebuchter Bus braucht die Zahl seiner Sitzplätze. Die Antwort hat `bus` mit `riders`, `cars`, `free`, `over`,
   `adults_on_bus` und `children_by_car`. Das Bild wird in der Verwaltung gesetzt.
 - Preise und Ratenplan, in denselben Anfragen: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`
@@ -231,6 +234,8 @@ Scopes `events:read` / `events:write`.
 - `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden
   neu berechnet. Eine Teilnahme mit dem Status Storniert, Abgesagt, Teilgenommen oder Nicht erschienen kann nicht storniert werden.
+- `POST /events/{id}/registrations` nimmt auch `membership_consent` (eine anderswo gegebene Zustimmung zur Mitgliedschaft für die
+  Dauer, siehe [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)).
 - Einen Platz außer der Reihe anbieten: `POST /events/{id}/offers` mit `person`, `role`, `until` (Datum) und `reason`
   (Pflicht). Die Familie bekommt das Angebot per Mail und antwortet im Portal.
 - Reserveplätze: `POST /participations/{number}/reserve-place` (`reason` ist Pflicht) gibt einen freien Reserveplatz an
@@ -238,7 +243,7 @@ Scopes `events:read` / `events:write`.
   die nicht gebraucht werden, für die Warteliste frei.
 - `GET /events/{id}/schedule` – die Termine der Veranstaltung, die davor und danach geplanten Automatisierungen und ihre Läufe.
 
-Beispiel: `POST /events/{id}/offers` mit `{"person": "01J…", "role": "child", "until": "2027-05-31", "reason": "Geschwisterkind einer Betreuungsperson"}`.
+Beispiel: `POST /events/{id}/offers` mit `{"person": "01J…", "role": "Kind", "until": "2027-05-31", "reason": "Geschwisterkind einer Betreuungsperson"}`.
 
 ### Gruppen, Zimmer und Dienste einer Veranstaltung
 
@@ -609,8 +614,9 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 
 ### Auswertungen
 
-- `GET /statistics` (`event`, `role`, `groups`) – was die Seite *Statistik* zeigt: Altersverteilung, Altersgruppen,
-  Teilnehmende pro Jahr und mit `finance:read` Einnahmen, Ermäßigungen und die Kosten (`costs` = die für die Veranstaltung gebuchten
+- `GET /statistics` (`event`, `role` = `participants` (Voreinstellung), `all` oder eine Rolle der Veranstaltung, `groups`,
+  `members_on`, `event_members`) – was die Seite *Statistik* zeigt: Altersverteilung, Altersgruppen, Teilnehmende pro Jahr, mit
+  `people:read` die Mitglieder am Stichtag je Art (`members`) und mit `finance:read` Einnahmen, Ermäßigungen (auch `member`) und die Kosten (`costs` = die für die Veranstaltung gebuchten
   Aufwandszeilen, `costs_by_account` je Aufwandskonto; `null`, solange die Buchhaltung ausgeschaltet ist; BREAKING 0.33:
   `costs_by_category` gibt es nicht mehr). Scope `events:read`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – die Mitglieder der Altersgruppen, eine Zeile je Person

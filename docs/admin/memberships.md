@@ -84,6 +84,11 @@ person (for a child its paying legal guardian, see [Families](families.md), othe
 that is due and not invoiced yet – two children with the same paying legal guardian are on one invoice. It can be run again
 at any time during the year: it only invoices what is still missing (e.g. members who joined since the last run).
 
+A type is **valid for** *a calendar year* (everything in this section) or *the duration of an event* (since 0.35): members of such
+a type come only from registrations, for the days of one event, never in the yearly run and without a joining fee – see
+[Membership for the duration of an event](event-memberships.md). *Valid for* cannot be changed once the type has memberships.
+The filter *Membership* of the list of people can leave them out (*Kind of membership*).
+
 ### The fee in the year of joining
 
 The rule of the type decides what somebody pays for the year in which the membership **begins** (its first day). All later years

@@ -248,6 +248,21 @@ class ParticipantRolesTest extends TestCase
         $this->assertSame([1, 2], $roles->pluck('sort')->all());
     }
 
+    public function test_a_template_fills_in_a_new_role_in_the_form(): void
+    {
+        $this->actingAs($this->admin);
+        $page = Livewire::test(CreateEvent::class)->fillForm(['title' => 'Quest', 'status' => 'draft', 'starts_at' => '2027-09-01 09:00', 'ends_at' => '2027-09-04 16:00',
+            'max_guests' => 0, 'sibling_mode' => 'none', 'sibling_order' => 'oldest']);
+        $item = (string) array_key_first((array) $page->get('data.roles'));
+        $page->set("data.roles.{$item}.template", 'staff')
+            ->assertSet("data.roles.{$item}.name", 'Team')->assertSet("data.roles.{$item}.kind", 'team')->assertSet("data.roles.{$item}.registered_by", 'admin')
+            ->assertSet("data.roles.{$item}.role_key", 'staff')
+            ->set("data.roles.{$item}.name", 'Kitchen team')->assertSet("data.roles.{$item}.role_key", 'kitchen_team')
+            ->call('create')->assertHasNoFormErrors();
+        $role = Event::query()->where('title', 'Quest')->sole()->roles()->sole();
+        $this->assertSame(['Kitchen team', 'kitchen_team', 'team', 'admin'], [$role->name, $role->role_key, $role->kind, $role->registered_by]);
+    }
+
     public function test_rest_creates_and_changes_roles_by_name_id_or_template(): void
     {
         $token = $this->token(['events:read', 'events:write']);

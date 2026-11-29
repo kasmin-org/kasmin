@@ -163,7 +163,7 @@ are set to own events, also in existing installations; an administrator can chan
 Own events are events
 
 - the role was assigned for (*Person → Roles → Event*), and
-- the person takes part in as team member or junior counsellor. Somebody who only registered itself does not count until the team
+- the person takes part in in a role of the kind *care* or *team* ([Participant roles](participant-roles.md)), e.g. as team member or junior counsellor. Somebody who only registered itself does not count until the team
   confirms it.
 
 They count until 180 days after the end (*Administration → Organisation → Own events: days of access after the end*). People with such a role see these events, their participants and the legal guardians of these,

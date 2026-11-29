@@ -29,7 +29,8 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
 
 *Veranstaltungen → Veranstaltung bearbeiten*:
 
-- **Preis pro Rolle** (z. B. Kind, Nachwuchs-Betreuung) im Abschnitt *Rollen, Plätze und Altersgrenzen*.
+- **Preis pro Rolle** (z. B. Kind, Nachwuchs-Betreuung, Visionssuchende – Rollen haben freie Namen, siehe
+  [Teilnehmerrollen](participant-roles.md)) im Abschnitt *Rollen, Plätze und Altersgrenzen*.
 - **Ermäßigung für die Rolle** (optional), z. B. für Nachwuchs-Betreuung. Sie *ersetzt* die Geschwisterermäßigung, aber die Person
   zählt weiter als Geschwisterkind. Jüngere Geschwister behalten also ihre Stufe.
 - **Zählt als Geschwisterkind**: ob Anmeldungen in dieser Rolle bei der Geschwisterermäßigung mitgezählt werden (meist ja bei
@@ -63,9 +64,50 @@ nach Art. Rechnungen, die vor Version 0.31 ausgestellt wurden, behalten ihr bish
   Preis ab einem Datum. Die erste passende Zeile zählt; sonst der Preis der Rolle.
 - **Ermäßigter Platz**: In der Liste der Teilnehmenden legt *Ermäßigter Platz* den Gesamtpreis einer Person fest (0 = gratis), mit einem
   Grund. Preis und Grund können nur Finanzrollen eintragen und sehen; ein ermäßigter Platz bekommt keine Geschwisterermäßigung.
-- **Mitgliedsbeitrag als Rate**: Die Art *Mitgliedsbeitrag* verwendet den Jahresbeitrag einer Mitgliedsart; er wird in einem Jahr
-  nicht zweimal verrechnet.
+- **Mitgliedsbeitrag als Rate**: Die Art *Mitgliedsbeitrag* verwendet den Jahresbeitrag einer Mitgliedsart (nur Arten für ein
+  Kalenderjahr); er wird in einem Jahr nicht zweimal verrechnet.
+- **Mitgliedschaft für die Dauer der Veranstaltung**: je Rolle werden Nicht-Mitglieder für die Dauer Mitglied; der Beitrag steht
+  als eigene Zeile auf der Rechnung der ersten Rate, im Preis enthalten oder zusätzlich – siehe
+  [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#der-beitrag-auf-der-rechnung).
+- **Mitgliederrabatt** je Rolle, siehe unten.
 - **Nach Zahlung** (pro Rate): den Platz bestätigen, die Person zu einer Gruppe hinzufügen, die Person aus einer Gruppe entfernen.
+
+### Mitgliederrabatt
+
+Je Rolle einer Veranstaltung (Abschnitt *Rollen*) **Mitgliederrabatt (Betrag)** oder **Mitgliederrabatt (%)** – eines davon, nicht
+beides. Er gilt für alle, die **am Tag der Anmeldung eine laufende Mitgliedschaft einer Jahresart** haben (das Anmeldedatum in der
+Liste der Teilnehmenden): nicht für Personen, die nur für die Dauer einer Veranstaltung Mitglied sind, und nicht für wer erst
+nach der Anmeldung Mitglied wird.
+
+- **Betrag**: z. B. 20,00. **Prozent**: vom Preis der Person (dem Preis der Rolle oder dem passenden Preis nach Alter oder Datum),
+  auf den Cent gerundet – 10 % von 420,00 sind 42,00.
+- Er gilt für **dieselben Raten wie die anderen Ermäßigungen** (*Ermäßigungen anwenden*, meist der Restbetrag), nie mehr, als von
+  der Rate übrig ist, und nicht für einen ermäßigten Platz (dessen Preis von Hand festgelegt ist).
+- **Zusammen mit der Geschwister- oder Rollen-Ermäßigung gelten beide**, jede als **eigene Position** unter der Zeile, der
+  Mitgliederrabatt nach der anderen. Im Rechnungslauf, bei Korrekturen und in Gutschriften (mit umgekehrtem Vorzeichen) gleich.
+- Gebucht wird er wie die anderen Ermäßigungen: der Ertrag vor den Ermäßigungen, die Ermäßigung auf das Konto *Gewährte
+  Ermäßigungen*, auf der Kostenstelle der Zeile. Die Statistik zählt ihn als *Mitgliederrabatt*.
+
+```
+Visionssuchende: Preis 450,00, Anzahlung 100,00 (ohne Ermäßigungen), Restbetrag = der Rest, Mitgliederrabatt 20,00
+  Sky (Mitglied seit 2026)           Rain (kein Mitglied)
+  Restbetrag – Sky Ash ... 350,00    Restbetrag – Rain Ash .. 350,00
+  Mitgliederrabatt ....... −20,00
+                           ──────                            ──────
+                           330,00                            350,00
+
+Lager, Kinder: Preis 420,00, Anzahlung 100,00, Restbetrag = 320,00, Geschwisterermäßigung gestaffelt 25,00, Mitgliederrabatt 10 %
+  Restbetrag – Ann Ash .................. 320,00     (erstes Kind, kein Mitglied)
+  Restbetrag – Ben Ash .................. 320,00     (zweites Kind, Mitglied)
+  Geschwisterermäßigung (2. Kind) ........ −25,00
+  Mitgliederrabatt (10 %) ................ −42,00
+                                          ──────
+  Summe der Rechnung                      573,00
+```
+
+REST/MCP: `member_discount` (Betrag) und `member_discount_percent` je Rolle einer Veranstaltung (beides angegeben: 422);
+Rechnungszeilen zeigen `member_discount`, `member_discount_label` und `gross` (vor allen Ermäßigungen); `GET /statistics` zählt
+`discounts.member`.
 
 ### Stornobedingungen
 

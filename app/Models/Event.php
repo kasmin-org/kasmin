@@ -71,10 +71,15 @@ class Event extends Model
         });
         // A deposit follows the event (0.33): moved to a period that has begun, it is moved into it; moved back into a later
         // one, the move is taken back. After the change is saved; a failure waits for the nightly run.
-        // An event that bookings name stays (0.33): the deposits deferred for it and its statistics need it.
+        // An event that bookings name stays (0.33): the deposits deferred for it and its statistics need it. So does one that
+        // supplier invoices or expense claims name that are not booked yet (before the start of the accounting, while it is
+        // switched off, a claim not decided): they book with it later.
         static::deleting(function (Event $event) {
             if (JournalLine::query()->where('event_id', $event->id)->exists()) {
                 throw AccountingException::because('event_booked', ['event' => $event->title]);
+            }
+            if (self::namedByDocuments($event->id)) {
+                throw AccountingException::because('event_documents', ['event' => $event->title]);
             }
         });
         static::updated(function (Event $event) {
@@ -82,6 +87,17 @@ class Event extends Model
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
             }
         });
+    }
+
+    /** Whether bookings, supplier invoices or expense claims name the event: then it is archived, never deleted. */
+    public static function namedByAccounting(int $id): bool
+    {
+        return JournalLine::query()->where('event_id', $id)->exists() || self::namedByDocuments($id);
+    }
+
+    private static function namedByDocuments(int $id): bool
+    {
+        return DB::table('supplier_invoices')->where('event_id', $id)->exists() || DB::table('expense_claims')->where('event_id', $id)->exists();
     }
 
     /** @return list<string> */

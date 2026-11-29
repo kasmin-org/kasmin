@@ -235,4 +235,33 @@ class JournalEventsTest extends TestCase
         $this->expectException(AccountingException::class);
         $this->weekend->delete();
     }
+
+    /** Documents that are not booked yet name the event as well: they book with it later (a deleted one would make them fail). */
+    public function test_an_event_named_by_documents_not_booked_yet_is_not_deleted(): void
+    {
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        // Before the start of the accounting: entered, not booked.
+        $invoice = app(SupplierInvoices::class)->enter($lodge, ['number' => 'H-1', 'issued_on' => '2026-12-20', 'amount_cents' => 5000, 'text' => 'House',
+            'account_id' => Account::query()->where('name', 'Accommodation')->value('id'), 'event_id' => $this->weekend->id]);
+        $this->assertFalse(JournalLine::query()->where('event_id', $this->weekend->id)->exists());
+        Livewire::test(EditEvent::class, ['record' => $this->weekend->getRouteKey()])->assertActionHidden('delete');
+        try {
+            $this->weekend->delete();
+            $this->fail('deleted');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('supplier invoices or expense claims', $e->getMessage());
+        }
+        $invoice->forceFill(['event_id' => null])->save();
+
+        // A claim waiting for its decision.
+        $claim = app(ExpenseClaims::class)->submit($this->payer, ['date' => '2027-03-01', 'amount_cents' => 900, 'purpose' => 'Glue', 'event_id' => $this->weekend->id]);
+        $this->assertFalse(JournalLine::query()->where('event_id', $this->weekend->id)->exists());
+        $this->assertTrue(Event::namedByAccounting($this->weekend->id));
+        $claim->forceFill(['event_id' => null])->save();
+        $this->assertFalse(Event::namedByAccounting($this->weekend->id));
+        $this->weekend->delete();
+        $this->assertNull(Event::query()->find($this->weekend->id));
+    }
 }

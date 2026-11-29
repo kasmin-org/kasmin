@@ -313,7 +313,9 @@ is a deposit that Kasmin defers (see [Deposits for later events](#deposits-for-l
 
 **Limits:** bookings made before 0.33 have no event. Fixed assets get none, because a tent serves many events: their purchase can
 name one through its supplier invoice, their depreciation never does. A payment of invoices of two events names neither. An event that
-bookings name cannot be deleted any more (archive it instead): its statistics and its deposits need it.
+bookings name cannot be deleted any more (archive it instead): its statistics and its deposits need it. The same holds while a supplier
+invoice or an expense claim names it that is not booked yet (entered before the start of the accounting, a claim not decided): it books
+with the event later.
 
 ## Cost centres
 

@@ -185,6 +185,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Deleting an event** was refused only while bookings named it; a supplier invoice or an expense claim that named it but was not
+  booked yet (entered before the start of the accounting, a claim not decided) was left with an event that no longer existed, and
+  its booking failed later. Such documents keep the event as well (archive it instead).
 - **Bank reconciliation: transfers between own accounts** – a payment booked on another own bank account (money from the savings
   account) could never be confirmed by the outgoing line of that account, and *Book* would have booked it twice. Such a move is now
   a candidate like a payout (suggested by its amount).

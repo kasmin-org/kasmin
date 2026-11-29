@@ -43,8 +43,9 @@ class InstallCommand extends Command
         $locale = (string) $this->option('locale');
         $defaults = (string) $this->option('defaults');
         // V8: the installation template; a script without a terminal gets the camp, as before.
-        $template = (string) ($this->option('template') ?: ($this->input->isInteractive()
-            ? $this->choice('Template (camp: children\'s and youth camp; club: club without children)', Defaults::TEMPLATES, 0) : 'camp'));
+        $chosen = $this->option('template') ?: ($this->input->isInteractive()
+            ? $this->choice('Template (camp: children\'s and youth camp; club: club without children)', Defaults::TEMPLATES, 0) : 'camp');
+        $template = is_string($chosen) ? $chosen : 'camp';
         if (! in_array($template, Defaults::TEMPLATES, true)) {
             $this->error('The template is camp or club.');
 

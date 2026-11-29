@@ -121,7 +121,7 @@ class EventListsPage extends Page
     /** @return list<int> */
     private function chosenFields(): array
     {
-        return array_values(array_unique(array_map('intval', array_filter($this->fields, fn ($id) => is_scalar($id) && ctype_digit((string) $id)))));
+        return array_values(array_unique(array_map('intval', array_filter($this->fields, fn ($id) => ctype_digit((string) $id)))));
     }
 
     /** @return Builder<Event> */

@@ -23,6 +23,7 @@ use App\Support\People\Tasks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Tests\TestCase;
 
 /**
@@ -186,14 +187,14 @@ class AdultSelfServiceTest extends TestCase
         try {
             $definitions->import(['applies_to' => 'teenagers'] + $exported);
             $this->fail('an unknown value is refused');
-        } catch (\Illuminate\Validation\ValidationException) {
-            $this->assertSame('children', $this->sheet->fresh()?->applies_to);
+        } catch (ValidationException) {
+            $this->assertSame('children', Form::query()->whereKey($this->sheet->id)->value('applies_to'));
         }
 
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $token = ApiToken::issue(User::query()->create(['name' => 'A', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => $admin->id]), 'test', ['people:read', 'settings:write'])['plain'];
-        $forms = collect($this->withToken($token)->getJson('/api/v1/forms')->assertOk()->json('data'))->keyBy('name');
+        $forms = array_column((array) $this->withToken($token)->getJson('/api/v1/forms')->assertOk()->json('data'), null, 'name');
         $this->assertSame('children', $forms['Safety sheet']['applies_to']);
         $this->withToken($token)->putJson('/api/v1/forms/'.$this->sheet->id.'/definition', ['applies_to' => 'all'] + $exported)->assertOk()->assertJsonPath('data.applies_to', 'all');
         $this->withToken($token)->putJson('/api/v1/forms/'.$this->sheet->id.'/definition', ['applies_to' => 'nobody'] + $exported)->assertUnprocessable();
@@ -222,7 +223,7 @@ class AdultSelfServiceTest extends TestCase
         $lists = app(EventLists::class);
         $kitchen = $lists->build($event, 'kitchen');
         $this->assertSame('Food', $kitchen->headers[count($kitchen->headers) - 1]);
-        $rows = collect($kitchen->rows)->keyBy(0);
+        $rows = array_column($kitchen->rows, null, 0);
         $this->assertSame('Vegetarian', $rows['Sam Doe'][count($kitchen->headers) - 1]);
         $this->assertSame('–', $rows['Tom Team'][count($kitchen->headers) - 1], 'the staff role is not asked');
         $this->assertContains('Wasps', $rows['Tom Team'], 'the own safety sheet of an adult');
@@ -232,7 +233,7 @@ class AdultSelfServiceTest extends TestCase
 
         $medical = $lists->build($event, 'medical');
         $this->assertSame('Medical notes', $medical->headers[count($medical->headers) - 1]);
-        $this->assertSame('Asthma', collect($medical->rows)->keyBy(0)['Sam Doe'][count($medical->headers) - 1]);
+        $this->assertSame('Asthma', array_column($medical->rows, null, 0)['Sam Doe'][count($medical->headers) - 1]);
         $this->assertNotContains('Arrival', $medical->headers, 'only questions marked for the list');
 
         // With the sheet only for children, the questions alone fill the list.

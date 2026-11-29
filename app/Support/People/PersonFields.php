@@ -161,7 +161,7 @@ class PersonFields
         }
         $user = auth()->user();
 
-        return $user === null ? true : self::mayView($user instanceof User ? $user : null, $field);
+        return $user === null || self::mayView($user, $field);
     }
 
     /** Whether whoever asks now may change the field (see visibleNow()). */
@@ -172,7 +172,7 @@ class PersonFields
         }
         $user = auth()->user();
 
-        return $user === null ? true : self::mayEdit($user instanceof User ? $user : null, $field);
+        return $user === null || self::mayEdit($user, $field);
     }
 
     /**

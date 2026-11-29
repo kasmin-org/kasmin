@@ -391,8 +391,8 @@ class PeopleImporter
             }
         }
         foreach ($raw as $key => $value) {
-            if (is_string($key) && str_starts_with($key, self::FIELD_PREFIX)) {
-                $row[$key] = is_string($value) ? trim($value) : $value;
+            if (str_starts_with((string) $key, self::FIELD_PREFIX)) {
+                $row[(string) $key] = is_string($value) ? trim($value) : $value;
             }
         }
         $row['locale'] = in_array($row['locale'] ?? null, ['de', 'en'], true) ? $row['locale'] : $locale;
@@ -425,7 +425,7 @@ class PeopleImporter
             $messages[] = 'legal guardians are not used (setting use_children): leave the guardian columns empty';
         }
         foreach ($row as $key => $value) {
-            if (! is_string($key) || ! str_starts_with($key, self::FIELD_PREFIX) || $value === null || $value === '' || $value === []) {
+            if (! str_starts_with($key, self::FIELD_PREFIX) || $value === null || $value === '' || $value === []) {
                 continue;
             }
             $ref = substr($key, strlen(self::FIELD_PREFIX));
@@ -518,7 +518,7 @@ class PeopleImporter
     {
         $values = [];
         foreach ($row as $key => $value) {
-            if (is_string($key) && str_starts_with($key, self::FIELD_PREFIX) && $value !== null && $value !== '' && $value !== []) {
+            if (str_starts_with($key, self::FIELD_PREFIX) && $value !== null && $value !== '' && $value !== []) {
                 $field = $this->customField(substr($key, strlen(self::FIELD_PREFIX)));
                 if ($field !== null) {
                     $values[$field->id] = $this->cell($field, $value);

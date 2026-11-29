@@ -10,8 +10,8 @@ use App\Support\Audit\Audit;
 use App\Support\People\PersonFields;
 use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 

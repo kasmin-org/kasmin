@@ -24,7 +24,7 @@ class EventListController extends Controller
         abort_unless(in_array($format, ListExport::FORMATS, true), 404);
         $role = $request->string('role')->toString() ?: null;
         // Custom fields as further columns of the list of participants (V8), only those the user may see.
-        $fields = array_values(array_filter((array) $request->input('fields', []), fn ($id) => is_scalar($id)));
+        $fields = array_values(array_map(fn ($id) => (string) $id, array_filter((array) $request->input('fields', []), fn ($id) => is_int($id) || is_string($id))));
         $list = app(EventLists::class)->build($event, $key, $role, $key === 'participants' ? $fields : []);
         Audit::record('list.exported', $event, null, ['list' => $key, 'format' => $format, 'role' => $role, 'confidential' => $list->confidential]);
 

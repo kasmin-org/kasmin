@@ -453,7 +453,7 @@ class EventLists
             if (! array_key_exists($p->role_key, $forms)) {
                 $forms[$p->role_key] = $p->event !== null ? $this->answers->form($p->event, $p->role_key) : null;
             }
-            foreach ($forms[$p->role_key]?->fields ?? [] as $field) {
+            foreach ($forms[$p->role_key]->fields ?? [] as $field) {
                 if (in_array($list, $field->list_use ?? [], true) && $field->type !== 'repeater' && self::visibleQuestion($field)) {
                     $questions[$field->form_id.':'.$field->key] = $field;
                 }

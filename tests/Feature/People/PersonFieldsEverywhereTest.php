@@ -125,7 +125,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('L', $values[$size->id]);
         $this->assertSame('Corporal', $values[$rank->id], 'only visible: not changed');
         $this->assertSame('internal', $values[$secret->id], 'hidden: not changed');
-        $this->assertSame('1', (string) $values[$number->id], 'automatic numbers are never changed in the portal');
+        $this->assertEquals('1', $values[$number->id], 'automatic numbers are never changed in the portal');
         $this->assertEquals(['fields' => ['spirit_name', 'size']], AuditEvent::query()->where('action', 'person.fields_changed')->latest('id')->value('meta'));
 
         // Checked like on the person page: a required field stays filled, a choice must be one of the choices.
@@ -196,7 +196,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->actingAs($this->user('safety_officer', 'safety@example.org'));
         $list = app(EventLists::class)->build($event, 'participants', null, [$size->id, $badge->key]);
         $this->assertSame(['Size', 'Lifeguard badge until'], array_slice($list->headers, -2));
-        $rows = collect($list->rows)->keyBy(2);
+        $rows = array_column($list->rows, null, 2);
         $this->assertSame(['M', '31 May 2028'], array_slice($rows['Sam'], -2));
         $this->assertSame(['–', '–'], array_slice($rows['Pat'], -2));
 
@@ -240,12 +240,15 @@ class PersonFieldsEverywhereTest extends TestCase
 
     // --- Rules of groups ---------------------------------------------------------------------------------------------
 
-    /** @param  list<array<string, mixed>>  $rules */
+    /**
+     * @param  list<array<string, mixed>>  $rules
+     * @return list<string> first names of the members
+     */
     private function members(array $rules, string $match = 'all'): array
     {
         $group = Group::query()->create(['name' => 'By rules '.uniqid(), 'kind' => 'dynamic', 'filter' => ['match' => $match, 'rules' => $rules]]);
 
-        return Person::query()->whereIn('id', app(GroupMembers::class)->matching($group))->orderBy('first_name')->pluck('first_name')->all();
+        return array_values(array_map('strval', Person::query()->whereIn('id', app(GroupMembers::class)->matching($group))->orderBy('first_name')->pluck('first_name')->all()));
     }
 
     public function test_rules_of_groups_on_custom_fields(): void
@@ -290,7 +293,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $token = $this->token(['people:read', 'people:write']);
         $id = $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'Corporals', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'person_field', 'person_field' => 'Rank', 'op' => 'equals', 'field_value' => 'Corporal']]]])
             ->assertCreated()->json('data.id');
-        $this->assertSame(1, Group::query()->findOrFail($id)->people()->count());
+        $this->assertSame(1, Group::query()->findOrFail((int) $id)->people()->count());
         $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'X', 'kind' => 'dynamic', 'filter' => ['rules' => [['field' => 'person_field', 'person_field' => 'Shoe size']]]])->assertUnprocessable();
         $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'Y', 'kind' => 'dynamic', 'filter' => ['rules' => [['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'bigger']]]])->assertUnprocessable();
         $this->withToken($token)->postJson('/api/v1/groups', ['name' => 'Z', 'kind' => 'dynamic', 'filter' => ['rules' => [['field' => 'person_field', 'person_field' => $badge->id, 'op' => 'filled']]]])->assertForbidden();
@@ -430,7 +433,7 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame(1, Person::query()->where('first_name', 'Robin')->count());
 
         // The public API describes the question like one of its type.
-        $fields = collect($this->getJson('/api/v1/public/forms/join')->assertOk()->json('data.fields'))->keyBy('key');
+        $fields = array_column((array) $this->getJson('/api/v1/public/forms/join')->assertOk()->json('data.fields'), null, 'key');
         $this->assertSame(['select', ['Private' => 'Private', 'Corporal' => 'Corporal']], [$fields['rank']['type'], $fields['rank']['choices']]);
         $this->assertSame('date', $fields['since']['type']);
     }

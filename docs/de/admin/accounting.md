@@ -832,8 +832,8 @@ Geld die Kategorien dessen, was ihn erledigt hat:
 
 **Sonstige Ein- und Auszahlungen** sind Geldbewegungen, die weder Einnahme noch Ausgabe sind: ein noch nicht verwendetes Guthaben einer
 zahlenden Person, ein Vorschuss, der am Ende der Periode noch nicht abgerechnet ist, ein Darlehen, der Kauf von Ausrüstung, die als Vermögen
-geführt wird, und im ersten Jahr die Zahlungen offener Posten aus der Zeit vor dem Start der Buchhaltung (*Forderungen aus der Zeit vor
-dem Start*). Sie stehen in einem eigenen Abschnitt, damit die Rechnung immer aufgeht:
+geführt wird, und im ersten Jahr die Zahlungen anderer offener Posten aus der Zeit vor dem Start der Buchhaltung (z. B. *Guthaben aus der
+Zeit vor dem Start*). Sie stehen in einem eigenen Abschnitt, damit die Rechnung immer aufgeht:
 
 > Geldbestand am Anfang + Einnahmen − Ausgaben ± sonstige Ein- und Auszahlungen = Geldbestand am Ende
 
@@ -909,7 +909,24 @@ Organisation braucht (siehe Tabelle oben).
   ändert sich danach nie mehr. Rechnen Sie Vorschüsse vor dem Ende der Periode ab, wenn ihre Belege als Ausgaben erscheinen sollen.
 - **Ausrüstung und Darlehen** bleiben mit ihrem Konto unter den sonstigen Ein- und Auszahlungen; eine Abschreibung ist nie eine Ausgabe.
   Soll kleine Ausrüstung als Ausgabe erscheinen, buchen Sie sie auf ein Aufwandskonto.
-- **Vor dem Start:** Offene Posten der Eröffnungsbuchung erscheinen beim Bezahlen als *… aus der Zeit vor dem Start*.
+- **Rechnungen aus der Zeit vor dem Start (Zufluss-Prinzip):** Eine Rechnung, die vor dem Start der Buchhaltung ausgestellt und danach
+  bezahlt wird, ist eine **Einnahme in dem Jahr, in dem das Geld eingeht** – auf dem Ertragskonto und der Kostenstelle ihrer Positionen,
+  als wäre sie gebucht worden. Es zählt nur, was am Starttag offen war: die Rechnung abzüglich ihrer Zahlungen und Gutschriften aus der
+  Zeit vor dem Start. Die Erfolgsrechnung ändert sich nicht (der Ertrag gehört in die Zeit vor dem Start; die Eröffnung bucht die
+  Forderung gegen den Allgemeinen Fonds).
+
+  ```text
+  Sept. 2026  Rechnung R12: Einnahmen aus Veranstaltungen 200,00 + Mitgliedsbeiträge 50,00 = 250,00   (vor dem Start: nicht gebucht)
+  19.10.2026  Start der Buchhaltung – Eröffnung: Forderungen Alex Ash 250,00 gegen den Allgemeinen Fonds
+  05.11.2026  Zahlung 250,00
+  Einnahmen-Ausgaben-Rechnung 2026/27:  Einnahmen aus Veranstaltungen 200,00, Mitgliedsbeiträge 50,00   (Einnahmen, nicht „sonstige“)
+  ```
+
+  Sind von einer Lagerrechnung über 300,00 schon im September 100,00 bezahlt, ist die Zahlung der restlichen 200,00 im November eine
+  Einnahme von 200,00 – die 100,00 gehören in die Zeit davor. **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn
+  sie den Export prüft (sie folgt dem Zufluss-Prinzip: Einnahme im Jahr des Zuflusses).
+- **Andere offene Posten aus der Zeit vor dem Start** (Guthaben, ungeklärte Zahlungen, Auslagen) erscheinen beim Ausgleich als *… aus
+  der Zeit vor dem Start*.
 - **Offene Perioden** sind vorläufig: Der Titel sagt es, und es können noch Buchungen dazukommen.
 - Die **Umsatzsteuer** ist nicht Teil der Buchhaltung von Kasmin.
 

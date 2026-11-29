@@ -810,8 +810,8 @@ it:
 
 **Other receipts and payments** are money movements that are neither income nor expenditure: a credit of a payer that is not used
 yet, an advance that is not settled by the end of the period, a loan, the purchase of equipment kept as an asset, and in the first
-year the payments of open items from before the start of the accounting (*Receivables from before the start*). They have their own
-section, so that the account always adds up:
+year the payments of other open items from before the start of the accounting (e.g. *Credits from before the start*). They have their
+own section, so that the account always adds up:
 
 > money at the start + income − expenditure ± other receipts and payments = money at the end
 
@@ -886,7 +886,23 @@ your organisation needs (see the table above).
   advances before the end of the period if you want their receipts shown as expenditure.
 - **Equipment and loans** stay with their account under other receipts and payments; a depreciation is never expenditure. If you want
   small equipment as expenditure, book it on an expense account.
-- **Before the start:** open items of the opening booking are shown as *… from before the start* when they are paid.
+- **Invoices from before the start (cash basis):** an invoice issued before the start of the accounting and paid afterwards is
+  **income in the year the money comes in**, on the income account and cost centre of its lines – as if it had been booked. Only what
+  was open on the start day counts: the invoice less its payments and credit notes from before the start. The income statement is not
+  changed (the income belongs to the time before the start; the opening books the receivable against the general fund).
+
+  ```text
+  Sept. 2026  invoice R12: Income from events 200.00 + Membership fees 50.00 = 250.00   (before the start: not booked)
+  19.10.2026  start of the accounting – opening: Receivables Alex Ash 250.00 against the general fund
+  05.11.2026  payment 250.00
+  Income and expenditure account 2026/27:  Income from events 200.00, Membership fees 50.00   (income, not "other receipts")
+  ```
+
+  With 100.00 of a camp invoice of 300.00 paid in September, the payment of the remaining 200.00 in November is income of 200.00 –
+  the 100.00 belong to the time before. **Have your tax adviser confirm this treatment** when checking the export (it follows the
+  cash principle: income in the year it is received).
+- **Other open items from before the start** (credits, unclear payments, expense claims) are shown as *… from before the start*
+  when they are settled.
 - **Open periods** are provisional: the title says so, and bookings can still be added.
 - **VAT** is not part of the accounting of Kasmin.
 

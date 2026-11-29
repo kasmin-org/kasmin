@@ -373,6 +373,33 @@ class DocumentBookings
     }
 
     /**
+     * What an invoice stands for in the income statement, as its booking would book it (Q9, for the income and expenditure
+     * account of an invoice from before the start): per income account and cost centre ("account:cost centre") its income,
+     * discounts negative. The cost centre is resolved as the journal does it (line, event series, account, standard).
+     *
+     * @return array<string, int>
+     */
+    public function revenueOf(Invoice $invoice): array
+    {
+        $invoice->loadMissing('lines', 'event.series', 'event.installments');
+        $result = [];
+        $default = CostCenter::default()->id;
+        foreach ($this->invoiceLines($invoice) as $row) {
+            $account = $row['account'];
+            $account = $account instanceof Account ? $account : Account::query()->find((int) $account);
+            if ($account === null || ! $account->isResult()) {
+                continue;
+            }
+            $center = isset($row['cost_center']) ? (int) $row['cost_center'] : null;
+            $center ??= $invoice->event?->costCenterId() ?? $account->default_cost_center_id ?? $default;
+            $key = $account->id.':'.$center;
+            $result[$key] = ($result[$key] ?? 0) + (int) ($row['credit'] ?? 0) - (int) ($row['debit'] ?? 0);
+        }
+
+        return array_filter($result, fn (int $cents) => $cents !== 0);
+    }
+
+    /**
      * Income account and cost centre of an invoice line: a line of a single invoice names both itself (R20). The cost
      * centre may be null: then the account's own or the standard cost centre (E1e.5).
      *

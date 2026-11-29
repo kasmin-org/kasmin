@@ -26,6 +26,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Changed
 
+- **Income and expenditure account: invoices from before the start are income (Q9).** An invoice issued before the start of the
+  accounting and paid afterwards is income of the year the money comes in (cash basis), on the income accounts and cost centres of
+  its lines – no longer *Receivables from before the start* among the other receipts. Only what was open on the start day counts.
+  Have the tax adviser confirm it with the export.
 - **BREAKING – budgets are off unless chosen.** A new installation has budgets off unless they are chosen in the installer. An
   existing installation that has budgets keeps them on after the update (migration); one without budgets has them off – switch
   them on in the global settings when needed. `kasmin:install` in a terminal asks the new questions; scripts that run it in a

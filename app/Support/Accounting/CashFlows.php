@@ -4,6 +4,7 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\Invoice;
+use App\Models\Payment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -23,6 +24,10 @@ use Illuminate\Support\Facades\DB;
  * with that account until a later booking without money settles the open item: then it takes the categories of what
  * settled it (the receipts of the advance, the invoice the credit paid). For other balance-sheet accounts (equipment, a
  * loan) only a move to or from an open item does that – a depreciation never turns money into an expense.
+ *
+ * Open items from before the start (the opening) stand for "before the start" – except the receivables of invoices from
+ * before the start (Q9): they stand for the income accounts and cost centres of their invoices, so their payment is income
+ * in the year the money comes in (cash basis), as if the invoice had been booked.
  *
  * Nothing is stored: the result only depends on the bookings up to the end of the period, so the report of a closed
  * period never changes. Bookings of the kind "opening" are the start, not a movement.
@@ -48,6 +53,11 @@ final class CashFlows
     /** @var array<int, array{type: string, money: string|null, personal: bool}> */
     private array $accounts = [];
 
+    /** @var array<int, true> people whose receivables of the opening are split into their invoices already */
+    private array $opened = [];
+
+    private ?int $receivables = null;
+
     /**
      * The movements of the money accounts from $from to $to (inclusive) and their balances at the start and the end.
      * The start includes the opening bookings dated in the period.
@@ -60,6 +70,8 @@ final class CashFlows
         $this->known = [];
         $this->flows = [];
         $this->accounts = [];
+        $this->opened = [];
+        $this->receivables = Account::query()->where('system_key', 'receivables')->value('id');
         $this->cancels = $this->cancels($to);
         foreach (Account::query()->get(['id', 'type', 'money', 'system_key']) as $account) {
             $this->accounts[$account->id] = ['type' => $account->type, 'money' => $account->money, 'personal' => in_array($account->system_key, Journal::PERSONAL, true)];
@@ -120,7 +132,7 @@ final class CashFlows
             }
         }
         if ($entry['kind'] === 'opening') {
-            $this->opening($lines, $tags);
+            $this->opening($lines, $tags, $entry['date']);
         } elseif ($hasMoney) {
             $this->money($entry, $lines, $money, $inPeriod, $tags);
         } else {
@@ -173,16 +185,65 @@ final class CashFlows
      * @param  list<array{account: int, value: int, cost_center: int, fund: int, person: int}>  $lines
      * @param  list<string>  $tags
      */
-    private function opening(array $lines, array $tags): void
+    private function opening(array $lines, array $tags, string $date): void
     {
         foreach ($lines as $line) {
             if ($this->kind($line['account']) === 'pool') {
                 [, $rest, $tag] = $this->settle($this->pool($line), $line['value'], $tags);
+                if ($rest > 0 && $line['account'] === $this->receivables && $line['person'] !== 0 && ! isset($this->opened[$line['person']])) {
+                    $this->opened[$line['person']] = true;
+                    $rest = $this->invoicesBeforeStart($this->pool($line), $line['person'], $rest, $date);
+                }
                 if ($rest !== 0) {
                     $this->put($this->pool($line), ['cat' => 'o:'.$line['account'], 'cents' => $rest, 'flow' => null, 'tag' => $tag]);
                 }
             }
         }
+    }
+
+    /**
+     * The receivables of a payer in the opening (Q9): what is open of each invoice from before the start stands for the
+     * income accounts and cost centres of the invoice, under its number – so its payment is income. Open on the start day
+     * is the invoice minus the payments assigned to it from before the start and its credit notes from before the start;
+     * if the opening holds less (it is made from the documents as they were then), every invoice gets its share.
+     *
+     * @return int what is left of $cents (other open items of the opening)
+     */
+    private function invoicesBeforeStart(string $pool, int $person, int $cents, string $start): int
+    {
+        $invoices = Invoice::query()->where('payer_id', $person)->where('type', '!=', 'credit_note')->where('status', '!=', 'draft')
+            ->whereNotNull('issued_on')->whereDate('issued_on', '<', $start)->whereNotNull('number')->where('total_cents', '>', 0)->orderBy('id')->get();
+        $open = [];
+        foreach ($invoices as $invoice) {
+            $paid = (int) Payment::query()->where('invoice_id', $invoice->id)->whereDate('paid_on', '<', $start)->sum('amount_cents');
+            $credited = (int) Invoice::query()->where('type', 'credit_note')->where('corrects_id', $invoice->id)->where('status', '!=', 'draft')
+                ->whereDate('issued_on', '<', $start)->sum('total_cents');
+            $left = max(0, min((int) $invoice->total_cents, (int) $invoice->total_cents - $paid + $credited));
+            if ($left > 0) {
+                $open[$invoice->id] = $left;
+            }
+        }
+        if ($open === []) {
+            return $cents;
+        }
+        $used = min($cents, array_sum($open));
+        $bookings = app(DocumentBookings::class);
+        foreach ($this->scale($open, $used) as $id => $share) {
+            $invoice = $invoices->firstWhere('id', $id);
+            $revenue = $invoice !== null ? $bookings->revenueOf($invoice) : [];
+            if ($share === 0 || $invoice === null || array_sum($revenue) === 0) {
+                $used -= $share;
+
+                continue;
+            }
+            foreach ($this->scale($revenue, $share) as $key => $part) {
+                if ($part !== 0) {
+                    $this->put($pool, ['cat' => 'r:'.$key, 'cents' => $part, 'flow' => null, 'tag' => (string) $invoice->number]);
+                }
+            }
+        }
+
+        return $cents - $used;
     }
 
     /**

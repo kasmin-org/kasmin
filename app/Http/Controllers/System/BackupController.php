@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\System;
 
 use App\Http\Controllers\Controller;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Backup\BackupCrypt;
@@ -93,9 +94,9 @@ class BackupController extends Controller
             } else {
                 $file = Storage::disk('local')->path($this->path($backups, (string) $data['name']));
             }
-            $user = $request->user();
+            $person = $request->user();
             $before = $restore->restore($file);
-            Audit::record('backup.restored', null, null, ['before' => $before, 'by' => $user?->email], 'system');
+            Audit::record('backup.restored', null, null, ['before' => $before, 'by' => $person instanceof Person ? $person->loginEmail() : null], 'system');
         } catch (\RuntimeException $e) {
             Notification::make()->title(__('system.restore.refused'))->body($e->getMessage())->danger()->persistent()->send();
 

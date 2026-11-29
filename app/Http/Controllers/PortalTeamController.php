@@ -3,7 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\EventLists;
@@ -20,18 +20,18 @@ class PortalTeamController extends Controller
 
     public function show(Request $request, string $event, string $list = 'participants'): View
     {
-        /** @var User $user */
-        $user = $request->user();
+        /** @var Person $person */
+        $person = $request->user();
         abort_unless(in_array($list, self::LISTS, true), 404);
-        $model = Event::query()->whereIn('id', self::events($user))->where('public_id', $event)->firstOrFail();
+        $model = Event::query()->whereIn('id', self::events($person))->where('public_id', $event)->firstOrFail();
         Audit::record('list.viewed', $model, null, ['list' => $list, 'portal' => true]);
 
         return view('portal.team', ['event' => $model, 'list' => $list, 'table' => app(EventLists::class)->build($model, $list)]);
     }
 
     /** @return list<int> */
-    public static function events(User $user): array
+    public static function events(Person $person): array
     {
-        return Permissions::ownEvents($user, 'events', 'view', admin: false);
+        return Permissions::ownEvents($person, 'events', 'view', admin: false);
     }
 }

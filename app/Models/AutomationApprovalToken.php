@@ -11,7 +11,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $automation_run_id
- * @property int $user_id
+ * @property int $person_id
  * @property string $token_hash
  * @property Carbon $expires_at
  * @property Carbon|null $used_at
@@ -31,9 +31,9 @@ class AutomationApprovalToken extends Model
         return $this->belongsTo(AutomationRun::class, 'automation_run_id');
     }
 
-    /** @return BelongsTo<User, $this> */
-    public function user(): BelongsTo
+    /** @return BelongsTo<Person, $this> */
+    public function person(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Person::class);
     }
 }

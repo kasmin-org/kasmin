@@ -10,7 +10,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Payment;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -23,7 +22,7 @@ class Timeline
     public const TYPES = ['registration', 'group', 'mail', 'finance', 'form', 'login', 'data'];
 
     /** @return list<array{at: Carbon, type: string, text: string, url: string|null}> newest first */
-    public function for(Person $person, User $viewer, ?string $type = null, int $limit = 200): array
+    public function for(Person $person, Person $viewer, ?string $type = null, int $limit = 200): array
     {
         $items = [];
         $add = function (?Carbon $at, string $kind, string $text, ?string $url = null) use (&$items, $type): void {
@@ -64,13 +63,10 @@ class Timeline
             $changed = $response->form?->fields->whereIn('key', $response->changed_keys ?? [])->filter(fn (FormField $f) => $safety || ! $f->isConfidential())->map(fn (FormField $f) => $f->labelText())->implode(', ');
             $add($response->created_at, 'form', $response->form?->label().($response->confirmed_at !== null ? ' – '.__('forms.status.confirmed') : '').($changed !== null && $changed !== '' ? ': '.$changed : ''));
         }
-        $user = $person->user;
-        if ($user !== null) {
-            foreach (AuditEvent::query()->where('action', 'like', 'login.%')->where(fn ($q) => $q->where(fn ($q) => $q->where('actor_type', 'user')->where('actor_id', $user->id))->orWhere(fn ($q) => $q->where('subject_type', $user->getMorphClass())->where('subject_id', $user->id)))->latest('id')->limit($limit)->get() as $audit) {
-                $add($this->date($audit->getAttribute('occurred_at')), 'login', (string) $audit->getAttribute('action'));
-            }
+        foreach (AuditEvent::query()->where('action', 'like', 'login.%')->where(fn ($q) => $q->where(fn ($q) => $q->where('actor_type', 'person')->where('actor_id', $person->id))->orWhere(fn ($q) => $q->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)))->latest('id')->limit($limit)->get() as $audit) {
+            $add($this->date($audit->getAttribute('occurred_at')), 'login', (string) $audit->getAttribute('action'));
         }
-        foreach (AuditEvent::query()->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)->where('action', 'not like', 'form.%')->latest('id')->limit($limit)->get() as $audit) {
+        foreach (AuditEvent::query()->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)->where('action', 'not like', 'form.%')->where('action', 'not like', 'login.%')->latest('id')->limit($limit)->get() as $audit) {
             $add($this->date($audit->getAttribute('occurred_at')), 'data', (string) $audit->getAttribute('action'));
         }
         usort($items, fn (array $a, array $b) => $b['at']->timestamp <=> $a['at']->timestamp);

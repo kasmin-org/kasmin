@@ -6,7 +6,6 @@ use App\Models\Membership;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
-use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
@@ -121,14 +120,14 @@ class PersonFields
 
     // --- Who sees and edits ------------------------------------------------------------------------------------------
 
-    public static function mayView(?User $user, PersonField $field): bool
+    public static function mayView(?Person $user, PersonField $field): bool
     {
-        return $user instanceof User && (Permissions::allows($user, $field->view_area) || Permissions::ownEvents($user, $field->view_area) !== []);
+        return $user instanceof Person && (Permissions::allows($user, $field->view_area) || Permissions::ownEvents($user, $field->view_area) !== []);
     }
 
-    public static function mayEdit(?User $user, PersonField $field): bool
+    public static function mayEdit(?Person $user, PersonField $field): bool
     {
-        return $user instanceof User && self::mayView($user, $field)
+        return $user instanceof Person && self::mayView($user, $field)
             && (Permissions::allows($user, $field->edit_area, 'edit') || Permissions::ownEvents($user, $field->edit_area, 'edit') !== []);
     }
 

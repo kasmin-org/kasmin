@@ -3,13 +3,17 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
+use Illuminate\Validation\ValidationException;
 
 /**
- * E-mail address or phone number of a person, with purposes (login, information, invoices, emergency).
+ * E-mail address or phone number of a person, with purposes (login, information, invoices, emergency). An e-mail address
+ * with the purpose login is an address the person logs in with (App\Support\Auth\Logins); verified_at says since when
+ * it is confirmed.
  *
  * @property string $type
  * @property string $value
@@ -40,6 +44,11 @@ class ContactPoint extends Model
                 $point->forceFill(['bounced_at' => null, 'bounce_reason' => null]);
             }
             Permissions::guardContact($point);
+            // An address is the login of one person only (0.34): who logs in with it is never a matter of chance.
+            if ($point->type === 'email' && in_array('login', $point->purposes ?? [], true) && $point->isDirty(['value', 'purposes', 'person_id'])
+                && Logins::takenByOther($point->value, (int) $point->person_id, $point->exists ? (int) $point->getKey() : null)) {
+                throw ValidationException::withMessages(['value' => __('people.login.address_taken', ['address' => $point->value])]);
+            }
         });
         static::deleting(fn (ContactPoint $point) => Permissions::guardContact($point, true));
     }

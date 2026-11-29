@@ -5,9 +5,10 @@ namespace App\Support\Automations;
 use App\Models\AutomationApprovalToken;
 use App\Models\AutomationRun;
 use App\Models\OutgoingMail;
+use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\GroupRoles;
+use App\Support\Auth\Logins;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Notifier;
@@ -22,14 +23,14 @@ use Illuminate\Support\Str;
  */
 class Approvals
 {
-    /** @return Collection<int, User> */
+    /** @return Collection<int, Person> */
     public function approvers(AutomationRun $run): Collection
     {
         $roles = $run->automation?->approverRoles() ?? ['board', 'administrator'];
         $roleIds = Role::query()->whereIn('key', $roles)->pluck('id');
 
-        // Directly or through a group (V17).
-        return User::query()->whereIn('person_id', GroupRoles::holders($roleIds))->get();
+        // Directly or through a group (V17); only people who may log in (not locked).
+        return Logins::scope(Person::query())->whereIn('id', GroupRoles::holders($roleIds))->orderBy('id')->get();
     }
 
     /**
@@ -43,15 +44,15 @@ class Approvals
         }
         $run->loadMissing('automation', 'event');
         $sent = 0;
-        $done = $run->approvals()->pluck('user_id')->all();
-        foreach ($this->approvers($run) as $user) {
-            if (in_array($user->id, $done, true)) {
+        $done = $run->approvals()->pluck('person_id')->map(fn ($id) => (int) $id)->all();
+        foreach ($this->approvers($run) as $person) {
+            if (in_array($person->id, $done, true)) {
                 continue;
             }
-            $locale = $user->person->locale ?? app()->getLocale();
+            $locale = $person->locale;
             $subject = __($reminder ? 'automations.mail.reminder_subject' : 'automations.mail.subject', ['name' => $run->automation?->label($locale)], $locale);
-            $html = view('mail.approval-request', ['run' => $run, 'url' => route('approvals.show', MailLinks::PLACEHOLDER), 'locale' => $locale, 'user' => $user])->render();
-            $mail = app(Composer::class)->queueRaw($user->email, $user->name, $subject, $html, $locale, 'notification', $user->person_id);
+            $html = view('mail.approval-request', ['run' => $run, 'url' => route('approvals.show', MailLinks::PLACEHOLDER), 'locale' => $locale, 'person' => $person])->render();
+            $mail = app(Composer::class)->queueRaw((string) $person->loginEmail(), $person->fullName(), $subject, $html, $locale, 'notification', $person->id);
             $mail->forceFill(['attachments' => [['approval_run_id' => $run->id]]])->save();
             $sent++;
         }
@@ -114,19 +115,19 @@ class Approvals
             return 0;
         }
         $sent = 0;
-        $users = $fresh->merge($halfway)->flatMap(fn (AutomationRun $run) => $this->approvers($run))->unique('id');
-        foreach ($users as $user) {
-            $mine = fn (Collection $runs) => $runs->filter(fn (AutomationRun $run) => $this->approvers($run)->contains('id', $user->id) && ! $run->approvals()->where('user_id', $user->id)->exists())->values();
+        $people = $fresh->merge($halfway)->flatMap(fn (AutomationRun $run) => $this->approvers($run))->unique('id');
+        foreach ($people as $person) {
+            $mine = fn (Collection $runs) => $runs->filter(fn (AutomationRun $run) => $this->approvers($run)->contains('id', $person->id) && ! $run->approvals()->where('person_id', $person->id)->exists())->values();
             [$new, $old] = [$mine($fresh), $mine($halfway)];
             if ($new->isEmpty() && $old->isEmpty()) {
                 continue;
             }
-            $locale = $user->person->locale ?? app()->getLocale();
+            $locale = $person->locale;
             $count = $new->count() + $old->count();
             $subject = (string) trans_choice('automations.mail.summary_subject', $count, ['count' => $count], $locale);
-            $html = view('mail.approval-summary', ['new' => $new, 'old' => $old, 'locale' => $locale, 'user' => $user,
+            $html = view('mail.approval-summary', ['new' => $new, 'old' => $old, 'locale' => $locale, 'person' => $person,
                 'url' => fn (AutomationRun $run) => route('approvals.show', MailLinks::PLACEHOLDER.'-'.$run->id)])->render();
-            $mail = app(Composer::class)->queueRaw($user->email, $user->name, $subject, $html, $locale, 'notification', $user->person_id);
+            $mail = app(Composer::class)->queueRaw((string) $person->loginEmail(), $person->fullName(), $subject, $html, $locale, 'notification', $person->id);
             $mail->forceFill(['attachments' => $new->merge($old)->map(fn (AutomationRun $run) => ['approval_run_id' => $run->id])->values()->all()])->save();
             $sent++;
         }
@@ -138,33 +139,33 @@ class Approvals
     }
 
     /** The other approvers who were asked learn who decided (RO03). */
-    public function informOthers(AutomationRun $run, User $by): void
+    public function informOthers(AutomationRun $run, Person $by): void
     {
         // Compared in PHP: databases store JSON with different spaces.
         $asked = OutgoingMail::query()->where('kind', 'notification')->where('attachments', 'like', '%approval_run_id%')->when($run->created_at, fn ($q, $since) => $q->where('created_at', '>=', $since))->get(['id', 'person_id', 'attachments'])
             ->filter(fn (OutgoingMail $mail) => collect($mail->attachments ?? [])->contains(fn (array $a) => (int) ($a['approval_run_id'] ?? 0) === $run->id))->pluck('person_id')->all();
-        foreach ($this->approvers($run) as $user) {
-            if ($user->id === $by->id || ! in_array($user->person_id, $asked, true)) {
+        foreach ($this->approvers($run) as $person) {
+            if ($person->id === $by->id || ! in_array($person->id, $asked, true)) {
                 continue;
             }
-            $locale = $user->person->locale ?? app()->getLocale();
-            $text = __('automations.mail.decided_'.($run->status === 'denied' ? 'denied' : 'approved'), ['name' => $run->automation?->label($locale), 'by' => $by->name], $locale);
-            app(Composer::class)->queueRaw($user->email, $user->name, (string) __('automations.mail.decided_subject', ['name' => $run->automation?->label($locale)], $locale), '<p>'.e($text).'</p>', $locale, 'notification', $user->person_id);
+            $locale = $person->locale;
+            $text = __('automations.mail.decided_'.($run->status === 'denied' ? 'denied' : 'approved'), ['name' => $run->automation?->label($locale), 'by' => $by->fullName()], $locale);
+            app(Composer::class)->queueRaw((string) $person->loginEmail(), $person->fullName(), (string) __('automations.mail.decided_subject', ['name' => $run->automation?->label($locale)], $locale), '<p>'.e($text).'</p>', $locale, 'notification', $person->id);
         }
     }
 
     /** Personal link of an approver; made when the mail is sent, so it is never stored (AT04). */
-    public function link(AutomationRun $run, User $user): string
+    public function link(AutomationRun $run, Person $person): string
     {
         $token = Str::random(48);
-        $run->tokens()->create(['user_id' => $user->id, 'token_hash' => hash('sha256', $token), 'expires_at' => $run->expires_at ?? now()->addDays(7)]);
+        $run->tokens()->create(['person_id' => $person->id, 'token_hash' => hash('sha256', $token), 'expires_at' => $run->expires_at ?? now()->addDays(7)]);
 
         return route('approvals.show', $token);
     }
 
     public function findByToken(string $token): ?AutomationApprovalToken
     {
-        $model = AutomationApprovalToken::query()->where('token_hash', hash('sha256', $token))->with('run.automation', 'run.event', 'user')->first();
+        $model = AutomationApprovalToken::query()->where('token_hash', hash('sha256', $token))->with('run.automation', 'run.event', 'person')->first();
 
         return $model !== null && $model->used_at === null && $model->expires_at->isFuture() && $model->run?->isPending() ? $model : null;
     }

@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\Auth;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -22,10 +22,10 @@ class StepUpController extends Controller
 
     public function send(Request $request, LoginController $login): RedirectResponse
     {
-        /** @var User $user */
-        $user = $request->user();
+        /** @var Person $person */
+        $person = $request->user();
         $intended = $request->session()->get('url.intended');
-        Audit::record('login.step_up_requested', $user);
+        Audit::record('login.step_up_requested', $person);
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
@@ -33,6 +33,8 @@ class StepUpController extends Controller
             $request->session()->put('url.intended', $intended);
         }
 
-        return $login->sendTo($user->email);
+        $email = $person->loginEmail();
+
+        return $email !== null ? $login->sendTo($email) : redirect()->route('login');
     }
 }

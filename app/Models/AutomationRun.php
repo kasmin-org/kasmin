@@ -54,10 +54,10 @@ class AutomationRun extends Model
         return $this->belongsTo(Event::class);
     }
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<Person, $this> */
     public function decidedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'decided_by_id');
+        return $this->belongsTo(Person::class, 'decided_by_id');
     }
 
     /** @return HasMany<AutomationApproval, $this> */

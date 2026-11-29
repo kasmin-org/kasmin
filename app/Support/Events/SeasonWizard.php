@@ -5,7 +5,7 @@ namespace App\Support\Events;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Automations\Engine;
 use App\Support\Automations\Schedule;
 use App\Support\Automations\Triggers;
@@ -51,7 +51,7 @@ class SeasonWizard
     }
 
     /** Runs "start season" for the event: directly if the person may approve it, otherwise the approvers are asked. */
-    public function start(Event $event, User $by): ?AutomationRun
+    public function start(Event $event, Person $by): ?AutomationRun
     {
         $season = $this->automation();
 

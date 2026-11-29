@@ -5,8 +5,8 @@ namespace App\Filament\Resources\Forms\Schemas;
 use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
+use App\Models\Person;
 use App\Models\PersonField;
-use App\Models\User;
 use App\Support\Forms\Audience;
 use App\Support\Forms\ChoiceLists;
 use App\Support\Forms\FieldLabels;
@@ -146,9 +146,9 @@ class FormForm
     /** @return array<string, string> the custom fields the user may change, internal key => name (no automatic numbers) */
     private static function customFields(): array
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => $f->type !== 'auto_number' && PersonFields::mayEdit($user instanceof User ? $user : null, $f))
+        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => $f->type !== 'auto_number' && PersonFields::mayEdit($person instanceof Person ? $person : null, $f))
             ->mapWithKeys(fn (PersonField $f) => [$f->key => $f->name])->all();
     }
 

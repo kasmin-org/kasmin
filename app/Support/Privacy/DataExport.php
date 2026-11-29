@@ -10,6 +10,7 @@ use App\Models\Membership;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Auth\Logins;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\People\Guardianships;
@@ -49,6 +50,13 @@ class DataExport
             'paying_legal_guardian' => Guardianships::payerOf($person)?->fullName(),
             'emergency_contacts' => $person->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'note' => $c->note])->values()->all(),
             'contacts' => $person->contactPoints()->get()->map(fn ($c) => ['type' => $c->type, 'value' => $c->value])->values()->all(),
+            // The login (0.34): with which addresses, since when confirmed, the last login, second factor, a lock and its reason.
+            'login' => [
+                'addresses' => Logins::addresses($person)->map(fn ($c) => ['address' => $c->value, 'confirmed_at' => $c->getAttribute('verified_at')?->toIso8601String()])->values()->all(),
+                'last_login_at' => $person->last_login_at?->toIso8601String(), 'second_factor' => $person->two_factor_confirmed_at !== null,
+                'locked_at' => $person->login_locked_at?->toIso8601String(), 'locked_reason' => $person->login_locked_reason,
+                'early_login_allowed_at' => $person->early_login_allowed_at?->toIso8601String(),
+            ],
             'fields' => app(PersonFields::class)->export($person), // own fields (V8), also those switched off
             'memberships' => $person->memberships()->with('type')->get()->map(fn (Membership $m) => ['type' => $m->type?->label(), 'from' => (string) $m->getAttribute('starts_on'), 'to' => $m->getAttribute('ends_on') !== null ? (string) $m->getAttribute('ends_on') : null])->values()->all(),
             'groups' => $person->groups()->pluck('name')->all(),

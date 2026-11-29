@@ -7,7 +7,8 @@ use Illuminate\Database\Eloquent\Model;
 
 /**
  * Logs every create, update and delete of the model in the audit log.
- * Attributes listed in $auditRedacted are logged only as "changed", never with their values.
+ * Attributes listed in $auditRedacted are logged only as "changed", never with their values; changes of attributes listed
+ * in $auditIgnored have entries of their own (e.g. the login fields of a person) and are left out here.
  */
 trait Auditable
 {
@@ -17,7 +18,9 @@ trait Auditable
             Audit::record(class_basename($model).'.created', $model, self::auditValues($model, array_map('strval', array_keys($model->getAttributes()))));
         });
         static::updated(function (Model $model) {
-            $dirty = array_values(array_diff(array_keys($model->getChanges()), ['updated_at']));
+            /** @var list<string> $ignored */
+            $ignored = property_exists($model, 'auditIgnored') ? $model->auditIgnored : [];
+            $dirty = array_values(array_diff(array_keys($model->getChanges()), ['updated_at'], $ignored));
             if ($dirty !== []) {
                 Audit::record(class_basename($model).'.updated', $model, self::auditValues($model, $dirty, withOld: true));
             }

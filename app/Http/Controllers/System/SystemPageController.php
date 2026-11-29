@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\System;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Backup\Backups;
@@ -43,9 +43,9 @@ class SystemPageController extends Controller
     {
         abort_unless(Permissions::administrator(), 403);
         $request->validate(['disclaimer' => ['accepted']], ['disclaimer.accepted' => __('install.disclaimer_required')]);
-        /** @var User $user */
-        $user = $request->user();
-        $disclaimer->accept('admin', $user->name.' <'.$user->email.'>');
+        /** @var Person $person */
+        $person = $request->user();
+        $disclaimer->accept('admin', $person->fullName().' <'.$person->loginEmail().'>');
         Notification::make()->title(__('system.disclaimer.confirmed'))->success()->send();
 
         return back();

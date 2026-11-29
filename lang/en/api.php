@@ -15,5 +15,6 @@ return [
         'approvals:decide' => 'decide approvals (careful)', 'import:write' => 'import and roll back',
         'audit:read' => 'read the audit log, consents and deletion requests, export the data of a person', 'health:read' => 'read health and safety data (careful)', 'health:write' => 'change health and safety data; the legal guardians confirm them (careful)', 'settings:write' => 'change settings, sender profiles and webhooks (careful)',
         'roles:write' => 'give and take roles, except administrator (careful)', 'privacy:write' => 'anonymise people – cannot be undone (careful)',
+        'logins:write' => 'lock the login of a person and lift the lock (emergency action, careful)',
     ],
 ];

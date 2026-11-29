@@ -7,7 +7,6 @@ use App\Models\Form;
 use App\Models\Invoice;
 use App\Models\OutgoingMail;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\PortalPerson;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Forms\Forms;
@@ -25,7 +24,7 @@ class PortalController extends Controller
 {
     public function index(Request $request): View
     {
-        /** @var User $user */
+        /** @var Person $user */
         $user = $request->user();
         $person = PortalPerson::for($request);
         // Children and legal guardians (V6): without them, the portal shows only the person's own things.
@@ -43,8 +42,8 @@ class PortalController extends Controller
             'sheets' => $person !== null ? $this->sheets($person) : [],
             'pay' => InvoicePdf::organisation(),
             // Not in the preview of somebody else's portal.
-            'teamEvents' => $person !== null && $user->person_id === $person->id ? Event::query()->whereIn('id', PortalTeamController::events($user))->orderBy('starts_at')->get() : collect(),
-            'expenses' => $person !== null && $user->person_id === $person->id && PortalExpensesController::mayUse($person),
+            'teamEvents' => $person !== null && $user->id === $person->id ? Event::query()->whereIn('id', PortalTeamController::events($user))->orderBy('starts_at')->get() : collect(),
+            'expenses' => $person !== null && $user->id === $person->id && PortalExpensesController::mayUse($person),
             'invitable' => $person !== null ? app(Guardians::class)->invitable($person) : collect(),
             'limited' => $request->session()->get('login_scope') === 'limited',
         ]);
@@ -61,7 +60,7 @@ class PortalController extends Controller
     /** A mail that was sent to the logged-in person (ML02). */
     public function mail(Request $request, string $uuid): View
     {
-        /** @var User $user */
+        /** @var Person $user */
         $user = $request->user();
         $mail = OutgoingMail::query()->where('kind', '!=', 'notification')->where('uuid', $uuid)->where('person_id', PortalPerson::for($request)?->id)->firstOrFail();
 

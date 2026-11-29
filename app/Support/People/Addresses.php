@@ -7,8 +7,8 @@ use App\Mail\ConfirmAddressMail;
 use App\Models\ContactPoint;
 use App\Models\EmailChange;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Logins;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -20,12 +20,12 @@ class Addresses
 {
     public const HOURS = 24;
 
-    /** The answer is always the same: whether another account uses the address is not revealed. */
+    /** The answer is always the same: whether another person logs in with the address is not revealed. */
     public function request(Person $person, string $email, ?ContactPoint $replaces): void
     {
         $email = Str::lower(trim($email));
         EmailChange::query()->where('person_id', $person->id)->delete();
-        if (User::query()->where('email', $email)->where('person_id', '!=', $person->id)->exists()) {
+        if (Logins::takenByOther($email, $person->id)) {
             return;
         }
         $token = Str::random(48);
@@ -42,7 +42,7 @@ class Addresses
     public function confirm(EmailChange $change): void
     {
         $person = $change->person;
-        if ($person === null || User::query()->where('email', $change->email)->where('person_id', '!=', $person->id)->exists()) {
+        if ($person === null || Logins::takenByOther($change->email, $person->id)) {
             $change->delete();
 
             return;
@@ -60,13 +60,11 @@ class Addresses
             } else {
                 $person->contactPoints()->create(['type' => 'email', 'value' => $change->email, 'purposes' => $purposes, 'is_primary' => $person->primaryEmail() === null, 'verified_at' => now()]);
             }
-            $user = $person->user;
-            if ($user !== null && $before !== null && Str::lower($user->email) === $before) {
-                $user->forceFill(['email' => $change->email])->save();
-                $user->loginTokens()->delete(); // links sent to the old address end
+            if ($before !== null && $before !== $change->email && in_array('login', $point->purposes ?? [], true)) {
+                $person->loginTokens()->delete(); // links sent to the old login address end
             }
             EmailChange::query()->where('person_id', $person->id)->delete();
-            Audit::record('address.changed', $person, null, null, 'user', $user?->id);
+            Audit::record('address.changed', $person, null, null, 'person', $person->id);
         });
         foreach (array_unique($old) as $address) {
             if ($address !== $change->email) {

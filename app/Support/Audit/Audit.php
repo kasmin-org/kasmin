@@ -22,19 +22,20 @@ class Audit
     public static function record(string $action, ?Model $subject = null, ?array $changes = null, ?array $meta = null, ?string $actorType = null, ?int $actorId = null): AuditEvent
     {
         $request = app()->runningInConsole() ? null : request();
-        $userId = Auth::id();
+        $personId = Auth::id();
         $token = ApiContext::token();
         if ($token !== null && $actorType === null) {
-            // API and MCP calls: the token is the actor, the user it acts for is kept in the meta data (AU02, AU03).
+            // API and MCP calls: the token is the actor, the person it acts for is kept in the meta data (AU02, AU03).
             $actorType = ApiContext::viaMcp() ? 'mcp' : 'api';
             $actorId = $token->id;
-            $meta = ($meta ?? []) + ['on_behalf_of' => $userId];
+            $meta = ($meta ?? []) + ['on_behalf_of' => $personId];
         }
 
         return AuditEvent::query()->create([
             'occurred_at' => now(),
-            'actor_type' => $actorType ?? ($userId !== null ? 'user' : 'system'),
-            'actor_id' => $actorId ?? (is_int($userId) ? $userId : null),
+            // The logged-in person (0.34: the person is the login; entries before have been moved from "user").
+            'actor_type' => $actorType ?? ($personId !== null ? 'person' : 'system'),
+            'actor_id' => $actorId ?? (is_int($personId) ? $personId : null),
             'action' => $action,
             'subject_type' => $subject?->getMorphClass(),
             'subject_id' => $subject?->getKey(),

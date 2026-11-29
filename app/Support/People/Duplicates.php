@@ -3,8 +3,8 @@
 namespace App\Support\People;
 
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Auth;
@@ -83,7 +83,7 @@ class Duplicates
         }
         // The addresses of the duplicate would become logins of the kept person.
         $user = Auth::user();
-        if ($user instanceof User && ! $user->hasAnyRole(['administrator']) && (Permissions::administrative($keep) || Permissions::administrative($duplicate))) {
+        if ($user instanceof Person && ! $user->isAdministrator() && (Permissions::administrative($keep) || Permissions::administrative($duplicate))) {
             throw new RuntimeException(__('roles.contact_protected'));
         }
         $both = DB::table('participations as a')->join('participations as b', fn ($j) => $j->on('a.event_id', 'b.event_id')->on('a.role_key', 'b.role_key'))
@@ -94,11 +94,10 @@ class Duplicates
         DB::transaction(function () use ($keep, $duplicate, $fields) {
             $snapshot = array_intersect_key($duplicate->getAttributes(), array_flip([...self::FIELDS, 'id', 'public_id']));
             app(PersonFields::class)->beforeMerge($keep, $duplicate); // own fields: the kept person's value wins
-            // One login per person: the kept person's, otherwise the duplicate's.
-            $user = User::query()->where('person_id', $duplicate->id)->first();
-            if ($user !== null) {
-                User::query()->where('person_id', $keep->id)->exists() ? $user->delete() : $user->forceFill(['person_id' => $keep->id])->save();
-            }
+            // The login (0.34): the duplicate is logged out everywhere, its links and tokens end. The kept person keeps its
+            // second factor, otherwise takes the duplicate's; a lock of either stays; the later last login counts.
+            LoginLock::endEverything($duplicate);
+            $this->mergeLogin($keep, $duplicate);
             foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
                 foreach (Schema::getForeignKeys($table) as $fk) {
                     if ($fk['foreign_table'] === 'people' && count($fk['columns']) === 1) {
@@ -142,6 +141,24 @@ class Duplicates
             $duplicate->delete();
             Audit::record('person.merged', $keep, ['merged' => $snapshot]);
         });
+    }
+
+    private function mergeLogin(Person $keep, Person $duplicate): void
+    {
+        $login = [];
+        if ($keep->two_factor_confirmed_at === null && $duplicate->two_factor_confirmed_at !== null) {
+            $login += ['two_factor_secret' => $duplicate->two_factor_secret, 'two_factor_confirmed_at' => $duplicate->two_factor_confirmed_at];
+        }
+        if ($keep->login_locked_at === null && $duplicate->login_locked_at !== null) {
+            $login += ['login_locked_at' => $duplicate->login_locked_at, 'login_locked_reason' => $duplicate->login_locked_reason, 'login_locked_by_id' => $duplicate->login_locked_by_id];
+        }
+        if ($keep->early_login_allowed_at === null && $duplicate->early_login_allowed_at !== null) {
+            $login += ['early_login_allowed_at' => $duplicate->early_login_allowed_at, 'early_login_allowed_by_id' => $duplicate->early_login_allowed_by_id];
+        }
+        if ($duplicate->last_login_at !== null && ($keep->last_login_at === null || $duplicate->last_login_at->gt($keep->last_login_at))) {
+            $login['last_login_at'] = $duplicate->last_login_at;
+        }
+        $keep->forceFill($login);
     }
 
     private function move(string $table, string $column, int $from, int $to): void

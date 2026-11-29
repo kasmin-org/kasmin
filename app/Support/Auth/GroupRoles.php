@@ -7,7 +7,6 @@ use App\Models\GroupRoleAssignment;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
-use App\Models\User;
 use App\Support\Accounting\FourEyes;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
@@ -16,7 +15,6 @@ use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Database\Query\Builder;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 /**
@@ -124,7 +122,7 @@ final class GroupRoles
     public static function guardChange(): void
     {
         $user = Auth::user();
-        if ($user instanceof User && ! $user->hasAnyRole(['administrator'])) {
+        if ($user instanceof Person && ! $user->isAdministrator()) {
             throw new AuthorizationException(__('roles.only_administrators'));
         }
     }
@@ -214,7 +212,7 @@ final class GroupRoles
     public static function decides(): bool
     {
         $user = Auth::user();
-        if (! $user instanceof User || ! $user->hasAnyRole(['administrator'])) {
+        if (! $user instanceof Person || ! $user->isAdministrator()) {
             return false;
         }
         if (ApiContext::token() === null) {
@@ -237,12 +235,12 @@ final class GroupRoles
             'source' => $source ?? 'system',
         ]);
         if ($joined && $person !== null && $assignments->contains(fn (GroupRoleAssignment $a) => (bool) $a->role?->is_admin)) {
-            self::ensureLogin($person);
+            Logins::ensureAddress($person);
         }
         FourEyes::checkAfterCommit();
     }
 
-    /** A new role of a group: the members who get the admin interface need a login. */
+    /** A new role of a group: the members who get the admin interface need a login address. */
     public static function assigned(GroupRoleAssignment $assignment): void
     {
         if (! (bool) $assignment->role?->is_admin) {
@@ -250,16 +248,7 @@ final class GroupRoles
         }
         foreach (Person::query()->whereIn('id', DB::table('group_memberships')->select('person_id')->where('group_id', $assignment->group_id)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString())))->whereNull('anonymised_at')->get() as $person) {
-            self::ensureLogin($person);
-        }
-    }
-
-    /** As for an assignment to a person: somebody with a role for the admin interface gets a login for the primary address. */
-    private static function ensureLogin(Person $person): void
-    {
-        $email = $person->primaryEmail();
-        if ($email !== null && $person->user === null && User::query()->where('email', Str::lower($email))->doesntExist()) {
-            User::query()->create(['name' => $person->fullName(), 'email' => Str::lower($email), 'password' => Str::password(64), 'person_id' => $person->id]);
+            Logins::ensureAddress($person);
         }
     }
 }

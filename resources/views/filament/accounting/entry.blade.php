@@ -2,7 +2,7 @@
 <div class="space-y-3 text-sm" data-entry>
     <p><strong>{{ __('accounting.number_short') }} {{ $entry->number }}</strong> · {{ $entry->date->isoFormat('L') }} · {{ $entry->text }}@if ($entry->receipt) · {{ __('accounting.receipt') }}: {{ $entry->receipt }}@endif</p>
     @php($created = $entry->getAttribute('created_at'))
-    @if ($created)<p class="text-gray-500">{{ ($by ?? null)?->person ? __('statements.receipt.booked_by', ['date' => $created->isoFormat('LLL'), 'name' => $by->person->fullName()]) : __('statements.receipt.booked_on', ['date' => $created->isoFormat('LLL')]) }}@if ($entry->receipt_path) · <a class="underline" href="{{ route('admin.journal-entries.receipt', $entry->id) }}" target="_blank" rel="noopener">{{ __('statements.receipt.show') }}</a>@endif</p>@endif
+    @if ($created)<p class="text-gray-500">{{ ($by ?? null) ? __('statements.receipt.booked_by', ['date' => $created->isoFormat('LLL'), 'name' => $by->fullName()]) : __('statements.receipt.booked_on', ['date' => $created->isoFormat('LLL')]) }}@if ($entry->receipt_path) · <a class="underline" href="{{ route('admin.journal-entries.receipt', $entry->id) }}" target="_blank" rel="noopener">{{ __('statements.receipt.show') }}</a>@endif</p>@endif
     @if ($entry->receipt_deleted_at)<p class="text-gray-500" data-receipt-deleted>{{ __('accounting.retention.deleted', ['date' => $entry->receipt_deleted_at->isoFormat('L')]) }}</p>@endif
     @if ($entry->reverses_id)<p class="text-gray-500">{{ __('accounting.is_reversal', ['number' => $entry->reverses?->number]) }}</p>@endif
     @if ($entry->reversal)<p class="text-gray-500">{{ __('accounting.was_reversed', ['number' => $entry->reversal->number]) }}</p>@endif

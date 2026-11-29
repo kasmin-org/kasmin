@@ -218,7 +218,7 @@ class Placeholders
 
     private function loginLink(Person $person): string
     {
-        if ($person->user === null) {
+        if (! $person->mayLogIn()) {
             return route('login');
         }
 

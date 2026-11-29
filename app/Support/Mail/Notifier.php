@@ -4,7 +4,7 @@ namespace App\Support\Mail;
 
 use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use Illuminate\Support\Str;
 
@@ -19,9 +19,9 @@ class Notifier
     {
         $event = NotificationEvent::query()->create(['topic' => $topic, 'summary' => Str::limit($summary, 1000), 'url' => $url, 'area' => $area, 'created_at' => now()]);
         NotificationSubscription::ensureDefaults();
-        foreach (NotificationSubscription::query()->where('topic', $topic)->where('frequency', 'immediate')->with('user.person')->get() as $sub) {
-            if ($sub->user instanceof User && $sub->mayReceive() && self::mayRead($sub->user, $event)) {
-                $this->mail($sub->user, [$event]);
+        foreach (NotificationSubscription::query()->where('topic', $topic)->where('frequency', 'immediate')->with('person')->get() as $sub) {
+            if ($sub->person instanceof Person && $sub->mayReceive() && self::mayRead($sub->person, $event)) {
+                $this->mail($sub->person, [$event]);
             }
         }
     }
@@ -33,24 +33,24 @@ class Notifier
     {
         $sent = 0;
         NotificationSubscription::ensureDefaults();
-        $subs = NotificationSubscription::query()->whereIn('frequency', ['daily', 'weekly'])->with('user.person')->get()->groupBy('user_id');
-        foreach ($subs as $userSubs) {
-            $user = $userSubs->first()?->user;
-            if (! $user instanceof User) {
+        $subs = NotificationSubscription::query()->whereIn('frequency', ['daily', 'weekly'])->with('person')->get()->groupBy('person_id');
+        foreach ($subs as $personSubs) {
+            $person = $personSubs->first()?->person;
+            if (! $person instanceof Person) {
                 continue;
             }
             $events = [];
-            foreach ($userSubs as $sub) {
+            foreach ($personSubs as $sub) {
                 if (! $sub->mayReceive() || ($sub->frequency === 'weekly' && ! now()->isMonday())) {
                     continue;
                 }
                 $since = $sub->last_sent_at ?? now()->subDays($sub->frequency === 'weekly' ? 7 : 1);
                 array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->where('created_at', '>', $since)->orderBy('created_at')->get()
-                    ->filter(fn (NotificationEvent $e) => self::mayRead($user, $e))->all());
+                    ->filter(fn (NotificationEvent $e) => self::mayRead($person, $e))->all());
                 $sub->forceFill(['last_sent_at' => now()])->save();
             }
             if ($events !== []) {
-                $this->mail($user, $events);
+                $this->mail($person, $events);
                 $sent++;
             }
         }
@@ -58,20 +58,24 @@ class Notifier
         return $sent;
     }
 
-    /** Whether the user may read the event: the right of its own, if it has one. */
-    public static function mayRead(User $user, NotificationEvent $event): bool
+    /** Whether the person may read the event: the right of its own, if it has one. */
+    public static function mayRead(Person $person, NotificationEvent $event): bool
     {
         $area = $event->getAttribute('area');
 
-        return ! is_string($area) || $area === '' || Permissions::allows($user, $area);
+        return ! is_string($area) || $area === '' || Permissions::allows($person, $area);
     }
 
     /** @param list<NotificationEvent> $events */
-    private function mail(User $user, array $events): void
+    private function mail(Person $person, array $events): void
     {
-        $locale = $user->person->locale ?? app()->getLocale();
+        $email = $person->loginEmail();
+        if ($email === null) {
+            return;
+        }
+        $locale = $person->locale;
         $items = collect($events)->groupBy('topic')->map(fn ($group, $topic) => '<h3>'.e(__('mail.topics.'.$topic, [], $locale)).'</h3><ul>'
             .$group->map(fn (NotificationEvent $e) => '<li>'.e($e->created_at->format('d.m.Y H:i')).' – '.($e->url ? '<a href="'.e($e->url).'">'.e($e->summary).'</a>' : e($e->summary)).'</li>')->implode('').'</ul>')->implode('');
-        app(Composer::class)->queueRaw($user->email, $user->name, __('mail.digest_subject', ['count' => count($events)], $locale), $items, $locale);
+        app(Composer::class)->queueRaw($email, $person->fullName(), __('mail.digest_subject', ['count' => count($events)], $locale), $items, $locale);
     }
 }

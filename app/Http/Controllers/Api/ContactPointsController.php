@@ -4,6 +4,8 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\ContactPoint;
 use App\Models\Person;
+use App\Support\Auth\Logins;
+use App\Support\Auth\Permissions;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -24,7 +26,8 @@ class ContactPointsController extends ApiController
 
     /**
      * Adds an e-mail address or a phone number. The first one of its type becomes the primary one; with is_primary
-     * it replaces the primary one. A new address does not change the login of the person.
+     * it replaces the primary one. An e-mail address with the purpose "login" is an address the person logs in with
+     * (0.34); it may not be the login address of another person (422). It counts as confirmed with the first login.
      */
     public function store(Request $request, string $person): JsonResponse
     {
@@ -55,15 +58,14 @@ class ContactPointsController extends ApiController
         return $this->list($model, 201);
     }
 
-    /** Removes an address or number. The address of the login of the person cannot be removed. */
+    /** Removes an address or number. A confirmed login address of the person is removed only by a token of an administrator. */
     public function destroy(string $person, int $point): JsonResponse
     {
         $this->scope('people:write');
         $model = $this->person($person);
         /** @var ContactPoint $contact */
         $contact = $model->contactPoints()->findOrFail($point);
-        $login = $model->user?->email;
-        abort_if($contact->type === 'email' && $login !== null && mb_strtolower($login) === $contact->value, 422, 'This address is needed for the login of the person.');
+        abort_if($contact->type === 'email' && ! Permissions::administrator() && in_array($contact->value, Logins::confirmedAddresses($model), true), 422, 'This address is needed for the login of the person.');
         $contact->delete();
 
         return $this->list($model);

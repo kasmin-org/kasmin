@@ -6,7 +6,7 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\JournalEntry;
 use App\Models\OutgoingPayment;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Api\AccountingPresenter;
 use Illuminate\Http\JsonResponse;
@@ -169,10 +169,10 @@ class OutgoingPaymentsController extends AccountingController
         return $account;
     }
 
-    private function user(): User
+    private function user(): Person
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User ? $user : abort(401);
+        return $person instanceof Person ? $person : abort(401);
     }
 }

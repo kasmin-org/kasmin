@@ -18,8 +18,8 @@ use App\Models\Person;
 use App\Models\PublicSubmission;
 use App\Models\Refund;
 use App\Models\RegistrationAnswer;
-use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Auth\LoginLock;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
@@ -47,7 +47,7 @@ class Privacy
         return [
             'delete' => [
                 'contact_points' => $person->contactPoints()->count(),
-                'login' => $person->user !== null ? 1 : 0,
+                'login' => $person->mayLogIn() ? 1 : 0,
                 'form_responses' => FormResponse::query()->where('person_id', $person->id)->count(),
                 'mails' => OutgoingMail::query()->where('person_id', $person->id)->count(),
                 'family_links' => $person->guardians()->count() + $person->wards()->count(),
@@ -70,7 +70,8 @@ class Privacy
     }
 
     /**
-     * Anonymises a person: name replaced, birth date reduced to the year (statistics, PE12), contact data, login,
+     * Anonymises a person: name replaced, birth date reduced to the year (statistics, PE12), contact data, login (fields,
+     * sessions, links, tokens),
      * form answers, mails and family/group links deleted. Invoices within the legal retention period are kept.
      */
     public function anonymise(Person $person, string $reason): void
@@ -82,10 +83,8 @@ class Privacy
             $plan = $this->plan($person);
             $this->redact($person);
             $person->contactPoints()->delete();
-            if ($person->user !== null) {
-                $person->user->loginTokens()->delete();
-                $person->user->delete();
-            }
+            // The login (0.34): sessions, remembered devices, links and tokens end, its fields are emptied.
+            LoginLock::endEverything($person);
             FormResponse::query()->where('person_id', $person->id)->delete();
             app(PersonFields::class)->deleteFor($person); // own fields (V8), the member number too
             OutgoingMail::query()->where('person_id', $person->id)->delete();
@@ -105,6 +104,8 @@ class Privacy
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,
                 'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'payer_id' => null,
                 'birth_date' => $person->birth_date?->copy()->startOfYear(), 'anonymised_at' => now(),
+                'remember_token' => null, 'two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'last_login_at' => null,
+                'login_locked_at' => null, 'login_locked_reason' => null, 'login_locked_by_id' => null, 'early_login_allowed_at' => null, 'early_login_allowed_by_id' => null,
             ])->save();
             Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_done', 'granted' => true, 'source' => 'admin']);
             Audit::record('privacy.anonymised', $person, null, ['reason' => $reason, 'deleted' => $plan['delete'], 'kept' => array_map(fn ($k) => $k['count'], $plan['keep'])]);
@@ -127,7 +128,6 @@ class Privacy
         $records = fn (string $type, array $ids) => DB::table('import_records')->where('model_type', $type)->whereIn('model_id', $ids)->delete();
         $records(Person::class, [$person->id]);
         $records(ContactPoint::class, $person->contactPoints()->pluck('id')->all());
-        $records(User::class, $person->user !== null ? [$person->user->id] : []);
         DB::table('external_ids')->where('model_type', $person->getMorphClass())->where('model_id', $person->id)->delete();
 
         // Technical copies: webhook payloads, notifications, automation plans, replies.

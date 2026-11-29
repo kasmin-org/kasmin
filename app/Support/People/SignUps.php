@@ -4,14 +4,13 @@ namespace App\Support\People;
 
 use App\Mail\ConfirmSignUpMail;
 use App\Mail\LoginLinkMail;
-use App\Models\ContactPoint;
 use App\Models\Group;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\SignUp;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Language;
 use App\Support\Mail\Newsletter;
@@ -68,11 +67,13 @@ class SignUps
         if (! $this->links->mayMail($email)) {
             return; // Same answer as always; the address gets no further mail for a while.
         }
-        $personId = ContactPoint::query()->where('type', 'email')->where('value', $email)->value('person_id');
-        $user = User::query()->where('email', $email)->first() ?? ($personId !== null ? User::query()->where('person_id', $personId)->first() : null);
-        if ($user !== null) {
-            ['token' => $token, 'code' => $code] = $this->links->issue($user);
-            Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($data['first_name'], route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+        // Somebody who already logs in with the address gets a login mail instead (0.34: the person is the login).
+        $known = Logins::find($email);
+        if ($known !== null) {
+            if ($known->mayLogIn()) {
+                ['token' => $token, 'code' => $code] = $this->links->issue($known, sentTo: $email);
+                Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($data['first_name'], route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+            }
 
             return;
         }
@@ -108,14 +109,17 @@ class SignUps
         return $guardian !== null && Children::used() && ($guardian->wards()->exists() || PublicForm::signUp() !== null);
     }
 
-    /** Creates person and login; returns a login token, because the link has proved the address (RG02). */
-    public function confirm(SignUp $signUp): string
+    /**
+     * Creates the person with the confirmed address as its login address; returns a login token, because the link has
+     * proved the address (RG02). Null if the person may not log in (e.g. the address was taken and locked meanwhile).
+     */
+    public function confirm(SignUp $signUp): ?string
     {
-        $user = DB::transaction(function () use ($signUp) {
+        $person = DB::transaction(function () use ($signUp) {
             $signUp = SignUp::query()->whereKey($signUp->id)->lockForUpdate()->firstOrFail();
             $data = $signUp->data;
             SignUp::query()->whereKey($signUp->id)->delete();
-            $existing = User::query()->where('email', $data['email'])->first();
+            $existing = Logins::find((string) $data['email']);
             if ($existing !== null) {
                 return $existing; // signed up twice before confirming
             }
@@ -136,10 +140,10 @@ class SignUps
                 app(Notifier::class)->event('registrations', __('portal.notify_duplicate', ['name' => $person->fullName()]), url('/admin/duplicates'));
             }
 
-            return User::query()->create(['name' => $person->fullName(), 'email' => $data['email'], 'password' => Str::password(64), 'person_id' => $person->id]);
+            return $person;
         });
 
-        return $this->links->issue($user)['token'];
+        return $person->mayLogIn() ? $this->links->issue($person)['token'] : null;
     }
 
     public function expire(): int

@@ -10,7 +10,6 @@ use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\Period;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
@@ -72,7 +71,7 @@ class ExpenseClaims
      *
      * @param  array{date: \DateTimeInterface|string, amount_cents?: int|null, purpose?: string|null, account_id?: int|null, cost_center_id?: int|null, event_id?: int|null, advance_id?: int|null, waived?: bool|null, receipt?: UploadedFile|string|null}  $data  receipt: an upload, or the path of a file already stored in the receipts folder
      */
-    public function submit(Person $person, array $data, ?User $by = null): ExpenseClaim
+    public function submit(Person $person, array $data, ?Person $by = null): ExpenseClaim
     {
         if ($person->getAttribute('anonymised_at') !== null) {
             throw AccountingException::because('expense_person');
@@ -161,13 +160,13 @@ class ExpenseClaims
     }
 
     /** With "approval by a second person" on, nobody approves a claim they entered or that is their own. */
-    public function mayApprove(ExpenseClaim $claim, User $user): bool
+    public function mayApprove(ExpenseClaim $claim, Person $user): bool
     {
         if (! $user->canManageFinance()) {
             return false;
         }
 
-        return ! Settings::bool('expense_four_eyes') || ($claim->submitted_by_id !== $user->id && $user->person_id !== $claim->person_id);
+        return ! Settings::bool('expense_four_eyes') || ($claim->submitted_by_id !== $user->id && $user->id !== $claim->person_id);
     }
 
     /**
@@ -189,7 +188,7 @@ class ExpenseClaims
      * if the receipt settles one. Account and cost centre can be corrected on the way; the booking gets the day of
      * bookingDay() unless another one is given (it needs an open period). A claim of the opening books nothing.
      */
-    public function approve(ExpenseClaim $claim, User $by, mixed $accountId = null, mixed $costCenterId = null, \DateTimeInterface|string|null $date = null): ExpenseClaim
+    public function approve(ExpenseClaim $claim, Person $by, mixed $accountId = null, mixed $costCenterId = null, \DateTimeInterface|string|null $date = null): ExpenseClaim
     {
         $this->expect($claim, ['submitted']);
         if (! $this->mayApprove($claim, $by)) {
@@ -237,7 +236,7 @@ class ExpenseClaims
         $this->expect($claim, $statuses);
     }
 
-    public function reject(ExpenseClaim $claim, User $by, string $reason): ExpenseClaim
+    public function reject(ExpenseClaim $claim, Person $by, string $reason): ExpenseClaim
     {
         $this->expect($claim, ['submitted']);
         $reason = trim($reason);
@@ -268,7 +267,7 @@ class ExpenseClaims
      * @param  iterable<ExpenseClaim>  $claims
      * @return array{claims: list<ExpenseClaim>, sepa: string|null}
      */
-    public function pay(iterable $claims, Account $from, \DateTimeInterface|string $on, bool $perPerson = false, ?User $by = null, bool $sepa = true): array
+    public function pay(iterable $claims, Account $from, \DateTimeInterface|string $on, bool $perPerson = false, ?Person $by = null, bool $sepa = true): array
     {
         $list = collect($claims)->values();
         if ($list->isEmpty() || $from->money === null || ! $from->active) {
@@ -314,7 +313,7 @@ class ExpenseClaims
     }
 
     /** The person waives the refund: "expenses to pay back" to donations, in the cost centre of the expense. */
-    public function donate(ExpenseClaim $claim, ?User $by = null): ExpenseClaim
+    public function donate(ExpenseClaim $claim, ?Person $by = null): ExpenseClaim
     {
         $this->expect($claim, ['approved']);
         $date = $this->bookingDate(today());
@@ -335,7 +334,7 @@ class ExpenseClaims
     }
 
     /** In the portal: before the approval the claim is marked, after it the donation is booked at once. */
-    public function waive(ExpenseClaim $claim, User $by): ExpenseClaim
+    public function waive(ExpenseClaim $claim, Person $by): ExpenseClaim
     {
         if ($claim->status === 'submitted' && $claim->advance_id === null) {
             $marked = DB::transaction(function () use ($claim) {
@@ -359,7 +358,7 @@ class ExpenseClaims
      * What the receipts are more than an advance: an approved claim of the person (advance to "expenses to pay back"),
      * paid out or waived like every other.
      */
-    public function restOf(Advance $advance, int $cents, Carbon $date, ?User $by): ExpenseClaim
+    public function restOf(Advance $advance, int $cents, Carbon $date, ?Person $by): ExpenseClaim
     {
         $center = $advance->claims()->where('status', 'settled')->latest('id')->value('cost_center_id');
         $claim = ExpenseClaim::query()->create([
@@ -441,7 +440,7 @@ class ExpenseClaims
 
         return DB::transaction(function () use ($claim, $opening) {
             $this->lockAndExpect($claim, ['approved', 'paid', 'donated']);
-            $by = $claim->decided_by_id !== null ? User::query()->find($claim->decided_by_id) : null;
+            $by = $claim->decided_by_id !== null ? Person::query()->find($claim->decided_by_id) : null;
             $made = 0;
             if (! $opening->before($claim->date) && ! $this->has($claim, 'expense')) {
                 $this->postExpense($claim, $this->bookingDay($claim), $by);
@@ -467,7 +466,7 @@ class ExpenseClaims
     }
 
     /** The expense on its account and cost centre, owed to the person (or settled with the advance). */
-    private function postExpense(ExpenseClaim $claim, Carbon $day, ?User $by): void
+    private function postExpense(ExpenseClaim $claim, Carbon $day, ?Person $by): void
     {
         $account = $claim->account_id !== null ? Account::query()->find($claim->account_id) : null;
         $this->journal->post($this->entry($claim, 'expense', $day, 'approved', $by), [
@@ -476,7 +475,7 @@ class ExpenseClaims
         ]);
     }
 
-    private function postPayout(ExpenseClaim $claim, Account $from, Carbon $date, ?User $by): JournalEntry
+    private function postPayout(ExpenseClaim $claim, Account $from, Carbon $date, ?Person $by): JournalEntry
     {
         return $this->journal->post($this->entry($claim, 'expense_payout', $date, 'paid', $by), [
             ['account' => 'open_expenses', 'debit' => $claim->amount_cents, 'person_id' => $claim->person_id, 'event' => $claim->event_id],
@@ -484,7 +483,7 @@ class ExpenseClaims
         ]);
     }
 
-    private function postDonation(ExpenseClaim $claim, Carbon $date, ?User $by): void
+    private function postDonation(ExpenseClaim $claim, Carbon $date, ?Person $by): void
     {
         $this->journal->post($this->entry($claim, 'donation', $date, 'donated', $by), [
             ['account' => 'open_expenses', 'debit' => $claim->amount_cents, 'person_id' => $claim->person_id, 'event' => $claim->event_id],
@@ -511,7 +510,7 @@ class ExpenseClaims
     }
 
     /** @return array{date: Carbon, text: string, receipt: string, receipt_path: string|null, kind: string, source: ExpenseClaim, created_by_id: int|null} */
-    private function entry(ExpenseClaim $claim, string $kind, Carbon $date, string $text, ?User $by): array
+    private function entry(ExpenseClaim $claim, string $kind, Carbon $date, string $text, ?Person $by): array
     {
         return [
             'date' => $date, 'text' => self::text('entry.'.$text, ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]),
@@ -529,7 +528,7 @@ class ExpenseClaims
      * @param  Collection<int, ExpenseClaim>  $claims
      * @param  list<JournalEntry>  $entries  the bookings of the payout, remembered with the file for the bank reconciliation
      */
-    private function sepa(Collection $claims, Account $from, Carbon $date, bool $perPerson, array $entries, ?User $by): string
+    private function sepa(Collection $claims, Account $from, Carbon $date, bool $perPerson, array $entries, ?Person $by): string
     {
         $groups = $perPerson ? $claims->groupBy('person_id')->values() : $claims->map(fn (ExpenseClaim $c) => collect([$c]));
         $payments = $groups->map(fn (Collection $group) => [

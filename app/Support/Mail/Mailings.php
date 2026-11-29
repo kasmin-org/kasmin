@@ -8,7 +8,6 @@ use App\Models\Group;
 use App\Models\Mailing;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Automations\Engine;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
@@ -176,7 +175,7 @@ class Mailings
     }
 
     /** Sends now, or asks for the approval of large mailings. Returns the number of mails, or null while waiting. */
-    public function release(Mailing $mailing, ?User $by = null, bool $forceApproval = false): ?int
+    public function release(Mailing $mailing, ?Person $by = null, bool $forceApproval = false): ?int
     {
         $automation = $forceApproval || $this->needsApproval($mailing) ? Automation::query()->where('key', 'mailing_release')->first() : null;
         if ($automation === null && $forceApproval) {
@@ -186,7 +185,7 @@ class Mailings
             return $this->send($mailing);
         }
         $mailing->forceFill(['status' => 'waiting'])->save();
-        app(Engine::class)->trigger($automation, 'manual', null, null, $by ?? new User, forceApproval: true);
+        app(Engine::class)->trigger($automation, 'manual', null, null, $by ?? new Person, forceApproval: true);
 
         return null;
     }

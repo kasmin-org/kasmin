@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\System;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -62,11 +62,11 @@ class UpgradeController extends Controller
     /** Only administrators with a full login (not a link from an older mail). */
     private function refuse(Request $request): ?RedirectResponse
     {
-        $user = $request->user();
-        if (! $user instanceof User) {
+        $person = $request->user();
+        if (! $person instanceof Person) {
             return redirect()->route('login');
         }
-        if (! $user->hasAnyRole(['administrator']) || $request->session()->get('login_scope') !== 'full') {
+        if (! $person->isAdministrator() || $request->session()->get('login_scope') !== 'full') {
             Auth::logout();
             $request->session()->invalidate();
             $request->session()->regenerateToken();

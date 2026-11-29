@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Lists\CampFolder;
 use App\Support\Lists\EventLists;
@@ -20,7 +19,7 @@ class EventListController extends Controller
     public function list(Request $request, Event $event, string $key, string $format): Response
     {
         $user = $request->user();
-        abort_unless($user instanceof User && EventLists::mayView($user, $key, $event->id), 403);
+        abort_unless($user instanceof Person && EventLists::mayView($user, $key, $event->id), 403);
         abort_unless(in_array($format, ListExport::FORMATS, true), 404);
         $role = $request->string('role')->toString() ?: null;
         // Custom fields as further columns of the list of participants (V8), only those the user may see.
@@ -34,7 +33,7 @@ class EventListController extends Controller
     public function folder(Request $request, Event $event, ?Person $person = null): Response
     {
         $user = $request->user();
-        abort_unless($user instanceof User && EventLists::mayViewSafety($user, $event->id), 403);
+        abort_unless($user instanceof Person && EventLists::mayViewSafety($user, $event->id), 403);
         if ($person !== null) {
             abort_unless($event->participations()->where('person_id', $person->id)->whereIn('status', EventLists::STATUSES)->exists(), 404);
         }

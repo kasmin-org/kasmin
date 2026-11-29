@@ -5,8 +5,8 @@ namespace App\Filament\Pages;
 use App\Console\Commands\ImportPeopleCommand;
 use App\Filament\Resources\ImportBatches\ImportBatchResource;
 use App\Filament\Support\InArea;
+use App\Models\Person;
 use App\Models\PersonField;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
@@ -67,9 +67,9 @@ class ImportPeoplePage extends Page
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && Permissions::allows($user, 'people', 'edit');
+        return $person instanceof Person && Permissions::allows($person, 'people', 'edit');
     }
 
     public function mount(): void
@@ -166,9 +166,9 @@ class ImportPeoplePage extends Page
     /** @return list<PersonField> the custom fields the user may change */
     private function customFields(): array
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return array_values(app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayEdit($user instanceof User ? $user : null, $f))->all());
+        return array_values(app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayEdit($person instanceof Person ? $person : null, $f))->all());
     }
 
     /** @return list<array<string, mixed>> */

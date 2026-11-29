@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Schemas;
 
 use App\Models\Person;
+use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
@@ -34,19 +35,27 @@ class PersonForm
             Section::make(__('admin.person.section_contacts'))->schema([
                 Repeater::make('contactPoints')->relationship()->disabled(fn (?Person $record) => Permissions::administrative($record) && ! Permissions::administrator())->label('')->columns(3)->defaultItems(0)
                     ->addActionLabel(__('admin.person.add_contact'))
-                    // The address of the login cannot be taken away here; it is changed in the portal with a confirmation (as in the portal and the API).
+                    // A confirmed login address cannot be taken away here; the person changes it in the portal with a confirmation (as
+                    // in the API). Only administrators may, e.g. after an emergency lock (0.34).
                     ->rule(fn (?Person $record) => function (string $attribute, mixed $value, \Closure $fail) use ($record): void {
-                        $login = $record?->user?->email;
-                        $values = array_map(fn ($row) => mb_strtolower(trim((string) (is_array($row) ? ($row['value'] ?? '') : ''))), is_array($value) ? $value : []);
-                        if ($login !== null && ! in_array(mb_strtolower($login), $values, true)) {
-                            $fail(__('admin.person.login_address_needed', ['address' => $login]));
+                        $purposes = [];
+                        foreach (is_array($value) ? $value : [] as $row) {
+                            if (is_array($row)) {
+                                $purposes[mb_strtolower(trim((string) ($row['value'] ?? '')))] = (array) ($row['purposes'] ?? []);
+                            }
+                        }
+                        foreach ($record !== null && ! Permissions::administrator() ? Logins::confirmedAddresses($record) : [] as $login) {
+                            if (! in_array('login', $purposes[$login] ?? [], true)) {
+                                $fail(__('admin.person.login_address_needed', ['address' => $login]));
+                            }
                         }
                     })
                     ->schema([
                         Select::make('type')->label(__('admin.person.contact_type'))->options(['email' => __('admin.person.email'), 'phone' => __('admin.person.phone')])->required()->live(),
                         TextInput::make('value')->label(__('admin.person.contact_value'))->required()->maxLength(254)
                             ->email(fn ($get) => $get('type') === 'email')->tel(fn ($get) => $get('type') === 'phone'),
-                        Select::make('purposes')->label(__('admin.person.purposes'))->multiple()->options(__('admin.purposes')),
+                        Select::make('purposes')->label(__('admin.person.purposes'))->multiple()->options(__('admin.purposes'))
+                            ->default(['login', 'information', 'invoices'])->helperText(__('admin.person.purposes_hint')),
                         Toggle::make('is_primary')->label(__('admin.person.primary')),
                     ]),
             ]),

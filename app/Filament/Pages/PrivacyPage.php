@@ -4,7 +4,6 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Privacy\Privacy;
 use App\Support\Settings;
@@ -45,7 +44,7 @@ class PrivacyPage extends Page
     {
         $user = auth()->user();
 
-        return $user instanceof User && Permissions::allows($user, 'privacy', 'edit');
+        return $user instanceof Person && Permissions::allows($user, 'privacy', 'edit');
     }
 
     public function review(int $person): void

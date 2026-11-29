@@ -5,7 +5,6 @@ namespace App\Filament\Resources\People\Schemas;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
-use App\Models\User;
 use App\Support\People\PersonFields;
 use Closure;
 use Filament\Actions\Action;
@@ -33,7 +32,7 @@ class PersonFieldsSchema
     {
         $user = auth()->user();
 
-        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($user instanceof User ? $user : null, $f))->values();
+        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($user instanceof Person ? $user : null, $f))->values();
     }
 
     public static function form(): Section
@@ -57,7 +56,7 @@ class PersonFieldsSchema
     private static function input(PersonField $field): Field
     {
         $user = auth()->user();
-        $locked = ! PersonFields::mayEdit($user instanceof User ? $user : null, $field);
+        $locked = ! PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
         $name = 'f'.$field->id;
         $input = match ($field->type) {
             'number' => TextInput::make($name)->numeric()->maxValue(PersonFields::MAX_NUMBER)->minValue(-PersonFields::MAX_NUMBER),
@@ -99,7 +98,7 @@ class PersonFieldsSchema
         $user = auth()->user();
         $values = [];
         foreach ($fields as $field) {
-            if (! PersonFields::mayEdit($user instanceof User ? $user : null, $field) || ! array_key_exists('f'.$field->id, $state)) {
+            if (! PersonFields::mayEdit($user instanceof Person ? $user : null, $field) || ! array_key_exists('f'.$field->id, $state)) {
                 continue;
             }
             $value = $state['f'.$field->id];
@@ -142,7 +141,7 @@ class PersonFieldsSchema
                     ->visible(function (Person $record) use ($field, $load): bool {
                         $user = auth()->user();
 
-                        return ! isset($load($record)[$field->id]) && $record->getAttribute('anonymised_at') === null && PersonFields::mayEdit($user instanceof User ? $user : null, $field);
+                        return ! isset($load($record)[$field->id]) && $record->getAttribute('anonymised_at') === null && PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
                     })
                     ->requiresConfirmation()
                     ->action(function (Person $record) use ($field): void {

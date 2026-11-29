@@ -3,7 +3,7 @@
 namespace App\Http\Controllers\System;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Auth\Reconfirm;
 use App\Support\System\KeyBackup;
@@ -28,16 +28,16 @@ class KeyBackupController extends Controller
     /** Sends the code by mail (for administrators without a second factor). */
     public function code(Request $request): RedirectResponse
     {
-        $user = $this->administrator($request);
-        $this->reconfirm->sendCode($user, self::PURPOSE);
-        Notification::make()->title(__('system.key_backup.code_sent', ['address' => $user->email]))->success()->send();
+        $person = $this->administrator($request);
+        $this->reconfirm->sendCode($person, self::PURPOSE);
+        Notification::make()->title(__('system.key_backup.code_sent', ['address' => $person->loginEmail()]))->success()->send();
 
         return redirect(url('/admin/system').'#key-backup');
     }
 
     public function store(Request $request): Response
     {
-        $user = $this->administrator($request);
+        $person = $this->administrator($request);
         $data = $request->validate([
             'how' => ['required', 'in:shown,file'],
             'password' => ['nullable', 'required_if:how,file', 'string', 'min:'.KeyBackup::MIN_PASSWORD, 'max:200', 'confirmed'],
@@ -46,14 +46,14 @@ class KeyBackupController extends Controller
         if ($data['how'] === 'file' && ! KeyBackup::canEncrypt()) {
             throw ValidationException::withMessages(['how' => __('system.key_backup.no_sodium')]);
         }
-        if ($this->reconfirm->lockedOut($user, self::PURPOSE)) {
+        if ($this->reconfirm->lockedOut($person, self::PURPOSE)) {
             throw ValidationException::withMessages(['code' => __('system.key_backup.locked')]);
         }
-        if (! $this->reconfirm->verify($user, self::PURPOSE, (string) $data['code'])) {
+        if (! $this->reconfirm->verify($person, self::PURPOSE, (string) $data['code'])) {
             throw ValidationException::withMessages(['code' => __('system.key_backup.wrong_code')]);
         }
 
-        $this->backup->markSaved($user, $data['how']);
+        $this->backup->markSaved($person, $data['how']);
         $headers = ['Cache-Control' => 'no-store, private', 'Pragma' => 'no-cache', 'X-Robots-Tag' => 'noindex'];
         if ($data['how'] === 'file') {
             $name = 'kasmin-key-'.(preg_replace('/[^a-z0-9.-]+/', '-', strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST))) ?: 'installation').'-'.now()->format('Y-m-d').'.json';
@@ -68,12 +68,12 @@ class KeyBackupController extends Controller
         ], 200, $headers);
     }
 
-    private function administrator(Request $request): User
+    private function administrator(Request $request): Person
     {
         abort_unless(Permissions::administrator(), 403);
-        /** @var User $user */
-        $user = $request->user();
+        /** @var Person $person */
+        $person = $request->user();
 
-        return $user;
+        return $person;
     }
 }

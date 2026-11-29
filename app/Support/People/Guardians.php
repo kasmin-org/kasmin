@@ -6,9 +6,9 @@ use App\Mail\GuardianInvitationMail;
 use App\Mail\LoginLinkMail;
 use App\Models\GuardianInvitation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Events\PublicForms;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
@@ -20,7 +20,7 @@ use Illuminate\Support\Str;
 use RuntimeException;
 
 /**
- * Legal guardians: invite further ones for the own children (RG07), own login of a child (GP22, PE04), end at the legal age (PE05).
+ * Legal guardians: invite further ones for the own children (RG07), own login address of a child (GP22, PE04), end at the legal age (PE05).
  */
 class Guardians
 {
@@ -125,27 +125,34 @@ class Guardians
         });
     }
 
-    /** May this child get an own login now (PE04)? */
+    /**
+     * May this child get an own login address now (PE04)? From the minimum age, if it has none yet and may log in
+     * otherwise (not locked, not anonymised). Only the administration can allow a login before that age (R26).
+     */
     public function mayHaveLogin(Person $child): bool
     {
-        return Children::used() && $child->user === null && ($child->ageAt() ?? 0) >= Settings::int('min_login_age');
+        return Children::used() && $child->getAttribute('anonymised_at') === null && $child->login_locked_at === null
+            && Logins::addresses($child)->isEmpty() && ($child->ageAt() ?? 0) >= Logins::minimumAge();
     }
 
+    /** The legal guardian gives the child an own login address; the first login with it confirms it. */
     public function createLogin(Person $child, Person $by, string $email): void
     {
         $email = Str::lower(trim($email));
-        if (! $this->mayHaveLogin($child) || User::query()->where('email', $email)->exists()) {
+        if (! $this->mayHaveLogin($child) || Logins::takenByOther($email, $child->id)) {
             throw new RuntimeException(__('portal.login_not_possible'));
         }
         DB::transaction(function () use ($child, $email) {
-            if (! $child->contactPoints()->where('type', 'email')->where('value', $email)->exists()) {
-                $child->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => $child->primaryEmail() === null]);
-            }
-            User::query()->create(['name' => $child->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $child->id]);
+            $point = $child->contactPoints()->where('type', 'email')->where('value', $email)->first();
+            $point !== null
+                ? $point->forceFill(['purposes' => array_values(array_unique([...($point->purposes ?? []), 'login']))])->save()
+                : $child->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login'], 'is_primary' => $child->primaryEmail() === null]);
         });
         Audit::record('child_login.created', $child, null, ['by' => $by->id]);
-        $user = User::query()->where('person_id', $child->id)->firstOrFail();
-        ['token' => $token, 'code' => $code] = app(LoginLinks::class)->issue($user);
+        if (! $child->mayLogIn()) {
+            return;
+        }
+        ['token' => $token, 'code' => $code] = app(LoginLinks::class)->issue($child, sentTo: $email);
         Mail::to($email)->locale($child->locale)->send(new LoginLinkMail($child->first_name, route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
     }
 

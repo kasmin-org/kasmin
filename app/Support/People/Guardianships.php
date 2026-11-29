@@ -3,7 +3,6 @@
 namespace App\Support\People;
 
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Settings;
@@ -37,8 +36,8 @@ class Guardianships
         }
         // A legal guardian sees and changes the data of the child in the portal: never over somebody with an administrative
         // role, unless an administrator links them.
-        $user = Auth::user();
-        if ($user instanceof User && ! $user->hasAnyRole(['administrator']) && Permissions::administrative($child)) {
+        $person = Auth::user();
+        if ($person instanceof Person && ! $person->isAdministrator() && Permissions::administrative($child)) {
             throw new RuntimeException((string) __('roles.contact_protected'));
         }
 

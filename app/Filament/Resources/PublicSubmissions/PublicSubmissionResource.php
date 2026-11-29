@@ -6,8 +6,8 @@ use App\Filament\Resources\PublicSubmissions\Pages\ListPublicSubmissions;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Models\FormField;
+use App\Models\Person;
 use App\Models\PublicSubmission;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\FormValue;
@@ -106,8 +106,8 @@ class PublicSubmissionResource extends Resource
         foreach (['first_name' => __('admin.person.first_name'), 'last_name' => __('admin.person.last_name'), 'email' => __('lists.email'), 'birth_date' => __('admin.person.birth_date'), 'phone' => __('lists.phone')] as $key => $label) {
             $entries[] = TextEntry::make($key)->label($label)->state($data[$key] ?? null)->placeholder('–');
         }
-        $user = auth()->user();
-        $safety = $user instanceof User && EventLists::mayViewSafety($user);
+        $person = auth()->user();
+        $safety = $person instanceof Person && EventLists::mayViewSafety($person);
         $form = $record->publicForm !== null ? app(PublicForms::class)->questions($record->publicForm) : null;
         foreach ($form->fields ?? [] as $field) {
             /** @var FormField $field */

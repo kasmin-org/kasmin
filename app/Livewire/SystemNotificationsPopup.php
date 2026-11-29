@@ -2,8 +2,8 @@
 
 namespace App\Livewire;
 
+use App\Models\Person;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use Illuminate\Support\Facades\Cache;
@@ -18,25 +18,25 @@ class SystemNotificationsPopup extends Component
 {
     public function dismiss(int $id): void
     {
-        $user = auth()->user();
-        if ($user instanceof User) {
-            app(SystemNotifications::class)->dismiss(SystemNotification::query()->findOrFail($id), $user);
+        $person = auth()->user();
+        if ($person instanceof Person) {
+            app(SystemNotifications::class)->dismiss(SystemNotification::query()->findOrFail($id), $person);
         }
     }
 
     public function render(): View
     {
-        $user = auth()->user();
+        $person = auth()->user();
         $items = collect();
-        if ($user instanceof User) {
+        if ($person instanceof Person) {
             $service = app(SystemNotifications::class);
-            if ($service->administrators()->contains('id', $user->id)) {
+            if ($service->administrators()->contains('id', $person->id)) {
                 Cache::remember('kasmin.system_check', now()->addMinutes(5), function () use ($service) {
                     app(SystemStatus::class)->notify($service);
 
                     return true;
                 });
-                $items = $service->openFor($user);
+                $items = $service->openFor($person);
             }
         }
 

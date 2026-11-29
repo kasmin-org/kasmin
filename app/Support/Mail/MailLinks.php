@@ -6,8 +6,8 @@ use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\OutgoingMail;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Automations\Approvals;
 use Illuminate\Support\Carbon;
 
@@ -98,28 +98,30 @@ class MailLinks
         $ids = collect($mail->attachments ?? [])->pluck('approval_run_id')->filter()->map(fn ($id) => (int) $id);
         $id = $runId !== null ? ($ids->contains($runId) ? $runId : 0) : (int) ($ids->first() ?? 0);
         $run = $id > 0 ? AutomationRun::query()->with('automation')->find($id) : null;
-        $user = $mail->person_id !== null ? User::query()->where('person_id', $mail->person_id)->first() : null;
+        $person = $mail->person_id !== null ? Person::query()->find($mail->person_id) : null;
         $approvals = app(Approvals::class);
-        if ($run === null || $user === null || ! $run->isPending() || Sender::testAddress() !== null || $user->email !== $mail->to_address || ! $approvals->approvers($run)->contains('id', $user->id)) {
+        // Only to a login address of an approver who may log in (not locked).
+        if ($run === null || $person === null || ! $run->isPending() || Sender::testAddress() !== null || ! $person->mayLogIn()
+            || ! Logins::addresses($person)->contains('value', mb_strtolower($mail->to_address)) || ! $approvals->approvers($run)->contains('id', $person->id)) {
             return url('/admin/automation-runs'.($run !== null ? '/'.$run->id : ''));
         }
 
-        return $approvals->link($run, $user);
+        return $approvals->link($run, $person);
     }
 
     /** @return array{0: string, 1: Carbon|null} the link and until when it is valid */
     private static function link(OutgoingMail $mail): array
     {
         $person = $mail->person_id !== null ? Person::query()->find($mail->person_id) : null;
-        $user = $person?->user;
         // In the test mode all mails go to somebody else, and an address may have been removed since the mail was made.
-        if ($person === null || $user === null || Sender::testAddress() !== null
+        // Only for people who may log in (not locked, not anonymised, old enough, with a login address).
+        if ($person === null || ! $person->mayLogIn() || Sender::testAddress() !== null
             || ! $person->contactPoints()->where('type', 'email')->where('value', mb_strtolower($mail->to_address))->exists()) {
             return [route('login'), null];
         }
         $links = app(LoginLinks::class);
         $event = $mail->event_id !== null ? Event::query()->find($mail->event_id) : null;
-        ['token' => $token, 'model' => $model] = $links->issue($user, 'mail_link', 'limited', $links->mailLinkMinutes($person, $event), $event?->id);
+        ['token' => $token, 'model' => $model] = $links->issue($person, 'mail_link', 'limited', $links->mailLinkMinutes($person, $event), $event?->id);
 
         return [route('login.link', $token), $model->expires_at];
     }

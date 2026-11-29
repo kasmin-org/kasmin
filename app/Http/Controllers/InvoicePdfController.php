@@ -5,7 +5,6 @@ namespace App\Http\Controllers;
 use App\Models\ArchivedInvoice;
 use App\Models\Invoice;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\PortalPerson;
 use App\Support\Finance\InvoicePdf;
@@ -21,14 +20,14 @@ class InvoicePdfController extends Controller
     public function admin(Request $request, Invoice $invoice): Response
     {
         $user = $request->user();
-        abort_unless($user instanceof User && $user->canViewFinance(), 403);
+        abort_unless($user instanceof Person && $user->canViewFinance(), 403);
 
         return $this->pdf($invoice);
     }
 
     public function portal(Request $request, Invoice $invoice): Response
     {
-        /** @var User $user */
+        /** @var Person $user */
         $user = $request->user();
         abort_unless($invoice->status !== 'draft' && self::visibleTo($invoice, $user, PortalPerson::for($request)), 404);
         Audit::record('invoice.downloaded', $invoice);
@@ -40,7 +39,7 @@ class InvoicePdfController extends Controller
     public function archived(Request $request, ArchivedInvoice $archived): Response
     {
         $user = $request->user();
-        abort_unless($user instanceof User && $user->canViewFinance(), 403);
+        abort_unless($user instanceof Person && $user->canViewFinance(), 403);
         abort_unless($archived->pdf_path !== null && Storage::disk('local')->exists($archived->pdf_path), 404);
         Audit::record('invoice_archive.downloaded', null, null, ['number' => $archived->number]);
 
@@ -54,11 +53,11 @@ class InvoicePdfController extends Controller
      * Only the payer (R2): another legal guardian of the child does not see the invoice – it carries the payer's name and
      * address.
      */
-    public static function visibleTo(Invoice $invoice, User $user, ?Person $person = null): bool
+    public static function visibleTo(Invoice $invoice, Person $viewer, ?Person $person = null): bool
     {
-        $person ??= $user->person;
+        $person ??= $viewer;
 
-        return $person !== null && $invoice->payer_id === $person->id;
+        return $invoice->payer_id === $person->id;
     }
 
     private function pdf(Invoice $invoice): Response

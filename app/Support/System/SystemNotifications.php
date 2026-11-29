@@ -2,9 +2,10 @@
 
 namespace App\Support\System;
 
+use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
+use App\Support\Auth\Logins;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Sender;
 use Illuminate\Support\Collection;
@@ -27,7 +28,7 @@ class SystemNotifications
         $isNew = ! $notification->exists || $notification->resolved_at !== null;
         $notification->fill(['level' => $level, 'title' => $title, 'message' => $message, 'url' => $url, 'resolved_at' => null])->save();
         if ($isNew) {
-            DB::table('system_notification_user')->where('system_notification_id', $notification->id)->delete();
+            DB::table('system_notification_person')->where('system_notification_id', $notification->id)->delete();
         }
         $this->mailOnce($notification);
 
@@ -39,32 +40,32 @@ class SystemNotifications
         SystemNotification::query()->where('key', 'like', $keyPrefix.'%')->whereNull('resolved_at')->update(['resolved_at' => now()]);
     }
 
-    /** @return Collection<int, User> */
+    /** @return Collection<int, Person> */
     public function administrators(): Collection
     {
         $roleId = Role::query()->where('key', 'administrator')->value('id');
         $today = now()->toDateString();
 
-        return User::query()->whereHas('person.roleAssignments', fn ($q) => $q->where('role_id', $roleId)
+        return Logins::scope(Person::query())->whereHas('roleAssignments', fn ($q) => $q->where('role_id', $roleId)
             ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today)))->get();
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today)))->orderBy('id')->get();
     }
 
-    /** @return Collection<int, SystemNotification> notifications the user has not dismissed yet */
-    public function openFor(User $user): Collection
+    /** @return Collection<int, SystemNotification> notifications the person has not dismissed yet */
+    public function openFor(Person $person): Collection
     {
-        if (! $this->administrators()->contains('id', $user->id)) {
+        if (! $this->administrators()->contains('id', $person->id)) {
             return collect();
         }
-        $dismissed = DB::table('system_notification_user')->where('user_id', $user->id)->whereNotNull('dismissed_at')->pluck('system_notification_id');
+        $dismissed = DB::table('system_notification_person')->where('person_id', $person->id)->whereNotNull('dismissed_at')->pluck('system_notification_id');
 
         return SystemNotification::query()->whereNull('resolved_at')->whereNotIn('id', $dismissed)->orderByDesc('id')->get();
     }
 
-    public function dismiss(SystemNotification $notification, User $user): void
+    public function dismiss(SystemNotification $notification, Person $person): void
     {
-        DB::table('system_notification_user')->updateOrInsert(
-            ['system_notification_id' => $notification->id, 'user_id' => $user->id],
+        DB::table('system_notification_person')->updateOrInsert(
+            ['system_notification_id' => $notification->id, 'person_id' => $person->id],
             ['dismissed_at' => now()],
         );
     }
@@ -72,20 +73,24 @@ class SystemNotifications
     private function mailOnce(SystemNotification $notification): void
     {
         foreach ($this->administrators() as $admin) {
-            $row = DB::table('system_notification_user')->where('system_notification_id', $notification->id)->where('user_id', $admin->id)->first();
+            $row = DB::table('system_notification_person')->where('system_notification_id', $notification->id)->where('person_id', $admin->id)->first();
             if ($row !== null && $row->mailed_at !== null) {
                 continue;
             }
-            $locale = $admin->person->locale ?? 'en';
+            $locale = $admin->locale;
             $html = '<p>'.e($notification->text('message', $locale)).'</p>'.($notification->url ? '<p><a href="'.e($notification->url).'">'.e($notification->url).'</a></p>' : '');
-            $mail = app(Composer::class)->queueRaw($admin->email, $admin->name, 'Kasmin: '.$notification->text('title', $locale), $html, $locale);
+            $email = $admin->loginEmail();
+            if ($email === null) {
+                continue;
+            }
+            $mail = app(Composer::class)->queueRaw($email, $admin->fullName(), 'Kasmin: '.$notification->text('title', $locale), $html, $locale);
             try {
                 app(Sender::class)->send($mail, null);
             } catch (Throwable) {
                 // Stays queued; the queue retries it.
             }
-            DB::table('system_notification_user')->updateOrInsert(
-                ['system_notification_id' => $notification->id, 'user_id' => $admin->id],
+            DB::table('system_notification_person')->updateOrInsert(
+                ['system_notification_id' => $notification->id, 'person_id' => $admin->id],
                 ['mailed_at' => now()],
             );
         }

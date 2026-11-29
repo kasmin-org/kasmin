@@ -4,7 +4,6 @@ namespace App\Filament\Resources\People\Pages;
 
 use App\Filament\Resources\People\PersonResource;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\People\Timeline;
 use Filament\Resources\Pages\Concerns\InteractsWithRecord;
 use Filament\Resources\Pages\Page;
@@ -41,7 +40,7 @@ class PersonTimeline extends Page
     {
         /** @var Person $person */
         $person = $this->getRecord();
-        /** @var User $user */
+        /** @var Person $user */
         $user = auth()->user();
 
         return ['items' => app(Timeline::class)->for($person, $user, in_array($this->type, Timeline::TYPES, true) ? $this->type : null)];

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Support;
 
-use App\Models\User;
+use App\Models\Person;
 use Filament\Forms\Components\TextInput;
 
 /**
@@ -24,15 +24,15 @@ class Money
 
     public static function canManage(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && $user->canManageFinance();
+        return $person instanceof Person && $person->canManageFinance();
     }
 
     public static function canView(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && $user->canViewFinance();
+        return $person instanceof Person && $person->canViewFinance();
     }
 }

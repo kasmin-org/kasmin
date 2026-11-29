@@ -22,4 +22,25 @@ return [
     'payer' => ['label' => 'Zahlt', 'make' => 'Zahlt ab jetzt', 'not_a_guardian' => 'Nur eine erziehungsberechtigte Person des Kindes kann für es zahlen.', 'credit_of' => 'Guthaben von'],
     'emergency' => ['add' => 'Notfallkontakt hinzufügen', 'none' => 'Keine weiteren Notfallkontakte.', 'hint' => 'Die Erziehungsberechtigten sind ohnehin Notfallkontakte ihrer Kinder. Weitere Kontakte gelten für die Person und für ihre Kinder.'],
     'revoke_links' => 'Links in Mails ungültig machen', 'revoke_links_hint' => 'Alle Links in bisherigen Mails an diese Person werden ungültig (z. B. wenn eine Mail weitergeleitet wurde). Die Person kann sich jederzeit neu anmelden.',
+    // Die Anmeldung einer Person (0.34): wer sich anmelden darf, die Notfall-Sperre (V17), Kinder vor dem Mindestalter (R26).
+    'login' => [
+        'status' => [
+            'allowed' => 'Darf sich anmelden', 'anonymised' => 'Keine Anmeldung: die Person ist anonymisiert', 'locked' => 'Keine Anmeldung: von Administrator:innen gesperrt',
+            'no_address' => 'Keine Anmeldung: keine E-Mail-Adresse mit der Verwendung „Anmeldung“', 'too_young' => 'Noch keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang',
+        ],
+        'confirmed' => 'bestätigt', 'not_confirmed' => 'noch nicht bestätigt (mit der ersten Anmeldung)',
+        'address_taken' => 'Mit :address meldet sich schon eine andere Person an. Eine Adresse kann nur die Anmeldung einer Person sein: Verwendung „Anmeldung“ hier oder bei der anderen Person entfernen.',
+        'lock' => 'Anmeldung vorübergehend sperren', 'lock_submit' => 'Jetzt sperren', 'lock_reason' => 'Begründung (im Protokoll)',
+        'lock_hint' => 'Notfall-Aktion, z. B. wenn jemand Fremdes Zugriff auf das Postfach der Person hat oder ein Zugang missbraucht wird. Die Person wird sofort überall abgemeldet; Links in Mails, Login-Codes, Freigabe-Links und API-Token werden ungültig. Bis die Sperre aufgehoben ist, kann sich die Person nicht anmelden. Datenauskunft und Löschung gehen weiter per Mail oder Brief.',
+        'lock_reason_required' => 'Eine Begründung ist nötig.', 'lock_self' => 'Die eigene Anmeldung kann nicht gesperrt werden.', 'lock_last_administrator' => 'Das ist die letzte Administrator:in, die sich anmelden kann: Die Anmeldung kann nicht gesperrt werden.',
+        'already_locked' => 'Die Anmeldung ist schon gesperrt.', 'not_locked' => 'Die Anmeldung ist nicht gesperrt.', 'not_allowed' => 'Sie dürfen das nicht ändern.',
+        'locked' => 'Die Anmeldung von :name ist gesperrt; alle Sitzungen, Links und Token sind beendet.', 'locked_since' => 'Gesperrt seit :date',
+        'unlock' => 'Sperre aufheben', 'unlock_hint' => 'Die Person kann sich mit einem neuen Login-Link oder Code wieder anmelden. Links und Token, die mit der Sperre geendet haben, bleiben ungültig.', 'unlock_note' => 'Notiz (im Protokoll, freiwillig)',
+        'unlocked' => 'Die Sperre von :name ist aufgehoben.',
+        'allow_early' => 'Anmeldung vor dem Mindestalter erlauben',
+        'allow_early_warning' => 'Die Person ist :age; die Einstellungen erlauben einen eigenen Zugang erst ab :minimum. Das weicht von der globalen Einstellung ab – nur bewusst erlauben. Die Person meldet sich mit ihrer eigenen Anmelde-Adresse an; die Erziehungsberechtigten sehen weiterhin alles.',
+        'early_allowed' => 'Die Person darf sich vor dem Mindestalter anmelden.', 'early_not_needed' => 'Die Person hat das Mindestalter (:minimum) schon erreicht.',
+        'withdraw_early' => 'Frühe Anmeldung zurücknehmen', 'withdraw_early_hint' => 'Bis zum Mindestalter kann sich die Person nicht mehr anmelden und wird überall abgemeldet.',
+        'early_withdrawn' => 'Die frühe Anmeldung ist zurückgenommen.', 'early_since' => 'Darf sich vor dem Mindestalter anmelden (seit :date)',
+    ],
 ];

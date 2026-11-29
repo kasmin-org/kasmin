@@ -6,7 +6,6 @@ use App\Models\Event;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Language;
 use App\Support\Mail\Mailings;
@@ -158,8 +157,8 @@ class MailController extends ApiController
         $this->scope('mail:write');
         $model = Mailing::query()->findOrFail($mailing);
         abort_unless($model->status === 'prepared', 422, 'Only prepared mailings can be sent.');
-        $user = auth()->user();
-        app(Mailings::class)->release($model, $user instanceof User ? $user : null, ! ApiContext::allows('approvals:decide'));
+        $person = auth()->user();
+        app(Mailings::class)->release($model, $person instanceof Person ? $person : null, ! ApiContext::allows('approvals:decide'));
 
         return response()->json(['data' => $this->presentMailing($model->refresh()->load('template')->loadCount('mails'))], 202);
     }

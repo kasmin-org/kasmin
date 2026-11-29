@@ -5,9 +5,9 @@ namespace App\Filament\Resources\Groups\Schemas;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\MembershipType;
+use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\GroupRoles;
 use App\Support\Events\Waitlist;
 use App\Support\People\PersonFields;
@@ -84,8 +84,8 @@ class GroupForm
     /** @return array<int, string> the custom fields the user may see, id => name */
     private static function customFields(): array
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($user instanceof User ? $user : null, $f))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all();
+        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person instanceof Person ? $person : null, $f))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all();
     }
 }

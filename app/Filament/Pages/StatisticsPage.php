@@ -4,7 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Reports\Statistics;
 use BackedEnum;
@@ -43,9 +43,9 @@ class StatisticsPage extends Page
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && (Permissions::allows($user, 'events') || Permissions::allows($user, 'finance'));
+        return $person instanceof Person && (Permissions::allows($person, 'events') || Permissions::allows($person, 'finance'));
     }
 
     public function mount(): void
@@ -61,7 +61,7 @@ class StatisticsPage extends Page
     {
         $stats = app(Statistics::class);
         $event = $this->event !== null ? Event::query()->with('roles')->find($this->event) : null;
-        $user = auth()->user();
+        $person = auth()->user();
         $roles = $this->role === '' ? [] : [$this->role];
 
         return [
@@ -70,8 +70,8 @@ class StatisticsPage extends Page
             'roleOptions' => $event?->roles->pluck('role_key')->all() ?? [],
             'ages' => $event ? $stats->ageDistribution($event, $roles) : [],
             'ageGroups' => $event && Permissions::current('events') ? $stats->ageGroups($event, $this->groups, $roles) : [],
-            'costs' => $event && $user instanceof User && $user->canViewFinance() ? $stats->costs($event) : null,
-            'discounts' => $event && $user instanceof User && $user->canViewFinance() ? $stats->discounts($event) : null,
+            'costs' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->costs($event) : null,
+            'discounts' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->discounts($event) : null,
             'years' => $stats->years(),
             'mayExport' => Permissions::current('events') && Permissions::current('people'),
             'exportFields' => Statistics::AGE_GROUP_FIELDS,

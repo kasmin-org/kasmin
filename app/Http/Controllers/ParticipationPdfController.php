@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Auth\PortalPerson;
@@ -21,7 +20,7 @@ class ParticipationPdfController extends Controller
     public function admin(Request $request, Participation $participation): Response
     {
         $user = $request->user();
-        abort_unless($user instanceof User && Permissions::allowsEvent($user, $participation->event_id), 403);
+        abort_unless($user instanceof Person && Permissions::allowsEvent($user, $participation->event_id), 403);
         abort_unless(ParticipationConfirmation::available($participation), 404);
 
         return $this->pdf($participation, $participation->person?->locale);

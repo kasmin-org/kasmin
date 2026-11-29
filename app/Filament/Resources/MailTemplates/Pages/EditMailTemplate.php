@@ -50,7 +50,7 @@ class EditMailTemplate extends EditRecord
                 ->modalSubmitActionLabel(__('admin.mail.restore'))
                 ->schema([
                     Select::make('version')->label(__('admin.form.version'))->required()->live()
-                        ->options(fn () => $this->template()->versions()->with('changedBy')->get()->mapWithKeys(fn (MailTemplateVersion $v) => [$v->id => $v->version.' · '.$v->created_at->isoFormat('LLL').($v->changedBy !== null ? ' · '.$v->changedBy->name : '')])->all()),
+                        ->options(fn () => $this->template()->versions()->with('changedBy')->get()->mapWithKeys(fn (MailTemplateVersion $v) => [$v->id => $v->version.' · '.$v->created_at->isoFormat('LLL').($v->changedBy !== null ? ' · '.$v->changedBy->fullName() : '')])->all()),
                     Placeholder::make('contents')->label(__('admin.mail.contents'))->content(function (Get $get): HtmlString {
                         $version = $this->template()->versions()->whereKey($get('version'))->first();
                         $frames = '';

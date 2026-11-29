@@ -7,7 +7,6 @@ use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\JournalEntry;
 use App\Models\Person;
-use App\Models\User;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -23,7 +22,7 @@ class Advances
 {
     public function __construct(private readonly Journal $journal, private readonly ExpenseClaims $claims) {}
 
-    public function handOut(Person $person, int $cents, Account $from, \DateTimeInterface|string $on, ?string $purpose = null, ?User $by = null): Advance
+    public function handOut(Person $person, int $cents, Account $from, \DateTimeInterface|string $on, ?string $purpose = null, ?Person $by = null): Advance
     {
         if ($cents <= 0) {
             throw AccountingException::because('expense_amount');
@@ -51,7 +50,7 @@ class Advances
      * (e.g. the number of the cash receipt) is unique per advance: the same return sent again is booked once – the answer
      * is the advance as it is –, the same reference with another amount is refused.
      */
-    public function giveBack(Advance $advance, int $cents, Account $into, \DateTimeInterface|string $on, ?User $by = null, ?string $reference = null): Advance
+    public function giveBack(Advance $advance, int $cents, Account $into, \DateTimeInterface|string $on, ?Person $by = null, ?string $reference = null): Advance
     {
         if ($cents <= 0) {
             throw AccountingException::because('expense_amount');
@@ -91,7 +90,7 @@ class Advances
      *
      * @param  array{reason?: string|null, account_id?: int|string|null, cost_center_id?: int|string|null}|null  $writeOff  null: the rest must come back
      */
-    public function settle(Advance $advance, int $returned, ?Account $into, \DateTimeInterface|string $on, ?User $by = null, ?array $writeOff = null): Advance
+    public function settle(Advance $advance, int $returned, ?Account $into, \DateTimeInterface|string $on, ?Person $by = null, ?array $writeOff = null): Advance
     {
         if ($returned < 0) {
             throw AccountingException::because('expense_amount');
@@ -156,7 +155,7 @@ class Advances
     }
 
     /** Money account to advances of the person; one booking per return (a document with several bookings of a kind). */
-    private function bookReturn(Advance $advance, int $cents, Account $into, Carbon $date, ?User $by, ?string $reference = null): void
+    private function bookReturn(Advance $advance, int $cents, Account $into, Carbon $date, ?Person $by, ?string $reference = null): void
     {
         $this->journal->post(['once' => false, 'receipt' => $reference] + $this->entry($advance, 'advance_return', $date, 'advance_return', $by), [
             ['account' => $into, 'debit' => $cents],
@@ -166,7 +165,7 @@ class Advances
     }
 
     /** The rest that does not come back: an expense (account, cost centre) to advances of the person. */
-    private function writeOff(Advance $advance, int $cents, string $reason, mixed $accountId, mixed $costCenterId, Carbon $date, ?User $by): void
+    private function writeOff(Advance $advance, int $cents, string $reason, mixed $accountId, mixed $costCenterId, Carbon $date, ?Person $by): void
     {
         $account = $accountId !== null && $accountId !== ''
             ? (ExpenseClaims::expenseAccounts()->firstWhere('id', (int) $accountId) ?? throw AccountingException::because('expense_account'))
@@ -188,7 +187,7 @@ class Advances
     }
 
     /** @return array{date: Carbon, text: string, kind: string, source: Advance, created_by_id: int|null} */
-    private function entry(Advance $advance, string $kind, Carbon $date, string $text, ?User $by): array
+    private function entry(Advance $advance, string $kind, Carbon $date, string $text, ?Person $by): array
     {
         return [
             'date' => $date, 'text' => ExpenseClaims::text('entry.'.$text, ['name' => $advance->person->fullName(), 'purpose' => (string) $advance->purpose, 'reason' => '']),

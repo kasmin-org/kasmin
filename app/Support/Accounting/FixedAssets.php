@@ -7,8 +7,8 @@ use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\Period;
+use App\Models\Person;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -57,7 +57,7 @@ class FixedAssets
      *
      * @param  array{name?: string|null, acquired_on?: \DateTimeInterface|string|null, cost_cents?: int|null, useful_life_years?: int|string|null, account_id?: int|string|null, depreciation_account_id?: int|string|null, cost_center_id?: int|string|null, acquisition?: string|null, paid_from_account_id?: mixed, opening_value_cents?: int|null, note?: string|null}  $data
      */
-    public function register(array $data, ?User $by = null): FixedAsset
+    public function register(array $data, ?Person $by = null): FixedAsset
     {
         if (! Accounting::started()) {
             throw AccountingException::because('no_accounting');
@@ -100,7 +100,7 @@ class FixedAssets
      *
      * @param  array{name?: string|null, useful_life_years?: int|string|null, depreciation_account_id?: int|string|null}  $data
      */
-    public function fromInvoice(SupplierInvoice $invoice, array $data, ?User $by = null): FixedAsset
+    public function fromInvoice(SupplierInvoice $invoice, array $data, ?Person $by = null): FixedAsset
     {
         $values = $this->values([
             'name' => filled($data['name'] ?? null) ? $data['name'] : $invoice->text, 'acquired_on' => $invoice->issued_on, 'cost_cents' => $invoice->amount_cents,
@@ -169,7 +169,7 @@ class FixedAssets
      * the disposal is booked, what is left of the book value goes to "Book value of disposed assets", proceeds of a
      * sale from the money account to "Income from the sale of assets" – both on the cost centre of the asset.
      */
-    public function dispose(FixedAsset $asset, \DateTimeInterface|string $on, int $proceeds = 0, ?Account $into = null, ?string $note = null, ?User $by = null): FixedAsset
+    public function dispose(FixedAsset $asset, \DateTimeInterface|string $on, int $proceeds = 0, ?Account $into = null, ?string $note = null, ?Person $by = null): FixedAsset
     {
         $date = Carbon::parse($on)->startOfDay();
         if ($proceeds < 0 || ($proceeds > 0 && ($into === null || $into->money === null || ! $into->active))) {
@@ -224,7 +224,7 @@ class FixedAssets
      * Undoes a disposal while its period is open: its bookings are reversed (on the day of the disposal), the asset is
      * depreciated again at the closing.
      */
-    public function undoDisposal(FixedAsset $asset, ?User $by = null): FixedAsset
+    public function undoDisposal(FixedAsset $asset, ?Person $by = null): FixedAsset
     {
         DB::transaction(function () use ($asset, $by) {
             $this->lock($asset);

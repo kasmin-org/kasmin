@@ -2,7 +2,7 @@
 
 namespace App\Support\System;
 
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Mail\Placeholders;
 use Illuminate\Support\Carbon;
@@ -146,13 +146,13 @@ class KeyBackup
     }
 
     /** Remembers that the key was saved, writes the audit log and ends the reminder. */
-    public function markSaved(User $user, string $how): void
+    public function markSaved(Person $person, string $how): void
     {
         $how = $how === 'file' ? 'file' : 'shown';
         DB::table('system_meta')->updateOrInsert(['key' => self::META_KEY], ['value' => (string) json_encode([
-            'at' => now()->toIso8601String(), 'user_id' => $user->id, 'name' => $user->name, 'how' => $how, 'fingerprint' => self::fingerprint(),
+            'at' => now()->toIso8601String(), 'person_id' => $person->id, 'name' => $person->fullName(), 'how' => $how, 'fingerprint' => self::fingerprint(),
         ]), 'created_at' => now(), 'updated_at' => now()]);
-        Audit::record($how === 'file' ? 'system.key_downloaded' : 'system.key_shown', $user, null, ['fingerprint' => self::fingerprint()]);
+        Audit::record($how === 'file' ? 'system.key_downloaded' : 'system.key_shown', $person, null, ['fingerprint' => self::fingerprint()]);
         app(SystemNotifications::class)->resolve('app_key_not_saved');
     }
 }

@@ -4,7 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Finance\Iban;
 use App\Support\Settings;
@@ -38,9 +38,9 @@ class InvoiceSettingsPage extends SettingsPage
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && (Permissions::allows($user, 'finance', 'edit') || Permissions::allows($user, 'settings', 'edit'));
+        return $person instanceof Person && (Permissions::allows($person, 'finance', 'edit') || Permissions::allows($person, 'settings', 'edit'));
     }
 
     protected static function keys(): array

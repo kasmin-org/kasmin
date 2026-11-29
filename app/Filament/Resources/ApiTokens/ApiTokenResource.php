@@ -5,7 +5,7 @@ namespace App\Filament\Resources\ApiTokens;
 use App\Filament\Resources\ApiTokens\Pages\ListApiTokens;
 use App\Filament\Support\InArea;
 use App\Models\ApiToken;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -38,9 +38,9 @@ class ApiTokenResource extends Resource
 
     public static function canViewAny(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && $user->hasAnyRole(['administrator']);
+        return $person instanceof Person && $person->isAdministrator();
     }
 
     public static function canCreate(): bool

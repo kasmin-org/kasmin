@@ -4,7 +4,7 @@ namespace App\Filament\Resources\AutomationRuns\Pages;
 
 use App\Filament\Resources\AutomationRuns\AutomationRunResource;
 use App\Models\AutomationRun;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Automations\Engine;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -29,10 +29,10 @@ class ViewAutomationRun extends ViewRecord
 
     private function canDecide(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
         $run = $this->run();
 
-        return $user instanceof User && $run->isPending() && $run->automation !== null && app(Engine::class)->mayApprove($run->automation, $user);
+        return $person instanceof Person && $run->isPending() && $run->automation !== null && app(Engine::class)->mayApprove($run->automation, $person);
     }
 
     protected function getHeaderActions(): array
@@ -61,10 +61,10 @@ class ViewAutomationRun extends ViewRecord
     /** @param  list<string>  $excluded */
     private function decide(bool $approve, array $excluded, ?string $comment): void
     {
-        /** @var User $user */
-        $user = auth()->user();
+        /** @var Person $person */
+        $person = auth()->user();
         try {
-            $run = app(Engine::class)->decide($this->run(), $user, $approve, $excluded, $comment);
+            $run = app(Engine::class)->decide($this->run(), $person, $approve, $excluded, $comment);
             Notification::make()->title(__('automations.statuses.'.$run->status))->success()->send();
         } catch (\RuntimeException $e) {
             Notification::make()->title($e->getMessage())->danger()->send();

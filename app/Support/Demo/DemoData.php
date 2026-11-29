@@ -13,7 +13,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Triggers;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
@@ -60,9 +59,9 @@ class DemoData
             foreach (range(1, $this->faker->numberBetween(1, 2)) as $g) {
                 $guardian = $this->person($g === 1 ? $lastName : $this->faker->randomElement([$lastName, $this->faker->lastName()]), $this->faker->dateTimeBetween('-55 years', '-30 years'), $locale);
                 $email = Str::lower(Str::ascii($guardian->first_name.'.'.$guardian->last_name)).$i.'@'.$emailDomain;
+                // The address is the login (0.34); it counts as confirmed with the first login.
                 $guardian->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true]);
                 $guardian->contactPoints()->create(['type' => 'phone', 'value' => $this->faker->phoneNumber(), 'purposes' => ['emergency']]);
-                User::query()->create(['name' => $guardian->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $guardian->id]);
                 $guardian->forceFill($address)->save();
                 $guardians[] = $guardian;
                 $people++;
@@ -91,7 +90,6 @@ class DemoData
             $person = $this->person($this->faker->lastName(), $this->faker->dateTimeBetween('-35 years', '-16 years'), $locale);
             $email = Str::lower(Str::ascii($person->first_name.'.'.$person->last_name)).'.team'.$i.'@'.$emailDomain;
             $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information'], 'is_primary' => true]);
-            User::query()->create(['name' => $person->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $person->id]);
             if (isset($types['regular'])) {
                 $person->memberships()->create(['membership_type_id' => $types['regular'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 6))->startOfYear()]);
             }

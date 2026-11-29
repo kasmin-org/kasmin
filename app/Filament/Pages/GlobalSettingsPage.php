@@ -4,7 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Auth\Permissions;
 use App\Support\Backup\RemoteBackup;
@@ -43,9 +43,9 @@ class GlobalSettingsPage extends SettingsPage
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && (Permissions::administrator());
+        return $person instanceof Person && (Permissions::administrator());
     }
 
     protected static function keys(): array

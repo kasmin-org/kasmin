@@ -15,5 +15,6 @@ return [
         'approvals:decide' => 'Freigaben entscheiden (Vorsicht)', 'import:write' => 'importieren und zurückrollen',
         'audit:read' => 'Audit-Protokoll, Einwilligungen und Löschanfragen lesen, Daten einer Person exportieren', 'health:read' => 'Gesundheits- und Sicherheitsdaten lesen (Vorsicht)', 'health:write' => 'Gesundheits- und Sicherheitsdaten ändern; die Erziehungsberechtigten bestätigen sie (Vorsicht)', 'settings:write' => 'Einstellungen, Absenderprofile und Webhooks ändern (Vorsicht)',
         'roles:write' => 'Rollen vergeben und entziehen, außer Administrator (Vorsicht)', 'privacy:write' => 'Personen anonymisieren – nicht umkehrbar (Vorsicht)',
+        'logins:write' => 'Anmeldung einer Person sperren und die Sperre aufheben (Notfall-Aktion, Vorsicht)',
     ],
 ];

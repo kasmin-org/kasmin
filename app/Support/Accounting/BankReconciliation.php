@@ -10,11 +10,11 @@ use App\Models\JournalEntry;
 use App\Models\JournalLine;
 use App\Models\OutgoingPayment;
 use App\Models\Period;
+use App\Models\Person;
 use App\Models\Refund;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Models\TransferBatch;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Iban;
@@ -291,7 +291,7 @@ class BankReconciliation
      *
      * @param  list<int>  $entryIds
      */
-    public function match(OutgoingPayment $line, array $entryIds, ?User $by = null): OutgoingPayment
+    public function match(OutgoingPayment $line, array $entryIds, ?Person $by = null): OutgoingPayment
     {
         $confirming = $entryIds === [];
         DB::transaction(function () use ($line, $entryIds, $confirming, $by) {
@@ -315,7 +315,7 @@ class BankReconciliation
      *
      * @param  array{kind?: string|null, account_id?: int|string|null, cost_center_id?: int|string|null, text?: string|null, supplier_invoice_id?: int|string|null, expense_claim_ids?: list<int|string>|null, refund_id?: int|string|null}  $data
      */
-    public function book(OutgoingPayment $line, array $data, ?User $by = null): OutgoingPayment
+    public function book(OutgoingPayment $line, array $data, ?Person $by = null): OutgoingPayment
     {
         $kind = (string) ($data['kind'] ?? match (true) {
             filled($data['supplier_invoice_id'] ?? null) => 'supplier_invoice',
@@ -350,7 +350,7 @@ class BankReconciliation
     }
 
     /** A line that needs no booking in Kasmin (e.g. from before the accounting): out of the list, with the reason. */
-    public function ignore(OutgoingPayment $line, string $reason, ?User $by = null): OutgoingPayment
+    public function ignore(OutgoingPayment $line, string $reason, ?Person $by = null): OutgoingPayment
     {
         $reason = trim($reason);
         if ($reason === '') {
@@ -371,7 +371,7 @@ class BankReconciliation
      * Makes a matched or ignored line open again (a wrong match). Its bookings stay as they are – a booking made from the
      * line is reversed in the journal if it was wrong. The line is then only suggested, never matched by itself again.
      */
-    public function reset(OutgoingPayment $line, ?User $by = null): OutgoingPayment
+    public function reset(OutgoingPayment $line, ?Person $by = null): OutgoingPayment
     {
         DB::transaction(function () use ($line) {
             $this->lock($line);
@@ -460,7 +460,7 @@ class BankReconciliation
      *
      * @param  list<JournalEntry>  $entries
      */
-    public static function recordFile(string $messageId, Account $from, Carbon $executionOn, string $kind, array $entries, ?User $by = null): void
+    public static function recordFile(string $messageId, Account $from, Carbon $executionOn, string $kind, array $entries, ?Person $by = null): void
     {
         if ($entries === []) {
             return; // nothing booked (before the start of the accounting): nothing to confirm
@@ -553,7 +553,7 @@ class BankReconciliation
      *
      * @param  list<int>  $ids
      */
-    private function linkChecked(OutgoingPayment $line, array $ids, string $how, ?User $by): void
+    private function linkChecked(OutgoingPayment $line, array $ids, string $how, ?Person $by): void
     {
         if (! in_array($line->status, OutgoingPayment::OPEN, true)) {
             throw AccountingException::because('bank_line_done');
@@ -615,7 +615,7 @@ class BankReconciliation
     }
 
     /** @param  list<int>  $ids */
-    private function link(OutgoingPayment $line, array $ids, string $how, ?User $by): void
+    private function link(OutgoingPayment $line, array $ids, string $how, ?Person $by): void
     {
         DB::table('outgoing_payment_entries')->insert(array_map(fn (int $id) => ['outgoing_payment_id' => $line->id, 'journal_entry_id' => $id], $ids));
         $line->forceFill(['status' => 'matched', 'match' => $how, 'suggestion' => null, 'matched_by_id' => $by?->id, 'matched_at' => now()])->save();
@@ -623,7 +623,7 @@ class BankReconciliation
     }
 
     /** @param  array<string, mixed>  $data */
-    private function bookOnAccount(OutgoingPayment $line, Account $bank, array $data, ?User $by): JournalEntry
+    private function bookOnAccount(OutgoingPayment $line, Account $bank, array $data, ?Person $by): JournalEntry
     {
         $account = self::bookableAccounts($bank->id)->firstWhere('id', (int) ($data['account_id'] ?? 0)) ?? throw AccountingException::because('bank_account');
         $text = trim((string) ($data['text'] ?? ''));
@@ -636,7 +636,7 @@ class BankReconciliation
     }
 
     /** @return list<JournalEntry> */
-    private function bookSupplierPayment(OutgoingPayment $line, Account $bank, int $invoiceId, ?User $by): array
+    private function bookSupplierPayment(OutgoingPayment $line, Account $bank, int $invoiceId, ?Person $by): array
     {
         $invoice = SupplierInvoice::query()->find($invoiceId) ?? throw AccountingException::because('bank_choose_supplier_invoice');
         $payment = $this->suppliers->pay([$invoice], $bank, $line->booked_on, false, false, $by, $line->amount_cents)['payments'][0];
@@ -648,7 +648,7 @@ class BankReconciliation
      * @param  list<int>  $ids
      * @return list<JournalEntry>
      */
-    private function bookPayout(OutgoingPayment $line, Account $bank, array $ids, ?User $by): array
+    private function bookPayout(OutgoingPayment $line, Account $bank, array $ids, ?Person $by): array
     {
         $ids = array_values(array_unique($ids));
         $claims = ExpenseClaim::query()->with('person')->whereIn('id', $ids)->get();

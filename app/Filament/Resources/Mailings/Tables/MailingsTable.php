@@ -4,7 +4,7 @@ namespace App\Filament\Resources\Mailings\Tables;
 
 use App\Filament\Resources\Mailings\MailingResource;
 use App\Models\Mailing;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\MailException;
 use App\Support\Mail\Mailings;
@@ -48,8 +48,8 @@ class MailingsTable
                 ->visible(fn (Mailing $r) => self::mayEdit() && $r->status === 'prepared')->requiresConfirmation()
                 ->modalDescription(fn (Mailing $r) => app(Mailings::class)->needsApproval($r) ? __('admin.mail.needs_approval') : null)
                 ->action(function (Mailing $r) {
-                    $user = auth()->user();
-                    $count = app(Mailings::class)->release($r, $user instanceof User ? $user : null);
+                    $person = auth()->user();
+                    $count = app(Mailings::class)->release($r, $person instanceof Person ? $person : null);
                     Notification::make()->title($count === null ? __('admin.mail.waiting') : __('admin.mail.released', ['count' => $count]))->success()->send();
                 }),
             Action::make('cancel')->label(__('admin.mail.cancel'))->icon('heroicon-o-x-mark')->color('danger')

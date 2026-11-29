@@ -9,9 +9,9 @@ use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
+use App\Models\Person;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
-use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Money;
@@ -264,11 +264,11 @@ class SupplierInvoiceResource extends Resource
         return $days <= 14 ? (string) __('accounting.suppliers.due_in', ['days' => $days]) : null;
     }
 
-    public static function user(): User
+    public static function user(): Person
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User ? $user : abort(403);
+        return $person instanceof Person ? $person : abort(403);
     }
 
     public static function getPages(): array

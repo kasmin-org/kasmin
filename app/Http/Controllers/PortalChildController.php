@@ -11,7 +11,6 @@ use App\Models\GroupWaitlistEntry;
 use App\Models\Invoice;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\PortalPerson;
 use App\Support\Events\Guests;
 use App\Support\Events\RegistrationException;
@@ -103,7 +102,7 @@ class PortalChildController extends Controller
             'groupWaitlists' => GroupWaitlistEntry::query()->where('person_id', $child->id)->whereIn('status', GroupWaitlistEntry::ACTIVE)->with('group')->get(),
             'open' => $this->registrations->openFor($child, $this->by($request, $child)),
             'self' => $child->is($this->guardian($request)),
-            'childInvoices' => Invoice::query()->where('status', '!=', 'draft')->whereHas('lines', fn ($q) => $q->where('person_id', $child->id))->latest('id')->limit(20)->get()->filter(fn (Invoice $i) => $request->user() instanceof User && InvoicePdfController::visibleTo($i, $request->user(), $viewer)),
+            'childInvoices' => Invoice::query()->where('status', '!=', 'draft')->whereHas('lines', fn ($q) => $q->where('person_id', $child->id))->latest('id')->limit(20)->get()->filter(fn (Invoice $i) => $request->user() instanceof Person && InvoicePdfController::visibleTo($i, $request->user(), $viewer)),
             'consents' => Consent::query()->where('person_id', $child->id)->latest('id')->get()->unique(fn (Consent $c) => $c->getAttribute('kind').$c->getAttribute('subject_id')),
             'mayHaveLogin' => ! $child->is($this->guardian($request)) && app(Guardians::class)->mayHaveLogin($child),
             'guardians' => $child->is($viewer) ? collect() : $child->guardians()->orderBy('first_name')->get(),
@@ -284,7 +283,7 @@ class PortalChildController extends Controller
 
     private function guardian(Request $request): Person
     {
-        /** @var User $user */
+        /** @var Person $user */
         $user = $request->user();
         $person = PortalPerson::for($request);
         abort_if($person === null, 403);

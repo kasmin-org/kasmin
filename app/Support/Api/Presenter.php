@@ -180,7 +180,7 @@ class Presenter
         return [
             'id' => $r->id, 'automation' => $r->automation_id, 'automation_name' => $r->automation?->label(), 'status' => $r->status, 'trigger' => $r->trigger, 'event' => $r->event?->public_id,
             'plan' => $r->plan, 'excluded' => $r->excluded ?? [], 'result' => $r->result, 'expires_at' => $r->expires_at?->toIso8601String(),
-            'decided_by' => $r->decidedBy?->name, 'decided_at' => $r->decided_at?->toIso8601String(), 'comment' => $r->comment,
+            'decided_by' => $r->decidedBy?->fullName(), 'decided_at' => $r->decided_at?->toIso8601String(), 'comment' => $r->comment,
         ];
     }
 }

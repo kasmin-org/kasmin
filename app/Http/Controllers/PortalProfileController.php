@@ -4,9 +4,9 @@ namespace App\Http\Controllers;
 
 use App\Models\ContactPoint;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Auth\PortalPerson;
 use App\Support\Auth\Sessions;
 use App\Support\Mail\Notifier;
@@ -30,13 +30,13 @@ class PortalProfileController extends Controller
 
         return view('portal.profile.edit', [
             'person' => $person, 'points' => $person->contactPoints()->orderByDesc('is_primary')->get(),
-            'sessions' => PortalPerson::previewing($request) || ! $request->user() instanceof User ? [] : Sessions::of($request->user(), $request),
+            'sessions' => PortalPerson::previewing($request) || ! $request->user() instanceof Person ? [] : Sessions::of($request->user(), $request),
         ]);
     }
 
     public function logoutOthers(Request $request): RedirectResponse
     {
-        abort_unless($request->user() instanceof User && ! PortalPerson::previewing($request), 403);
+        abort_unless($request->user() instanceof Person && ! PortalPerson::previewing($request), 403);
         $ended = Sessions::logoutOthers($request->user(), $request);
 
         return back()->with('status', trans_choice('portal.sessions_ended', $ended, ['count' => $ended]));
@@ -45,7 +45,7 @@ class PortalProfileController extends Controller
     /** Ends the links in all older mails of the person (B14). */
     public function revokeLinks(Request $request): RedirectResponse
     {
-        abort_unless($request->user() instanceof User && ! PortalPerson::previewing($request), 403);
+        abort_unless($request->user() instanceof Person && ! PortalPerson::previewing($request), 403);
         $count = app(LoginLinks::class)->revokeMailLinks($request->user());
 
         return back()->with('status', trans_choice('portal.mail_links_ended', $count, ['count' => $count]));
@@ -82,7 +82,8 @@ class PortalProfileController extends Controller
         $person = $this->person($request);
         /** @var ContactPoint $model */
         $model = $person->contactPoints()->where('type', 'email')->findOrFail($point);
-        $login = $person->user !== null && mb_strtolower($person->user->email) === $model->value;
+        // The last login address stays: the person would lock itself out (0.34).
+        $login = in_array('login', $model->purposes ?? [], true) && Logins::addresses($person)->count() < 2;
         if ($login || $person->contactPoints()->where('type', 'email')->count() < 2) {
             return back()->withErrors(['email' => __('portal.email_needed')]);
         }

@@ -11,7 +11,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
@@ -42,7 +41,7 @@ class EventLists
     public function __construct(private readonly Forms $forms, private readonly RegistrationAnswers $answers) {}
 
     /** Without an event: whether there is any event for which the list may be seen. */
-    public static function mayView(User $user, string $key, ?int $eventId = null): bool
+    public static function mayView(Person $user, string $key, ?int $eventId = null): bool
     {
         if (! array_key_exists($key, self::LISTS)) {
             return false;
@@ -57,13 +56,13 @@ class EventLists
         return $eventId === null ? $own !== [] : in_array($eventId, $own, true);
     }
 
-    public static function mayViewSafety(User $user, ?int $eventId = null): bool
+    public static function mayViewSafety(Person $user, ?int $eventId = null): bool
     {
         return $eventId === null ? Permissions::allows($user, 'safety') : Permissions::allowsEvent($user, $eventId, 'view', 'safety');
     }
 
     /** @return list<string> */
-    public static function keysFor(User $user, ?int $eventId = null): array
+    public static function keysFor(Person $user, ?int $eventId = null): array
     {
         return array_values(array_filter(array_keys(self::LISTS), fn (string $key) => self::mayView($user, $key, $eventId)));
     }

@@ -1,5 +1,5 @@
 @php($items = array_slice($run->plan, 0, 20))
-<p>{{ __('automations.mail.greeting', ['name' => $user->name], $locale) }}</p>
+<p>{{ __('automations.mail.greeting', ['name' => $person->fullName()], $locale) }}</p>
 <p>{!! __('automations.mail.intro', ['name' => '<strong>'.e($run->automation?->label($locale)).'</strong>', 'count' => count($run->plan)], $locale) !!}
 @if ($run->event) ({{ $run->event->title }})@endif</p>
 <ul>

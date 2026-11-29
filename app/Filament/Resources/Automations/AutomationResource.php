@@ -15,8 +15,8 @@ use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\Group;
 use App\Models\MailTemplate;
+use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
@@ -230,10 +230,10 @@ class AutomationResource extends Resource
             ->visible(fn () => Permissions::current('automations', 'edit'))
             ->schema(fn (Automation $record) => Engine::needsEvent($record) ? [self::eventSelect()->required()] : [])
             ->action(function (Automation $record, array $data, $livewire) {
-                /** @var User $user */
-                $user = auth()->user();
+                /** @var Person $person */
+                $person = auth()->user();
                 $event = isset($data['event_id']) ? Event::query()->find((int) $data['event_id']) : null;
-                $run = app(Engine::class)->trigger($record, 'manual', $event, null, $user);
+                $run = app(Engine::class)->trigger($record, 'manual', $event, null, $person);
                 if ($run === null) {
                     Notification::make()->title(__('automations.nothing'))->info()->send();
 

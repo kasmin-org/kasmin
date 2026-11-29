@@ -6,7 +6,6 @@ use App\Models\Form;
 use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\PortalPerson;
 use App\Support\Forms\Audience;
@@ -134,7 +133,7 @@ class PortalFormController extends Controller
 
     private function guardian(Request $request): Person
     {
-        /** @var User $user */
+        /** @var Person $user */
         $user = $request->user();
         $person = PortalPerson::for($request);
         abort_if($person === null, 403);

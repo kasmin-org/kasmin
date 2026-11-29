@@ -3,8 +3,8 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
+use App\Models\Person;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Auth\Reconfirm;
 use App\Support\Mail\MailDns;
 use App\Support\System\Disclaimer;
@@ -42,15 +42,15 @@ class SystemStatusPage extends Page
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && app(SystemNotifications::class)->administrators()->contains('id', $user->id);
+        return $person instanceof Person && app(SystemNotifications::class)->administrators()->contains('id', $person->id);
     }
 
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        $user = auth()->user();
+        $person = auth()->user();
         $status = app(SystemStatus::class);
         $status->notify(app(SystemNotifications::class));
 
@@ -63,7 +63,7 @@ class SystemStatusPage extends Page
             'keyDocs' => KeyBackup::docsUrl(),
             'keyBackup' => [
                 'saved' => app(KeyBackup::class)->lastSaved(),
-                'method' => $user instanceof User ? app(Reconfirm::class)->method($user) : 'mail',
+                'method' => $person instanceof Person ? app(Reconfirm::class)->method($person) : 'mail',
                 'canEncrypt' => KeyBackup::canEncrypt(),
                 // Errors of the form, from the controller after the redirect (a Livewire page has a bag of its own).
                 'errors' => ($bag = session('errors')) instanceof ViewErrorBag ? array_values(array_merge(...array_map(fn (string $key) => $bag->getBag('default')->get($key), ['how', 'password', 'code']))) : [],

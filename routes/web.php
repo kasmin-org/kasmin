@@ -36,18 +36,18 @@ use App\Http\Middleware\ReadOnlyPortalPreview;
 use App\Http\Middleware\RequireFullLogin;
 use App\Http\Middleware\RequireSecondFactor;
 use App\Models\Event;
+use App\Models\Person;
 use App\Models\PublicForm;
-use App\Models\User;
 use App\Support\Mail\Placeholders;
 use Illuminate\Support\Facades\Route;
 
 // The start page: who is logged in goes on to the portal; everybody else sees the organisation, the way to log in and
 // to sign up, and the events that are public.
 Route::get('/', function () {
-    $user = auth()->user();
-    if ($user instanceof User) {
+    $person = auth()->user();
+    if ($person instanceof Person) {
         // Who works in the admin interface lands there; everybody else in the portal.
-        return redirect()->to($user->isAdministrative() ? '/admin' : route('portal'));
+        return redirect()->to($person->isAdministrative() ? '/admin' : route('portal'));
     }
 
     return view('welcome', [

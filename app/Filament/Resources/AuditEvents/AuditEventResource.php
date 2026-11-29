@@ -74,7 +74,7 @@ class AuditEventResource extends Resource
         ])->filters([
             Filter::make('action')->schema([TextInput::make('prefix')->label(__('privacy.action_prefix'))->placeholder('login.')])
                 ->query(fn (Builder $q, array $data) => $q->when($data['prefix'] ?? null, fn ($q, $p) => $q->where('action', 'like', $p.'%'))),
-            SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['user' => 'user', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
+            SelectFilter::make('actor_type')->label(__('privacy.actor'))->options(['person' => 'person', 'system' => 'system', 'api' => 'api', 'mcp' => 'mcp', 'automation' => 'automation']),
             Filter::make('date')->schema([DatePicker::make('from')->label(__('privacy.from')), DatePicker::make('to')->label(__('privacy.to'))])
                 ->query(fn (Builder $q, array $data) => $q->when($data['from'] ?? null, fn ($q, $d) => $q->whereDate('occurred_at', '>=', $d))->when($data['to'] ?? null, fn ($q, $d) => $q->whereDate('occurred_at', '<=', $d))),
         ])->recordActions([ViewAction::make()]);

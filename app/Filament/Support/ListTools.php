@@ -2,8 +2,8 @@
 
 namespace App\Filament\Support;
 
+use App\Models\Person;
 use App\Models\SavedView;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
@@ -64,11 +64,11 @@ trait ListTools
         return class_basename(static::class);
     }
 
-    private function viewUser(): User
+    private function viewUser(): Person
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User ? $user : abort(403);
+        return $person instanceof Person ? $person : abort(403);
     }
 
     /** @return iterable<SavedView> */
@@ -80,10 +80,10 @@ trait ListTools
     /** @return array<int, string> own views; administrators may also delete shared ones */
     private function deletableViews(): array
     {
-        $user = $this->viewUser();
-        $admin = $user->hasAnyRole(['administrator']);
+        $person = $this->viewUser();
+        $admin = $person->isAdministrator();
 
-        return SavedView::visibleTo($user, $this->viewPage())->get()->filter(fn (SavedView $v) => $v->user_id === $user->id || $admin)->pluck('name', 'id')->all();
+        return SavedView::visibleTo($person, $this->viewPage())->get()->filter(fn (SavedView $v) => $v->person_id === $person->id || $admin)->pluck('name', 'id')->all();
     }
 
     private function saveView(string $name, bool $shared): void
@@ -93,7 +93,7 @@ trait ListTools
             $columns[$column['name']] = $column['isToggled'];
         }
         SavedView::query()->updateOrCreate(
-            ['user_id' => $this->viewUser()->id, 'page' => $this->viewPage(), 'name' => $name],
+            ['person_id' => $this->viewUser()->id, 'page' => $this->viewPage(), 'name' => $name],
             ['shared' => $shared, 'state' => ['filters' => $this->tableFilters, 'sort' => $this->tableSort, 'search' => $this->tableSearch, 'columns' => $columns]],
         );
         Notification::make()->title(__('lists.view_saved'))->success()->send();

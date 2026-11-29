@@ -2,7 +2,7 @@
 
 namespace App\Livewire;
 
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\System\Releases;
 use App\Support\System\SystemNotifications;
@@ -78,7 +78,7 @@ class SystemUpdate extends Component
 
     private function authorizeAdmin(): void
     {
-        $user = auth()->user();
-        abort_unless($user instanceof User && app(SystemNotifications::class)->administrators()->contains('id', $user->id), 403);
+        $person = auth()->user();
+        abort_unless($person instanceof Person && app(SystemNotifications::class)->administrators()->contains('id', $person->id), 403);
     }
 }

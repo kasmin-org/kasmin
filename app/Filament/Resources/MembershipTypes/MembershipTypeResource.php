@@ -8,7 +8,7 @@ use App\Filament\Support\InArea;
 use App\Filament\Support\Money;
 use App\Models\Invoice;
 use App\Models\MembershipType;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Records\UniqueName;
 use App\Support\Settings;
@@ -48,9 +48,9 @@ class MembershipTypeResource extends Resource
 
     public static function canViewAny(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && (Permissions::allows($user, 'people', 'edit') || Permissions::allows($user, 'finance', 'edit'));
+        return $person instanceof Person && (Permissions::allows($person, 'people', 'edit') || Permissions::allows($person, 'finance', 'edit'));
     }
 
     public static function form(Schema $schema): Schema

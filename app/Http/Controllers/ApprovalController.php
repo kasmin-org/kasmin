@@ -21,8 +21,8 @@ class ApprovalController extends Controller
     public function show(Request $request, string $token): View
     {
         $model = $this->approvals->findByToken($token);
-        if ($model?->user?->person !== null) {
-            app()->setLocale($model->user->person->locale);
+        if ($model?->person !== null) {
+            app()->setLocale($model->person->locale);
         }
 
         return view('approvals.show', [
@@ -30,14 +30,15 @@ class ApprovalController extends Controller
             'run' => $model?->run,
             'token' => $token,
             'decision' => $request->query('decision') === 'deny' ? 'deny' : 'approve',
-            'needsCode' => $model !== null && $model->user?->two_factor_confirmed_at !== null && (bool) config('kasmin.second_factor'),
+            'needsCode' => $model !== null && $model->person?->two_factor_confirmed_at !== null && (bool) config('kasmin.second_factor'),
         ]);
     }
 
     public function decide(Request $request, string $token): RedirectResponse
     {
         $model = $this->approvals->findByToken($token);
-        if ($model === null || $model->run === null || $model->user === null) {
+        // A person who may no longer log in (locked, anonymised) cannot decide with an older link either (V17).
+        if ($model === null || $model->run === null || $model->person === null || ! $model->person->mayLogIn()) {
             Audit::record('automation.approval_link_invalid', null, null, null, 'system');
 
             return redirect()->route('approvals.show', $token);
@@ -48,13 +49,13 @@ class ApprovalController extends Controller
             'comment' => ['nullable', 'string', 'max:490'],
             'code' => ['nullable', 'string', 'max:10'],
         ]);
-        $user = $model->user;
-        if (config('kasmin.second_factor') && $user->two_factor_confirmed_at !== null
-            && ! (new Google2FA)->verifyKey((string) $user->two_factor_secret, (string) preg_replace('/\s+/', '', (string) ($data['code'] ?? '')), 1)) {
+        $person = $model->person;
+        if (config('kasmin.second_factor') && $person->two_factor_confirmed_at !== null
+            && ! (new Google2FA)->verifyKey((string) $person->two_factor_secret, (string) preg_replace('/\s+/', '', (string) ($data['code'] ?? '')), 1)) {
             return back()->withErrors(['code' => __('automations.approval.code_invalid')])->withInput();
         }
         try {
-            $run = $this->engine->decide($model->run, $user, $data['decision'] === 'approve', array_values($data['excluded'] ?? []), $data['comment'] ?? null);
+            $run = $this->engine->decide($model->run, $person, $data['decision'] === 'approve', array_values($data['excluded'] ?? []), $data['comment'] ?? null);
         } catch (\RuntimeException $e) {
             return back()->withErrors(['decision' => $e->getMessage()]);
         }

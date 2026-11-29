@@ -5,7 +5,6 @@ namespace App\Filament\Resources\People\Tables;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
-use App\Models\User;
 use App\Support\People\PersonFields;
 use Filament\Actions\BulkAction;
 use Filament\Notifications\Notification;
@@ -29,10 +28,10 @@ class PersonFieldsTable
 {
     public static function apply(Table $table): Table
     {
-        $user = auth()->user();
-        $user = $user instanceof User ? $user : null;
+        $person = auth()->user();
+        $person = $person instanceof Person ? $person : null;
         $all = app(PersonFields::class)->fields();
-        $fields = $all->filter(fn (PersonField $f) => PersonFields::mayView($user, $f))->values();
+        $fields = $all->filter(fn (PersonField $f) => PersonFields::mayView($person, $f))->values();
         if ($fields->isEmpty()) {
             return $table;
         }
@@ -46,7 +45,7 @@ class PersonFieldsTable
             $filter->constraints([(string) __('person_fields.filter') => $fields->map(fn (PersonField $f) => self::constraint($f))->all()]);
         }
 
-        $numbers = $fields->filter(fn (PersonField $f) => $f->type === 'auto_number' && PersonFields::mayEdit($user, $f));
+        $numbers = $fields->filter(fn (PersonField $f) => $f->type === 'auto_number' && PersonFields::mayEdit($person, $f));
         $table->pushToolbarActions($numbers->map(fn (PersonField $f) => BulkAction::make('assign_numbers_'.$f->id)->label(__('person_fields.assign_selected', ['field' => $f->name]))
             ->icon('heroicon-o-hashtag')->requiresConfirmation()->deselectRecordsAfterCompletion()
             ->action(function (Collection $records) use ($f): void {

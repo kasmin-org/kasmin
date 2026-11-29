@@ -5,8 +5,9 @@ namespace App\Providers;
 use App\Http\Middleware\RequiresAccounting;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Api\Presenter;
+use App\Support\Auth\PersonGuard;
+use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
 use App\Support\Install\AfterMigrations;
 use App\Support\Language;
@@ -30,6 +31,7 @@ use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Events\MigrationsEnded;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -61,8 +63,27 @@ class AppServiceProvider extends ServiceProvider
         }
     }
 
+    /**
+     * The person is the login (0.34): the guard "web" keeps its session under a name of its own and finds only people who
+     * may log in now (PersonProvider, Logins).
+     */
+    public static function defineLogin(): void
+    {
+        Auth::provider('kasmin-people', fn ($app, array $config) => new PersonProvider($app['hash'], Person::class));
+        Auth::extend('kasmin-session', function ($app, string $name, array $config) {
+            $guard = new PersonGuard($name, Auth::createUserProvider($config['provider'] ?? null) ?? throw new RuntimeException('No provider for the guard '.$name), $app['session.store'],
+                rehashOnLogin: false, timeboxDuration: (int) $app['config']->get('auth.timebox_duration', 200000), hashKey: $app['config']->get('app.key'));
+            $guard->setCookieJar($app['cookie']);
+            $guard->setDispatcher($app['events']);
+            $guard->setRequest($app->refresh('request', $guard, 'setRequest'));
+
+            return $guard;
+        });
+    }
+
     public function boot(): void
     {
+        self::defineLogin();
         // PDFs carry only the characters they use, not the whole font: an invoice was 880 KB, every mail with one 1.2 MB.
         config(['dompdf.options.enable_font_subsetting' => true]);
         // Separate rate limits per purpose: anonymous "throttle:x,y" limits share one counter per IP across all
@@ -100,7 +121,7 @@ class AppServiceProvider extends ServiceProvider
         Schema::configureUsing($formats);
 
         // OpenAPI documentation of the REST API (X02): public, contains no data.
-        Gate::define('viewApiDocs', fn (?User $user = null) => true);
+        Gate::define('viewApiDocs', fn (?Person $person = null) => true);
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
             // The endpoints of the accounting answer 409 while "Use accounting" is off (0.33).
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {

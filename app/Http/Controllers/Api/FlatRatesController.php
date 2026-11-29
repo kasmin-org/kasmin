@@ -5,7 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Event;
 use App\Models\EventFlatRate;
 use App\Models\ExpenseClaim;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\FlatRates;
 use Illuminate\Http\JsonResponse;
@@ -88,7 +88,7 @@ class FlatRatesController extends ApiController
         ]);
         $person = $this->person((string) $data['person']);
         $user = auth()->user();
-        abort_unless($user instanceof User, 401);
+        abort_unless($user instanceof Person, 401);
         try {
             $claim = app(FlatRates::class)->assign($model, $person, $data['quantity'] ?? 1, $user, $data['note'] ?? null, $data['date'] ?? null);
         } catch (AccountingException $e) {

@@ -8,10 +8,10 @@ use Illuminate\Support\Carbon;
 use Illuminate\Support\Str;
 
 /**
- * API/MCP token (X03): acts on behalf of a user, limited to its scopes; only the hash is stored.
+ * API/MCP token (X03): acts on behalf of a person (an administrator), limited to its scopes; only the hash is stored.
  *
  * @property int $id
- * @property int $user_id
+ * @property int $person_id
  * @property string $name
  * @property string $token_hash
  * @property string $prefix
@@ -23,11 +23,11 @@ use Illuminate\Support\Str;
  */
 class ApiToken extends Model
 {
-    /** Scopes; health data, deciding approvals, settings, roles and anonymising are separate and off by default (X03, AP02, S02). */
+    /** Scopes; health data, deciding approvals, settings, roles, anonymising and locking logins are separate and off by default (X03, AP02, S02, V17). */
     public const SCOPES = [
         'people:read', 'people:write', 'events:read', 'events:write', 'finance:read', 'finance:write',
         'mail:read', 'mail:write', 'automations:read', 'automations:write', 'automations:run', 'approvals:decide',
-        'import:write', 'audit:read', 'health:read', 'health:write', 'settings:write', 'roles:write', 'privacy:write',
+        'import:write', 'audit:read', 'health:read', 'health:write', 'settings:write', 'roles:write', 'privacy:write', 'logins:write',
     ];
 
     protected $guarded = ['id'];
@@ -37,10 +37,10 @@ class ApiToken extends Model
         return ['scopes' => 'array', 'mcp' => 'boolean', 'expires_at' => 'datetime', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime'];
     }
 
-    /** @return BelongsTo<User, $this> */
-    public function user(): BelongsTo
+    /** @return BelongsTo<Person, $this> */
+    public function person(): BelongsTo
     {
-        return $this->belongsTo(User::class);
+        return $this->belongsTo(Person::class);
     }
 
     /**
@@ -49,11 +49,11 @@ class ApiToken extends Model
      * @param  list<string>  $scopes
      * @return array{token: ApiToken, plain: string}
      */
-    public static function issue(User $user, string $name, array $scopes, bool $mcp = false, ?Carbon $expiresAt = null): array
+    public static function issue(Person $person, string $name, array $scopes, bool $mcp = false, ?Carbon $expiresAt = null): array
     {
         $plain = 'kas_'.Str::random(48);
         $token = self::query()->create([
-            'user_id' => $user->id, 'name' => $name, 'token_hash' => hash('sha256', $plain), 'prefix' => substr($plain, 0, 10),
+            'person_id' => $person->id, 'name' => $name, 'token_hash' => hash('sha256', $plain), 'prefix' => substr($plain, 0, 10),
             'scopes' => array_values(array_intersect($scopes, self::SCOPES)), 'mcp' => $mcp, 'expires_at' => $expiresAt,
         ]);
 
@@ -62,7 +62,7 @@ class ApiToken extends Model
 
     public static function findValid(string $plain): ?self
     {
-        $token = self::query()->where('token_hash', hash('sha256', $plain))->with('user.person')->first();
+        $token = self::query()->where('token_hash', hash('sha256', $plain))->with('person')->first();
 
         return $token !== null && $token->isUsable() ? $token : null;
     }
@@ -70,7 +70,8 @@ class ApiToken extends Model
     public function isUsable(): bool
     {
         return $this->revoked_at === null && ($this->expires_at === null || $this->expires_at->isFuture())
-            && $this->user !== null && $this->user->hasAnyRole(['administrator']); // not after the owner lost the role
+            // not after the owner lost the role or may no longer log in (locked, anonymised, no login address)
+            && $this->person !== null && $this->person->isAdministrator() && $this->person->mayLogIn();
     }
 
     public function can(string $scope): bool

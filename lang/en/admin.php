@@ -67,7 +67,7 @@ return [
         'birth_date_hint' => 'Used for the age limits of events and roles.',
         'gender' => 'Gender', 'locale' => 'Language',
         'add_contact' => 'Add contact', 'contact_type' => 'Type', 'contact_value' => 'Address/number',
-        'email' => 'E-mail', 'phone' => 'Phone', 'purposes' => 'Used for', 'primary' => 'Main contact',
+        'email' => 'E-mail', 'phone' => 'Phone', 'purposes' => 'Used for', 'purposes_hint' => 'With an e-mail address used for "Login" the person logs in (one person per address).', 'primary' => 'Main contact',
         'filter_children' => 'Has legal guardians', 'filter_guardians' => 'Is a legal guardian',
         'guardians' => 'Legal guardians', 'children' => 'Children', 'address' => 'Address',
         'street' => 'Street', 'postal_code' => 'Postcode', 'city' => 'City', 'country' => 'Country (ISO)',

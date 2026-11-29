@@ -4,7 +4,7 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\FourEyes;
@@ -47,9 +47,9 @@ class AccountingSettingsPage extends SettingsPage
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && Permissions::allows($user, 'finance', 'edit');
+        return $person instanceof Person && Permissions::allows($person, 'finance', 'edit');
     }
 
     protected static function keys(): array
@@ -87,7 +87,7 @@ class AccountingSettingsPage extends SettingsPage
                         $approvers = FourEyes::approvers();
 
                         return trans_choice('accounting.four_eyes.approvers', $approvers->count(), ['count' => $approvers->count(),
-                            'names' => $approvers->map(fn (User $user) => $user->person?->fullName() ?? $user->email)->implode(', ')]);
+                            'names' => $approvers->map(fn (Person $person) => $person->fullName())->implode(', ')]);
                     })
                     // Only with two people who can approve (R34); a principle that is on already stays on (a notification says why).
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {

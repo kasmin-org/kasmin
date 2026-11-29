@@ -10,9 +10,9 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
-use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Logins;
 use App\Support\Automations\Triggers;
 use App\Support\People\Children;
 use App\Support\People\GroupMembers;
@@ -229,10 +229,8 @@ class PeopleImporter
             }
         }
         $isChild = $guardians !== [];
+        // The address of an adult is its login address (0.34), unless another person logs in with it already.
         $this->contacts($person, $isChild ? null : ($row['email'] ?? null), $row['phone'] ?? null, $isChild ? ['emergency'] : ['login', 'information', 'invoices']);
-        if (! $isChild && ! empty($row['email'])) {
-            $this->user($person, (string) $row['email']);
-        }
         // The first legal guardian of the row pays for the child, unless it has a paying legal guardian already (R2).
         foreach ($guardians as $guardian) {
             try {
@@ -276,9 +274,6 @@ class PeopleImporter
             $this->recordCreated($person);
         }
         $this->contacts($person, $email ?: null, $row["guardian{$n}_phone"] ?? null, ['login', 'information', 'invoices']);
-        if ($email !== '') {
-            $this->user($person, $email);
-        }
 
         return $this->guardians[$key] = $person;
     }
@@ -291,21 +286,11 @@ class PeopleImporter
                 continue;
             }
             $contact = $person->contactPoints()->create([
-                'type' => $type, 'value' => $value, 'purposes' => $type === 'phone' ? array_values(array_unique(array_merge($purposes, ['emergency']))) : $purposes,
+                'type' => $type, 'value' => $value, 'purposes' => $type === 'phone' ? array_values(array_unique(array_merge($purposes, ['emergency']))) : Logins::purposesFor($value, $person->id, $purposes),
                 'is_primary' => ! $person->contactPoints()->where('type', $type)->exists(),
             ]);
             $this->recordCreated($contact);
         }
-    }
-
-    private function user(Person $person, string $email): void
-    {
-        $email = Str::lower($email);
-        if ($person->user !== null || User::query()->where('email', $email)->exists()) {
-            return;
-        }
-        $user = User::query()->create(['name' => $person->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $person->id]);
-        $this->recordCreated($user);
     }
 
     private function groups(Person $person, string $names): void
@@ -585,7 +570,9 @@ class PeopleImporter
 
     private function recordUpdated(Model $model): void
     {
-        DB::table('import_records')->insert(['import_batch_id' => $this->batch?->id, 'model_type' => $model::class, 'model_id' => $model->getKey(), 'action' => 'updated', 'before' => json_encode($model->getAttributes())]);
+        // The fields of the login are never copied, nor restored by a rollback (0.34).
+        $before = $model instanceof Person ? array_diff_key($model->getAttributes(), array_flip(Person::LOGIN_FIELDS)) : $model->getAttributes();
+        DB::table('import_records')->insert(['import_batch_id' => $this->batch?->id, 'model_type' => $model::class, 'model_id' => $model->getKey(), 'action' => 'updated', 'before' => json_encode($before)]);
     }
 
     private function model(string $type, int $id): ?Model

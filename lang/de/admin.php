@@ -67,7 +67,7 @@ return [
         'birth_date_hint' => 'Wird für Altersgrenzen von Veranstaltungen und Rollen verwendet.',
         'gender' => 'Geschlecht', 'locale' => 'Sprache',
         'add_contact' => 'Kontakt hinzufügen', 'contact_type' => 'Art', 'contact_value' => 'Adresse/Nummer',
-        'email' => 'E-Mail', 'phone' => 'Telefon', 'purposes' => 'Verwendung', 'primary' => 'Hauptkontakt',
+        'email' => 'E-Mail', 'phone' => 'Telefon', 'purposes' => 'Verwendung', 'purposes_hint' => 'Mit einer E-Mail-Adresse mit „Anmeldung“ meldet sich die Person an (eine Person je Adresse).', 'primary' => 'Hauptkontakt',
         'filter_children' => 'Hat Erziehungsberechtigte', 'filter_guardians' => 'Ist erziehungsberechtigt',
         'guardians' => 'Erziehungsberechtigte', 'children' => 'Kinder', 'address' => 'Adresse',
         'street' => 'Straße', 'postal_code' => 'PLZ', 'city' => 'Ort', 'country' => 'Land (ISO)',

@@ -9,8 +9,8 @@ use App\Models\Group;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
-use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Logins;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
@@ -149,7 +149,8 @@ class PublicForms
     }
 
     /**
-     * The person of a confirmed address, if the name fits; otherwise a new person.
+     * The person of a confirmed address, if the name fits; otherwise a new person, with the address confirmed (the link in
+     * the mail proved it) and – unless another person already logs in with it – as its login address (V17).
      *
      * @param  array<string, mixed>  $data
      */
@@ -158,22 +159,20 @@ class PublicForms
         $email = Str::lower(trim((string) $data['email']));
         $same = fn (Person $p) => $p->getAttribute('anonymised_at') === null && Str::lower($p->fullName()) === Str::lower(trim($data['first_name'].' '.$data['last_name']));
         $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
-        $user = User::query()->where('email', $email)->first();
-        $person = Person::query()->whereIn('id', $ids->push($user?->person_id)->filter())->get()->first($same);
+        $person = Person::query()->whereIn('id', $ids)->get()->first($same);
         if ($person !== null) {
             if ($person->birth_date === null && filled($data['birth_date'] ?? null)) {
                 $person->update(['birth_date' => $data['birth_date']]); // missing, so nothing is overwritten
             }
+            $person->contactPoints()->where('type', 'email')->where('value', $email)->whereNull('verified_at')->get()
+                ->each(fn (ContactPoint $point) => $point->forceFill(['verified_at' => now()])->saveQuietly());
 
             return $person;
         }
         $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'birth_date' => $data['birth_date'] ?? null]);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => Logins::purposesFor($email, $person->id, ['login', 'information', 'invoices']), 'is_primary' => true, 'verified_at' => now()]);
         if (filled($data['phone'] ?? null)) {
             $person->contactPoints()->create(['type' => 'phone', 'value' => $data['phone'], 'is_primary' => true]);
-        }
-        if ($user === null) {
-            User::query()->create(['name' => $person->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $person->id]);
         }
 
         return $person;

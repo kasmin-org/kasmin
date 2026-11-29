@@ -6,7 +6,7 @@ use App\Models\Account;
 use App\Models\Event;
 use App\Models\JournalEntry;
 use App\Models\Period;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -333,7 +333,7 @@ final class Deferrals
      * Books everything that is deferred for the event into the result now, on its real accounts and cost centres – e.g.
      * the deposit of a cancelled event that is lost. Final: later automatic moves leave it alone.
      */
-    public function writeOff(Event $event, \DateTimeInterface|string|null $date, string $reason, ?User $by = null): JournalEntry
+    public function writeOff(Event $event, \DateTimeInterface|string|null $date, string $reason, ?Person $by = null): JournalEntry
     {
         $reason = trim($reason);
         if ($reason === '') {
@@ -439,7 +439,7 @@ final class Deferrals
      *
      * @param  Move  $move
      */
-    private function book(array $move, string $kind = 'deferral', ?string $reason = null, ?User $by = null): JournalEntry
+    private function book(array $move, string $kind = 'deferral', ?string $reason = null, ?Person $by = null): JournalEntry
     {
         $event = $move['event'];
         $debits = [];

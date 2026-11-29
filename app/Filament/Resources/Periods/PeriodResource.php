@@ -11,7 +11,7 @@ use App\Models\Account;
 use App\Models\AllocationRule;
 use App\Models\CostCenter;
 use App\Models\Period;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Allocation;
@@ -321,7 +321,7 @@ class PeriodResource extends Resource
                 }
 
                 return view('filament.accounting.period', [
-                    'period' => $record, 'closedBy' => User::query()->with('person')->find($record->closed_by_id)?->person?->fullName(), 'keys' => $keys,
+                    'period' => $record, 'closedBy' => Person::query()->find($record->closed_by_id)?->fullName(), 'keys' => $keys,
                     'centers' => Accounting::costCenters() ? $record->costCenters()->orderBy('sort')->orderBy('name')->pluck('name')->all() : [],
                     'preview' => $record->isClosed() ? null : app(Closing::class)->preview($record),
                 ]);

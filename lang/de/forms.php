@@ -32,4 +32,7 @@ return [
     'choice_lists' => ['carriers_at' => 'Krankenversicherungen: Österreich', 'carriers_de' => 'Krankenversicherungen: Deutschland', 'carriers_ch' => 'Krankenversicherungen: Schweiz'],
     'order' => 'Reihenfolge der Erziehungsberechtigten als Notfallkontakte',
     'summary' => 'Zusammenfassung per E-Mail an mich selbst', 'summary_none' => 'Keine Zusammenfassung', 'summary_without_numbers' => 'Alle Angaben außer Versicherungsnummern', 'summary_hint' => 'Die Zusammenfassung enthält Gesundheitsdaten und geht nur an Ihre eigene E-Mail-Adresse.',
+    'own_contacts_none' => 'Sie haben noch keine Notfallkontakte eingetragen.',
+    'own_contacts_hint' => 'Ihre eigenen Notfallkontakte stehen auf diesem Blatt, in der Reihenfolge, in der Sie sie eintragen.',
+    'own_contacts_link' => 'Notfallkontakte ändern',
 ];

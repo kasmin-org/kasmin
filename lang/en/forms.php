@@ -32,4 +32,7 @@ return [
     'choice_lists' => ['carriers_at' => 'Health insurance carriers: Austria', 'carriers_de' => 'Health insurance carriers: Germany', 'carriers_ch' => 'Health insurance carriers: Switzerland'],
     'order' => 'Order of the legal guardians as emergency contacts',
     'summary' => 'Summary by e-mail to myself', 'summary_none' => 'No summary', 'summary_without_numbers' => 'All information except insurance numbers', 'summary_hint' => 'The summary contains health information and goes only to your own e-mail address.',
+    'own_contacts_none' => 'You have not entered any emergency contacts yet.',
+    'own_contacts_hint' => 'Your own emergency contacts appear on this sheet, in the order you enter them.',
+    'own_contacts_link' => 'Change the emergency contacts',
 ];

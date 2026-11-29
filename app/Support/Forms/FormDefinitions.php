@@ -22,7 +22,7 @@ class FormDefinitions
 {
     public const FORMAT = 'kasmin-form/1';
 
-    private const FORM = ['key', 'kind', 'name', 'description', 'applies_until_age', 'confirm_every_days', 'family_emergency_contacts', 'active'];
+    private const FORM = ['key', 'kind', 'name', 'description', 'applies_to', 'applies_until_age', 'confirm_every_days', 'family_emergency_contacts', 'active'];
 
     private const KEY = '/^[A-Za-z0-9_-]+$/';
 
@@ -84,6 +84,7 @@ class FormDefinitions
             'kind' => ['required', Rule::in(array_keys((array) __('admin.form.kinds')))],
             'name' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:2000'],
+            'applies_to' => ['sometimes', Rule::in(Audience::VALUES)],
             'applies_until_age' => ['nullable', 'integer', 'min:1', 'max:120'],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'family_emergency_contacts' => ['boolean'], 'active' => ['boolean'],

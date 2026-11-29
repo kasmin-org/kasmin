@@ -30,10 +30,14 @@ class Forms
     private ?Collection $periods = null;
 
     /**
-     * not_applicable (age limit reached), missing, expired (confirmation too old) or confirmed.
+     * not_applicable (not meant for children or adults like this person, V7, or the age limit reached), missing, expired
+     * (confirmation too old) or confirmed.
      */
     public function status(Form $form, Person $person): string
     {
+        if (! Audience::applies($form, $person)) {
+            return 'not_applicable';
+        }
         if ($form->applies_until_age !== null && ($age = $person->ageAt()) !== null && $age >= $form->applies_until_age) {
             return 'not_applicable';
         }

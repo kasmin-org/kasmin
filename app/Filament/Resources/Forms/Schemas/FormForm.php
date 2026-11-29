@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Forms\Schemas;
 use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
+use App\Support\Forms\Audience;
 use App\Support\Forms\ChoiceLists;
 use App\Support\Forms\Formats;
 use App\Support\Records\UniqueName;
@@ -35,6 +36,8 @@ class FormForm
                 Select::make('kind')->label(__('admin.form.kind'))->options(__('admin.form.kinds'))->default('person')->required()->live()->disabledOn('edit')->hintIcon(...$hint('kind')),
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200)->rule(fn (?Form $record) => new UniqueName(Form::query(), $record?->getKey())),
                 Textarea::make('description')->label(__('admin.form.description')),
+                Select::make('applies_to')->label(__('admin.form.applies_to'))->options(Audience::options())->default('all')->required()->visible(fn ($get) => $get('kind') !== 'registration')
+                    ->hintIcon(...$hint('applies_to')),
                 TextInput::make('applies_until_age')->label(__('admin.form.applies_until_age'))->numeric()->minValue(1)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('applies_until_age')),
                 TextInput::make('confirm_every_days')->label(__('admin.form.confirm_every_days'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') !== 'registration')

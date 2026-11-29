@@ -19,6 +19,7 @@ use App\Support\Events\Registrations;
 use App\Support\Finance\Billing;
 use App\Support\Finance\CancellationTerms;
 use App\Support\Finance\Corrections;
+use App\Support\Forms\Audience;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Notifier;
@@ -110,7 +111,8 @@ class PortalChildController extends Controller
             'registeredIds' => $participations->whereNotIn('status', ['cancelled', 'declined'])->pluck('event_id')->all(),
             'forms' => Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->get()
                 ->map(fn (Form $form) => ['form' => $form, 'status' => $this->forms->status($form, $child)])
-                ->reject(fn (array $item) => $item['status'] === 'not_applicable' || ($child->is($viewer) && ($item['form']->family_emergency_contacts ? $item['status'] === 'missing' : false)))->values(),
+                // A child sees its own safety sheet only once it is filled in; adults fill in their own forms (V7).
+                ->reject(fn (array $item) => $item['status'] === 'not_applicable' || ($child->is($viewer) && ! Audience::fillsInOwn($child) && $item['form']->family_emergency_contacts && $item['status'] === 'missing'))->values(),
         ]);
     }
 

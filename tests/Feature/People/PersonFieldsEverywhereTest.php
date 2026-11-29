@@ -6,16 +6,21 @@ use App\Filament\Pages\EventListsPage;
 use App\Filament\Pages\ImportPeoplePage;
 use App\Filament\Resources\Groups\Pages\CreateGroup;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
+use App\Mail\ConfirmSubmissionMail;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
+use App\Models\Form;
 use App\Models\Group;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
+use App\Models\PublicForm;
+use App\Models\RegistrationAnswer;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Forms\FormDefinitions;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
@@ -28,6 +33,7 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
 use Livewire\Livewire;
@@ -384,5 +390,109 @@ class PersonFieldsEverywhereTest extends TestCase
             ->assertSet('data.mapping.fields.rank', 'rank')->assertSet('data.mapping.fields.lifeguard_badge_until', 'lifeguard badge until')
             ->call('preview')->assertSet('plan.summary.create', 1)->call('import');
         $this->assertSame([$badge->id => '2029-01-01', $rank->id => 'Private'], app(PersonFields::class)->values(Person::query()->where('first_name', 'Ula')->firstOrFail()));
+    }
+
+    // --- Questions that write into custom fields ---------------------------------------------------------------------
+
+    private function questions(): Form
+    {
+        $form = Form::query()->create(['kind' => 'registration', 'name' => 'Application questions']);
+        foreach (['Spirit name' => 'spirit', 'Member since' => 'since', 'Rank' => 'rank'] as $name => $key) {
+            $field = PersonField::query()->where('name', $name)->firstOrFail();
+            $form->fields()->create(['key' => $key, 'type' => 'person_field', 'label' => $name, 'options' => ['person_field' => $field->key], 'required' => $key === 'rank', 'sort' => 10]);
+        }
+
+        return $form->load('fields');
+    }
+
+    public function test_a_public_form_fills_custom_fields_but_never_overwrites_them(): void
+    {
+        Mail::fake();
+        $spirit = $this->field('Spirit name', 'text');
+        $since = $this->field('Member since', 'date');
+        $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
+        $public = PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => false, 'form_id' => $this->questions()->id]);
+        $send = fn (array $values) => $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1', 'values' => $values]);
+
+        $this->get('/f/join')->assertOk()->assertSee('Spirit name')->assertSee('<option value="Corporal"', false)->assertSee('type="date"', false);
+        $send(['spirit' => 'Swift Otter', 'rank' => 'General'])->assertSessionHasErrors('values.rank');
+        $send(['spirit' => 'Swift Otter', 'since' => '2027-02-01', 'rank' => 'corporal'])->assertSessionHasNoErrors();
+        $this->post('/confirm/'.$this->confirmToken())->assertOk();
+        $robin = Person::query()->where('first_name', 'Robin')->sole();
+        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2027-02-01', $rank->id => 'Corporal'], app(PersonFields::class)->values($robin));
+
+        // The same person again: known values stay, what is missing is filled.
+        app(PersonFields::class)->setMany($robin, [$since->id => null]);
+        Mail::fake();
+        $send(['spirit' => 'Someone else', 'since' => '2020-01-01', 'rank' => 'Private'])->assertSessionHasNoErrors();
+        $this->post('/confirm/'.$this->confirmToken())->assertOk();
+        $this->assertEquals([$spirit->id => 'Swift Otter', $since->id => '2020-01-01', $rank->id => 'Corporal'], app(PersonFields::class)->values($robin));
+        $this->assertSame(1, Person::query()->where('first_name', 'Robin')->count());
+
+        // The public API describes the question like one of its type.
+        $fields = collect($this->getJson('/api/v1/public/forms/join')->assertOk()->json('data.fields'))->keyBy('key');
+        $this->assertSame(['select', ['Private' => 'Private', 'Corporal' => 'Corporal']], [$fields['rank']['type'], $fields['rank']['choices']]);
+        $this->assertSame('date', $fields['since']['type']);
+    }
+
+    private function confirmToken(): string
+    {
+        $token = '';
+        Mail::assertSent(ConfirmSubmissionMail::class, function (ConfirmSubmissionMail $mail) use (&$token) {
+            $token = basename($mail->url);
+
+            return true;
+        });
+
+        return $token;
+    }
+
+    public function test_questions_in_the_portal_replace_only_what_the_person_may_change(): void
+    {
+        $spirit = $this->field('Spirit name', 'text', ['portal' => 'editable']);
+        $since = $this->field('Member since', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $rank = $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
+        $event = $this->event();
+        $questions = $this->questions();
+        $questions->fields()->where('key', 'since')->update(['list_use' => json_encode(['medical'])]);
+        $event->roles()->where('role_key', 'guest')->update(['registration_form_id' => $questions->id]);
+        [$user, $person] = $this->member();
+        app(PersonFields::class)->setMany($person, [$spirit->id => 'Old Name', $rank->id => 'Private']);
+
+        $this->actingAs($user)->get('/portal/children/'.$person->public_id.'/register/'.$event->public_id.'/guest')->assertOk()
+            ->assertSee('value="Old Name"', false)->assertSee('<option value="Private" selected', false);
+        $this->post('/portal/children/'.$person->public_id.'/register', ['event' => $event->public_id, 'role' => 'guest', 'values' => ['spirit' => 'New Name', 'since' => '2026-05-01', 'rank' => 'Corporal']])
+            ->assertSessionHasNoErrors()->assertRedirect();
+        $values = app(PersonFields::class)->values($person);
+        $this->assertSame('New Name', $values[$spirit->id], 'changed by the person: the answer replaces it');
+        $this->assertSame('Private', $values[$rank->id], 'not changeable in the portal: the value stays');
+        $this->assertSame('2026-05-01', $values[$since->id], 'empty: filled');
+        $answers = RegistrationAnswer::query()->sole();
+        $this->assertSame('Corporal', $answers->allValues()['rank'], 'the answer itself is kept');
+
+        // The answers list shows the answer only to who may see the field.
+        auth()->forgetUser();
+        $board = $this->user('board', 'board@example.org');
+        $this->actingAs($this->user('safety_officer', 'safety@example.org'));
+        $this->assertContains('Member since', app(EventLists::class)->build($event, 'answers')->headers);
+        $this->assertContains('1 May 2026', app(EventLists::class)->build($event, 'answers')->rows[0]);
+        $this->actingAs($board);
+        $this->assertNotContains('Member since', app(EventLists::class)->build($event, 'answers')->headers);
+        $this->assertContains('Rank', app(EventLists::class)->build($event, 'answers')->headers);
+    }
+
+    public function test_questions_on_custom_fields_in_form_definitions(): void
+    {
+        $rank = $this->field('Rank', 'text');
+        $number = $this->field('Member number', 'auto_number');
+        $badge = $this->field('Badge', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $definition = fn (string $kind, string $key) => ['format' => FormDefinitions::FORMAT, 'kind' => $kind, 'name' => 'Q '.$kind.$key, 'fields' => [['type' => 'person_field', 'label' => 'Rank', 'sensitivity' => 'normal', 'options' => ['person_field' => $key]]]];
+        $token = $this->token(['people:read', 'people:write', 'settings:write']);
+        $this->withToken($token)->putJson('/api/v1/forms/Q/definition', $definition('registration', $rank->key))->assertOk()->assertJsonPath('data.fields.0.options.person_field', 'rank');
+        $this->withToken($token)->putJson('/api/v1/forms/Q2/definition', $definition('person', $rank->key))->assertUnprocessable();
+        $this->withToken($token)->putJson('/api/v1/forms/Q3/definition', $definition('registration', 'shoe_size'))->assertUnprocessable();
+        $this->withToken($token)->putJson('/api/v1/forms/Q4/definition', $definition('registration', $number->key))->assertUnprocessable();
+        $this->withToken($token)->putJson('/api/v1/forms/Q5/definition', $definition('registration', $badge->key))->assertForbidden();
+        $this->withToken($this->token(['people:read', 'settings:write']))->putJson('/api/v1/forms/Q6/definition', $definition('registration', $rank->key))->assertForbidden();
     }
 }

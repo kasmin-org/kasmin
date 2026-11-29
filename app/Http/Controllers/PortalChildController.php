@@ -20,6 +20,7 @@ use App\Support\Finance\Billing;
 use App\Support\Finance\CancellationTerms;
 use App\Support\Finance\Corrections;
 use App\Support\Forms\Audience;
+use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Notifier;
@@ -133,6 +134,7 @@ class PortalChildController extends Controller
                 $participation = $this->registrations->register($event, $child, $role, $this->guardian($request));
                 if ($form !== null) {
                     $this->answers->save($participation, $form, $values, $this->guardian($request));
+                    app(FieldQuestions::class)->apply($child, $form, $values, portal: true);
                 }
 
                 return $participation;
@@ -159,7 +161,7 @@ class PortalChildController extends Controller
         return view('portal.register-event', [
             'child' => $child, 'event' => $model, 'role' => $eventRole, 'participation' => null, 'editable' => true, 'left' => $eventRole->directLeft(),
             'fields' => $form !== null ? $this->questions($model, $form, $child) : collect(),
-            'values' => old('values', []), 'price' => $billing->price($model, $draft),
+            'values' => old('values', $form !== null ? app(FieldQuestions::class)->prefill($child, $form->fields, []) : []), 'price' => $billing->price($model, $draft),
             'installments' => $model->installments->map(fn (EventInstallment $i) => ['label' => $i->labelText(), 'amount' => $billing->base($model, $i, $draft)])->filter(fn (array $i) => $i['amount'] > 0)->all(),
             'terms' => CancellationTerms::for($draft),
         ]);
@@ -185,6 +187,7 @@ class PortalChildController extends Controller
         $this->answers->normalise($request, $form);
         $values = (array) ($request->validate($this->answers->rules($form, person: $model->person))['values'] ?? []);
         $this->answers->save($model, $form, $values, $this->guardian($request));
+        app(FieldQuestions::class)->apply($child, $form, $values, portal: true);
 
         return redirect()->route('portal.child', $child->public_id)->with('status', __('portal.answers_saved'));
     }

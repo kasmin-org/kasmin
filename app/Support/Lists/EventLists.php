@@ -312,7 +312,7 @@ class EventLists
         $forms = [];
         foreach ($participants as $p) {
             $forms[$p->role_key] ??= $p->event !== null ? $this->answers->form($p->event, $p->role_key) : null;
-            foreach ($forms[$p->role_key]?->fields->reject(fn (FormField $f) => $f->isConfidential()) ?? [] as $field) {
+            foreach ($forms[$p->role_key]?->fields->reject(fn (FormField $f) => $f->isConfidential() || ! self::visibleQuestion($f)) ?? [] as $field) {
                 $questions[$field->form_id.':'.$field->key] = $field;
             }
         }
@@ -430,6 +430,14 @@ class EventLists
         return $this->table($key, [__('lists.name'), ...array_map(fn (array $c) => $c[1]->labelText(), $columns), ...array_map(fn (FormField $q) => $q->labelText(), $questions)], $rows, $marks);
     }
 
+    /** A question on a custom field (V8) shows its answers only to who may see the field. */
+    private static function visibleQuestion(FormField $field): bool
+    {
+        $custom = $field->type === 'person_field' ? $field->personField() : null;
+
+        return $custom === null || PersonFields::visibleNow($custom);
+    }
+
     /**
      * The questions of the event (registration forms of its roles) that are marked for this list, and the form of each
      * role of the participants.
@@ -446,7 +454,7 @@ class EventLists
                 $forms[$p->role_key] = $p->event !== null ? $this->answers->form($p->event, $p->role_key) : null;
             }
             foreach ($forms[$p->role_key]?->fields ?? [] as $field) {
-                if (in_array($list, $field->list_use ?? [], true) && $field->type !== 'repeater') {
+                if (in_array($list, $field->list_use ?? [], true) && $field->type !== 'repeater' && self::visibleQuestion($field)) {
                     $questions[$field->form_id.':'.$field->key] = $field;
                 }
             }

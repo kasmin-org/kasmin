@@ -48,7 +48,8 @@ class PublicController extends Controller
         $form = $this->find($slug);
 
         return response()->json(['data' => ['slug' => $form->slug, 'kind' => $form->kind, 'title' => $form->title, 'intro' => $form->intro, 'state' => $form->state(), 'challenge' => ProofOfWork::enabled() ? ProofOfWork::challenge() : null,
-            'fields' => ($this->forms->questions($form)->fields ?? collect())->map(fn (FormField $f) => ['key' => $f->key, 'type' => $f->type, 'label' => $f->label, 'help' => $f->help, 'required' => $f->required, 'choices' => $f->choices()])->values()->all()]]);
+            // A question on a custom field is described like a question of its type (V8).
+            'fields' => ($this->forms->questions($form)->fields ?? collect())->map(fn (FormField $f) => $f->asAsked())->map(fn (FormField $f) => ['key' => $f->key, 'type' => $f->type, 'label' => $f->label, 'help' => $f->help, 'required' => $f->required, 'choices' => $f->choices()])->values()->all()]]);
     }
 
     /**

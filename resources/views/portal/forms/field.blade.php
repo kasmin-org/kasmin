@@ -1,3 +1,5 @@
+{{-- A question on a custom field is asked like a question of its type (V8). --}}
+@php($field = $field->asAsked())
 @php($name = 'values['.$field->key.']')
 @php($value = $values[$field->key] ?? null)
 @php($id = 'f_'.$field->key)

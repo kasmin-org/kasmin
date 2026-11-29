@@ -29,7 +29,7 @@ class FormField extends Model
     use Auditable;
     use HasInternalKey;
 
-    public const TYPES = ['text', 'textarea', 'select', 'multiselect', 'yes_no', 'number', 'date', 'year_or_no', 'phone', 'email', 'none_or_text', 'repeater', 'person', 'consent'];
+    public const TYPES = ['text', 'textarea', 'select', 'multiselect', 'yes_no', 'number', 'date', 'year_or_no', 'phone', 'email', 'none_or_text', 'repeater', 'person', 'consent', 'person_field'];
 
     /** Value of a "none" answer (distinct from "not answered", SF03). */
     public const NONE = ':none';
@@ -124,5 +124,37 @@ class FormField extends Model
     public function subFieldLabel(string $key): string
     {
         return OneText::of(($this->options['fields'] ?? [])[$key] ?? null) ?: $key;
+    }
+
+    /**
+     * A question that writes into a custom field (V8, type person_field): the field, by its internal key in
+     * options.person_field; null if it is gone or switched off.
+     */
+    public function personField(): ?PersonField
+    {
+        $key = $this->options['person_field'] ?? null;
+
+        return $this->type === 'person_field' && is_string($key) && $key !== '' ? PersonField::query()->where('key', $key)->where('active', true)->first() : null;
+    }
+
+    /**
+     * How the question is asked: a question on a custom field is asked like a question of the matching type (text,
+     * number, date, choice), with the choices of the field. Other questions as they are.
+     */
+    public function asAsked(): self
+    {
+        if ($this->type !== 'person_field') {
+            return $this;
+        }
+        $field = $this->personField();
+        $asked = $this->replicate();
+        $asked->setAttribute('id', $this->getKey());
+        $asked->type = match ($field?->type) {
+            'number' => 'number', 'date' => 'date', 'choice' => 'select', 'choices' => 'multiselect', default => 'text',
+        };
+        $asked->options = in_array($field?->type, ['choice', 'choices'], true) ? ['choices' => array_combine($field->choiceList(), $field->choiceList())] : null;
+        $asked->help = $this->help ?: $field?->help;
+
+        return $asked;
     }
 }

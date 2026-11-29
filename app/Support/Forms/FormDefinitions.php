@@ -5,11 +5,15 @@ namespace App\Support\Forms;
 use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
+use App\Models\PersonField;
 use App\Support\Audit\Audit;
+use App\Support\People\PersonFields;
 use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Form definitions as JSON, for exchange between installations and editing by API and MCP (SF09). Contains no answers.
@@ -45,6 +49,7 @@ class FormDefinitions
     {
         $definition = OneText::collapse($definition, ['name', 'description', 'fields.*.label', 'fields.*.help', 'fields.*.options.choices.*', 'fields.*.options.fields.*']);
         $data = validator($definition, $this->rules())->validate();
+        $this->checkCustomFields($data);
         $form = $into ?? (isset($data['key']) ? Form::query()->where('key', $data['key'])->first() : null)
             ?? Records::findByName(Form::query()->where('kind', $data['kind']), (string) $data['name'], 'name');
         validator(['name' => $data['name']], ['name' => [new UniqueName(Form::query(), $form?->getKey())]])->validate();
@@ -73,6 +78,34 @@ class FormDefinitions
         });
     }
 
+    /**
+     * Questions on custom fields (V8): only in questions of an event, on a custom field that exists here (by its internal
+     * key), is no automatic number, and that whoever saves the form may change.
+     *
+     * @param  array<string, mixed>  $data
+     *
+     * @throws ValidationException|AuthorizationException
+     */
+    private function checkCustomFields(array $data): void
+    {
+        foreach (array_values((array) $data['fields']) as $i => $field) {
+            if (($field['type'] ?? null) !== 'person_field') {
+                continue;
+            }
+            if ($data['kind'] !== 'registration') {
+                throw ValidationException::withMessages(["fields.{$i}.type" => 'Questions on custom fields belong to questions of an event (kind registration).']);
+            }
+            $key = $field['options']['person_field'] ?? null;
+            $custom = is_string($key) ? PersonField::query()->where('key', $key)->first() : null;
+            if ($custom === null || $custom->type === 'auto_number') {
+                throw ValidationException::withMessages(["fields.{$i}.options.person_field" => 'Name a custom field by its internal key (see GET /person-fields); automatic numbers cannot be asked.']);
+            }
+            if (! PersonFields::editableNow($custom)) {
+                throw new AuthorizationException('A question on the custom field '.$custom->name.' needs the right to change it ('.PersonFields::apiScope($custom->edit_area, 'edit').').');
+            }
+        }
+    }
+
     /** @return array<string, mixed> */
     private function rules(): array
     {
@@ -93,7 +126,8 @@ class FormDefinitions
             'fields.*.type' => ['required', Rule::in(FormField::TYPES)],
             'fields.*.label' => ['required', 'string', 'max:500'],
             'fields.*.help' => ['nullable', 'string', 'max:2000'],
-            'fields.*.options' => ['nullable', 'array:choices,other,list,fields,format,number,min,max'],
+            'fields.*.options' => ['nullable', 'array:choices,other,list,fields,format,number,min,max,person_field'],
+            'fields.*.options.person_field' => ['nullable', 'string', 'max:64'],
             'fields.*.options.choices' => ['nullable', 'array', 'max:200'],
             'fields.*.options.choices.*' => ['string', 'max:200'],
             'fields.*.options.fields' => ['nullable', 'array', 'max:10'],

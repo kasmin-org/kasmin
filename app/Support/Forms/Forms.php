@@ -10,11 +10,13 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Mail\Notifier;
+use App\Support\People\PersonFields;
 use App\Support\Webhooks\Webhooks;
 use Closure;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use InvalidArgumentException;
 
 /**
  * Validation, versions, status and emergency contacts of person forms (safety sheet, profile forms).
@@ -84,7 +86,14 @@ class Forms
         foreach ($form->fields as $field) {
             $text = trim((string) (is_scalar($other[$field->key] ?? null) ? $other[$field->key] : ''));
             $value = $values[$field->key] ?? null;
-            if ($field->type === 'year_or_no' && is_string($value)) {
+            if ($field->type === 'person_field' && ($custom = $field->personField()) !== null) {
+                // Stored as the custom field stores it (choices as written there, dates as YYYY-MM-DD); a wrong value
+                // stays as it is and is refused by the rules.
+                try {
+                    $values[$field->key] = app(PersonFields::class)->normalise($custom, is_array($value) ? array_values(array_filter($value, fn ($v) => $v !== null && $v !== '')) : $value);
+                } catch (InvalidArgumentException) {
+                }
+            } elseif ($field->type === 'year_or_no' && is_string($value)) {
                 $values[$field->key] = match (mb_strtolower(trim($value))) {
                     'no', mb_strtolower((string) __('forms.no')) => 'no',
                     'unknown', mb_strtolower((string) __('forms.unknown')) => 'unknown',
@@ -157,6 +166,11 @@ class Forms
         foreach ($form->fields as $field) {
             $base = 'values.'.$field->key;
             $presence = $field->required ? 'required' : 'nullable';
+            if ($field->type === 'person_field') {
+                $rules[$base] = [$presence, $this->customField($field)];
+
+                continue;
+            }
             $rules[$base] = match ($field->type) {
                 'text', 'phone' => [$presence, 'string', 'max:500', ...$this->format($field)],
                 'textarea' => [$presence, 'string', 'max:5000'],
@@ -200,6 +214,22 @@ class Forms
             $text = $field->allowsOther() && str_starts_with($value, FormField::OTHER) ? trim(substr($value, strlen(FormField::OTHER))) : '';
             if ($text === '' || mb_strlen($text) > 200) {
                 $fail(__($field->allowsOther() ? 'forms.other_required' : 'validation.in', ['attribute' => $field->labelText()]));
+            }
+        };
+    }
+
+    /** A question on a custom field takes what the field takes (V8). */
+    private function customField(FormField $field): Closure
+    {
+        return function (string $attribute, mixed $value, Closure $fail) use ($field): void {
+            $custom = $field->personField();
+            if ($custom === null) {
+                return; // the field is gone: the answer stays an answer
+            }
+            try {
+                app(PersonFields::class)->normalise($custom, $value);
+            } catch (InvalidArgumentException $e) {
+                $fail($field->labelText().': '.$e->getMessage());
             }
         };
     }

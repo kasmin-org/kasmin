@@ -5,9 +5,12 @@ namespace App\Filament\Resources\Forms\Schemas;
 use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
+use App\Models\PersonField;
+use App\Models\User;
 use App\Support\Forms\Audience;
 use App\Support\Forms\ChoiceLists;
 use App\Support\Forms\Formats;
+use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Repeater;
@@ -54,7 +57,8 @@ class FormForm
                     ->mutateRelationshipDataBeforeSaveUsing(fn (array $data) => self::fromRows($data))
                     ->mutateRelationshipDataBeforeCreateUsing(fn (array $data) => self::fromRows($data))
                     ->schema([
-                        Select::make('type')->label(__('admin.form.type'))->options(__('admin.form.types'))->required()->live(),
+                        // Questions on custom fields (V8) only in questions of an event, which answer once.
+                        Select::make('type')->label(__('admin.form.type'))->options(fn ($get) => $get('../../kind') === 'registration' ? __('admin.form.types') : array_diff_key((array) __('admin.form.types'), ['person_field' => 1]))->required()->live(),
                         TextInput::make('label')->label(__('admin.form.label'))->required(),
                         TextInput::make('help')->label(__('admin.form.help')),
                         Select::make('sensitivity')->label(__('admin.form.sensitivity'))->options(__('admin.form.sensitivities'))->default('normal')->required()
@@ -89,6 +93,8 @@ class FormForm
             Toggle::make('options.other')->label(__('admin.form.allow_other'))->inline(false)->visible($is('select', 'multiselect')),
             $rows('options.fields', __('admin.form.sub_fields'), __('admin.form.add_field'))->visible($is('repeater')),
             Toggle::make('options.number')->label(__('admin.form.with_number'))->inline(false)->visible($is('person')),
+            Select::make('options.person_field')->label(__('person_fields.singular'))->options(fn () => self::customFields())->required($is('person_field'))->visible($is('person_field'))
+                ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.question_hint')),
             Select::make('options.format')->label(__('admin.form.format'))->options(Formats::options())->visible($is('text', 'person'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.form.hints.format')),
             TextInput::make('options.min')->label(__('admin.form.min'))->numeric()->visible($is('number')),
             TextInput::make('options.max')->label(__('admin.form.max'))->numeric()->visible($is('number')),
@@ -127,6 +133,15 @@ class FormForm
         }
 
         return $data;
+    }
+
+    /** @return array<string, string> the custom fields the user may change, internal key => name (no automatic numbers) */
+    private static function customFields(): array
+    {
+        $user = auth()->user();
+
+        return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => $f->type !== 'auto_number' && PersonFields::mayEdit($user instanceof User ? $user : null, $f))
+            ->mapWithKeys(fn (PersonField $f) => [$f->key => $f->name])->all();
     }
 
     /** @return list<string> */

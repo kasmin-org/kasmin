@@ -262,6 +262,18 @@ class RecurrencesTest extends TestCase
         $this->assertSame(0, EventRecurrence::query()->count());
     }
 
+    public function test_cancelling_needs_the_right_to_edit_the_event(): void
+    {
+        // The treasurer opens every event for its prices, but may not change its status: neither cancel nor reinstate it.
+        $treasurer = Person::factory()->create(['first_name' => 'Tess', 'birth_date' => '1990-01-01']);
+        $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
+        $this->actingAs(self::loginAddress($treasurer->id, 'tess@example.org'))->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertOk()->assertActionHidden('cancel_event');
+        $this->evening->forceFill(['status' => 'cancelled'])->saveQuietly();
+        Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionHidden('reinstate_event');
+        $this->assertSame('cancelled', $this->evening->refresh()->status);
+    }
+
     public function test_rights_of_who_creates_own_events(): void
     {
         $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);

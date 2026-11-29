@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Filament\Resources\Events\EventResource;
 use App\Models\Event;
 use App\Models\EventRecurrence;
+use App\Support\Auth\Permissions;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
 use Carbon\CarbonImmutable;
@@ -99,13 +100,14 @@ final class RecurrenceActions
     {
         return Action::make('cancel_event')->label(fn () => __($event()->getAttribute('recurrence_id') !== null ? 'calendar.recurrence.cancel' : 'calendar.recurrence.cancel_event'))
             ->icon('heroicon-o-x-circle')->color('danger')->requiresConfirmation()
-            ->visible(fn () => ! $event()->is_template && $event()->status !== 'cancelled' && EventResource::canEdit($event()))
+            ->visible(fn () => ! $event()->is_template && $event()->status !== 'cancelled' && self::mayEdit($event()))
             ->modalDescription(function () use ($event) {
                 $people = $event()->participations()->whereIn('status', ['requested', 'registered', 'confirmed', 'waitlist', 'offered'])->count();
 
                 return __('calendar.recurrence.cancel_hint').($people > 0 ? ' '.trans_choice('calendar.recurrence.cancel_people', $people, ['count' => $people]) : '');
             })
             ->action(function () use ($event) {
+                abort_unless(self::mayEdit($event()), 403);
                 $event()->update(['status' => 'cancelled']);
                 Notification::make()->title(__('calendar.recurrence.cancelled_done'))->success()->send();
             });
@@ -115,9 +117,10 @@ final class RecurrenceActions
     private static function reinstate(\Closure $event): Action
     {
         return Action::make('reinstate_event')->label(__('calendar.recurrence.reinstate'))->icon('heroicon-o-arrow-uturn-left')->color('gray')
-            ->visible(fn () => $event()->status === 'cancelled' && EventResource::canEdit($event()))
+            ->visible(fn () => $event()->status === 'cancelled' && self::mayEdit($event()))
             ->schema([Select::make('status')->label(__('admin.event.status'))->options(collect(__('events.event_status'))->except('cancelled')->all())->default('announced')->required()])
             ->action(function (array $data) use ($event) {
+                abort_unless(self::mayEdit($event()), 403);
                 $event()->update(['status' => (string) $data['status']]);
                 Notification::make()->title(__('calendar.recurrence.reinstated', ['status' => __('events.event_status.'.$data['status'])]))->success()->send();
             });
@@ -260,6 +263,15 @@ final class RecurrenceActions
             'added' => $days($plan['added']), 'removed' => $days($plan['removed']),
             'kept' => $plan['kept'] === [] ? '–' : implode(', ', array_map(fn (array $k) => Carbon::parse($k['date'])->isoFormat('L').' ('.$k['reason'].')', $plan['kept'])),
         ]);
+    }
+
+    /**
+     * Whether the logged-in person may change the event itself (Events: edit, also for the own events). EventResource::canEdit
+     * also lets finance roles in for the prices; the status of the event is not theirs.
+     */
+    private static function mayEdit(Event $event): bool
+    {
+        return Permissions::currentEvent($event->id, 'edit');
     }
 
     private static function event(mixed $record): Event

@@ -217,7 +217,9 @@ class LettersTest extends TestCase
 
     public function test_the_treasurer_prints_the_invoices_by_post_and_others_do_not_see_the_letters(): void
     {
-        $letter = app(Composer::class)->queue('application_welcome', $this->kim);
+        $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->kim, [['description' => 'Membership fee 2027', 'amount_cents' => 4500]]));
+        $this->assertTrue(app(Invoices::class)->send($invoice));
+        $letter = OutgoingMail::query()->where('channel', 'post')->sole();
         $treasurer = Person::factory()->create(['locale' => 'en']);
         $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
         $leader = Person::factory()->create(['locale' => 'en']);
@@ -226,7 +228,7 @@ class LettersTest extends TestCase
         $this->actingAs(self::loginAddress($treasurer->id, 'treasurer@example.org'))->withSession(['two_factor_passed' => true]);
         $this->get('/admin/letters')->assertOk()->assertSee('Kim Krause');
         Livewire::test(ListLetters::class)->assertTableBulkActionVisible('printed')->callTableBulkAction('printed', [$letter]);
-        $this->assertSame('printed', $letter?->refresh()->status);
+        $this->assertSame('printed', $letter->refresh()->status);
 
         $this->actingAs($leader)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/letters')->assertForbidden();
@@ -236,6 +238,40 @@ class LettersTest extends TestCase
         $this->withToken($finance)->postJson('/api/v1/letters/printed', ['ids' => [$letter->id], 'printed' => false])->assertOk()->assertJsonPath('data.changed', 1);
         $this->withToken($people)->getJson('/api/v1/letters')->assertForbidden();
         $this->withToken($people)->get('/api/v1/labels?letters=1')->assertForbidden();
+    }
+
+    /**
+     * F2 (0.36): who has only the finance – the treasurer, the auditor who only reads the accounting – sees the letters about
+     * invoices, not the mailings, invitations and mails of automations with their texts and addresses.
+     */
+    public function test_the_finance_alone_sees_only_the_letters_about_invoices(): void
+    {
+        $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->kim, [['description' => 'Membership fee 2027', 'amount_cents' => 4500]]));
+        app(Invoices::class)->send($invoice);
+        $bill = OutgoingMail::query()->where('channel', 'post')->sole();
+        $private = app(Composer::class)->queue('application_welcome', Person::factory()->create(['first_name' => 'Pia', 'last_name' => 'Private', 'locale' => 'en',
+            'street' => 'Secret way 7', 'postal_code' => '1234', 'city' => 'Hilltown', 'postal_mail' => true]));
+        $this->assertNotNull($private);
+        $readers = [];
+        foreach (['treasurer', 'auditor'] as $key) {
+            $person = Person::factory()->create(['locale' => 'en']);
+            $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $key)->value('id')]);
+            $readers[] = self::loginAddress($person->id, $key.'@example.org');
+        }
+        foreach ($readers as $reader) {
+            $this->actingAs($reader)->withSession(['two_factor_passed' => true]);
+            $this->get('/admin/letters')->assertOk()->assertSee('Kim Krause')->assertDontSee('Pia Private')->assertDontSee('Secret way 7');
+            Livewire::test(ListLetters::class)->assertCanSeeTableRecords([$bill])->assertCanNotSeeTableRecords([$private]);
+        }
+        $this->actAsAdmin();
+        Livewire::test(ListLetters::class)->assertCanSeeTableRecords([$bill, $private]);
+
+        $finance = ApiToken::issue($this->admin, 'finance', ['finance:read', 'finance:write', 'people:read'])['plain'];
+        $this->assertSame([$bill->id], array_column((array) $this->withToken($finance)->getJson('/api/v1/letters')->assertOk()->json('data'), 'id'));
+        $this->withToken($finance)->get('/api/v1/letters/pdf?ids='.$private->id)->assertUnprocessable();
+        $this->withToken($finance)->postJson('/api/v1/letters/printed', ['ids' => [$private->id]])->assertOk()->assertJsonPath('data.changed', 0);
+        $mail = ApiToken::issue($this->admin, 'mail', ['mail:read'])['plain'];
+        $this->assertEqualsCanonicalizing([$bill->id, $private->id], array_column((array) $this->withToken($mail)->getJson('/api/v1/letters')->assertOk()->json('data'), 'id'));
     }
 
     public function test_address_labels_for_a_selection_a_group_and_from_a_start_label(): void

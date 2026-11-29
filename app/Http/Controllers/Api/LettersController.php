@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -18,7 +19,8 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Letters for people without e-mail (V10): the print queue ("To print"), its PDF for window envelopes, marking letters as
  * printed, and address labels. Scopes: mail:read or finance:read (the letters and their PDF – as in the admin interface,
- * the treasurer prints the invoices), mail:write or finance:write (marking); labels need people:read. The PDFs are files:
+ * the treasurer prints the invoices; with finance:* alone only the letters about invoices and to organisations), mail:write or
+ * finance:write (marking); labels need people:read. The PDFs are files:
  * REST only (not MCP).
  */
 class LettersController extends ApiController
@@ -32,11 +34,11 @@ class LettersController extends ApiController
         $this->eitherScope('mail:read', 'finance:read');
         $data = $request->validate(['status' => ['sometimes', 'nullable', Rule::in(['print', 'printed', 'held', 'all'])]]);
         $status = $data['status'] ?? 'print';
-        $page = OutgoingMail::query()->where('channel', 'post')->with('person', 'organisation')
+        $page = $this->visible(OutgoingMail::query()->where('channel', 'post'))->with('person', 'organisation')
             ->when($status !== 'all', fn ($q) => $q->where('status', $status))->orderBy('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (OutgoingMail $m) => self::letter($m))->values(),
-            'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'waiting' => Letters::waiting()->count()]]);
+            'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage(), 'waiting' => $this->visible(Letters::waiting())->count()]]);
     }
 
     /** One PDF of the letters (ids, comma-separated or as a list; default: all waiting), as "To print" makes it. Marks nothing. */
@@ -44,7 +46,7 @@ class LettersController extends ApiController
     {
         $this->eitherScope('mail:read', 'finance:read');
         $ids = self::ids($request->query('ids'));
-        $letters = ($ids === [] ? Letters::waiting() : OutgoingMail::query()->where('channel', 'post')->whereIn('id', $ids)->orderBy('id'))->with('person', 'organisation')->get();
+        $letters = $this->visible($ids === [] ? Letters::waiting() : OutgoingMail::query()->where('channel', 'post')->whereIn('id', $ids)->orderBy('id'))->with('person', 'organisation')->get();
         try {
             $pdf = app(Letters::class)->pdf($letters);
         } catch (RuntimeException $e) {
@@ -59,11 +61,11 @@ class LettersController extends ApiController
     {
         $this->eitherScope('mail:write', 'finance:write');
         $data = $request->validate(['ids' => ['required', 'array', 'min:1', 'max:1000'], 'ids.*' => ['integer'], 'printed' => ['sometimes', 'boolean']]);
-        $ids = array_values(array_map('intval', $data['ids']));
+        $ids = $this->visible(OutgoingMail::query()->whereIn('id', array_map('intval', $data['ids'])))->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
         $person = ApiContext::token()?->person;
         $count = ($data['printed'] ?? true) ? app(Letters::class)->markPrinted($ids, $person) : app(Letters::class)->unmark($ids);
 
-        return response()->json(['data' => ['changed' => $count, 'waiting' => Letters::waiting()->count()]]);
+        return response()->json(['data' => ['changed' => $count, 'waiting' => $this->visible(Letters::waiting())->count()]]);
     }
 
     /**
@@ -80,7 +82,7 @@ class LettersController extends ApiController
         ]);
         if ((bool) ($data['letters'] ?? false)) {
             $this->eitherScope('mail:read', 'finance:read');
-            $found = Labels::ofLetters(Letters::waiting()->with('person', 'organisation')->get());
+            $found = Labels::ofLetters($this->visible(Letters::waiting())->with('person', 'organisation')->get());
         } elseif (isset($data['group'])) {
             $found = Labels::ofPeople(Labels::membersOf(Group::query()->findOrFail((int) $data['group'])));
         } else {
@@ -98,6 +100,18 @@ class LettersController extends ApiController
         }
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="labels.pdf"', 'X-Labels-Missing' => (string) $found['missing']]);
+    }
+
+    /**
+     * The letters the token may see (F2, 0.36): with mail:read or mail:write all, with the finance scopes alone those about invoices and to
+     * organisations.
+     *
+     * @param  Builder<OutgoingMail>  $query
+     * @return Builder<OutgoingMail>
+     */
+    private function visible(Builder $query): Builder
+    {
+        return Letters::visible($query, ApiContext::allows('mail:read') || ApiContext::allows('mail:write'));
     }
 
     /** One of two scopes: the letters belong to the mailings and – as invoices – to the finance. */

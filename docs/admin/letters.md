@@ -9,7 +9,10 @@ a group or the letters complete it (since 0.35).
 
 Who can use it: the page *To print* and the PDF for the roles with the permission *Mailings and mail log* or *Finance*
 (view) – the treasurer prints the invoices, the board the invitations; marking letters as printed for those who may change
-one of them (edit, e.g. *Administrator*, *Board*, *Treasurer*). *By post* on a person and the labels in the list of people
+one of them (edit, e.g. *Administrator*, *Board*, *Treasurer*). Who has *Finance* but not *Mailings and mail log* (the
+treasurer, the auditor) sees only the letters about invoices – invoice, payment reminders, payment confirmation – and those
+to organisations; mailings, invitations and the mails of automations stay with the mailings, with their texts and addresses.
+The same for REST: with `finance:*` alone only those letters, with `mail:read` or `mail:write` all. *By post* on a person and the labels in the list of people
 for the roles with the permission *People, legal guardians, groups* (view for labels, edit for *by post*).
 
 ## 1. By post

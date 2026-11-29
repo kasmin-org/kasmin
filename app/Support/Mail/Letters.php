@@ -3,6 +3,7 @@
 namespace App\Support\Mail;
 
 use App\Models\Invoice;
+use App\Models\MailTemplate;
 use App\Models\Organisation;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -25,6 +26,23 @@ use RuntimeException;
  */
 class Letters
 {
+    /** The mail templates about invoices (IN06, DU01, PY04): their letters belong to the finance – the treasurer prints them. */
+    public const FINANCE_TEMPLATES = ['invoice', 'payment_reminder', 'payment_overdue', 'payment_confirmation'];
+
+    /**
+     * Only the letters somebody may see (F2, 0.36): who sees the mailings sees every letter; who has only the finance sees
+     * the letters about invoices and those to organisations (they get no others) – not the texts and addresses of mailings,
+     * invitations and automations.
+     *
+     * @param  Builder<OutgoingMail>  $query
+     * @return Builder<OutgoingMail>
+     */
+    public static function visible(Builder $query, bool $everything): Builder
+    {
+        return $everything ? $query : $query->where(fn (Builder $q) => $q->whereNotNull('organisation_id')
+            ->orWhereIn('mail_template_id', MailTemplate::query()->whereIn('key', self::FINANCE_TEMPLATES)->select('id')));
+    }
+
     /**
      * The letters waiting to be printed, the oldest first.
      *

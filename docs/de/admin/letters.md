@@ -9,7 +9,11 @@ Auswahl von Personen, eine Gruppe oder die Briefe ergänzen das (seit 0.35).
 
 Wer es nutzen kann: die Seite *Zu drucken* und das PDF die Rollen mit dem Recht *Aussendungen und Mail-Protokoll* oder
 *Finanzen* (ansehen) – die Kassierin druckt die Rechnungen, der Vorstand die Einladungen; als gedruckt markieren, wer eines
-davon ändern darf (bearbeiten, z. B. *Administration*, *Vorstand*, *Finanzen*). *Per Post* bei einer Person und die Etiketten
+davon ändern darf (bearbeiten, z. B. *Administration*, *Vorstand*, *Finanzen*). Wer *Finanzen* hat, aber nicht
+*Aussendungen und Mail-Protokoll* (die Kassierin, die Rechnungsprüfung), sieht nur die Briefe zu Rechnungen – Rechnung,
+Zahlungserinnerungen, Zahlungsbestätigung – und die an Organisationen; Aussendungen, Einladungen und die Mails von
+Automationen bleiben mit Text und Anschrift bei den Aussendungen. Ebenso über REST: nur mit `finance:*` nur diese Briefe, mit
+`mail:read` oder `mail:write` alle. *Per Post* bei einer Person und die Etiketten
 in der Personenliste die Rollen mit dem Recht *Personen, Erziehungsberechtigte, Gruppen* (ansehen für Etiketten, bearbeiten für
 *per Post*).
 

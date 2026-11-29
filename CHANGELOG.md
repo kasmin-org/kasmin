@@ -27,7 +27,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   to them – invoices, reminders, payment confirmations, mailings and invitations, the mails of automations – becomes a
   **letter** instead (also with an e-mail address; never a newsletter): an entry of the mail log with the address *by post*
   and the status *To print*, never sent by the queue. The new page **Communication → To print** (with the number waiting in the
-  menu; for the permissions *Mailings and mail log* or *Finance*) prints them as **one PDF** – every letter on its own pages
+  menu; for the permissions *Mailings and mail log* or *Finance* – with *Finance* alone, also via REST, only the letters about
+  invoices and to organisations) prints them as **one PDF** – every letter on its own pages
   with the address field for window envelopes (DIN 5008 form B / ÖNORM A 1080: 20 mm from the left, 45 mm from the top, fold
   and hole marks), the subject and the text of the mail with links written out and no personal login link, its invoices on
   pages of their own behind it – and marks them as printed (or puts them back); the address is the one at the time of

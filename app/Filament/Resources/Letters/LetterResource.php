@@ -71,9 +71,25 @@ class LetterResource extends Resource
         return Permissions::current('mailings', 'edit') || Permissions::current('finance', 'edit');
     }
 
+    /** Whether the person sees every letter (mailings), or only those of the finance (F2). */
+    public static function seesAll(): bool
+    {
+        return Permissions::current('mailings');
+    }
+
+    /**
+     * The letters waiting that the person may see.
+     *
+     * @return Builder<OutgoingMail>
+     */
+    public static function waiting(): Builder
+    {
+        return Letters::visible(Letters::waiting(), self::seesAll());
+    }
+
     public static function getNavigationBadge(): ?string
     {
-        $count = Letters::waiting()->count();
+        $count = self::waiting()->count();
 
         return $count > 0 ? (string) $count : null;
     }
@@ -85,7 +101,7 @@ class LetterResource extends Resource
 
     public static function getEloquentQuery(): Builder
     {
-        return parent::getEloquentQuery()->where('channel', 'post')->with('person', 'organisation');
+        return Letters::visible(parent::getEloquentQuery()->where('channel', 'post'), self::seesAll())->with('person', 'organisation');
     }
 
     /**

@@ -42,7 +42,8 @@ gelöscht werden.
 
 Das Lesen der Buchhaltung wird vermerkt, wo Daten Kasmin verlassen oder ein Beleg geöffnet wird: `accounting.report_exported` (ein Bericht als
 Excel, CSV oder PDF), `accounting.report_pack_created` (das Berichtspaket für die Rechnungsprüfung), `accounting.journal_exported` (der Export
-für die Steuerberatung, mit Aufbau und ob Namen dabei waren), `journal.receipt_viewed` und `expense_claim.receipt_viewed`. Die Rolle
+für die Steuerberatung, mit Aufbau und ob Namen dabei waren), `journal.receipt_viewed`, `expense_claim.receipt_viewed` und
+`supplier_invoice.receipt_viewed`. Die Rolle
 *Rechnungsprüfung* liest das Protokoll selbst nicht mehr: Es enthält Anmeldungen, IP-Adressen und Änderungen an Personen, die nicht zur
 Buchhaltung gehören (siehe [Rollen und Rechte](roles.md#rechnungsprüfung)).
 

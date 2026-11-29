@@ -17,7 +17,7 @@ claim or a supplier invoice on an expense account).
 
 Many countries let **low-value assets** be booked as an expense at once (in Austria up to 1,000 € without VAT, in
 Germany up to 800 €; other countries differ). Kasmin does not decide this: book such things on an expense account.
-Confirm the limits that apply to you with your tax advisor.
+Confirm the limits that apply to you with your tax adviser.
 
 ## 2. Registering an asset
 
@@ -87,7 +87,7 @@ things are bought in the middle of a year. Months give the exact amount for ever
 easy to check by hand. German tax law prescribes monthly depreciation in the year of the purchase; Austrian tax law
 allows a simplification (a full year if the asset was used more than six months of the year, otherwise a half year –
 the *Halbjahresregel*), which Kasmin does not apply. For the books of a club monthly depreciation is the exact value;
-ask your tax advisor whether you need the half-year rule for taxes.
+ask your tax adviser whether you need the half-year rule for taxes.
 
 **Periods that start in the middle of a month:** with periods from 19 October to 18 October, the month of November
 starts on 1 November and belongs to the period of that day; a tent bought on 25 October counts October in the period of
@@ -108,6 +108,7 @@ results of the cost centres in the preview already contain it:
 
 ```
 Close the period
+  0. deposits of events of the period      moved into it first (see Accounting → Deposits)
   1. depreciation of the fixed assets      booked on the cost centre of each asset
   2. allocation of the allocated cost centres  depreciation of the administration is allocated too
   3. results into the funds                    income and expenses back to 0
@@ -156,7 +157,8 @@ Things the organisation already owns when it starts with Kasmin are registered w
 cost and *already booked*:
 
 - **By the plan** (*Book value at the start* empty): what fell due before the first period is taken as depreciated then;
-  the register shows the **book value at the start**, which belongs into the opening booking (*Equipment* to *Funds*).
+  the register shows the **book value at the start**, which you type in as a booking on the start day (*Equipment* to *Funds*;
+  the opening Kasmin makes does not contain it).
 - **With an opening value**: if your previous books show another value (e.g. other software, the half-year rule), enter
   it as *Book value at the start of the accounting*. Kasmin depreciates this value evenly over the months of the useful
   life that are left.

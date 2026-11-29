@@ -5,6 +5,7 @@ namespace App\Filament\Support;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Event;
+use App\Models\JournalLine;
 use App\Support\Accounting\Accounting;
 use App\Support\Settings;
 use Filament\Forms\Components\Select;
@@ -26,7 +27,8 @@ class AccountingFields
 
     /**
      * The events a booking can be for (0.33): not templates, not ended more than a year ago, also years ahead (a deposit
-     * for a later camp); with $center only those of that cost centre – the one of their series, else the standard one.
+     * for a later camp); with $center only those of that cost centre – the one of their series, else the standard one. All
+     * of them: the window keeps the list short, and a limit would leave out the events furthest ahead first.
      *
      * @return array<int, string>
      */
@@ -34,9 +36,25 @@ class AccountingFields
     {
         $standard = CostCenter::default()->id;
 
-        return Event::query()->with('series')->where('ends_at', '>=', now()->subYear())->orderBy('starts_at')->limit(200)->get()
+        return Event::query()->with('series')->where('ends_at', '>=', now()->subYear())->orderBy('starts_at')->get()
             ->filter(fn (Event $e) => $center === null || ! Accounting::costCenters() || ($e->costCenterId() ?? $standard) === $center)
-            ->mapWithKeys(fn (Event $e) => [$e->id => $e->title.' ('.$e->starts_at->isoFormat('L').')'])->all();
+            ->mapWithKeys(fn (Event $e) => [$e->id => self::label($e)])->all();
+    }
+
+    /**
+     * The events bookings name, newest first – for the filter of the bookings, also events that ended long ago.
+     *
+     * @return array<int, string>
+     */
+    public static function bookedEvents(): array
+    {
+        return Event::query()->whereIn('id', JournalLine::query()->whereNotNull('event_id')->select('event_id'))->orderByDesc('starts_at')->get()
+            ->mapWithKeys(fn (Event $e) => [$e->id => self::label($e)])->all();
+    }
+
+    private static function label(Event $event): string
+    {
+        return $event->title.' ('.$event->starts_at->isoFormat('L').')';
     }
 
     public static function costCenter(string $hint): Select

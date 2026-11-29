@@ -20,7 +20,7 @@ und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht dense
 | Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – |
 | Mailkonten und Absender | bearbeiten | – | – | – | – | – |
 | Automatisierungen | bearbeiten | bearbeiten | – | – | – | – |
-| Einstellungen | bearbeiten | bearbeiten | Rechnungsdaten | – | – | – |
+| Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – |
 | Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – |
 | Sicherheitsblätter und Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – |
 | Protokoll | bearbeiten | – | – | – | – | – |

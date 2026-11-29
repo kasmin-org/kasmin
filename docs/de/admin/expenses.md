@@ -10,7 +10,7 @@ Belegen abgerechnet.
 Wer es nutzen kann: im Portal jede Person mit einer Rolle im Team (z. B. *Betreuung*) und alle, die schon eine Auslage
 oder einen Vorschuss haben – jede Person sieht nur ihre eigenen. In der Verwaltung *Buchhaltung → Auslagen* und
 *Vorschüsse* für die Rollen mit dem Recht *Finanzen* (*Administration*, *Vorstand*, *Finanzen*; die
-*Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Buchhaltung → Einstellungen → Perioden*). Ist
+*Rechnungsprüfung* nur lesend). Die Buchhaltung braucht eine erste Periode (*Buchhaltung → Einstellungen → Buchungsperioden*). Ist
 *Buchhaltung verwenden* ausgeschaltet, gibt es keine Auslagen, Vorschüsse und Pauschalen – auch nicht im Portal (siehe
 [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
 
@@ -43,8 +43,8 @@ Schalter, wer freigeben kann.
 
 **Warum mindestens zwei.** Kann nur eine Person freigeben, ließen sich ihre eigenen Auslagen – und jede Auslage, die sie
 für jemand anderen eingetragen hat – nie freigeben: Das Prinzip würde die Arbeit blockieren, statt sie zu schützen. Darum
-lässt es sich nur einschalten, solange mindestens zwei Personen freigeben können, z. B. eine Administratorin und ein
-Kassier oder zwei Personen mit *Finanzen – Bearbeiten*. Sonst zeigt die Seite einen Hinweis und der Schalter bleibt aus;
+lässt es sich nur einschalten, solange mindestens zwei Personen freigeben können, z. B. eine Administrator:in und eine
+Kassier:in oder zwei Personen mit *Finanzen – Bearbeiten*. Sonst zeigt die Seite einen Hinweis und der Schalter bleibt aus;
 `PATCH /settings` antwortet mit `422` und demselben Hinweis.
 
 **Wenn später weniger als zwei bleiben** – eine Rolle läuft mit ihrem Datum ab oder wird entfernt, ein Zugang wird

@@ -170,4 +170,28 @@ class ExpenseClaimsAdminTest extends TestCase
         $this->withToken($write)->postJson('/api/v1/advances/'.$advance['id'].'/settle', ['returned' => 50, 'account' => 'cash', 'date' => now()->toDateString()])->assertOk()->assertJsonPath('data.open', 0);
         $this->withToken($read)->getJson('/api/v1/advances?settled=1')->assertOk()->assertJsonPath('meta.total', 1);
     }
+
+    public function test_via_mcp_a_person_gets_another_iban_only_with_approvals_decide(): void
+    {
+        $admin = $this->user('administrator', 'Ada');
+        $this->kim->forceFill(['payout_iban' => 'AT483200000012345864'])->save();
+        Settings::set('ai_processing', 'non_confidential');
+        $call = fn (array $scopes, array $arguments) => $this->withToken(ApiToken::issue($admin, 'assistant', array_values($scopes), true)['plain'])
+            ->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'create_expense_claim',
+                'arguments' => ['person' => $this->kim->public_id, 'date' => now()->toDateString(), 'amount' => 12.5, 'purpose' => 'Paper'] + $arguments]])->assertOk();
+
+        // A prompt injection must not send the next payout elsewhere: the tool does not offer the IBAN, and REST refuses it via MCP.
+        $refused = $call(['finance:read', 'finance:write'], ['iban' => 'DE89370400440532013000']);
+        $this->assertTrue((bool) $refused->json('result.isError'));
+        $this->assertStringContainsString('approvals:decide', (string) $refused->json('result.content.0.text'));
+        $this->assertSame(['AT483200000012345864', 0], [$this->kim->refresh()->payout_iban, ExpenseClaim::query()->count()]);
+        // The same IBAN again (written differently) is fine; with approvals:decide another one too; REST keeps finance:write for it.
+        $this->assertFalse((bool) $call(['finance:read', 'finance:write'], ['iban' => 'at48 3200 0000 1234 5864'])->json('result.isError'));
+        $this->assertFalse((bool) $call(['finance:read', 'finance:write', 'approvals:decide'], ['iban' => 'DE89370400440532013000'])->json('result.isError'));
+        $this->assertSame('DE89370400440532013000', $this->kim->refresh()->payout_iban);
+        $this->withToken(ApiToken::issue($admin, 'rest', ['finance:read', 'finance:write'])['plain'])->postJson('/api/v1/expense-claims', ['person' => $this->kim->public_id,
+            'date' => now()->toDateString(), 'amount' => 3, 'purpose' => 'Glue', 'iban' => 'AT483200000012345864'])->assertCreated();
+        $this->assertSame('AT483200000012345864', $this->kim->refresh()->payout_iban);
+    }
 }

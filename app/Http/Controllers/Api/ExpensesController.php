@@ -12,6 +12,7 @@ use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -54,6 +55,12 @@ class ExpensesController extends ApiController
         $person = $this->person((string) $data['person']);
         $event = isset($data['event']) ? $this->event((string) $data['event']) : null;
         $claims = app(ExpenseClaims::class);
+        // Via MCP without approvals:decide a person gets no IBAN and no other one: a prompt injection must not send the next
+        // payout elsewhere (as for suppliers); the same IBAN again is fine.
+        if (filled($data['iban'] ?? null) && ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')
+            && Iban::normalise((string) $data['iban']) !== Iban::normalise((string) $person->payout_iban)) {
+            throw new AuthorizationException('Via MCP, giving a person an IBAN for refunds or another one needs the scope approvals:decide.');
+        }
         try {
             if (filled($data['iban'] ?? null)) {
                 $claims->setIban($person, (string) $data['iban']);

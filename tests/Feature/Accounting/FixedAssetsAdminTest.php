@@ -12,6 +12,7 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\FixedAssets;
@@ -90,6 +91,24 @@ class FixedAssetsAdminTest extends TestCase
 
         $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/fixed-assets')->assertOk()->assertDontSee('Register asset');
+    }
+
+    public function test_a_disposal_after_the_last_period_names_the_period_in_the_way(): void
+    {
+        $tent = app(FixedAssets::class)->register(['name' => 'Tent', 'acquired_on' => '2027-03-15', 'cost_cents' => 120000, 'useful_life_years' => 5,
+            'account_id' => Account::system('fixed_assets')->id, 'depreciation_account_id' => Account::system('depreciation')->id, 'acquisition' => 'existing']);
+        $this->travelTo('2028-01-10 10:00');
+        try {
+            app(FixedAssets::class)->dispose($tent, '2028-01-05', 0, null, 'Broken');
+            $this->fail('refused');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString('after the last period “2027”', $e->getMessage());
+        }
+        // The field says it at once, below the date, before saving (R12).
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageFixedAssets::class)->callTableAction('dispose', $tent, ['date' => '2028-01-05', 'note' => 'Broken'])
+            ->assertHasTableActionErrors(['date']);
+        $this->assertNull($tent->refresh()->disposed_on);
     }
 
     public function test_a_supplier_invoice_on_an_asset_account_registers_the_asset_and_the_closing_preview_and_report_show_it(): void

@@ -159,7 +159,7 @@ Good to know:
   and enter which column holds date, amount, reference and (optional) name and IBAN. The mapping is remembered.
   Incoming payments are matched with the invoices here; outgoing lines (negative amounts) go to *Accounting → Outgoing
   payments* and are matched with the payouts already booked, see [Bank reconciliation](bank-reconciliation.md). With more
-  than one bank account the import asks which one the statement belongs to. The same row imported twice is detected. The
+  than one bank account the import asks which one the statement belongs to. A row is skipped when the same file is imported again (rows that are alike within one file are all imported). The
   file is deleted afterwards.
 - Matching:
   - **Matched automatically** – the reference contains the RF reference or the invoice number and the amount is not
@@ -330,8 +330,8 @@ an event to *Other income*.
 
 **Cost centre of a line** (the field is shown while *Use cost centres* is on): the one of a line of a single invoice, the
 one of the instalment, for membership fees the one of the membership type (e.g. the camp, if the fee is a fixed part of
-its costs), the one of the event, the one of the event series; without any of these the standard cost centre of the
-account, else the standard cost centre.
+its costs), the one of the series of the event (an event has none of its own); without any of these the standard cost
+centre of the account, else the standard cost centre.
 
 Good to know:
 
@@ -353,7 +353,7 @@ Good to know:
   [Accounting → Documents wait for their period](accounting.md#documents-wait-for-their-period).
 
 Example (invented numbers): two siblings, price 450.00 each, deposit 100.00 already invoiced, sibling discount 20.00
-for the second child; the event is on the cost centre *Camp*. The balance invoice is 350.00 + 330.00 = 680.00:
+for the second child; the series of the event books on the cost centre *Camp*. The balance invoice is 350.00 + 330.00 = 680.00:
 
 | Account | Debit | Credit | Cost centre |
 |---|---|---|---|

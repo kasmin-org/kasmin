@@ -3,6 +3,7 @@
 namespace App\Filament\Support;
 
 use App\Models\Account;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Finance\Payments;
 use App\Support\Settings;
@@ -30,12 +31,13 @@ final class BankImportAction
 
         return Action::make('import')->label(__('admin.finance.bank_import'))->icon('heroicon-o-arrow-up-tray')
             ->visible(fn () => Money::canManage())
-            ->modalDescription(__('accounting.bank.import_hint'))
+            // Without the accounting only incoming payments are imported (no bank accounts, no outgoing payments, 0.33).
+            ->modalDescription(fn () => __(Accounting::used() ? 'accounting.bank.import_hint' : 'accounting.bank.import_hint_invoices'))
             ->schema([
                 FileUpload::make('file')->label(__('admin.finance.file'))->required()->disk('local')->directory('bank-imports')
                     ->preserveFilenames()->maxSize(10240)
                     ->acceptedFileTypes(['text/csv', 'text/plain', 'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet']),
-                Select::make('account_id')->label(__('accounting.bank.import_account'))->required()->visible(fn () => self::banks()->count() > 1)
+                Select::make('account_id')->label(__('accounting.bank.import_account'))->required()->visible(fn () => Accounting::used() && self::banks()->count() > 1)
                     ->options(fn () => self::banks()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                     ->default(fn () => self::banks()->firstWhere('system_key', 'bank')->id ?? self::banks()->first()?->id),
                 Section::make(__('admin.finance.mapping'))->columns(3)->schema([
@@ -56,7 +58,7 @@ final class BankImportAction
                 }
                 Settings::set('bank_import_mapping', (string) json_encode($shown));
                 // One bank account: as before, the standard bank. Several: the statement belongs to the one chosen.
-                $bank = filled($data['account_id'] ?? null) ? self::banks()->firstWhere('id', (int) $data['account_id']) : null;
+                $bank = Accounting::used() && filled($data['account_id'] ?? null) ? self::banks()->firstWhere('id', (int) $data['account_id']) : null;
                 $path = (string) $data['file'];
                 try {
                     $result = app(Payments::class)->import(Storage::disk('local')->path($path), basename($path), $mapping, $bank !== null ? BankReconciliation::importName($bank) : null);

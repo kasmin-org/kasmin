@@ -37,7 +37,12 @@ class SuppliersController extends AccountingController
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
-        $data = $this->data($request, true);
+        // The rules are written here (not in a helper), so that the OpenAPI document shows them.
+        $data = self::values($request->validate([
+            'name' => ['required', 'string', 'max:120'], 'address' => ['nullable', 'string', 'max:500'], 'email' => ['nullable', 'email', 'max:190'],
+            'iban' => ['nullable', 'string', 'max:42'], 'bic' => ['nullable', 'string', 'max:11'], 'customer_number' => ['nullable', 'string', 'max:60'],
+            'note' => ['nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
+        ]));
         self::guardIban(null, $data);
         $supplier = app(Suppliers::class)->create($data);
 
@@ -49,7 +54,11 @@ class SuppliersController extends AccountingController
     {
         $this->scope('finance:write');
         $model = $this->find(Supplier::class, $supplier, 'supplier', true);
-        $data = $this->data($request, false);
+        $data = self::values($request->validate([
+            'name' => ['sometimes', 'string', 'max:120'], 'address' => ['sometimes', 'nullable', 'string', 'max:500'], 'email' => ['sometimes', 'nullable', 'email', 'max:190'],
+            'iban' => ['sometimes', 'nullable', 'string', 'max:42'], 'bic' => ['sometimes', 'nullable', 'string', 'max:11'],
+            'customer_number' => ['sometimes', 'nullable', 'string', 'max:60'], 'note' => ['sometimes', 'nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
+        ]));
         self::guardIban($model, $data);
         app(Suppliers::class)->update($model, $data);
 
@@ -84,15 +93,14 @@ class SuppliersController extends AccountingController
         }
     }
 
-    /** @return array{name?: string|null, address?: string|null, email?: string|null, iban?: string|null, bic?: string|null, customer_number?: string|null, note?: string|null, active?: bool|null} */
-    private function data(Request $request, bool $create): array
+    /**
+     * The fields that were sent, as the service takes them.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array{name?: string|null, address?: string|null, email?: string|null, iban?: string|null, bic?: string|null, customer_number?: string|null, note?: string|null, active?: bool|null}
+     */
+    private static function values(array $data): array
     {
-        $sometimes = $create ? [] : ['sometimes'];
-        $data = $request->validate([
-            'name' => [...($create ? ['required'] : ['sometimes']), 'string', 'max:120'], 'address' => [...$sometimes, 'nullable', 'string', 'max:500'],
-            'email' => [...$sometimes, 'nullable', 'email', 'max:190'], 'iban' => [...$sometimes, 'nullable', 'string', 'max:42'], 'bic' => [...$sometimes, 'nullable', 'string', 'max:11'],
-            'customer_number' => [...$sometimes, 'nullable', 'string', 'max:60'], 'note' => [...$sometimes, 'nullable', 'string', 'max:2000'], 'active' => ['sometimes', 'boolean'],
-        ]);
         $values = [];
         foreach (['name', 'address', 'email', 'iban', 'bic', 'customer_number', 'note'] as $field) {
             if (array_key_exists($field, $data)) {

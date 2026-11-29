@@ -92,7 +92,8 @@ order:
 - Banks often book a whole SEPA file as **one line** with its total (Kasmin's files ask for that). If the statement
   shows the identifier of the file, the line is matched automatically; with only the total it is a suggestion, because
   the same amount could be something else.
-- IBANs are known for payouts of expense claims (copied at the payout), supplier payments (of the payment, else of the
+- IBANs are known for payouts of expense claims (copied at the payout; once the retention has deleted that copy – by default
+  the night after the payout – the IBAN the person saved for refunds), supplier payments (of the payment, else of the
   supplier), refunds (the IBAN the money came from) and advances (the IBAN for refunds of the person).
 - A booking is confirmed by **one** line; one line can confirm **several** bookings (a SEPA file, one transfer per
   person).
@@ -148,7 +149,7 @@ the number of days before the last line.
 |---|---|
 | a payout of the last days | wait for the next statement – it may still be on its way |
 | the SEPA file was never uploaded | upload it now (or transfer the money by hand); the next statement confirms the payout – more than 60 days after the payout, match the line by hand |
-| a supplier payment that did not happen | *Supplier invoices → Reverse payment*: the amount is open again |
+| a supplier payment that did not happen | *Supplier invoices → Reverse a payment*: the amount is open again |
 | a typed booking that was wrong | reverse it under *Accounting → Bookings* |
 | the statement of that time was not imported | import it |
 

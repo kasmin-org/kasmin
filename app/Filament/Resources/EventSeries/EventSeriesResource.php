@@ -15,6 +15,7 @@ use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Model;
 
 class EventSeriesResource extends Resource
 {
@@ -48,6 +49,12 @@ class EventSeriesResource extends Resource
     public static function table(Table $table): Table
     {
         return EventSeriesTable::configure($table);
+    }
+
+    /** A series whose events book on its cost centre is not deleted (0.33): they would move to the standard cost centre. */
+    public static function canDelete(Model $record): bool
+    {
+        return static::mayEdit() && ! ($record instanceof EventSeries && $record->bindsEvents());
     }
 
     public static function getRelations(): array

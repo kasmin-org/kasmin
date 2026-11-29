@@ -2,7 +2,9 @@
 
 namespace App\Filament\Resources\EventSeries\Tables;
 
+use App\Filament\Resources\EventSeries\EventSeriesResource;
 use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
+use App\Models\EventSeries;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -36,7 +38,7 @@ class EventSeriesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make(),
+                    DeleteBulkAction::make()->authorizeIndividualRecords(fn (EventSeries $record) => EventSeriesResource::canDelete($record)),
                 ]),
             ]);
     }

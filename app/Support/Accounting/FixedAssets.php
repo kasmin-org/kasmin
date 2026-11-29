@@ -187,7 +187,7 @@ class FixedAssets
             if (! $this->covers($date)) {
                 throw AccountingException::because('asset_disposal_before_start');
             }
-            $period = Period::of($date) ?? throw AccountingException::because('no_period', ['date' => $date->isoFormat('L')]);
+            $period = Period::of($date) ?? throw new AccountingException((string) app(Periods::class)->refusal($date)); // after the last period
             $planned = clone $asset;
             $planned->disposed_on = $date; // with the disposal the month of the disposal no longer counts
             // Everything due since the start of the accounting that is not booked yet – also of closed periods before.

@@ -12,6 +12,7 @@ use App\Models\User;
 use App\Support\Import\FamilyBuilder;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
+use App\Support\People\Duplicates;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
@@ -144,6 +145,33 @@ class PeopleImporterTest extends TestCase
         $page->set('data.mapping.first_name', 'vorname')->call('preview')->assertSet('plan.summary.create', 2)->call('import');
         $this->assertSame(2, Person::query()->where('last_name', 'Vogt')->whereHas('guardians')->count());
         $this->assertSame(1, ImportBatch::query()->count());
+    }
+
+    public function test_two_families_with_a_legal_guardian_of_the_same_name_stay_apart(): void
+    {
+        $rows = [
+            ['first_name' => 'Mia', 'last_name' => 'Huber', 'guardian1_first_name' => 'Anna', 'street' => 'Lane 1', 'postal_code' => '1010'],
+            ['first_name' => 'Leo', 'last_name' => 'Huber', 'guardian1_first_name' => 'Anna', 'street' => 'Hill 9', 'postal_code' => '8010'],
+            // Siblings whose legal guardian has the same phone number: one family, one person.
+            ['first_name' => 'Ida', 'last_name' => 'Rauch', 'guardian1_first_name' => 'Eva', 'guardian1_phone' => '0664 1112223'],
+            ['first_name' => 'Ole', 'last_name' => 'Rauch', 'guardian1_first_name' => 'Eva', 'guardian1_phone' => '+43 664 1112223'],
+        ];
+        $families = collect(app(PeopleImporter::class)->plan($rows, 'test')['families']);
+        $this->assertSame('high', $families->firstWhere('rows', [3, 4])['confidence'] ?? null);
+        $huber = $families->firstWhere('rows', [1, 2]);
+        $this->assertSame(['medium', ['same legal guardians']], [$huber['confidence'] ?? null, $huber['reasons'] ?? null], 'the same names are a suggestion only');
+
+        app(PeopleImporter::class)->import($rows, 'test');
+        $guardian = fn (string $child) => Person::query()->where('first_name', $child)->firstOrFail()->guardians()->sole();
+        // Without an e-mail address and a family column a child is never linked with the legal guardian of another family.
+        $this->assertNotSame($guardian('Mia')->id, $guardian('Leo')->id);
+        $this->assertSame(2, Person::query()->where('first_name', 'Anna')->where('last_name', 'Huber')->count());
+        $this->assertNotSame(Person::query()->where('first_name', 'Mia')->firstOrFail()->households()->value('households.id'),
+            Person::query()->where('first_name', 'Leo')->firstOrFail()->households()->value('households.id'));
+        $this->assertSame($guardian('Ida')->id, $guardian('Ole')->id);
+        // The two are shown as a possible duplicate, to be merged by hand if they are the same person.
+        $pairs = collect(app(Duplicates::class)->all())->map(fn (array $p) => [$p['first']->fullName(), $p['second']->fullName()]);
+        $this->assertContains(['Anna Huber', 'Anna Huber'], $pairs->all());
     }
 
     public function test_family_keys_for_guardian_only_rows(): void

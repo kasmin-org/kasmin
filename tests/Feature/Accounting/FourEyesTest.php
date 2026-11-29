@@ -167,7 +167,7 @@ class FourEyesTest extends TestCase
         $this->actingAs($toni)->withSession(['two_factor_passed' => true]);
         Livewire::test(AccountingSettingsPage::class)->fillForm([FourEyes::SETTING => true])->call('save')->assertHasNoFormErrors();
         Livewire::test(AccountingSettingsPage::class)->call('save')->assertHasNoFormErrors(); // unchanged: no entry
-        $this->assertSame([[['old' => false, 'new' => true], 'accounting']], $changes());
+        $this->assertEquals([[['old' => false, 'new' => true], 'accounting']], $changes()); // MySQL keeps JSON keys in its own order
 
         $token = ApiToken::issue($ada, 'test', ['settings:write'])['plain'];
         $this->withToken($token)->patchJson('/api/v1/settings', ['expense_four_eyes' => false])->assertOk();

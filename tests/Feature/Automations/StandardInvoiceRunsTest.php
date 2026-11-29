@@ -48,8 +48,8 @@ class StandardInvoiceRunsTest extends TestCase
 
         $this->migrate();
 
-        $this->assertSame(['installment' => 'pos:1', 'send' => false], $this->standard('deposit_invoices')->refresh()->config);
-        $this->assertSame(['installment' => 'pos:last', 'send' => true], $this->standard('balance_invoices')->refresh()->config);
+        $this->assertEquals(['installment' => 'pos:1', 'send' => false], $this->standard('deposit_invoices')->refresh()->config); // JSON key order differs on MySQL
+        $this->assertEquals(['installment' => 'pos:last', 'send' => true], $this->standard('balance_invoices')->refresh()->config);
         $this->assertTrue($this->standard('balance_invoices')->active, 'only the instalment changes');
         $this->migrate(); // safe to run again
         $this->assertSame('pos:1', $this->standard('deposit_invoices')->refresh()->setting('installment'));

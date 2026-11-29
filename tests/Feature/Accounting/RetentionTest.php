@@ -164,7 +164,7 @@ class RetentionTest extends TestCase
             Storage::disk('local')->assertExists((string) $docs[$key]->refresh()->receipt_path);
         }
         $run = AuditEvent::query()->where('action', 'accounting.retention_deleted')->latest('id')->firstOrFail();
-        $this->assertSame(['receipt_files' => 2, 'iban_copies' => 0, 'expense_claims' => [$kim->id], 'bookings' => [$docs['shop']->id]],
+        $this->assertEquals(['receipt_files' => 2, 'iban_copies' => 0, 'expense_claims' => [$kim->id], 'bookings' => [$docs['shop']->id]],
             array_intersect_key((array) $run->meta, array_flip(['receipt_files', 'iban_copies', 'expense_claims', 'bookings'])));
         $this->assertSame('system', $run->actor_type);
         $this->assertTrue(AuditEvent::query()->where('action', 'ExpenseClaim.updated')->where('subject_id', $kim->id)->where('changes', 'like', '%receipt_path%')->exists());
@@ -251,7 +251,7 @@ class RetentionTest extends TestCase
         $page->fillForm(['retention_confirmation' => $sentence])->call('save')->assertHasNoFormErrors();
         $this->assertSame([2, 0], [Retention::receiptYears(), Retention::ibanDays()]);
         $changed = AuditEvent::query()->where('action', 'accounting.retention_changed')->latest('id')->firstOrFail();
-        $this->assertSame(['receipt_files' => 2, 'iban_copies' => 2], $changed->meta['confirmed'] ?? null);
+        $this->assertEquals(['receipt_files' => 2, 'iban_copies' => 2], $changed->meta['confirmed'] ?? null); // JSON key order differs on MySQL
 
         // Nothing is deleted before the nightly run.
         Storage::disk('local')->assertExists((string) $docs['kim']->refresh()->receipt_path);
@@ -298,7 +298,7 @@ class RetentionTest extends TestCase
         $this->assertNotNull($docs['kim']->refresh()->paid_at, 'the time of the payout booking');
         $notice = SystemNotification::query()->where('key', Retention::CHOOSE)->whereNull('resolved_at')->sole();
         $this->assertStringContainsString('nothing is deleted without your decision', $notice->text('message', 'en'));
-        $this->travelTo('2040-01-01 03:40');
+        $this->travelTo('2037-06-01 03:40'); // years later, but before 2038: MySQL timestamps end there
         Artisan::call('kasmin:accounting:retention');
         $this->assertNotNull($docs['kim']->refresh()->receipt_path);
         $this->assertNotNull($docs['kim']->getAttributes()['iban']);

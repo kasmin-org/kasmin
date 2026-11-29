@@ -53,15 +53,18 @@ class KeyBackupController extends Controller
             throw ValidationException::withMessages(['code' => __('system.key_backup.wrong_code')]);
         }
 
-        $this->backup->markSaved($person, $data['how']);
         $headers = ['Cache-Control' => 'no-store, private', 'Pragma' => 'no-cache', 'X-Robots-Tag' => 'noindex'];
         if ($data['how'] === 'file') {
             $name = 'kasmin-key-'.(preg_replace('/[^a-z0-9.-]+/', '-', strtolower((string) parse_url((string) config('app.url'), PHP_URL_HOST))) ?: 'installation').'-'.now()->format('Y-m-d').'.json';
+            $file = $this->backup->encrypt((string) $data['password']); // first: the key counts as saved only once the file exists
+            $this->backup->markSaved($person, $data['how']);
 
-            return response($this->backup->encrypt((string) $data['password']), 200, $headers + [
+            return response($file, 200, $headers + [
                 'Content-Type' => 'application/json', 'Content-Disposition' => 'attachment; filename="'.$name.'"',
             ]);
         }
+
+        $this->backup->markSaved($person, $data['how']);
 
         return response()->view('system.key-shown', [
             'lines' => KeyBackup::envLines(), 'fingerprint' => KeyBackup::fingerprint(), 'back' => url('/admin/system'),

@@ -46,7 +46,7 @@ class Reconfirm
     }
 
     /** Whether the code confirms the person now. A mailed code is used up by a correct entry. */
-    public function verify(Person $person, string $purpose, string $code): bool
+    public function verify(Person $person, string $purpose, #[\SensitiveParameter] string $code): bool
     {
         if ($this->lockedOut($person, $purpose)) {
             return false;

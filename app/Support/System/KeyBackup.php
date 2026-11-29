@@ -73,7 +73,7 @@ class KeyBackup
     }
 
     /** The encrypted file (JSON). */
-    public function encrypt(string $password): string
+    public function encrypt(#[\SensitiveParameter] string $password): string
     {
         if (! self::canEncrypt()) {
             throw new RuntimeException('The PHP extension sodium is missing.');
@@ -94,7 +94,7 @@ class KeyBackup
     }
 
     /** The lines for .env from a file, or null for a wrong password or a file that is not a key file. */
-    public static function decrypt(string $file, string $password): ?string
+    public static function decrypt(string $file, #[\SensitiveParameter] string $password): ?string
     {
         $data = json_decode($file, true);
         if (! is_array($data) || ($data['format'] ?? null) !== self::FORMAT || ! self::canEncrypt()) {

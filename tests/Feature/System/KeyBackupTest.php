@@ -160,6 +160,25 @@ class KeyBackupTest extends TestCase
         $this->assertStringNotContainsString(self::PASSWORD, (string) json_encode(AuditEvent::query()->get()->toArray()), 'the password is never stored');
     }
 
+    public function test_the_key_counts_as_saved_only_once_the_file_was_made(): void
+    {
+        $admin = $this->user('administrator', 'admin@example.org');
+        $this->app->instance(KeyBackup::class, new class extends KeyBackup
+        {
+            public function encrypt(#[\SensitiveParameter] string $password): string
+            {
+                throw new \RuntimeException('no memory for Argon2id');
+            }
+        });
+        $this->withoutExceptionHandling();
+        try {
+            $this->as($admin)->post('/admin/system/key', ['how' => 'file', 'password' => self::PASSWORD, 'password_confirmation' => self::PASSWORD, 'code' => $this->mailedCode($admin)]);
+        } catch (\RuntimeException $e) {
+            $this->assertSame('no memory for Argon2id', $e->getMessage());
+        }
+        $this->assertFalse(app(KeyBackup::class)->isSaved(), 'nothing was delivered: the reminder stays');
+    }
+
     public function test_earlier_keys_are_part_of_the_lines(): void
     {
         config(['app.previous_keys' => ['base64:'.base64_encode(str_repeat('a', 32))]]);

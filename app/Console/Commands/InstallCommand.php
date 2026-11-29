@@ -112,28 +112,28 @@ class InstallCommand extends Command
             'cost_centers' => 'Use cost centres (what a booking was for, e.g. per event)?',
             'funds' => 'Use funds (results of projects kept over the years; needs cost centres)?',
         ];
-        $answers = [];
+        $answers = Installer::ACCOUNTING;
         foreach ($questions as $key => $question) {
             if ($key !== 'accounting' && ! $answers['accounting']) {
                 break; // only with the accounting
             }
-            if ($key === 'funds' && ! $answers['cost_centers'] && $this->option('funds') === null) {
-                $answers['funds'] = false; // funds need cost centres: not asked without them
+            $name = str_replace('_', '-', $key);
+            $option = $this->option($name);
+            if ($option === null && $key === 'funds' && ! $answers['cost_centers']) {
+                break; // funds need cost centres: not asked without them
+            }
+            if ($option === null) {
+                $answers[$key] = $this->input->isInteractive() ? (bool) $this->confirm($question, Installer::ACCOUNTING[$key]) : Installer::ACCOUNTING[$key];
 
                 continue;
             }
-            $option = $this->option(str_replace('_', '-', $key));
-            if ($option !== null) {
-                $value = filter_var($option, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
-                if ($value === null) {
-                    return '--'.str_replace('_', '-', $key).' is yes or no.';
-                }
-                $answers[$key] = $value;
-            } else {
-                $answers[$key] = $this->input->isInteractive() ? $this->confirm($question, Installer::ACCOUNTING[$key]) : Installer::ACCOUNTING[$key];
+            $value = filter_var($option, FILTER_VALIDATE_BOOLEAN, FILTER_NULL_ON_FAILURE);
+            if ($value === null) {
+                return "--{$name} is yes or no.";
             }
+            $answers[$key] = $value;
         }
-        if (($answers['accounting'] ?? true) && ($answers['funds'] ?? false) && ! ($answers['cost_centers'] ?? false)) {
+        if ($answers['accounting'] && $answers['funds'] && ! $answers['cost_centers']) {
             return 'Funds need cost centres: use --cost-centers=yes with --funds=yes.';
         }
 

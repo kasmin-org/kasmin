@@ -233,7 +233,7 @@ class LettersTest extends TestCase
 
         $finance = ApiToken::issue($this->admin, 'finance', ['finance:read', 'finance:write'])['plain'];
         $people = ApiToken::issue($this->admin, 'people', ['people:read'])['plain'];
-        $this->withToken($finance)->postJson('/api/v1/letters/printed', ['ids' => [$letter?->id], 'printed' => false])->assertOk()->assertJsonPath('data.changed', 1);
+        $this->withToken($finance)->postJson('/api/v1/letters/printed', ['ids' => [$letter->id], 'printed' => false])->assertOk()->assertJsonPath('data.changed', 1);
         $this->withToken($people)->getJson('/api/v1/letters')->assertForbidden();
         $this->withToken($people)->get('/api/v1/labels?letters=1')->assertForbidden();
     }

@@ -72,7 +72,10 @@ class SettingsController extends ApiController
         $data = array_diff_key($data, array_flip(self::CONFIRM));
         // An AI assistant must not switch an approval off (X05, MI12; see AutomationInput::protect).
         foreach (self::APPROVALS as $key) {
-            if (array_key_exists($key, $data) && (string) $data[$key] !== (string) Settings::get($key) && ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
+            // A switch is compared as a switch: false sent again is no change of the stored "0".
+            $changed = array_key_exists($key, $data) && (in_array('boolean', self::RULES[$key], true)
+                ? (bool) $data[$key] !== Settings::bool($key) : (string) $data[$key] !== (string) Settings::get($key));
+            if ($changed && ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
                 throw new AuthorizationException("Via MCP, changing {$key} needs the scope approvals:decide.");
             }
         }

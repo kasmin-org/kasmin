@@ -144,6 +144,7 @@ class ImportPeoplePage extends Page
             return;
         }
         // Guess: a column named like a field, or like the Webling standard property.
+        /** @var array<string, mixed> $mapping */
         $mapping = [];
         foreach (self::fields() as $field) {
             $guess = collect($this->columns)->first(fn (string $c) => Str::lower($c) === $field || $c === (WeblingConnector::DEFAULT_MAPPING[$field] ?? null));

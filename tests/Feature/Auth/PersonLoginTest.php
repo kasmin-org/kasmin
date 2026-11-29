@@ -22,6 +22,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Approvals;
+use App\Support\Events\PublicForms;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
@@ -768,5 +769,29 @@ class PersonLoginTest extends TestCase
         $second = LoginToken::query()->findOrFail($id);
         $this->assertNotNull(app(LoginLinks::class)->consume($first));
         $this->assertNull(app(LoginLinks::class)->consume($second), 'the second request gets no login');
+    }
+
+    public function test_a_public_form_never_confirms_a_login_address_somebody_else_gave_a_person(): void
+    {
+        $board = $this->role($this->person('Bo', 'bo@example.org'), 'board');
+        $robin = $this->person('Robin', 'robin@example.org');
+        $this->actingAs($board);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'bo.private@example.org', 'purposes' => ['login']]);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'bo.other@example.org', 'purposes' => ['information']]);
+        Auth::logout();
+        // Bo fills in a public form (or accepts an invitation) with Robin's name and the own mailbox and opens the link.
+        foreach (['bo.private@example.org', 'bo.other@example.org'] as $address) {
+            $this->assertTrue(app(PublicForms::class)->person(['email' => $address, 'first_name' => 'Robin', 'last_name' => 'Example'])->is($robin));
+        }
+        $this->assertNull($robin->contactPoints()->where('value', 'bo.private@example.org')->value('verified_at'), 'not confirmed as a login');
+        $this->assertNull(Logins::find('bo.private@example.org'));
+        // An address confirmed for information that becomes a login address later counts as a login only once confirmed again.
+        $this->assertNotNull($robin->contactPoints()->where('value', 'bo.other@example.org')->value('verified_at'));
+        $this->actingAs($board);
+        $robin->contactPoints()->where('value', 'bo.other@example.org')->firstOrFail()->update(['purposes' => ['information', 'login']]);
+        Auth::logout();
+        $this->assertNull($robin->contactPoints()->where('value', 'bo.other@example.org')->value('verified_at'));
+        $this->assertNull(Logins::find('bo.other@example.org'));
+        $this->assertSame(['robin@example.org'], Logins::confirmedAddresses($robin));
     }
 }

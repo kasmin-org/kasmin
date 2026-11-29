@@ -164,7 +164,11 @@ class PublicForms
             if ($person->birth_date === null && filled($data['birth_date'] ?? null)) {
                 $person->update(['birth_date' => $data['birth_date']]); // missing, so nothing is overwritten
             }
+            // The link proves the mailbox, not that its reader is this person: an address somebody else entered with "login" is
+            // not confirmed by it while the person has a confirmed login address (Logins) – it would open that person's login.
+            $hasLogin = Logins::confirmedAddresses($person) !== [];
             $person->contactPoints()->where('type', 'email')->where('value', $email)->whereNull('verified_at')->get()
+                ->reject(fn (ContactPoint $point) => $hasLogin && in_array('login', $point->purposes ?? [], true))
                 ->each(fn (ContactPoint $point) => $point->forceFill(['verified_at' => now()])->saveQuietly());
 
             return $person;

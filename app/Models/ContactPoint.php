@@ -50,6 +50,12 @@ class ContactPoint extends Model
                 }
             }
             Permissions::guardContact($point);
+            // An address that becomes a login address was confirmed for something else (e.g. by a public form): as a login it
+            // counts once the person logs in with it or confirms it (Logins).
+            $wasLogin = in_array('login', (array) json_decode((string) ($point->getRawOriginal('purposes') ?? '[]'), true), true);
+            if ($point->exists && $point->type === 'email' && ! $wasLogin && in_array('login', $point->purposes ?? [], true) && ! $point->isDirty('verified_at')) {
+                $point->forceFill(['verified_at' => null]);
+            }
             if ($point->type === 'email' && in_array('login', $point->purposes ?? [], true) && $point->isDirty(['value', 'purposes', 'person_id'])) {
                 // An address is the login of one person only (0.34): who logs in with it is never a matter of chance.
                 if (Logins::takenByOther($point->value, (int) $point->person_id, $point->exists ? (int) $point->getKey() : null)) {
@@ -57,7 +63,6 @@ class ContactPoint extends Model
                 }
                 // A token (REST, MCP, an import through the API) never gives somebody with a role for the admin interface a
                 // new login address: whoever reads that mailbox would get into the admin interface. Only the admin interface does.
-                $wasLogin = in_array('login', (array) json_decode((string) ($point->getRawOriginal('purposes') ?? '[]'), true), true);
                 if (($point->isDirty(['value', 'person_id']) || ! $wasLogin) && ! Logins::tokenMayAdd((int) $point->person_id)) {
                     throw new AuthorizationException(__('people.login.admin_address_by_token'));
                 }

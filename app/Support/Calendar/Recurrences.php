@@ -235,6 +235,7 @@ class Recurrences
         if ($dryRun || $plan === []) {
             return $result;
         }
+
         return DB::transaction(function () use ($from, $plan, $columns, $configuration, $result, $recurrence, $scope) {
             foreach ($plan as [$target, $parts]) {
                 // A registration locks its role (App\Support\Events\Registrations): one that came in since the check keeps

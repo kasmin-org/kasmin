@@ -248,6 +248,18 @@ class NewsletterTest extends TestCase
         $this->assertSame(0, OutgoingMail::query()->where('mailing_id', $plain->id)->count());
     }
 
+    public function test_the_one_click_of_a_mail_provider_is_counted_per_person(): void
+    {
+        $this->on();
+        // The provider posts the one-click unsubscribes of many people from one address.
+        foreach (range(1, 12) as $n) {
+            $person = $this->person('Reader'.$n);
+            Newsletter::set($person, true, 'test');
+            $this->post(Newsletter::unsubscribeUrl($person), ['List-Unsubscribe' => 'One-Click'])->assertNoContent();
+            $this->assertFalse(Newsletter::subscribed($person), 'Reader'.$n);
+        }
+    }
+
     public function test_the_link_to_unsubscribe(): void
     {
         $this->on();

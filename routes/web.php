@@ -67,7 +67,7 @@ Route::get('/mail/preferences/{person}', [MailPreferencesController::class, 'sho
 Route::post('/mail/preferences/{person}', [MailPreferencesController::class, 'update'])->middleware(['signed', 'throttle:preferences'])->name('mail.preferences.update');
 // The link to unsubscribe in every newsletter (R26).
 Route::get('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'show'])->middleware('signed')->name('newsletter.unsubscribe');
-Route::post('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'update'])->middleware(['signed', 'throttle:preferences'])->name('newsletter.unsubscribe.update');
+Route::post('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'update'])->middleware(['signed', 'throttle:unsubscribe'])->name('newsletter.unsubscribe.update');
 
 // Public forms (PF01), confirmation of the address and personal guest invitations (PA05).
 Route::get('/f/{slug}', [PublicFormController::class, 'show'])->where('slug', '[A-Za-z0-9_-]+')->name('public.form');

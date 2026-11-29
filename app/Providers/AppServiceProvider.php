@@ -61,6 +61,9 @@ class AppServiceProvider extends ServiceProvider
         foreach (['install' => 10, 'preferences' => 10, 'register' => 5, 'public-form' => 5, 'login-send' => 5, 'login-code' => 10, 'login-link' => 10, 'approvals' => 10, 'two-factor' => 10] as $name => $perMinute) {
             app(RateLimiter::class)->for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($name.'|'.$request->ip()));
         }
+        // Unsubscribing from the newsletter (signed links): the one-click of mail programs comes from the servers of the mail
+        // provider, many people through one address – counted per person, not per address (RFC 8058).
+        app(RateLimiter::class)->for('unsubscribe', fn (Request $request) => Limit::perMinute(10)->by('unsubscribe|'.(is_string($person = $request->route('person')) ? $person : $request->ip())));
     }
 
     /**

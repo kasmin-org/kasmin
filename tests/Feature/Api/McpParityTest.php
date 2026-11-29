@@ -136,8 +136,10 @@ class McpParityTest extends TestCase
      * The tools of 0.35 for recurring dates and calendar feeds (V14), by the scopes they need via MCP.
      */
     private const CALENDAR_TOOLS = [
-        'events:read' => ['list_recurrences', 'get_recurrence'],
+        'events:read' => ['list_recurrences', 'get_recurrence', 'get_calendar_addresses'],
         'events:write' => ['create_recurrence', 'update_recurrence', 'apply_to_recurrence', 'delete_recurrence'],
+        'people:read' => ['get_calendar_link'],
+        'people:write' => ['revoke_calendar_link'],
     ];
 
     private Person $user;
@@ -350,7 +352,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(82, $new);
-        $this->assertCount(239, $names);
+        $this->assertCount(242, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -734,6 +736,7 @@ class McpParityTest extends TestCase
                 $this->assertContains($name, $all, "{$name} is offered with its scopes");
                 $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
                 $this->assertSame($needed === 'events:read', in_array($name, $reader, true), "{$name} with events:read only");
+                $this->assertNotContains($name, $needed === 'people:write' ? $this->listed($this->token(['people:read'])) : [], "{$name} needs people:write");
                 $this->refused($none, $name, ['id' => 1, 'event' => 'x', 'person' => 'x', 'frequency' => 'weekly', 'count' => 2, 'scope' => 'all', 'from' => '2027-01-01'], 'refused without its scope');
             }
         }

@@ -1,0 +1,82 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\EventRecurrence;
+use App\Models\EventSeries;
+use App\Support\Calendar\CalendarLinks;
+use App\Support\Calendar\Feeds;
+use App\Support\Calendar\ICal;
+use Illuminate\Http\Request;
+use Illuminate\View\View;
+use Symfony\Component\HttpFoundation\Response;
+
+/**
+ * Calendars (V14): the public feed of the events with a public page, the list of dates to show on the website of the
+ * organisation (?embed=1, like the public forms), and the personal feed by its secret link. Filters: series (one or more
+ * ids, comma-separated) and recurrence (id). Times in the time zone of the settings.
+ */
+class CalendarController extends Controller
+{
+    public function __construct(private readonly Feeds $feeds, private readonly ICal $ical) {}
+
+    public function feed(Request $request): Response
+    {
+        [$series, $recurrence] = $this->filters($request);
+        $name = ICal::name($this->title($series, $recurrence));
+
+        return $this->ics($this->ical->render($name, $this->feeds->publicEntries($series, $recurrence)), 'public, max-age=900');
+    }
+
+    public function list(Request $request): View
+    {
+        [$series, $recurrence] = $this->filters($request);
+        $limit = max(1, min(200, (int) $request->query('limit', '50')));
+        $query = array_filter(['series' => $series !== [] ? implode(',', $series) : null, 'recurrence' => $recurrence]);
+
+        return view('public.calendar', [
+            'title' => $this->title($series, $recurrence),
+            'months' => $this->feeds->publicEvents($series, $recurrence, upcoming: true, limit: $limit)->groupBy(fn ($e) => $e->starts_at->format('Y-m')),
+            'feed' => route('public.calendar.ics', $query),
+        ]);
+    }
+
+    public function personal(string $token): Response
+    {
+        $link = app(CalendarLinks::class)->find($token);
+        abort_if($link === null || $link->person === null, 404);
+
+        return $this->ics($this->ical->render(ICal::name((string) __('calendar.feed.personal', ['name' => $link->person->fullName()])), $this->feeds->personal($link->person)), 'private, max-age=900');
+    }
+
+    /** @return array{0: list<int>, 1: int|null} */
+    private function filters(Request $request): array
+    {
+        $raw = $request->query('series');
+        $series = array_values(array_unique(array_map('intval', array_filter(is_array($raw) ? $raw : explode(',', is_string($raw) ? $raw : ''), fn ($id) => is_string($id) && ctype_digit(trim($id))))));
+        $recurrence = $request->query('recurrence');
+
+        return [array_slice($series, 0, 20), is_string($recurrence) && ctype_digit($recurrence) ? (int) $recurrence : null];
+    }
+
+    /** @param  list<int>  $series */
+    private function title(array $series, ?int $recurrence): string
+    {
+        $names = $series !== [] ? EventSeries::query()->whereIn('id', $series)->orderBy('name')->pluck('name')->all() : [];
+        if ($recurrence !== null && ($first = EventRecurrence::query()->find($recurrence)?->events()->first()) !== null) {
+            $names[] = $first->title;
+        }
+
+        return $names !== [] ? implode(', ', $names) : (string) __('calendar.feed.public');
+    }
+
+    private function ics(string $content, string $cache): Response
+    {
+        return response($content, 200, [
+            'Content-Type' => 'text/calendar; charset=utf-8',
+            'Content-Disposition' => 'inline; filename="calendar.ics"',
+            'Cache-Control' => $cache,
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+}

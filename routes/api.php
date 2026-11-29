@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AccountsController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AutomationsController;
 use App\Http\Controllers\Api\BookingsController;
+use App\Http\Controllers\Api\CalendarController;
 use App\Http\Controllers\Api\ContactPointsController;
 use App\Http\Controllers\Api\CostCentersController;
 use App\Http\Controllers\Api\DeferralsController;
@@ -157,6 +158,10 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::patch('/recurrences/{recurrence}', [RecurrencesController::class, 'update'])->whereNumber('recurrence');
     Route::post('/recurrences/{recurrence}/apply', [RecurrencesController::class, 'apply'])->whereNumber('recurrence');
     Route::delete('/recurrences/{recurrence}', [RecurrencesController::class, 'destroy'])->whereNumber('recurrence');
+    // Calendar feeds (V14, 0.35).
+    Route::get('/calendar', [CalendarController::class, 'addresses']);
+    Route::get('/people/{person}/calendar-link', [CalendarController::class, 'show']);
+    Route::delete('/people/{person}/calendar-link', [CalendarController::class, 'destroy']);
     Route::get('/events/{event}/lists', [EventListsController::class, 'index']);
     Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show'])->where('key', '[a-z_]+');
 

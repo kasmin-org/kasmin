@@ -42,6 +42,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
   passed an `iban` that is not one of its arguments on to `POST /expense-claims`, which stored it for the next payout (e.g. after
   a prompt injection in a receipt it read). Via MCP a new or other IBAN now needs `approvals:decide` (403), as for suppliers; the
   same IBAN again and the REST API are unchanged.
+- **Import of people: a child could be linked with the legal guardian of another family.** Two rows whose legal guardians
+  had the same name (and the children the same last name), without an e-mail address and without a column `family`, were taken
+  as one family and the two legal guardians as one person. The names alone are a suggestion now (confidence *medium*, as the
+  address), not merged; a legal guardian without an e-mail address is the same person only within one family (the column
+  `family`, or a family found by e-mail or phone). Two people of the same name then appear under *People → Duplicates*.
 
 ## [0.33.0] - 2026-11-29
 

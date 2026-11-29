@@ -42,9 +42,15 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 
 ## Familien bilden
 
-Zeilen werden zu einer Familie verbunden, wenn sie eine **E-Mail-Adresse**, eine **Telefonnummer** oder **dieselben
-Erziehungsberechtigten** (mit demselben Nachnamen) gemeinsam haben – Sicherheit *hoch*. Zeilen, die nur die **Adresse** gemeinsam haben, werden als
-Vorschläge mit der Sicherheit *mittel* angezeigt und nicht automatisch zusammengeführt; ergänzen Sie eine Spalte `family`, um sie zusammenzuführen.
+Zeilen werden zu einer Familie verbunden, wenn sie eine **E-Mail-Adresse** oder eine **Telefonnummer** gemeinsam haben – Sicherheit
+*hoch*. Zeilen, die nur die **Namen der Erziehungsberechtigten** (mit demselben Nachnamen) oder die **Adresse** gemeinsam haben, werden als
+Vorschläge mit der Sicherheit *mittel* angezeigt und nicht automatisch zusammengeführt; ergänzen Sie eine Spalte `family`, um sie
+zusammenzuführen. Warum: Zwei Familien können eine erziehungsberechtigte Person mit demselben Namen haben (z. B. *Anna Huber*); zusammengeführt
+wäre ein Kind mit einer fremden Person verknüpft.
+
+Eine erziehungsberechtigte Person **ohne E-Mail-Adresse** ist nur innerhalb einer Familie dieselbe Person – in den Zeilen mit demselben
+`family`-Schlüssel oder einer Familie, die über E-Mail oder Telefon gefunden wurde. Sonst bekommt jede Zeile eine eigene Person; zwei Personen
+mit demselben Namen erscheinen dann unter *Personen → Doppelte Einträge* und lassen sich dort zusammenführen, wenn sie dieselbe Person sind.
 
 ## Webling
 

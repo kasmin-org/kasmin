@@ -14,6 +14,12 @@ use App\Support\Settings;
  */
 final class Accounting
 {
+    /** "Use accounting" (0.33): off, Kasmin only invoices – no periods, no bookings, no expense claims, no reports. */
+    public static function used(): bool
+    {
+        return Settings::bool('use_accounting');
+    }
+
     public static function costCenters(): bool
     {
         return Settings::bool('use_cost_centers');

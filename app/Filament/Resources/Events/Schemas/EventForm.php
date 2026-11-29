@@ -116,7 +116,6 @@ class EventForm
                     ->dehydrateStateUsing(fn ($state) => is_array($state) && $state !== [] ? array_values(array_map('intval', $state)) : null),
                 Money::input('cancellation_fee_cents', __('admin.finance.cancellation_fee'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.cancellation_fee_hint')),
                 Textarea::make('cancellation_text')->label(__('admin.finance.cancellation_text'))->rows(2),
-                AccountingFields::costCenter(__('accounting.fields.event_cost_center_hint')),
                 Repeater::make('prices')->relationship()->label(__('admin.finance.prices'))->columnSpanFull()->columns(['md' => 3, 'xl' => 6])
                     ->orderColumn('sort')->addActionLabel(__('admin.finance.add_price'))->defaultItems(0)->helperText(__('admin.finance.prices_hint'))
                     ->schema([

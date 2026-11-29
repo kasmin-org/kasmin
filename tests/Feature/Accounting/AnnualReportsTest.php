@@ -8,6 +8,7 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\CostCenter;
 use App\Models\Event;
+use App\Models\EventSeries;
 use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Payment;
@@ -95,7 +96,7 @@ class AnnualReportsTest extends TestCase
         $invoices = app(Invoices::class);
         $lines = array_map(fn (array $line) => $line + [
             'revenue_account_id' => Account::system(isset($line['membership_type_id']) ? 'membership_fees' : ($event !== null ? 'event_income' : 'other_income'))->id,
-            'cost_center_id' => $event?->cost_center_id,
+            'cost_center_id' => $event?->costCenterId(),
         ], $lines);
         $draft = $invoices->single($payer ?? $this->payer, $lines);
         if ($event !== null) {
@@ -378,7 +379,8 @@ class AnnualReportsTest extends TestCase
         $period = $this->year();
         $camp = CostCenter::query()->create(['name' => 'Summer camp', 'carries' => true]);
         $period->costCenters()->attach($camp->id);
-        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open', 'cost_center_id' => $camp->id]);
+        $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $camp->id]);
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open', 'event_series_id' => $series->id]);
         app(Payments::class)->record($this->invoice([['description' => 'Camp', 'amount_cents' => 40000]], null, $event), 40000, Carbon::now());
         $this->book('2027-02-01', ['Food' => 10000, 'bank' => -10000], 'manual', $camp);
         $this->book('2027-02-02', ['Insurance' => 5000, 'bank' => -5000]);

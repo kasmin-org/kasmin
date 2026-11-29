@@ -58,6 +58,7 @@ class Settings
         'approval_days' => null,
         'approval_summary_time' => '07:00', // AT06: one mail with all open approvals at this time; several times with commas; empty = each request at once
         'ai_processing' => 'none', // none, non_confidential, all (MI12)
+        'use_accounting' => '1', // 0.33: off = only invoicing (invoices, payments, refunds), no periods, bookings, expense claims, reports
         'expense_four_eyes' => '0', // E1d.3: a second person approves expense claims
         'retention_receipt_years' => '7', // R38: receipt files of expense claims and typed bookings; "never" = kept for good
         'retention_iban_days' => '0', // R38: IBAN copies of paid expense claims, days after the payout; "never" = kept for good

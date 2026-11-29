@@ -43,7 +43,7 @@ use Illuminate\Support\Carbon;
  * @property int $sibling_min_children
  * @property string $sibling_order
  * @property list<int>|null $reminder_days_before
- * @property int|null $cost_center_id
+ * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
  */
 class Event extends Model
 {
@@ -125,6 +125,17 @@ class Event extends Model
     public function costs(): HasMany
     {
         return $this->hasMany(EventCost::class)->orderBy('sort');
+    }
+
+    /**
+     * The cost centre the event books on: the one of its series – there is no cost centre per event (0.33). Null: the
+     * next rule applies (the account's standard cost centre, else the standard cost centre).
+     */
+    public function costCenterId(): ?int
+    {
+        $id = $this->series?->cost_center_id;
+
+        return $id !== null ? (int) $id : null;
     }
 
     /** @return HasMany<EventFlatRate, $this> the flat rates of the event (R39), in their order */

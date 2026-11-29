@@ -257,6 +257,37 @@ Buchungen in abgeschlossenen Perioden hat (diese wiedereröffnen oder die Kosten
 eine andere Kostenstelle verschoben; eingegebene Buchungen in offenen Perioden lassen sich stattdessen endgültig löschen, nachdem Sie den
 angezeigten Satz eingetippt haben, z. B. *3 Buchungen sollen endgültig gelöscht werden.* Vorher wird eine Sicherung erstellt.
 
+### Eine Kostenstelle je Veranstaltungsreihe
+
+Jede **Veranstaltungsreihe** bucht auf eine Kostenstelle, und jede Veranstaltung der Reihe bucht darauf – eine **Kostenstelle je
+Veranstaltung gibt es nicht**. *Veranstaltungen → Veranstaltungsreihen → Neu*: Das Feld *Kostenstelle* schlägt **Neue Kostenstelle
+mit dem Namen der Reihe** vor; beim Speichern wird sie angelegt (sie trägt ihr Ergebnis in den Allgemeinen Fonds und ist in jeder
+offenen Periode aktiv), oder die Kostenstelle, die schon so heißt, wird verwendet. Wählen Sie stattdessen eine bestehende, wenn zwei
+Reihen zum selben Projekt gehören.
+
+```text
+ Reihe „Sommerlager" ────────────────► Kostenstelle „Sommerlager"
+   ├─ Sommerlager 2027  ─┐               ▲
+   ├─ Sommerlager 2028  ─┼── Rechnungen, Auslagen, Pauschalen und Eingangsrechnungen der Veranstaltung
+   └─ Sommerlager 2029  ─┘
+ Reihe „Alumni-Wochenende" ──────────► Kostenstelle „Alumni-Wochenende"
+ eine Veranstaltung ohne Reihe ──────► die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle
+```
+
+Worauf eine Buchung einer Veranstaltung kommt, in dieser Reihenfolge: die Kostenstelle der Rate oder der Mitgliedschaftsart (bei
+Beiträgen), dann die der **Reihe** der Veranstaltung, dann die Standard-Kostenstelle des Kontos, dann die Standard-Kostenstelle.
+
+**Warum eine je Reihe:** Die Jahre eines Projekts werden auf einer Kostenstelle verglichen, und ihr Fonds sammelt sie über die Jahre;
+eine Kostenstelle je Veranstaltung ergäbe jedes Jahr eine neue. Die Statistik je Veranstaltung und das Feld *Veranstaltung* in den
+Zeilen einer Buchung unterscheiden die Veranstaltungen einer Reihe trotzdem (siehe
+[Die Veranstaltung einer Buchung](#die-veranstaltung-einer-buchung)).
+
+**Grenzen:** Das Feld gibt es nur, solange Buchhaltung und Kostenstellen verwendet werden; eine Reihe, die vorher (oder während sie
+ausgeschaltet waren) angelegt wurde, hat keine – wählen Sie eine beim Bearbeiten. Eine Reihe umzubenennen benennt ihre Kostenstelle
+nicht um. **BREAKING (0.33):** Die Kostenstelle einer einzelnen Veranstaltung gibt es nicht mehr; das Update hat einer Reihe ohne
+Kostenstelle die ihrer letzten Veranstaltung gegeben, die eine hatte. REST und MCP lehnen `cost_center` bei einer Veranstaltung ab und
+zeigen die ihrer Reihe.
+
 ## Fonds
 
 Fonds heißen auch **Rücklagen** (in einer österreichischen Vereinsbilanz meist *zweckgebundene Rücklagen*). Stellen Sie sie sich als

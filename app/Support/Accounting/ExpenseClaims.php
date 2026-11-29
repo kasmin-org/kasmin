@@ -150,10 +150,10 @@ class ExpenseClaims
         return Advance::query()->where('person_id', $person->id)->whereNull('settled_on')->find((int) $id) ?? throw AccountingException::because('advance_closed');
     }
 
-    /** The cost centre of the event (or its series), else the chosen one, else the account's, else the standard one. */
+    /** The cost centre of the event (the one of its series), else the chosen one, else the account's, else the standard one. */
     public function costCenterFor(?Event $event, mixed $chosen, ?Account $account = null): int
     {
-        $id = $event?->getAttribute('cost_center_id') ?? $event?->series?->getAttribute('cost_center_id');
+        $id = $event?->costCenterId();
         $id ??= $chosen !== null && $chosen !== '' ? (int) $chosen : null;
         $id ??= $account?->default_cost_center_id;
 

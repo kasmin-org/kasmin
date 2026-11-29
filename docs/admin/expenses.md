@@ -110,7 +110,7 @@ assigns them**; nobody chooses a flat rate in the portal.
 
 **The list.** *Events → (the event) → Flat rates → Add flat rate*: the name (e.g. *Mileage*), the amount per unit, the unit
 (*per km*, *per day*, *per night*, *per hour*, *per piece*, or *once* – a fixed amount), the expense account (default *Other
-expenses*) and, with cost centres, a cost centre (empty: the cost centre of the event or of its series). An event can have
+expenses*) and, with cost centres, a cost centre (empty: the cost centre of the series of the event). An event can have
 any number of flat rates; a name is used once per event. **Copy from …** takes over the list of the latest event of the same
 series – only the names that are missing –, and then you adapt it. Copying an event (also from a template or for a new
 season) copies its flat rates as well, but never who has one.
@@ -188,7 +188,7 @@ PDF. **Approve** can still correct the expense account and the cost centre and b
 - the expense on its account and cost centre, against **Expenses to pay back** of the person;
 - for a receipt against an advance: against **Advances** of the person instead (status *settled with the advance*).
 
-The cost centre is the one of the event (or of its series), else the one chosen, else the standard cost centre of the
+The cost centre is the one of the series of the event, else the one chosen, else the standard cost centre of the
 account, else the standard cost centre. The booking gets the day in the field **Booked on**: it starts with the date of the
 receipt – or today, if that period is closed or before the first period – and can be changed. Next to it Kasmin shows the period
 of the day; a day without an open period is refused at once with the period in the way and its dates (see

@@ -165,10 +165,11 @@ Scopes `events:read` / `events:write`.
   die nicht angeführt sind, werden entfernt. Wie im Veranstaltungsformular können Preise geändert werden, während es Rechnungen gibt:
   Ausgestellte Rechnungen bleiben, wie sie sind. Eine Rate, zu der es schon Rechnungen gibt, kann nicht
   entfernt werden (422). Die Währung wird angezeigt, kann aber nicht geändert werden, wie im Formular.
-- Buchhaltung: `cost_center` der Veranstaltung und `revenue_account` / `cost_center` einer Rate sagen, worauf ihre
-  Rechnungen gebucht werden (siehe [Rechnungen – Buchungen](invoices.md)). Senden Sie die ID oder den genauen Namen; `null`
-  leert das Feld. Die Antwort hat den Namen und die ID (`cost_center_id`, `revenue_account_id`). Ein unbekannter Name wird
-  abgelehnt (422).
+- Buchhaltung: `revenue_account` / `cost_center` einer Rate sagen, worauf ihre Rechnungen gebucht werden (siehe
+  [Rechnungen – Buchungen](invoices.md)). Senden Sie die ID oder den genauen Namen; `null` leert das Feld. Die Antwort hat den
+  Namen und die ID (`cost_center_id`, `revenue_account_id`). Ein unbekannter Name wird abgelehnt (422). Die Veranstaltung selbst
+  bucht auf die Kostenstelle ihrer **Reihe**: `cost_center` einer Veranstaltung steht nur in der Antwort (BREAKING 0.33: Senden wird
+  abgelehnt, 422).
 - Anmelderunden: `GET|PUT /events/{id}/rounds`. `PUT` sendet `rounds` (`id` für eine bestehende Runde, `role`,
   `kind` = `returning`, `selection`, `waitlist` oder `open`, `mode` = `accept` oder `payment`, `opens_at`, `closes_at`,
   `min_events`, `group`) und ersetzt die Liste; Runden, die nicht angeführt sind, werden entfernt.
@@ -183,7 +184,9 @@ Scopes `events:read` / `events:write`.
   `starts_at` legt eine Veranstaltung als Kopie an, mit allem, was eingestellt ist, und allen Terminen verschoben, wie es
   *Aus Vorlage* und *Kopieren* tun; Personen, Rechnungen und Kosten werden nicht kopiert.
 - Veranstaltungsreihen: `GET|POST /event-series` (`name`, `cost_center` = ID oder genauer Name der Kostenstelle, auf die
-  ihre Veranstaltungen gebucht werden), `PATCH /event-series/{number}`.
+  ihre Veranstaltungen gebucht werden), `PATCH /event-series/{number}`. Solange Buchhaltung und Kostenstellen verwendet werden,
+  legt `POST` ohne `cost_center` eine Kostenstelle mit dem Namen der Reihe an (oder nimmt die mit diesem Namen); `null` wird
+  abgelehnt.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden

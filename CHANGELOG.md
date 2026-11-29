@@ -111,6 +111,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Changed
 
+- **BREAKING – a cost centre per event series, none per event.** A new event series gets a cost centre with its name (or the one that
+  has this name; *New cost centre with the name of the series* is suggested, an existing one can be chosen), active in the open
+  periods; every event of the series books on it – invoices, expense claims, flat rates and supplier invoices. The field *Cost centre*
+  of the event is gone: the update gives a series without a cost centre the one of its latest event that had one and drops the column.
+  REST `POST /event-series` without `cost_center` creates the cost centre (MCP `create_event_series` the same); `cost_center` on an
+  event is refused (422), the answer shows the one of its series; MCP `update_event` no longer has `cost_center`.
 - **Standard invoice runs of older installations:** the update turns the setting *Instalment* of the standard automations
   *Deposit invoices* and *Balance invoices* from the old key `deposit` / `balance` (installations from before 0.31) into
   *1st instalment* / *Last instalment*, so they find the instalments of new payment plans again. Only where the setting is

@@ -118,7 +118,7 @@ und **nur die Verwaltung weist sie zu**; im Portal wählt niemand eine Pauschale
 **Die Liste.** *Veranstaltungen → (die Veranstaltung) → Pauschalen → Pauschale hinzufügen*: der Name (z. B. *Kilometergeld*),
 der Betrag je Einheit, die Einheit (*je km*, *je Tag*, *je Nacht*, *je Stunde*, *je Stück* oder *einmalig* – ein fester
 Betrag), das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) und, mit Kostenstellen, eine Kostenstelle (leer: die Kostenstelle
-der Veranstaltung oder ihrer Reihe). Eine Veranstaltung kann beliebig viele Pauschalen haben; ein Name kommt je
+der Reihe der Veranstaltung). Eine Veranstaltung kann beliebig viele Pauschalen haben; ein Name kommt je
 Veranstaltung einmal vor. **Von … übernehmen** holt die Liste der letzten Veranstaltung derselben Reihe – nur die Namen, die
 fehlen –, danach passen Sie sie an. Wird eine Veranstaltung kopiert (auch aus einer Vorlage oder für eine neue Saison),
 kommen ihre Pauschalen mit, aber nie, wer eine hat.
@@ -203,7 +203,7 @@ das Foto oder PDF. **Freigeben** kann das Aufwandskonto und die Kostenstelle noc
 - bei einem Beleg zu einem Vorschuss: stattdessen gegen **Vorschüsse** der Person (Status *mit dem Vorschuss
   abgerechnet*).
 
-Die Kostenstelle ist die der Veranstaltung (oder ihrer Reihe), sonst die gewählte, sonst die Standard-Kostenstelle des
+Die Kostenstelle ist die der Reihe der Veranstaltung, sonst die gewählte, sonst die Standard-Kostenstelle des
 Kontos, sonst die Standard-Kostenstelle. Die Buchung bekommt den Tag im Feld **Gebucht am**: Es beginnt mit dem Datum des
 Belegs – oder heute, wenn dessen Periode abgeschlossen ist oder vor der ersten Periode liegt – und lässt sich ändern. Daneben
 zeigt Kasmin die Periode des Tages; ein Tag ohne offene Periode wird sofort abgelehnt, mit der betroffenen Periode und ihren

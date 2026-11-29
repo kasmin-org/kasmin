@@ -99,7 +99,8 @@ class Presenter
                 'currency' => $e->currency, 'sibling_mode' => $e->sibling_mode, 'sibling_order' => $e->sibling_order, 'sibling_amount' => $e->sibling_amount_cents / 100,
                 'sibling_cap_position' => $e->sibling_cap_position, 'sibling_min_children' => $e->sibling_min_children, 'reminder_days_before' => $e->getAttribute('reminder_days_before'),
                 'cancellation_fee' => ((int) $e->getAttribute('cancellation_fee_cents')) / 100, 'cancellation_text' => $e->getAttribute('cancellation_text'),
-                'cost_center' => $e->cost_center_id !== null ? $centers->get($e->cost_center_id) : null, 'cost_center_id' => $e->cost_center_id,
+                // The cost centre of the series (read only: there is no cost centre per event).
+                'cost_center' => $e->costCenterId() !== null ? $centers->get($e->costCenterId()) : null, 'cost_center_id' => $e->costCenterId(),
             ];
         }
 

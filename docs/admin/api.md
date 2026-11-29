@@ -163,9 +163,10 @@ Scopes `events:read` / `events:write`.
   creates a new one, and the instalments that are not listed are removed. As in the event form, prices can be changed while invoices exist: invoices
   that are issued stay as they are. An instalment that already has invoices cannot
   be removed (422). The currency is shown but cannot be changed, as in the form.
-- Accounting: `cost_center` of the event and `revenue_account` / `cost_center` of an instalment say what its invoices are
-  booked on (see [Invoices – Bookings](invoices.md)). Send the id or the exact name; `null` empties the field. The answer
-  has the name and the id (`cost_center_id`, `revenue_account_id`). An unknown name is refused (422).
+- Accounting: `revenue_account` / `cost_center` of an instalment say what its invoices are booked on (see
+  [Invoices – Bookings](invoices.md)). Send the id or the exact name; `null` empties the field. The answer has the name and
+  the id (`cost_center_id`, `revenue_account_id`). An unknown name is refused (422). The event itself books on the cost
+  centre of its **series**: `cost_center` of an event is only in the answer (BREAKING 0.33: sending it is refused, 422).
 - Registration rounds: `GET|PUT /events/{id}/rounds`. `PUT` sends `rounds` (`id` for an existing round, `role`,
   `kind` = `returning`, `selection`, `waitlist` or `open`, `mode` = `accept` or `payment`, `opens_at`, `closes_at`,
   `min_events`, `group`) and replaces the list; rounds that are not listed are removed.
@@ -180,7 +181,8 @@ Scopes `events:read` / `events:write`.
   `starts_at` creates an event as a copy with everything that is configured and all dates moved, as
   *From a template* and *Copy* do; people, invoices and costs are not copied.
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
-  booked on), `PATCH /event-series/{number}`.
+  booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
+  creates a cost centre with the name of the series (or takes the one with that name); `null` is refused.
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are

@@ -382,8 +382,8 @@ class EventsController extends ApiController
             unset($data['series_id']);
         }
         if (array_key_exists('cost_center', $data)) {
-            $data['cost_center_id'] = $this->costCenterRef($data['cost_center'], 'cost_center');
-            unset($data['cost_center']);
+            // BREAKING (0.33): an event books on the cost centre of its series.
+            throw ValidationException::withMessages(['cost_center' => ['An event has no cost centre of its own: it books on the cost centre of its series (PATCH /event-series/{id}).']]);
         }
         if ($installments !== null) {
             $installments = array_map(fn (array $item, int $i) => $this->bookedOn($item, $i), $installments, array_keys($installments));

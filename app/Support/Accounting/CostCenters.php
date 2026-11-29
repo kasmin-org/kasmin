@@ -25,6 +25,28 @@ use Illuminate\Support\Facades\DB;
 class CostCenters
 {
     /**
+     * The cost centre of a new event series (0.33): one with the name of the series – an existing one with that name, else
+     * a new one that carries its result into the general fund and is active in every open period. Its events book on it;
+     * there is no cost centre per event.
+     */
+    public function forSeries(string $name): CostCenter
+    {
+        $name = mb_substr(trim($name), 0, 120);
+
+        return DB::transaction(function () use ($name) {
+            // Names are unique without case on MariaDB/MySQL: the same name in another case is the same cost centre.
+            $existing = CostCenter::query()->whereRaw('LOWER(name) = ?', [mb_strtolower($name)])->lockForUpdate()->first();
+            if ($existing !== null) {
+                return $existing;
+            }
+            $center = CostCenter::query()->create(['name' => $name, 'carries' => true]);
+            $center->periods()->syncWithoutDetaching(Period::query()->where('status', 'open')->pluck('id')->all());
+
+            return $center; // in the audit log as every new cost centre
+        });
+    }
+
+    /**
      * Reasons that keep a cost centre from being deleted (empty = may be deleted).
      *
      * @return list<string>
@@ -107,7 +129,7 @@ class CostCenters
                 JournalLine::query()->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
                 // Lines of single invoices (R20) and the start states of documents from before the start move too; the cost
                 // centre of an invoice line is not printed, an issued invoice looks the same.
-                foreach (['events', 'event_series', 'event_installments', 'membership_types', 'invoice_lines', 'opening_items'] as $table) {
+                foreach (['event_series', 'event_installments', 'membership_types', 'invoice_lines', 'opening_items'] as $table) {
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => $target->id]);
                 }
                 DB::table('payments')->where('booked_cost_center_id', $center->id)->update(['booked_cost_center_id' => $target->id]);
@@ -123,7 +145,7 @@ class CostCenters
                         $e->lines()->delete();
                         $e->delete();
                     });
-                foreach (['events', 'event_series', 'event_installments', 'membership_types', 'invoice_lines'] as $table) {
+                foreach (['event_series', 'event_installments', 'membership_types', 'invoice_lines'] as $table) {
                     DB::table($table)->where('cost_center_id', $center->id)->update(['cost_center_id' => null]);
                 }
                 Account::query()->where('default_cost_center_id', $center->id)->update(['default_cost_center_id' => null]);

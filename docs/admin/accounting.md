@@ -253,6 +253,34 @@ bookings in closed periods (reopen them, or deactivate it instead). Its bookings
 in open periods can instead be deleted for good after typing the sentence Kasmin shows, e.g. *3 bookings shall be deleted for good.*
 A backup is made before.
 
+### A cost centre per event series
+
+Every **event series** books on one cost centre, and every event of the series books on it – there is **no cost centre per
+event**. *Events → Event series → New*: the field *Cost centre* suggests **New cost centre with the name of the series**; saving
+creates it (it carries its result into the general fund and is active in every open period), or reuses the cost centre that
+already has this name. Choose an existing one instead when two series belong to the same project.
+
+```text
+ series "Summer camp" ───────────────► cost centre "Summer camp"
+   ├─ Summer camp 2027  ─┐               ▲
+   ├─ Summer camp 2028  ─┼── invoices, expense claims, flat rates and supplier invoices of the event
+   └─ Summer camp 2029  ─┘
+ series "Alumni weekend" ────────────► cost centre "Alumni weekend"
+ an event without a series ──────────► the standard cost centre of the account, else the standard cost centre
+```
+
+What a booking of an event lands on, in this order: the cost centre of the instalment or of the membership type (for fees),
+then the one of the **series** of the event, then the standard cost centre of the account, then the standard cost centre.
+
+**Why one per series:** the years of a project are compared on one cost centre and its fund collects them over the years; a
+cost centre per event would make a new one every year. The statistics per event and the field *Event* on the lines of a booking
+still tell the events of a series apart (see [The event of a booking](#the-event-of-a-booking)).
+
+**Limits:** the field is only there while the accounting and cost centres are used; a series created before (or while they were
+switched off) has none – choose one when editing it. Renaming a series does not rename its cost centre. **BREAKING (0.33):** the
+cost centre of a single event is gone; the update gave a series without a cost centre the one of its latest event that had one.
+REST and MCP refuse `cost_center` on an event and show the one of its series.
+
 ## Funds
 
 Funds are also called **reserves** (in German *Rücklagen*, in an Austrian balance sheet often *zweckgebundene Rücklagen*). Think of

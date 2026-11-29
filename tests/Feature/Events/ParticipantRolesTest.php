@@ -3,6 +3,7 @@
 namespace Tests\Feature\Events;
 
 use App\Filament\Resources\Events\Pages\CreateEvent;
+use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Models\ApiToken;
 use App\Models\Automation;
 use App\Models\Event;
@@ -242,6 +243,22 @@ class ParticipantRolesTest extends TestCase
         $this->assertContains('Vision seekers', $list->rows[0]);
         $figures = app(EventLists::class)->build($event, 'figures');
         $this->assertSame('Vision seekers', $figures->rows[0][0]);
+    }
+
+    public function test_a_role_with_registrations_is_never_removed_and_keeps_its_key(): void
+    {
+        $event = $this->event();
+        $seekers = $event->roles()->create(['name' => 'Vision seekers', 'registered_by' => 'self', 'price_cents' => 45000]);
+        $event->roles()->create(['name' => 'Team', 'kind' => 'team', 'registered_by' => 'admin']);
+        app(Registrations::class)->register($event, $this->adult(), 'vision_seekers');
+        // The form hides the delete button; a request that leaves the role out or sends another key changes nothing.
+        $this->actingAs($this->admin);
+        Livewire::test(EditEvent::class, ['record' => $event->id])->set('data.roles', [])->call('save');
+        $this->assertTrue(EventRole::query()->whereKey($seekers->id)->exists());
+        $seekers->refresh()->update(['role_key' => 'other', 'name' => 'Seekers']);
+        $this->assertSame(['vision_seekers', 'Seekers'], [$seekers->refresh()->role_key, $seekers->name]);
+        $this->expectException(ValidationException::class);
+        $seekers->delete();
     }
 
     public function test_the_event_form_saves_free_roles_with_unique_names_and_one_role_for_guests(): void

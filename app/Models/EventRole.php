@@ -74,6 +74,18 @@ class EventRole extends Model
         static::saving(function (EventRole $role) {
             $role->name = trim((string) preg_replace('/\s+/u', ' ', (string) $role->getAttribute('name')));
         });
+        // Registrations, prices and rounds refer to the key: a role with registrations is never removed and keeps its key (V4),
+        // whatever the form or request sends.
+        static::deleting(function (EventRole $role) {
+            if ($role->hasRegistrations((string) $role->getOriginal('role_key'))) {
+                throw ValidationException::withMessages(['roles' => ["The role {$role->label()} has registrations and cannot be removed."]]);
+            }
+        });
+        static::updating(function (EventRole $role) {
+            if ($role->isDirty('role_key') && $role->hasRegistrations((string) $role->getOriginal('role_key'))) {
+                $role->role_key = (string) $role->getOriginal('role_key');
+            }
+        });
         // A new membership type for the duration of the event: the registrations of the role follow (V3).
         static::saved(function (EventRole $role) {
             if (! $role->wasRecentlyCreated && $role->wasChanged('event_membership_type_id')) {
@@ -229,6 +241,12 @@ class EventRole extends Model
     public static function kindIn(?Event $event, string $key): string
     {
         return $event?->roles->firstWhere('role_key', $key)->kind ?? self::TEMPLATES[$key]['kind'] ?? 'participant';
+    }
+
+    /** Whether registrations of the event refer to the role (by its key as saved). */
+    public function hasRegistrations(?string $key = null): bool
+    {
+        return Participation::query()->where('event_id', $this->event_id)->where('role_key', $key ?? $this->role_key)->exists();
     }
 
     /** Care and team: the team of the event. */

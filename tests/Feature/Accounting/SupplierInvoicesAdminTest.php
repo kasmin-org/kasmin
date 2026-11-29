@@ -3,20 +3,20 @@
 namespace Tests\Feature\Accounting;
 
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
+use App\Filament\Resources\Organisations\Pages\ManageOrganisations;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
-use App\Filament\Resources\Suppliers\Pages\ManageSuppliers;
 use App\Models\Account;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Organisation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
+use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -52,56 +52,56 @@ class SupplierInvoicesAdminTest extends TestCase
         return self::loginAddress($person->id, strtolower($name).'@example.org');
     }
 
-    private function invoice(Supplier $supplier, string $number, int $cents): SupplierInvoice
+    private function invoice(Organisation $supplier, string $number, int $cents): SupplierInvoice
     {
         return app(SupplierInvoices::class)->enter($supplier, ['number' => $number, 'issued_on' => now()->subDays(5)->toDateString(), 'amount_cents' => $cents, 'text' => 'Tents']);
     }
 
     public function test_the_pages_open_for_finance_and_auditors_only_read(): void
     {
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $this->invoice($lodge, '2027-118', 12000);
         $auditor = $this->user('auditor', 'Audrey');
         $counsellor = $this->user('counsellor', 'Cara');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/supplier-invoices')->assertOk()->assertSee('2027-118')->assertSee('Enter supplier invoice');
-        $this->get('/admin/suppliers')->assertOk()->assertSee('Hillside Lodge')->assertSee('New supplier');
+        $this->get('/admin/organisations')->assertOk()->assertSee('Hillside Lodge')->assertSee('New organisation');
 
         $this->actingAs($auditor)->withSession(['two_factor_passed' => true]);
         $this->get('/admin/supplier-invoices')->assertOk()->assertSee('2027-118')->assertDontSee('Enter supplier invoice');
-        $this->get('/admin/suppliers')->assertOk()->assertDontSee('New supplier');
+        $this->get('/admin/organisations')->assertOk()->assertDontSee('New organisation');
         $this->actingAs($counsellor)->get('/admin/supplier-invoices')->assertForbidden();
     }
 
     public function test_suppliers_are_created_and_changed_and_the_iban_is_kept_or_removed(): void
     {
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
-        Livewire::test(ManageSuppliers::class)->callAction('create', [
+        Livewire::test(ManageOrganisations::class)->callAction('create', [
             'name' => 'Hillside Lodge', 'address' => "Main road 1\n1234 Hilltown", 'email' => 'office@example.org', 'iban' => 'AT48 3200 0000 1234 5864', 'active' => true,
         ])->assertHasNoActionErrors();
-        $lodge = Supplier::query()->sole();
+        $lodge = Organisation::query()->sole();
         $this->assertSame('AT483200000012345864', $lodge->iban);
-        Livewire::test(ManageSuppliers::class)->callAction('create', ['name' => 'hillside lodge', 'active' => true]);
-        $this->assertSame(1, Supplier::query()->count(), 'names are unique without case');
-        Livewire::test(ManageSuppliers::class)->callAction('create', ['name' => 'Bad IBAN', 'iban' => 'AT00 1111', 'active' => true])->assertHasActionErrors(['iban']);
+        Livewire::test(ManageOrganisations::class)->callAction('create', ['name' => 'hillside lodge', 'active' => true]);
+        $this->assertSame(1, Organisation::query()->count(), 'names are unique without case');
+        Livewire::test(ManageOrganisations::class)->callAction('create', ['name' => 'Bad IBAN', 'iban' => 'AT00 1111', 'active' => true])->assertHasActionErrors(['iban']);
 
-        Livewire::test(ManageSuppliers::class)->assertSee('AT** **** **** **** 5864')->assertDontSee('3200 0000')
+        Livewire::test(ManageOrganisations::class)->assertSee('AT** **** **** **** 5864')->assertDontSee('3200 0000')
             ->callTableAction('edit', $lodge, ['name' => 'Hillside Lodge', 'customer_number' => 'K-4711', 'iban' => '', 'active' => true])->assertHasNoTableActionErrors();
         $this->assertSame(['K-4711', 'AT483200000012345864'], [$lodge->refresh()->customer_number, $lodge->iban], 'an empty field keeps the IBAN');
-        Livewire::test(ManageSuppliers::class)->callTableAction('edit', $lodge, ['name' => 'Hillside Lodge', 'remove_iban' => true, 'active' => true]);
+        Livewire::test(ManageOrganisations::class)->callTableAction('edit', $lodge, ['name' => 'Hillside Lodge', 'remove_iban' => true, 'active' => true]);
         $this->assertNull($lodge->refresh()->iban);
 
         $this->invoice($lodge, '1', 1000);
-        Livewire::test(ManageSuppliers::class)->assertTableActionHidden('delete', $lodge);
-        $unused = app(Suppliers::class)->create(['name' => 'Unused']);
-        Livewire::test(ManageSuppliers::class)->callTableAction('delete', $unused);
-        $this->assertFalse(Supplier::query()->whereKey($unused->id)->exists());
+        Livewire::test(ManageOrganisations::class)->assertTableActionHidden('delete', $lodge);
+        $unused = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Unused']);
+        Livewire::test(ManageOrganisations::class)->callTableAction('delete', $unused);
+        $this->assertFalse(Organisation::query()->whereKey($unused->id)->exists());
     }
 
     public function test_enter_pay_in_part_with_a_sepa_file_cancel_the_rest_and_reverse(): void
     {
         Storage::fake('local');
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864']);
         $counsellor = $this->user('counsellor', 'Cara');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         Livewire::test(ManageSupplierInvoices::class)->callAction('enter', [
@@ -142,7 +142,7 @@ class SupplierInvoicesAdminTest extends TestCase
 
     public function test_a_refused_invoice_keeps_the_form_open_with_what_was_typed(): void
     {
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $this->invoice($lodge, '2027-118', 2400);
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         // The same number of the supplier again: the reason is shown and nothing typed is lost, so it can be corrected.
@@ -155,15 +155,15 @@ class SupplierInvoicesAdminTest extends TestCase
         $this->assertSame(['2027-118', '2027-119'], SupplierInvoice::query()->orderBy('id')->pluck('number')->all());
 
         // The same for a supplier whose name is taken.
-        Livewire::test(ManageSuppliers::class)->callAction('create', ['name' => 'hillside lodge'])->assertActionMounted('create');
-        $this->assertSame(1, Supplier::query()->count());
+        Livewire::test(ManageOrganisations::class)->callAction('create', ['name' => 'hillside lodge'])->assertActionMounted('create');
+        $this->assertSame(1, Organisation::query()->count());
     }
 
     /** The receipt of a booked invoice is the receipt of its booking: added when missing, never replaced. */
     public function test_the_receipt_of_a_booked_invoice_is_added_but_not_replaced(): void
     {
         Storage::fake('local');
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $invoice = $this->invoice($lodge, '2027-118', 12000); // booked at once, without a receipt
         $booking = JournalEntry::query()->where('kind', 'supplier_invoice')->sole();
         $this->assertNull($booking->receipt_path);
@@ -192,7 +192,7 @@ class SupplierInvoicesAdminTest extends TestCase
 
     public function test_a_typed_booking_can_name_the_supplier_of_a_payable(): void
     {
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $payables = Account::system('supplier_payables');
         Livewire::test(ManageJournalEntries::class)->callAction('book', [

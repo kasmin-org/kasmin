@@ -6,9 +6,9 @@ use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\JournalEntry;
+use App\Models\Organisation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Journal;
@@ -101,7 +101,7 @@ class ReceiptFilesTest extends TestCase
         DB::table('journal_entries')->where('id', $entry->id)->update(['receipt_path' => 'receipts/../backups/kasmin.sql.gz']);
         $this->get(route('admin.journal-entries.receipt', $entry->id))->assertNotFound();
 
-        $supplier = Supplier::query()->create(['name' => 'Hillside', 'active' => true]);
+        $supplier = Organisation::query()->create(['name' => 'Hillside', 'active' => true]);
         $invoice = SupplierInvoice::query()->forceCreate(['supplier_id' => $supplier->id, 'number' => 'H-1', 'issued_on' => '2027-02-01', 'due_on' => '2027-02-15',
             'amount_cents' => 1000, 'account_id' => Account::query()->where('name', 'Food')->value('id'), 'text' => 'Food', 'status' => 'open', 'receipt_path' => 'backups/kasmin.sql.gz']);
         $this->get(route('admin.supplier-invoices.receipt', $invoice->id))->assertNotFound();

@@ -65,7 +65,7 @@ final class Areas
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['finance', null, 60],
         Resources\Advances\AdvanceResource::class => ['finance', null, 65],
         Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 66],
-        Resources\Suppliers\SupplierResource::class => ['finance', null, 67],
+        Resources\Organisations\OrganisationResource::class => ['finance', null, 67],
         Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 68],
         Pages\MoneyAccountsPage::class => ['finance', null, 70],
         Pages\DeferralsPage::class => ['finance', null, 75],
@@ -99,7 +99,7 @@ final class Areas
     public const NEEDS_ACCOUNTING = [
         Resources\OutgoingPayments\OutgoingPaymentResource::class, Resources\JournalEntries\JournalEntryResource::class,
         Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\Advances\AdvanceResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
-        Resources\Suppliers\SupplierResource::class, Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,
+        Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,
         Pages\AccountingReportsPage::class, Resources\Accounts\AccountResource::class, Resources\CostCenters\CostCenterResource::class,
         Resources\Funds\FundResource::class, Resources\Periods\PeriodResource::class,
     ];

@@ -3,20 +3,20 @@
 namespace App\Filament\Resources\SupplierInvoices\Pages;
 
 use App\Filament\Resources\CostCenters\CostCenterResource;
+use App\Filament\Resources\Organisations\OrganisationResource;
 use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
-use App\Filament\Resources\Suppliers\SupplierResource;
 use App\Filament\Support\AccountingFields;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money as MoneyInput;
 use App\Models\Account;
 use App\Models\CostCenter;
-use App\Models\Supplier;
+use App\Models\Organisation;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\FixedAssets;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
+use App\Support\Finance\Organisations;
 use Filament\Actions\Action;
 use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
@@ -45,9 +45,9 @@ class ManageSupplierInvoices extends ManageRecords
             ->modalDescription(__('accounting.suppliers.enter_hint'))->modalWidth('3xl')
             ->schema([
                 Select::make('supplier_id')->label(__('accounting.suppliers.singular'))->required()->searchable()
-                    ->options(fn () => Supplier::query()->where('active', true)->orderBy('name')->pluck('name', 'id')->all())
-                    ->createOptionForm(SupplierResource::fields())
-                    ->createOptionUsing(fn (array $data) => CostCenterResource::attempt(fn () => app(Suppliers::class)->create(SupplierResource::values($data)))?->id),
+                    ->options(fn () => Organisation::query()->suppliers()->where('active', true)->orderBy('name')->pluck('name', 'id')->all())
+                    ->createOptionForm(OrganisationResource::fields(null, 'supplier'))
+                    ->createOptionUsing(fn (array $data) => CostCenterResource::attempt(fn () => app(Organisations::class)->create(OrganisationResource::values($data)))?->id),
                 TextInput::make('number')->label(__('accounting.suppliers.number'))->required()->maxLength(60),
                 BookingDate::make('issued_on', __('accounting.suppliers.issued_on'), beforeStart: true, beforeStartText: 'accounting.suppliers.before_start')->required()->default(now())->maxDate(now()),
                 DatePicker::make('due_on')->label(__('accounting.suppliers.due_on'))->default(now()->addDays(14)),
@@ -69,7 +69,7 @@ class ManageSupplierInvoices extends ManageRecords
                 SupplierInvoiceResource::receiptUpload(),
             ])
             ->action(function (array $data) {
-                $supplier = Supplier::query()->findOrFail((int) $data['supplier_id']);
+                $supplier = Organisation::query()->findOrFail((int) $data['supplier_id']);
                 CostCenterResource::attemptOrStay(fn () => app(SupplierInvoices::class)->enter($supplier, [
                     'number' => (string) $data['number'], 'issued_on' => (string) $data['issued_on'], 'due_on' => $data['due_on'] ?? null,
                     'amount_cents' => (int) $data['amount_cents'], 'account_id' => $data['account_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null,

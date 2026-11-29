@@ -31,6 +31,7 @@ use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MembershipsController;
 use App\Http\Controllers\Api\MembershipTypesController;
 use App\Http\Controllers\Api\NewsletterController;
+use App\Http\Controllers\Api\OrganisationsController;
 use App\Http\Controllers\Api\OutgoingPaymentsController;
 use App\Http\Controllers\Api\PeopleController;
 use App\Http\Controllers\Api\PeriodsController;
@@ -42,7 +43,6 @@ use App\Http\Controllers\Api\ReportsController;
 use App\Http\Controllers\Api\RolesController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\SupplierInvoicesController;
-use App\Http\Controllers\Api\SuppliersController;
 use App\Http\Controllers\Api\UnclearPaymentsController;
 use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
@@ -167,6 +167,12 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/refunds/{refund}/done', [FinanceController::class, 'refundDone'])->whereNumber('refund');
     Route::post('/refunds/{refund}/keep', [FinanceController::class, 'refundKeep'])->whereNumber('refund');
     Route::get('/invoice-archive', [FinanceController::class, 'archive']);
+    // The address book (V11): organisations as suppliers and customers, also without the accounting.
+    Route::get('/organisations', [OrganisationsController::class, 'index']);
+    Route::post('/organisations', [OrganisationsController::class, 'store']);
+    Route::get('/organisations/{organisation}', [OrganisationsController::class, 'show']);
+    Route::patch('/organisations/{organisation}', [OrganisationsController::class, 'update']);
+    Route::delete('/organisations/{organisation}', [OrganisationsController::class, 'destroy']);
     // Expense claims and advances belong to the accounting (0.33): refused while it is switched off.
     Route::middleware(RequiresAccounting::class)->group(function () {
         Route::get('/expense-claims', [ExpensesController::class, 'index']);
@@ -221,10 +227,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::get('/reports/{report}', [AccountingReportsController::class, 'show']);
         Route::get('/report-pack', [AccountingReportsController::class, 'pack']);
         Route::get('/journal-export', [AccountingReportsController::class, 'export']);
-        Route::get('/suppliers', [SuppliersController::class, 'index']);
-        Route::post('/suppliers', [SuppliersController::class, 'store']);
-        Route::patch('/suppliers/{supplier}', [SuppliersController::class, 'update']);
-        Route::delete('/suppliers/{supplier}', [SuppliersController::class, 'destroy']);
         Route::get('/supplier-invoices', [SupplierInvoicesController::class, 'index']);
         Route::post('/supplier-invoices', [SupplierInvoicesController::class, 'store']);
         Route::post('/supplier-invoices/pay', [SupplierInvoicesController::class, 'payMany']);

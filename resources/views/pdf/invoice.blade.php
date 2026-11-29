@@ -52,6 +52,9 @@
     @if ($invoice->event)
         <tr><td>{{ __('finance.event') }}</td><td>{{ $invoice->event->title }}</td></tr>
     @endif
+    @if ($invoice->payer_vat_id)
+        <tr><td>{{ __('organisations.recipient_vat_id') }}</td><td>{{ $invoice->payer_vat_id }}</td></tr>
+    @endif
     {{-- Nobody pays a credit note: since it mirrors its invoice (R5) it has no payment reference. --}}
     @if ($invoice->reference && ! $mirror)
         <tr><td>{{ __('finance.reference') }}</td><td>{{ $invoice->reference }}</td></tr>

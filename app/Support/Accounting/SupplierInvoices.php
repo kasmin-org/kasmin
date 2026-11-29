@@ -7,9 +7,9 @@ use App\Models\Event;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
-use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Audit\Audit;
@@ -65,7 +65,7 @@ class SupplierInvoices
      *
      * @param  array{number?: string|null, issued_on: \DateTimeInterface|string, due_on?: \DateTimeInterface|string|null, amount_cents?: int|null, account_id?: int|string|null, cost_center_id?: int|string|null, event_id?: int|string|null, text?: string|null, receipt?: UploadedFile|string|null, asset?: array{name?: string|null, useful_life_years?: int|string|null, depreciation_account_id?: int|string|null}|null}  $data  event_id: the event it is for; its expense books on the cost centre of the event  receipt: an upload, or the path of a file already stored in the folder of the supplier invoices; asset: for an invoice on an asset account, the fixed asset it buys
      */
-    public function enter(Supplier $supplier, array $data, ?Person $by = null): SupplierInvoice
+    public function enter(Organisation $supplier, array $data, ?Person $by = null): SupplierInvoice
     {
         if (! Accounting::started()) {
             throw AccountingException::because('no_accounting');
@@ -98,13 +98,16 @@ class SupplierInvoices
         try {
             return DB::transaction(function () use ($supplier, $number, $issued, $due, $cents, $account, $center, $event, $text, $path, $by, $data) {
                 // The supplier is locked: the same invoice entered twice at the same moment is refused the second time.
-                $locked = Supplier::query()->whereKey($supplier->id)->lockForUpdate()->firstOrFail();
+                $locked = Organisation::query()->whereKey($supplier->id)->lockForUpdate()->firstOrFail();
                 if (! $locked->active) {
                     throw AccountingException::because('supplier_inactive');
                 }
                 // One invoice per number and supplier, without case (as MariaDB/MySQL compare); a cancelled one can be entered again.
                 if (SupplierInvoice::query()->where('supplier_id', $locked->id)->whereRaw('LOWER(number) = ?', [mb_strtolower($number)])->where('status', '!=', 'cancelled')->exists()) {
                     throw AccountingException::because('supplier_twice', ['number' => $number, 'supplier' => $locked->name]);
+                }
+                if (! $locked->is_supplier) {
+                    $locked->forceFill(['is_supplier' => true])->save(); // an organisation of the address book that sends an invoice is a supplier (V11)
                 }
                 $invoice = SupplierInvoice::query()->create([
                     'supplier_id' => $locked->id, 'number' => $number, 'issued_on' => $issued->toDateString(), 'due_on' => $due->toDateString(),

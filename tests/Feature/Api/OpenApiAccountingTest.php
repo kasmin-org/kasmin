@@ -17,8 +17,8 @@ class OpenApiAccountingTest extends TestCase
     {
         $paths = (array) $this->getJson('/docs/api.json')->assertOk()->json('paths');
         $body = fn (string $path, string $method) => array_keys((array) ($paths[$path][$method]['requestBody']['content']['application/json']['schema']['properties'] ?? []));
-        foreach ([['/accounting/suppliers', 'post'], ['/accounting/suppliers/{supplier}', 'patch']] as [$path, $method]) {
-            $this->assertEqualsCanonicalizing(['name', 'address', 'email', 'iban', 'bic', 'customer_number', 'note', 'active'], $body($path, $method), "{$method} {$path}");
+        foreach ([['/organisations', 'post'], ['/organisations/{organisation}', 'patch']] as [$path, $method]) {
+            $this->assertEqualsCanonicalizing(['name', 'is_supplier', 'is_customer', 'contact_person', 'address', 'email', 'postal_mail', 'vat_id', 'iban', 'bic', 'customer_number', 'note', 'active'], $body($path, $method), "{$method} {$path}");
         }
         foreach ([['/event-series', 'post'], ['/event-series/{series}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'cost_center'], $body($path, $method), "{$method} {$path}");

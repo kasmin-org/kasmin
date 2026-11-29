@@ -73,11 +73,11 @@ class UseAccountingTest extends TestCase
 
         // The pages of the accounting are gone, invoicing stays.
         foreach (['/admin/journal-entries', '/admin/periods', '/admin/accounts', '/admin/cost-centers', '/admin/funds', '/admin/expense-claims', '/admin/advances',
-            '/admin/suppliers', '/admin/supplier-invoices', '/admin/fixed-assets', '/admin/outgoing-payments', '/admin/accounting/reports', '/admin/accounting/money',
+            '/admin/supplier-invoices', '/admin/fixed-assets', '/admin/outgoing-payments', '/admin/accounting/reports', '/admin/accounting/money',
             '/admin/accounting/deposits'] as $page) {
             $this->get($page)->assertForbidden();
         }
-        foreach (['/admin/invoices', '/admin/payments', '/admin/refunds', '/admin/archived-invoices', '/admin/settings/invoices'] as $page) {
+        foreach (['/admin/invoices', '/admin/payments', '/admin/refunds', '/admin/archived-invoices', '/admin/settings/invoices', '/admin/organisations'] as $page) {
             $this->get($page)->assertOk();
         }
         $this->get('/admin/settings/accounting')->assertOk()->assertSee('Use accounting')->assertDontSee('Approval by a second person');

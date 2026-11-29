@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
+use App\Models\Organisation;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
@@ -62,6 +63,35 @@ class Composer
             'status' => $status,
             'attachments' => $attachments,
             'created_by_id' => auth()->id(),
+        ]);
+    }
+
+    /**
+     * A mail to an organisation of the address book (V11): an invoice, a reminder or a payment confirmation, to its
+     * e-mail address. Null without an active template or an address.
+     *
+     * @param  array{event?: Event|null, invoice?: Invoice|null}  $about
+     * @param  list<array<string, mixed>>|null  $attachments
+     */
+    public function queueToOrganisation(string $template, Organisation $recipient, array $about = [], ?array $attachments = null): ?OutgoingMail
+    {
+        $model = MailTemplate::query()->where('key', $template)->where('active', true)->with('contents')->first();
+        $address = trim((string) $recipient->email);
+        if ($model === null || $address === '') {
+            return null;
+        }
+        $static = array_map(fn (string $path) => ['file' => $path, 'name' => basename($path)], array_values($model->attachments ?? []));
+        $attachments = [...$static, ...($attachments ?? [])] ?: null;
+        $locale = app()->getLocale();
+        $rendered = $this->renderer->render($model, $locale, $this->placeholders->forOrganisation($recipient, $locale, $about));
+
+        return OutgoingMail::query()->create([
+            'sender_profile_id' => $model->sender_profile_id, 'mail_template_id' => $model->id, 'template_version' => $model->version,
+            'event_id' => $about['event']->id ?? $about['invoice']->event_id ?? null, 'organisation_id' => $recipient->id,
+            'to_address' => $address, 'to_name' => $recipient->name, 'subject' => $rendered['subject'],
+            'html' => $this->layout($rendered['subject'], $rendered['html'], $locale, null),
+            'text' => $rendered['text']."\n\n-- \n".rtrim(self::textFooter()),
+            'kind' => 'transactional', 'status' => 'queued', 'attachments' => $attachments, 'created_by_id' => auth()->id(),
         ]);
     }
 

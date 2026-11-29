@@ -14,7 +14,7 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
+use App\Support\Finance\Organisations;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -132,10 +132,10 @@ class OutgoingPaymentsApiTest extends TestCase
 
     public function test_not_on_the_statement_and_a_direct_debit_via_mcp(): void
     {
-        $telco = app(Suppliers::class)->create(['name' => 'Telco', 'iban' => 'AT071100000012345678']);
+        $telco = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Telco', 'iban' => 'AT071100000012345678']);
         $phone = app(SupplierInvoices::class)->enter($telco, ['number' => 'T-0707', 'issued_on' => '2027-07-01', 'amount_cents' => 4500, 'text' => 'Phone',
             'account_id' => Account::query()->where('name', 'Other expenses')->value('id')]);
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-07-01', 'amount_cents' => 100000, 'text' => 'House']);
         app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-03'); // a SEPA file that was never uploaded
         $this->import(['10.07.2027;-45,00;Direct debit T-0707;Telco;AT071100000012345678']);

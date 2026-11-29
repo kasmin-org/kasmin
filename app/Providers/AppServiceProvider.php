@@ -6,6 +6,7 @@ use App\Http\Middleware\RequiresAccounting;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Api\Presenter;
+use App\Support\Audit\Audit;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
@@ -29,6 +30,7 @@ use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Database\Events\MigrationStarted;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
@@ -109,6 +111,8 @@ class AppServiceProvider extends ServiceProvider
         PersonFields::listen(); // own fields of people (V8): values relation, automatic numbers
 
         Event::listen(MigrationsEnded::class, fn (MigrationsEnded $event) => $event->method === 'up' ? AfterMigrations::run() : null);
+        // Each migration can change the tables (also a fresh database): the audit log asks again whether it has its categories (Q6).
+        Event::listen(MigrationStarted::class, fn () => Audit::forgetSchema());
 
         // English dates day first ("8 December 2026"), never the ambiguous American order.
         $dates = fn (string $locale) => Date::setLocale($locale === 'en' ? 'en_GB' : $locale);

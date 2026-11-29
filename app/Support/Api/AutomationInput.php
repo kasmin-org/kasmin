@@ -3,7 +3,9 @@
 namespace App\Support\Api;
 
 use App\Casts\OneText;
+use App\Models\Account;
 use App\Models\Automation;
+use App\Models\CostCenter;
 use App\Models\EventRole;
 use App\Models\Form;
 use App\Models\MailTemplate;
@@ -53,11 +55,14 @@ class AutomationInput
 
     private const EVENT_TRIGGERS = ['manual', 'before_event', 'after_event', 'on_place_freed'];
 
-    /** Settings of a step => step types that have it; all but "to" are required. */
+    /** Settings of a step => step types that have it; all but those in OPTIONAL_STEP_KEYS are required. */
     private const STEP_KEYS = [
         'send_mail' => ['template', 'to'], 'add_group' => ['group_id'], 'remove_group' => ['group_id'], 'set_status' => ['status'],
-        'notify_team' => ['text'], 'webhook' => ['name'], 'invoice' => ['description', 'amount'],
+        'notify_team' => ['text'], 'webhook' => ['name'], 'invoice' => ['description', 'amount', 'revenue_account', 'cost_center'],
     ];
+
+    /** Settings of a step that may be left out: the recipients of a mail; what an invoice draft is booked on (Q2, default the suggestion). */
+    private const OPTIONAL_STEP_KEYS = ['to', 'revenue_account', 'cost_center'];
 
     /**
      * @param  array<array-key, mixed>  $input
@@ -217,6 +222,9 @@ class AutomationInput
             if (is_array($step) && is_scalar($step['template'] ?? null)) {
                 $config['steps'][$i]['template'] = Records::require(MailTemplate::query(), $step['template'], "config.steps.{$i}.template")->key;
             }
+            if (is_array($step) && ($step['type'] ?? null) === 'invoice') {
+                $config['steps'][$i] = self::bookedOn($step, "config.steps.{$i}");
+            }
         }
         $valid = self::prefixed('config', $config, [
             'target' => ['required', 'array:source,statuses,roles,group_id'],
@@ -246,6 +254,8 @@ class AutomationInput
             'steps.*.name' => ['nullable', 'string', 'alpha_dash', 'max:60'],
             'steps.*.description' => ['nullable', 'string', 'max:250'],
             'steps.*.amount' => ['nullable', 'numeric', 'min:0.01'],
+            'steps.*.revenue_account' => ['nullable', 'integer'],
+            'steps.*.cost_center' => ['nullable', 'integer'],
         ]);
         $errors = [];
         $source = (string) $valid['target']['source'];
@@ -272,11 +282,19 @@ class AutomationInput
                 $errors["config.steps.{$i}.type"][] = 'A step that creates invoices needs the scope finance:write.';
             }
             foreach (self::STEP_KEYS[$type] as $key) {
-                if ($key !== 'to' && ($step[$key] ?? null) === null) {
+                if (! in_array($key, self::OPTIONAL_STEP_KEYS, true) && ($step[$key] ?? null) === null) {
                     $errors["config.steps.{$i}.{$key}"][] = "The step {$type} needs {$key}.";
                 }
             }
-            $steps[] = ['type' => $type] + array_filter(array_intersect_key($step, array_flip(self::STEP_KEYS[$type])), fn ($v) => $v !== null);
+            $kept = array_filter(array_intersect_key($step, array_flip(self::STEP_KEYS[$type])), fn ($v) => $v !== null);
+            // Stored as in the admin interface: the ids of the account and the cost centre.
+            foreach (['revenue_account' => 'revenue_account_id', 'cost_center' => 'cost_center_id'] as $given => $stored) {
+                if (array_key_exists($given, $kept)) {
+                    $kept[$stored] = (int) $kept[$given];
+                    unset($kept[$given]);
+                }
+            }
+            $steps[] = ['type' => $type] + $kept;
         }
         if ($errors !== []) {
             throw ValidationException::withMessages($errors);
@@ -288,6 +306,37 @@ class AutomationInput
         };
 
         return ['target' => $target, 'conditions' => ['match' => $valid['conditions']['match'] ?? 'all', 'rules' => $rules], 'once' => (bool) ($valid['once'] ?? false), 'steps' => $steps];
+    }
+
+    /**
+     * The income account and the cost centre of an invoice step (Q2), each given by its id or exact name, as the ids: an
+     * income account that can be chosen in the form (active, not "Discounts given"), any cost centre. Empty for the
+     * suggestion (Other income, the standard cost centre of the account).
+     *
+     * @param  array<array-key, mixed>  $step
+     * @return array<array-key, mixed>
+     *
+     * @throws ValidationException
+     */
+    private static function bookedOn(array $step, string $field): array
+    {
+        if (filled($step['revenue_account'] ?? null)) {
+            $incomes = Account::query()->where('type', 'income')->where(fn ($q) => $q->whereNull('system_key')->orWhere('system_key', '!=', 'discounts'));
+            $account = Records::find($incomes, $step['revenue_account'], $field.'.revenue_account', 'name', null);
+            if ($account === null) {
+                throw ValidationException::withMessages([$field.'.revenue_account' => ['Unknown income account: give the id or the exact name of an income account.']]);
+            }
+            if (! $account->active) {
+                throw ValidationException::withMessages([$field.'.revenue_account' => ['This income account is switched off.']]);
+            }
+            $step['revenue_account'] = $account->id;
+        }
+        if (filled($step['cost_center'] ?? null)) {
+            $center = Records::find(CostCenter::query(), $step['cost_center'], $field.'.cost_center', 'name', null);
+            $step['cost_center'] = $center->id ?? throw ValidationException::withMessages([$field.'.cost_center' => ['Unknown cost centre: give its id or its exact name.']]);
+        }
+
+        return $step;
     }
 
     /**

@@ -209,6 +209,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::get('/periods/{period}/budgets', [PeriodsController::class, 'budgets']);
         Route::post('/book-documents', [PeriodsController::class, 'bookDocuments']);
         Route::put('/periods/{period}/budgets', [PeriodsController::class, 'saveBudgets']);
+        Route::post('/periods/{period}/budgets/copy', [PeriodsController::class, 'copyBudgets']);
         Route::get('/periods/{period}/closing', [PeriodsController::class, 'closing']);
         Route::post('/periods/{period}/close', [PeriodsController::class, 'close']);
         Route::post('/periods/{period}/reopen', [PeriodsController::class, 'reopen']);

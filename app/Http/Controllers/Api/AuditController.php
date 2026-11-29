@@ -3,25 +3,39 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\AuditEvent;
+use App\Models\Person;
+use App\Support\Audit\AuditCategories;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
 
 /**
- * Audit log, read only (AU05). Scope: audit:read.
+ * Audit log, read only (AU05). Scope: audit:read. Only the categories the person of the token may see (Q6).
  */
 class AuditController extends ApiController
 {
-    /** Filter by action (prefix, e.g. "login."), actor type and time range. */
+    /**
+     * Filter by category (one or more keys, as a list or separated by commas), action (prefix, e.g. "login."), actor type
+     * and time range. Every entry has its category.
+     */
     public function index(Request $request): JsonResponse
     {
         $this->scope('audit:read');
-        $data = $request->validate(['action' => ['nullable', 'string', 'max:64'], 'actor_type' => ['nullable', 'string', 'max:16'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date']]);
-        $page = AuditEvent::query()
+        $category = $request->input('category');
+        $request->merge(['category' => is_string($category) ? array_values(array_filter(array_map('trim', explode(',', $category)))) : $category]);
+        $data = $request->validate([
+            'category' => ['nullable', 'array'], 'category.*' => ['string', Rule::in(AuditCategories::CATEGORIES)],
+            'action' => ['nullable', 'string', 'max:64'], 'actor_type' => ['nullable', 'string', 'max:16'], 'from' => ['nullable', 'date'], 'to' => ['nullable', 'date'],
+        ]);
+        /** @var Person $person */
+        $person = $request->user();
+        $page = AuditCategories::visible(AuditEvent::query(), $person)
+            ->when($data['category'] ?? null, fn ($q, $c) => $q->whereIn('category', $c))
             ->when($data['action'] ?? null, fn ($q, $a) => $q->where('action', 'like', $a.'%'))
             ->when($data['actor_type'] ?? null, fn ($q, $t) => $q->where('actor_type', $t))
             ->when($data['from'] ?? null, fn ($q, $f) => $q->where('occurred_at', '>=', $f))
             ->when($data['to'] ?? null, fn ($q, $t) => $q->where('occurred_at', '<=', $t))
-            ->orderByDesc('id')->paginate($this->perPage(), ['id', 'occurred_at', 'actor_type', 'actor_id', 'action', 'subject_type', 'subject_id', 'meta']);
+            ->orderByDesc('id')->paginate($this->perPage(), ['id', 'occurred_at', 'actor_type', 'actor_id', 'action', 'category', 'subject_type', 'subject_id', 'meta']);
 
         return response()->json(['data' => $page->items(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }

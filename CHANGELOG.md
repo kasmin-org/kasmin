@@ -156,6 +156,29 @@ All notable changes to Kasmin are documented in this file. The format is based o
   switch; members also their invoices, legal guardians their children.
 - Documentation: *Login* (de/en) with who may log in, confirmed addresses, the emergency lock, children and the upgrade, with
   examples and drawings.
+- **Categories of the audit log** (Q6): every entry has exactly one of ten categories – login and security, people and
+  memberships, events and registrations, forms, safety data, finance and accounting, mail and mailings, automations and
+  approvals, data protection, settings and system –, given from its action when it is written (one list in
+  `App\Support\Audit\AuditCategories`; a test makes sure every action in the code has one). Forms with confidential fields and
+  lists with health data are safety data, an export of a table belongs to the area of its page. The update gives existing entries
+  their category. Filter and column in *Audit log*, `GET /audit?category=finance,privacy` and `read_audit_log` (`category`); every
+  entry has its `category`.
+- **The permission *Audit log* for all or selected categories** (Q6): *Administration → Roles → Audit log: categories*. Entries of
+  other categories are not shown to the role – in the list, the details, the filter, the exports and through REST/MCP. Roles that
+  had the permission keep all categories.
+- **Standard role *Auditor with audit log*** (Q6): the auditor (*Finance: view*) plus the audit log of the category *Finance and
+  accounting*; also added to existing installations. The role *Auditor* stays without the audit log.
+- **Budgets of the previous period on request** (Q3): a new period starts without a budget; *Take over the budgets of the previous
+  period* when creating it (off by default) and the button *Budget from previous period* – at once while the period has no budget
+  value, otherwise only after a dialog with their number and the box *Yes, I want to overwrite X values*; never into a closed period.
+  REST `POST /accounting/periods/{period}/budgets/copy` (`422` with `values` without `confirm_overwrite`), `copy_budgets` on
+  `POST /accounting/periods`, MCP `copy_budgets`; recorded in the audit log (`period.budgets_copied`).
+- **Invoice drafts of own automations on an income account and a cost centre of their own** (Q2): the step *Create invoice draft* has
+  *Income account* and *Cost centre* like the lines of single invoices (suggested *Other income* and its standard cost centre; shown
+  while the accounting and the cost centres are used); an account switched off since stops the step with an error. REST/MCP:
+  `revenue_account` and `cost_center` in the step (id or exact name).
+- Documentation (de/en): categories of the audit log with examples (*Data protection*), all or selected categories and the new role
+  (*Roles and permissions*), taking over a budget (*Accounting*), invoice drafts of automations (*Automations*), API.
 
 ### Changed
 
@@ -226,6 +249,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Data export and anonymisation: address, emergency contacts and who pays instead of families; an anonymised payer is replaced by
   the next legal guardian, family answers move to another child of the family.
 - Only administrators link a person with an administrative role as a child.
+- The audit log answers of `GET /audit` have the field `category`; the details of saved forms with confidential fields and of the
+  summary of the safety sheet say `confidential: true`, exports of a table name their `area`.
+- An invoice step of an automation shows `revenue_account`, `revenue_account_id`, `cost_center` and `cost_center_id` in `config`
+  (null = the suggestion).
 
 ### Security
 

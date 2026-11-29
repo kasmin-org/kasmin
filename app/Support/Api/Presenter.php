@@ -169,6 +169,12 @@ class Presenter
             if (is_array($step) && is_string($step['template'] ?? null)) {
                 $config['steps'][$i]['template'] = $templates->get($step['template']);
             }
+            // What an invoice draft is booked on (Q2): the names next to the ids, as for membership types; null = the suggestion.
+            if (is_array($step) && ($step['type'] ?? null) === 'invoice') {
+                $account = filled($step['revenue_account_id'] ?? null) ? Account::query()->whereKey((int) $step['revenue_account_id'])->value('name') : null;
+                $center = filled($step['cost_center_id'] ?? null) ? CostCenter::query()->whereKey((int) $step['cost_center_id'])->value('name') : null;
+                $config['steps'][$i] = $step + ['revenue_account' => $account, 'revenue_account_id' => null, 'cost_center' => $center, 'cost_center_id' => null];
+            }
         }
 
         return $config;

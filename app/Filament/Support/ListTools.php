@@ -139,12 +139,20 @@ trait ListTools
         }
         $title = self::plain($this->getTitle());
         $list = new ListTable($title, array_map(fn (Column $c) => self::plain($c->getLabel()), $columns), $rows);
-        Audit::record('table.exported', null, null, ['page' => $this->viewPage(), 'format' => $format, 'rows' => count($rows)]);
+        // The area of the page gives the entry its category (Q6): an export of the invoices belongs to the finance.
+        $area = self::areaOf(static::getResource());
+        Audit::record('table.exported', null, null, ['page' => $this->viewPage(), 'format' => $format, 'rows' => count($rows)] + ($area !== null ? ['area' => $area] : []));
         $content = app(ListExport::class)->render($list, $format);
 
         return response()->streamDownload(function () use ($content) {
             echo $content;
         }, ListExport::fileName(str($title)->ascii()->toString().'-'.now()->format('Y-m-d'), $format), ['Content-Type' => ListExport::TYPES[$format], 'Cache-Control' => 'private, no-store']);
+    }
+
+    /** The area of the permissions of a resource (AreaAccess), for the category of an export in the audit log (Q6). */
+    private static function areaOf(string $resource): ?string
+    {
+        return method_exists($resource, 'area') ? (string) $resource::area() : null;
     }
 
     private static function plain(string|Htmlable|null $text): string

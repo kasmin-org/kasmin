@@ -159,8 +159,10 @@ Good to know:
 - When a cost centre is deleted, the lines of single invoices move with its bookings to the cost centre you choose there
   (without one: the rule above). An own income account can only be deleted while it has no bookings; a draft line on it
   is then booked on *Other income*.
-- **Limitation:** a draft cannot be edited – delete it and write it again. The step *Create invoice draft* of an own
-  automation uses the suggestions (*Other income*, standard cost centre).
+- **Limitation:** a draft cannot be edited – delete it and write it again.
+- The step *Create invoice draft* of an own automation has its own income account and cost centre, with the same suggestions
+  (since 0.34; before it always used *Other income* and the standard cost centre) – see
+  [Automations](automations.md#invoice-drafts-of-an-own-automation).
 
 ## 4. Payments and bank import
 

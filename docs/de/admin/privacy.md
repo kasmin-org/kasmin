@@ -52,7 +52,7 @@ Buchhaltungseinstellungen*; gelöscht werden nur die Dateien und Kopien, nie Buc
 
 *Administration → Audit-Protokoll* (Administration und Rollen mit dem Recht *Protokoll*): jede Änderung, Anmeldung, Mail, jeder Export, jeder
 schreibende API-/MCP-Aufruf, jeder Lauf einer Automatisierung und jede Anonymisierung, mit Zeit, Akteur (Person, API-Token, MCP, Automatisierung,
-System), Objekt, IP-Adresse und ID der Anfrage. Filtern Sie nach Aktion (z. B. `login.`), Akteur und Datum. Das Protokoll kann nicht geändert oder
+System), Objekt, IP-Adresse und ID der Anfrage. Filtern Sie nach Kategorie, Aktion (z. B. `login.`), Akteur und Datum. Das Protokoll kann nicht geändert oder
 gelöscht werden. Personen haben die Akteursart `person` (bis 0.33 `user`; das Update auf 0.34 hat die alten Einträge geändert). Die
 Anmeldung schreibt unter anderem `login.succeeded`, `login.failed`, `address.confirmed_by_login`, `login.locked` und `login.unlocked`
 (mit Begründung oder Notiz), `login.early_allowed` und `login.early_withdrawn` ([Anmelden](login.md)).
@@ -61,8 +61,59 @@ Das Lesen der Buchhaltung wird vermerkt, wo Daten Kasmin verlassen oder ein Bele
 Excel, CSV oder PDF), `accounting.report_pack_created` (das Berichtspaket für die Rechnungsprüfung), `accounting.journal_exported` (der Export
 für die Steuerberatung, mit Aufbau und ob Namen dabei waren), `journal.receipt_viewed`, `expense_claim.receipt_viewed` und
 `supplier_invoice.receipt_viewed`. Die Rolle
-*Rechnungsprüfung* liest das Protokoll selbst nicht mehr: Es enthält Anmeldungen, IP-Adressen und Änderungen an Personen, die nicht zur
-Buchhaltung gehören (siehe [Rollen und Rechte](roles.md#rechnungsprüfung)).
+*Rechnungsprüfung* liest das Protokoll selbst nicht: Es enthält Anmeldungen, IP-Adressen und Änderungen an Personen, die nicht zur
+Buchhaltung gehören. Die Rolle *Rechnungsprüfung mit Protokoll* liest den Teil des Protokolls, der die Buchhaltung betrifft – die
+Kategorie *Finanzen und Buchhaltung* (siehe [Rollen und Rechte](roles.md#rechnungsprüfung)).
+
+### Kategorien des Protokolls
+
+Jeder Eintrag hat **genau eine Kategorie**. Kasmin vergibt sie beim Schreiben aus seiner Aktion, und sie ändert sich nie. Die Liste
+filtert nach Kategorie (*Kategorie*, mehrere zugleich), die Details zeigen sie, und das Recht *Protokoll* einer Rolle kann nur für
+einige Kategorien gelten ([Rollen und Rechte](roles.md#protokoll-alle-oder-ausgewählte-kategorien)).
+
+| Nr. | Kategorie (Schlüssel) | Was dazugehört – Beispiele für Aktionen |
+|---|---|---|
+| 1 | Anmeldung und Sicherheit (`security`) | An- und Abmeldungen (`login.succeeded`, `login.failed`, `logout`), zweiter Faktor, Anmeldeadressen (`address.changed`), API-Tokens (`api.token_created`, `api.auth_failed`), Rollen und wer sie hat (`Role.updated`, `RoleAssignment.created`), *Ansehen als* im Portal, der Schlüssel der Sicherungen (`system.key_shown`) |
+| 2 | Personen und Mitgliedschaften (`people`) | Personen und ihre Kontaktdaten (`Person.updated`, `ContactPoint.created`), Erziehungsberechtigte und Gäste, Gruppen und ihre Mitglieder, Mitgliedschaften und Mitgliedsarten, eigene Felder, zusammengeführte Doppelte, Importe von Personen |
+| 3 | Veranstaltungen und Anmeldungen (`events`) | Veranstaltungen, Reihen, Preise und Raten, Anmelderunden, Anmeldungen und ihr Stand (`Participation.updated`, `participation.offered`), Wartelisten, Einteilungen, Listen ohne Gesundheitsdaten (`list.exported`), Statistiken |
+| 4 | Formulare (`forms`) | Formulare und ihre Felder, ausgefüllte Formulare ohne vertrauliche Felder (`form.saved`), öffentliche Formulare |
+| 5 | Sicherheitsdaten (`safety`) | Lesen und Ändern von Sicherheitsblättern und Gesundheitsdaten: Formulare mit vertraulichen Feldern gespeichert oder geöffnet (`form.saved`, `form.viewed`), Listen mit Gesundheitsdaten angesehen oder exportiert (`list.viewed`, `list.exported`), die Lagermappe, Notfallkontakte (`EmergencyContact.created`, `person.emergency_contacts_viewed`), Erinnerungen an fehlende Sicherheitsblätter |
+| 6 | Finanzen und Buchhaltung (`finance`) | Rechnungen, Zahlungen, Rückzahlungen, Buchungen (`journal.posted`), Perioden, Budgets (`Budget.created`, `period.budgets_copied`), Kontenplan, Kostenstellen, Fonds, Auslagen, Vorschüsse, Lieferant:innen, Anlagen, Bankabgleich, Berichte und Exporte (`accounting.report_exported`), geöffnete Belege |
+| 7 | Mail und Aussendungen (`mail`) | Mailvorlagen, Mailkonten und Absender, Aussendungen, fehlgeschlagene Mails und ungültige Adressen, der Newsletter und seine Anmeldungen |
+| 8 | Automatisierungen und Freigaben (`automations`) | Automatisierungen geändert, Läufe angefragt, freigegeben, abgelehnt und ausgeführt (`automation.executed`) |
+| 9 | Datenschutz (`privacy`) | Einwilligungen, Löschanträge, Datenexporte einer Person (`privacy.data_exported`), Anonymisierungen, Löschungen nach der Aufbewahrungsfrist |
+| 10 | Einstellungen und System (`system`) | Einstellungen, Sicherungen, Updates (`system.updated`), Webhooks, importierte Konfiguration und jede Aktion, die Kasmin nicht kennt (z. B. einer älteren Version) |
+
+Zwei Aktionen hängen davon ab, worum es geht, wie der Eintrag sagt:
+
+- **Vertrauliche Daten:** Ein Formular speichern, unverändert bestätigen und seine Zusammenfassung senden ist *Formulare* – aber
+  *Sicherheitsdaten*, wenn das Formular vertrauliche Felder hat (das Sicherheitsblatt). Eine Liste exportieren ist *Veranstaltungen* – aber
+  *Sicherheitsdaten* bei einer Liste mit Gesundheitsdaten (Küche, Medizin, Medikamente, Notfall …).
+- **Exporte einer Tabelle** (`table.exported`) gehören zum Bereich der Seite: der Export der Rechnungen zu *Finanzen und Buchhaltung*, der
+  Personen zu *Personen und Mitgliedschaften*; ein Export des Protokolls selbst ist *Einstellungen und System*.
+
+Beispiel: Eine Rolle sieht nur *Finanzen und Buchhaltung* und *Datenschutz*. Von diesen fünf Einträgen sieht sie den zweiten, dritten
+und fünften:
+
+```text
+10:02  login.succeeded                       1 Anmeldung und Sicherheit   ✗ nicht sichtbar
+10:05  journal.posted (B-2027-41)            6 Finanzen und Buchhaltung   ✓
+10:09  table.exported (Rechnungen)           6 Finanzen und Buchhaltung   ✓
+10:12  form.saved (Sicherheitsblatt)         5 Sicherheitsdaten           ✗ nicht sichtbar
+10:15  privacy.data_exported                 9 Datenschutz                ✓
+```
+
+**Bestehende Einträge:** Das Update auf 0.34 gibt jedem vorhandenen Eintrag seine Kategorie, nach derselben Liste; gespeicherte
+Sicherheitsblätter und exportierte Listen mit Gesundheitsdaten werden *Sicherheitsdaten*. Einträge mit einer Aktion, die Kasmin nicht mehr
+kennt, werden *Einstellungen und System*.
+
+REST und MCP: `GET /audit?category=finance` (ein oder mehrere Schlüssel, durch Beistriche getrennt oder als `category[]=…`;
+`read_audit_log` mit `category`); jeder Eintrag hat seine `category`. Unbekannte Schlüssel werden abgelehnt (422).
+
+**Grenzen:** Die Kategorien sind eine feste Liste – in der Verwaltung lassen sie sich weder umbenennen noch ergänzen. Welche Aktion
+welche Kategorie hat, steht an einer Stelle im Code (`App\Support\Audit\AuditCategories`); ein Test stellt sicher, dass jede Aktion,
+die Kasmin schreibt, eine hat. Die Personenseite (*Verlauf*) zeigt Anmeldungen, Logins und Änderungen einer Person nach den Rechten ihrer
+Bereiche, nicht nach den Kategorien des Protokolls.
 
 Das Protokoll enthält selbst personenbezogene Daten und wird deshalb knapp gehalten: Nach 30 Tagen wird die IP-Adresse auf ihren Netzwerkteil gekürzt und der Browser auf
 seine Art (z. B. „Firefox, Windows“), und Einträge, die älter als 10 Jahre sind, löscht der nächtliche Lauf. Beide Fristen werden unter

@@ -308,9 +308,10 @@ class Forms
         ]);
 
         // Only field keys are logged; confidential values never reach the audit log (FB08, SF21).
+        // A form with confidential fields (the safety sheet) is safety data: its entries are in that category (Q6).
         Audit::record($action ?? ($changed === [] ? 'form.confirmed_unchanged' : 'form.saved'), $person, null, [
             'form' => $form->key, 'response_id' => $response->id, 'changed_fields' => $changed,
-        ]);
+        ] + ($form->fields->contains(fn (FormField $f) => $f->isConfidential()) ? ['confidential' => true] : []));
 
         // Never values or field names: the receiver asks the API, with its own scopes (X06, SF28).
         if ($confirm) {

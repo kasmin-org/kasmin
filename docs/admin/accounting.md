@@ -85,7 +85,8 @@ paying person (see [Families](families.md#who-pays)).
 
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the
 year of the next summer camp. *Accounting → Settings → Periods → New period*: the first period starts the accounting; every
-further one follows the one before without a gap and takes over its active cost centres and allocation keys.
+further one follows the one before without a gap and takes over its active cost centres and allocation keys – its budget only
+when *Take over the budgets of the previous period* is ticked ([Budget](#taking-over-the-budget-of-the-previous-period)).
 
 **Kasmin never creates a period by itself** – not for a typed-in booking and not for an invoice, a payment or an expense
 claim. Create the next period in time, e.g. a few weeks before the current one ends. Why: periods (name, length, active cost
@@ -460,11 +461,46 @@ Rules:
 - **Allocations** are booked at the closing on the expense account *Internal allocations*. To compare them, plan them there: the
   summer camp that bears the costs of the administration plans *Internal allocations* 300.00; the administration plans its costs
   (e.g. postage 300.00) and *Internal allocations* −300.00 – its planned result is 0.00, as its result is after every closing.
-- A budget belongs to one period. A new period starts without one.
+- A budget belongs to one period. A new period starts without one; the one of the previous period can be taken over (below).
 - **Deleting a cost centre** moves its budget with its bookings to the cost centre you choose: account by account where both
   are planned the same way, as one planned result – the sum of both – where one is planned per account and the other with a
   planned result. The planned result of the two together stays the same.
 - An account without bookings can still change its type; as an asset or liability account its budget no longer counts.
+
+### Taking over the budget of the previous period
+
+A new period starts with **no budget** – Kasmin never copies one by itself, because last year's plan is rarely this year's. When it
+fits as a start, take it over and change what is different:
+
+- **When creating the period:** tick *Take over the budgets of the previous period* (off by default) in *Periods → New period*.
+- **Later:** *Periods → Budget from previous period* in the row of the period. While the period has **no budget value**, it is taken over
+  at once. When it **has values already**, a dialog names their number and asks for the box *Yes, I want to overwrite X values*;
+  without it nothing changes.
+
+What is taken over: the planned results and the budgets per account of every cost centre that is **active in the new period**, as they
+were planned – per account stays per account. Taking over **replaces the whole budget** of the period: also values the previous period
+did not plan are removed. The previous period stays as it is. **Closed periods** cannot take over a budget (the button is not shown,
+REST and MCP answer 422); reopen the period first. Every value that goes and comes is in the audit log, and the take-over itself as
+`period.budgets_copied` (with the period it came from and the number of values).
+
+Example (the budget of 2027 above, invented numbers):
+
+```text
+2027 (closed or open)                      2028 before            2028 after "Budget from previous period"
+  Summer camp  Income from events 9,000.00   Administration −400.00   Summer camp  Income from events 9,000.00
+               Food               2,000.00   Youth group     100.00                Food               2,000.00
+               Travel             1,800.00                                         Travel             1,800.00
+  Administration  planned result   −300.00                            Administration  planned result   −300.00
+                                             = 2 values  ──► dialog: "The period 2028 already has budget values (2).
+                                                                      Yes, I want to overwrite 2 values" ──► 4 values taken over
+```
+
+The youth group had 100.00 in 2028 and nothing in 2027: after taking over it has no budget. Had 2028 been empty, the four values would
+have been taken over without a dialog.
+
+Through REST and MCP the same rule applies: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) answers **422 with the
+number of values** (`values`) while the period has some and `confirm_overwrite` is not `true`; with it, the answer names `from`,
+`copied` and `replaced`. `POST /accounting/periods` takes `copy_budgets: true` (`create_period`).
 
 ### Plan and actual
 
@@ -511,11 +547,11 @@ closing allocates them to the camp (key: the rest to the summer camp):
 
 Good to know:
 
-- **Limitations:** a budget is per cost centre and period – not per event and not over several periods; it is not copied into the next
-  period. Without cost centres there is one budget, the one of the standard cost centre.
+- **Limitations:** a budget is per cost centre and period – not per event and not over several periods; it is only taken over into the
+  next period when asked (above). Without cost centres there is one budget, the one of the standard cost centre.
 - **Advantages:** nothing to type twice – the actual figures come from the bookings; the plan can be changed at any time without a
   trace in the books; the report can be exported as Excel, CSV or PDF for the board or the general assembly.
-- REST and MCP: see [API](api.md) (`get_budgets`, `save_budgets`, `get_report` with `budget`).
+- REST and MCP: see [API](api.md) (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` with `budget`).
 
 These examples are tests of Kasmin.
 

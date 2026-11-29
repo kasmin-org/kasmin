@@ -60,24 +60,48 @@ Mitgliedschaft in der Gruppe läuft).
 *Administration → Rollen* (nur Administratorinnen und Administratoren): Zugriff pro Bereich – kein Zugriff, ansehen oder bearbeiten –
 und eigene Rollen, jede mit einem eigenen Namen (zwei Rollen können nicht denselben Namen haben). Voreinstellung:
 
-| Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Lagerleitung | Rechnungsprüfung |
-|---|---|---|---|---|---|---|
-| Personen, Erziehungsberechtigte, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – |
-| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen |
-| Formulare | bearbeiten | bearbeiten | – | – | – | – |
-| Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen |
-| Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – |
-| Mailkonten und Absender | bearbeiten | – | – | – | – | – |
-| Automatisierungen | bearbeiten | bearbeiten | – | – | – | – |
-| Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – |
-| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – |
-| Sicherheitsblätter und Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – |
-| Protokoll | bearbeiten | – | – | – | – | – |
+| Bereich | Administration | Vorstand | Finanzen | Sicherheitsdaten | Lagerleitung | Rechnungsprüfung | Rechnungsprüfung mit Protokoll |
+|---|---|---|---|---|---|---|---|
+| Personen, Erziehungsberechtigte, Gruppen | bearbeiten | bearbeiten | ansehen | ansehen | ansehen | – | – |
+| Veranstaltungen und Teilnehmende | bearbeiten | bearbeiten | nur Preise | ansehen | bearbeiten | ansehen | ansehen |
+| Formulare | bearbeiten | bearbeiten | – | – | – | – | – |
+| Finanzen | bearbeiten | bearbeiten | bearbeiten | – | – | ansehen | ansehen |
+| Aussendungen und Mailprotokoll | bearbeiten | bearbeiten | – | – | – | – | – |
+| Mailkonten und Absender | bearbeiten | – | – | – | – | – | – |
+| Automatisierungen | bearbeiten | bearbeiten | – | – | – | – | – |
+| Einstellungen | bearbeiten | bearbeiten | Rechnungs- und Buchhaltungseinstellungen | – | – | – | – |
+| Datenschutz und Einwilligungen | bearbeiten | bearbeiten | – | – | – | – | – |
+| Sicherheitsblätter und Gesundheitsdaten | bearbeiten | – | – | bearbeiten | – | – | – |
+| Protokoll | bearbeiten | – | – | – | – | – | ansehen (*Finanzen und Buchhaltung*) |
 
 Nur für Administratorinnen und Administratoren, gleich welche Rechte eine Rolle hat: Rollen, API-Tokens, Webhooks, Systemstatus,
 öffentliche Adresse, Websites für die Einbettung, Zeitzone und KI-Einstellungen und die Notfall-Sperre einer Anmeldung.
 
 *Ansehen* heißt ansehen: Kein Knopf, der etwas ändert, wird gezeigt – auch kein Löschen –, und der Server lehnt eine Änderung ohnehin ab.
+
+## Protokoll: alle oder ausgewählte Kategorien
+
+Jeder Eintrag des Protokolls hat eine von zehn Kategorien – von *Anmeldung und Sicherheit* bis *Einstellungen und System* (die Liste mit
+Beispielen: [Datenschutz](privacy.md#kategorien-des-protokolls)). Das Recht *Protokoll* einer Rolle gilt für
+
+- **Alle Kategorien** – die Voreinstellung und das, was jede Rolle behält, die das Recht schon vor 0.34 hatte; oder
+- **Ausgewählte Kategorien** – unter *Protokoll: Kategorien* ankreuzen. Einträge der anderen Kategorien sieht die Rolle **nicht**: nicht in
+  der Liste, nicht in den Details, nicht im Filter, nicht in einem Export (Excel, CSV, PDF) und nicht über REST und MCP.
+
+```text
+Rolle „Sicherheitsdaten“   Protokoll: ansehen   ── ausgewählt: 5 Sicherheitsdaten
+  sieht:       form.viewed (Sicherheitsblatt), list.exported (Medizin), EmergencyContact.updated …
+  sieht nicht: login.succeeded, journal.posted, privacy.data_exported …
+```
+
+Wer mehrere Rollen hat, sieht, was sie zusammen öffnen: *Finanzen und Buchhaltung* über eine Rolle und *Datenschutz* über eine andere ist
+beides; eine Rolle, die für alle Kategorien gilt, öffnet alle. Administratorinnen und Administratoren sehen immer alles. Eine Rolle muss
+mindestens eine Kategorie wählen; ohne das Recht *Protokoll* fällt die Auswahl weg. Die Liste der Rollen zeigt die Auswahl, z. B.
+*Protokoll (Ansehen: Finanzen und Buchhaltung)*.
+
+Beispiele: Die Sicherheitsbeauftragten prüfen, wer Sicherheitsblätter und Gesundheitsdaten gelesen oder geändert hat
+(*Sicherheitsdaten*); die Rechnungsprüfung prüft die Buchhaltung (*Finanzen und Buchhaltung*, die Standardrolle unten); Datenschutzbeauftragte
+sehen Exporte, Einwilligungen und Löschungen (*Datenschutz*) und die Anmeldungen (*Anmeldung und Sicherheit*).
 
 ## Rechnungsprüfung
 
@@ -107,6 +131,23 @@ Verwaltung verlangt die Rolle beim Anmelden den zweiten Faktor, wo die Installat
 Bis Version 0.32 konnte die Rolle auch das Protokoll und die Datenschutzseiten lesen; das Update auf 0.33 gibt bestehenden Installationen die
 neue Voreinstellung. Hat eine Administratorin oder ein Administrator die Rechte der Rolle geändert, bleiben sie – prüfen Sie sie unter
 *Administration → Rollen*.
+
+### Rechnungsprüfung mit Protokoll
+
+Die Standardrolle **Rechnungsprüfung mit Protokoll** ist die Rechnungsprüfung plus der Teil des Protokolls, der die Buchhaltung betrifft:
+*Finanzen: ansehen* und *Protokoll: ansehen* nur für die Kategorie *Finanzen und Buchhaltung*. Wer prüft, sieht dann auch, wer wann was
+gebucht, storniert, bezahlt, abgeschlossen oder wieder geöffnet hat, wer den Kontenplan oder ein Budget geändert hat, und jeden Bericht,
+Export und geöffneten Beleg – aber keine Anmeldungen, Änderungen an Personen, Sicherheitsdaten oder Mails.
+
+| | Rechnungsprüfung | Rechnungsprüfung mit Protokoll |
+|---|---|---|
+| die ganze Buchhaltung, nur lesen | ✓ | ✓ |
+| Protokoll: `journal.posted`, `Invoice.updated`, `Budget.created`, `accounting.report_exported`, `journal.receipt_viewed` … | – | ✓ |
+| Protokoll: `login.succeeded`, `Person.updated`, `form.viewed`, `privacy.data_exported` … | – | – |
+
+Geben Sie der Rechnungsprüfung eine der beiden, wie die Generalversammlung es beschlossen hat. Neue Installationen haben beide; das Update
+auf 0.34 ergänzt die Rolle in bestehenden (wenn es noch keine Rolle mit diesem Schlüssel gibt; eine eigene Rolle mit demselben Namen
+behält ihn, die neue bekommt eine Nummer). Wie bei allen Rollen lassen sich Rechte und Kategorien ändern.
 
 ## Geschützte Anmelde-Adressen
 

@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Defaults
 {
-    /** @var array<string, array{de: string, en: string, admin: bool}> */
+    /** @var array<string, array{de: string, en: string, admin: bool, own?: bool, audit?: list<string>}> */
     public const ROLES = [
         'administrator' => ['de' => 'Administration', 'en' => 'Administrator', 'admin' => true],
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
@@ -26,6 +26,8 @@ class Defaults
         'camp_leader' => ['de' => 'Lagerleitung', 'en' => 'Camp leader', 'admin' => true, 'own' => true],
         'counsellor' => ['de' => 'Betreuung', 'en' => 'Counsellor', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
+        // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
+        'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],
     ];
 
     /** @var array<string, array{de: string, en: string, fee: bool}> */
@@ -67,6 +69,7 @@ class Defaults
                 'is_admin' => $role['admin'],
                 'requires_second_factor' => $role['admin'],
                 'scope' => ($role['own'] ?? false) ? 'own' : 'all',
+                'audit_categories' => $role['audit'] ?? null,
             ]);
         }
     }

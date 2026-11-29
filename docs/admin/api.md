@@ -344,6 +344,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
 - **Periods:** `GET|POST /accounting/periods` (`name`, `starts_on` – only for the first period, later the day after the last –,
   `ends_on`). `PATCH /accounting/periods/{id}` changes `name`, `starts_on` and `ends_on` of an open period; `moved` says how
   many bookings now belong to another period, with `dry_run` `true` nothing is saved. Kasmin never creates a period by itself.
+  A new period starts without a budget; `copy_budgets` `true` (default `false`) takes over the budget of the last period.
 - **Booking date:** `GET /accounting/booking-date?date=2028-01-03` says whether something can be booked on the day, as the date
   fields of the admin interface show it: `bookable`, the `period` (the one of the day, else the first or last one in the way) and
   the `message` a booking on that day gets (`null` when it can be booked). Every endpoint that books on a day without an open
@@ -357,6 +358,12 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   budget of that account, e.g. `{"cost_center": "Summer camp", "account": "Food", "amount": 2000}`. `0` removes one; what is not
   listed stays. A cost centre with account budgets has their sum as its planned result: one typed in before is removed, a different
   one is refused with `422`. Closed periods can be planned too. MCP: `get_budgets`, `save_budgets`.
+  `POST /accounting/periods/{id}/budgets/copy` takes over the budget of the period before (the cost centres active in the period):
+  at once while the period has no budget value; when it has some, only with `confirm_overwrite` `true` – without it the answer is
+  `422` with their number (`values`) and nothing changes, e.g. `{"message": "The period 2028 already has budget values (2). …",
+  "values": 2}`. Then the whole budget of the period is replaced; the answer is the budget with `from`, `copied` and `replaced`.
+  Refused (`422`) for a closed period, without a period before, or when that has no budget for the active cost centres. MCP:
+  `copy_budgets` (ask the human before sending `confirm_overwrite`).
 - **Allocation keys:** `GET /accounting/periods/{id}/allocation-keys` (one per allocated cost centre),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` with `rules` (`target`, `kind` = `fixed`, `percent`, `rest` or
   `share`, `amount` for `fixed`, `percent` for `percent`) replaces the key of one allocated cost centre in an open period, with the
@@ -600,7 +607,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   approvers are stored: `approver_roles` then shows the default roles. An empty list for `approver_roles` goes back
   to the default.
 - In `config`, mail templates (`template`, `steps[].template`) and the form of the safety sheet reminder (`form`) are
-  ids in the answer; a request may send ids or names. The instalment of an invoice run (`installment`) is its
+  ids in the answer; a request may send ids or names. A step `invoice` books on `revenue_account` and `cost_center` (id or
+  exact name of an active income account and of a cost centre; empty for *Other income* and its standard cost centre); the
+  answer shows both with name and id (`revenue_account_id`, `cost_center_id`). The instalment of an invoice run (`installment`) is its
   position in the payment plan of the event the automation runs for: `pos:1`, `pos:2`, `pos:3` … or `pos:last`. An
   instalment key of older versions (e.g. `deposit`) still works.
 - Own automations (`automations:write`): `POST /automations` with `name` (unique), `trigger` and `config`
@@ -619,7 +628,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   them (`people:write`, `health:write` for *Safety* …), otherwise the row is an error.
 - `GET|PATCH /settings` (`settings:write`). `use_children` (*Use children and legal guardians*) is switched off only
   while nobody has a running legal guardian, else `422` with the message; `max_guardians` counts per child.
-- `GET /audit` (`audit:read`; `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`). People are the actor type
+- `GET /audit` (`audit:read`; `category` – one or several keys such as `finance` or `security,privacy`, see
+  [Data protection](privacy.md#categories-of-the-audit-log) –, `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`).
+  Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type
   `person` (BREAKING 0.34: up to 0.33 `user`; the update changes the old entries).
 
 ### Webhooks via the API
@@ -682,7 +693,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Invoices | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
-| Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
+| Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period`, `copy_budgets` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
@@ -871,7 +882,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Accounting: bank and cash accounts, reports | yes | yes (JSON, CSV, XLSX, PDF) | yes (table) | n/a for MCP: files |
 | Accounting: report pack, export for the tax adviser | yes | yes (JSON, PDF, CSV) | yes (tables) | n/a for MCP: files |
 | Accounting: switches (use accounting, cost centres, funds), four-eyes principle of expense claims, retention of receipts and IBAN copies | yes | yes (a shorter retention with the numbers repeated) | yes (`update_settings`; four-eyes only with `approvals:decide`) | – |
-| Accounting: budgets (per cost centre and per account), the period of a booked day | yes | yes | yes | – |
+| Accounting: budgets (per cost centre and per account, taken over from the previous period), the period of a booked day | yes | yes | yes | – |
 | Accounting: deposits (list, hold, book into the result) | yes | yes | yes | – |
 | Payments not assigned yet: book on another account, ignore | yes | part (book on another account) | part (as REST) | REST and MCP: ignore a row |
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text) | yes (no SEPA file, IBAN masked; a new IBAN only with `approvals:decide`) | MCP: no files |
@@ -890,7 +901,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Import of people | yes | yes | yes | – |
 | Statistics, dashboard figures | yes | yes | yes | – |
 | Settings | yes | yes | yes (mailing_approval_above needs approvals:decide) | – |
-| Audit log | yes | yes | yes | – |
+| Audit log (with the categories and their filter) | yes | yes | yes | – |
 | Consents, deletion requests, data export, anonymise | yes | yes (retention run in the interface) | yes (export with health or safety data only with "All data") | – |
 | Notifications (own subscriptions) | yes | n/a (interface only) | no | personal to the person who is logged in |
 | Webhooks | yes | yes | part (list, rename, events, switch, delete) | n/a for MCP: creating, address and signing secret (deliberately not for an assistant) |

@@ -7,8 +7,10 @@ use App\Filament\Resources\Automations\Pages\CreateAutomation;
 use App\Filament\Resources\Automations\Pages\EditAutomation;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
 use App\Filament\Resources\Groups\Schemas\GroupForm;
+use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Models\Account;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\EventSeries;
@@ -17,10 +19,12 @@ use App\Models\Group;
 use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\Accounting;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
+use App\Support\Finance\Invoices;
 use App\Support\Records\UniqueName;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -199,6 +203,19 @@ class AutomationResource extends Resource
                 TextInput::make('name')->label(__('automations.webhook_name'))->visible($is('webhook'))->required($is('webhook'))->alphaDash()->maxLength(60),
                 TextInput::make('description')->label(__('finance.description'))->visible($is('invoice'))->required($is('invoice'))->maxLength(250),
                 TextInput::make('amount')->label(__('finance.amount'))->visible($is('invoice'))->required($is('invoice'))->numeric()->minValue(0.01)->suffix('€'),
+                // What the draft is booked on (Q2), as a line of a single invoice (R20): suggested Other income and its standard
+                // cost centre; empty means the suggestion. The cost centre follows the account until another one is chosen.
+                AccountingFields::revenueAccount(__('automations.invoice_account_hint'))->live()
+                    ->visible(fn (Get $get) => $get('type') === 'invoice' && Accounting::used())
+                    ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id'))
+                    ->afterStateUpdated(function ($state, $old, $get, $set) {
+                        if (blank($get('cost_center_id')) || (int) $get('cost_center_id') === Invoices::defaultCostCenter(filled($old) ? (int) $old : null)) {
+                            $set('cost_center_id', Invoices::defaultCostCenter(filled($state) ? (int) $state : null));
+                        }
+                    }),
+                AccountingFields::costCenter(__('automations.invoice_cost_center_hint'))
+                    ->visible(fn (Get $get) => $get('type') === 'invoice' && Accounting::used() && Accounting::costCenters())
+                    ->default(fn () => Invoices::defaultCostCenter(null)),
             ]);
     }
 

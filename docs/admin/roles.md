@@ -54,24 +54,48 @@ roles of the parent group; a role through a group has no period of its own (it l
 *Administration → Roles* (administrators only): access per area – none, view or edit – and own roles, each with a name of
 its own (two roles cannot have the same name). Defaults:
 
-| Area | Administrator | Board | Treasurer | Safety officer | Camp leader | Auditor |
-|---|---|---|---|---|---|---|
-| People, legal guardians, groups | edit | edit | view | view | view | – |
-| Events and participants | edit | edit | prices only | view | edit | view |
-| Forms | edit | edit | – | – | – | – |
-| Finance | edit | edit | edit | – | – | view |
-| Mailings and mail log | edit | edit | – | – | – | – |
-| Mail accounts and senders | edit | – | – | – | – | – |
-| Automations | edit | edit | – | – | – | – |
-| Settings | edit | edit | invoice and accounting settings | – | – | – |
-| Privacy and consents | edit | edit | – | – | – | – |
-| Safety sheets and health data | edit | – | – | edit | – | – |
-| Audit log | edit | – | – | – | – | – |
+| Area | Administrator | Board | Treasurer | Safety officer | Camp leader | Auditor | Auditor with audit log |
+|---|---|---|---|---|---|---|---|
+| People, legal guardians, groups | edit | edit | view | view | view | – | – |
+| Events and participants | edit | edit | prices only | view | edit | view | view |
+| Forms | edit | edit | – | – | – | – | – |
+| Finance | edit | edit | edit | – | – | view | view |
+| Mailings and mail log | edit | edit | – | – | – | – | – |
+| Mail accounts and senders | edit | – | – | – | – | – | – |
+| Automations | edit | edit | – | – | – | – | – |
+| Settings | edit | edit | invoice and accounting settings | – | – | – | – |
+| Privacy and consents | edit | edit | – | – | – | – | – |
+| Safety sheets and health data | edit | – | – | edit | – | – | – |
+| Audit log | edit | – | – | – | – | – | view (*Finance and accounting*) |
 
 Only administrators, whatever permissions a role has: roles, API tokens, webhooks, system status, public address, websites for
 embedding, time zone and AI settings, and the emergency lock of a login.
 
 *View* means view: no button that changes something is shown – also no delete button – and the server refuses a change anyway.
+
+## Audit log: all or selected categories
+
+Every entry of the audit log has one of ten categories – from *Login and security* to *Settings and system* (the list with examples:
+[Data protection](privacy.md#categories-of-the-audit-log)). The permission *Audit log* of a role counts for
+
+- **All categories** – the default, and what every role that had the permission before 0.34 keeps; or
+- **Selected categories** – tick them under *Audit log: categories*. Entries of the other categories are **not shown** to the role:
+  not in the list, not in the details, not in the filter, not in an export (Excel, CSV, PDF) and not through REST and MCP.
+
+```text
+Role "Safety officer"   Audit log: view   ── selected: 5 Safety data
+  sees:     form.viewed (safety sheet), list.exported (medical), EmergencyContact.updated …
+  does not: login.succeeded, journal.posted, privacy.data_exported …
+```
+
+Somebody with several roles sees what they open together: *Finance and accounting* through one role and *Data protection* through
+another is both; a role that counts for all categories opens all. Administrators always see everything. A role must choose at least
+one category; without the permission *Audit log* the choice is removed. The list of roles shows the choice, e.g. *Audit log (View:
+Finance and accounting)*.
+
+Examples of use: the safety officer checks who read or changed safety sheets and health data (*Safety data*); auditors check the
+accounting (*Finance and accounting*, the standard role below); a data protection officer sees exports, consents and deletions
+(*Data protection*) and the logins (*Login and security*).
 
 ## Auditors
 
@@ -99,6 +123,23 @@ admin interface, the role asks for the second factor at the login where the inst
 
 Up to version 0.32 the role could also read the audit log and the privacy pages; the update to 0.33 gives existing installations the
 new standard. If an administrator had changed the permissions of the role, they stay – check them under *Administration → Roles*.
+
+### Auditor with audit log
+
+The standard role **Auditor with audit log** is the auditor plus the part of the audit log about the accounting: *Finance: view* and
+*Audit log: view* for the category *Finance and accounting* only. The auditors then also see who booked, reversed, paid, closed or
+reopened what and when, who changed the chart of accounts or a budget, and every report, export and receipt opened – but no logins,
+changes of people, safety data or mails.
+
+| | Auditor | Auditor with audit log |
+|---|---|---|
+| the whole accounting, read only | ✓ | ✓ |
+| audit log: `journal.posted`, `Invoice.updated`, `Budget.created`, `accounting.report_exported`, `journal.receipt_viewed` … | – | ✓ |
+| audit log: `login.succeeded`, `Person.updated`, `form.viewed`, `privacy.data_exported` … | – | – |
+
+Give one of the two to the auditors, as the general assembly decided. New installations have both; the update to 0.34 adds the role to
+existing ones (if they have no role of that key yet; an own role with the same name keeps its name, the new one gets a number). Like
+all roles its permissions and categories can be changed.
 
 ## Protected login addresses
 

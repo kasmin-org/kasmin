@@ -85,7 +85,8 @@ Namen, bis Sie ihn ändern. Guthaben gehören der zahlenden Person (siehe [Famil
 
 Eine Periode ist ein Zeitraum, z. B. 19. Oktober bis 18. Oktober, damit ein im Herbst verrechneter Mitgliedsbeitrag zum Jahr des
 nächsten Sommerlagers gehört. *Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode*: Die erste Periode startet die
-Buchhaltung; jede weitere folgt lückenlos auf die vorige und übernimmt deren aktive Kostenstellen und Umlageschlüssel.
+Buchhaltung; jede weitere folgt lückenlos auf die vorige und übernimmt deren aktive Kostenstellen und Umlageschlüssel – ihr Budget nur,
+wenn *Budgets der vorigen Periode übernehmen* angekreuzt ist ([Budget](#budget-der-vorigen-periode-übernehmen)).
 
 **Kasmin legt nie selbst eine Periode an** – weder für eine eingegebene Buchung noch für eine Rechnung, Zahlung oder Auslage.
 Legen Sie die nächste Periode rechtzeitig an, z. B. einige Wochen bevor die aktuelle endet. Warum: Perioden (Name, Länge, aktive
@@ -478,11 +479,46 @@ Regeln:
 - **Umlagen** werden beim Abschluss auf das Aufwandskonto *Interne Umlagen* gebucht. Um sie zu vergleichen, planen Sie sie dort: Das
   Sommerlager, das die Kosten der Verwaltung trägt, plant *Interne Umlagen* 300,00; die Verwaltung plant ihre Kosten (z. B. Porto 300,00)
   und *Interne Umlagen* −300,00 – ihr geplantes Ergebnis ist 0,00, wie ihr Ergebnis nach jedem Abschluss.
-- Ein Budget gehört zu einer Periode. Eine neue Periode beginnt ohne.
+- Ein Budget gehört zu einer Periode. Eine neue Periode beginnt ohne; das der vorigen Periode lässt sich übernehmen (unten).
 - **Wird eine Kostenstelle gelöscht,** wandert ihr Budget mit ihren Buchungen zu der Kostenstelle, die Sie wählen: Konto für Konto,
   wo beide gleich geplant sind, als ein geplantes Ergebnis – die Summe beider –, wo eine je Konto und die andere mit einem geplanten
   Ergebnis geplant ist. Das geplante Ergebnis beider zusammen bleibt gleich.
 - Ein Konto ohne Buchungen kann seine Art noch ändern; als Vermögens- oder Schuldenkonto zählt sein Budget nicht mehr.
+
+### Budget der vorigen Periode übernehmen
+
+Eine neue Periode beginnt **ohne Budget** – Kasmin übernimmt keines von selbst, weil der Plan des Vorjahrs selten der des neuen Jahres
+ist. Wenn er als Ausgangspunkt passt, übernehmen Sie ihn und ändern, was anders ist:
+
+- **Beim Anlegen der Periode:** *Budgets der vorigen Periode übernehmen* ankreuzen (Standard: aus) unter *Buchungsperioden → Neue Periode*.
+- **Später:** *Buchungsperioden → Budget aus voriger Periode* in der Zeile der Periode. Solange die Periode **keinen Budget-Wert** hat, wird
+  sofort übernommen. **Hat sie schon Werte,** nennt ein Dialog deren Anzahl und verlangt das Häkchen *Ja, ich will X Werte überschreiben*;
+  ohne es ändert sich nichts.
+
+Übernommen werden die geplanten Ergebnisse und die Budgets je Konto jeder Kostenstelle, die **in der neuen Periode aktiv ist**, so wie
+sie geplant waren – je Konto bleibt je Konto. Das Übernehmen **ersetzt das ganze Budget** der Periode: Auch Werte, die die vorige Periode
+nicht geplant hat, fallen weg. Die vorige Periode bleibt, wie sie ist. **Abgeschlossene Perioden** können kein Budget übernehmen (der
+Knopf fehlt, REST und MCP antworten 422); öffnen Sie die Periode vorher wieder. Jeder Wert, der geht und kommt, steht im
+Audit-Protokoll, das Übernehmen selbst als `period.budgets_copied` (mit der Periode, aus der es kam, und der Zahl der Werte).
+
+Beispiel (das Budget 2027 von oben, erfundene Zahlen):
+
+```text
+2027 (abgeschlossen oder offen)                       2028 vorher            2028 nach „Budget aus voriger Periode“
+  Sommerlager  Einnahmen aus Veranstaltungen 9.000,00   Verwaltung  −400,00    Sommerlager  Einnahmen aus Veranst. 9.000,00
+               Verpflegung                   2.000,00   Jugendgruppe 100,00                 Verpflegung            2.000,00
+               Fahrtkosten                   1.800,00                                       Fahrtkosten            1.800,00
+  Verwaltung   geplantes Ergebnis             −300,00                          Verwaltung   geplantes Ergebnis      −300,00
+                                                        = 2 Werte ──► Dialog: „Die Periode 2028 hat schon Budget-Werte (2).
+                                                                       Ja, ich will 2 Werte überschreiben“ ──► 4 Werte übernommen
+```
+
+Die Jugendgruppe hatte 2028 100,00 und 2027 nichts: Nach dem Übernehmen hat sie kein Budget. Wäre 2028 leer gewesen, wären die vier
+Werte ohne Dialog übernommen worden.
+
+Über REST und MCP gilt dieselbe Regel: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) antwortet **422 mit der Zahl der
+Werte** (`values`), solange die Periode welche hat und `confirm_overwrite` nicht `true` ist; mit ihm nennt die Antwort `from`, `copied`
+und `replaced`. `POST /accounting/periods` nimmt `copy_budgets: true` (`create_period`).
 
 ### Plan und Ist
 
@@ -529,11 +565,11 @@ auf das Lager um (Schlüssel: der Rest an das Sommerlager):
 
 Gut zu wissen:
 
-- **Grenzen:** Ein Budget gilt je Kostenstelle und Periode – nicht je Veranstaltung und nicht über mehrere Perioden; es wird nicht in die
-  nächste Periode übernommen. Ohne Kostenstellen gibt es ein Budget, das der Standard-Kostenstelle.
+- **Grenzen:** Ein Budget gilt je Kostenstelle und Periode – nicht je Veranstaltung und nicht über mehrere Perioden; es wird nur auf Wunsch in die
+  nächste Periode übernommen (oben). Ohne Kostenstellen gibt es ein Budget, das der Standard-Kostenstelle.
 - **Vorteile:** Nichts doppelt tippen – das Ist kommt aus den Buchungen; der Plan lässt sich jederzeit ändern, ohne Spuren in den Büchern;
   der Bericht lässt sich als Excel, CSV oder PDF für den Vorstand oder die Generalversammlung exportieren.
-- REST und MCP: siehe [API](api.md) (`get_budgets`, `save_budgets`, `get_report` mit `budget`).
+- REST und MCP: siehe [API](api.md) (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` mit `budget`).
 
 Diese Beispiele sind Tests von Kasmin.
 

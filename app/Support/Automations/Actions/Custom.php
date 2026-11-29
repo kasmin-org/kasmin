@@ -3,12 +3,15 @@
 namespace App\Support\Automations\Actions;
 
 use App\Filament\Support\Money;
+use App\Models\Account;
 use App\Models\Automation;
+use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\Group;
 use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Accounting\Accounting;
 use App\Support\Api\Presenter;
 use App\Support\Automations\Action;
 use App\Support\Automations\Subjects;
@@ -20,6 +23,7 @@ use App\Support\Mail\Routing;
 use App\Support\People\GroupMembers;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Collection;
+use RuntimeException;
 
 /**
  * Automations of the organisation (AT01, X09): a target (the person of the trigger, participants of an event, members of
@@ -83,9 +87,42 @@ class Custom implements Action
             'set_status' => $this->status($step, $participation),
             'notify_team' => $this->notify($step, $automation, $person),
             'webhook' => app(Webhooks::class)->emit('automation.custom', ['automation' => $automation->key, 'name' => (string) ($step['name'] ?? ''), 'person' => Presenter::person($person), 'event' => $event?->public_id]).' webhook(s)',
-            'invoice' => 'invoice draft '.app(Invoices::class)->single($this->payer($person), [['description' => (string) $step['description'], 'amount_cents' => Money::toCents((string) $step['amount']), 'person_id' => $person->id]])->id,
+            'invoice' => 'invoice draft '.app(Invoices::class)->single($this->payer($person), [['description' => (string) $step['description'], 'amount_cents' => Money::toCents((string) $step['amount']), 'person_id' => $person->id] + self::bookedOn($step)])->id,
             default => 'unknown step',
         };
+    }
+
+    /**
+     * What the invoice draft of a step is booked on (Q2, as a line of a single invoice, R20): its income account and cost
+     * centre, empty for the suggestion (Other income, the standard cost centre of the account). What the form hides is not
+     * in effect: without the accounting the account, without cost centres the cost centre. Checked again when the step runs –
+     * an account switched off or deleted since, or a cost centre deleted since, stops the step with an error, so that nothing is
+     * booked somewhere else unnoticed.
+     *
+     * @param  array<string, mixed>  $step
+     * @return array{revenue_account_id: int|null, cost_center_id: int|null}
+     *
+     * @throws RuntimeException
+     */
+    public static function bookedOn(array $step): array
+    {
+        $account = Accounting::used() && filled($step['revenue_account_id'] ?? null) ? (int) $step['revenue_account_id'] : null;
+        $center = Accounting::used() && Accounting::costCenters() && filled($step['cost_center_id'] ?? null) ? (int) $step['cost_center_id'] : null;
+        if ($account !== null && self::revenueAccount($account) === null) {
+            throw new RuntimeException('The income account of the step is switched off or no longer exists. Choose another one in the automation.');
+        }
+        if ($center !== null && ! CostCenter::query()->whereKey($center)->exists()) {
+            throw new RuntimeException('The cost centre of the step no longer exists. Choose another one in the automation.');
+        }
+
+        return ['revenue_account_id' => $account, 'cost_center_id' => $center];
+    }
+
+    /** An income account a step may name: active, not "Discounts given". */
+    public static function revenueAccount(int $id): ?Account
+    {
+        return Account::query()->whereKey($id)->where('type', 'income')->where('active', true)
+            ->where(fn ($q) => $q->whereNull('system_key')->orWhere('system_key', '!=', 'discounts'))->first();
     }
 
     /**
@@ -208,11 +245,32 @@ class Custom implements Action
             'add_group', 'remove_group' => Group::query()->whereKey((int) ($step['group_id'] ?? 0))->value('name'),
             'send_mail' => MailTemplate::query()->where('key', (string) ($step['template'] ?? ''))->first()?->label(),
             'set_status' => __('events.status.'.($step['status'] ?? '')),
-            'invoice' => ($step['description'] ?? '').' '.($step['amount'] ?? '').' €',
+            'invoice' => ($step['description'] ?? '').' '.($step['amount'] ?? '').' €'.$this->bookedOnText($step),
             'notify_team' => $step['text'] ?? '',
             default => $step['name'] ?? '',
         };
 
         return __('automations.steps.'.$step['type']).': '.$what;
+    }
+
+    /**
+     * The account and cost centre of an invoice step in the dry run, where the accounting shows them.
+     *
+     * @param  array<string, mixed>  $step
+     */
+    private function bookedOnText(array $step): string
+    {
+        if (! Accounting::used()) {
+            return '';
+        }
+        $accountId = filled($step['revenue_account_id'] ?? null) ? (int) $step['revenue_account_id'] : null;
+        $account = $accountId !== null ? Account::query()->find($accountId) : Account::query()->where('system_key', 'other_income')->first();
+        $parts = [$account?->label() ?? '?'];
+        if (Accounting::costCenters()) {
+            $center = filled($step['cost_center_id'] ?? null) ? (int) $step['cost_center_id'] : Invoices::defaultCostCenter($account?->id);
+            $parts[] = (string) CostCenter::query()->whereKey($center)->value('name');
+        }
+
+        return ' ('.implode(' · ', $parts).')';
     }
 }

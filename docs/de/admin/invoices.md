@@ -159,8 +159,10 @@ Gut zu wissen:
 - Wird eine Kostenstelle gelöscht, wandern die Positionen von Einzelrechnungen mit ihren Buchungen zu der Kostenstelle, die Sie dort
   wählen (ohne eine: die Regel oben). Ein eigenes Ertragskonto lässt sich nur löschen, solange es keine Buchungen hat; eine Position
   eines Entwurfs darauf wird dann auf *Sonstige Einnahmen* gebucht.
-- **Grenze:** Einen Entwurf kann man nicht bearbeiten – löschen und neu schreiben. Der Schritt *Rechnungsentwurf erstellen* einer
-  eigenen Automation verwendet die Vorschläge (*Sonstige Einnahmen*, Standard-Kostenstelle).
+- **Grenze:** Einen Entwurf kann man nicht bearbeiten – löschen und neu schreiben.
+- Der Schritt *Rechnungsentwurf erstellen* einer eigenen Automatisierung hat ein eigenes Ertragskonto und eine eigene Kostenstelle, mit
+  denselben Vorschlägen (seit 0.34; vorher immer *Sonstige Einnahmen* und die Standard-Kostenstelle) – siehe
+  [Automatisierungen](automations.md#rechnungsentwürfe-einer-eigenen-automatisierung).
 
 ## 4. Zahlungen und Bankimport
 

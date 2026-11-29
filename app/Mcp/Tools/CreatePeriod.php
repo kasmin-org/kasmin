@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_period')]
-#[Description('Creates a period. The first one starts the accounting; every further one follows the last without a gap (starts_on may be left out) and takes over its active cost centres and allocation keys.')]
+#[Description('Creates a period. The first one starts the accounting; every further one follows the last without a gap (starts_on may be left out) and takes over its active cost centres and allocation keys. It starts with no budget; copy_budgets true takes over the budget of the last period.')]
 class CreatePeriod extends ApiTool
 {
     public const ENDPOINT = ['POST', '/accounting/periods'];
@@ -30,6 +30,7 @@ class CreatePeriod extends ApiTool
             'name' => $schema->string()->description('name, e.g. 2027')->required(),
             'ends_on' => $schema->string()->description('last day (YYYY-MM-DD)')->required(),
             'starts_on' => $schema->string()->description('first day (YYYY-MM-DD); default the day after the last period'),
+            'copy_budgets' => $schema->boolean()->description('take over the budgets of the last period (default false: the new period starts with no budget)'),
         ];
     }
 }

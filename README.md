@@ -11,8 +11,12 @@
 [![Docker image](https://img.shields.io/badge/docker-ghcr.io%2Fkasmin--org%2Fkasmin-2496ED?logo=docker&logoColor=white)](https://github.com/kasmin-org/kasmin/pkgs/container/kasmin)
 [![Built with AI](https://img.shields.io/badge/built%20with-AI%20(Claude)-F5A524)](#built-with-ai--on-purpose)
 
-**Kids' Summer camp Admin** – open-source management for children's summer camps: families, registrations,
-waitlists, safety sheets, invoices and mailings, with a strong focus on automation.
+**Open-source association management for organisations with events, especially children's and youth camps:**
+people and families, memberships, events with registrations, waitlists and safety sheets, invoices, accounting and
+mailings, with a strong focus on automation. Clubs without children's camps use it too – the camp is its strength,
+not a condition.
+
+*Deutsch:* Open-Source-Vereinsverwaltung für Vereine mit Veranstaltungen, besonders Kinder- und Jugendlager.
 
 > [!WARNING]
 > **Kasmin is under development and should not be used yet.** A first version that is suitable for tests and for real
@@ -54,6 +58,27 @@ Vienna, Austria, which maintains Kasmin. KS is short for *Kindersommerlager*, Ge
 Kasmin is developed with heavy use of AI. Most of the code, the tests and the documentation are written together
 with Claude, an AI assistant by Anthropic; the features are planned, the changes reviewed and the releases decided
 by a human. Commits made with AI help are marked as co-authored by Claude.
+
+## Disclaimer
+
+Kasmin is free software under the GNU Affero General Public License v3.0 (AGPL-3.0): everybody may use, change and
+pass it on under the terms of this licence. Kasmin comes as it is, without any warranty (sections 15 and 16 of the
+AGPL). There is no claim to support, replacement, damages, warranty or guarantee – neither against the developers nor
+against anybody who contributes to Kasmin. You use Kasmin at your own risk, also in case of data loss. Regular backups
+kept outside the server, and keeping the key of the installation safe, are the responsibility of whoever runs the
+installation. What cannot be excluded by law (for example liability for intent or gross negligence) remains
+unaffected.
+
+**Haftungsausschluss:** Kasmin ist freie Software unter der GNU Affero General Public License v3.0 (AGPL-3.0): Alle
+dürfen Kasmin nach den Bedingungen dieser Lizenz verwenden, ändern und weitergeben. Kasmin wird so bereitgestellt, wie
+es ist, ohne jede Gewährleistung (Abschnitte 15 und 16 der AGPL). Es besteht kein Anspruch auf Support, Ersatz,
+Schadenersatz, Gewährleistung oder Garantie – weder gegenüber den Entwickler:innen noch gegenüber allen, die an Kasmin
+mitwirken. Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust. Regelmäßige Backups, die außerhalb des Servers
+aufbewahrt werden, und die sichere Aufbewahrung des Schlüssels der Installation sind Sache der Betreiber:innen. Was
+gesetzlich nicht ausgeschlossen werden kann (z. B. die Haftung für Vorsatz oder grobe Fahrlässigkeit), bleibt unberührt.
+
+The web installer asks to confirm this text before it installs, and *Administration → System → System status → About
+Kasmin* shows it in every installation.
 
 ## Licence
 

@@ -5,7 +5,12 @@
 > then name the version from which on that is the case. Until then a version may change or drop data structures without
 > a way to upgrade.
 
-Requirements: PHP 8.3 or newer with 128 MB of memory and the usual extensions, MariaDB or MySQL, and a cron job. The
+Kasmin is an open-source **association management for organisations with events, especially children's and youth
+camps**: people and families, memberships, events with registrations, waitlists and safety sheets, invoices,
+accounting and mailings. Clubs without children's camps use it as well – the camp is its strength, not a condition.
+
+Requirements: PHP 8.3 or newer with 128 MB of memory and the usual extensions, MariaDB or MySQL with **InnoDB** (the
+standard of both; the installers refuse a server without it), and a cron job. The
 full list, with what each item is needed for, is in [Hosting](hosting.md#what-the-server-must-offer); the set-up
 script checks it before it starts.
 
@@ -22,7 +27,11 @@ script checks it before it starts.
 6. Point the document root of your domain to the `public` folder of the target directory and open `/install`:
    organisation name, **language** (German or English – the one language of the installation, see
    [System](system.md#language)), **standard content** in this language (or none – not recommended) and the first
-   administrator.
+   administrator. Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
+   The installer also checks that the database offers InnoDB and stops with a clear message if it does not.
+7. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
+   key*). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
+   see [System → Saving the key](system.md#saving-the-key). Kasmin reminds the administrators until it is done.
 
 ## With Docker
 
@@ -39,7 +48,31 @@ php kasmin-setup.php --target=/srv/kasmin --db-host=localhost --db-name=kasmin -
 cd /srv/kasmin && php artisan kasmin:install
 ```
 
+`kasmin:install` shows the disclaimer and asks to confirm it; `--accept-disclaimer` confirms it without the question
+(for scripts). A script without a terminal that does not pass it installs anyway, and an administrator confirms the
+disclaimer on the system page (*About Kasmin*).
+
 `php kasmin-setup.php --list` shows the releases, `--list-branches` the development builds, `--release=v0.1.0` or
 `--branch=develop` chooses one, `--source=file.zip` installs a local package (used by the CI tests).
 
 Upgrades: see [upgrading.md](upgrading.md).
+
+## Disclaimer
+
+> Kasmin is free software under the GNU Affero General Public License v3.0 (AGPL-3.0): everybody may use, change and
+> pass it on under the terms of this licence. Kasmin comes as it is, without any warranty (sections 15 and 16 of the
+> AGPL). There is no claim to support, replacement, damages, warranty or guarantee – neither against the developers
+> nor against anybody who contributes to Kasmin. You use Kasmin at your own risk, also in case of data loss. Regular
+> backups kept outside the server, and keeping the key of the installation safe, are the responsibility of whoever
+> runs the installation. What cannot be excluded by law (for example liability for intent or gross negligence)
+> remains unaffected.
+
+Where it appears: here, in the [README](https://github.com/kasmin-org/kasmin#disclaimer), in the set-up script, in the
+web installer (confirmed before installing, and the confirmation is stored with the installation) and in the admin
+interface under *Administration → System → System status → About Kasmin*, which also shows who confirmed it and when
+(see [System](system.md#about-kasmin-and-the-disclaimer)). The licence itself already excludes warranty and liability
+as far as the law allows; this text says it plainly once more. It is not legal advice – if you need certainty, have it
+checked by a lawyer.
+
+What running Kasmin means in practice: set up the [backup outside the server](upgrading.md#a-copy-outside-the-server),
+[save the key](system.md#saving-the-key), keep PHP and Kasmin up to date, and try a restore once.

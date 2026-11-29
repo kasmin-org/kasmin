@@ -42,6 +42,12 @@ class KeyBackup
 
     public const MEMLIMIT = 67108864;
 
+    /** The section of the documentation, in the language of the interface. */
+    public static function docsUrl(): string
+    {
+        return Docs::url('admin/system').(app()->getLocale() === 'de' ? '#schlüssel-sichern' : '#saving-the-key');
+    }
+
     /** Whether the server can make the encrypted file (PHP extension sodium, part of PHP since 7.2). */
     public static function canEncrypt(): bool
     {

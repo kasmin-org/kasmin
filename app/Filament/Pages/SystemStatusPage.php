@@ -60,7 +60,7 @@ class SystemStatusPage extends Page
             'notifications' => SystemNotification::query()->whereNull('resolved_at')->orderByDesc('id')->get(),
             'cronDocs' => SystemStatus::docsUrl('admin/hosting'),
             'aboutDocs' => SystemStatus::docsUrl('admin/installation'),
-            'keyDocs' => SystemStatus::docsUrl('admin/system').'#saving-the-key',
+            'keyDocs' => KeyBackup::docsUrl(),
             'keyBackup' => [
                 'saved' => app(KeyBackup::class)->lastSaved(),
                 'method' => $user instanceof User ? app(Reconfirm::class)->method($user) : 'mail',

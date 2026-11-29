@@ -14,7 +14,7 @@ class Requirements
     public const EXTENSIONS = ['pdo_mysql', 'intl', 'mbstring', 'openssl', 'zip', 'gd', 'bcmath', 'fileinfo', 'tokenizer', 'xml', 'dom', 'xmlreader', 'ctype', 'json', 'iconv', 'zlib'];
 
     /** Useful, but Kasmin works without them (what is lost is told in the system status). */
-    public const RECOMMENDED_EXTENSIONS = ['curl'];
+    public const RECOMMENDED_EXTENSIONS = ['curl', 'sodium'];
 
     /** PHP functions that some hosters switch off. */
     public const RECOMMENDED_FUNCTIONS = ['proc_open', 'set_time_limit', 'dns_get_record'];

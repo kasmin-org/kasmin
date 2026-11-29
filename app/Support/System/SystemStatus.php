@@ -115,7 +115,7 @@ class SystemStatus
         // S1: the key of the installation is not in any backup.
         $saved = app(KeyBackup::class)->lastSaved();
         $checks[] = [
-            'key' => 'app_key', 'label' => __('system.key_backup.title'), 'status' => $saved === null ? 'warning' : 'ok', 'url' => self::docsUrl('admin/system').'#saving-the-key',
+            'key' => 'app_key', 'label' => __('system.key_backup.title'), 'status' => $saved === null ? 'warning' : 'ok', 'url' => KeyBackup::docsUrl(),
             'detail' => $saved === null ? __('system.key_backup.never_short') : __('system.key_backup.saved_short', ['date' => $saved['at']->isoFormat('LL')]),
         ];
         $remote = RemoteBackup::configured() ? RemoteBackup::state() : null;

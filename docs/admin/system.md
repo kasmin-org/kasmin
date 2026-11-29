@@ -31,6 +31,9 @@ to two hours earlier or later.
 - whether the cron job runs (last run of the scheduler)
 - old mails waiting in the queue
 - database: product and version of the server (for example "MariaDB 11.4") and the schema version
+- **storage engine of the tables** (MariaDB/MySQL only): an **error** if a table does not use InnoDB – see
+  [InnoDB](#innodb-the-storage-engine-of-the-tables) below
+- **the key of the installation**: a warning while it has never been saved – see [Saving the key](#saving-the-key)
 - installed and latest Kasmin version
 - **mail DNS records** of every sender domain: SPF, DKIM and DMARC, each with a concrete suggestion for the DNS
   record. DMARC should use `p=reject`; anything weaker is shown as a warning. With *direct delivery* (to the
@@ -49,6 +52,207 @@ after login until they are dismissed and are sent **once** by e-mail:
 - the installed PHP version is the lowest one still supported (with its end-of-support date) – update PHP before
   newer Kasmin versions require a newer PHP (see [versioning](../development/versioning.md))
 - a newer Kasmin version is available
+- the key of the installation has never been saved (until it is, see [Saving the key](#saving-the-key))
+- tables of the database do not use InnoDB (see [InnoDB](#innodb-the-storage-engine-of-the-tables))
+
+## Saving the key
+
+Every installation has **one key**: the line `APP_KEY=base64:…` in the file `.env` (in Docker the variable `APP_KEY`
+or the file in the storage volume). It is made at the installation from 32 random bytes and encrypts what must not
+be readable for whoever gets hold of the database:
+
+| Encrypted with the key | Examples |
+|---|---|
+| answers of forms with confidential fields | safety sheet: allergies, medication, insurance, emergency contacts |
+| IBANs | refunds of people, suppliers, expense claims, outgoing payments |
+| secrets of the settings | passwords of the mail account, the DKIM key, the password and the passphrase of the backup outside the server, signing secrets of webhooks |
+| data waiting for a confirmation | public forms and sign-ups before the e-mail address is confirmed |
+| the second factor | the secret of the authenticator app of every administrative role |
+
+The key itself is **not in the database** – and therefore **not in any backup**. That is on purpose: a backup that
+gets lost, or a copy of the database that leaks, does not give away the safety sheets and IBANs. The other side:
+
+```
+  Backup of the database ─┐
+                          ├──►  everything, including safety sheets and IBANs
+  Key (APP_KEY)  ─────────┘
+
+  Backup of the database alone ──►  people, events, invoices … – but every encrypted value is unreadable,
+                                    for good (nobody can recover it, also not the developers of Kasmin)
+```
+
+**Example.** The server of an organisation with 240 people breaks down; the nightly backups were copied to a
+Nextcloud. On a new server the backup restores 240 people, 3 years of events and 1,150 invoices. Without the old key
+the 180 safety sheets, the 35 IBANs for refunds and the password of the mail account cannot be read: the safety sheets
+have to be filled in again by all families, the IBANs asked for again, the mail account set up again. With the saved
+key, the new installation reads everything as before.
+
+### Saving it
+
+*Administration → System → System status → Save the key* (administrators only; other roles do not see it):
+
+1. Choose **how**:
+   - **Download as a file, encrypted with a password of your choice** (recommended). The password has at least 12
+     characters; Kasmin does not store it anywhere and cannot tell it to you later.
+   - **Show it once on the screen**, to copy the lines into a password safe. They are shown on a page of their own
+     that is not cached and not stored; once you leave it, they are gone.
+2. **Confirm once more**: administrators with a second factor type the current code of their authenticator app;
+   without a second factor (e.g. `KASMIN_SECOND_FACTOR` off) *Send the code by mail* sends a one-time code to the
+   address of the login – valid for 10 minutes and once, sent directly and not kept in the mail log.
+3. Keep the file or the lines **apart from the backups**: in a password safe, on a USB stick in the safe of the
+   organisation, with a second person of the board. A key next to the backups protects nothing.
+
+Five wrong codes within 15 minutes close the confirmation for that administrator for 15 minutes. Every saving
+(*system.key_shown*, *system.key_downloaded*), every code sent and every failed confirmation is in the audit log – with
+the fingerprint of the key, never the key itself.
+
+**Kasmin remembers when** the key was saved last and by whom; the system page and the system status show it. While it
+has **never** been saved, the administrators get the system notification *Save the key of the installation* (once by
+mail, at the top of the admin interface until dismissed). The date belongs to the key that is in use: the
+**fingerprint** (the first 16 characters of the SHA-256 of the key, e.g. `bc052dc5801396d8`) is stored with it. If the
+key changes – a new installation that takes over a backup, a key replaced by hand – the saving counts as missing again
+and the reminder comes back.
+
+The lines contain the key and, if there are any, the earlier keys (`APP_PREVIOUS_KEYS`) that still decrypt older data
+after a change of the key:
+
+```
+APP_KEY=base64:x1y2…=
+APP_PREVIOUS_KEYS=base64:a9b8…=
+```
+
+### The file and how to open it without Kasmin
+
+The file (`kasmin-key-<domain>-<date>.json`) is plain JSON:
+
+```json
+{
+    "format": "kasmin-app-key",
+    "version": 1,
+    "organisation": "Example Camp Association",
+    "url": "https://kasmin.example.org",
+    "created_at": "2027-03-01T10:15:00+01:00",
+    "fingerprint": "bc052dc5801396d8",
+    "kdf": "argon2id13",
+    "opslimit": 3,
+    "memlimit": 67108864,
+    "salt": "h4pGOoBXF6mqvfWDgYCDIQ==",
+    "cipher": "xchacha20poly1305-ietf",
+    "nonce": "TXfQIjNZMMzBQbyx93nlOOmj9HnM8y+9",
+    "ciphertext": "1U/nzdWi3sfd…"
+}
+```
+
+How it is made (libsodium, the same in every programming language):
+
+```
+  password ──► Argon2id (salt: 16 random bytes, 3 passes, 64 MiB) ──► 32-byte key
+                                                                          │
+  lines for .env ──► XChaCha20-Poly1305 IETF (nonce: 24 random bytes) ◄───┘ ──► ciphertext (+16-byte tag)
+```
+
+`salt`, `nonce` and `ciphertext` are Base64. Argon2id makes guessing slow: every try of a password costs about a
+second and 64 MiB of memory, so a password of 12 random characters cannot be found by trying. The tag at the end of the
+ciphertext notices a wrong password and every change of the file: decrypting then fails instead of giving wrong lines.
+
+**Opening it with PHP** (on the new server, or any computer with PHP 7.2 or newer), in the folder of the file:
+
+```sh
+php -r '$d = json_decode(file_get_contents("kasmin-key.json"), true);
+  $k = sodium_crypto_pwhash(32, readline("Password: "), base64_decode($d["salt"]), $d["opslimit"], $d["memlimit"], SODIUM_CRYPTO_PWHASH_ALG_ARGON2ID13);
+  echo sodium_crypto_aead_xchacha20poly1305_ietf_decrypt(base64_decode($d["ciphertext"]), "", base64_decode($d["nonce"]), $k) ?: "Wrong password or damaged file\n";'
+```
+
+**Opening it with Python** (`pip install pynacl`):
+
+```python
+import base64, getpass, json
+from nacl import bindings, pwhash
+
+data = json.load(open('kasmin-key.json'))
+key = pwhash.argon2id.kdf(32, getpass.getpass('Password: ').encode(), base64.b64decode(data['salt']),
+                          opslimit=data['opslimit'], memlimit=data['memlimit'])
+print(bindings.crypto_aead_xchacha20poly1305_ietf_decrypt(
+    base64.b64decode(data['ciphertext']), None, base64.b64decode(data['nonce']), key).decode(), end='')
+```
+
+Both print the lines for `.env`.
+
+### Restoring with backup and key
+
+```
+  1. new server: install the same (or a newer) Kasmin version, empty database
+  2. put the saved lines into .env (replace APP_KEY, add APP_PREVIOUS_KEYS if there was one)
+  3. restore the backup: Administration → System → Backups → Restore a backup
+     (or phpMyAdmin / mysql, see Upgrading → Restore a backup)
+  4. log in again; if the backup is older, start the upgrade on the system page
+  5. check: the fingerprint on the system page is the one of the file, a safety sheet opens
+```
+
+In Docker give the key as the variable `APP_KEY` (or `APP_KEY_FILE`) before the container starts. The order of steps 2
+and 3 matters only in one way: the key must be in place before anybody opens encrypted data – decrypting with a wrong
+key fails, it does not damage the data.
+
+### What the encryption protects – and what not
+
+| Protects against | Does not protect against |
+|---|---|
+| a backup or a copy of the database that gets lost or is stolen | somebody who can read the files of the server (they find `.env` next to the database access) |
+| a leak of the database (e.g. a database server shared with other customers of the hoster) | an administrator, or somebody logged in with an administrator's account – Kasmin shows them the data |
+| looking into the tables with phpMyAdmin | a key kept next to the backups |
+| | losing the key: then the encrypted data are gone, also for you |
+
+A **new key** (e.g. by generating one in `.env`) makes every encrypted value unreadable that was written with the old
+one – unless the old key goes to `APP_PREVIOUS_KEYS`. It also ends all sessions, makes the links in mails invalid, and the
+second factor of the administrators can no longer be read (they set it up again). Do not change the key without a reason.
+
+### Why not in the REST API or MCP
+
+The key opens every encrypted value of the installation, also for whoever only has a copy of the database. An API
+token is meant to be stored in programs and given to assistants; it never confirms anew, and an AI assistant would pass
+the key on to its provider. Saving the key is something a human does once, after confirming with the second factor or
+a code by mail – so there is deliberately **no endpoint and no tool** for it, and `GET /settings` never contains it.
+When the key was saved last can be read in the audit log (`audit:read`).
+
+## InnoDB: the storage engine of the tables
+
+MariaDB and MySQL can store a table in different **storage engines**. Kasmin needs **InnoDB** – the standard of both
+for many years: it has transactions (an invoice and its booking are saved together or not at all), row locks (two
+people who issue an invoice at the same moment do not get the same number) and foreign keys. The older engine
+**MyISAM** has none of them, and the database does not complain – it silently ignores them.
+
+- Kasmin creates every table with InnoDB, whatever the default of the server is.
+- The installers (`kasmin-setup.php`, `/install`, `php artisan kasmin:install`) check that the server offers InnoDB
+  and stop with a clear message if it does not – nothing is installed then.
+- The **system status** checks every table: *Storage engine of the tables – all 128 tables use InnoDB*, or an **error**
+  with the tables that do not, e.g. *2 tables do not use InnoDB: payments (MyISAM), people (MyISAM)*, and a system
+  notification. That happens after a move to another server when the tables were imported into a database whose
+  default is MyISAM.
+- **Convert the tables to InnoDB** (button under the error, administrators): Kasmin makes a backup first and converts
+  the tables one by one (`ALTER TABLE … ENGINE = InnoDB`); the data stay as they are. Foreign keys that MyISAM ignored
+  are not added afterwards. With phpMyAdmin the same is *Operations → Table options → Storage Engine → InnoDB* for
+  every table listed.
+
+SQLite (tests, small trial installations) has no storage engines; the checks are skipped there.
+
+## About Kasmin and the disclaimer
+
+At the end of the system status page, *About Kasmin* shows the version, the licence (GNU AGPL-3.0), the source code,
+this documentation and the **disclaimer**:
+
+> Kasmin is free software under the GNU Affero General Public License v3.0 (AGPL-3.0): everybody may use, change and
+> pass it on under the terms of this licence. Kasmin comes as it is, without any warranty (sections 15 and 16 of the
+> AGPL). There is no claim to support, replacement, damages, warranty or guarantee – neither against the developers
+> nor against anybody who contributes to Kasmin. You use Kasmin at your own risk, also in case of data loss. Regular
+> backups kept outside the server, and keeping the key of the installation safe, are the responsibility of whoever
+> runs the installation. What cannot be excluded by law (for example liability for intent or gross negligence)
+> remains unaffected.
+
+The web installer asks to confirm it before it installs; who confirmed it, when and where (web installer, command
+line, system page) is stored with the installation and shown here. An installation made by a script or a container
+without the confirmation shows *Not confirmed yet for this installation* and a button for administrators. The text is
+the same as in the [README](https://github.com/kasmin-org/kasmin#disclaimer) and on the
+[installation page](installation.md#disclaimer). If it ever changes in substance, it is asked for again.
 
 ## Updating
 

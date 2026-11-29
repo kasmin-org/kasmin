@@ -794,4 +794,13 @@ class PersonLoginTest extends TestCase
         $this->assertNull(Logins::find('bo.other@example.org'));
         $this->assertSame(['robin@example.org'], Logins::confirmedAddresses($robin));
     }
+
+    public function test_a_link_in_a_mail_opens_the_portal_only_from_a_login_address(): void
+    {
+        $robin = $this->person('Robin', 'robin@example.org');
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'accounting@example.org', 'purposes' => ['invoices']]);
+        $link = fn (string $to) => MailLinks::resolve(app(Composer::class)->queueRaw($to, 'Robin', 'Invoice', '<p><a href="'.MailLinks::placeholder().'">Portal</a></p>', 'en', 'invoice', $robin->id))['html'];
+        $this->assertStringContainsString('/login/link/', $link('robin@example.org'));
+        $this->assertStringNotContainsString('/login/link/', $link('accounting@example.org'), 'an address only for invoices opens no portal');
+    }
 }

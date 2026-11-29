@@ -114,9 +114,11 @@ class MailLinks
     {
         $person = $mail->person_id !== null ? Person::query()->find($mail->person_id) : null;
         // In the test mode all mails go to somebody else, and an address may have been removed since the mail was made.
-        // Only for people who may log in (not locked, not anonymised, old enough, with a login address).
+        // Only for people who may log in (not locked, not anonymised, old enough), and only in a mail to an address the person
+        // logs in with: a mail to an address only for invoices or information (an accounting department, a relative) opens
+        // nobody's portal.
         if ($person === null || ! $person->mayLogIn() || Sender::testAddress() !== null
-            || ! $person->contactPoints()->where('type', 'email')->where('value', mb_strtolower($mail->to_address))->exists()) {
+            || Logins::find($mail->to_address)?->is($person) !== true) {
             return [route('login'), null];
         }
         $links = app(LoginLinks::class);

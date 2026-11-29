@@ -26,7 +26,7 @@ What uses the family:
 
 | Where | What the family does |
 |---|---|
-| Sibling discount | all children of the family who take part in the event count, whoever pays for them |
+| Sibling discount | all children of the family who take part in the event count, whoever pays for them – the family as it is on the first day of the event (a guardianship that ends later, e.g. at the age limit, changes no invoice afterwards) |
 | Waitlist | with the criterion *priority*, whoever has somebody of the family taking part gets the priority *Sibling takes part* |
 | Group division | "siblings apart / together" treats everybody of the family as siblings |
 | Registration rounds | one offer per family, listing its children |

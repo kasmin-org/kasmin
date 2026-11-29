@@ -2,6 +2,7 @@
 
 namespace App\Support\People;
 
+use Carbon\CarbonInterface;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -21,11 +22,15 @@ final class Families
      * The family key of every given person: the smallest person id of its family (a person without links is a family of
      * its own, with its own id as key). Works through the links layer by layer, with one query per layer.
      *
+     * $asOf: the links running on that day (billing counts the family on the first day of the event, so a guardianship that
+     * ends later – e.g. a child turning of age – never changes the discount afterwards); default today.
+     *
      * @param  iterable<int|string>  $personIds
      * @return array<int, int> person id => family key
      */
-    public static function keys(iterable $personIds): array
+    public static function keys(iterable $personIds, ?CarbonInterface $asOf = null): array
     {
+        $day = ($asOf ?? now())->toDateString();
         $parent = [];
         $find = function (int $id) use (&$parent): int {
             $root = $id;
@@ -50,7 +55,7 @@ final class Families
         while ($frontier !== []) {
             $next = [];
             foreach (array_chunk($frontier, 500) as $chunk) {
-                foreach (self::links($chunk) as [$guardian, $child]) {
+                foreach (self::links($chunk, $day) as [$guardian, $child]) {
                     foreach ([$guardian, $child] as $id) {
                         if (! isset($parent[$id])) {
                             $parent[$id] = $id;
@@ -123,16 +128,19 @@ final class Families
     }
 
     /**
-     * Running guardianships that touch these people.
+     * Guardianships that touch these people and run on the day (default today).
      *
      * @param  list<int>  $ids
      * @return list<array{0: int, 1: int}> [guardian id, child id]
      */
-    private static function links(array $ids): array
+    private static function links(array $ids, ?string $day = null): array
     {
+        $day ??= now()->toDateString();
+
         return array_values(DB::table('guardianships')
             ->where(fn ($q) => $q->whereIn('guardian_id', $ids)->orWhereIn('child_id', $ids))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
+            ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $day))
             ->get(['guardian_id', 'child_id'])
             ->map(fn ($row) => [(int) $row->guardian_id, (int) $row->child_id])->all());
     }

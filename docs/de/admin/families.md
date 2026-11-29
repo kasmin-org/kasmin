@@ -27,7 +27,7 @@ Wo die Familie verwendet wird:
 
 | Wo | Was die Familie bewirkt |
 |---|---|
-| Geschwisterrabatt | alle Kinder der Familie, die an der Veranstaltung teilnehmen, zählen – egal, wer für sie zahlt |
+| Geschwisterrabatt | alle Kinder der Familie, die an der Veranstaltung teilnehmen, zählen – egal, wer für sie zahlt – die Familie, wie sie am ersten Tag der Veranstaltung ist (eine Erziehungsberechtigung, die später endet, z. B. mit der Altersgrenze, ändert keine Rechnung mehr) |
 | Warteliste | mit dem Kriterium *Vorrang* bekommt den Vorrang *Geschwister nimmt teil*, wer jemanden aus der Familie dabei hat |
 | Gruppeneinteilung | „Geschwister getrennt / zusammen“ behandelt alle aus der Familie als Geschwister |
 | Anmelderunden | ein Angebot je Familie mit ihren Kindern |

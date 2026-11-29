@@ -74,7 +74,7 @@ class Billing
         $all ??= Participation::query()->where('event_id', $event->id)->whereIn('status', self::BILLED)->with('person')->get()
             ->each(fn (Participation $p) => $p->setRelation('event', $event))->toBase();
         $all = $all->whereIn('status', self::BILLED)->filter(fn (Participation $p) => self::byGuardian($p));
-        $keys ??= Families::keys([...$all->pluck('person_id')->all(), ...$mine->pluck('person_id')->all()]);
+        $keys ??= Families::keys([...$all->pluck('person_id')->all(), ...$mine->pluck('person_id')->all()], $event->starts_at);
         $wanted = array_unique(array_map(fn (Participation $p) => $keys[$p->person_id] ?? -$p->person_id, $mine->all()));
 
         return $all->filter(fn (Participation $p) => in_array($keys[$p->person_id] ?? -$p->person_id, $wanted, true))
@@ -176,7 +176,13 @@ class Billing
      */
     private function discounts(Event $event, Collection $active, ?Collection $all, ?array $keys): array
     {
-        $discounts = $this->discounts->compute($event, $this->siblings($event, $active, $all, $keys)->whereNull('price_cents')->values());
+        // Each family counts its own positions (an invoice may hold children of families that are no longer linked).
+        $siblings = $this->siblings($event, $active, $all, $keys)->whereNull('price_cents')->values();
+        $keys ??= Families::keys($siblings->pluck('person_id')->all(), $event->starts_at);
+        $discounts = [];
+        foreach ($siblings->groupBy(fn (Participation $p) => $keys[$p->person_id] ?? -$p->person_id) as $family) {
+            $discounts += $this->discounts->compute($event, $family->values());
+        }
         foreach ($active->reject(fn (Participation $p) => self::byGuardian($p))->whereNull('price_cents') as $p) {
             $discounts += $this->discounts->compute($event, collect([$p]));
         }

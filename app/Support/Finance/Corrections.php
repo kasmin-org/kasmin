@@ -34,7 +34,7 @@ class Corrections
     {
         $this->groups = [];
         $this->participations = [$event->id => Participation::query()->where('event_id', $event->id)->with('person')->get()->each(fn (Participation $p) => $p->setRelation('event', $event))];
-        $this->keys = Families::keys($this->participations[$event->id]->pluck('person_id')->all());
+        $this->keys = Families::keys($this->participations[$event->id]->pluck('person_id')->all(), $event->starts_at);
     }
 
     /**

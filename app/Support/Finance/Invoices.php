@@ -58,7 +58,7 @@ class Invoices
         $valid = Invoice::query()->forInstallment($installment)->where('type', 'invoice')->whereNotIn('status', ['cancelled', 'corrected']);
         $billed = InvoiceLine::query()->whereIn('invoice_id', (clone $valid)->select('id'))->whereNotNull('participation_id')->pluck('participation_id')->map(fn ($id) => (int) $id)->all();
         $paying = (clone $valid)->whereNotNull('payer_id')->pluck('payer_id')->map(fn ($id) => (int) $id)->all();
-        $keys = Families::keys($participations->pluck('person_id')->all());
+        $keys = Families::keys($participations->pluck('person_id')->all(), $event->starts_at);
 
         /** @var Collection<string, Collection<int, Participation>> $groups */
         $groups = collect($participations->reject(fn (Participation $p) => in_array($p->id, $billed, true))->groupBy(fn (Participation $p) => Billing::groupKey($p))->all());

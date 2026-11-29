@@ -24,8 +24,10 @@ return new class extends Migration
         if (Schema::hasTable('suppliers') && ! Schema::hasTable('organisations')) {
             Schema::rename('suppliers', 'organisations');
         }
-        // The unique index of the names keeps the name of the old table; on SQLite index names are global, so it is renamed.
-        if (Schema::hasTable('organisations') && in_array('suppliers_name_unique', array_column(Schema::getIndexes('organisations'), 'name'), true)) {
+        // The unique index of the names keeps the name of the old table; on SQLite index names are global, so it is renamed
+        // there (MariaDB and MySQL name indexes per table; older MariaDB versions cannot rename one).
+        if (Schema::getConnection()->getDriverName() === 'sqlite' && Schema::hasTable('organisations')
+            && in_array('suppliers_name_unique', array_column(Schema::getIndexes('organisations'), 'name'), true)) {
             Schema::table('organisations', function (Blueprint $table) {
                 $table->renameIndex('suppliers_name_unique', 'organisations_name_unique');
             });

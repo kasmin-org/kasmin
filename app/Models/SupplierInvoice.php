@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $amount_cents
  * @property int $account_id
  * @property int|null $cost_center_id
+ * @property int|null $event_id the event it is for (0.33): its lines name it, and a later event defers its expense
  * @property string $text
  * @property string|null $receipt_path
  * @property string $status open, partially_paid, paid, cancelled
@@ -65,6 +66,12 @@ class SupplierInvoice extends Model
     public function costCenter(): BelongsTo
     {
         return $this->belongsTo(CostCenter::class);
+    }
+
+    /** @return BelongsTo<Event, $this> */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
     }
 
     /** @return HasMany<SupplierPayment, $this> */

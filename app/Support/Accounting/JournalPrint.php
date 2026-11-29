@@ -33,7 +33,7 @@ class JournalPrint
         $debit = 0;
         $credit = 0;
         JournalEntry::query()->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())
-            ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person')->orderBy('date')->orderBy('number')
+            ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.event')->orderBy('date')->orderBy('number')
             ->lazy(200)->each(function (JournalEntry $entry) use (&$lines, &$debit, &$credit, $where) {
                 $text = $this->wrap($entry->text, self::WIDTHS[3]);
                 $lines[] = $this->row([(string) $entry->number, $entry->date->isoFormat('L'), mb_strimwidth((string) $entry->receipt, 0, self::WIDTHS[2], '…'), array_shift($text) ?? '', '', '', '']);
@@ -42,7 +42,8 @@ class JournalPrint
                 }
                 foreach ($entry->lines as $line) {
                     /** @var JournalLine $line */
-                    $account = $this->wrap(trim((string) $line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '').($line->text !== null && $line->text !== '' ? ' – '.$line->text : '')), self::WIDTHS[3] - 2);
+                    $account = $this->wrap(trim((string) $line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '')
+                        .($line->event !== null ? ' · '.$line->event->title : '').($line->text !== null && $line->text !== '' ? ' – '.$line->text : '')), self::WIDTHS[3] - 2);
                     $place = $where ? (string) ($line->fund !== null && Accounting::funds() ? $line->fund->name : $line->costCenter?->name) : '';
                     $lines[] = $this->row(['', '', '', '  '.(array_shift($account) ?? ''), $line->debit_cents > 0 ? Money::format($line->debit_cents) : '',
                         $line->credit_cents > 0 ? Money::format($line->credit_cents) : '', mb_strimwidth($place, 0, self::WIDTHS[6], '…')]);

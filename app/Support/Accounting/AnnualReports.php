@@ -218,14 +218,14 @@ class AnnualReports
         $credit = 0;
         $centers = Accounting::costCenters();
         JournalEntry::query()->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())
-            ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person')->orderBy('date')->orderBy('number')
+            ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.event')->orderBy('date')->orderBy('number')
             ->lazy(200)->each(function (JournalEntry $entry) use (&$rows, &$debit, &$credit, $centers) {
                 foreach ($entry->lines->values() as $i => $line) {
                     /** @var JournalLine $line */
                     $row = [
                         $i === 0 ? (string) $entry->number : '', $i === 0 ? $entry->date->isoFormat('L') : '', $i === 0 ? (string) $entry->receipt : '',
                         $i === 0 ? $entry->text : (string) $line->text,
-                        trim((string) $line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '')),
+                        trim((string) $line->account?->label().($line->person !== null ? ' · '.$line->person->fullName() : '').($line->event !== null ? ' · '.$line->event->title : '')),
                         $line->debit_cents > 0 ? Money::format($line->debit_cents) : '', $line->credit_cents > 0 ? Money::format($line->credit_cents) : '',
                     ];
                     if ($centers) {

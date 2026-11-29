@@ -5,6 +5,7 @@ namespace App\Filament\Resources\SupplierInvoices\Pages;
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\SupplierInvoices\SupplierInvoiceResource;
 use App\Filament\Resources\Suppliers\SupplierResource;
+use App\Filament\Support\AccountingFields;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money as MoneyInput;
@@ -62,6 +63,8 @@ class ManageSupplierInvoices extends ManageRecords
                 ]),
                 Select::make('cost_center_id')->label(__('accounting.suppliers.cost_center'))->visible(fn () => Accounting::costCenters())
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
+                Select::make('event_id')->label(__('accounting.suppliers.event'))->searchable()->options(fn () => AccountingFields::events())
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.suppliers.event_hint')),
                 TextInput::make('text')->label(__('accounting.suppliers.text'))->required()->maxLength(250),
                 SupplierInvoiceResource::receiptUpload(),
             ])
@@ -70,7 +73,7 @@ class ManageSupplierInvoices extends ManageRecords
                 CostCenterResource::attempt(fn () => app(SupplierInvoices::class)->enter($supplier, [
                     'number' => (string) $data['number'], 'issued_on' => (string) $data['issued_on'], 'due_on' => $data['due_on'] ?? null,
                     'amount_cents' => (int) $data['amount_cents'], 'account_id' => $data['account_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null,
-                    'text' => (string) $data['text'], 'receipt' => is_string($data['receipt'] ?? null) ? $data['receipt'] : null,
+                    'event_id' => $data['event_id'] ?? null, 'text' => (string) $data['text'], 'receipt' => is_string($data['receipt'] ?? null) ? $data['receipt'] : null,
                     'asset' => ['name' => $data['asset_name'] ?? null, 'useful_life_years' => $data['useful_life_years'] ?? null, 'depreciation_account_id' => $data['depreciation_account_id'] ?? null],
                 ], SupplierInvoiceResource::user()));
             });

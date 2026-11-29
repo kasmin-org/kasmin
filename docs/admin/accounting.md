@@ -234,6 +234,39 @@ opposite sides, so everything stays traceable – on the day in the field *Date*
 period is open, else today (it needs an open period, like every booking). Typed-in bookings, fund transfers and typed-in
 openings are reversed here; bookings of documents and the opening of the open items are corrected through the documents.
 
+## The event of a booking
+
+Every line of a booking can name the **event** it is for. Kasmin fills it in by itself and you can choose it in a typed booking:
+
+| Where the line comes from | Its event |
+|---|---|
+| an invoice of an event, its credit note, a reminder fee for it | the event of the invoice – on every line, also the receivable |
+| a payment, the move of a payment (credit, another invoice), a refund | the event of the invoices it pays – when they are all of one event; a payment for two events gets none |
+| an expense claim, a flat rate, a receipt against an advance | the event of the claim – the expense, the payout, a donation |
+| a supplier invoice, its payment, its cancellation | the event chosen when it was entered (*Event*, optional) |
+| a typed booking | the one you choose on a line of income or expenses (optional) |
+| an opening, a closing, an allocation, a depreciation, a fixed asset | none – they are about the year or a cost centre, not one event |
+
+In a **typed booking** the field *Event* is on every line of income or expenses, and it offers only the events of the cost centre
+chosen on the line (the cost centre of an event is the one of its series, see [A cost centre per event series](#a-cost-centre-per-event-series));
+with no cost centre chosen, every event is offered and the line gets the cost centre of the event. An event of another cost centre is
+refused, and so is an event on a line of money, receivables or another balance-sheet account. A reversal keeps the events.
+
+```text
+ Typed booking 12.03.2027 "Bread for the camp"
+   Food     15.00  cost centre: (empty)   event: Summer camp 2027 ──► cost centre Summer camp (of its series)
+   Cash             15.00
+```
+
+**Where you see it:** in the details of a booking (*Event: …* on the line), the filter *Event* of the bookings, the ledger (after
+the text), the journal and the report pack, the export for the tax adviser (the last column *Event* / *Veranstaltung*), and in REST
+and MCP (`event` with the public id and the title on every line; `GET /accounting/bookings?event=…`). The statistics of an event
+take its costs from these lines (see [Dashboard and reports](dashboard-and-reports.md)), and a line for an event in a later period
+is a deposit that Kasmin defers (see [Deposits for later events](#deposits-for-later-events)).
+
+**Limits:** bookings made before 0.33 have no event. Fixed assets get none, because a tent serves many events: their purchase can
+name one through its supplier invoice, their depreciation never does. A payment of invoices of two events names neither.
+
 ## Cost centres
 
 *Global settings → Use cost centres* switches them on. Internally every booking always has a cost centre; there is always one
@@ -659,15 +692,16 @@ thousands separator, with a decimal comma in German and a decimal point in Engli
 | 14 | Note of the line | only with names (notes of invoice lines often name participants) |
 | 15 | Kind | typed in, invoice, payment, closing … |
 | 16 | Reverses booking | for a reversal: the number of the booking it reverses |
+| 17 | Event | the title of the event of the line (0.33), see [The event of a booking](#the-event-of-a-booking) |
 
 The shop receipt of [Bookings](#bookings) – food 30.00 and material 12.50 paid in cash, receipt S-17, on the cost centre *Summer
 camp*, with the account numbers 5000 for food and 2700 for cash, material without a number – becomes:
 
 ```text
-Date;Booking number;Receipt;Account number;Account;Counter account number;Counter account;Debit;Credit;Cost centre;Fund;Person;Text;Note of the line;Kind;Reverses booking
-2027-03-01;1;S-17;5000;Food;2700;Cash;30.00;;Summer camp;;;Shop;;Typed in;
-2027-03-01;1;S-17;;Material;2700;Cash;12.50;;Summer camp;;;Shop;;Typed in;
-2027-03-01;1;S-17;2700;Cash;;;;42.50;;;;Shop;;Typed in;
+Date;Booking number;Receipt;Account number;Account;Counter account number;Counter account;Debit;Credit;Cost centre;Fund;Person;Text;Note of the line;Kind;Reverses booking;Event
+2027-03-01;1;S-17;5000;Food;2700;Cash;30.00;;Summer camp;;;Shop;;Typed in;;
+2027-03-01;1;S-17;;Material;2700;Cash;12.50;;Summer camp;;;Shop;;Typed in;;
+2027-03-01;1;S-17;2700;Cash;;;;42.50;;;;Shop;;Typed in;;
 ```
 
 The cash line has no counter account: its other side has two lines.
@@ -694,7 +728,7 @@ counter account, amount, booking code, receipt number, receipt date, text, cost 
 | Belegfeld 1 | receipt number, else the booking number (36 characters) | Belegfeld 1 | Belegnummer |
 | Buchungstext | text of the booking (60 characters) | Buchungstext | Text |
 | KOST1 - Kostenstelle | name of the cost centre (36 characters) | KOST1 | Kostenstelle |
-| Kontobezeichnung … Buchungsart | names of the accounts, fund, person, Kasmin's booking number and kind – for people; leave them out of the import | – | – |
+| Kontobezeichnung … Veranstaltung | names of the accounts, fund, person, Kasmin's booking number and kind, the event – for people; leave them out of the import | – | – |
 
 The file is in **Windows-1252 (ANSI)** with Windows line ends, as these programs usually read it.
 

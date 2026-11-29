@@ -18,6 +18,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $person_id
  * @property int|null $supplier_id
  * @property string|null $text
+ * @property int|null $event_id the event the line is for (0.33)
  */
 class JournalLine extends Model
 {
@@ -53,6 +54,12 @@ class JournalLine extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** @return BelongsTo<Event, $this> */
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(Event::class);
     }
 
     /** @return BelongsTo<Supplier, $this> */

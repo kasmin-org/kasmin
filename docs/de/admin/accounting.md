@@ -238,6 +238,44 @@ Periode offen ist, sonst heute (er braucht wie jede Buchung eine offene Periode)
 Umbuchungen zwischen Fonds und eingegebene Eröffnungen; Buchungen aus Belegen und die Eröffnung der offenen Posten werden über die Belege
 korrigiert.
 
+## Die Veranstaltung einer Buchung
+
+Jede Zeile einer Buchung kann die **Veranstaltung** nennen, für die sie ist. Kasmin füllt sie selbst aus, und in einer eingegebenen
+Buchung wählen Sie sie:
+
+| Woher die Zeile kommt | Ihre Veranstaltung |
+|---|---|
+| eine Rechnung einer Veranstaltung, ihre Gutschrift, eine Mahngebühr dazu | die Veranstaltung der Rechnung – in jeder Zeile, auch in der Forderung |
+| eine Zahlung, das Umbuchen einer Zahlung (Guthaben, andere Rechnung), eine Rückzahlung | die Veranstaltung der Rechnungen, die sie bezahlt – wenn alle von einer Veranstaltung sind; eine Zahlung für zwei Veranstaltungen bekommt keine |
+| eine Auslage, eine Pauschale, ein Beleg gegen einen Vorschuss | die Veranstaltung der Auslage – Aufwand, Auszahlung, Spende |
+| eine Eingangsrechnung, ihre Zahlung, ihre Stornierung | die beim Eintragen gewählte (*Veranstaltung*, optional) |
+| eine eingegebene Buchung | die, die Sie in einer Zeile mit Ertrag oder Aufwand wählen (optional) |
+| eine Eröffnung, ein Abschluss, eine Umlage, eine Abschreibung, eine Anlage | keine – sie betreffen das Jahr oder eine Kostenstelle, nicht eine Veranstaltung |
+
+In einer **eingegebenen Buchung** steht das Feld *Veranstaltung* in jeder Zeile mit Ertrag oder Aufwand und bietet nur die
+Veranstaltungen der Kostenstelle an, die in der Zeile gewählt ist (die Kostenstelle einer Veranstaltung ist die ihrer Reihe, siehe
+[Eine Kostenstelle je Veranstaltungsreihe](#eine-kostenstelle-je-veranstaltungsreihe)); ohne gewählte Kostenstelle stehen alle
+Veranstaltungen zur Wahl, und die Zeile bekommt die Kostenstelle der Veranstaltung. Eine Veranstaltung einer anderen Kostenstelle wird
+abgelehnt, ebenso eine Veranstaltung in einer Zeile mit Geld, Forderungen oder einem anderen Bilanzkonto. Ein Storno behält die
+Veranstaltungen.
+
+```text
+ Eingegebene Buchung 12.03.2027 „Brot für das Lager"
+   Verpflegung  15,00  Kostenstelle: (leer)   Veranstaltung: Sommerlager 2027 ──► Kostenstelle Sommerlager (ihrer Reihe)
+   Kasse               15,00
+```
+
+**Wo Sie sie sehen:** in den Details einer Buchung (*Veranstaltung: …* in der Zeile), im Filter *Veranstaltung* der Buchungen, im
+Kontoblatt (nach dem Text), im Journal und im Berichtspaket, im Export für die Steuerberatung (die letzte Spalte *Veranstaltung*) und in
+REST und MCP (`event` mit öffentlicher ID und Titel in jeder Zeile; `GET /accounting/bookings?event=…`). Die Statistik einer
+Veranstaltung nimmt ihre Kosten aus diesen Zeilen (siehe [Startseite und Berichte](dashboard-and-reports.md)), und eine Zeile für eine
+Veranstaltung in einer späteren Periode ist eine Anzahlung, die Kasmin abgrenzt (siehe
+[Anzahlungen für spätere Veranstaltungen](#anzahlungen-für-spätere-veranstaltungen)).
+
+**Grenzen:** Buchungen von vor 0.33 haben keine Veranstaltung. Anlagen bekommen keine, weil ein Zelt vielen Veranstaltungen dient: Ihr
+Kauf kann über seine Eingangsrechnung eine nennen, ihre Abschreibung nie. Eine Zahlung für Rechnungen zweier Veranstaltungen nennt
+keine.
+
 ## Kostenstellen
 
 *Globale Einstellungen → Kostenstellen verwenden* schaltet sie ein. Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
@@ -673,15 +711,16 @@ Tausendertrennzeichen, mit Dezimalkomma in deutschen und Dezimalpunkt in englisc
 | 14 | Notiz der Zeile | nur mit Namen (Notizen von Rechnungszeilen nennen oft Teilnehmende) |
 | 15 | Art | Eingegeben, Rechnung, Zahlung, Abschluss … |
 | 16 | Storniert Buchung | bei einem Storno: die Nummer der stornierten Buchung |
+| 17 | Veranstaltung | der Titel der Veranstaltung der Zeile (0.33), siehe [Die Veranstaltung einer Buchung](#die-veranstaltung-einer-buchung) |
 
 Der Einkauf aus [Buchungen](#buchungen) – Verpflegung 30,00 und Material 12,50 bar bezahlt, Beleg S-17, auf der Kostenstelle
 *Sommerlager*, mit den Kontonummern 5000 für Verpflegung und 2700 für die Kasse, Material ohne Nummer – wird zu:
 
 ```text
-Datum;Buchungsnummer;Beleg;Kontonummer;Konto;Gegenkontonummer;Gegenkonto;Soll;Haben;Kostenstelle;Fonds;Person;Text;Notiz der Zeile;Art;Storniert Buchung
-2027-03-01;1;S-17;5000;Verpflegung;2700;Kasse;30,00;;Sommerlager;;;Einkauf;;Eingegeben;
-2027-03-01;1;S-17;;Material;2700;Kasse;12,50;;Sommerlager;;;Einkauf;;Eingegeben;
-2027-03-01;1;S-17;2700;Kasse;;;;42,50;;;;Einkauf;;Eingegeben;
+Datum;Buchungsnummer;Beleg;Kontonummer;Konto;Gegenkontonummer;Gegenkonto;Soll;Haben;Kostenstelle;Fonds;Person;Text;Notiz der Zeile;Art;Storniert Buchung;Veranstaltung
+2027-03-01;1;S-17;5000;Verpflegung;2700;Kasse;30,00;;Sommerlager;;;Einkauf;;Eingegeben;;
+2027-03-01;1;S-17;;Material;2700;Kasse;12,50;;Sommerlager;;;Einkauf;;Eingegeben;;
+2027-03-01;1;S-17;2700;Kasse;;;;42,50;;;;Einkauf;;Eingegeben;;
 ```
 
 Die Zeile der Kasse hat kein Gegenkonto: Ihre andere Seite hat zwei Zeilen.
@@ -708,7 +747,7 @@ Buchungscode, Belegnummer, Belegdatum, Text, Kostenstelle):
 | Belegfeld 1 | Belegnummer, sonst die Buchungsnummer (36 Zeichen) | Belegfeld 1 | Belegnummer |
 | Buchungstext | Text der Buchung (60 Zeichen) | Buchungstext | Text |
 | KOST1 - Kostenstelle | Name der Kostenstelle (36 Zeichen) | KOST1 | Kostenstelle |
-| Kontobezeichnung … Buchungsart | Namen der Konten, Fonds, Person, Buchungsnummer und Art von Kasmin – für Menschen; im Import weglassen | – | – |
+| Kontobezeichnung … Veranstaltung | Namen der Konten, Fonds, Person, Buchungsnummer und Art von Kasmin, die Veranstaltung – für Menschen; im Import weglassen | – | – |
 
 Die Datei ist in **Windows-1252 (ANSI)** mit Windows-Zeilenenden, wie diese Programme sie meist lesen.
 

@@ -227,11 +227,12 @@ class Reports
         $balance = $this->balances->account($account, $from->copy()->subDay()) * $sign;
         $rows = [['', '', (string) __('accounting.reports.opening'), '', '', Money::format($balance)]];
         $lines = JournalLine::query()->where('account_id', $account->id)
-            ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$from->toDateString(), $to->toDateString()]))->with('entry', 'costCenter')->get()
+            ->whereHas('entry', fn ($e) => $e->whereBetween('date', [$from->toDateString(), $to->toDateString()]))->with('entry', 'costCenter', 'event')->get()
             ->sortBy(fn (JournalLine $l) => [$l->entry?->date->toDateString(), $l->entry?->number]);
         foreach ($lines as $line) {
             $balance += ($line->debit_cents - $line->credit_cents) * $sign;
-            $rows[] = [(string) $line->entry?->number, (string) $line->entry?->date->isoFormat('L'), trim(($line->entry->text ?? '').' '.($line->text ?? '')).($line->costCenter !== null && Accounting::costCenters() ? ' · '.$line->costCenter->name : ''),
+            $rows[] = [(string) $line->entry?->number, (string) $line->entry?->date->isoFormat('L'), trim(($line->entry->text ?? '').' '.($line->text ?? '')).($line->costCenter !== null && Accounting::costCenters() ? ' · '.$line->costCenter->name : '')
+                .($line->event !== null ? ' · '.$line->event->title : ''),
                 $line->debit_cents ? Money::format($line->debit_cents) : '', $line->credit_cents ? Money::format($line->credit_cents) : '', Money::format($balance)];
         }
 

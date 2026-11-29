@@ -317,10 +317,12 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `allocations`, `funds` (`before`, `result`, `after`), `warnings`, `errors` and `can_close`. `POST /accounting/periods/{id}/close`
   closes as the preview shows. `POST /accounting/periods/{id}/reopen` with `reason` and `confirm` `true` reopens the period and
   every later closed one; without `confirm` the answer is `422` with the `periods` that would be reopened.
-- **Bookings:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `kind`, `search`; in pages, with
-  the lines), `GET /accounting/bookings/{id}` (the `id`, not the booking `number`), `POST /accounting/bookings` (`date`,
+- **Bookings:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `event` = public id, `kind`, `search`;
+  in pages, with the lines – every line has `event` with `id` and `title`, or `null`), `GET /accounting/bookings/{id}` (the `id`, not
+  the booking `number`), `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` with `account`, `debit` or `credit`, `cost_center`, `fund`, `person` = public id, for receivables,
-  credits, expenses to pay back and advances, `supplier` = id or exact name, for the payables to suppliers, `text`),
+  credits, expenses to pay back and advances, `supplier` = id or exact name, for the payables to suppliers, `event` = public id of
+  the event, only on income and expenses and only an event of the cost centre of the line, `text`),
   `POST /accounting/bookings/{id}/reverse` (`text`, `date` in an open period; only typed-in bookings, fund transfers and opening
   bookings typed in – a booking of a document, and the opening of the open items Kasmin makes, is corrected through the documents,
   allocations and closings by reopening). The opening of the open items is a booking of the kind `opening` with `automatic`
@@ -401,7 +403,7 @@ name; IBANs are only shown masked.
   without invoices and bookings – otherwise `active` `false`).
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in
   pages, the earliest due first, with the `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
-  `due_on`, `amount`, `account`, `cost_center`, `text`; booked at once, without the file).
+  `due_on`, `amount`, `account`, `cost_center`, `event` = public id of the event it is for, `text`; booked at once, without the file).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount` – default what is open, a part is possible –, `account` = id,
   name, `bank` or `cash`, `date`, `sepa`) and `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`,
   `per_supplier`): book the payments; with `sepa` from a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).

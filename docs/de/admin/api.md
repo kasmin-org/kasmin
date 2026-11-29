@@ -324,10 +324,12 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   schließt ab, wie die Vorschau es zeigt. `POST /accounting/periods/{id}/reopen` mit `reason` und `confirm` `true` öffnet die
   Periode und jede spätere abgeschlossene wieder; ohne `confirm` antwortet es mit `422` und den Perioden (`periods`), die
   mitgeöffnet würden.
-- **Buchungen:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `kind`, `search`; in Seiten, mit den
-  Zeilen), `GET /accounting/bookings/{id}` (die `id`, nicht die Buchungsnummer `number`), `POST /accounting/bookings` (`date`,
+- **Buchungen:** `GET /accounting/bookings` (`from`, `to`, `period`, `account`, `cost_center`, `event` = öffentliche ID, `kind`,
+  `search`; in Seiten, mit den Zeilen – jede Zeile hat `event` mit `id` und `title` oder `null`), `GET /accounting/bookings/{id}` (die
+  `id`, nicht die Buchungsnummer `number`), `POST /accounting/bookings` (`date`,
   `text`, `receipt`, `lines` mit `account`, `debit` oder `credit`, `cost_center`, `fund`, `person` = öffentliche ID, für Forderungen,
   Guthaben, zu erstattende Auslagen und Vorschüsse, `supplier` = ID oder genauer Name, für die Verbindlichkeiten aus Lieferungen,
+  `event` = öffentliche ID der Veranstaltung, nur bei Ertrag und Aufwand und nur eine Veranstaltung der Kostenstelle der Zeile,
   `text`),
   `POST /accounting/bookings/{id}/reverse` storniert (`text`, `date` in einer offenen Periode; nur eingegebene Buchungen, Umbuchungen
   zwischen Fonds und eingegebene Eröffnungsbuchungen – eine Buchung aus einem Beleg und die Eröffnung der offenen Posten, die Kasmin
@@ -415,7 +417,7 @@ genauem Namen angesprochen; IBANs erscheinen nur maskiert.
   (nur ohne Rechnungen und Buchungen – sonst `active` `false`).
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in Seiten,
   die früheste Fälligkeit zuerst, mit den `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
-  `due_on`, `amount`, `account`, `cost_center`, `text`; sofort gebucht, ohne Datei).
+  `due_on`, `amount`, `account`, `cost_center`, `event` = öffentliche ID der Veranstaltung, für die sie ist, `text`; sofort gebucht, ohne Datei).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount` – Vorschlag: was offen ist, ein Teil geht –, `account` = ID, Name,
   `bank` oder `cash`, `date`, `sepa`) und `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`,
   `per_supplier`): buchen die Zahlungen; mit `sepa` von einem Bankkonto enthält die Antwort die SEPA-Datei in `sepa_xml` (nicht

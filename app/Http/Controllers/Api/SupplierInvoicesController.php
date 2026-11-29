@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\Event;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
@@ -45,7 +46,9 @@ class SupplierInvoicesController extends AccountingController
      * Enters an invoice of a supplier, as the admin interface does, without the file: supplier, number (of the supplier),
      * issued_on, due_on (empty: at once), amount, account (an expense account, default other expenses – or an asset
      * account: then asset with useful_life_years, name and depreciation_account registers the fixed asset it buys),
-     * cost_center, text. Booked at once on the invoice date (an invoice dated before the first period is not booked).
+     * cost_center, event (the public id of the event it is for: its lines name it, the expense books on the cost centre
+     * of the event and is deferred when the event lies in a later period), text. Booked at once on the invoice date (an
+     * invoice dated before the first period is not booked).
      */
     public function store(Request $request): JsonResponse
     {
@@ -53,15 +56,19 @@ class SupplierInvoicesController extends AccountingController
         $data = $request->validate([
             'supplier' => ['required'], 'number' => ['required', 'string', 'max:60'], 'issued_on' => ['required', 'date'], 'due_on' => ['sometimes', 'nullable', 'date'],
             'amount' => ['required', 'numeric', 'min:0.01', 'max:100000000'], 'account' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'],
-            'text' => ['required', 'string', 'max:250'], 'asset' => ['sometimes', 'nullable', 'array'], 'asset.name' => ['sometimes', 'nullable', 'string', 'max:120'],
+            'event' => ['sometimes', 'nullable', 'string', 'max:40'], 'text' => ['required', 'string', 'max:250'], 'asset' => ['sometimes', 'nullable', 'array'], 'asset.name' => ['sometimes', 'nullable', 'string', 'max:120'],
             'asset.useful_life_years' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'], 'asset.depreciation_account' => ['sometimes', 'nullable'],
         ]);
         $supplier = $this->find(Supplier::class, $data['supplier'], 'supplier');
         $asset = (array) ($data['asset'] ?? []);
+        $event = filled($data['event'] ?? null) ? Event::query()->where('public_id', (string) $data['event'])->first() : null;
+        if (filled($data['event'] ?? null) && $event === null) {
+            throw ValidationException::withMessages(['event' => ['No event with this id.']]);
+        }
         $invoice = app(SupplierInvoices::class)->enter($supplier, [
             'number' => (string) $data['number'], 'issued_on' => (string) $data['issued_on'], 'due_on' => $data['due_on'] ?? null, 'amount_cents' => $this->cents($data['amount']),
             'account_id' => $this->findOptional(Account::class, $data['account'] ?? null, 'account')?->id,
-            'cost_center_id' => $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')?->id, 'text' => (string) $data['text'],
+            'cost_center_id' => $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center')?->id, 'event_id' => $event?->id, 'text' => (string) $data['text'],
             'asset' => ['name' => isset($asset['name']) ? (string) $asset['name'] : null, 'useful_life_years' => $asset['useful_life_years'] ?? null,
                 'depreciation_account_id' => $this->findOptional(Account::class, $asset['depreciation_account'] ?? null, 'asset.depreciation_account')?->id],
         ], $this->user());
@@ -160,7 +167,8 @@ class SupplierInvoicesController extends AccountingController
             'id' => $i->id, 'supplier' => ['id' => $i->supplier->id, 'name' => $i->supplier->name], 'number' => $i->number,
             'issued_on' => $i->issued_on->toDateString(), 'due_on' => $i->due_on?->toDateString(), 'amount' => $i->amount_cents / 100, 'paid' => $i->paid_cents / 100,
             'cancelled' => $i->cancelled_cents / 100, 'open' => $i->openCents() / 100, 'status' => $i->status, 'overdue' => $i->isOverdue(),
-            'account' => AccountingPresenter::ref($i->account), 'cost_center' => AccountingPresenter::ref($i->costCenter), 'text' => $i->text, 'receipt' => $i->receipt_path !== null,
+            'account' => AccountingPresenter::ref($i->account), 'cost_center' => AccountingPresenter::ref($i->costCenter),
+            'event' => $i->event !== null ? ['id' => $i->event->public_id, 'title' => $i->event->title] : null, 'text' => $i->text, 'receipt' => $i->receipt_path !== null,
             'cancelled_on' => $i->cancelled_on?->toDateString(), 'cancel_reason' => $i->cancel_reason,
             'payments' => $i->payments->sortBy('id')->map(fn (SupplierPayment $p) => [
                 'id' => $p->id, 'date' => $p->paid_on->toDateString(), 'amount' => $p->amount_cents / 100, 'account' => AccountingPresenter::ref($p->account), 'method' => $p->method,

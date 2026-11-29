@@ -41,7 +41,7 @@ use Throwable;
  * booked from there. A failure of the accounting never stops the finance part: it is logged and shown to the
  * administrators, and the backfill books what is missing.
  *
- * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, text?: string|null}
+ * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, text?: string|null, event?: int|null}
  */
 class DocumentBookings
 {
@@ -212,12 +212,15 @@ class DocumentBookings
     private function postPayment(Payment $root, Collection $rows, array $delta, Account $money, ?int $creditPerson): JournalEntry
     {
         $lines = [];
+        // The event of the invoices it pays, when they are of one event (0.33).
+        $events = $rows->map(fn (Payment $p) => $p->invoice?->event_id)->filter()->unique();
+        $event = $events->count() === 1 ? (int) $events->first() : null;
         // Debit before credit, as an entry is read ("bank to receivables").
         foreach ([...array_filter($delta, fn (int $c) => $c > 0), ...array_filter($delta, fn (int $c) => $c < 0)] as $key => $cents) {
             [$account, $person, $center] = array_pad(explode(':', $key, 3), 3, '');
             $lines[] = $this->side((int) $account, $cents) + ['cost_center' => $center !== '' ? (int) $center : null, 'person_id' => match (true) {
                 $person === 'c' => $creditPerson, $person !== '' => (int) $person, default => null,
-            }];
+            }, 'event' => $event];
         }
         $receipt = array_key_exists(self::key($money->id), $delta);
         $payer = $root->payer_name ?? $rows->first(fn (Payment $p) => $p->invoice !== null)->invoice->payer_name ?? '–';
@@ -272,9 +275,11 @@ class DocumentBookings
             return;
         }
         $rows = [];
+        $events = $lines->pluck('event_id')->filter()->unique();
         foreach ([...array_filter($net, fn (int $c) => $c < 0), ...array_filter($net, fn (int $c) => $c > 0)] as $key => $cents) {
             [$account, $person, $center] = array_pad(explode(':', $key, 3), 3, '');
-            $rows[] = $this->side((int) $account, -$cents) + ['person_id' => $person !== '' ? (int) $person : null, 'cost_center' => $center !== '' ? (int) $center : null];
+            $rows[] = $this->side((int) $account, -$cents) + ['person_id' => $person !== '' ? (int) $person : null, 'cost_center' => $center !== '' ? (int) $center : null,
+                'event' => $events->count() === 1 ? (int) $events->first() : null];
         }
         $paidOn = $payment->paid_on->copy();
         $day = Period::of($paidOn)?->isClosed() === false ? $paidOn : Carbon::today();
@@ -310,12 +315,14 @@ class DocumentBookings
         $money = $this->bookedMoney($lines);
         $money = $money !== null && $money->money === 'bank' ? $money : Account::system('bank');
         $person = $lines->firstWhere('account_id', Account::system('credits')->id)->person_id ?? $refund->payer_id;
+        $events = $lines->pluck('event_id')->filter()->unique(); // the event of the payment it pays back, if it has one
+        $event = $events->count() === 1 ? (int) $events->first() : null;
 
         return $this->journal->post([
             'date' => $refund->done_on, 'text' => $this->text('refund', ['payer' => $refund->payer_name ?? '–']), 'kind' => 'refund', 'source' => $refund,
         ], [
-            ['account' => Account::system('credits'), 'debit' => $refund->amount_cents, 'person_id' => $person, 'text' => mb_substr($refund->reason, 0, 250)],
-            ['account' => $money, 'credit' => $refund->amount_cents],
+            ['account' => Account::system('credits'), 'debit' => $refund->amount_cents, 'person_id' => $person, 'text' => mb_substr($refund->reason, 0, 250), 'event' => $event],
+            ['account' => $money, 'credit' => $refund->amount_cents, 'event' => $event],
         ]);
     }
 
@@ -332,12 +339,14 @@ class DocumentBookings
         // A reminder fee belongs to the event of the invoice it is for – of a single invoice, to the cost centre of its first line.
         $feeFor = $invoice->fee_for_id !== null ? Invoice::query()->with('event.series', 'lines')->find($invoice->fee_for_id) : null;
         $discounts = Account::system('discounts');
-        $rows = [$this->side(Account::system('receivables'), $invoice->total_cents) + ['person_id' => $invoice->payer_id, 'text' => $invoice->payer_name]];
+        // Every line names the event of the invoice (a reminder fee: the event of the invoice it is for), 0.33.
+        $event = $invoice->event_id ?? $feeFor?->event_id;
+        $rows = [$this->side(Account::system('receivables'), $invoice->total_cents) + ['person_id' => $invoice->payer_id, 'text' => $invoice->payer_name, 'event' => $event]];
         foreach ($invoice->lines as $line) {
             [$account, $center] = $this->revenue($invoice, $line, $installment, $types->get((int) $line->membership_type_id), $feeFor);
-            $rows[] = $this->side($account, -$line->grossCents()) + ['cost_center' => $center, 'text' => $line->description];
+            $rows[] = $this->side($account, -$line->grossCents()) + ['cost_center' => $center, 'text' => $line->description, 'event' => $event];
             if ($line->discount_cents !== 0) {
-                $rows[] = $this->side($discounts, $line->discount_cents) + ['cost_center' => $center, 'text' => $line->discount_label ?? $line->description];
+                $rows[] = $this->side($discounts, $line->discount_cents) + ['cost_center' => $center, 'text' => $line->discount_label ?? $line->description, 'event' => $event];
             }
         }
 
@@ -383,6 +392,7 @@ class DocumentBookings
         if ($entry !== null) {
             return array_values($entry->lines->map(fn (JournalLine $l) => [
                 'account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text,
+                'event' => $l->event_id,
             ])->all());
         }
         if ($original === null) {

@@ -3,6 +3,7 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
+use App\Models\Event;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -23,8 +24,9 @@ use Throwable;
 
 /**
  * Supplier invoices (Eingangsrechnungen, 0.33):
- * - entered with the number of the supplier, invoice date, due date, amount, account, cost centre, text and receipt;
- *   booked on the invoice date: expense (cost centre) to the payables of the supplier;
+ * - entered with the number of the supplier, invoice date, due date, amount, account, cost centre, the event it is for
+ *   (optional, 0.33), text and receipt; booked on the invoice date: expense (cost centre, event) to the payables of the
+ *   supplier;
  * - paid in one or more payments from a bank or cash account – several at once with a SEPA file, or recorded after a
  *   transfer elsewhere (online banking, direct debit): payables to the money account on the day of the payment. As for
  *   expense claims, a payment counts as made when it is recorded (R35); the bank import later confirms it;
@@ -61,7 +63,7 @@ class SupplierInvoices
     /**
      * Enters an invoice of a supplier and books it on its date (from the first period on).
      *
-     * @param  array{number?: string|null, issued_on: \DateTimeInterface|string, due_on?: \DateTimeInterface|string|null, amount_cents?: int|null, account_id?: int|string|null, cost_center_id?: int|string|null, text?: string|null, receipt?: UploadedFile|string|null, asset?: array{name?: string|null, useful_life_years?: int|string|null, depreciation_account_id?: int|string|null}|null}  $data  receipt: an upload, or the path of a file already stored in the folder of the supplier invoices; asset: for an invoice on an asset account, the fixed asset it buys
+     * @param  array{number?: string|null, issued_on: \DateTimeInterface|string, due_on?: \DateTimeInterface|string|null, amount_cents?: int|null, account_id?: int|string|null, cost_center_id?: int|string|null, event_id?: int|string|null, text?: string|null, receipt?: UploadedFile|string|null, asset?: array{name?: string|null, useful_life_years?: int|string|null, depreciation_account_id?: int|string|null}|null}  $data  event_id: the event it is for; its expense books on the cost centre of the event  receipt: an upload, or the path of a file already stored in the folder of the supplier invoices; asset: for an invoice on an asset account, the fixed asset it buys
      */
     public function enter(Supplier $supplier, array $data, ?User $by = null): SupplierInvoice
     {
@@ -89,11 +91,12 @@ class SupplierInvoices
             throw AccountingException::because('supplier_text');
         }
         $account = $this->account($data['account_id'] ?? null);
-        $center = app(ExpenseClaims::class)->costCenterFor(null, $data['cost_center_id'] ?? null, $account);
+        $event = filled($data['event_id'] ?? null) ? (Event::query()->find((int) $data['event_id']) ?? throw AccountingException::because('event')) : null;
+        $center = app(ExpenseClaims::class)->costCenterFor($event, $data['cost_center_id'] ?? null, $account);
         $path = $this->storeReceipt($data['receipt'] ?? null);
 
         try {
-            return DB::transaction(function () use ($supplier, $number, $issued, $due, $cents, $account, $center, $text, $path, $by, $data) {
+            return DB::transaction(function () use ($supplier, $number, $issued, $due, $cents, $account, $center, $event, $text, $path, $by, $data) {
                 // The supplier is locked: the same invoice entered twice at the same moment is refused the second time.
                 $locked = Supplier::query()->whereKey($supplier->id)->lockForUpdate()->firstOrFail();
                 if (! $locked->active) {
@@ -105,7 +108,7 @@ class SupplierInvoices
                 }
                 $invoice = SupplierInvoice::query()->create([
                     'supplier_id' => $locked->id, 'number' => $number, 'issued_on' => $issued->toDateString(), 'due_on' => $due->toDateString(),
-                    'amount_cents' => $cents, 'account_id' => $account->id, 'cost_center_id' => $center, 'text' => $text, 'receipt_path' => $path,
+                    'amount_cents' => $cents, 'account_id' => $account->id, 'cost_center_id' => $center, 'event_id' => $event?->id, 'text' => $text, 'receipt_path' => $path,
                     'status' => 'open', 'created_by_id' => $by?->id,
                 ]);
                 if ($account->type === 'asset') {
@@ -250,7 +253,7 @@ class SupplierInvoices
             }
             if ($entry !== null) {
                 $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
-                    'supplier_id' => $l->supplier_id, 'text' => $l->text])->all());
+                    'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id])->all());
                 $reversal = $this->journal->post([
                     'date' => $date, 'text' => self::text('entry.reversal', ['supplier' => $invoice->supplier->name, 'number' => $invoice->number, 'reason' => $reason]),
                     'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_payment', 'source' => $payment, 'once' => false, 'reversal' => true,
@@ -351,8 +354,8 @@ class SupplierInvoices
             'receipt' => mb_substr($invoice->number, 0, 120), 'receipt_path' => $invoice->receipt_path, 'kind' => 'supplier_invoice', 'source' => $invoice,
             'created_by_id' => $this->userId($by),
         ], [
-            ['account' => $invoice->account_id, 'debit' => $invoice->amount_cents, 'cost_center' => $invoice->cost_center_id, 'text' => $invoice->text],
-            ['account' => 'supplier_payables', 'credit' => $invoice->amount_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name],
+            ['account' => $invoice->account_id, 'debit' => $invoice->amount_cents, 'cost_center' => $invoice->cost_center_id, 'text' => $invoice->text, 'event' => $invoice->event_id],
+            ['account' => 'supplier_payables', 'credit' => $invoice->amount_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name, 'event' => $invoice->event_id],
         ]);
     }
 
@@ -368,8 +371,8 @@ class SupplierInvoices
             'date' => $payment->paid_on, 'text' => self::text('entry.payment', ['supplier' => $supplier->name, 'number' => $invoice->number]),
             'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_payment', 'source' => $payment, 'created_by_id' => $this->userId($by),
         ], [
-            ['account' => 'supplier_payables', 'debit' => $payment->amount_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name],
-            ['account' => $payment->account_id, 'credit' => $payment->amount_cents],
+            ['account' => 'supplier_payables', 'debit' => $payment->amount_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name, 'event' => $invoice->event_id],
+            ['account' => $payment->account_id, 'credit' => $payment->amount_cents, 'event' => $invoice->event_id],
         ]);
     }
 
@@ -384,8 +387,8 @@ class SupplierInvoices
             'date' => $invoice->cancelled_on, 'text' => self::text('entry.cancel', ['number' => $invoice->number, 'supplier' => $supplier->name, 'reason' => (string) $invoice->cancel_reason]),
             'receipt' => mb_substr($invoice->number, 0, 120), 'kind' => 'supplier_cancel', 'source' => $invoice, 'created_by_id' => $this->userId($by),
         ], [
-            ['account' => 'supplier_payables', 'debit' => $invoice->cancelled_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name],
-            ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $invoice->cost_center_id, 'text' => $invoice->text],
+            ['account' => 'supplier_payables', 'debit' => $invoice->cancelled_cents, 'supplier_id' => $invoice->supplier_id, 'text' => $supplier->name, 'event' => $invoice->event_id],
+            ['account' => $invoice->account_id, 'credit' => $invoice->cancelled_cents, 'cost_center' => $invoice->cost_center_id, 'text' => $invoice->text, 'event' => $invoice->event_id],
         ]);
     }
 

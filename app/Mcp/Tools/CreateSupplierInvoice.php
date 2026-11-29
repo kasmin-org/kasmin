@@ -36,6 +36,7 @@ class CreateSupplierInvoice extends ApiTool
             'amount' => $schema->number()->description('total in euro')->required(),
             'account' => $schema->string()->description('expense account: id, exact name or account number (default other expenses)'),
             'cost_center' => $schema->string()->description('cost centre: id or exact name'),
+            'event' => $schema->string()->description('public id of the event the invoice is for (optional): the expense books on the cost centre of its series, and on prepaid expenses while the event lies in a later period'),
             'text' => $schema->string()->description('what the invoice is for')->required(),
             'asset' => $schema->object()->description('only for an invoice on an asset account: the fixed asset it buys, with useful_life_years (years, required then), name and depreciation_account'),
         ];

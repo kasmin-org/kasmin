@@ -90,11 +90,11 @@ class SupplierInvoiceResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return $table->defaultSort('due_on')->modifyQueryUsing(fn (Builder $query) => $query->with('supplier', 'account', 'costCenter'))->columns([
+        return $table->defaultSort('due_on')->modifyQueryUsing(fn (Builder $query) => $query->with('supplier', 'account', 'costCenter', 'event'))->columns([
             TextColumn::make('issued_on')->label(__('accounting.suppliers.issued_on'))->date()->sortable(),
             TextColumn::make('supplier.name')->label(__('accounting.suppliers.singular'))->searchable()->description(fn (SupplierInvoice $record) => $record->number),
             TextColumn::make('text')->label(__('accounting.suppliers.text'))->searchable(['text', 'number'])->wrap()
-                ->description(fn (SupplierInvoice $record) => collect([$record->account?->label(), Accounting::costCenters() ? $record->costCenter?->name : null])->filter()->implode(' · ')),
+                ->description(fn (SupplierInvoice $record) => collect([$record->account?->label(), Accounting::costCenters() ? $record->costCenter?->name : null, $record->event?->title])->filter()->implode(' · ')),
             TextColumn::make('due_on')->label(__('accounting.suppliers.due_on'))->date()->sortable()
                 ->color(fn (SupplierInvoice $record) => $record->isOverdue() ? 'danger' : null)
                 ->description(fn (SupplierInvoice $record) => self::due($record)),

@@ -77,11 +77,11 @@ class JournalExportTest extends TestCase
     {
         $table = app(JournalExport::class)->table($this->period->starts_on, $this->period->ends_on, 'kasmin', false);
         $this->assertSame(['Date', 'Booking number', 'Receipt', 'Account number', 'Account', 'Counter account number', 'Counter account', 'Debit', 'Credit', 'Cost centre',
-            'Fund', 'Person', 'Text', 'Note of the line', 'Kind', 'Reverses booking'], $table['headers']);
+            'Fund', 'Person', 'Text', 'Note of the line', 'Kind', 'Reverses booking', 'Event'], $table['headers'], 'new columns only at the end');
         $this->assertSame([
-            ['2027-03-01', '1', 'S-17', '5000', 'Food', '2700', 'Cash', '30.00', '', 'Summer camp', '', '', 'Shop', '', 'Typed in', ''],
-            ['2027-03-01', '1', 'S-17', '', 'Material', '2700', 'Cash', '12.50', '', 'Summer camp', '', '', 'Shop', '', 'Typed in', ''],
-            ['2027-03-01', '1', 'S-17', '2700', 'Cash', '', '', '', '42.50', '', '', '', 'Shop', '', 'Typed in', ''],
+            ['2027-03-01', '1', 'S-17', '5000', 'Food', '2700', 'Cash', '30.00', '', 'Summer camp', '', '', 'Shop', '', 'Typed in', '', ''],
+            ['2027-03-01', '1', 'S-17', '', 'Material', '2700', 'Cash', '12.50', '', 'Summer camp', '', '', 'Shop', '', 'Typed in', '', ''],
+            ['2027-03-01', '1', 'S-17', '2700', 'Cash', '', '', '', '42.50', '', '', '', 'Shop', '', 'Typed in', '', ''],
         ], array_slice($table['rows'], 0, 3), 'the cash line has two counter accounts: none is named');
         $invoice = array_slice($table['rows'], 3, 3);
         $this->assertSame([$this->payer->public_id, '', '4000'], [$invoice[0][11], $invoice[0][13], $invoice[0][5]], 'public id, no note; the other side has one line');
@@ -102,7 +102,7 @@ class JournalExportTest extends TestCase
     public function test_the_layout_for_accounting_software_pairs_account_and_counter_account(): void
     {
         $rows = $this->rows('bmd_datev');
-        $this->assertSame(['30,00', 'S', 'EUR', '5000', '2700', '', '01.03.2027', 'S-17', 'Shop', 'Summer camp', 'Food', 'Cash', '', '', '1', 'Typed in'], $rows[0]);
+        $this->assertSame(['30,00', 'S', 'EUR', '5000', '2700', '', '01.03.2027', 'S-17', 'Shop', 'Summer camp', 'Food', 'Cash', '', '', '1', 'Typed in', ''], $rows[0]);
         $this->assertSame(['12,50', 'Material', '2700'], [$rows[1][0], $rows[1][3], $rows[1][4]], 'an account without number: its name');
         // Receivables 400 and discount 50 against income 450: two rows of one receipt.
         $this->assertSame([['400,00', '2000', '4000', 'Summer camp', $this->payer->public_id], ['50,00', '4090', '4000', 'Summer camp', '']],

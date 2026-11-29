@@ -25,11 +25,11 @@ class JournalExport
 
     /** Column keys of the layout "kasmin" (texts in statements.export.columns), in their order. */
     public const KASMIN = ['date', 'number', 'receipt', 'account_number', 'account', 'counter_number', 'counter', 'debit', 'credit', 'cost_center', 'fund', 'person',
-        'text', 'line_text', 'kind', 'reverses'];
+        'text', 'line_text', 'kind', 'reverses', 'event'];
 
     /** Columns of the layout "bmd_datev": the names of the DATEV booking batch where there is one, then Kasmin's. */
     public const BMD_DATEV = ['Umsatz', 'Soll/Haben-Kennzeichen', 'WKZ Umsatz', 'Konto', 'Gegenkonto (ohne BU-Schlüssel)', 'BU-Schlüssel', 'Belegdatum', 'Belegfeld 1',
-        'Buchungstext', 'KOST1 - Kostenstelle', 'Kontobezeichnung', 'Gegenkontobezeichnung', 'Fonds', 'Person', 'Buchungsnummer', 'Buchungsart'];
+        'Buchungstext', 'KOST1 - Kostenstelle', 'Kontobezeichnung', 'Gegenkontobezeichnung', 'Fonds', 'Person', 'Buchungsnummer', 'Buchungsart', 'Veranstaltung'];
 
     /** Lengths the DATEV import accepts. */
     private const MAX = ['receipt' => 36, 'text' => 60, 'cost_center' => 36];
@@ -46,7 +46,7 @@ class JournalExport
         }
         $rows = [];
         $entries = JournalEntry::query()->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())
-            ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'reverses')->orderBy('date')->orderBy('number');
+            ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.event', 'reverses')->orderBy('date')->orderBy('number');
         /** @var JournalEntry $entry */
         foreach ($entries->lazy(200) as $entry) {
             foreach ($layout === 'kasmin' ? $this->kasmin($entry, $names) : $this->pairs($entry, $names) as $row) {
@@ -113,6 +113,7 @@ class JournalExport
                 (string) $line->account?->number, (string) $line->account?->name, (string) $counter?->number, (string) $counter?->name,
                 $this->amount($line->debit_cents), $this->amount($line->credit_cents), (string) $line->costCenter?->name, (string) $line->fund?->name,
                 $this->person($line, $names), $entry->text, $names ? (string) $line->text : '', (string) ($kinds[$entry->kind] ?? $entry->kind), (string) $entry->reverses?->number,
+                (string) $line->event?->title,
             ];
         }
 
@@ -144,6 +145,7 @@ class JournalExport
                 $entry->date->format('d.m.Y'), mb_substr((string) ($entry->receipt ?: $entry->number), 0, self::MAX['receipt']), mb_substr($entry->text, 0, self::MAX['text']),
                 mb_substr((string) $center, 0, self::MAX['cost_center']), (string) $debit->account?->name, (string) $credit->account?->name,
                 (string) ($debit->fund->name ?? $credit->fund->name ?? ''), $this->person($person, $names), (string) $entry->number, (string) ($kinds[$entry->kind] ?? $entry->kind),
+                (string) ($debit->event->title ?? $credit->event->title ?? ''),
             ];
             $debits[$d]['left'] -= $amount;
             $credits[$c]['left'] -= $amount;

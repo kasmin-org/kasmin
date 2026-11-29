@@ -4,9 +4,9 @@ namespace App\Filament\Resources\ExpenseClaims\Pages;
 
 use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\ExpenseClaims\ExpenseClaimResource;
+use App\Filament\Support\AccountingFields;
 use App\Filament\Support\ListTools;
 use App\Filament\Support\Money as MoneyInput;
-use App\Http\Controllers\PortalExpensesController;
 use App\Models\Account;
 use App\Models\Advance;
 use App\Models\CostCenter;
@@ -54,7 +54,7 @@ class ManageExpenseClaims extends ManageRecords
                 TextInput::make('purpose')->label(__('accounting.expenses.admin.purpose'))->maxLength(250)->required(),
                 Select::make('account_id')->label(__('accounting.expenses.admin.account'))->default(fn () => ExpenseClaims::defaultAccount()?->id)
                     ->options(fn () => ExpenseClaims::expenseAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all()),
-                Select::make('event_id')->label(__('accounting.expenses.admin.event'))->searchable()->options(fn () => PortalExpensesController::events()->all()),
+                Select::make('event_id')->label(__('accounting.expenses.admin.event'))->searchable()->options(fn () => AccountingFields::events()),
                 Select::make('cost_center_id')->label(__('accounting.expenses.admin.cost_center'))->visible(fn () => Accounting::costCenters())
                     ->options(fn () => CostCenter::query()->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('advance_id')->label(__('accounting.expenses.admin.advance'))

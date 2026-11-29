@@ -49,6 +49,7 @@ Kundennummer und eine Notiz.
 | Betrag | der Gesamtbetrag der Rechnung |
 | Konto | das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) – oder ein **Anlagenkonto** für etwas, das mehrere Jahre genutzt wird (ein Zelt, ein Beamer): Das Formular fragt dann nach der Nutzungsdauer und erfasst mit der Rechnung eine [Anlage](fixed-assets.md) |
 | Kostenstelle | wofür (sichtbar, solange Kostenstellen verwendet werden); leer: die Standard-Kostenstelle des Kontos, sonst die Standard-Kostenstelle |
+| Veranstaltung | optional: die Veranstaltung, für die die Rechnung ist (z. B. das Lagerhaus für *Sommerlager 2029*). Jede Zeile der Buchung, ihrer Zahlungen und ihrer Stornierung nennt sie; der Aufwand bucht auf die **Kostenstelle der Reihe** der Veranstaltung (sie geht dem Feld *Kostenstelle* vor), die Statistik der Veranstaltung zählt ihn, und für eine Veranstaltung in einer **späteren Periode** wird der Aufwand abgegrenzt, bis diese Periode beginnt – siehe [Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen) |
 | Wofür | ein kurzer Text, z. B. *Unterkunft Sommerlager*; er steht in der Buchung |
 | Rechnung (PDF oder Foto) | der Beleg, bis 10 MB; *Beleg* in der Liste öffnet ihn |
 
@@ -197,7 +198,7 @@ bekommt die SEPA-Datei nie.
 
 - `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{ID oder Name}`.
 - `GET /accounting/supplier-invoices` (Filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`
-  (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `text`).
+  (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `event` = public id, `text`).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount`, `account`, `date`, `sepa`) und
   `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`, `per_supplier`); mit SEPA-Datei steht
   sie in der Antwort in `sepa_xml` (nur REST).

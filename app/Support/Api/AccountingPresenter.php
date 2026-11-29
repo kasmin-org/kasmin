@@ -19,7 +19,7 @@ use App\Support\Accounting\CostCenters;
 final class AccountingPresenter
 {
     /** What booking() shows, to load with the bookings. */
-    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'reversal'];
+    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.event', 'reversal'];
 
     /** @return array{id: int, name: string}|null */
     public static function ref(Account|CostCenter|Fund|Period|null $model): ?array
@@ -111,6 +111,7 @@ final class AccountingPresenter
                 'cost_center' => self::ref($l->costCenter), 'fund' => self::ref($l->fund),
                 'person' => $l->person !== null ? ['id' => $l->person->public_id, 'name' => $l->person->fullName()] : null,
                 'supplier' => $l->supplier !== null ? ['id' => $l->supplier->id, 'name' => $l->supplier->name] : null, 'text' => $l->text,
+                'event' => $l->event !== null ? ['id' => $l->event->public_id, 'title' => $l->event->title] : null,
             ])->values()->all(),
         ];
         if ($details) {

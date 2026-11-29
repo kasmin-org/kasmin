@@ -8,6 +8,14 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Added
 
+- **The event of a booking.** Every line of a booking can name its event: Kasmin fills it in from invoices, credit notes and reminder
+  fees (the event of the invoice), payments and refunds (the event of the invoices paid, when there is one), expense claims, flat
+  rates and supplier invoices – which now have an optional field *Event* (the expense then books on the cost centre of the series of
+  the event). In a typed booking the field *Event* is offered on lines of income and expenses, only with the events of the cost
+  centre of the line; without a cost centre the line gets the one of the event. Shown in the details of a booking, a filter of the
+  bookings, the ledger, the journal and the report pack, the export for the tax adviser (new last column *Event* in both layouts),
+  REST (`event` on every line, `GET /accounting/bookings?event=…`, `lines.*.event` in `POST /accounting/bookings`, `event` of
+  `POST /accounting/supplier-invoices`) and MCP (`create_booking`, `list_bookings`, `create_supplier_invoice`).
 - **Single invoices: income account and cost centre per line.** Every line of a single invoice says what it is booked on –
   suggested *Other income* and the standard cost centre of the account, else the standard cost centre; the cost centre
   field only while cost centres are used. The draft shows it below each line, the booking and the credit note use it

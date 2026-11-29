@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\JournalReceiptController;
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\Event;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Period;
@@ -27,7 +28,7 @@ class BookingsController extends AccountingController
 {
     /**
      * Bookings, newest first, with their lines. Filter by date (from, to), period, account (bookings with a line on
-     * it), cost_center, kind and search (in the text). In pages.
+     * it), cost_center, event (public id: bookings with a line for it), kind and search (in the text). In pages.
      */
     public function index(Request $request): JsonResponse
     {
@@ -35,7 +36,9 @@ class BookingsController extends AccountingController
         $data = $request->validate([
             'from' => ['sometimes', 'nullable', 'date'], 'to' => ['sometimes', 'nullable', 'date'], 'period' => ['sometimes', 'nullable'], 'account' => ['sometimes', 'nullable'],
             'cost_center' => ['sometimes', 'nullable'], 'kind' => ['sometimes', 'nullable', Rule::in(JournalEntry::KINDS)], 'search' => ['sometimes', 'nullable', 'string', 'max:100'],
+            'event' => ['sometimes', 'nullable', 'string', 'max:40'],
         ]);
+        $event = filled($data['event'] ?? null) ? $this->lineEvent($data['event'], 'event') : null;
         $period = $this->findOptional(Period::class, $data['period'] ?? null, 'period');
         $account = $this->findOptional(Account::class, $data['account'] ?? null, 'account');
         $center = $this->findOptional(CostCenter::class, $data['cost_center'] ?? null, 'cost_center');
@@ -45,6 +48,7 @@ class BookingsController extends AccountingController
             ->when($period, fn (Builder $q, Period $p) => $q->whereBetween('date', [$p->starts_on->toDateString(), $p->ends_on->toDateString()]))
             ->when($account, fn (Builder $q, Account $a) => $q->whereHas('lines', fn ($l) => $l->where('account_id', $a->id)))
             ->when($center, fn (Builder $q, CostCenter $c) => $q->whereHas('lines', fn ($l) => $l->where('cost_center_id', $c->id)))
+            ->when($event, fn (Builder $q, Event $e) => $q->whereHas('lines', fn ($l) => $l->where('event_id', $e->id)))
             ->when($data['kind'] ?? null, fn (Builder $q, $kind) => $q->where('kind', $kind))
             ->when($data['search'] ?? null, fn (Builder $q, $search) => $q->where('text', 'like', '%'.$search.'%'))
             ->orderByDesc('number')->paginate($this->perPage());
@@ -73,7 +77,9 @@ class BookingsController extends AccountingController
      * and debit or credit (amounts as decimals). Debit and credit must add up to the same amount. Lines on income
      * and expenses get a cost centre (else the standard one of the account, else the standard cost centre; it must
      * be active in the period), lines on the equity of the funds a fund (else the general fund); lines on accounts kept per
-     * person a person (public id), lines on the payables to suppliers a supplier (id or exact name).
+     * person a person (public id), lines on the payables to suppliers a supplier (id or exact name). A line of income or
+     * expenses can name its event (public id): only an event of the cost centre of the line; without a cost centre the one
+     * of the event is taken.
      */
     public function store(Request $request): JsonResponse
     {
@@ -83,7 +89,7 @@ class BookingsController extends AccountingController
             'lines' => ['required', 'array', 'min:2', 'max:200'], 'lines.*.account' => ['required'],
             'lines.*.debit' => ['nullable', 'numeric', 'min:0', 'max:100000000'], 'lines.*.credit' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
             'lines.*.cost_center' => ['nullable'], 'lines.*.fund' => ['nullable'], 'lines.*.text' => ['nullable', 'string', 'max:250'],
-            'lines.*.person' => ['nullable', 'string', 'max:40'], 'lines.*.supplier' => ['nullable'],
+            'lines.*.person' => ['nullable', 'string', 'max:40'], 'lines.*.supplier' => ['nullable'], 'lines.*.event' => ['nullable', 'string', 'max:40'],
         ]);
         $lines = [];
         foreach (array_values($data['lines']) as $i => $line) {
@@ -95,6 +101,7 @@ class BookingsController extends AccountingController
                 'person_id' => $this->linePerson($line['person'] ?? null, $line['account'], $i),
                 'supplier_id' => $this->lineSupplier($line['supplier'] ?? null, $line['account'], $i),
                 'text' => $line['text'] ?? null,
+                'event' => filled($line['event'] ?? null) ? $this->lineEvent($line['event'], "lines.{$i}.event") : null,
             ];
         }
         $entry = app(Journal::class)->post(['date' => $data['date'], 'text' => $data['text'], 'receipt' => $data['receipt'] ?? null], $lines);
@@ -117,6 +124,12 @@ class BookingsController extends AccountingController
         }
 
         return $person->id;
+    }
+
+    /** An event by its public id; a 422 on the field for an unknown one. */
+    private function lineEvent(mixed $ref, string $field): Event
+    {
+        return Event::query()->where('public_id', (string) $ref)->first() ?? throw ValidationException::withMessages([$field => ['No event with this id.']]);
     }
 
     /** The supplier of a line (id or exact name), only on the payables to suppliers; a 422 on the field when it does not fit. */

@@ -471,24 +471,24 @@ class ExpenseClaims
     {
         $account = $claim->account_id !== null ? Account::query()->find($claim->account_id) : null;
         $this->journal->post($this->entry($claim, 'expense', $day, 'approved', $by), [
-            ['account' => $account ?? self::defaultAccount() ?? throw AccountingException::because('expense_account'), 'debit' => $claim->amount_cents, 'cost_center' => $claim->cost_center_id, 'text' => $claim->purpose],
-            ['account' => $claim->advance_id !== null ? 'advances' : 'open_expenses', 'credit' => $claim->amount_cents, 'person_id' => $claim->person_id],
+            ['account' => $account ?? self::defaultAccount() ?? throw AccountingException::because('expense_account'), 'debit' => $claim->amount_cents, 'cost_center' => $claim->cost_center_id, 'text' => $claim->purpose, 'event' => $claim->event_id],
+            ['account' => $claim->advance_id !== null ? 'advances' : 'open_expenses', 'credit' => $claim->amount_cents, 'person_id' => $claim->person_id, 'event' => $claim->event_id],
         ]);
     }
 
     private function postPayout(ExpenseClaim $claim, Account $from, Carbon $date, ?User $by): JournalEntry
     {
         return $this->journal->post($this->entry($claim, 'expense_payout', $date, 'paid', $by), [
-            ['account' => 'open_expenses', 'debit' => $claim->amount_cents, 'person_id' => $claim->person_id],
-            ['account' => $from, 'credit' => $claim->amount_cents],
+            ['account' => 'open_expenses', 'debit' => $claim->amount_cents, 'person_id' => $claim->person_id, 'event' => $claim->event_id],
+            ['account' => $from, 'credit' => $claim->amount_cents, 'event' => $claim->event_id],
         ]);
     }
 
     private function postDonation(ExpenseClaim $claim, Carbon $date, ?User $by): void
     {
         $this->journal->post($this->entry($claim, 'donation', $date, 'donated', $by), [
-            ['account' => 'open_expenses', 'debit' => $claim->amount_cents, 'person_id' => $claim->person_id],
-            ['account' => 'donations', 'credit' => $claim->amount_cents, 'cost_center' => $claim->cost_center_id, 'person_id' => $claim->person_id],
+            ['account' => 'open_expenses', 'debit' => $claim->amount_cents, 'person_id' => $claim->person_id, 'event' => $claim->event_id],
+            ['account' => 'donations', 'credit' => $claim->amount_cents, 'cost_center' => $claim->cost_center_id, 'person_id' => $claim->person_id, 'event' => $claim->event_id],
         ]);
     }
 

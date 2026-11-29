@@ -55,7 +55,7 @@ return [
         'columns' => [
             'date' => 'Datum', 'number' => 'Buchungsnummer', 'receipt' => 'Beleg', 'account_number' => 'Kontonummer', 'account' => 'Konto',
             'counter_number' => 'Gegenkontonummer', 'counter' => 'Gegenkonto', 'debit' => 'Soll', 'credit' => 'Haben', 'cost_center' => 'Kostenstelle',
-            'fund' => 'Fonds', 'person' => 'Person', 'text' => 'Text', 'line_text' => 'Notiz der Zeile', 'kind' => 'Art', 'reverses' => 'Storniert Buchung',
+            'fund' => 'Fonds', 'person' => 'Person', 'text' => 'Text', 'line_text' => 'Notiz der Zeile', 'kind' => 'Art', 'reverses' => 'Storniert Buchung', 'event' => 'Veranstaltung',
         ],
         'file' => 'journal-:from-:to-:layout',
     ],

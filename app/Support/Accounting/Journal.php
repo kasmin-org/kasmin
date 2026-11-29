@@ -4,6 +4,7 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\CostCenter;
+use App\Models\Event;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\Period;
@@ -14,8 +15,10 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Books entries (E1): balanced lines, the period of the date must be open, income and expenses get a cost centre (the
- * one given, else the account's standard one, else the standard cost centre), the equity account of the funds gets a
- * fund. Numbers run over all years. Entries are reversed, never changed.
+ * one given, else the one of the event of the line, else the account's standard one, else the standard cost centre), the
+ * equity account of the funds gets a fund. A line can name the event it is for (0.33); in a typed booking only a line of
+ * income or expenses, and only an event of its cost centre. Numbers run over all years. Entries are reversed, never
+ * changed.
  */
 class Journal
 {
@@ -51,7 +54,7 @@ class Journal
 
     /**
      * @param  array{date: \DateTimeInterface|string, text: string, receipt?: string|null, receipt_path?: string|null, kind?: string, source?: Model|null, once?: bool, reversal?: bool, period_closing_id?: int|null, created_by_id?: int|null}  $entry  once: false for a document that gets several entries of a kind (the money of a payment moving between receivables and credits); reversal: the counter-entry of a booking, which may use accounts and cost centres that are no longer active
-     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, text?: string|null}>  $lines
+     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, text?: string|null, event?: Event|int|null}>  $lines
      */
     public function post(array $entry, array $lines, bool $closing = false): JournalEntry
     {
@@ -118,7 +121,7 @@ class Journal
         $lines = [];
         foreach ($entry->lines as $l) {
             $lines[] = ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
-                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'text' => $l->text];
+                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id];
         }
         $reversal = DB::transaction(function () use ($entry, $text, $date, $lines) {
             // Locked and checked again inside the transaction: two clicks at once give one reversal.
@@ -140,7 +143,7 @@ class Journal
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, text: string|null}>
+     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, text: string|null, event_id: int|null}>
      */
     private function lines(array $lines, Period $period, bool $manual): array
     {
@@ -163,11 +166,20 @@ class Journal
                 }
                 throw AccountingException::because('both_sides');
             }
+            $event = $this->event($line['event'] ?? null);
+            if ($manual && $event !== null && ! $account->isResult()) {
+                throw AccountingException::because('event_line', ['account' => $account->name]); // an event goes on income and expenses
+            }
             $costCenter = null;
             if ($account->isResult()) {
                 $id = $line['cost_center'] ?? null;
                 $costCenter = $id instanceof CostCenter ? $id : ($id !== null ? CostCenter::query()->find((int) $id) : null);
-                $costCenter ??= $account->defaultCostCenter ?? CostCenter::default();
+                $eventCenter = $event?->costCenterId();
+                if ($manual && $event !== null && $costCenter !== null && Accounting::costCenters() && $costCenter->id !== ($eventCenter ?? CostCenter::default()->id)) {
+                    // Typed in: only an event of the cost centre of the line (the one of its series, else the standard one).
+                    throw AccountingException::because('event_cost_center', ['event' => $event->title, 'name' => $costCenter->name]);
+                }
+                $costCenter ??= ($eventCenter !== null ? CostCenter::query()->find($eventCenter) : null) ?? $account->defaultCostCenter ?? CostCenter::default();
                 if (! $period->costCenters()->whereKey($costCenter->id)->exists()) {
                     if ($manual) {
                         throw AccountingException::because('inactive_cost_center', ['name' => $costCenter->name, 'period' => $period->name]);
@@ -186,9 +198,23 @@ class Journal
                 'fund_id' => $fund?->id, 'person_id' => isset($line['person_id']) ? (int) $line['person_id'] : null,
                 'supplier_id' => isset($line['supplier_id']) ? (int) $line['supplier_id'] : null,
                 'text' => isset($line['text']) ? mb_substr((string) $line['text'], 0, 250) : null,
+                'event_id' => $event?->id,
             ];
         }
 
         return $rows;
+    }
+
+    /** The event of a line: a model or an id; an unknown one is refused. */
+    private function event(mixed $event): ?Event
+    {
+        if ($event === null || $event === '') {
+            return null;
+        }
+        if ($event instanceof Event) {
+            return $event;
+        }
+
+        return Event::query()->find((int) $event) ?? throw AccountingException::because('event');
     }
 }

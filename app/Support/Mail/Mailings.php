@@ -224,9 +224,11 @@ class Mailings
         return $count;
     }
 
+    /** Stops what is not out yet: the mails, and the letters not printed yet (V10, F3) – they never go into the post. */
     public function cancel(Mailing $mailing): void
     {
-        $mailing->mails()->whereIn('status', ['held', 'queued', 'paused'])->update(['status' => 'cancelled']);
+        $mailing->mails()->where(fn ($q) => $q->whereIn('status', ['held', 'queued', 'paused'])->orWhere(fn ($q) => $q->where('channel', 'post')->where('status', 'print')))
+            ->update(['status' => 'cancelled']);
         $mailing->forceFill(['status' => 'cancelled'])->save();
     }
 }

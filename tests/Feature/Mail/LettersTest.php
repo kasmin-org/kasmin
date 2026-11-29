@@ -173,6 +173,10 @@ class LettersTest extends TestCase
         $this->assertSame(['mail' => 'held', 'post' => 'held'], OutgoingMail::query()->pluck('status', 'channel')->all());
         app(Mailings::class)->send($mailing);
         $this->assertSame(['mail' => 'queued', 'post' => 'print'], OutgoingMail::query()->pluck('status', 'channel')->all());
+        // F3 (0.36): a mailing cancelled after sending takes its letters out of "To print" too.
+        app(Mailings::class)->cancel($mailing);
+        $this->assertSame(['mail' => 'cancelled', 'post' => 'cancelled'], OutgoingMail::query()->pluck('status', 'channel')->all());
+        $this->assertSame(0, Letters::waiting()->count());
 
         // Who gets a mail about a person: an adult by post gets it itself instead of nobody; a child's go to its legal guardians.
         $this->assertSame([$this->kim->id], array_map(fn (Person $p) => $p->id, Routing::recipients('event_information', $this->kim)));

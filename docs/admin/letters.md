@@ -64,7 +64,7 @@ waiting letters is shown next to the menu item.
 | **Address labels** | labels with the addresses of the waiting or the chosen letters (section 4) |
 
 The filter *Status* shows *to print* (default), *printed*, *held* (letters of a mailing that has not been sent yet) and
-*cancelled*. In the **mail log** (*Communication → Mail log*) a letter has the address *by post* and the status *To print*
+*cancelled* (a mailing that is cancelled also cancels its letters not printed yet). In the **mail log** (*Communication → Mail log*) a letter has the address *by post* and the status *To print*
 or *Printed*; the filter *Way* separates e-mails and letters. The queue that sends mails never touches a letter.
 
 **The address is taken when printing:** a letter shows the address the person or organisation has at the moment of

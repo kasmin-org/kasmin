@@ -67,7 +67,7 @@ der wartenden Briefe steht neben dem Menüpunkt.
 | **Adressetiketten** | Etiketten mit den Anschriften der wartenden oder der gewählten Briefe (Abschnitt 4) |
 
 Der Filter *Status* zeigt *Zu drucken* (vorbelegt), *Gedruckt*, *Zurückgehalten* (Briefe einer Aussendung, die noch nicht
-gesendet ist) und *Abgebrochen*. Im **Mail-Protokoll** (*Kommunikation → Mail-Protokoll*) hat ein Brief die Adresse *per Post*
+gesendet ist) und *Abgebrochen* (eine abgebrochene Aussendung bricht auch ihre noch nicht gedruckten Briefe ab). Im **Mail-Protokoll** (*Kommunikation → Mail-Protokoll*) hat ein Brief die Adresse *per Post*
 und den Status *Zu drucken* oder *Gedruckt*; der Filter *Weg* trennt E-Mails und Briefe. Die Warteschlange, die Mails sendet,
 rührt keinen Brief an.
 

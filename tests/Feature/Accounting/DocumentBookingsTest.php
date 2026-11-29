@@ -11,7 +11,6 @@ use App\Models\BankImport;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventSeries;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
@@ -34,6 +33,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
@@ -50,8 +50,6 @@ class DocumentBookingsTest extends TestCase
     use RefreshDatabase;
 
     private Event $event;
-
-    private Household $household;
 
     private Person $guardian;
 
@@ -73,9 +71,7 @@ class DocumentBookingsTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 40, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
-        $this->household = Household::query()->create(['name' => 'Ash']);
         $this->guardian = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
-        $this->household->members()->attach($this->guardian->id, ['role' => 'guardian']);
     }
 
     private function start(string $from = '2027-01-01', string $to = '2027-12-31'): Period
@@ -86,8 +82,7 @@ class DocumentBookingsTest extends TestCase
     private function child(string $name, string $birth): Participation
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $birth]);
-        $child->guardians()->attach($this->guardian->id);
-        $this->household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $this->guardian, 'admin');
 
         return Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
     }
@@ -219,10 +214,11 @@ class DocumentBookingsTest extends TestCase
         $entry = $this->entry($credit, 'credit_note');
         $this->assertSame('2027-02-01', $entry->date->toDateString());
         $this->assertSame(['receivables: -68000', 'event_income: +35000 [Camp]', 'event_income: +35000 [Camp]', 'discounts: -2000 [Camp]'], $this->lines($entry));
-        // What was paid leaves the receivables and becomes a credit of the family, on the day of the cancellation.
+        // What was paid leaves the receivables and becomes a credit of the payer, on the day of the cancellation.
         $payment = Payment::query()->sole();
         $move = $this->entry($payment, 'credit');
         $this->assertSame(['2027-02-01', ['receivables: +30000', 'credits: -30000']], [$move->date->toDateString(), $this->lines($move)]);
+        $this->assertSame([$this->guardian->id, $this->guardian->id], [$payment->payer_id, $move->lines->firstWhere('credit_cents', 30000)?->person_id], 'the credit of the payer of the invoice (R22)');
         $this->assertSame([0, 0, 0, -30000, 30000], [$this->balance('receivables'), $this->balance('event_income'), $this->balance('discounts'), $this->balance('credits'), $this->balance('bank')]);
     }
 

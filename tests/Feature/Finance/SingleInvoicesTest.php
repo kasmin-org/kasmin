@@ -7,7 +7,6 @@ use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\CostCenter;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\JournalEntry;
@@ -51,9 +50,8 @@ class SingleInvoicesTest extends TestCase
         app()->setLocale('en');
         Settings::set('ai_processing', 'non_confidential');
         $this->withoutMiddleware(AuthenticateSession::class);
-        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
-        $household = Household::query()->create(['name' => 'Ash']);
-        $household->members()->attach($this->payer->id, ['role' => 'guardian']);
+        $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en',
+            'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT']);
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
@@ -151,6 +149,8 @@ class SingleInvoicesTest extends TestCase
             ['description' => 'Replacement for a lost key', 'amount_cents' => 2000],
         ]));
         $this->assertSame([['Camp T-shirt', 1500, $this->sales->id, $this->camp->id], ['Replacement for a lost key', 2000, Account::system('other_income')->id, CostCenter::default()->id]], $this->stored($invoice));
+        $this->assertSame(['Alex Ash', "Main street 1\n1010 Vienna"], [$invoice->payer_name, $invoice->payer_address], 'the own address of the payer (R2)');
+        $this->assertNull($invoices->single(Person::factory()->create(), [['description' => 'Camp T-shirt', 'amount_cents' => 1500]])->payer_address, 'nobody without an address gets an empty one');
         $this->assertSame(['receivables: +3500', 'Sales: -1500 [Summer camp]', 'other_income: -2000 [General]'], $this->lines($this->entry($invoice, 'invoice')));
 
         $credit = $invoices->cancel($invoice, 'Ordered twice');

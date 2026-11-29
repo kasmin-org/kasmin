@@ -133,14 +133,14 @@ class SafeguardsTest extends TestCase
         $token = ApiToken::issue($this->user, 'test', ['finance:read', 'finance:write'])['plain'];
         $this->withToken($token)->postJson('/api/v1/accounting/book-documents')->assertOk()->assertJsonPath('data.booked', 0)->assertJsonPath('data.failures', []);
 
-        $family = Person::factory()->create();
+        $payer = Person::factory()->create();
         $this->withToken($token)->postJson('/api/v1/accounting/bookings', ['date' => '2027-01-01', 'text' => 'Opening: open invoice', 'lines' => [
-            ['account' => Account::system('receivables')->id, 'debit' => 120, 'person' => $family->public_id],
+            ['account' => Account::system('receivables')->id, 'debit' => 120, 'person' => $payer->public_id],
             ['account' => Account::system('funds')->id, 'credit' => 120],
         ]])->assertCreated();
-        $this->assertSame($family->id, JournalEntry::query()->latest('id')->firstOrFail()->lines->firstWhere('debit_cents', 12000)?->person_id);
+        $this->assertSame($payer->id, JournalEntry::query()->latest('id')->firstOrFail()->lines->firstWhere('debit_cents', 12000)?->person_id);
         // An unknown person, or a person on an account that is not kept per person, is refused on the field.
-        foreach ([[Account::system('receivables')->id, 'nobody'], [Account::system('bank')->id, $family->public_id]] as [$account, $ref]) {
+        foreach ([[Account::system('receivables')->id, 'nobody'], [Account::system('bank')->id, $payer->public_id]] as [$account, $ref]) {
             $this->withToken($token)->postJson('/api/v1/accounting/bookings', ['date' => '2027-01-02', 'text' => 'Wrong', 'lines' => [
                 ['account' => $account, 'debit' => 1, 'person' => $ref], ['account' => Account::system('funds')->id, 'credit' => 1],
             ]])->assertUnprocessable()->assertJsonValidationErrors('lines.0.person');

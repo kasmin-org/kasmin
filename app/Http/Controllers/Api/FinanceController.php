@@ -251,7 +251,7 @@ class FinanceController extends ApiController
             'id' => $p->id, 'amount' => $p->amount_cents / 100, 'paid_on' => $p->paid_on->toDateString(), 'method' => $p->method, 'payer' => $p->payer_name,
             'reference' => $p->reference, 'note' => $p->note, 'match' => $p->match, 'unclear' => $p->invoice_id === null && in_array($p->match, Payment::UNCLEAR, true),
             'invoice' => $p->invoice_id, 'invoice_number' => $p->invoice?->number,
-            'suggested_invoice' => $p->suggested_invoice_id, 'suggested_invoice_number' => $p->suggestedInvoice?->number, 'payer' => $p->payer?->public_id,
+            'suggested_invoice' => $p->suggested_invoice_id, 'suggested_invoice_number' => $p->suggestedInvoice?->number, 'credit_of' => $p->payer?->public_id,
             'booked_elsewhere' => $p->match === 'other' && $p->bookedAccount !== null ? [
                 'account' => ['id' => $p->bookedAccount->id, 'name' => $p->bookedAccount->name], 'cost_center' => $p->booked_cost_center_id,
                 'date' => $p->booked_on?->toDateString(), 'text' => $p->booked_text,
@@ -264,7 +264,7 @@ class FinanceController extends ApiController
     {
         return [
             'id' => $r->id, 'amount' => $r->amount_cents / 100, 'currency' => $r->currency, 'status' => $r->status, 'reason' => $r->reason, 'payer' => $r->payer_name,
-            'iban' => $r->iban, 'payer' => $r->payer?->public_id, 'payment' => $r->payment_id, 'proposed_on' => $r->getAttribute('created_at')?->toDateString(), 'done_on' => $r->done_on?->toDateString(),
+            'iban' => $r->iban, 'credit_of' => $r->payer?->public_id, 'payment' => $r->payment_id, 'proposed_on' => $r->getAttribute('created_at')?->toDateString(), 'done_on' => $r->done_on?->toDateString(),
         ];
     }
 }

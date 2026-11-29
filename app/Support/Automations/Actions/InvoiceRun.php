@@ -26,8 +26,9 @@ class InvoiceRun implements Action
         }
         $items = [];
         foreach ($this->invoices->pendingGroups($event, $installment) as $key => $group) {
-            $payer = Billing::payer($group->first());
-            $items[] = ['key' => 'group:'.$key, 'label' => ($payer?->fullName() ?? '–').' ('.Families::label(['children' => $group->map(fn ($p) => $p->person)->filter()->values()->all()]).')', 'details' => $installment->labelText()];
+            $first = $group->first();
+            $payer = $first !== null ? Billing::payer($first) : null;
+            $items[] = ['key' => 'group:'.$key, 'label' => ($payer?->fullName() ?? '–').' ('.Families::label(['children' => array_values($group->map(fn ($p) => $p->person)->filter()->all())]).')', 'details' => $installment->labelText()];
         }
 
         return $items;

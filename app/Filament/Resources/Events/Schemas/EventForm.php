@@ -13,6 +13,7 @@ use App\Models\MembershipType;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Bus;
 use App\Support\Events\Waitlist;
+use App\Support\People\Children;
 use App\Support\Records\Records;
 use Closure;
 use Filament\Actions\Action;
@@ -89,11 +90,14 @@ class EventForm
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.event.reserve_hint')),
                         TextInput::make('min_age')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
                         TextInput::make('max_age')->label(__('admin.event.max_age'))->numeric()->minValue(0)->maxValue(120),
-                        Select::make('registered_by')->label(__('admin.event.registered_by'))->options(__('admin.event.registered_by_options'))->default('guardian')->required(),
+                        // Without children and legal guardians (V6) nobody registers for somebody else.
+                        Select::make('registered_by')->label(__('admin.event.registered_by'))->required()
+                            ->options(fn () => Children::used() ? __('admin.event.registered_by_options') : collect(__('admin.event.registered_by_options'))->except('guardian')->all())
+                            ->default(fn () => Children::used() ? 'guardian' : 'self'),
                         Money::input('price_cents', __('admin.finance.price')),
                         Money::input('role_discount_cents', __('admin.finance.role_discount'))
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.role_discount_hint')),
-                        Toggle::make('counts_as_sibling')->label(__('admin.finance.counts_as_sibling'))->default(true)->inline(false)
+                        Toggle::make('counts_as_sibling')->label(__('admin.finance.counts_as_sibling'))->default(true)->inline(false)->visible(fn () => Children::used())
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.counts_as_sibling_hint')),
                         Select::make('waitlist_order')->label(__('events.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())->columnSpanFull()
                             ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),
@@ -102,15 +106,15 @@ class EventForm
                     ]),
             ]),
             Section::make(__('admin.finance.pricing'))->disabled(fn (?Event $record) => ! self::mayEdit($record) && ! Permissions::current('finance', 'edit'))->collapsible()->columnSpanFull()->columns(['md' => 3])->schema([
-                Select::make('sibling_mode')->label(__('admin.finance.sibling_mode'))->options(__('finance.sibling_mode'))->default('none')->required()->live()->columnSpan(2),
-                Select::make('sibling_order')->label(__('admin.finance.sibling_order'))->options(__('finance.sibling_order'))->default('oldest')->required(),
-                Money::input('sibling_amount_cents', __('admin.finance.sibling_amount'))
+                Select::make('sibling_mode')->label(__('admin.finance.sibling_mode'))->options(__('finance.sibling_mode'))->default('none')->required()->live()->columnSpan(2)->visible(fn () => Children::used()),
+                Select::make('sibling_order')->label(__('admin.finance.sibling_order'))->options(__('finance.sibling_order'))->default('oldest')->required()->visible(fn () => Children::used()),
+                Money::input('sibling_amount_cents', __('admin.finance.sibling_amount'))->visible(fn () => Children::used())
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.sibling_amount_hint')),
                 TextInput::make('sibling_cap_position')->label(__('admin.finance.sibling_cap'))->numeric()->minValue(2)
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.sibling_cap_hint'))
-                    ->visible(fn ($get) => $get('sibling_mode') === 'staggered'),
+                    ->visible(fn ($get) => Children::used() && $get('sibling_mode') === 'staggered'),
                 TextInput::make('sibling_min_children')->label(__('admin.finance.sibling_min'))->numeric()->minValue(2)->default(2)->dehydrateStateUsing(fn ($state) => max(2, (int) $state))
-                    ->visible(fn ($get) => $get('sibling_mode') === 'all'),
+                    ->visible(fn ($get) => Children::used() && $get('sibling_mode') === 'all'),
                 TagsInput::make('reminder_days_before')->label(__('admin.finance.reminder_days'))->placeholder('3')
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.finance.reminder_days_hint'))
                     ->dehydrateStateUsing(fn ($state) => is_array($state) && $state !== [] ? array_values(array_map('intval', $state)) : null),

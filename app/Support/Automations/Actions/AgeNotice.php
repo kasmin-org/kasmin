@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Support\Automations\Action;
 use App\Support\Automations\Subjects;
 use App\Support\Mail\Notifier;
+use App\Support\People\Children;
 
 /**
  * A13: children who reached a configured age (config: age, default 14; within the last window_days, default 30)
@@ -19,6 +20,9 @@ class AgeNotice implements Action
 
     public function plan(Automation $automation, ?Event $event): array
     {
+        if (! Children::used()) {
+            return []; // a notice for children of legal guardians (V6)
+        }
         $age = (int) $automation->setting('age', 14);
         $window = (int) $automation->setting('window_days', 30);
         $from = now()->subYears($age)->subDays($window)->startOfDay();

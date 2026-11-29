@@ -16,9 +16,9 @@ use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Support\People\Guardianships;
 use App\Models\Role;
 use App\Support\Events\Bus;
+use App\Support\People\Guardianships;
 
 /**
  * Plain arrays for the REST API and MCP. Confidential data (safety sheets, health) is never included here; it has

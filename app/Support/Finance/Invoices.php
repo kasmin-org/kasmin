@@ -10,10 +10,10 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Support\People\Families;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
 use App\Support\Mail\Composer;
+use App\Support\People\Families;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Collection;
@@ -65,7 +65,8 @@ class Invoices
         $groups = collect($participations->reject(fn (Participation $p) => in_array($p->id, $billed, true))->groupBy(fn (Participation $p) => Billing::groupKey($p))->all());
 
         return $groups->filter(function (Collection $group) use ($event, $installment, $participations, $keys, $paying) {
-            if (in_array(Billing::payer($group->first())->id ?? 0, $paying, true)) {
+            $first = $group->first();
+            if ($first === null || in_array(Billing::payer($first)->id ?? 0, $paying, true)) {
                 return false; // corrected instead: one invoice per person and instalment
             }
 

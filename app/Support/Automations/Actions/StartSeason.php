@@ -11,6 +11,7 @@ use App\Support\Automations\Subjects;
 use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Mail\Notifier;
+use App\Support\People\Children;
 
 /**
  * A02 "start season": children of the previous event of the same series are registered for the new event if their
@@ -99,7 +100,7 @@ class StartSeason implements Action
             $age = $p->person->ageAt($event->ageReferenceDate());
             $kind = match (true) {
                 $role !== null && $role->allowsAge($age) => 'register',
-                $next !== null && $next->allowsAge($age) => 'propose',
+                $next !== null && $next->allowsAge($age) && Children::used() => 'propose', // the junior step only with children (V6)
                 default => 'leaving',
             };
             if ($kind !== 'register' && app(Subjects::class)->get($automation, 'season:'.$event->id.':'.$p->person->id)['count'] > 0) {

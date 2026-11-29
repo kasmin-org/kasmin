@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\RelationManagers;
 
 use App\Models\EmergencyContact;
+use App\Models\Person;
 use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\People\EmergencyContacts;
@@ -61,7 +62,7 @@ class EmergencyContactsRelationManager extends RelationManager
             TextColumn::make('note')->label(__('forms.contact_note'))->placeholder('–'),
         ])->headerActions([
             CreateAction::make()->label(__('people.emergency.add'))
-                ->visible(fn () => Permissions::current('people', 'edit') && $this->getOwnerRecord()->emergencyContacts()->count() < EmergencyContacts::MAX),
+                ->visible(fn () => Permissions::current('people', 'edit') && $this->getOwnerRecord() instanceof Person && $this->getOwnerRecord()->emergencyContacts()->count() < EmergencyContacts::MAX),
         ])->recordActions([
             EditAction::make()->visible(fn () => Permissions::current('people', 'edit')),
             DeleteAction::make()->visible(fn () => Permissions::current('people', 'edit'))->using(fn (EmergencyContact $record) => (bool) $record->delete()),

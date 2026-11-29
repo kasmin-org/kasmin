@@ -11,9 +11,9 @@ use App\Models\Person;
 use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Automations\Triggers;
 use App\Support\People\Children;
 use App\Support\People\Guardianships;
-use App\Support\Automations\Triggers;
 use App\Support\Records\Records;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Eloquent\Model;
@@ -51,6 +51,12 @@ class PeopleImporter
 
     /** @var list<string> what could not be done for the current row, e.g. a legal guardian too many */
     private array $rowMessages = [];
+
+    /** @return list<string> */
+    private function rowMessages(): array
+    {
+        return $this->rowMessages;
+    }
 
     private ?ImportBatch $batch = null;
 
@@ -117,8 +123,8 @@ class PeopleImporter
                 $this->rowMessages = [];
                 $created = $this->importRow($row, $source);
                 $stats[$created ? 'created' : 'updated']++;
-                if ($this->rowMessages !== []) {
-                    $stats['errors'][] = ['row' => $i + 1, 'messages' => $this->rowMessages];
+                if (($messages = $this->rowMessages()) !== []) {
+                    $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
                 }
             }
             $this->batch->forceFill(['stats' => $stats])->save();

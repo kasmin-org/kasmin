@@ -58,6 +58,7 @@ return new class extends Migration
         if (Schema::hasTable('households')) {
             foreach (DB::table('households')->orderBy('id')->get() as $household) {
                 try {
+                    /** @var object{id: int, invoice_recipient_id: int|null, street: string|null, postal_code: string|null, city: string|null, country: string|null} $household */
                     $this->convert($household);
                 } catch (Throwable $e) {
                     report($e); // best effort (N1): a family that cannot be converted is lost, the upgrade goes on
@@ -90,6 +91,7 @@ return new class extends Migration
         $this->dropFamilies();
     }
 
+    /** @param  object{id: int, invoice_recipient_id: int|null, street: string|null, postal_code: string|null, city: string|null, country: string|null}  $household */
     private function convert(object $household): void
     {
         $members = DB::table('household_members')->where('household_id', $household->id)->orderBy('id')->get();
@@ -140,9 +142,9 @@ return new class extends Migration
     /** @return list<int> */
     private function activeGuardians(int $child): array
     {
-        return DB::table('guardianships')->where('child_id', $child)
+        return array_values(DB::table('guardianships')->where('child_id', $child)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
-            ->orderBy('id')->pluck('guardian_id')->map(fn ($id) => (int) $id)->values()->all();
+            ->orderBy('id')->pluck('guardian_id')->map(fn ($id) => (int) $id)->all());
     }
 
     /** Payments: whose credit or invoice it is – the payer of the invoice, the refund, or the family's invoice recipient. */

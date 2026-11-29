@@ -10,9 +10,9 @@ use App\Support\Automations\Action;
 use App\Support\Events\Rounds;
 use App\Support\Finance\Billing;
 use App\Support\Finance\Invoices;
-use App\Support\People\Families;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Routing;
+use App\Support\People\Families;
 use App\Support\Settings;
 use Illuminate\Support\Collection;
 
@@ -75,7 +75,10 @@ class RegistrationRounds implements Action
         $for = [];
         foreach ($offered as $p) {
             $child = $people->firstWhere('id', $p->person_id);
-            foreach ($child !== null ? Routing::recipients('round_offer', $child) : [] as $recipient) {
+            if ($child === null) {
+                continue;
+            }
+            foreach (Routing::recipients('round_offer', $child) as $recipient) {
                 $for[$recipient->id] ??= ['recipient' => $recipient, 'children' => [], 'participation' => $p];
                 $for[$recipient->id]['children'][] = $child;
             }

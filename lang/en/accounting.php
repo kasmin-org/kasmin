@@ -5,7 +5,7 @@ return [
         'fund' => 'General fund', 'cost_center' => 'General',
         'accounts' => [
             'bank' => 'Bank', 'cash' => 'Cash', 'receivables' => 'Receivables', 'advances' => 'Advances', 'fixed_assets' => 'Equipment (fixed assets)', 'prepaid_expenses' => 'Prepaid expenses', 'deferred_income' => 'Deferred income',
-            'open_expenses' => 'Expenses to pay back', 'credits' => 'Credits of families', 'suspense' => 'Unclear payments', 'supplier_payables' => 'Payables to suppliers', 'payables' => 'Liabilities',
+            'open_expenses' => 'Expenses to pay back', 'credits' => 'Credits', 'suspense' => 'Unclear payments', 'supplier_payables' => 'Payables to suppliers', 'payables' => 'Liabilities',
             'funds' => 'Funds (equity)',
             'membership_fees' => 'Membership fees', 'event_income' => 'Income from events', 'donations' => 'Donations',
             'reminder_fees' => 'Reminder fees', 'cancellation_fees' => 'Cancellation fees', 'interest' => 'Interest',

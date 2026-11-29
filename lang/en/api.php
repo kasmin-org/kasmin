@@ -7,7 +7,7 @@ return [
     'mcp' => 'May be used by AI assistants (MCP)', 'mcp_hint' => 'Additionally limited by the setting "AI processing allowed". Deciding approvals via MCP needs the scope approvals:decide.',
     'created' => 'Token created', 'created_hint' => 'Copy it now – it is shown only this once:',
     'scope_help' => [
-        'people:read' => 'read people, families, roles, duplicates and public forms', 'people:write' => 'create and change people, families and memberships, merge duplicates, decide applications',
+        'people:read' => 'read people, legal guardians, roles, duplicates and public forms', 'people:write' => 'create and change people, legal guardians and memberships, merge duplicates, decide applications',
         'events:read' => 'read events and participants', 'events:write' => 'create and change events, register, change participations, offer places, prices, rounds, documents, templates, groups and rooms',
         'finance:read' => 'read invoices, payments, refunds and the invoice archive', 'finance:write' => 'record and assign payments, issue, send and cancel invoices, settle refunds, costs of events',
         'mail:read' => 'read mail templates, mail log and sender profiles', 'mail:write' => 'change templates, send mails',

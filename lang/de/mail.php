@@ -41,7 +41,7 @@ return [
         'operators' => ['filled' => 'ausgefüllt / ja', 'empty' => 'leer / nein', 'equals' => 'gleich', 'not_equals' => 'ungleich', 'greater' => 'größer als', 'less' => 'kleiner als'],
         'fields' => [
             'recipient' => 'Empfänger:in', 'recipient.first_name' => 'Vorname', 'recipient.last_name' => 'Nachname', 'recipient.full_name' => 'Voller Name', 'recipient.age' => 'Alter',
-            'salutation' => 'Anrede', 'family' => 'Familie', 'family.name' => 'Name der Familie',
+            'salutation' => 'Anrede',
             'children' => 'Kinder', 'children.first_name' => 'Vorname', 'children.last_name' => 'Nachname', 'children.full_name' => 'voller Name', 'children.age' => 'Alter',
             'organisation' => 'Organisation', 'organisation.name' => 'Name der Organisation',
             'group' => 'Gruppe', 'group.name' => 'Name der Gruppe', 'group.offer_until' => 'Angebot gültig bis',

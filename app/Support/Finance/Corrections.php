@@ -28,9 +28,6 @@ class Corrections
     /** @var array<int, string> registration => invoice group (the paying person), while invoices are compared */
     private array $groups = [];
 
-    /** @var array<int, true> registrations on a valid invoice of the instalment being compared */
-    private array $billed = [];
-
     public function __construct(private readonly Billing $billing, private readonly Invoices $invoices) {}
 
     private function remember(Event $event): void

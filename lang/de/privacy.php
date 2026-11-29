@@ -8,7 +8,7 @@ return [
     'has_roles' => 'Diese Person hat noch eine aktive Rolle. Bitte zuerst die Rolle entfernen.',
     'anonymous' => 'Anonymisiert',
     'items' => ['contact_points' => 'Kontaktdaten', 'login' => 'Zugang', 'form_responses' => 'Formularangaben (inkl. Sicherheitsblätter)', 'mails' => 'E-Mails an die Person',
-        'family_links' => 'Verbindungen zu Familie und Erziehungsberechtigten', 'groups' => 'Gruppenmitgliedschaften', 'invoices' => 'Rechnungen', 'participations' => 'Teilnahmen', 'audit' => 'Audit-Protokoll'],
+        'family_links' => 'Verbindungen zu Erziehungsberechtigten und Kindern', 'emergency_contacts' => 'Eingetragene Notfallkontakte', 'groups' => 'Gruppenmitgliedschaften', 'invoices' => 'Rechnungen', 'participations' => 'Teilnahmen', 'audit' => 'Audit-Protokoll'],
     'reason_invoices' => 'gesetzliche Aufbewahrungsfrist (:years Jahre); der Name bleibt auf der Rechnung',
     'reason_statistics' => 'bleiben anonymisiert für Statistiken erhalten (Geburtsjahr, Rolle, Jahr)',
     'reason_audit' => 'das Audit-Protokoll ist unveränderlich; es hält fest, dass anonymisiert wurde',

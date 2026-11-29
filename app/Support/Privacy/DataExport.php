@@ -11,8 +11,8 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Forms\Forms;
-use App\Support\People\Guardianships;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\Guardianships;
 
 /**
  * Copy of the data of a person and the children it is a legal guardian of (N03, Art. 15 and 20 GDPR).

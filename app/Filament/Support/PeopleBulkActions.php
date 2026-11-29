@@ -10,6 +10,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\People\Children;
 use Closure;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
@@ -55,7 +56,7 @@ class PeopleBulkActions
                 ->schema([
                     TextInput::make('name')->label(__('admin.mail.name'))->required()->maxLength(120)->default(fn () => __('admin.bulk.selection', ['date' => now()->isoFormat('L')])),
                     Select::make('mail_template_id')->label(__('admin.mail.template'))->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->id => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all())->searchable()->required(),
-                    Select::make('routing')->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required(),
+                    Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required(),
                 ])
                 ->action(function (Collection $records, array $data) use ($ids) {
                     $mailing = self::mailing((string) $data['name'], (int) $data['mail_template_id'], (string) $data['routing'], $ids($records));

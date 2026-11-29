@@ -242,7 +242,7 @@ class RecurrencesTest extends TestCase
     {
         $this->admin();
         $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 3]);
-        $last = $recurrence->events()->get()->last();
+        $last = $recurrence->events()->get()->all()[2];
         // Somebody registers for the last date just when the rule is shortened: the date stays with the registration.
         $this->onNextTransaction(function () use ($last, &$participation) {
             $participation = $this->register($last);
@@ -292,7 +292,7 @@ class RecurrencesTest extends TestCase
     {
         $this->admin();
         $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'daily', 'count' => 2]);
-        $second = $recurrence->events()->get()->last();
+        $second = $recurrence->events()->get()->all()[1];
         try {
             // From the second date on 200 more: 201 dates in all.
             app(Recurrences::class)->change($recurrence, ['frequency' => 'daily', 'count' => RecurrenceRule::MAX_DATES], $second->starts_at);

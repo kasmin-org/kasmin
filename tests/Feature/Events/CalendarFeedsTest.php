@@ -292,7 +292,7 @@ class CalendarFeedsTest extends TestCase
         $me = $this->person('Gale');
         $link = (string) app(CalendarLinks::class)->create($me);
         // Calendar programs keep no cookies: no session for every poll, and nothing a cache could hand on to others.
-        foreach ([$this->get('/calendar.ics'), $this->get(parse_url($link, PHP_URL_PATH))] as $response) {
+        foreach ([$this->get('/calendar.ics'), $this->get((string) parse_url($link, PHP_URL_PATH))] as $response) {
             $response->assertOk()->assertCookieMissing((string) config('session.cookie'))->assertCookieMissing('XSRF-TOKEN');
         }
         $this->get('/calendar')->assertOk();

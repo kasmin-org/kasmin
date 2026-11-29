@@ -100,7 +100,8 @@ created. Examples, all starting with an event on Tuesday, 5 January 2027, 19:00�
 ```
 
 - **The first date is always the event itself**, also when it does not fit the pattern (a Tuesday, repeated on Mondays).
-- At most **200 dates** and at most **5 years** ahead. Need more? Make a new recurrence later from the last date.
+- At most **200 dates** in a recurrence – also when the rule is changed or extended later – and at most **5 years** ahead.
+  Need more? *Copy* the last date (a copy is a single event) and repeat the copy as a new recurrence.
 - Every further date is a **copy** of the event, as *Copy* makes it: roles, prices, payment plan, questions, registration
   rounds, documents and flat rates, all dates (registration opens, closes, reminders) moved by the same number of days. The
   time of day stays – 19:00 is 19:00 in winter and in summer.
@@ -197,6 +198,8 @@ are for events that repeat within a season; both work together – create the fi
 - **registrations stay as they are.** The dialog says how many people are registered: tell them, e.g. with a
   [mailing](mail.md) to the participants of the event, and cancel registrations or refund as needed;
 - *Take place after all* gives it a status again (e.g. *Registration open*).
+- Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
+  open every event for its prices, cannot change its status.
 
 Via the API: `PATCH /api/v1/events/{id}` with `status` `cancelled`.
 

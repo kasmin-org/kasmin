@@ -105,8 +105,9 @@ angelegt wird. Beispiele, alle mit einer Veranstaltung am Dienstag, 5. Jänner 2
 
 - **Der erste Termin ist immer die Veranstaltung selbst**, auch wenn sie nicht zum Muster passt (ein Dienstag, wiederholt am
   Montag).
-- Höchstens **200 Termine** und höchstens **5 Jahre** im Voraus. Mehr nötig? Später vom letzten Termin aus eine neue
-  Wiederholung anlegen.
+- Höchstens **200 Termine** in einer Wiederholung – auch wenn die Regel später geändert oder verlängert wird – und höchstens
+  **5 Jahre** im Voraus. Mehr nötig? Den letzten Termin *kopieren* (eine Kopie ist eine einzelne Veranstaltung) und die Kopie
+  als neue Wiederholung wiederholen.
 - Jeder weitere Termin ist eine **Kopie** der Veranstaltung, wie *Kopieren* sie macht: Rollen, Preise, Zahlungsplan, Fragen,
   Anmelderunden, Dokumente und Pauschalen, alle Daten (Anmeldung öffnet, schließt, Erinnerungen) um dieselbe Zahl an Tagen
   verschoben. Die Uhrzeit bleibt – 19:00 ist 19:00 im Winter wie im Sommer.
@@ -211,6 +212,8 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
 - **Anmeldungen bleiben, wie sie sind.** Der Dialog sagt, wie viele Personen angemeldet sind: Informieren Sie sie, z. B. mit
   einer [Aussendung](mail.md) an die Teilnehmenden der Veranstaltung, und stornieren oder erstatten Sie nach Bedarf;
 - *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*).
+- Absagen und *Findet doch statt* brauchen *Veranstaltungen: bearbeiten* für die Veranstaltung (auch für die eigenen); Rollen
+  der Finanzen, die jede Veranstaltung für ihre Preise öffnen, ändern ihren Status nicht.
 
 Über die API: `PATCH /api/v1/events/{id}` mit `status` `cancelled`.
 

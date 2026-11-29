@@ -14,6 +14,7 @@ use App\Support\Mail\Notifier;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Carbon;
@@ -574,7 +575,17 @@ class PersonFields
                 if (PersonFieldValue::query()->where('person_field_id', $field->id)->where('unique_value', mb_strtolower($number))->exists()) {
                     continue;
                 }
-                PersonFieldValue::query()->create(['person_id' => $person->id, 'person_field_id' => $field->id, 'text_value' => $number, 'unique_value' => mb_strtolower($number)]);
+                try {
+                    PersonFieldValue::query()->create(['person_id' => $person->id, 'person_field_id' => $field->id, 'text_value' => $number, 'unique_value' => mb_strtolower($number)]);
+                } catch (UniqueConstraintViolationException) {
+                    // The person got a number meanwhile, or the number was typed in by hand at the same moment (seen by the
+                    // index, not yet by this transaction): then the next one.
+                    if (PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->exists()) {
+                        return null;
+                    }
+
+                    continue;
+                }
                 $locked->forceFill(['next_number' => $next + 1])->saveQuietly(); // the counter is not a change worth a line in the log
                 Audit::record('person.number_assigned', $person, null, ['field' => $field->key, 'number' => $number]);
 

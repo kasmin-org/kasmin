@@ -33,6 +33,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Anonymising a child moved the answers its legal guardians gave *once per family* to any sibling in the event, also to a half
   sibling, whose other legal guardians could then read them (against the rule of 0.34.0 that only children with exactly the
   same legal guardians share them). They now go only to such a child, otherwise they are deleted.
+- A token with `people:write` (REST, MCP, import through the API) could still give a login address to somebody whose role for
+  the admin interface – directly or through a group – begins later; on that day the address opened the admin interface. Such
+  people are now treated like those who have the role today.
 
 ## [0.34.0] - 2026-11-29
 

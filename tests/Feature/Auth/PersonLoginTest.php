@@ -301,7 +301,7 @@ class PersonLoginTest extends TestCase
         $this->assertSame(0, DB::table('email_changes')->where('person_id', $robin->id)->count(), 'a pending change of the address cannot be confirmed');
         $this->app['auth']->forgetGuards();
         $this->withToken($token['plain'])->getJson('/api/v1/me')->assertUnauthorized();
-        $this->assertSame(['sessions' => 2, 'links' => 2, 'approval_links' => 0, 'api_tokens' => 1], array_intersect_key(AuditEvent::query()->where('action', 'login.locked')->sole()->meta ?? [], array_flip(['sessions', 'links', 'approval_links', 'api_tokens'])));
+        $this->assertEquals(['sessions' => 2, 'links' => 2, 'approval_links' => 0, 'api_tokens' => 1], array_intersect_key(AuditEvent::query()->where('action', 'login.locked')->sole()->meta ?? [], array_flip(['sessions', 'links', 'approval_links', 'api_tokens'])));
 
         // No new login mail, no link in mails: the person is not told anything different (no enumeration).
         Mail::fake();

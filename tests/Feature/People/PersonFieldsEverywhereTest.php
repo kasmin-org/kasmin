@@ -340,7 +340,7 @@ class PersonFieldsEverywhereTest extends TestCase
         Livewire::test(CreateGroup::class)->fillForm(['name' => 'By page', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'equals', 'field_value' => 'Corporal']]]])
             ->call('create')->assertHasNoFormErrors();
         $group = Group::query()->where('name', 'By page')->firstOrFail();
-        $this->assertSame(['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'equals', 'field_value' => 'Corporal'], array_intersect_key($group->filter['rules'][0] ?? [], array_flip(['field', 'person_field', 'op', 'field_value'])));
+        $this->assertEquals(['field' => 'person_field', 'person_field' => $rank->id, 'op' => 'equals', 'field_value' => 'Corporal'], array_intersect_key($group->filter['rules'][0] ?? [], array_flip(['field', 'person_field', 'op', 'field_value'])));
         app(GroupMembers::class)->update($group);
         $this->assertSame(1, $group->people()->count());
     }

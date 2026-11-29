@@ -447,9 +447,10 @@ class PersonFieldsTest extends TestCase
         }
         $this->assertSame(0, PersonFieldValue::query()->count(), 'nothing is stored when a value is wrong');
         $fields->setMany($person, ['shoe size' => '41,5', 'Valid until' => '2027-02-28', 'rank' => 'private']);
-        $this->assertEquals([1 => 41.5, 2 => '2027-02-28', 3 => 'Private'], array_intersect_key($fields->values($person), [1 => 1, 2 => 1, 3 => 1]));
-        $this->assertSame('41.5', PersonFields::display(PersonField::query()->findOrFail(1), 41.5, 'en'));
-        $this->assertSame('41,5', PersonFields::display(PersonField::query()->findOrFail(1), 41.5, 'de'));
-        $this->assertSame('28.02.2027', PersonFields::display(PersonField::query()->findOrFail(2), '2027-02-28', 'de'));
+        [$size, $until, $rank] = [$cases[0][0], $cases[1][0], $cases[2][0]]; // ids of their own: MariaDB/MySQL do not start again at 1
+        $this->assertEquals([$size->id => 41.5, $until->id => '2027-02-28', $rank->id => 'Private'], array_intersect_key($fields->values($person), [$size->id => 1, $until->id => 1, $rank->id => 1]));
+        $this->assertSame('41.5', PersonFields::display($size, 41.5, 'en'));
+        $this->assertSame('41,5', PersonFields::display($size, 41.5, 'de'));
+        $this->assertSame('28.02.2027', PersonFields::display($until, '2027-02-28', 'de'));
     }
 }

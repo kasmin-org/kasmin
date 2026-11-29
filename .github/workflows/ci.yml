@@ -138,6 +138,7 @@ jobs:
           curl -s -c /tmp/c -b /tmp/c -X POST http://127.0.0.1:8090/install \
             --data-urlencode "_token=$token" --data-urlencode "organisation=Example Camp" \
             -d locale=en -d defaults=en --data-urlencode "admin_name=Alex Example" -d admin_email=admin@example.org \
+            -d template=camp -d disclaimer=1 \
             | grep -q "Kasmin is installed"
           curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8090/ | grep -q 200
           # The package contains the assets of the admin interface.
@@ -235,7 +236,7 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund && npm run build
           php artisan filament:assets
           touch /tmp/kasmin.sqlite
-          php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Demo" --admin-email=admin@example.org
+          php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Demo" --admin-email=admin@example.org --template=camp --accept-disclaimer
           php artisan kasmin:demo --locale=en --families=10 --staff=4 --force
       - name: Start Kasmin
         run: |
@@ -323,7 +324,7 @@ jobs:
             -e DB_CONNECTION=sqlite -e DB_DATABASE=/tmp/kasmin.sqlite \
             -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
           for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
-          docker exec -u www-data kasmin sh -c 'touch /tmp/kasmin.sqlite && php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
+          docker exec -u www-data kasmin sh -c 'touch /tmp/kasmin.sqlite && php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
       - uses: actions/setup-node@v4
         with: { node-version: "24" }
       - run: npm ci --ignore-scripts --no-audit --no-fund

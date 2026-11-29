@@ -78,6 +78,9 @@ class SystemPageTest extends TestCase
 
     public function test_sqlite_skips_the_engine_check(): void
     {
+        if (DB::connection()->getDriverName() !== 'sqlite') {
+            $this->markTestSkipped('only on SQLite; MariaDB and MySQL run the engine check');
+        }
         $this->assertNull(app(DatabaseEngine::class)->innoDbAvailable());
         $this->assertNull(app(DatabaseEngine::class)->tablesNotInnoDb());
         $this->assertNotContains('engine', array_column(app(SystemStatus::class)->checks(), 'key'));

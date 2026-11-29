@@ -144,7 +144,7 @@ class BudgetCopyTest extends TestCase
         // With it, the whole budget is replaced – also the youth group that 2027 did not plan.
         Livewire::test(ManagePeriods::class)->callTableAction('copy_budget', $next, ['confirm_overwrite' => true])->assertHasNoTableActionErrors();
         $this->assertSame($this->plan2027(), $this->budget($next));
-        $this->assertSame(['from' => '2027', 'from_id' => $this->period->id, 'copied' => 4], AuditEvent::query()->where('action', 'period.budgets_copied')->sole()->meta);
+        $this->assertEquals(['from' => '2027', 'from_id' => $this->period->id, 'copied' => 4], AuditEvent::query()->where('action', 'period.budgets_copied')->sole()->meta);
         $this->assertSame(2, AuditEvent::query()->where('action', 'Budget.deleted')->count(), 'every value that goes is in the audit log');
 
         // The service refuses as well, with the number.

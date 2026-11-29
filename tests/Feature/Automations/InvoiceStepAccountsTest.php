@@ -187,7 +187,7 @@ class InvoiceStepAccountsTest extends TestCase
             ->assertCreated()->assertJsonPath('data.config.steps.0.revenue_account', 'T-shirts')->assertJsonPath('data.config.steps.0.revenue_account_id', $this->shirts->id)
             ->assertJsonPath('data.config.steps.0.cost_center', 'Summer camp')->assertJsonPath('data.config.steps.0.cost_center_id', $this->camp->id);
         $automation = Automation::query()->findOrFail((int) $created->json('data.id'));
-        $this->assertSame(['revenue_account_id' => $this->shirts->id, 'cost_center_id' => $this->camp->id], array_intersect_key((array) ($automation->config['steps'][0] ?? []), array_flip(['revenue_account_id', 'cost_center_id'])));
+        $this->assertEquals(['revenue_account_id' => $this->shirts->id, 'cost_center_id' => $this->camp->id], array_intersect_key((array) ($automation->config['steps'][0] ?? []), array_flip(['revenue_account_id', 'cost_center_id'])));
 
         // What GET answers can be sent back unchanged.
         $url = '/api/v1/automations/'.$automation->id;

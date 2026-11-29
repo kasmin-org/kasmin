@@ -85,7 +85,7 @@ class FieldLabelsTest extends TestCase
         (include database_path('migrations/2027_04_20_000400_report_duplicate_form_labels.php'))->up();
         $this->assertSame('warning', SystemNotification::query()->where('key', FieldLabels::NOTIFICATION)->sole()->level);
 
-        FormField::query()->where('key', 'copy')->update(['label' => 'Something else']);
+        FormField::query()->where('key', 'copy')->firstOrFail()->update(['label' => 'Something else']); // through the cast: the column is JSON on MySQL
         $this->assertNotContains('form_labels', array_column(app(SystemStatus::class)->checks(), 'key'));
         FieldLabels::notify(app(SystemNotifications::class));
         $this->assertNotNull(SystemNotification::query()->where('key', FieldLabels::NOTIFICATION)->sole()->resolved_at);

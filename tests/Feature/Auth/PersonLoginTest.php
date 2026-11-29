@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Auth;
 
+use App\Filament\Resources\People\Pages\EditPerson;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Mail\LoginLinkMail;
 use App\Models\ApiToken;
@@ -24,6 +25,7 @@ use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\People\Children;
+use App\Support\People\Duplicates;
 use App\Support\People\Overview;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
@@ -527,5 +529,46 @@ class PersonLoginTest extends TestCase
         $this->assertCount(1, array_unique(array_map('serialize', $answers)));
         $this->assertSame(0, OutgoingMail::query()->count());
         $this->assertFalse(ContactPoint::query()->where('value', 'nobody@example.org')->exists());
+    }
+
+    public function test_merging_duplicates_ends_the_login_of_the_duplicate_and_keeps_a_lock(): void
+    {
+        config(['session.driver' => 'database']);
+        $ada = $this->admin();
+        $keep = $this->person('Robin', 'robin@example.org');
+        $double = $this->person('Robin', 'robin.old@example.org');
+        $double->forceFill(['two_factor_secret' => 'DUPLICATESECRET', 'two_factor_confirmed_at' => now(), 'last_login_at' => now()->addMinute(),
+            'login_locked_at' => now(), 'login_locked_reason' => 'Old mailbox taken over', 'login_locked_by_id' => $ada->id, 'remember_token' => 'old'])->saveQuietly();
+        DB::table('sessions')->insert(['id' => 'double', 'user_id' => $double->id, 'payload' => '', 'last_activity' => now()->timestamp]);
+        app(LoginLinks::class)->issue($double, 'mail_link', 'limited');
+        $this->actingAs($ada);
+        app(Duplicates::class)->merge($keep, $double);
+
+        $keep->refresh();
+        $this->assertSame('DUPLICATESECRET', $keep->two_factor_secret, 'the kept person had no second factor');
+        $this->assertNotNull($keep->login_locked_at, 'a lock of either stays');
+        $this->assertSame('Old mailbox taken over', $keep->login_locked_reason);
+        $this->assertSame(0, DB::table('sessions')->where('user_id', $double->id)->count());
+        $this->assertSame(0, LoginToken::query()->count());
+        $this->assertSame($keep->id, Logins::find('robin.old@example.org')?->id, 'the address moved to the kept person');
+        $this->assertFalse($keep->mayLogIn());
+    }
+
+    public function test_administrators_replace_a_confirmed_login_address_only_while_the_login_is_locked(): void
+    {
+        $ada = $this->admin();
+        $robin = $this->person('Robin', 'robin@example.org');
+        Livewire::actingAs($ada)->test(EditPerson::class, ['record' => $robin->getRouteKey()])
+            ->set('data.contactPoints', [])->call('save')->assertHasFormErrors(['contactPoints']);
+        $this->assertSame(1, $robin->contactPoints()->count());
+
+        app(LoginLock::class)->lock($robin, $ada, 'Mailbox taken over');
+        Livewire::actingAs($ada)->test(EditPerson::class, ['record' => $robin->getRouteKey()])
+            ->set('data.contactPoints', [])->call('save')->assertHasNoFormErrors();
+        $this->assertSame(0, $robin->contactPoints()->count());
+        // Via REST never (the person changes it in the portal; after a lock, an administrator in the admin interface).
+        $sam = $this->person('Sam', 'sam@example.org');
+        $token = ApiToken::issue($ada, 'p', ['people:read', 'people:write'])['plain'];
+        $this->withToken($token)->deleteJson("/api/v1/people/{$sam->public_id}/contact-points/{$sam->contactPoints()->value('id')}")->assertUnprocessable();
     }
 }

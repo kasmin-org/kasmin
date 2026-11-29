@@ -112,8 +112,10 @@ REST und MCP: `GET /audit?category=finance` (ein oder mehrere Schlüssel, durch 
 
 **Grenzen:** Die Kategorien sind eine feste Liste – in der Verwaltung lassen sie sich weder umbenennen noch ergänzen. Welche Aktion
 welche Kategorie hat, steht an einer Stelle im Code (`App\Support\Audit\AuditCategories`); ein Test stellt sicher, dass jede Aktion,
-die Kasmin schreibt, eine hat. Die Personenseite (*Verlauf*) zeigt Anmeldungen, Logins und Änderungen einer Person nach den Rechten ihrer
-Bereiche, nicht nach den Kategorien des Protokolls.
+die Kasmin schreibt, eine hat. Die Personenseite (*Verlauf*) hält sich bei allem, was sie aus dem Protokoll nimmt – Änderungen von
+Anmeldungen, Logins und andere Änderungen der Person –, an dieselbe Regel: Nur wer das Protokoll lesen darf, sieht sie, und nur aus
+dessen Kategorien (Beispiel: eine Rolle mit dem Protokoll für *Veranstaltungen* sieht die Statuswechsel von Anmeldungen, nicht die
+Logins). Gruppen, Mails, Rechnungen und Formulare im Verlauf folgen den Rechten ihrer Bereiche.
 
 Das Protokoll enthält selbst personenbezogene Daten und wird deshalb knapp gehalten: Nach 30 Tagen wird die IP-Adresse auf ihren Netzwerkteil gekürzt und der Browser auf
 seine Art (z. B. „Firefox, Windows“), und Einträge, die älter als 10 Jahre sind, löscht der nächtliche Lauf. Beide Fristen werden unter

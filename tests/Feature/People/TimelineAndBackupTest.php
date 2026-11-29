@@ -6,6 +6,7 @@ use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\People\Pages\PersonTimeline;
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Mail\LoginLinkMail;
+use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\Group;
@@ -80,7 +81,14 @@ class TimelineAndBackupTest extends TestCase
         $page('treasurer')->assertSee('12,34')->assertDontSee('Timeline camp')->assertDontSee('Known allergies')->assertSee('My child can swim');
         $leader = $this->user('camp_leader');
         $leader->roleAssignments()->toBase()->update(['event_id' => Event::query()->where('title', 'Timeline camp')->value('id')]);
-        Livewire::actingAs($leader)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Timeline camp')->assertDontSee('12,34')->assertDontSee('Known allergies')->assertDontSee('Choir');
+        // The changes of registrations and logins come from the audit log: only who may read its categories sees them (Q6).
+        Livewire::actingAs($leader)->test(PersonTimeline::class, ['record' => $this->child->id])->assertDontSee('Timeline camp')->assertDontSee('12,34')->assertDontSee('Known allergies')->assertDontSee('Choir');
+        $events = Role::query()->create(['key' => 'event_log', 'name' => 'Event log', 'is_admin' => true, 'permissions' => ['people' => 'view', 'events' => 'view', 'audit' => 'view'], 'audit_categories' => ['events']]);
+        $reader = $this->user('camp_leader');
+        $reader->roleAssignments()->create(['role_id' => $events->id]);
+        AuditEvent::query()->create(['occurred_at' => now(), 'actor_type' => 'person', 'actor_id' => $this->child->id, 'action' => 'login.succeeded', 'category' => 'security']);
+        Livewire::actingAs($reader)->test(PersonTimeline::class, ['record' => $this->child->id])->assertSee('Timeline camp')->assertDontSee('login.succeeded');
+        $page('administrator')->assertSee('login.succeeded');
         $page('safety_officer')->assertSee('Known allergies')->assertDontSee('12,34');
         $page('auditor')->assertNotFound();
     }

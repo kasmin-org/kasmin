@@ -107,8 +107,10 @@ REST and MCP: `GET /audit?category=finance` (one or several keys, separated by c
 
 **Limitations:** the categories are a fixed list – they cannot be renamed or added to in the admin interface. Which action has which
 category is set in one place of the code (`App\Support\Audit\AuditCategories`); a test makes sure that every action Kasmin writes
-has one. The person page (*Timeline*) shows registrations, logins and changes of a person by the permissions of its areas, not by the
-categories of the audit log.
+has one. The person page (*Timeline*) follows the same rule for everything it takes from the audit log – changes of registrations,
+logins and other changes of the person: only who may read the audit log sees them, and only of its categories (example: a role
+with the audit log for *Events* sees the status changes of registrations, not the logins). Groups, mails, invoices and forms in
+the timeline follow the permissions of their areas.
 
 The log itself holds personal data, so it is kept short: after 30 days the IP address is cut to its network part and the browser to
 its kind (e.g. "Firefox, Windows"), and entries older than 10 years are deleted by the nightly job. Both periods are set under

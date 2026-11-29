@@ -10,7 +10,9 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Payment;
 use App\Models\Person;
+use App\Support\Audit\AuditCategories;
 use App\Support\Auth\Permissions;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -33,7 +35,7 @@ class Timeline
         $events = Permissions::allows($viewer, 'events') ? null : Permissions::ownEvents($viewer);
         if ($events !== []) {
             $participations = Participation::query()->where('person_id', $person->id)->when($events !== null, fn ($q) => $q->whereIn('event_id', $events ?? []))->with('event')->get()->keyBy('id');
-            foreach (AuditEvent::query()->where('subject_type', (new Participation)->getMorphClass())->whereIn('subject_id', $participations->keys())->latest('id')->limit($limit)->get() as $audit) {
+            foreach ($this->log($viewer)->where('subject_type', (new Participation)->getMorphClass())->whereIn('subject_id', $participations->keys())->latest('id')->limit($limit)->get() as $audit) {
                 $p = $participations->get($audit->getAttribute('subject_id'));
                 $status = data_get($audit->changes, 'status');
                 $new = is_array($status) ? ($status['new'] ?? $status[1] ?? null) : $status;
@@ -63,15 +65,26 @@ class Timeline
             $changed = $response->form?->fields->whereIn('key', $response->changed_keys ?? [])->filter(fn (FormField $f) => $safety || ! $f->isConfidential())->map(fn (FormField $f) => $f->labelText())->implode(', ');
             $add($response->created_at, 'form', $response->form?->label().($response->confirmed_at !== null ? ' – '.__('forms.status.confirmed') : '').($changed !== null && $changed !== '' ? ': '.$changed : ''));
         }
-        foreach (AuditEvent::query()->where('action', 'like', 'login.%')->where(fn ($q) => $q->where(fn ($q) => $q->where('actor_type', 'person')->where('actor_id', $person->id))->orWhere(fn ($q) => $q->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)))->latest('id')->limit($limit)->get() as $audit) {
+        foreach ($this->log($viewer)->where('action', 'like', 'login.%')->where(fn ($q) => $q->where(fn ($q) => $q->where('actor_type', 'person')->where('actor_id', $person->id))->orWhere(fn ($q) => $q->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)))->latest('id')->limit($limit)->get() as $audit) {
             $add($this->date($audit->getAttribute('occurred_at')), 'login', (string) $audit->getAttribute('action'));
         }
-        foreach (AuditEvent::query()->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)->where('action', 'not like', 'form.%')->where('action', 'not like', 'login.%')->latest('id')->limit($limit)->get() as $audit) {
+        foreach ($this->log($viewer)->where('subject_type', $person->getMorphClass())->where('subject_id', $person->id)->where('action', 'not like', 'form.%')->where('action', 'not like', 'login.%')->latest('id')->limit($limit)->get() as $audit) {
             $add($this->date($audit->getAttribute('occurred_at')), 'data', (string) $audit->getAttribute('action'));
         }
         usort($items, fn (array $a, array $b) => $b['at']->timestamp <=> $a['at']->timestamp);
 
         return array_slice($items, 0, $limit);
+    }
+
+    /**
+     * Entries of the audit log as the audit log shows them to the viewer (Q6): only with its permission "Audit log" and only
+     * of the categories it counts for – the timeline is no way around it.
+     *
+     * @return Builder<AuditEvent>
+     */
+    private function log(Person $viewer): Builder
+    {
+        return AuditCategories::visible(AuditEvent::query(), $viewer);
     }
 
     private function date(mixed $value): ?Carbon

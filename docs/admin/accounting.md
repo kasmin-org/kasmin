@@ -304,7 +304,8 @@ take its costs from these lines (see [Dashboard and reports](dashboard-and-repor
 is a deposit that Kasmin defers (see [Deposits for later events](#deposits-for-later-events)).
 
 **Limits:** bookings made before 0.33 have no event. Fixed assets get none, because a tent serves many events: their purchase can
-name one through its supplier invoice, their depreciation never does. A payment of invoices of two events names neither.
+name one through its supplier invoice, their depreciation never does. A payment of invoices of two events names neither. An event that
+bookings name cannot be deleted any more (archive it instead): its statistics and its deposits need it.
 
 ## Cost centres
 

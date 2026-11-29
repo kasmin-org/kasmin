@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Accounting;
 
+use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
 use App\Filament\Support\AccountingFields;
 use App\Models\Account;
@@ -221,5 +222,17 @@ class JournalEventsTest extends TestCase
         $made = $call('create_booking', ['date' => '2027-03-03', 'text' => 'Milk', 'lines' => [['account' => 'Food', 'debit' => 5, 'event' => $this->camp->public_id], ['account' => 'Cash', 'credit' => 5]]]);
         $this->assertSame('Summer camp 2027', $made['data']['lines'][0]['event']['title'] ?? null);
         $this->assertCount(3, $call('list_bookings', ['event' => $this->camp->public_id])['data'] ?? []);
+    }
+
+    public function test_an_event_named_by_bookings_is_not_deleted(): void
+    {
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(EditEvent::class, ['record' => $this->weekend->getRouteKey()])->assertActionVisible('delete');
+        app(Journal::class)->post(['date' => '2027-03-01', 'text' => 'Bread'], [['account' => Account::query()->where('name', 'Food')->firstOrFail(), 'debit' => 500, 'event' => $this->weekend],
+            ['account' => 'cash', 'credit' => 500]]);
+        Livewire::test(EditEvent::class, ['record' => $this->weekend->getRouteKey()])->assertActionHidden('delete');
+        $this->expectException(AccountingException::class);
+        $this->weekend->delete();
     }
 }

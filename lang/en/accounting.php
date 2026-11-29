@@ -54,6 +54,7 @@ return [
         'event' => 'There is no such event.',
         'event_line' => 'An event goes only on a line of income or expenses (:account is neither).',
         'event_cost_center' => '“:event” books on the cost centre of its series, not on :name. Choose an event of the cost centre of the line, or leave the cost centre empty.',
+        'event_booked' => '“:event” is named by bookings and cannot be deleted – their statistics and deposits need it. Leave it, or archive it.',
         'reversed' => 'This booking has already been reversed or is itself a reversal.',
         'before_closed' => 'A period before :period cannot be added while :period is closed: its bookings would change the opening values of a closed period. Reopen it first.',
         'period_orphans' => 'Bookings would be left without a period: the first period cannot start after its first booking, and the last one cannot end before its last booking.',

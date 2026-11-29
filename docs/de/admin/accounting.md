@@ -314,7 +314,8 @@ Veranstaltung in einer späteren Periode ist eine Anzahlung, die Kasmin abgrenzt
 
 **Grenzen:** Buchungen von vor 0.33 haben keine Veranstaltung. Anlagen bekommen keine, weil ein Zelt vielen Veranstaltungen dient: Ihr
 Kauf kann über seine Eingangsrechnung eine nennen, ihre Abschreibung nie. Eine Zahlung für Rechnungen zweier Veranstaltungen nennt
-keine.
+keine. Eine Veranstaltung, die Buchungen nennen, lässt sich nicht mehr löschen (archivieren Sie sie stattdessen): Ihre Statistik und
+ihre Anzahlungen brauchen sie.
 
 ## Kostenstellen
 

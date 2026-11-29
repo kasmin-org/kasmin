@@ -54,6 +54,7 @@ return [
         'event' => 'Diese Veranstaltung gibt es nicht.',
         'event_line' => 'Eine Veranstaltung gehört nur in eine Zeile mit Ertrag oder Aufwand (:account ist keins von beiden).',
         'event_cost_center' => '„:event“ bucht auf die Kostenstelle ihrer Reihe, nicht auf :name. Wählen Sie eine Veranstaltung der Kostenstelle der Zeile, oder lassen Sie die Kostenstelle leer.',
+        'event_booked' => '„:event“ wird von Buchungen genannt und lässt sich nicht löschen – ihre Statistik und Anzahlungen brauchen sie. Lassen Sie sie stehen, oder archivieren Sie sie.',
         'reversed' => 'Diese Buchung wurde schon storniert oder ist selbst ein Storno.',
         'before_closed' => 'Vor :period lässt sich keine Periode anlegen, solange :period abgeschlossen ist: ihre Buchungen würden die Eröffnungswerte einer abgeschlossenen Periode ändern. Öffnen Sie sie zuerst wieder.',
         'period_orphans' => 'Buchungen blieben ohne Periode: Die erste Periode kann nicht nach ihrer ersten Buchung beginnen und die letzte nicht vor ihrer letzten Buchung enden.',

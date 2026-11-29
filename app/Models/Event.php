@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -70,6 +71,12 @@ class Event extends Model
         });
         // A deposit follows the event (0.33): moved to a period that has begun, it is moved into it; moved back into a later
         // one, the move is taken back. After the change is saved; a failure waits for the nightly run.
+        // An event that bookings name stays (0.33): the deposits deferred for it and its statistics need it.
+        static::deleting(function (Event $event) {
+            if (JournalLine::query()->where('event_id', $event->id)->exists()) {
+                throw AccountingException::because('event_booked', ['event' => $event->title]);
+            }
+        });
         static::updated(function (Event $event) {
             if ($event->wasChanged('starts_at') && ! $event->is_template) {
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));

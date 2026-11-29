@@ -34,7 +34,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   centre of the line; without a cost centre the line gets the one of the event. Shown in the details of a booking, a filter of the
   bookings, the ledger, the journal and the report pack, the export for the tax adviser (new last column *Event* in both layouts),
   REST (`event` on every line, `GET /accounting/bookings?event=…`, `lines.*.event` in `POST /accounting/bookings`, `event` of
-  `POST /accounting/supplier-invoices`) and MCP (`create_booking`, `list_bookings`, `create_supplier_invoice`).
+  `POST /accounting/supplier-invoices`) and MCP (`create_booking`, `list_bookings`, `create_supplier_invoice`). An event that bookings
+  name can no longer be deleted (archive it).
 - **Single invoices: income account and cost centre per line.** Every line of a single invoice says what it is booked on –
   suggested *Other income* and the standard cost centre of the account, else the standard cost centre; the cost centre
   field only while cost centres are used. The draft shows it below each line, the booking and the credit note use it

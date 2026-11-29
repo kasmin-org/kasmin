@@ -12,6 +12,7 @@ use App\Filament\Resources\Events\Tables\EventsTable;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Models\Event;
+use App\Models\JournalLine;
 use App\Support\Auth\Permissions;
 use BackedEnum;
 use Filament\Resources\Resource;
@@ -58,6 +59,12 @@ class EventResource extends Resource
     public static function canEdit(Model $record): bool
     {
         return $record instanceof Event && (Permissions::currentEvent($record->id, 'edit') || Permissions::current('finance', 'edit'));
+    }
+
+    /** An event that bookings name is never deleted (0.33): its statistics and its deposits in the accounting need it. */
+    public static function canDelete(Model $record): bool
+    {
+        return Permissions::current('events', 'edit') && ! JournalLine::query()->where('event_id', $record->getKey())->exists();
     }
 
     protected static ?string $recordTitleAttribute = 'title';

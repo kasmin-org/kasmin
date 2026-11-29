@@ -116,7 +116,6 @@ final class GroupRoles
         return $group->exists && GroupRoleAssignment::query()->where('group_id', $group->id)->exists();
     }
 
-
     /**
      * Only administrators give and take roles of groups – in the admin interface, and with a token of an administrator.
      *

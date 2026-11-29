@@ -47,7 +47,7 @@ class PermissionsTest extends TestCase
     private function user(string $role, ?string $mail = null): Person
     {
         auth()->forgetUser(); // roles are assigned by the system here
-        $person = Person::factory()->create(['locale' => 'en', 'first_name' => 'Role', 'last_name' => ucfirst($role)]);
+        $person = Person::factory()->create(['locale' => 'en', 'first_name' => 'Role', 'last_name' => ucfirst($role), 'birth_date' => '1980-01-01']); // an adult: may log in
         $person->contactPoints()->create(['type' => 'email', 'value' => $mail ?? $role.'@example.org', 'purposes' => ['login'], 'is_primary' => true]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 

@@ -128,8 +128,9 @@ class SignUps
             }
             // The group of the sign-up form, if it has one (B16).
             $groupId = isset($data['public_form_id']) ? PublicForm::query()->whereKey($data['public_form_id'])->value('group_id') : null;
-            if ($groupId !== null && Group::query()->whereKey($groupId)->where('kind', 'manual')->exists()) {
-                $person->groups()->attach($groupId, ['starts_on' => now()->toDateString(), 'source' => 'public_form']);
+            $group = $groupId !== null ? Group::query()->whereKey($groupId)->where('kind', 'manual')->first() : null;
+            if ($group !== null) {
+                GroupMembers::join($group, $person->id, 'public_form', trigger: false); // never into a group with roles (V17)
             }
             Audit::record('registration.guardian', $person, null, ['source' => 'public_form'], 'system');
             app(Notifier::class)->event('registrations', __('portal.notify_signup', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));

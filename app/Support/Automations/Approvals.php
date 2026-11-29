@@ -7,6 +7,7 @@ use App\Models\AutomationRun;
 use App\Models\OutgoingMail;
 use App\Models\Role;
 use App\Models\User;
+use App\Support\Auth\GroupRoles;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\Mail\Notifier;
@@ -26,11 +27,9 @@ class Approvals
     {
         $roles = $run->automation?->approverRoles() ?? ['board', 'administrator'];
         $roleIds = Role::query()->whereIn('key', $roles)->pluck('id');
-        $today = now()->toDateString();
 
-        return User::query()->whereHas('person.roleAssignments', fn ($q) => $q->whereIn('role_id', $roleIds)
-            ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today)))->get();
+        // Directly or through a group (V17).
+        return User::query()->whereIn('person_id', GroupRoles::holders($roleIds))->get();
     }
 
     /**

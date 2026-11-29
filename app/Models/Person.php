@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
 use Database\Factories\PersonFactory;
@@ -13,6 +14,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Every human being in Kasmin: child, legal guardian, staff member, alumnus, guest.
@@ -128,17 +130,17 @@ class Person extends Model
         return $this->hasMany(RoleAssignment::class);
     }
 
-    /** @return list<string> keys of the roles active today */
+    /** @return list<string> keys of the roles active today: given to the person or to a group it is a member of today (V17), one query */
     public function activeRoleKeys(): array
     {
         $today = now()->toDateString();
+        $direct = DB::table('role_assignments')->join('roles', 'roles.id', '=', 'role_assignments.role_id')->where('role_assignments.person_id', $this->id)
+            ->where(fn ($q) => $q->whereNull('role_assignments.starts_on')->orWhereDate('role_assignments.starts_on', '<=', $today))
+            ->where(fn ($q) => $q->whereNull('role_assignments.ends_on')->orWhereDate('role_assignments.ends_on', '>=', $today))
+            ->select('roles.key');
 
         /** @var list<string> $keys */
-        $keys = $this->roleAssignments()
-            ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))
-            ->join('roles', 'roles.id', '=', 'role_assignments.role_id')
-            ->pluck('roles.key')->all();
+        $keys = array_values(array_unique($direct->union(GroupRoles::keysQuery($this->id))->pluck('key')->map(fn ($key) => (string) $key)->all()));
 
         return $keys;
     }

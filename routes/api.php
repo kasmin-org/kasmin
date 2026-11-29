@@ -20,6 +20,7 @@ use App\Http\Controllers\Api\FixedAssetsController;
 use App\Http\Controllers\Api\FlatRatesController;
 use App\Http\Controllers\Api\FormsController;
 use App\Http\Controllers\Api\FundsController;
+use App\Http\Controllers\Api\GroupRolesController;
 use App\Http\Controllers\Api\GroupsController;
 use App\Http\Controllers\Api\GuardiansController;
 use App\Http\Controllers\Api\HouseholdsController;
@@ -71,6 +72,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/people/{person}/memberships', [MembershipsController::class, 'index']);
     Route::post('/people/{person}/memberships', [MembershipsController::class, 'store']);
     Route::patch('/people/{person}/memberships/{membership}', [MembershipsController::class, 'update'])->whereNumber('membership');
+    Route::delete('/people/{person}/memberships/{membership}', [MembershipsController::class, 'destroy'])->whereNumber('membership');
+    Route::post('/memberships/end', [MembershipsController::class, 'endAll']);
     Route::get('/roles', [RolesController::class, 'index']);
     Route::get('/people/{person}/roles', [RolesController::class, 'ofPerson']);
     Route::post('/people/{person}/roles', [RolesController::class, 'store']);
@@ -252,6 +255,9 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::patch('/groups/{group}', [GroupsController::class, 'update'])->whereNumber('group');
     Route::post('/groups/{group}/members', [GroupsController::class, 'addMember'])->whereNumber('group');
     Route::delete('/groups/{group}/members/{person}', [GroupsController::class, 'removeMember'])->whereNumber('group');
+    Route::get('/groups/{group}/roles', [GroupRolesController::class, 'index'])->whereNumber('group');
+    Route::post('/groups/{group}/roles', [GroupRolesController::class, 'store'])->whereNumber('group');
+    Route::delete('/groups/{group}/roles/{assignment}', [GroupRolesController::class, 'destroy'])->whereNumber(['group', 'assignment']);
 
     Route::get('/forms', [FormsController::class, 'index']);
     Route::get('/forms/{form}/definition', [FormsController::class, 'definition']);

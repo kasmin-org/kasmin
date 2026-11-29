@@ -6,6 +6,7 @@ use App\Models\Advance;
 use App\Models\Role;
 use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\Settings;
 use App\Support\System\SystemNotifications;
@@ -70,12 +71,10 @@ final class FourEyes
         if ($roles->isEmpty()) {
             return collect();
         }
-        $today = now()->toDateString();
 
-        return User::query()->whereNotNull('person_id')
-            ->whereHas('person', fn ($query) => $query->whereNull('anonymised_at')->whereHas('roleAssignments', fn ($query) => $query->whereIn('role_id', $roles)
-                ->where(fn ($query) => $query->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
-                ->where(fn ($query) => $query->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))))
+        // Directly or through a group (V17).
+        return User::query()->whereNotNull('person_id')->whereIn('person_id', GroupRoles::holders($roles))
+            ->whereHas('person', fn ($query) => $query->whereNull('anonymised_at'))
             ->with('person')->orderBy('id')->get()->unique('person_id')->sortBy(fn (User $user) => mb_strtolower((string) $user->person?->fullName()))->values();
     }
 

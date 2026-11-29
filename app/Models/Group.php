@@ -3,6 +3,7 @@
 namespace App\Models;
 
 use App\Models\Concerns\Auditable;
+use App\Support\Auth\GroupRoles;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
@@ -27,6 +28,19 @@ class Group extends Model
     protected $guarded = ['id'];
 
     protected $attributes = ['has_waitlist' => false];
+
+    protected static function booted(): void
+    {
+        // A group with roles stays kept by hand and without waitlist; deleting it takes the roles, logged one by one (V17).
+        static::saving(fn (Group $group) => GroupRoles::guardGroup($group));
+        static::deleting(fn (Group $group) => $group->roleAssignments()->get()->each(fn (GroupRoleAssignment $assignment) => $assignment->delete()));
+    }
+
+    /** @return HasMany<GroupRoleAssignment, $this> roles everybody in the group has (V17) */
+    public function roleAssignments(): HasMany
+    {
+        return $this->hasMany(GroupRoleAssignment::class);
+    }
 
     /** @return HasMany<GroupWaitlistEntry, $this> */
     public function waitlistEntries(): HasMany

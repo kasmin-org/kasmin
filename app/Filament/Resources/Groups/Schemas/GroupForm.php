@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\Role;
+use App\Support\Auth\GroupRoles;
 use App\Support\Events\Waitlist;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
@@ -28,13 +29,15 @@ class GroupForm
             Section::make(__('admin.group.singular'))->columns(['md' => 2])->columnSpanFull()->schema([
                 TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(150),
                 Select::make('parent_id')->label(__('admin.group.parent'))->options(fn (?Group $record) => Group::query()->when($record, fn ($q) => $q->whereKeyNot($record?->id))->orderBy('name')->pluck('name', 'id')->all()),
-                Select::make('kind')->label(__('admin.form.kind'))->options(__('admin.group.kinds'))->default('manual')->required()->live(),
+                // A group with roles stays kept by hand and without waitlist (V17).
+                Select::make('kind')->label(__('admin.form.kind'))->options(__('admin.group.kinds'))->default('manual')->required()->live()
+                    ->disabled(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record))->helperText(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record) ? __('roles.group_keeps_manual') : null),
                 Select::make('event_id')->label(__('admin.event.singular'))->options(fn () => Event::query()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all())
                     ->visible($kind('dynamic', 'event'))->required($kind('event'))->helperText(fn ($get) => $get('kind') === 'dynamic' ? __('admin.group.event_hint') : null),
                 Select::make('filter.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->default(['registered', 'confirmed', 'attended'])->visible($kind('event')),
                 Select::make('filter.roles')->label(__('admin.event.role'))->multiple()->options(__('events.roles'))->visible($kind('event')),
                 Textarea::make('description')->label(__('admin.form.description'))->rows(2)->columnSpanFull(),
-                Toggle::make('has_waitlist')->label(__('events.group_waitlist'))->inline(false)->live()->visible($kind('manual')),
+                Toggle::make('has_waitlist')->label(__('events.group_waitlist'))->inline(false)->live()->visible($kind('manual'))->disabled(fn (?Group $record) => $record !== null && GroupRoles::grantsRoles($record)),
                 TextInput::make('capacity')->label(__('admin.event.capacity'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist')),
                 Select::make('waitlist_order')->label(__('events.waitlist_order'))->multiple()->reorderable()->options(collect(__('events.waitlist_criteria'))->only(Waitlist::CRITERIA)->all())
                     ->visible(fn ($get) => $get('kind') === 'manual' && $get('has_waitlist'))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('events.waitlist_order_hint')),

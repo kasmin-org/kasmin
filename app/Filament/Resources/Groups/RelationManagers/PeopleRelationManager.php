@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Groups\RelationManagers;
 
 use App\Models\Group;
 use App\Models\Person;
+use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use App\Support\People\GroupMembers;
 use Filament\Actions\Action;
@@ -34,9 +35,10 @@ class PeopleRelationManager extends RelationManager
         return $group;
     }
 
+    /** Members of a group with roles are added and removed by administrators only (V17). */
     private function mayChange(): bool
     {
-        return $this->group()->kind === 'manual' && Permissions::current('people', 'edit');
+        return $this->group()->kind === 'manual' && Permissions::current('people', 'edit') && (Permissions::administrator() || ! GroupRoles::grantsRoles($this->group()));
     }
 
     public function table(Table $table): Table
@@ -55,7 +57,7 @@ class PeopleRelationManager extends RelationManager
                 ->action(fn (array $data) => GroupMembers::join($this->group(), (int) $data['person_id'], 'manual')),
         ])->recordActions([
             Action::make('remove')->label(__('admin.group.remove'))->icon('heroicon-o-x-mark')->color('danger')->requiresConfirmation()->visible(fn () => $this->mayChange())
-                ->action(fn (Person $record) => GroupMembers::leave($this->group(), $record->id)),
+                ->action(fn (Person $record) => GroupMembers::leave($this->group(), $record->id, 'manual')),
         ], RecordActionsPosition::BeforeColumns);
     }
 }

@@ -13,6 +13,7 @@ use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Automations\Triggers;
+use App\Support\People\GroupMembers;
 use App\Support\Records\Records;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Eloquent\Model;
@@ -298,9 +299,7 @@ class PeopleImporter
             if ($group->wasRecentlyCreated) {
                 $this->recordCreated($group);
             }
-            if (! $person->groups()->whereKey($group->id)->exists()) {
-                $person->groups()->attach($group->id, ['starts_on' => now()->toDateString(), 'source' => 'import']);
-            }
+            GroupMembers::join($group, $person->id, 'import', trigger: false); // a group with roles: only an administrator's import (V17)
         }
     }
 
@@ -317,6 +316,7 @@ class PeopleImporter
         }
         $membership = $person->memberships()->create([
             'membership_type_id' => $type->id, 'starts_on' => $row['membership_start'] ?? now()->toDateString(), 'ends_on' => $row['membership_end'] ?? null,
+            'joining_fee_cents' => 0, // imported members have joined before (V18)
         ]);
         $this->recordCreated($membership);
     }

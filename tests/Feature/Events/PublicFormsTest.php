@@ -159,6 +159,24 @@ class PublicFormsTest extends TestCase
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $person->id)->where('subject', 'like', 'Welcome%')->count());
     }
 
+    public function test_an_application_of_a_member_whose_membership_still_runs_adds_none(): void
+    {
+        $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
+        $type->update(['joining_fee_cents' => 5000]);
+        // Robin is a member who gave notice: the membership ends at the end of the year.
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+        $robin->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => now()->subYears(2)->toDateString(), 'ends_on' => now()->endOfYear()->toDateString(), 'joining_fee_cents' => 0]);
+        $form = $this->form('application', ['membership_type_id' => $type->id]);
+        $this->send($form);
+        $this->post('/confirm/'.$this->token());
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
+        $this->actingAs(self::loginAddress($admin->id, 'b@example.org'));
+        app(PublicForms::class)->approve(PublicSubmission::query()->sole());
+        $this->assertSame(1, $robin->memberships()->count(), 'no overlapping second membership, no second joining fee');
+    }
+
     public function test_declined_and_expired_submissions_keep_no_data(): void
     {
         $form = $this->form('application');

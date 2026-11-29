@@ -11,6 +11,8 @@ use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
+use App\Support\People\Memberships;
+use App\Models\MembershipType;
 use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
@@ -139,8 +141,11 @@ class PublicForms
             GroupMembers::join($group, $person->id, 'public_form', trigger: false);
         }
         if ($form->kind === 'application') {
-            if ($form->membership_type_id !== null && ! $person->memberships()->where('membership_type_id', $form->membership_type_id)->whereNull('ends_on')->exists()) {
-                $person->memberships()->create(['membership_type_id' => $form->membership_type_id, 'starts_on' => now()->toDateString()]);
+            // A member whose membership of the type still runs (also one that ends later, e.g. after giving notice) gets no
+            // second one – and no second joining fee; otherwise a new one from today, checked like every other (V2).
+            $type = $form->membership_type_id !== null ? MembershipType::query()->find($form->membership_type_id) : null;
+            if ($type !== null && ! Memberships::overlaps($person, $type->id, now()->toDateString(), null)) {
+                Memberships::add($person, $type);
             }
             app(Composer::class)->queue('application_welcome', $person);
         }

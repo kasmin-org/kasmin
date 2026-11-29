@@ -48,14 +48,18 @@ final class Memberships
     {
         $startsOn = Carbon::parse($startsOn ?? now())->toDateString();
         $endsOn = $endsOn !== null && $endsOn !== '' ? Carbon::parse($endsOn)->toDateString() : null;
-        self::check($person, $type->id, $startsOn, $endsOn, null);
         // Without a joining fee of its own the membership takes the one of the type (Membership::booted).
         $fee = $joiningFeeCents === null ? [] : ['joining_fee_cents' => max(0, $joiningFeeCents), 'joining_fee_installments' => max(1, $installments ?? $type->joining_fee_installments)];
 
-        /** @var Membership $membership */
-        $membership = $person->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => $startsOn, 'ends_on' => $endsOn] + $fee);
+        // Checked and created under a lock of the person: two requests at the same moment never make two overlapping ones.
+        return DB::transaction(function () use ($person, $type, $startsOn, $endsOn, $fee): Membership {
+            Person::query()->whereKey($person->id)->lockForUpdate()->first();
+            self::check($person, $type->id, $startsOn, $endsOn, null);
+            /** @var Membership $membership */
+            $membership = $person->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => $startsOn, 'ends_on' => $endsOn] + $fee);
 
-        return $membership;
+            return $membership;
+        });
     }
 
     /**
@@ -68,8 +72,11 @@ final class Memberships
         $person = $membership->person ?? throw ValidationException::withMessages(['person' => ['The person is missing.']]);
         $startsOn = Carbon::parse($startsOn ?? $membership->getAttribute('starts_on'))->toDateString();
         $endsOn = $endsOn !== null && $endsOn !== '' ? Carbon::parse($endsOn)->toDateString() : null;
-        self::check($person, (int) $membership->getAttribute('membership_type_id'), $startsOn, $endsOn, (int) $membership->getKey());
-        $membership->update(['starts_on' => $startsOn, 'ends_on' => $endsOn]);
+        DB::transaction(function () use ($person, $membership, $startsOn, $endsOn): void {
+            Person::query()->whereKey($person->id)->lockForUpdate()->first();
+            self::check($person, (int) $membership->getAttribute('membership_type_id'), $startsOn, $endsOn, (int) $membership->getKey());
+            $membership->update(['starts_on' => $startsOn, 'ends_on' => $endsOn]);
+        });
 
         return $membership;
     }

@@ -12,9 +12,9 @@ use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\OutgoingPayment;
 use App\Models\Period;
+use App\Models\Person;
 use App\Models\Refund;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\Money;
@@ -258,11 +258,11 @@ class OutgoingPaymentResource extends Resource
         }
     }
 
-    public static function user(): User
+    public static function user(): Person
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User ? $user : abort(403);
+        return $person instanceof Person ? $person : abort(403);
     }
 
     public static function getPages(): array

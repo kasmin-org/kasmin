@@ -15,9 +15,10 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\People\Children;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -28,7 +29,7 @@ class ApiCompleteTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -37,7 +38,7 @@ class ApiCompleteTest extends TestCase
         app()->setLocale('en');
         $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Owner', 'email' => 'owner@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'owner@example.org');
     }
 
     /** @param  list<string>  $scopes */
@@ -141,17 +142,32 @@ class ApiCompleteTest extends TestCase
             $this->assertArrayNotHasKey($key, (array) $this->withToken($token)->getJson('/api/v1/settings')->json('data'));
         }
         $this->assertSame('4', Settings::get('max_guardians'));
+
+        // "Use children and legal guardians" (V6) is switched off only while nobody has a running legal guardian.
+        $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1');
+        $child = Person::factory()->create(['birth_date' => now()->subYears(9)->toDateString()]);
+        $guardian = Person::factory()->create(['birth_date' => '1980-02-02']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_children' => false])->assertUnprocessable()->assertJsonValidationErrors('use_children');
+        $this->assertTrue(Children::used());
+        app(Guardianships::class)->end($child, $guardian, 'test');
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_children' => false])->assertOk()->assertJsonPath('data.use_children', '0');
+        $this->assertFalse(Children::used());
+        $this->assertSame(1, AuditEvent::query()->where('action', 'settings.use_children_changed')->where('actor_type', 'api')->count());
+        $this->withToken($token)->patchJson('/api/v1/settings', ['use_children' => true])->assertOk();
+        $this->assertTrue(Children::used());
     }
 
     public function test_public_endpoints_show_only_public_things(): void
     {
         Mail::fake();
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
         $event = Event::query()->create(['title' => 'Public', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open', 'public_page' => true]);
         $event->roles()->create(['role_key' => 'staff', 'capacity' => 5, 'registered_by' => 'admin']);
         Event::query()->create(['title' => 'Hidden', 'starts_at' => now()->addMonth(), 'ends_at' => now()->addMonth()->addDay(), 'status' => 'open']);
         $this->assertSame(['Public'], array_column((array) $this->getJson('/api/v1/public/events')->assertOk()->assertJsonPath('data.0.roles', [])->json('data'), 'title'));
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'interest', 'title' => ['en' => 'News'], 'active' => true]);
-        PublicForm::query()->create(['slug' => 'off', 'kind' => 'interest', 'title' => ['en' => 'Off'], 'active' => false]);
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
+        PublicForm::query()->create(['slug' => 'off', 'kind' => 'newsletter', 'title' => ['en' => 'Off'], 'active' => false]);
         $this->getJson('/api/v1/public/forms/news')->assertOk()->assertJsonPath('data.state', 'open');
         $this->getJson('/api/v1/public/forms/off')->assertNotFound();
         $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'];

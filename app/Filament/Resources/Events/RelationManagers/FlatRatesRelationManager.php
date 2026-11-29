@@ -10,7 +10,6 @@ use App\Models\Event;
 use App\Models\EventFlatRate;
 use App\Models\ExpenseClaim;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\FlatRates;
@@ -61,25 +60,25 @@ class FlatRatesRelationManager extends RelationManager
         return $event;
     }
 
-    private function user(): User
+    private function user(): Person
     {
         $user = auth()->user();
 
-        return $user instanceof User ? $user : abort(403);
+        return $user instanceof Person ? $user : abort(403);
     }
 
     private function mayChooseAnybody(): bool
     {
         $user = auth()->user();
 
-        return $user instanceof User && FlatRates::mayChooseAnybody($user);
+        return $user instanceof Person && FlatRates::mayChooseAnybody($user);
     }
 
     private function mayEdit(): bool
     {
         $user = auth()->user();
 
-        return $user instanceof User && FlatRates::mayManage($user, $this->event());
+        return $user instanceof Person && FlatRates::mayManage($user, $this->event());
     }
 
     public function form(Schema $schema): Schema

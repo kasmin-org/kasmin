@@ -2,9 +2,15 @@
 
 ## Deletion requests
 
-People can request the deletion of their data with the link in every mail. *Administration → Deletion and
-retention* lists the open requests. **Review** shows what will be deleted (contact data, login, form answers incl.
-safety sheets, mails, family and group links) and what must be kept, with the reason:
+People can request the deletion of their data with the link in every mail, or in the portal: *Delete my data*, with the
+checkbox "Yes, I ask for the deletion of my data." (this needs a full login, not the link of a mail; afterwards the portal shows
+the date of the request). A person whose login is locked asks by mail or letter – its rights under the GDPR stay
+([Login](login.md#emergency-lock)).
+
+*Administration → Deletion and retention* lists the open requests, from the link and from the portal alike. **Review** shows what
+will be deleted (contact data, address, login, form answers incl. safety sheets, [custom fields](person-fields.md) incl. the
+member number, the emergency contacts the person entered, mails, links to legal guardians and children, group links) and what must
+be kept, with the reason:
 
 - invoices within the legal retention period (setting, default 7 years) – the name stays on the invoice;
 - participations, anonymised, for statistics (year of birth, role, year);
@@ -16,8 +22,15 @@ invoices whose retention period is over – as are name, IBAN and reference of t
 person (expense claims, advances, refunds) once their retention period is over. People with an active role must lose
 it first.
 
-**Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest. It cannot be
-undone. Inform the person yourself.
+**Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest – also the login: every field of
+it (remembered device, second factor, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
+end at once. It cannot be undone. Inform the person yourself. Children the person paid for get their next legal guardian as payer;
+answers given once for the family go to a sibling in the same event (see [Families](families.md)).
+
+The **copy of the data** (*People → (person) → Download data*, in the portal *Copy of my data*) holds the person and the children
+it is a legal guardian of, each with address and paying legal guardian, its legal guardians, the emergency contacts it
+entered and the invoices it pays. Its section `login` holds the login addresses with the time of their confirmation, the last
+login, whether a second factor is used, a lock with its time and reason, and an early login of a child.
 
 ## Retention of confidential data
 
@@ -36,14 +49,68 @@ files and copies are deleted, never bookings. See [Accounting](accounting.md#ret
 
 *Administration → Audit log* (administrators, and roles with the permission *Audit log*): every change, login, mail, export,
 API/MCP call that writes, automation run and anonymisation, with time, actor (person, API token, MCP, automation, system), object,
-IP address and request id. Filter by action (e.g. `login.`), actor and date. The log cannot be changed or deleted.
+IP address and request id. Filter by category, action (e.g. `login.`), actor and date. The log cannot be changed or deleted. People are
+the actor type `person` (up to 0.33 `user`; the update to 0.34 changed the old entries). The login writes, among others,
+`login.succeeded`, `login.failed`, `address.confirmed_by_login`, `login.locked` and `login.unlocked` (with the reason or note),
+`login.early_allowed` and `login.early_withdrawn` ([Login](login.md)).
 
 Reading the accounting is logged where data leaves Kasmin or a receipt is opened: `accounting.report_exported` (a report as Excel,
 CSV or PDF), `accounting.report_pack_created` (the report pack for the audit), `accounting.journal_exported` (the export for the tax
 adviser, with its layout and whether names were included), `journal.receipt_viewed`, `expense_claim.receipt_viewed` and
 `supplier_invoice.receipt_viewed`. The role
-*Auditor* no longer reads the log itself: it holds logins, IP addresses and changes of people that are not part of the accounting
-(see [Roles and permissions](roles.md#auditors)).
+*Auditor* does not read the log itself: it holds logins, IP addresses and changes of people that are not part of the accounting. The
+role *Auditor with audit log* reads the part of the log about the accounting – the category *Finance and accounting* (see
+[Roles and permissions](roles.md#auditors)).
+
+### Categories of the audit log
+
+Every entry has **exactly one category**. Kasmin gives it when the entry is written, from its action, and it never changes. The list
+filters by category (*Category*, several at once), the details show it, and the permission *Audit log* of a role can count for some
+categories only ([Roles and permissions](roles.md#audit-log-all-or-selected-categories)).
+
+| No. | Category (key) | What belongs to it – examples of actions |
+|---|---|---|
+| 1 | Login and security (`security`) | logins and logouts (`login.succeeded`, `login.failed`, `logout`), second factor, login addresses (`address.changed`), API tokens (`api.token_created`, `api.auth_failed`), roles and who has them (`Role.updated`, `RoleAssignment.created`), *view as* in the portal, the key of the backups (`system.key_shown`) |
+| 2 | People and memberships (`people`) | people and their contact data (`Person.updated`, `ContactPoint.created`), legal guardians and guests, groups and their members, memberships and membership types, custom fields, duplicates merged, imports of people |
+| 3 | Events and registrations (`events`) | events, series, prices and instalments, registration rounds, registrations and their status (`Participation.updated`, `participation.offered`), waitlists, divisions, lists without health data (`list.exported`), statistics |
+| 4 | Forms (`forms`) | forms and their fields, forms without confidential fields filled in (`form.saved`), public forms |
+| 5 | Safety data (`safety`) | reading and changing safety sheets and health data: forms with confidential fields saved or opened (`form.saved`, `form.viewed`), lists with health data seen or exported (`list.viewed`, `list.exported`), the camp folder, emergency contacts (`EmergencyContact.created`, `person.emergency_contacts_viewed`), reminders for missing safety sheets |
+| 6 | Finance and accounting (`finance`) | invoices, payments, refunds, bookings (`journal.posted`), periods, budgets (`Budget.created`, `period.budgets_copied`), chart of accounts, cost centres, funds, expense claims, advances, suppliers, fixed assets, bank reconciliation, reports and exports (`accounting.report_exported`), receipts opened |
+| 7 | Mail and mailings (`mail`) | mail templates, mail accounts and senders, mailings, failed mails and bad addresses, the newsletter and its subscriptions |
+| 8 | Automations and approvals (`automations`) | automations changed, runs requested, approved, denied and executed (`automation.executed`) |
+| 9 | Data protection (`privacy`) | consents, deletion requests, data exports of a person (`privacy.data_exported`), anonymisations, deletions after the retention |
+| 10 | Settings and system (`system`) | settings, backups, updates (`system.updated`), webhooks, configuration imported, and every action Kasmin does not know (e.g. of an older version) |
+
+Two actions depend on what they are about, as the entry says:
+
+- **Confidential data:** saving a form, confirming it unchanged and sending its summary is *Forms* – but *Safety data* when the form has
+  confidential fields (the safety sheet). Exporting a list is *Events* – but *Safety data* for a list with health data (kitchen, medical,
+  medication, emergency …).
+- **Exports of a table** (`table.exported`) belong to the area of the page: the export of the invoices to *Finance and accounting*, of
+  the people to *People and memberships*; an export of the audit log itself is *Settings and system*.
+
+Example: a role sees only *Finance and accounting* and *Data protection*. Of these five entries it sees the second, third and fifth:
+
+```text
+10:02  login.succeeded                       1 Login and security         ✗ not shown
+10:05  journal.posted (B-2027-41)            6 Finance and accounting     ✓
+10:09  table.exported (invoices)             6 Finance and accounting     ✓
+10:12  form.saved (safety sheet)             5 Safety data                ✗ not shown
+10:15  privacy.data_exported                 9 Data protection            ✓
+```
+
+**Existing entries:** the update to 0.34 gives every entry that is there its category, by the same list; saved safety sheets and
+exported lists with health data become *Safety data*. Entries with an action Kasmin no longer knows become *Settings and system*.
+
+REST and MCP: `GET /audit?category=finance` (one or several keys, separated by commas or as `category[]=…`; `read_audit_log` with
+`category`); every entry has its `category`. Unknown keys are refused (422).
+
+**Limitations:** the categories are a fixed list – they cannot be renamed or added to in the admin interface. Which action has which
+category is set in one place of the code (`App\Support\Audit\AuditCategories`); a test makes sure that every action Kasmin writes
+has one. The person page (*Timeline*) follows the same rule for everything it takes from the audit log – changes of registrations,
+logins and other changes of the person: only who may read the audit log sees them, and only of its categories (example: a role
+with the audit log for *Events* sees the status changes of registrations, not the logins). Groups, mails, invoices and forms in
+the timeline follow the permissions of their areas.
 
 The log itself holds personal data, so it is kept short: after 30 days the IP address is cut to its network part and the browser to
 its kind (e.g. "Firefox, Windows"), and entries older than 10 years are deleted by the nightly job. Both periods are set under

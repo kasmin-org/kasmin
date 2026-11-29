@@ -13,7 +13,7 @@ use App\Models\CostCenter;
 use App\Models\FixedAsset;
 use App\Models\JournalEntry;
 use App\Models\Period;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\FixedAssets;
@@ -205,11 +205,11 @@ class FixedAssetResource extends Resource
         };
     }
 
-    public static function user(): User
+    public static function user(): Person
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User ? $user : abort(403);
+        return $person instanceof Person ? $person : abort(403);
     }
 
     public static function getPages(): array

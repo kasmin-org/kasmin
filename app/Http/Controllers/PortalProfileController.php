@@ -3,24 +3,23 @@
 namespace App\Http\Controllers;
 
 use App\Models\ContactPoint;
-use App\Models\Household;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Auth\PortalPerson;
 use App\Support\Auth\Sessions;
 use App\Support\Mail\Notifier;
 use App\Support\People\Addresses;
 use App\Support\Privacy\DataExport;
+use App\Support\Privacy\Privacy;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Validation\Rule;
 use Illuminate\View\View;
 use Symfony\Component\HttpFoundation\Response;
 
 /**
- * Own contact data, family address and invoice recipient, and the copy of one's own data (F03, FD01, N03).
+ * Own contact data and address (R2), and the copy of one's own data (F03, FD01, N03).
  */
 class PortalProfileController extends Controller
 {
@@ -32,14 +31,14 @@ class PortalProfileController extends Controller
 
         return view('portal.profile.edit', [
             'person' => $person, 'points' => $person->contactPoints()->orderByDesc('is_primary')->get(),
-            'households' => $person->households()->wherePivot('role', 'guardian')->with('members')->get(),
-            'sessions' => PortalPerson::previewing($request) || ! $request->user() instanceof User ? [] : Sessions::of($request->user(), $request),
+            'sessions' => PortalPerson::previewing($request) || ! $request->user() instanceof Person ? [] : Sessions::of($request->user(), $request),
+            'deletionRequested' => $this->privacy()->requestedOn($person),
         ]);
     }
 
     public function logoutOthers(Request $request): RedirectResponse
     {
-        abort_unless($request->user() instanceof User && ! PortalPerson::previewing($request), 403);
+        abort_unless($request->user() instanceof Person && ! PortalPerson::previewing($request), 403);
         $ended = Sessions::logoutOthers($request->user(), $request);
 
         return back()->with('status', trans_choice('portal.sessions_ended', $ended, ['count' => $ended]));
@@ -48,7 +47,7 @@ class PortalProfileController extends Controller
     /** Ends the links in all older mails of the person (B14). */
     public function revokeLinks(Request $request): RedirectResponse
     {
-        abort_unless($request->user() instanceof User && ! PortalPerson::previewing($request), 403);
+        abort_unless($request->user() instanceof Person && ! PortalPerson::previewing($request), 403);
         $count = app(LoginLinks::class)->revokeMailLinks($request->user());
 
         return back()->with('status', trans_choice('portal.mail_links_ended', $count, ['count' => $count]));
@@ -85,7 +84,8 @@ class PortalProfileController extends Controller
         $person = $this->person($request);
         /** @var ContactPoint $model */
         $model = $person->contactPoints()->where('type', 'email')->findOrFail($point);
-        $login = $person->user !== null && mb_strtolower($person->user->email) === $model->value;
+        // The last login address stays: the person would lock itself out (0.34).
+        $login = in_array('login', $model->purposes ?? [], true) && Logins::addresses($person)->count() < 2;
         if ($login || $person->contactPoints()->where('type', 'email')->count() < 2) {
             return back()->withErrors(['email' => __('portal.email_needed')]);
         }
@@ -94,19 +94,30 @@ class PortalProfileController extends Controller
         return back()->with('status', __('portal.saved'));
     }
 
-    public function saveFamily(Request $request, string $household): RedirectResponse
+    /** The own address (R2): it goes on the invoices the person pays. */
+    public function saveAddress(Request $request): RedirectResponse
     {
         $person = $this->person($request);
-        /** @var Household $model */
-        $model = $person->households()->wherePivot('role', 'guardian')->where('households.public_id', $household)->firstOrFail();
-        $data = $request->validate([
-            'street' => ['nullable', 'string', 'max:200'], 'postal_code' => ['nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'], 'city' => ['nullable', 'string', 'max:120'], 'country' => ['required', 'string', 'size:2', 'alpha'],
-            'invoice_recipient_id' => ['nullable', Rule::in($model->guardians()->pluck('people.id')->all())],
-        ]);
-        $model->update(['country' => mb_strtoupper((string) $data['country'])] + $data);
-        app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $model->name]), url('/admin/households/'.$model->id.'/edit'));
+        $person->forceFill(self::address($request))->save();
+        app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
 
         return back()->with('status', __('portal.saved'));
+    }
+
+    /**
+     * The fields of an address as entered in the portal.
+     *
+     * @return array{street: string|null, postal_code: string|null, city: string|null, country: string|null}
+     */
+    public static function address(Request $request): array
+    {
+        $data = $request->validate([
+            'street' => ['nullable', 'string', 'max:200'], 'postal_code' => ['nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
+            'city' => ['nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', 'size:2', 'alpha'],
+        ]);
+        $value = fn (string $key): ?string => isset($data[$key]) && trim((string) $data[$key]) !== '' ? trim((string) $data[$key]) : null;
+
+        return ['street' => $value('street'), 'postal_code' => $value('postal_code'), 'city' => $value('city'), 'country' => $value('country') !== null ? mb_strtoupper((string) $value('country')) : null];
     }
 
     public function export(Request $request): Response
@@ -117,6 +128,27 @@ class PortalProfileController extends Controller
         return response()->json(app(DataExport::class)->for($person), 200, [
             'Content-Disposition' => 'attachment; filename="kasmin-data.json"', 'Cache-Control' => 'private, no-store',
         ], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
+    }
+
+    /**
+     * Asks for the deletion of the own data (V17: also in the portal, not only by the link in a mail). A task for the
+     * administrators, as by mail (CO04); asked once until it is done.
+     */
+    public function requestDeletion(Request $request): RedirectResponse
+    {
+        abort_unless($request->user() instanceof Person && ! PortalPerson::previewing($request), 403);
+        $person = $this->person($request);
+        $request->validate(['confirm' => ['accepted']]);
+        if ($this->privacy()->requestedOn($person) === null) {
+            $this->privacy()->requestDeletion($person, 'portal');
+        }
+
+        return back()->with('status', __('portal.deletion_requested'));
+    }
+
+    private function privacy(): Privacy
+    {
+        return app(Privacy::class);
     }
 
     public function confirmation(string $token): View

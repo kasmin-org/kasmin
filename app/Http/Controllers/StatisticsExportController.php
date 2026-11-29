@@ -4,7 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Models\Event;
 use App\Models\EventRole;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\ListExport;
@@ -21,8 +21,8 @@ class StatisticsExportController extends Controller
 {
     public function ageGroups(Request $request, Event $event, string $format): Response
     {
-        $user = $request->user();
-        abort_unless($user instanceof User && Permissions::allows($user, 'events') && Permissions::allows($user, 'people'), 403);
+        $person = $request->user();
+        abort_unless($person instanceof Person && Permissions::allows($person, 'events') && Permissions::allows($person, 'people'), 403);
         $data = $request->validate([
             'groups' => ['sometimes', 'integer', 'between:2,8'],
             'role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)],

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('mark_refund_done')]
-#[Description('Records that the bank transfer of a proposed refund was made on a day: the credit of the family is used up. No money is moved by this tool; only record what a human has transferred.')]
+#[Description('Records that the bank transfer of a proposed refund was made on a day: the credit of the payer is used up. No money is moved by this tool; only record what a human has transferred.')]
 #[IsDestructive]
 class MarkRefundDone extends ApiTool
 {

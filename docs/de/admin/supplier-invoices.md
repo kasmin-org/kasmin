@@ -75,7 +75,7 @@ aus Kasmin bezahlt werden können, werden aber **nicht gebucht** und sind nicht 
 gehört in die Zeit davor. Was von ihnen noch offen ist, geben Sie als Buchung am Starttag ein – *Fonds (Eigenkapital)* mit dem
 *Allgemeinen Fonds* an *Verbindlichkeiten aus Lieferungen* mit der Lieferant:in in der Zeile (*Buchhaltung → Buchungen → Neue Buchung* bietet auf diesem
 Konto die Lieferant:in an). Ihre Zahlungen werden wie üblich gebucht. Wird der Beginn der ersten Periode später nach vorne
-verschoben, bucht Kasmin diese Rechnungen dann (wie die Rechnungen an Familien).
+verschoben, bucht Kasmin diese Rechnungen dann (wie die Rechnungen, die er ausstellt).
 
 Die **Daten** der Rechnung, einer Zahlung und einer Stornierung werden wie jedes gebuchte Datum geprüft (siehe
 [Buchhaltung → Zu welcher Periode ein Datum gehört](accounting.md#zu-welcher-periode-ein-datum-gehört)): Direkt unter dem Feld zeigt
@@ -141,7 +141,7 @@ im selben Moment, wird sie einmal bezahlt; die zweite bekommt die Meldung, dass 
 - *Buchhaltung → Berichte → Offene Eingangsrechnungen* listet jede an einem Tag noch zu zahlende Rechnung: Lieferant:in,
   Nummer, Rechnungsdatum, Fälligkeit, Betrag, bezahlt, offen und die Tage überfällig, mit der Summe – als Excel, CSV oder
   PDF.
-- *Buchhaltung → Berichte → Offene Posten* zeigt die Verbindlichkeiten **je Lieferant:in**, neben dem, was Familien
+- *Buchhaltung → Berichte → Offene Posten* zeigt die Verbindlichkeiten **je Lieferant:in**, neben dem, was zahlende Personen
   schulden und was der Verein Personen schuldet.
 
 ## 5. Rest stornieren

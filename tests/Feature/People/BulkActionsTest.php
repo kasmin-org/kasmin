@@ -9,7 +9,6 @@ use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use Filament\Actions\BulkAction;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -24,12 +23,12 @@ class BulkActionsTest extends TestCase
 {
     use RefreshDatabase;
 
-    private function actAs(string $role): User
+    private function actAs(string $role): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user);
 
         return $user;

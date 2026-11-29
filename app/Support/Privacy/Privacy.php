@@ -18,8 +18,12 @@ use App\Models\Person;
 use App\Models\PublicSubmission;
 use App\Models\Refund;
 use App\Models\RegistrationAnswer;
-use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Auth\LoginLock;
+use App\Support\Mail\Notifier;
+use App\Support\People\Families;
+use App\Support\People\Guardianships;
+use App\Support\People\PersonFields;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
@@ -44,11 +48,13 @@ class Privacy
         return [
             'delete' => [
                 'contact_points' => $person->contactPoints()->count(),
-                'login' => $person->user !== null ? 1 : 0,
+                'login' => $person->mayLogIn() ? 1 : 0,
                 'form_responses' => FormResponse::query()->where('person_id', $person->id)->count(),
                 'mails' => OutgoingMail::query()->where('person_id', $person->id)->count(),
-                'family_links' => $person->households()->count() + $person->guardians()->count() + $person->wards()->count(),
+                'family_links' => $person->guardians()->count() + $person->wards()->count(),
+                'emergency_contacts' => $person->emergencyContacts()->count(),
                 'groups' => $person->groups()->count(),
+                'person_fields' => app(PersonFields::class)->countFor($person),
             ],
             'keep' => [
                 'invoices' => [
@@ -65,7 +71,8 @@ class Privacy
     }
 
     /**
-     * Anonymises a person: name replaced, birth date reduced to the year (statistics, PE12), contact data, login,
+     * Anonymises a person: name replaced, birth date reduced to the year (statistics, PE12), contact data, login (fields,
+     * sessions, links, tokens),
      * form answers, mails and family/group links deleted. Invoices within the legal retention period are kept.
      */
     public function anonymise(Person $person, string $reason): void
@@ -77,22 +84,29 @@ class Privacy
             $plan = $this->plan($person);
             $this->redact($person);
             $person->contactPoints()->delete();
-            if ($person->user !== null) {
-                $person->user->loginTokens()->delete();
-                $person->user->delete();
-            }
+            // The login (0.34): sessions, remembered devices, links and tokens end, its fields are emptied.
+            LoginLock::endEverything($person);
             FormResponse::query()->where('person_id', $person->id)->delete();
+            app(PersonFields::class)->deleteFor($person); // own fields (V8), the member number too
             OutgoingMail::query()->where('person_id', $person->id)->delete();
             RegistrationAnswer::query()->whereIn('participation_id', $person->participations()->pluck('id'))->delete();
             $person->participations()->update(['price_reason' => null, 'cancel_reason' => null, 'waitlist_flags' => null, 'waitlist_note' => null, 'skip_reason' => null]);
             DB::table('group_waitlist_entries')->where('person_id', $person->id)->delete();
             PublicSubmission::query()->where('person_id', $person->id)->delete();
-            $person->households()->detach();
+            $children = DB::table('guardianships')->where('guardian_id', $person->id)->pluck('child_id');
             DB::table('guardianships')->where('child_id', $person->id)->orWhere('guardian_id', $person->id)->delete(); // also ended ones
+            // Who the person paid for gets the next legal guardian as payer (R2).
+            foreach (Person::query()->whereIn('id', $children)->where('payer_id', $person->id)->get() as $child) {
+                Guardianships::repairPayer($child);
+            }
+            $person->emergencyContacts()->delete();
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
             $person->forceFill([
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,
+                'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'payer_id' => null,
                 'birth_date' => $person->birth_date?->copy()->startOfYear(), 'anonymised_at' => now(),
+                'remember_token' => null, 'two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'last_login_at' => null,
+                'login_locked_at' => null, 'login_locked_reason' => null, 'login_locked_by_id' => null, 'early_login_allowed_at' => null, 'early_login_allowed_by_id' => null,
             ])->save();
             Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_done', 'granted' => true, 'source' => 'admin']);
             Audit::record('privacy.anonymised', $person, null, ['reason' => $reason, 'deleted' => $plan['delete'], 'kept' => array_map(fn ($k) => $k['count'], $plan['keep'])]);
@@ -104,13 +118,17 @@ class Privacy
     {
         $name = $person->fullName();
         $anonymous = __('privacy.anonymous').' #'.$person->id;
-        $households = $person->households()->get();
+        // Answers given once for the family and kept at this person go to another child of the family in the event (R2).
+        $family = array_values(array_diff(Families::members($person->id), [$person->id]));
+        foreach (RegistrationAnswer::query()->whereNull('participation_id')->where('person_id', $person->id)->get() as $answer) {
+            $other = Participation::query()->where('event_id', $answer->event_id)->whereIn('person_id', $family)->orderBy('id')->value('person_id');
+            $other !== null ? $answer->forceFill(['person_id' => (int) $other])->save() : $answer->delete();
+        }
 
         // Import data: "before" copies and source ids of the person, the contact data and the login.
         $records = fn (string $type, array $ids) => DB::table('import_records')->where('model_type', $type)->whereIn('model_id', $ids)->delete();
         $records(Person::class, [$person->id]);
         $records(ContactPoint::class, $person->contactPoints()->pluck('id')->all());
-        $records(User::class, $person->user !== null ? [$person->user->id] : []);
         DB::table('external_ids')->where('model_type', $person->getMorphClass())->where('model_id', $person->id)->delete();
 
         // Technical copies: webhook payloads, notifications, automation plans, replies.
@@ -134,6 +152,7 @@ class Privacy
         Invoice::query()->whereIn('id', $paid)->update(['payer_name' => $anonymous, 'payer_address' => null]);
         Payment::query()->whereIn('invoice_id', $paid)->update(['payer_name' => null, 'iban' => null, 'reference' => null, 'note' => null]);
         Refund::query()->where('payer_id', $person->id)->where('created_at', '<', $limit)->update(['payer_name' => null, 'iban' => null, 'reason' => $anonymous]);
+        Payment::query()->where('payer_id', $person->id)->whereNull('invoice_id')->where('paid_on', '<', $limit)->update(['payer_name' => null, 'iban' => null, 'reference' => null, 'note' => null]);
         // Lines of bank statements that paid the person (expense claims, advances, refunds), after the retention period: no
         // name, IBAN or reference any more; date, amount and the bookings they confirm stay.
         $paidOut = DB::table('journal_lines')->where('person_id', $person->id)->distinct()->select('journal_entry_id');
@@ -144,15 +163,6 @@ class Privacy
             $line->forceFill(['description' => str_replace($name, $anonymous, $line->description)])->saveQuietly();
         }
 
-        // A family without other members: no name, address or emergency contacts any more.
-        foreach ($households as $household) {
-            if ($household->members()->whereKeyNot($person->id)->doesntExist()) {
-                $household->emergencyContacts()->delete();
-                RegistrationAnswer::query()->where('household_id', $household->id)->delete();
-                Payment::query()->where('household_id', $household->id)->whereNull('invoice_id')->where('paid_on', '<', $limit)->update(['payer_name' => null, 'iban' => null, 'reference' => null, 'note' => null]);
-                $household->forceFill(['name' => $anonymous, 'street' => null, 'postal_code' => null, 'city' => null])->save();
-            }
-        }
     }
 
     /**
@@ -166,6 +176,28 @@ class Privacy
 
         return Person::query()->whereIn('id', Consent::query()->where('kind', 'deletion_request')->where('granted', true)->pluck('person_id'))
             ->whereNotIn('id', $done)->whereNull('anonymised_at')->get();
+    }
+
+    /**
+     * A person asks for the deletion of its data (CO04): by the link in a mail or in the portal (V17). It is not carried
+     * out automatically but becomes a task for the administrators, who see what is deleted and what must be kept.
+     */
+    public function requestDeletion(Person $person, string $source): void
+    {
+        Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_request', 'granted' => true, 'source' => $source]);
+        Audit::record('privacy.deletion_requested', $person, null, ['source' => $source]);
+        app(Notifier::class)->event('deletion_requests', __('mail.notify_deletion', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
+    }
+
+    /** When the person asked for the deletion of its data and it is still open, or null. */
+    public function requestedOn(Person $person): ?Carbon
+    {
+        if (Consent::query()->where('person_id', $person->id)->where('kind', 'deletion_done')->exists()) {
+            return null;
+        }
+        $at = Consent::query()->where('person_id', $person->id)->where('kind', 'deletion_request')->where('granted', true)->latest('id')->value('created_at');
+
+        return $at !== null ? Carbon::parse($at) : null;
     }
 
     /**

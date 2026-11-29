@@ -2,7 +2,8 @@
 
 Alles, was eine Anbindung oder ein KI-Assistent braucht, läuft über **API-Tokens**. Ein Token handelt im Namen der
 Administratorin oder des Administrators, die oder der es erstellt hat, begrenzt auf die dafür gewählten **Berechtigungen (Scopes)**.
-Es funktioniert nicht mehr, sobald diese Person die Rolle Administration verliert.
+Es funktioniert nicht mehr, sobald diese Person die Rolle Administration verliert oder sich nicht mehr anmelden darf (z. B. weil
+ihre Anmeldung gesperrt ist: Die Sperre widerruft alle ihre Tokens, siehe [Anmelden](login.md#notfall-sperre)).
 
 ## API-Tokens
 
@@ -12,7 +13,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 
 | Scope | Erlaubt |
 |---|---|
-| `people:read` / `people:write` | Personen, Familien, Kontaktdaten, Erziehungsberechtigte, Mitgliedschaften, Gruppen und Mitgliedsarten lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden |
+| `people:read` / `people:write` | Personen, Kontaktdaten, Erziehungsberechtigte und wer zahlt, Mitgliedschaften, Gruppen, Mitgliedsarten und die Werte von Stammdatenfeldern lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Runden, Dokumente, Vorlagen, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan), Reihen, Vorlagen, Runden und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
 | `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Pauschalen einer Veranstaltung lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Lieferanten und Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben, Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren und Lieferanten ändern, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen |
 | `mail:read` / `mail:write` | Mailvorlagen und ihre Versionen, Aussendungen, das Mailprotokoll, unzustellbare Adressen und Absenderprofile lesen / Vorlagen ändern und wiederherstellen, Aussendungen anlegen, vorbereiten und freigeben |
@@ -22,11 +23,12 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 | `approvals:decide` | Freigaben entscheiden (und Läufe direkt starten). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `import:write` | Personen importieren, Importe zurückrollen |
 | `audit:read` | das Audit-Protokoll, Einwilligungen und Löschanfragen lesen; mit `people:read` die Daten einer Person exportieren |
-| `health:read` | vertrauliche Werte von Formularen, z. B. des Sicherheitsblatts, und die vertraulichen Listen einer Veranstaltung (absichtlich getrennt; jeder Lesezugriff wird protokolliert) |
-| `health:write` | vertrauliche Werte ändern; die Erziehungsberechtigten müssen sie im Portal bestätigen |
-| `settings:write` | Einstellungen lesen und ändern – nicht Bankdaten, öffentliche Adresse, Testmodus, Einbettung, Zeitzone und KI-Einstellungen; Absenderprofile ändern; Webhooks |
+| `health:read` | vertrauliche Werte von Formularen, z. B. des Sicherheitsblatts, und die vertraulichen Listen einer Veranstaltung (absichtlich getrennt; jeder Lesezugriff wird protokolliert); mit `people:read` die Notfallkontakte einer Person; die Werte von Stammdatenfeldern des Bereichs *Sicherheit* (`health:write` zum Ändern) |
+| `health:write` | vertrauliche Werte ändern; die Erziehungsberechtigten müssen sie im Portal bestätigen; mit `people:write` die Notfallkontakte einer Person |
+| `settings:write` | Einstellungen lesen und ändern – nicht Bankdaten, öffentliche Adresse, Testmodus, Einbettung, Zeitzone und KI-Einstellungen; Absenderprofile ändern; Webhooks; Stammdatenfelder anlegen, ändern und löschen |
 | `roles:write` | Rollen geben und nehmen – nie die Rolle Administration. Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `privacy:write` | Personen anonymisieren (kann nicht rückgängig gemacht werden). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
+| `logins:write` | die Anmeldung einer Person sperren und die Sperre aufheben (Notfall-Aktion). Über MCP zusätzlich `approvals:decide`. Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 
 Begrenzung: 120 Anfragen pro Minute und Token.
 
@@ -38,19 +40,20 @@ Basisadresse `https://your-kasmin.example/api/v1`, Header `Authorization: Bearer
   (OpenAPI 3.1 als JSON: `/docs/api.json`; jede Version liefert außerdem `openapi.json` mit).
 - Alles, was die Verwaltung kann, gibt es auch hier (siehe den [Vergleich](#vergleich-verwaltung-rest-und-mcp)
   am Ende). Ein Endpunkt ruft dieselbe Funktion auf wie die Seite. Mails, Einträge im Audit-Protokoll und Regeln sind also dieselben.
-- Listen, die lang werden können (`/people`, `/households`, `/events`, `/invoices`, `/payments`, `/refunds`,
+- Listen, die lang werden können (`/people`, `/events`, `/invoices`, `/payments`, `/refunds`,
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`), kommen in Seiten:
   `page` und `per_page` (Voreinstellung 50, höchstens 200) in der Anfrage und `meta` mit `total`, `page` und `last_page` in
-  der Antwort. Sie sind nach dem Neuesten sortiert, Personen und Familien nach Namen.
+  der Antwort. Sie sind nach dem Neuesten sortiert, Personen nach Namen.
 - Anlegen antwortet mit `201`. Wo es den Eintrag schon gab (eine Person, die schon Mitglied der Gruppe
-  in `POST /groups/{id}/members` oder der Familie ist oder schon erziehungsberechtigt ist), lautet die Antwort `200`, und nichts
+  in `POST /groups/{id}/members` ist oder schon erziehungsberechtigt ist), lautet die Antwort `200`, und nichts
   ändert sich. Eine Anfrage, die die Verwaltung ablehnen würde, antwortet mit `422` und einer `message`; ein fehlender Scope mit `403`.
 - Die API ist nur für die Verwaltung gedacht: Ein Token handelt immer für eine Administratorin oder einen Administrator, und es gibt keine API für
-  Familien oder andere Personen im Portal.
-- IDs von Personen, Familien und Veranstaltungen sind ihre öffentlichen IDs (ULIDs), keine Nummern der Datenbank. Alles andere
+  Erziehungsberechtigte oder andere Personen im Portal.
+- IDs von Personen und Veranstaltungen sind ihre öffentlichen IDs (ULIDs), keine Nummern der Datenbank. Alles andere
   (Teilnahmen, Rechnungen, Zahlungen, Gruppen, Einteilungen, Einheiten, Mitgliedsarten, Rollen, Formulare, Mailvorlagen,
   Automatisierungen, Raten …) hat eine Nummer – siehe [IDs und Namen](#ids-und-namen).
-- `GET /me` zeigt das verwendete Token: Name, Scopes, Ablauf und die Person, für die es handelt.
+- `GET /me` zeigt das verwendete Token: Name, Scopes, Ablauf und die Person, für die es handelt (`person` mit `id` und `name`;
+  BREAKING 0.34: bis 0.33 `user`).
 
 ### IDs und Namen
 
@@ -90,18 +93,64 @@ Scopes `people:read` / `people:write`.
 
 - `GET|POST /people`, `GET|PATCH /people/{id}` – suchen (`search`, `group`, `updated_since`), lesen, anlegen (die
   Felder einer Importzeile, festgehalten als Import, der zurückgerollt werden kann) und Name, Geburtsdatum, Geschlecht
-  und Sprache ändern.
+  und Adresse ändern (`street`, `postal_code`, `city`, `country` mit zwei Buchstaben, z. B. `AT`). `GET /people/{id}` zeigt
+  `address` und `payer` (ID und Name der zahlenden erziehungsberechtigten Person, `null` ohne Erziehungsberechtigte); bis 0.33
+  stand dort `families`.
 - Kontaktdaten: `GET|POST /people/{id}/contact-points` (`type` `email` oder `phone`, `value`, `purposes`,
-  `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Die Adresse, mit der sich eine Person anmeldet, kann nicht entfernt werden.
-- Erziehungsberechtigte: `GET|POST /people/{id}/guardians` (`guardian` = ID der Person),
-  `DELETE /people/{id}/guardians/{guardian id}` beendet die Erziehungsberechtigung. Die Einstellung *Erziehungsberechtigte pro Familie (höchstens)*
-  gilt auch hier; Familien werden nicht geändert.
+  `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Eine E-Mail-Adresse mit `login` in `purposes` ist eine
+  Anmelde-Adresse ([Anmelden](login.md#wer-sich-anmelden-darf)); eine Adresse kann nur die Anmeldung einer Person sein – eine zweite
+  antwortet mit `422`. Eine **bestätigte** Anmelde-Adresse kann nicht entfernt werden (`422`): Die Person ändert sie im Portal;
+  solange ihre Anmeldung gesperrt ist, ersetzen Administrator:innen sie in der Verwaltung. Ein Token gibt einer Person mit einer
+  Rolle für die Verwaltung nie eine neue Anmelde-Adresse (`403`).
+- Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
+  `refusal` (`anonymised`, `locked`, `no_address` oder `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`,
+  `second_factor`, `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht über MCP), `early_login_allowed_at` und `minimum_age`.
+  `POST /people/{id}/login/early` (`people:write`, `allowed` `true` oder `false`) erlaubt einem Kind die Anmeldung vor dem
+  Mindestalter der Einstellungen oder nimmt sie zurück (das Kind wird überall abgemeldet); `422`, wenn die Person das Mindestalter
+  erreicht hat. Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,
+  höchstens 500 Zeichen) beendet sofort alle Sitzungen, Links in Mails, Anmeldecodes, Freigabe-Links und API-Tokens der Person;
+  `POST /people/{id}/login/unlock` (freiwillig `note`) hebt sie auf. Die eigene Anmeldung und die letzte Administration, die sich
+  anmelden kann, werden abgelehnt (`403`), eine zweite Sperre oder ein Aufheben ohne Sperre antwortet mit `422`. Alle vier
+  antworten mit der Anmeldung, wie `GET /people/{id}/login` sie zeigt.
+- Erziehungsberechtigte: `GET|POST /people/{id}/guardians` (`guardian` = ID der Person; die Antwort führt die laufenden
+  Erziehungsberechtigten an, `pays` kennzeichnet die zahlende Person), `DELETE /people/{id}/guardians/{guardian id}` beendet die
+  Erziehungsberechtigung heute. Die zuerst verknüpfte erziehungsberechtigte Person zahlt; endet die Erziehungsberechtigung der
+  zahlenden Person, zahlt die nächste. `POST` antwortet mit `422` und der Meldung, wo die Verwaltung ablehnt: mehr als
+  *Erziehungsberechtigte pro Kind (höchstens)*, eine Person, die *Erziehungsberechtigung endet mit Alter* erreicht hat, die Person
+  selbst oder ihr eigenes Kind – und immer, solange *Kinder und Erziehungsberechtigte verwenden* aus ist.
+- Wer zahlt: `PUT /people/{id}/payer` (`payer` = ID einer laufenden erziehungsberechtigten Person des Kindes): Die Rechnungen für das
+  Kind und ihre Guthaben gehen ab jetzt an diese Person; jemand anderer ergibt `422`. Familien werden nicht gespeichert, die Endpunkte
+  `/households` aus 0.33 gibt es nicht mehr – siehe [Familien](families.md).
+- Notfallkontakte – Sicherheitsdaten wie die Liste *Notfallkontakte* einer Veranstaltung, sie brauchen also auch `health:read` /
+  `health:write`: `GET /people/{id}/emergency-contacts` – `all` wie auf dem Sicherheitsblatt (zuerst die Erziehungsberechtigten,
+  dann die weiteren Kontakte der Person und ihrer Erziehungsberechtigten) und `own`, die weiteren Kontakte, die die Person
+  eingetragen hat. `PUT /people/{id}/emergency-contacts` mit `contacts` (jeder mit `name` und `phone`, wahlweise `relation` und
+  `note`; `[]` entfernt sie) ersetzt die eigenen; sie gelten für die Person und für ihre Kinder. Mehr als 10 oder ein Kontakt ohne
+  `name` oder `phone` ergibt `422`.
 - Mitgliedschaften einer Person: `GET|POST /people/{id}/memberships` (`type` = ID oder Name einer Mitgliedsart, `starts_on`,
-  `ends_on`), `PATCH /people/{id}/memberships/{number}` mit `ends_on` beendet eine Mitgliedschaft (`null` lässt sie wieder
-  laufen). Eine Person hat pro Art höchstens eine laufende Mitgliedschaft.
+  `ends_on`, `joining_fee`, `joining_fee_installments`; die Antwort hat `status` `running`, `future` oder `ended`),
+  `PATCH /people/{id}/memberships/{number}` mit `ends_on` beendet eine Mitgliedschaft (`null` lässt sie wieder laufen),
+  `starts_on` korrigiert den ersten Tag, `DELETE /people/{id}/memberships/{number}` löscht eine irrtümlich eingetragene. Zwei
+  Mitgliedschaften derselben Art überschneiden sich nie (422). `POST /memberships/end` (`people`, `ends_on`, optional `type`)
+  beendet die Mitgliedschaften mehrerer Personen zu einem Tag. Siehe [Mitgliedschaften](memberships.md).
 - Mitgliedsarten: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = ID oder Name; `name`,
   eindeutig, `pays_fee`, `fee`, `revenue_account` und `cost_center`: worauf der Beitrag in der
-  Buchhaltung gebucht wird, die ID oder der genaue Name; `null` leert).
+  Buchhaltung gebucht wird, die ID oder der genaue Name; `null` leert; `joining_fee`, `joining_fee_installments`, `first_year` =
+  `full`, `cutoff` oder `monthly`, `first_year_from` = `MM-TT`, `first_year_percent`).
+- Newsletter einer Person: `GET|PUT /people/{id}/newsletter` (`subscribed`), siehe [Newsletter](newsletter.md).
+- Stammdatenfelder ([Stammdatenfelder](person-fields.md)): `GET /person-fields` führt die Felder mit ihren
+  Einstellungen an, mit den Scopes, die ihre Werte brauchen, und dem Platzhalter für Mails; `POST /person-fields`,
+  `PATCH /person-fields/{field}` und `DELETE /person-fields/{field}` (`{field}` = ID oder Name; ein Feld mit Werten zu
+  löschen braucht `"confirm": true`) brauchen `settings:write`. Die Werte einer Person: `GET /people/{id}/fields` (auch
+  Teil von `GET /people/{id}` als `fields`) und `PATCH /people/{id}/fields` mit `{"values": {"Mitgliedsnummer": "M-0042",
+  "Dienste": ["Küche"], "Ausweis gültig bis": "2029-05-31"}}` – alle werden zuerst geprüft, nichts wird gespeichert,
+  wenn einer falsch ist; `null` leert ein Feld, das kein Pflichtfeld ist. Ein Feld, dessen Bereich nicht *Personen* ist,
+  braucht zusätzlich dessen Scope (*Sicherheit* → `health:read` / `health:write`, *Finanzen* → `finance:…`).
+  `POST /person-fields/{field}/numbers` (`people:write`) vergibt die nächsten automatischen Nummern an `people` (IDs)
+  oder an alle ohne Nummer. `GET /people` filtert mit `field` (ID oder Name) und `field_value`, oder `field_from` /
+  `field_to` für Zahlen und Datumswerte, z. B. `?field=Erste Hilfe bis&field_to=2027-06-30`. `portal` (`hidden` – die
+  Voreinstellung –, `visible`, `editable`) sagt, ob die Person das Feld im Portal sieht und ändert; eine automatische
+  Nummer ist nie `editable` (sie wird `visible`).
 - Doppelte Einträge: `GET /duplicates` führt die Paare an, die wahrscheinlich dieselbe Person sind, mit dem Grund.
   `POST /duplicates/merge` (`keep`, `duplicate` und `fields` wie `{"birth_date": "duplicate"}` für die Werte,
   die vom doppelten Eintrag kommen sollen) verschiebt alles zur Person, die bleibt, und löscht den doppelten Eintrag – das
@@ -112,24 +161,13 @@ Scopes `people:read` / `people:write`.
   Definition eines Formulars (`settings:write` zum Ersetzen); `PUT` mit einem Namen, den kein Formular hat, legt ein neues
   Formular an. Die Definition ist dieselbe Datei wie *Exportieren* in der Verwaltung: Sie enthält die internen Schlüssel
   des Formulars und seiner Felder, damit sie in eine andere Installation passt. Ein Feld ohne `key` ist ein neues Feld.
+  Ein Personenformular hat `applies_to` (`all`, `children` – Personen mit einer laufenden Erziehungsberechtigung –,
+  `adults`); eine Frage einer Veranstaltung kann vom Typ `person_field` sein, mit `options.person_field` = dem internen
+  Schlüssel eines Stammdatenfelds (`GET /person-fields`): Speichern braucht das Recht, dieses Feld zu ändern, und
+  automatische Nummern lassen sich nicht abfragen.
 
 Beispiel: `POST /people/{id}/memberships` mit `{"type": "Ordentliches Mitglied (Team, Vorstand)", "starts_on": "2027-01-01"}`
 (oder der `id` aus `GET /membership-types`).
-
-### Familien
-
-Scopes `people:read` / `people:write`.
-
-- `GET /households` (`search`), `GET /households/{id}` – mit Mitgliedern und `invoice_recipient`.
-- `POST /households` (`name`, `street`, `postal_code`, `city`, `country`) legt eine Familie ohne
-  Mitglieder an; `PATCH /households/{id}` ändert sie. `invoice_recipient` ist die ID einer der erziehungsberechtigten Personen der
-  Familie (`null` = wird automatisch gewählt); jemand anderer wird abgelehnt.
-- `POST /households/{id}/members/{person}` mit `role` `guardian` (erziehungsberechtigt) oder `child` fügt eine Person hinzu oder
-  ändert ihre Rolle; `DELETE /households/{id}/members/{person}` nimmt sie heraus. Wie in der Verwaltung werden die
-  Erziehungsberechtigten einer Familie die Erziehungsberechtigten ihrer Kinder; eine beendete Erziehungsberechtigung bleibt beendet, und
-  wer aus einer Familie herausgenommen wird, bleibt erziehungsberechtigt.
-
-Beispiel: `POST /households` mit `{"name": "Familie Esche", "street": "Eichenweg 1", "postal_code": "1010", "city": "Wien", "country": "AT"}`.
 
 ### Rollen
 
@@ -142,8 +180,12 @@ Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
 - **Ein Token kann die Rolle `administrator` nie geben oder nehmen** (403). In der Verwaltung dürfen nur Administratorinnen und Administratoren
   Rollen ändern; ein Token ist kein Mensch, deshalb bleibt diese Rolle dort bei einem Menschen. Die letzte Administration
   kann nirgends entfernt werden.
-- Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt, bekommt auch einen Zugang für ihre erste E-Mail-Adresse, wie in der
-  Verwaltung. Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
+- Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt und keine Anmelde-Adresse hat, bekommt ihre primäre E-Mail-Adresse
+  als Anmelde-Adresse, wie in der Verwaltung. Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
+- Rollen von Gruppen, die von Hand gepflegt werden ([Rollen über Gruppen](roles.md#rollen-über-gruppen)): `GET /groups/{number}/roles`,
+  `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – mit `roles:write`, über MCP
+  zusätzlich `approvals:decide`; die Rolle Administrator:in wird abgelehnt (403), Gruppen nach Regeln oder mit Warteliste antworten
+  mit 422. `GET /people/{id}/roles` zeigt die Rollen über Gruppen in `via_groups`.
 
 ### Veranstaltungen und Teilnehmende
 
@@ -218,6 +260,9 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/lists` – die Listen, die das Token lesen darf, mit Titeln.
 - `GET /events/{id}/lists/{key}` (`role` optional) – `headers` und `rows` wie auf der Seite *Listen*. `events:read`
   genügt für `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` und `missing`.
+- `fields` (IDs oder Namen von Stammdatenfeldern, `fields=Größe,Dienstgrad` oder `fields[]=…`) fügt sie als Spalten von
+  `participants` hinzu. Jedes braucht zusätzlich den Scope seines Bereichs (*Personen* → `people:read`, *Sicherheit* →
+  `health:read` …): sonst `403`, `422` für ein unbekanntes Feld oder eine andere Liste.
 - Die Listen aus dem Sicherheitsblatt – `emergency`, `kitchen`, `medical`, `medication`, `insurance`, `swimmers`,
   `consents`, `changes` – sind vertraulich: Sie brauchen zusätzlich `health:read`, und jeder Lesezugriff steht im
   Audit-Protokoll (`list.viewed`), wie in der Verwaltung.
@@ -225,7 +270,14 @@ Scopes `events:read` / `events:write`.
 ### Gruppen
 
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH /groups/{number}`,
-`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`.
+`POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. Eine Gruppe zeigt ihre `roles`; die
+Mitglieder einer Gruppe mit Rollen ändert nur ein Token einer Administratorin oder eines Administrators, das zusätzlich `roles:write`
+hat (über MCP auch `approvals:decide`), sonst 403.
+
+Eine Regel auf ein Stammdatenfeld (auch als Bedingung einer eigenen Automation): `{"field": "person_field",
+"person_field": "Dienstgrad", "op": "equals", "field_value": "Korporal"}` – `op` ist `filled`, `equals`, `contains` oder
+`range` (mit `from` / `to`; Datumswerte auch als `today`, `today+30`, `today-7`). Das Token muss das Feld sehen (sonst
+`403`); ein unbekanntes Feld ist `422`.
 
 ### Rechnungen, Zahlungen und Rückzahlungen
 
@@ -244,7 +296,7 @@ Scopes `finance:read` / `finance:write`.
   *Ausstellen und senden*; mit `send` `false` wird er nur ausgestellt. `POST /invoices/{number}/send` sendet eine ausgestellte
   Rechnung noch einmal. Nur Entwürfe können ausgestellt werden, und Entwürfe können nicht gesendet werden.
 - `POST /invoices/{number}/cancel` mit `reason` (**Pflicht**, steht auf der Gutschrift) storniert eine ausgestellte
-  Rechnung mit einer Gutschrift. Zahlungen zur Rechnung werden ein Guthaben der Familie mit einem Vorschlag zur Rückzahlung. Die
+  Rechnung mit einer Gutschrift. Zahlungen zur Rechnung werden ein Guthaben der zahlenden Person mit einem Vorschlag zur Rückzahlung. Die
   Antwort ist die Gutschrift.
 - `POST /invoices/{number}/payments` (`amount`, `paid_on`, `method`, `note`) erfasst eine Zahlung.
 - `GET /payments` (`match` = `auto`, `manual`, `suggested`, `unmatched`, `credit`, `refunded`, `other`). `unclear` `true`
@@ -252,14 +304,16 @@ Scopes `finance:read` / `finance:write`.
   wird. `POST /payments/{number}/assign` ordnet eine noch nicht zugeordnete (oder auf ein anderes Konto gebuchte) Zahlung einer
   offenen Rechnung zu (`invoice` = ihre Nummer; ohne sie wird die vorgeschlagene Rechnung bestätigt); die Buchhaltung bucht sie am
   Tag der Zuordnung von *Ungeklärte Zahlungen* auf die Forderungen. Was zu viel bezahlt wurde, wird ein Guthaben mit einem
-  Vorschlag zur Rückzahlung.
+  Vorschlag zur Rückzahlung. `credit_of` ist die ID der Person, der ein Guthaben gehört – die zahlende Person der Rechnung (bis
+  0.33 `family`).
 - `POST /payments/{number}/book-elsewhere` bucht eine Zahlung, die keine Rechnungszahlung ist – eine Spende, eine Förderung, eine
   Überweisung von einem eigenen Konto –, auf ein anderes Konto: `account` (ID, genauer Name oder Kontonummer; Ertrags-, Aufwands-,
   Verbindlichkeits- oder sonstiges Vermögenskonto oder ein anderes eigenes Bank- oder Kassakonto), `cost_center` (bei Erträgen und
   Aufwänden), `text` und `date` (ohne Angabe der Zahlungstag bzw. heute, wenn dessen Periode abgeschlossen ist; er braucht eine
   offene Periode). Die Antwort enthält `booked_elsewhere`. MCP: `book_payment_elsewhere`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` mit `date` (der Tag der
-  Überweisung, nicht in der Zukunft), `POST /refunds/{number}/keep`, wenn die Familie das Guthaben behält.
+  Überweisung, nicht in der Zukunft), `POST /refunds/{number}/keep`, wenn die zahlende Person das Guthaben behält.
+  `credit_of` ist die Person, der das Guthaben gehört, wie bei Zahlungen.
 - `GET /invoice-archive` (`search`, `status`) – die Rechnungen aus dem bisherigen System, nur zum Lesen.
 - Nur in der Verwaltung: der Bankimport aus einer Datei, das Aufteilen einer Zahlung auf mehrere Rechnungen, das Verwenden eines Guthabens für
   eine andere Rechnung und der ermäßigte Preis eines Platzes.
@@ -299,7 +353,8 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
 - **Perioden:** `GET|POST /accounting/periods` (`name`, `starts_on` – nur bei der ersten Periode, später der Tag nach der letzten –,
   `ends_on`). `PATCH /accounting/periods/{id}` ändert `name`, `starts_on` und `ends_on` einer offenen Periode; `moved` sagt, wie
   viele Buchungen jetzt zu einer anderen Periode gehören, mit `dry_run` `true` wird nichts gespeichert. Kasmin legt nie selbst
-  eine Periode an.
+  eine Periode an. Eine neue Periode beginnt ohne Budget; `copy_budgets` `true` (Standard `false`) übernimmt das Budget der letzten
+  Periode.
 - **Buchungsdatum:** `GET /accounting/booking-date?date=2028-01-03` sagt, ob an dem Tag gebucht werden kann, so wie es die
   Datumsfelder der Verwaltung zeigen: `bookable`, die `period` (die des Tages, sonst die erste oder letzte, die im Weg ist) und die
   `message`, die eine Buchung an dem Tag bekommt (`null`, wenn gebucht werden kann). Jeder Endpunkt, der an einem Tag ohne offene
@@ -313,6 +368,12 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   Budget dieses Kontos, z. B. `{"cost_center": "Sommerlager", "account": "Verpflegung", "amount": 2000}`. `0` entfernt eines; was
   nicht angeführt ist, bleibt. Eine Kostenstelle mit Budgets je Konto hat deren Summe als geplantes Ergebnis: ein vorher eingetipptes
   wird entfernt, ein anderes mit `422` abgelehnt. Auch abgeschlossene Perioden lassen sich planen. MCP: `get_budgets`, `save_budgets`.
+  `POST /accounting/periods/{id}/budgets/copy` übernimmt das Budget der Periode davor (für die in der Periode aktiven Kostenstellen):
+  sofort, solange die Periode keinen Budget-Wert hat; hat sie welche, nur mit `confirm_overwrite` `true` – ohne antwortet es mit `422`
+  und deren Zahl (`values`), und nichts ändert sich, z. B. `{"message": "The period 2028 already has budget values (2). …",
+  "values": 2}`. Dann wird das ganze Budget der Periode ersetzt; die Antwort ist das Budget mit `from`, `copied` und `replaced`.
+  Abgelehnt (`422`) bei einer abgeschlossenen Periode, ohne Periode davor oder wenn diese kein Budget für die aktiven Kostenstellen
+  hat. MCP: `copy_budgets` (fragen Sie den Menschen, bevor Sie `confirm_overwrite` senden).
 - **Umlageschlüssel:** `GET /accounting/periods/{id}/allocation-keys` (einer je umzulegender Kostenstelle),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` mit `rules` (`target`, `kind` = `fixed`, `percent`, `rest` oder
   `share`, `amount` bei `fixed`, `percent` bei `percent`) ersetzt den Schlüssel einer umzulegenden Kostenstelle in einer offenen
@@ -504,9 +565,11 @@ Scopes `mail:read` / `mail:write`.
 - **Texte sind einzelne Werte.** Namen, Bezeichnungen und Texte (Formulare mit ihren Feldern und Auswahlmöglichkeiten, Mitgliedsarten,
   Automatisierungen, Bezeichnungen von Raten, Stornobedingungen, Mailvorlagen) sind einfache Zeichenketten. Bis 0.27 waren
   sie Objekte mit einem Text pro Sprache (`{"de": …, "en": …}`); solche Eingaben werden weiter angenommen, und es wird der Text in
-  der Sprache der Installation genommen. Personen und Familien haben kein `locale` mehr.
+  der Sprache der Installation genommen. Personen haben kein `locale` mehr.
 - Versionen: `GET /mail-templates/{template}/versions` und `POST /mail-templates/{template}/versions/{version}/restore`.
   Das Wiederherstellen erzeugt eine neue Version; nichts geht verloren.
+- Newsletter ([Newsletter](newsletter.md)): `GET /newsletter`, `PATCH /newsletter` (`settings:write`: `enabled`, `form`, `ask`),
+  `GET /newsletter/subscribers`; eine Aussendung mit `"newsletter": true` geht nur an Eingetragene.
 - `GET|POST /mailings` (`template` = ID oder Name der Vorlage), `GET /mailings/{number}`, `POST /mailings/{number}/prepare`,
   `POST /mailings/{number}/release` (bittet um die Freigabe, außer das Token hat `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – das Mailprotokoll mit dem gespeicherten Text. **Persönliche Links zur Anmeldung und zur
@@ -537,7 +600,8 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 - `GET /deletion-requests` – Personen, die die Löschung beantragt haben, mit dem, was gelöscht würde und was erhalten bliebe.
 - `GET /people/{id}/export` – die Kopie der Daten einer Person und der Kinder, für die sie erziehungsberechtigt ist,
   dieselbe wie in der Verwaltung. Braucht `audit:read` und `people:read`, und `health:read`, wenn der Export
-  Antworten auf vertrauliche Fragen enthält (z. B. ein Sicherheitsblatt). Jeder Export steht im Audit-Protokoll.
+  Antworten auf vertrauliche Fragen (z. B. ein Sicherheitsblatt) oder Notfallkontakte enthält, die die Person eingetragen hat.
+  Jeder Export steht im Audit-Protokoll.
 - `POST /people/{id}/anonymise` mit `reason`. Das kann nicht rückgängig gemacht werden. Mit `preview` `true` wird nichts geändert, und
   die Antwort zeigt, was gelöscht würde und was erhalten bliebe. Wo die Verwaltung ablehnt – z. B. weil die Person noch eine
   Rolle hat –, lautet die Antwort `422` mit `reasons`.
@@ -565,7 +629,10 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   sind: `approver_roles` zeigt dann die voreingestellten Rollen. Eine leere Liste für `approver_roles` stellt die Voreinstellung
   wieder her.
 - In `config` sind Mailvorlagen (`template`, `steps[].template`) und das Formular der Erinnerung an das Sicherheitsblatt
-  (`form`) in der Antwort IDs; eine Anfrage kann IDs oder Namen senden. Die Rate eines Rechnungslaufs (`installment`) ist ihre
+  (`form`) in der Antwort IDs; eine Anfrage kann IDs oder Namen senden. Ein Schritt `invoice` bucht auf `revenue_account` und
+  `cost_center` (ID oder genauer Name eines aktiven Ertragskontos und einer Kostenstelle; leer für *Sonstige Einnahmen* und deren
+  Standard-Kostenstelle); die Antwort zeigt beide mit Name und ID (`revenue_account_id`, `cost_center_id`). Die Rate eines
+  Rechnungslaufs (`installment`) ist ihre
   Stelle im Ratenplan der Veranstaltung, für die die Automatisierung läuft: `pos:1`, `pos:2`, `pos:3` … oder `pos:last`. Ein
   Schlüssel einer Rate aus früheren Versionen (z. B. `deposit`) funktioniert weiter.
 - Eigene Automatisierungen (`automations:write`): `POST /automations` mit `name` (eindeutig), `trigger` und `config`
@@ -579,9 +646,16 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 ### Import, Einstellungen und Audit-Protokoll
 
 - `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
-  `POST /imports/{number}/rollback` (`import:write`).
-- `GET|PATCH /settings` (`settings:write`).
-- `GET /audit` (`audit:read`).
+  `POST /imports/{number}/rollback` (`import:write`). Stammdatenfelder sind Spalten `field:<interner Schlüssel, ID oder
+  Name>`, z. B. `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; das Token braucht das Recht,
+  sie zu ändern (`people:write`, `health:write` für *Sicherheit* …), sonst ist die Zeile ein Fehler.
+- `GET|PATCH /settings` (`settings:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
+  ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `max_guardians` zählt
+  pro Kind.
+- `GET /audit` (`audit:read`; `category` – ein oder mehrere Schlüssel wie `finance` oder `security,privacy`, siehe
+  [Datenschutz](privacy.md#kategorien-des-protokolls) –, `action` als Anfang, z. B. `login.`, `actor_type`, `from`, `to`). Jeder
+  Eintrag hat seine `category`; nur die Kategorien, die die Person des Tokens sehen darf, werden gezeigt. Personen haben die
+  Akteursart `person` (BREAKING 0.34: bis 0.33 `user`; das Update ändert die alten Einträge).
 
 ### Webhooks über die API
 
@@ -595,7 +669,9 @@ Scope `settings:write` (in der Verwaltung: Administratorinnen und Administratore
 ### Nur in der Verwaltung
 
 Eigene Benachrichtigungen (über welche Ereignisse eine Person informiert wird) gehören der angemeldeten Person, deshalb gibt es dafür
-keinen Endpunkt. API-Tokens, Systemstatus, Datensicherungen und Updates gibt es absichtlich nur in der Verwaltung.
+keinen Endpunkt. API-Tokens, Systemstatus, Datensicherungen und Updates gibt es absichtlich nur in der Verwaltung – und
+ebenso das Sichern des Schlüssels der Installation (APP_KEY): Er öffnet jeden verschlüsselten Wert, ein Token bestätigt
+nie neu, und ein Assistent würde den Schlüssel an seinen Anbieter weitergeben ([System → Schlüssel sichern](system.md#warum-nicht-über-die-rest-api-oder-mcp)).
 
 ## Anfragen sicher wiederholen
 
@@ -607,7 +683,9 @@ die erste noch läuft, bekommen Sie 409.
 
 Ohne Token, für Ihre eigene Website: `GET /api/v1/public/events`, `GET /api/v1/public/forms/{name}` und
 `POST /api/v1/public/forms/{name}`. Verfügbar sind nur Veranstaltungen mit öffentlicher Seite und aktive Formulare. Das Absenden eines Formulars sendet nur die
-Mail zur Bestätigung, und die Antwort ist für bekannte und unbekannte Adressen dieselbe.
+Mail zur Bestätigung, und die Antwort ist für bekannte und unbekannte Adressen dieselbe. Eine Frage auf ein
+Stammdatenfeld wird wie eine Frage der Art des Felds beschrieben (`text`, `number`, `date`, `select` mit seinen
+`choices`, `multiselect`).
 
 ## MCP für KI-Assistenten
 
@@ -623,9 +701,11 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Token | `who_am_i` | – |
 | Personen | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Kontaktdaten | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
-| Erziehungsberechtigte | `list_guardians` / `add_guardian`, `end_guardianship` | `people:read` / `people:write` |
-| Familien | `list_households`, `get_household` / `create_household`, `update_household`, `add_household_member`, `remove_household_member` | `people:read` / `people:write` |
+| Anmeldung einer Person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **und** `approvals:decide` |
+| Erziehungsberechtigte, wer zahlt | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
+| Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership` | `people:read` / `people:write` |
+| Stammdatenfelder | `list_person_fields`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Sicherheit*: `health:read`, `health:write`, über MCP nur mit „Alle Daten“) |
 | Rollen | `list_roles`, `list_person_roles` / `assign_role`, `remove_role` | `people:read` / `roles:write` **und** `approvals:decide` |
 | Doppelte Einträge | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Gruppen | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
@@ -638,7 +718,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Rechnungen | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
-| Buchhaltung: Perioden, Schlüssel, Abschluss | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
+| Buchhaltung: Perioden, Schlüssel, Abschluss | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period`, `copy_budgets` | `finance:read` / `finance:write` |
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
 | Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
@@ -689,23 +769,28 @@ den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern 
 - eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
   Verwaltung öffnen. Die zwei Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle
   *administrator* kann mit einem Token nie gegeben oder genommen werden, wie in der REST-API;
-- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier`): Die IBAN entscheidet, wohin Geld geht.
+- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier`): Die IBAN entscheidet, wohin Geld geht;
+- eine Anmeldung zu sperren oder die Sperre aufzuheben (`lock_login`, `unlock_login`): Ein Assistent darf niemanden von sich aus
+  aussperren. Die zwei Tools werden nur mit `logins:write` **und** `approvals:decide` angeboten, und der Assistent wird angewiesen,
+  nur auf ausdrücklichen Wunsch eines Menschen zu handeln.
 
 Über MCP erstellt Kasmin außerdem keine SEPA-Datei: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), und
 `pay_expense_claims` von einem Bankkonto erfasst nur die Auszahlung – der Assistent erfasst, was ein Mensch bezahlt hat, denn eine
 dafür erstellte Datei bekäme niemand.
 
-Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`, `settings:write`, `roles:write` und `finance:write`.
+Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`, `settings:write`, `roles:write`, `logins:write` und
+`finance:write`.
 
 **Gesundheits- und Sicherheitsdaten folgen der Einstellung „KI-Verarbeitung erlaubt“.** Mit „Nicht vertrauliche Daten“ zählen die Scopes
 `health:read` und `health:write` über MCP nicht, was immer das Token hat:
 
 - `get_event_list` lehnt die vertraulichen Listen ab (Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen,
   Einwilligungen, Änderungen), und `list_event_lists` nennt sie nicht;
+- `get_emergency_contacts` und `save_emergency_contacts` werden abgelehnt;
 - `get_person_form` lässt die Antworten auf vertrauliche Fragen weg (ihre Felder stehen in `hidden`), und
   `update_person_form` lehnt es ab, sie zu schreiben;
 - `export_person_data` wird abgelehnt, wenn der Export Antworten auf vertrauliche Fragen oder Notfallkontakte
-  der Familie enthält;
+  enthält, die die Person eingetragen hat;
 - `list_public_submissions` zeigt nie Antworten auf vertrauliche Fragen, bei jeder Einstellung.
 
 Mit „Alle Daten“ zählen die Scopes wie in der REST-API, und jeder Lesezugriff auf vertrauliche Daten steht im Audit-Protokoll.
@@ -744,9 +829,9 @@ Beispiel für die Konfiguration eines MCP-Clients (das genaue Format hängt vom 
 
 Empfehlung: Geben Sie einem KI-Assistenten `automations:run`, aber nicht `approvals:decide` – er kann Läufe vorbereiten, die
 Freigebenden entscheiden per E-Mail. Geben Sie ihm `automations:write` nur, wenn er Automatisierungen einrichten soll; ohne
-`approvals:decide` bleiben die Freigaben, wie sie sind. Geben Sie `finance:write`, `privacy:write`, `settings:write` und
-`roles:write` nur für die jeweilige Aufgabe und mit einem Ablaufdatum: Damit kann ein Assistent ohne eine zweite Person Rechnungen
-ausstellen und stornieren, Personen anonymisieren und Einstellungen ändern.
+`approvals:decide` bleiben die Freigaben, wie sie sind. Geben Sie `finance:write`, `privacy:write`, `settings:write`,
+`roles:write` und `logins:write` nur für die jeweilige Aufgabe und mit einem Ablaufdatum: Damit kann ein Assistent ohne eine zweite
+Person Rechnungen ausstellen und stornieren, Personen anonymisieren, Einstellungen ändern und Anmeldungen sperren.
 
 ## Webhooks
 
@@ -789,11 +874,16 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 |---|---|---|---|---|
 | Personen: suchen, lesen, anlegen, ändern | ja | ja | ja | – |
 | Kontaktdaten, Erziehungsberechtigte | ja | ja | ja | – |
-| Familien (households) | ja | ja | ja | – |
+| Anmeldung einer Person: Stand, frühe Anmeldung eines Kindes, Notfall-Sperre | ja | ja (Sperre mit `logins:write`) | ja (Sperren und Aufheben brauchen zusätzlich approvals:decide) | – |
+| Wer zahlt, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (Notfallkontakte nur mit „Alle Daten“) | – |
 | Doppelte Einträge: anführen, zusammenführen, als verschieden markieren | ja | ja | ja | – |
 | Mitgliedschaften einer Person (Art zuweisen) | ja | ja | ja | – |
 | Mitgliedsarten | ja | ja | ja | – |
+| Stammdatenfelder: Felder, Werte, Filter, automatische Nummern | ja | ja | ja | – |
+| Schlüssel der Installation sichern | ja | nein | nein | n/a: bewusst nur in der Verwaltung (siehe [System](system.md#warum-nicht-über-die-rest-api-oder-mcp)) |
 | Rollen: anführen, einer Person zuweisen | ja | ja (nicht die Rolle Administration) | ja (braucht zusätzlich approvals:decide) | – |
+| Rollen von Gruppen (nicht Administration) | ja | ja | ja (braucht zusätzlich approvals:decide) | – |
+| Newsletter: Einstellungen, Eingetragene, Person eintragen | ja | ja | ja | – |
 | Gruppen, Mitglieder | ja | ja | ja | – |
 | Warteliste einer Gruppe | ja | nein | nein | beide |
 | Veranstaltungsreihen, Veranstaltungsvorlagen | ja | ja | ja | – |
@@ -819,7 +909,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Buchhaltung: Bank- und Kassakonten, Berichte | ja | ja (JSON, CSV, XLSX, PDF) | ja (Tabelle) | n/a für MCP: Dateien |
 | Buchhaltung: Berichtspaket, Export für die Steuerberatung | ja | ja (JSON, PDF, CSV) | ja (Tabellen) | n/a für MCP: Dateien |
 | Buchhaltung: Schalter (Buchhaltung verwenden, Kostenstellen, Fonds), Vier-Augen-Prinzip der Auslagen, Aufbewahrung von Belegen und IBAN-Kopien | ja | ja (eine kürzere Aufbewahrung mit den wiederholten Zahlen) | ja (`update_settings`; Vier-Augen-Prinzip nur mit `approvals:decide`) | – |
-| Buchhaltung: Budgets (je Kostenstelle und je Konto), die Periode eines gebuchten Tages | ja | ja | ja | – |
+| Buchhaltung: Budgets (je Kostenstelle und je Konto, aus der vorigen Periode übernommen), die Periode eines gebuchten Tages | ja | ja | ja | – |
 | Buchhaltung: Anzahlungen (Liste, anhalten, ins Ergebnis buchen) | ja | ja | ja | – |
 | Noch nicht zugeordnete Zahlungen: auf ein anderes Konto buchen, ignorieren | ja | teils (auf ein anderes Konto buchen) | teils (wie REST) | REST und MCP: eine Zeile ignorieren |
 | Auslagen, Vorschüsse | ja | ja (ohne Belegdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert; eine neue IBAN nur mit `approvals:decide`) | MCP: keine Dateien |
@@ -838,9 +928,9 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Import von Personen | ja | ja | ja | – |
 | Statistik, Zahlen des Dashboards | ja | ja | ja | – |
 | Einstellungen | ja | ja | ja (mailing_approval_above braucht approvals:decide) | – |
-| Audit-Protokoll | ja | ja | ja | – |
+| Audit-Protokoll (mit den Kategorien und ihrem Filter) | ja | ja | ja | – |
 | Einwilligungen, Löschanfragen, Datenexport, anonymisieren | ja | ja (Lauf zur Aufbewahrung in der Verwaltung) | ja (Export mit Gesundheits- oder Sicherheitsdaten nur mit „Alle Daten“) | – |
 | Benachrichtigungen (eigene Abonnements) | ja | entfällt (nur in der Verwaltung) | nein | gehören der angemeldeten Person |
 | Webhooks | ja | ja | teils (anführen, umbenennen, Ereignisse, schalten, löschen) | entfällt für MCP: anlegen, Adresse und Signatur-Geheimnis (absichtlich nicht für einen Assistenten) |
 | API-Tokens, Systemstatus, Datensicherungen, Update, Upgrade | ja | nein | nein | entfällt (absichtlich nur in der Verwaltung) |
-| Portal der Familie (eigene Daten, Kinder, Sicherheitsblatt) | ja | entfällt | entfällt | entschieden: Die API ist nur für die Verwaltung gedacht |
+| Portal (eigene Daten, Kinder, Sicherheitsblatt) | ja | entfällt | entfällt | entschieden: Die API ist nur für die Verwaltung gedacht |

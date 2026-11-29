@@ -4,6 +4,7 @@ namespace App\Support\System;
 
 use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
+use App\Support\Forms\FieldLabels;
 use App\Support\Install\Requirements;
 use App\Support\Mail\Sender;
 use App\Support\Schema\SchemaGuard;
@@ -97,11 +98,26 @@ class SystemStatus
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
         $checks[] = ['key' => 'database', 'label' => __('system.status.database'), 'status' => $this->schema->status(fresh: true) === SchemaStatus::Ok ? 'ok' : 'error', 'detail' => self::databaseVersion().' · '.__('system.schema.versions', ['code' => $this->schema->codeVersion(), 'database' => $this->schema->databaseVersion() ?? '–'])];
+        // R26: every table InnoDB (MariaDB/MySQL only; SQLite has no engines).
+        $other = app(DatabaseEngine::class)->tablesNotInnoDb();
+        if ($other !== null) {
+            $checks[] = [
+                'key' => 'engine', 'label' => __('system.engine.label'), 'status' => $other === [] ? 'ok' : 'error', 'url' => self::docsUrl('admin/hosting'),
+                'detail' => $other === [] ? __('system.engine.ok', ['count' => $this->tableCount()]) : __('system.engine.error', ['count' => count($other), 'tables' => self::tableList($other)]).' '.__('system.engine.hint'),
+                'convert' => $other !== [],
+            ];
+        }
         $backup = app(Backups::class)->all()[0] ?? null;
         $checks[] = [
             'key' => 'backup', 'label' => __('system.status.backup'), 'status' => $backup === null || $backup['at']->lt(now()->subDays(2)) ? 'warning' : 'ok',
             'detail' => $backup === null ? __('system.status.backup_none') : __('system.status.backup_last', ['time' => $backup['at']->diffForHumans(), 'size' => number_format($backup['size'] / 1048576, 1)]),
             'url' => self::docsUrl('admin/upgrading'),
+        ];
+        // S1: the key of the installation is not in any backup.
+        $saved = app(KeyBackup::class)->lastSaved();
+        $checks[] = [
+            'key' => 'app_key', 'label' => __('system.key_backup.title'), 'status' => $saved === null ? 'warning' : 'ok', 'url' => KeyBackup::docsUrl(),
+            'detail' => $saved === null ? __('system.key_backup.never_short') : __('system.key_backup.saved_short', ['date' => $saved['at']->isoFormat('LL')]),
         ];
         $remote = RemoteBackup::configured() ? RemoteBackup::state() : null;
         $checks[] = [
@@ -119,6 +135,8 @@ class SystemStatus
             'detail' => $latest ? __('system.status.latest', ['version' => $latest['version']]) : __('system.status.latest_unknown'),
             'url' => $latest['url'] ?? null,
         ];
+
+        $checks = [...$checks, ...FieldLabels::checks()]; // R14: forms with a label twice from before 0.34
 
         return array_values(array_filter($checks, fn ($c) => $c['key'] !== 'requirements' || $c['status'] === 'ok'));
     }
@@ -151,6 +169,26 @@ class SystemStatus
             $notifications->resolve('php_lowest:');
         }
 
+        // S1: reminded until the key is saved; a new key has to be saved again.
+        if (app(KeyBackup::class)->isSaved()) {
+            $notifications->resolve('app_key_not_saved');
+        } else {
+            $notifications->raise('app_key_not_saved', 'warning',
+                ['de' => (string) __('system.key_backup.notification_title', [], 'de'), 'en' => (string) __('system.key_backup.notification_title', [], 'en')],
+                ['de' => (string) __('system.key_backup.notification', [], 'de'), 'en' => (string) __('system.key_backup.notification', [], 'en')],
+                url('/admin/system').'#key-backup');
+        }
+
+        $other = app(DatabaseEngine::class)->tablesNotInnoDb();
+        if ($other !== null && $other !== []) {
+            $notifications->raise('database_engine', 'danger',
+                ['de' => (string) __('system.engine.notification_title', [], 'de'), 'en' => (string) __('system.engine.notification_title', [], 'en')],
+                ['de' => (string) __('system.engine.notification', ['count' => count($other), 'tables' => self::tableList($other)], 'de'), 'en' => (string) __('system.engine.notification', ['count' => count($other), 'tables' => self::tableList($other)], 'en')],
+                url('/admin/system'));
+        } elseif ($other !== null) {
+            $notifications->resolve('database_engine');
+        }
+
         $latest = $this->releases->latest();
         if ($latest !== null && $this->releases->updateAvailable()) {
             $notifications->raise('kasmin_update:'.$latest['version'], 'info',
@@ -158,6 +196,24 @@ class SystemStatus
                 ['de' => "Eine neue Kasmin-Version ist verfügbar ({$latest['version']}, installiert: ".config('kasmin.version').'). Die Aktualisierung starten Sie auf der Systemseite.',
                     'en' => "A new Kasmin version is available ({$latest['version']}, installed: ".config('kasmin.version').'). Start the update on the system page.'],
                 $latest['url']);
+        }
+        FieldLabels::notify($notifications); // R14
+    }
+
+    /** @param  array<string, string>  $tables  table => engine */
+    private static function tableList(array $tables): string
+    {
+        $names = array_map(fn (string $table, string $engine) => $table.' ('.$engine.')', array_keys($tables), $tables);
+
+        return implode(', ', array_slice($names, 0, 10)).(count($names) > 10 ? ', …' : '');
+    }
+
+    private function tableCount(): int
+    {
+        try {
+            return (int) (DB::selectOne("select count(*) as n from information_schema.TABLES where TABLE_SCHEMA = database() and TABLE_TYPE = 'BASE TABLE'")->n ?? 0);
+        } catch (Throwable) {
+            return 0;
         }
     }
 

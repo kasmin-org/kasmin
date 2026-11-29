@@ -4,38 +4,53 @@ namespace App\Support\Import;
 
 use App\Models\Event;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\ImportBatch;
 use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
+use App\Models\PersonField;
+use App\Models\PersonFieldValue;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Logins;
 use App\Support\Automations\Triggers;
+use App\Support\People\Children;
+use App\Support\People\GroupMembers;
+use App\Support\People\Guardianships;
+use App\Support\People\PersonFields;
 use App\Support\Records\Records;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
+use InvalidArgumentException;
 use RuntimeException;
 
 /**
- * Import of people and families from flat rows (MI01–MI06), used by the import wizard, the REST API, MCP and the
+ * Import of people with their legal guardians from flat rows (MI01–MI06), used by the import wizard, the REST API, MCP and the
  * Webling connector. Every import can run as dry run first; imported records keep their source ID, so the same
  * export can be imported again without duplicates; every import is a batch that can be rolled back as long as
  * nothing was changed afterwards.
  *
  * Row fields (all optional except names): source_id, first_name, last_name, birth_date, gender, locale, email,
- * phone, street, postal_code, city, country, family (explicit family key), groups (comma-separated),
+ * phone, street, postal_code, city, country, family (rows of one family: recognises the same legal guardians without
+ * e-mail address; families are not stored, R2), groups (comma-separated),
  * membership_type, membership_start, membership_end, guardian1_first_name, guardian1_last_name, guardian1_email,
  * guardian1_phone, guardian2_… (same), guardian1_name / guardian2_name (full name in one field), participations
- * ("Event title:role:status;…").
+ * ("Event title:role:status;…"), and custom fields as "field:<internal key, id or exact name>" (V8; an empty cell
+ * leaves the value as it is).
  */
 class PeopleImporter
 {
+    /** Prefix of the columns of custom fields, e.g. "field:member_number". */
+    public const FIELD_PREFIX = 'field:';
+
+    /** Kind of the import records that keep the custom fields of a person before the import. */
+    private const FIELD_RECORD = 'person_field_values';
+
     public const FIELDS = [
         'source_id', 'first_name', 'last_name', 'birth_date', 'gender', 'locale', 'email', 'phone', 'street', 'postal_code', 'city', 'country',
         'family', 'groups', 'membership_type', 'membership_start', 'membership_end',
@@ -47,11 +62,20 @@ class PeopleImporter
     /** @var array<string, Person> people created or found during one run, by guardian key */
     private array $guardians = [];
 
+    /** @var list<string> what could not be done for the current row, e.g. a legal guardian too many */
+    private array $rowMessages = [];
+
+    /** @var array<string, PersonField|null> custom fields of the columns, by the reference after the prefix */
+    private array $customFields = [];
+
+    /** @return list<string> */
+    private function rowMessages(): array
+    {
+        return $this->rowMessages;
+    }
+
     /** Legal guardians of rows without a family: each of them is a person of its own. */
     private int $rowsWithoutFamily = 0;
-
-    /** @var array<string, Household> */
-    private array $households = [];
 
     private ?ImportBatch $batch = null;
 
@@ -104,7 +128,6 @@ class PeopleImporter
                 'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
             ]);
             $this->guardians = [];
-            $this->households = [];
             $stats = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []];
             foreach ($rows as $i => $raw) {
                 $row = $this->normalise($raw, $locale);
@@ -116,8 +139,12 @@ class PeopleImporter
                     continue;
                 }
                 $row['family'] = $row['family'] ?? ($families[$i] ?? null);
+                $this->rowMessages = [];
                 $created = $this->importRow($row, $source);
                 $stats[$created ? 'created' : 'updated']++;
+                if (($messages = $this->rowMessages()) !== []) {
+                    $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
+                }
             }
             $this->batch->forceFill(['stats' => $stats])->save();
             Audit::record('import.batch_imported', $this->batch, null, ['source' => $source, 'created' => $stats['created'], 'updated' => $stats['updated'], 'skipped' => $stats['skipped']]);
@@ -146,6 +173,11 @@ class PeopleImporter
         }
         DB::transaction(function () use ($batch, $records) {
             foreach ($records as $record) {
+                if ($record->model_type === self::FIELD_RECORD) {
+                    $this->restoreFields((int) $record->model_id, (array) json_decode((string) $record->before, true));
+
+                    continue;
+                }
                 $model = $this->model((string) $record->model_type, (int) $record->model_id);
                 if ($model === null) {
                     continue;
@@ -168,12 +200,18 @@ class PeopleImporter
     {
         $person = $this->find($row, $source);
         $created = $person === null;
+        // Every person has its own address (R2); the address of a child's row is also the one of its new legal guardians.
+        $address = array_filter(['street' => $row['street'] ?? null, 'postal_code' => $row['postal_code'] ?? null, 'city' => $row['city'] ?? null,
+            'country' => isset($row['country']) && $row['country'] !== '' ? mb_strtoupper((string) $row['country']) : null], fn ($v) => $v !== null && $v !== '');
         $attributes = array_filter([
             'first_name' => $row['first_name'], 'last_name' => $row['last_name'], 'birth_date' => $row['birth_date'] ?? null,
             'gender' => $row['gender'] ?? null, 'locale' => $row['locale'] ?? null,
-        ], fn ($v) => $v !== null && $v !== '');
+        ], fn ($v) => $v !== null && $v !== '') + $address;
+        $fieldValues = $this->fieldValues($row);
         if ($person === null) {
-            $person = Person::query()->create($attributes);
+            // A number from the file is taken as it is: no automatic number is given out for that field first.
+            $numbered = array_values(array_filter(array_map(fn (int|string $id) => (int) $id, array_keys($fieldValues)), fn (int $id) => $this->customFields['#'.$id]?->type === 'auto_number'));
+            $person = PersonFields::withoutNumbers($numbered, fn () => Person::query()->create($attributes));
             $this->recordCreated($person);
         } else {
             $this->recordUpdated($person);
@@ -182,6 +220,7 @@ class PeopleImporter
         if (! empty($row['source_id'])) {
             $this->externalId($source, (string) $row['source_id'], $person);
         }
+        $this->importFields($person, $fieldValues);
 
         $guardians = [];
         foreach ([1, 2] as $n) {
@@ -190,23 +229,20 @@ class PeopleImporter
             }
         }
         $isChild = $guardians !== [];
+        // The address of an adult is its login address (0.34), unless another person logs in with it already.
         $this->contacts($person, $isChild ? null : ($row['email'] ?? null), $row['phone'] ?? null, $isChild ? ['emergency'] : ['login', 'information', 'invoices']);
-        if (! $isChild && ! empty($row['email'])) {
-            $this->user($person, (string) $row['email']);
-        }
+        // The first legal guardian of the row pays for the child, unless it has a paying legal guardian already (R2).
         foreach ($guardians as $guardian) {
-            if (! $person->guardians()->whereKey($guardian->id)->exists()) {
-                $person->guardians()->attach($guardian->id);
+            try {
+                app(Guardianships::class)->add($person, $guardian, 'import');
+            } catch (RuntimeException $e) {
+                $this->rowMessages[] = $guardian->fullName().': '.$e->getMessage();
+
+                continue; // not linked: the address of the row is not its address
             }
-        }
-        if ($isChild || ! empty($row['family'])) {
-            $household = $this->household($row, $guardians[0] ?? $person);
-            $this->member($household, $person, $isChild ? 'child' : 'guardian');
-            foreach ($guardians as $guardian) {
-                $this->member($household, $guardian, 'guardian');
-            }
-            if ($household->getAttribute('invoice_recipient_id') === null && isset($guardians[0])) {
-                $household->forceFill(['invoice_recipient_id' => $guardians[0]->id])->save();
+            if ($address !== [] && $guardian->street === null && $guardian->city === null) {
+                $this->recordUpdated($guardian);
+                $guardian->forceFill($address)->save();
             }
         }
         $this->groups($person, (string) ($row['groups'] ?? ''));
@@ -238,37 +274,8 @@ class PeopleImporter
             $this->recordCreated($person);
         }
         $this->contacts($person, $email ?: null, $row["guardian{$n}_phone"] ?? null, ['login', 'information', 'invoices']);
-        if ($email !== '') {
-            $this->user($person, $email);
-        }
 
         return $this->guardians[$key] = $person;
-    }
-
-    /** @param  array<string, mixed>  $row */
-    private function household(array $row, Person $anchor): Household
-    {
-        $key = (string) ($row['family'] ?? 'person:'.$anchor->id);
-        if (isset($this->households[$key])) {
-            return $this->households[$key];
-        }
-        $household = $anchor->households()->first();
-        if ($household === null) {
-            $household = Household::query()->create([
-                'name' => $anchor->last_name, 'street' => $row['street'] ?? null, 'postal_code' => $row['postal_code'] ?? null,
-                'city' => $row['city'] ?? null, 'country' => $row['country'] ?? 'AT', 'locale' => $row['locale'] ?? 'de',
-            ]);
-            $this->recordCreated($household);
-        }
-
-        return $this->households[$key] = $household;
-    }
-
-    private function member(Household $household, Person $person, string $role): void
-    {
-        if (! $household->members()->whereKey($person->id)->exists()) {
-            $household->members()->attach($person->id, ['role' => $role]);
-        }
     }
 
     /** @param  list<string>  $purposes */
@@ -279,21 +286,11 @@ class PeopleImporter
                 continue;
             }
             $contact = $person->contactPoints()->create([
-                'type' => $type, 'value' => $value, 'purposes' => $type === 'phone' ? array_values(array_unique(array_merge($purposes, ['emergency']))) : $purposes,
+                'type' => $type, 'value' => $value, 'purposes' => $type === 'phone' ? array_values(array_unique(array_merge($purposes, ['emergency']))) : Logins::purposesFor($value, $person->id, $purposes),
                 'is_primary' => ! $person->contactPoints()->where('type', $type)->exists(),
             ]);
             $this->recordCreated($contact);
         }
-    }
-
-    private function user(Person $person, string $email): void
-    {
-        $email = Str::lower($email);
-        if ($person->user !== null || User::query()->where('email', $email)->exists()) {
-            return;
-        }
-        $user = User::query()->create(['name' => $person->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $person->id]);
-        $this->recordCreated($user);
     }
 
     private function groups(Person $person, string $names): void
@@ -303,9 +300,7 @@ class PeopleImporter
             if ($group->wasRecentlyCreated) {
                 $this->recordCreated($group);
             }
-            if (! $person->groups()->whereKey($group->id)->exists()) {
-                $person->groups()->attach($group->id, ['starts_on' => now()->toDateString(), 'source' => 'import']);
-            }
+            GroupMembers::join($group, $person->id, 'import', trigger: false); // a group with roles: only an administrator's import (V17)
         }
     }
 
@@ -322,6 +317,7 @@ class PeopleImporter
         }
         $membership = $person->memberships()->create([
             'membership_type_id' => $type->id, 'starts_on' => $row['membership_start'] ?? now()->toDateString(), 'ends_on' => $row['membership_end'] ?? null,
+            'joining_fee_cents' => 0, // imported members have joined before (V18)
         ]);
         $this->recordCreated($membership);
     }
@@ -384,6 +380,11 @@ class PeopleImporter
                 $row["guardian{$n}_first_name"] = implode(' ', $parts);
             }
         }
+        foreach ($raw as $key => $value) {
+            if (str_starts_with((string) $key, self::FIELD_PREFIX)) {
+                $row[(string) $key] = is_string($value) ? trim($value) : $value;
+            }
+        }
         $row['locale'] = in_array($row['locale'] ?? null, ['de', 'en'], true) ? $row['locale'] : $locale;
         $row['email'] = ! empty($row['email']) ? Str::lower((string) $row['email']) : null;
 
@@ -408,6 +409,27 @@ class PeopleImporter
         foreach (['email', 'guardian1_email', 'guardian2_email'] as $field) {
             if (! empty($row[$field]) && filter_var($row[$field], FILTER_VALIDATE_EMAIL) === false) {
                 $messages[] = "{$field} is not an e-mail address";
+            }
+        }
+        if (! Children::used() && (! empty($row['guardian1_first_name']) || ! empty($row['guardian1_email']) || ! empty($row['guardian2_first_name']) || ! empty($row['guardian2_email']))) {
+            $messages[] = 'legal guardians are not used (setting use_children): leave the guardian columns empty';
+        }
+        foreach ($row as $key => $value) {
+            if (! str_starts_with($key, self::FIELD_PREFIX) || $value === null || $value === '' || $value === []) {
+                continue;
+            }
+            $ref = substr($key, strlen(self::FIELD_PREFIX));
+            $field = $this->customField($ref);
+            if ($field === null) {
+                $messages[] = "unknown custom field {$ref}";
+            } elseif (! PersonFields::editableNow($field)) {
+                $messages[] = "custom field {$field->name}: no right to change it";
+            } else {
+                try {
+                    app(PersonFields::class)->normalise($field, $this->cell($field, $value));
+                } catch (InvalidArgumentException $e) {
+                    $messages[] = "custom field {$field->name}: ".$e->getMessage();
+                }
             }
         }
         if (! empty($row['membership_type'])) {
@@ -456,6 +478,81 @@ class PeopleImporter
         return null;
     }
 
+    /** The custom field of a column: by internal key, id or exact name; null if unknown or switched off. */
+    private function customField(string $ref): ?PersonField
+    {
+        if (! array_key_exists($ref, $this->customFields)) {
+            $field = app(PersonFields::class)->findActive($ref);
+            $this->customFields[$ref] = $field;
+            if ($field !== null) {
+                $this->customFields['#'.$field->id] = $field;
+            }
+        }
+
+        return $this->customFields[$ref];
+    }
+
+    /** Dates of custom fields also as 31.12.2027 or 31/12/2027, like the date of birth. */
+    private function cell(PersonField $field, mixed $value): mixed
+    {
+        return $field->type === 'date' && is_string($value) ? ($this->date(trim($value)) ?? $value) : $value;
+    }
+
+    /**
+     * The filled cells of custom fields (checked before): field id => value.
+     *
+     * @param  array<string, mixed>  $row
+     * @return array<int, mixed>
+     */
+    private function fieldValues(array $row): array
+    {
+        $values = [];
+        foreach ($row as $key => $value) {
+            if (str_starts_with($key, self::FIELD_PREFIX) && $value !== null && $value !== '' && $value !== []) {
+                $field = $this->customField(substr($key, strlen(self::FIELD_PREFIX)));
+                if ($field !== null) {
+                    $values[$field->id] = $this->cell($field, $value);
+                }
+            }
+        }
+
+        return $values;
+    }
+
+    /**
+     * Sets the custom fields of a row; what the person had before is kept in the batch, so a rollback restores it. A
+     * value that is taken by another person (unique fields) is reported for the row and not set.
+     *
+     * @param  array<int, mixed>  $values
+     */
+    private function importFields(Person $person, array $values): void
+    {
+        if ($values === []) {
+            return;
+        }
+        $before = PersonFieldValue::query()->where('person_id', $person->id)->whereIn('person_field_id', array_keys($values))->get()
+            ->map(fn (PersonFieldValue $v) => array_diff_key($v->getAttributes(), ['id' => 1]))->values()->all();
+        DB::table('import_records')->insert(['import_batch_id' => $this->batch?->id, 'model_type' => self::FIELD_RECORD, 'model_id' => $person->id, 'action' => 'updated',
+            'before' => json_encode(['fields' => array_keys($values), 'rows' => $before])]);
+        try {
+            app(PersonFields::class)->setMany($person, $values);
+        } catch (ValidationException $e) {
+            array_push($this->rowMessages, ...array_values(array_map('strval', Arr::flatten($e->errors()))));
+        }
+    }
+
+    /** @param  array<string, mixed>  $snapshot  {fields: ids, rows: the values before the import} */
+    private function restoreFields(int $personId, array $snapshot): void
+    {
+        $fields = array_map('intval', (array) ($snapshot['fields'] ?? []));
+        PersonFieldValue::query()->where('person_id', $personId)->whereIn('person_field_id', $fields)->delete();
+        if (Person::query()->whereKey($personId)->exists()) {
+            foreach ((array) ($snapshot['rows'] ?? []) as $row) {
+                DB::table('person_field_values')->insert((array) $row);
+            }
+        }
+    }
+
     private function externalId(string $source, string $sourceId, Person $person): void
     {
         $exists = DB::table('external_ids')->where('source', $source)->where('source_id', $sourceId)->where('model_type', $person->getMorphClass())->exists();
@@ -473,7 +570,9 @@ class PeopleImporter
 
     private function recordUpdated(Model $model): void
     {
-        DB::table('import_records')->insert(['import_batch_id' => $this->batch?->id, 'model_type' => $model::class, 'model_id' => $model->getKey(), 'action' => 'updated', 'before' => json_encode($model->getAttributes())]);
+        // The fields of the login are never copied, nor restored by a rollback (0.34).
+        $before = $model instanceof Person ? array_diff_key($model->getAttributes(), array_flip(Person::LOGIN_FIELDS)) : $model->getAttributes();
+        DB::table('import_records')->insert(['import_batch_id' => $this->batch?->id, 'model_type' => $model::class, 'model_id' => $model->getKey(), 'action' => 'updated', 'before' => json_encode($before)]);
     }
 
     private function model(string $type, int $id): ?Model

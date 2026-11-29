@@ -7,7 +7,6 @@ use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\ExpenseClaim;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\ExpenseClaims;
@@ -71,7 +70,7 @@ class PortalExpensesController extends Controller
             'waived' => ['nullable', 'boolean'],
             'receipt' => ['required', 'file', 'max:'.ExpenseClaims::RECEIPT_MAX_KB, 'mimetypes:'.implode(',', ExpenseClaims::RECEIPT_TYPES)],
         ], ['receipt.required' => __('accounting.expenses.portal.receipt_needed')]);
-        /** @var User $user */
+        /** @var Person $user */
         $user = $request->user();
         try {
             $this->claims->submit($person, [
@@ -103,7 +102,7 @@ class PortalExpensesController extends Controller
     public function waive(Request $request, int $claim): RedirectResponse
     {
         $model = ExpenseClaim::query()->where('person_id', $this->person($request)->id)->findOrFail($claim);
-        /** @var User $user */
+        /** @var Person $user */
         $user = $request->user();
         try {
             $this->claims->waive($model, $user);
@@ -140,10 +139,10 @@ class PortalExpensesController extends Controller
     /** The logged-in person only: not in the preview of somebody else's portal, and only for team members. */
     private function person(Request $request): Person
     {
-        /** @var User $user */
+        /** @var Person $user */
         $user = $request->user();
         $person = PortalPerson::for($request);
-        abort_if($person === null || $person->id !== $user->person_id || ! self::mayUse($person), 404);
+        abort_if($person === null || $person->id !== $user->id || ! self::mayUse($person), 404);
 
         return $person;
     }

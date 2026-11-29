@@ -7,20 +7,24 @@ use App\Filament\Resources\Automations\Pages\CreateAutomation;
 use App\Filament\Resources\Automations\Pages\EditAutomation;
 use App\Filament\Resources\Automations\Pages\ListAutomations;
 use App\Filament\Resources\Groups\Schemas\GroupForm;
+use App\Filament\Support\AccountingFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Models\Account;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\Group;
 use App\Models\MailTemplate;
+use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
+use App\Support\Accounting\Accounting;
 use App\Support\Auth\Permissions;
 use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
+use App\Support\Finance\Invoices;
 use App\Support\Records\UniqueName;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -192,12 +196,26 @@ class AutomationResource extends Resource
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
                 Select::make('to')->label(__('automations.to'))->visible($is('send_mail'))->options(__('automations.step_to'))->default('template'),
                 Select::make('group_id')->label(__('admin.group.singular'))->visible($is('add_group', 'remove_group'))->required($is('add_group', 'remove_group'))
-                    ->options(fn () => Group::query()->where('kind', 'manual')->orderBy('name')->pluck('name', 'id')->all()),
+                    // An automation never adds anybody to a group with roles (V17); it may remove.
+                    ->options(fn ($get) => Group::query()->where('kind', 'manual')->when($get('type') === 'add_group', fn ($q) => $q->whereDoesntHave('roleAssignments'))->orderBy('name')->pluck('name', 'id')->all()),
                 Select::make('status')->label(__('admin.event.status'))->visible($is('set_status'))->required($is('set_status'))->options(fn () => collect(__('events.status'))->only(Custom::STATUSES)->all()),
                 TextInput::make('text')->label(__('automations.task'))->visible($is('notify_team'))->required($is('notify_team'))->maxLength(250),
                 TextInput::make('name')->label(__('automations.webhook_name'))->visible($is('webhook'))->required($is('webhook'))->alphaDash()->maxLength(60),
                 TextInput::make('description')->label(__('finance.description'))->visible($is('invoice'))->required($is('invoice'))->maxLength(250),
                 TextInput::make('amount')->label(__('finance.amount'))->visible($is('invoice'))->required($is('invoice'))->numeric()->minValue(0.01)->suffix('€'),
+                // What the draft is booked on (Q2), as a line of a single invoice (R20): suggested Other income and its standard
+                // cost centre; empty means the suggestion. The cost centre follows the account until another one is chosen.
+                AccountingFields::revenueAccount(__('automations.invoice_account_hint'))->live()
+                    ->visible(fn (Get $get) => $get('type') === 'invoice' && Accounting::used())
+                    ->default(fn () => Account::query()->where('system_key', 'other_income')->value('id'))
+                    ->afterStateUpdated(function ($state, $old, $get, $set) {
+                        if (blank($get('cost_center_id')) || (int) $get('cost_center_id') === Invoices::defaultCostCenter(filled($old) ? (int) $old : null)) {
+                            $set('cost_center_id', Invoices::defaultCostCenter(filled($state) ? (int) $state : null));
+                        }
+                    }),
+                AccountingFields::costCenter(__('automations.invoice_cost_center_hint'))
+                    ->visible(fn (Get $get) => $get('type') === 'invoice' && Accounting::used() && Accounting::costCenters())
+                    ->default(fn () => Invoices::defaultCostCenter(null)),
             ]);
     }
 
@@ -229,10 +247,10 @@ class AutomationResource extends Resource
             ->visible(fn () => Permissions::current('automations', 'edit'))
             ->schema(fn (Automation $record) => Engine::needsEvent($record) ? [self::eventSelect()->required()] : [])
             ->action(function (Automation $record, array $data, $livewire) {
-                /** @var User $user */
-                $user = auth()->user();
+                /** @var Person $person */
+                $person = auth()->user();
                 $event = isset($data['event_id']) ? Event::query()->find((int) $data['event_id']) : null;
-                $run = app(Engine::class)->trigger($record, 'manual', $event, null, $user);
+                $run = app(Engine::class)->trigger($record, 'manual', $event, null, $person);
                 if ($run === null) {
                     Notification::make()->title(__('automations.nothing'))->info()->send();
 

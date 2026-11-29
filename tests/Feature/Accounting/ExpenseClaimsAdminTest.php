@@ -12,7 +12,6 @@ use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\TransferBatch;
-use App\Models\User;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
@@ -30,7 +29,7 @@ class ExpenseClaimsAdminTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     private Person $kim;
 
@@ -47,12 +46,12 @@ class ExpenseClaimsAdminTest extends TestCase
         $this->kim->contactPoints()->create(['type' => 'email', 'value' => 'kim@example.org', 'is_primary' => true]);
     }
 
-    private function user(string $role, string $name): User
+    private function user(string $role, string $name): Person
     {
         $person = Person::factory()->create(['first_name' => $name, 'last_name' => 'User', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $name, 'email' => strtolower($name).'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, strtolower($name).'@example.org');
     }
 
     private function claim(int $cents = 6170, string $purpose = 'Craft material'): ExpenseClaim

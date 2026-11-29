@@ -3,7 +3,7 @@
 namespace App\Filament\Widgets;
 
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Reports\DashboardData;
 use Filament\Widgets\Widget;
@@ -29,11 +29,11 @@ class EventSeriesOverview extends Widget
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
         $own = Permissions::current('finance') ? null : Permissions::restriction();
         $data = app(DashboardData::class);
 
-        return ['blocks' => $own === null ? $data->series($user instanceof User && $user->canViewFinance()) : array_values(Event::query()->whereIn('id', $own)->with('series')->orderBy('starts_at')->get()->map(fn (Event $e) => $data->eventBlock($e, $e->series?->name, false))->all())];
+        return ['blocks' => $own === null ? $data->series($person instanceof Person && $person->canViewFinance()) : array_values(Event::query()->whereIn('id', $own)->with('series')->orderBy('starts_at')->get()->map(fn (Event $e) => $data->eventBlock($e, $e->series?->name, false))->all())];
     }
 }

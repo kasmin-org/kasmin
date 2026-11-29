@@ -14,6 +14,11 @@ halb ersetzten Dateien; sie verschwindet von selbst.
 Eine Kommandozeile ist nicht nötig. Wo es eine gibt, macht `php artisan kasmin:upgrade` dasselbe, `php artisan kasmin:status` zeigt die
 Versionen, und Skripte für die Bereitstellung können `POST /system/hooks/upgrade` aufrufen (siehe [Hosting](hosting.md)). Docker aktualisiert beim Start von selbst.
 
+**Upgrade auf 0.34 (BREAKING): Person und Zugang sind eins.** Die Tabelle der Konten verschwindet; ihre Felder und jeder Verweis gehen
+zu den Personen ([Anmelden](login.md#update-von-033-breaking)). Administrator:innen melden sich während des ausstehenden Upgrades wie
+gewohnt an und bleiben danach angemeldet. Alle anderen Sitzungen und gemerkten Geräte der Versionen davor enden: Alle anderen melden
+sich mit einem neuen Link oder Code wieder an. Eine Kommandozeile ist nicht nötig.
+
 ## Automatische Updates
 
 *Administration → Globale Einstellungen → Automatische Updates* (Administratorinnen und Administratoren, nicht in Docker; **standardmäßig ein**, kann abgeschaltet werden): Eine neue Version wird vom
@@ -39,6 +44,8 @@ Kasmin schreibt jede Nacht (02:30, braucht den Cronjob) eine Sicherung der Daten
 (*Administration → Globale Einstellungen → Tägliche Sicherungen behalten (Tage)*); Sicherungen vor Upgrades bleiben erhalten. *Administration → System → Systemstatus* zeigt die letzte. `php artisan kasmin:backup`
 erstellt sofort eine. **Kopieren Sie die Sicherungen auch an einen anderen Ort**: Sie liegen auf demselben Server, und sie enthalten personenbezogene Daten. Hochgeladene Dateien
 und die Datei `.env` mit dem `APP_KEY` sind nicht enthalten; ohne diesen Schlüssel können verschlüsselte Daten wie Sicherheitsblätter nicht gelesen werden.
+**Sichern Sie den Schlüssel einmal, getrennt von den Backups**: *Administration → System → Systemstatus → Schlüssel sichern* zeigt ihn
+an oder lädt ihn als Datei herunter, verschlüsselt mit einem selbst gewählten Passwort – siehe [System → Schlüssel sichern](system.md#schlüssel-sichern).
 
 ### Datensicherungen im Browser
 
@@ -86,4 +93,5 @@ Bei Sicherungen von vor 0.16 müssen die Fremdschlüsselprüfungen von Hand abge
 (echo "SET FOREIGN_KEY_CHECKS=0;"; zcat kasmin-….sql.gz) | mysql -u USER -p DATABASE
 ```
 
-Führen Sie danach `php artisan kasmin:upgrade` aus. Der `APP_KEY` in `.env` muss derjenige sein, mit dem die Sicherung erstellt wurde.
+Führen Sie danach `php artisan kasmin:upgrade` aus. Der `APP_KEY` in `.env` muss derjenige sein, mit dem die Sicherung erstellt wurde – der
+gesicherte Schlüssel (siehe [Wiederherstellen mit Backup und Schlüssel](system.md#wiederherstellen-mit-backup-und-schlüssel)).

@@ -31,7 +31,12 @@ class TemplateCatalogue
             } elseif (array_is_list($value)) {
                 $groups[$label][str_replace('%and%', (string) __('mail.placeholders.and'), self::CHILDREN)] = (string) __('mail.placeholders.children_names');
                 foreach ((array) ($value[0] ?? []) as $field => $example) {
-                    $groups[$label]['{{ '.$group.'[0].'.$field.' }}'] = self::withExample(__('mail.placeholders.first_child').': '.self::label($group.'.'.$field), $example);
+                    if (is_scalar($example) || $example === null) {
+                        $groups[$label]['{{ '.$group.'[0].'.$field.' }}'] = self::withExample(__('mail.placeholders.first_child').': '.self::label($group.'.'.$field), $example);
+                    }
+                }
+                foreach (self::personFields($group.'[0]', (array) ($value[0] ?? []), __('mail.placeholders.first_child').': ') as $expression => $field) {
+                    $groups[$label]['{{ '.$expression.' }}'] = $field;
                 }
             } else {
                 foreach ($value as $field => $example) {
@@ -42,10 +47,32 @@ class TemplateCatalogue
                 foreach (self::answers($group, $value) as $expression => $answer) {
                     $groups[$label]['{{ '.$expression.' }}'] = $answer;
                 }
+                foreach (self::personFields($group, $value) as $expression => $field) {
+                    $groups[$label]['{{ '.$expression.' }}'] = $field;
+                }
             }
         }
 
         return $groups;
+    }
+
+    /**
+     * The own fields of people (V8), by their name; the internal key is in the placeholder, and with "default" the mail
+     * also works after a field was removed.
+     *
+     * @param  array<array-key, mixed>  $value
+     * @return array<string, string> expression => label
+     */
+    private static function personFields(string $path, array $value, string $prefix = ''): array
+    {
+        $result = [];
+        foreach (array_keys(is_array($value['fields'] ?? null) ? $value['fields'] : []) as $key) {
+            $key = (string) $key;
+            $access = preg_match('/^[A-Za-z_][A-Za-z0-9_]*$/', $key) === 1 ? '.'.$key : "['".$key."']";
+            $result[$path.'.fields'.$access."|default('')"] = $prefix.(string) __('mail.placeholders.person_field', ['field' => trim((string) $value['fields'][$key], '[]')]);
+        }
+
+        return $result;
     }
 
     /**
@@ -97,6 +124,9 @@ class TemplateCatalogue
             }
             foreach (self::answers($group, $value) as $expression => $answer) {
                 $groups[$label][$expression] = $answer;
+            }
+            foreach (self::personFields($group, $value) as $expression => $field) {
+                $groups[$label][$expression] = $field;
             }
         }
 

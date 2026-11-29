@@ -30,9 +30,9 @@ final class Areas
     /** @var array<class-string, array{0: string, 1: string|null, 2: int}> class => [area, group, sort] */
     public const ITEMS = [
         Resources\People\PersonResource::class => ['people', null, 10],
-        Resources\Households\HouseholdResource::class => ['people', null, 20],
         Resources\Groups\GroupResource::class => ['people', null, 30],
         Resources\MembershipTypes\MembershipTypeResource::class => ['people', null, 40],
+        Resources\PersonFields\PersonFieldResource::class => ['people', null, 50],
         Pages\DuplicatesPage::class => ['people', 'people_care', 10],
         Pages\ImportPeoplePage::class => ['people', 'people_care', 20],
         Resources\ImportBatches\ImportBatchResource::class => ['people', 'people_care', 30],
@@ -54,6 +54,7 @@ final class Areas
         Resources\OutgoingMails\OutgoingMailResource::class => ['communication', null, 30],
         Resources\BadAddresses\BadAddressResource::class => ['communication', null, 40],
         Resources\Consents\ConsentResource::class => ['communication', null, 50],
+        Pages\NewsletterSettingsPage::class => ['communication', null, 60],
 
         Resources\Invoices\InvoiceResource::class => ['finance', null, 10],
         Resources\Payments\PaymentResource::class => ['finance', null, 20],

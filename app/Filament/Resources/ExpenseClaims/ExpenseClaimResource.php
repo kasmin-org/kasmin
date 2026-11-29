@@ -10,7 +10,7 @@ use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Finance\Iban;
@@ -210,11 +210,11 @@ class ExpenseClaimResource extends Resource
             .e(__('accounting.expenses.transfer_text', ['purpose' => $record->purpose])).'</p></div>');
     }
 
-    private static function user(): User
+    private static function user(): Person
     {
         $user = auth()->user();
 
-        return $user instanceof User ? $user : abort(403);
+        return $user instanceof Person ? $user : abort(403);
     }
 
     public static function getPages(): array

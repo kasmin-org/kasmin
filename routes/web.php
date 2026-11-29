@@ -12,11 +12,14 @@ use App\Http\Controllers\InvoicePdfController;
 use App\Http\Controllers\JournalReceiptController;
 use App\Http\Controllers\MailImageController;
 use App\Http\Controllers\MailPreferencesController;
+use App\Http\Controllers\NewsletterUnsubscribeController;
 use App\Http\Controllers\ParticipationPdfController;
 use App\Http\Controllers\PortalChildController;
 use App\Http\Controllers\PortalController;
 use App\Http\Controllers\PortalExpensesController;
+use App\Http\Controllers\PortalFieldsController;
 use App\Http\Controllers\PortalFormController;
+use App\Http\Controllers\PortalNewsletterController;
 use App\Http\Controllers\PortalProfileController;
 use App\Http\Controllers\PortalTeamController;
 use App\Http\Controllers\PublicEventController;
@@ -25,24 +28,26 @@ use App\Http\Controllers\PublicRegistrationController;
 use App\Http\Controllers\StatisticsExportController;
 use App\Http\Controllers\SupplierInvoiceReceiptController;
 use App\Http\Controllers\System\BackupController;
+use App\Http\Controllers\System\KeyBackupController;
+use App\Http\Controllers\System\SystemPageController;
 use App\Http\Controllers\System\UpgradeController;
 use App\Http\Controllers\ViewAsController;
 use App\Http\Middleware\ReadOnlyPortalPreview;
 use App\Http\Middleware\RequireFullLogin;
 use App\Http\Middleware\RequireSecondFactor;
 use App\Models\Event;
+use App\Models\Person;
 use App\Models\PublicForm;
-use App\Models\User;
 use App\Support\Mail\Placeholders;
 use Illuminate\Support\Facades\Route;
 
 // The start page: who is logged in goes on to the portal; everybody else sees the organisation, the way to log in and
 // to sign up, and the events that are public.
 Route::get('/', function () {
-    $user = auth()->user();
-    if ($user instanceof User) {
+    $person = auth()->user();
+    if ($person instanceof Person) {
         // Who works in the admin interface lands there; everybody else in the portal.
-        return redirect()->to($user->isAdministrative() ? '/admin' : route('portal'));
+        return redirect()->to($person->isAdministrative() ? '/admin' : route('portal'));
     }
 
     return view('welcome', [
@@ -60,6 +65,9 @@ Route::post('/install', [InstallController::class, 'store'])->middleware('thrott
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
 Route::get('/mail/preferences/{person}', [MailPreferencesController::class, 'show'])->middleware('signed')->name('mail.preferences');
 Route::post('/mail/preferences/{person}', [MailPreferencesController::class, 'update'])->middleware(['signed', 'throttle:preferences'])->name('mail.preferences.update');
+// The link to unsubscribe in every newsletter (R26).
+Route::get('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'show'])->middleware('signed')->name('newsletter.unsubscribe');
+Route::post('/newsletter/unsubscribe/{person}', [NewsletterUnsubscribeController::class, 'update'])->middleware(['signed', 'throttle:unsubscribe'])->name('newsletter.unsubscribe.update');
 
 // Public forms (PF01), confirmation of the address and personal guest invitations (PA05).
 Route::get('/f/{slug}', [PublicFormController::class, 'show'])->where('slug', '[A-Za-z0-9_-]+')->name('public.form');
@@ -113,6 +121,13 @@ Route::middleware('auth')->group(function () {
         Route::post('/restore', [BackupController::class, 'restore'])->middleware('throttle:install')->name('admin.backups.restore');
         Route::get('/{name}', [BackupController::class, 'download'])->where('name', '[A-Za-z0-9_.-]+')->name('admin.backups.download');
     });
+    // System page (0.34): save the key (S1), tables to InnoDB (R26), disclaimer (N4).
+    Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->prefix('admin/system')->group(function () {
+        Route::post('/key/code', [KeyBackupController::class, 'code'])->middleware('throttle:login-send')->name('admin.system.key.code');
+        Route::post('/key', [KeyBackupController::class, 'store'])->middleware('throttle:two-factor')->name('admin.system.key');
+        Route::post('/tables', [SystemPageController::class, 'convertTables'])->middleware('throttle:install')->name('admin.system.tables');
+        Route::post('/disclaimer', [SystemPageController::class, 'acceptDisclaimer'])->name('admin.system.disclaimer');
+    });
     Route::get('/admin/invoice-archive/{archived}/pdf', [InvoicePdfController::class, 'archived'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('archived')->name('admin.invoice-archive.pdf');
     Route::get('/admin/invoices/{invoice}/pdf', [InvoicePdfController::class, 'admin'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->name('admin.invoices.pdf');
     Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->group(function () {
@@ -131,10 +146,12 @@ Route::middleware('auth')->group(function () {
             Route::post('/phones', [PortalProfileController::class, 'savePhones'])->name('portal.profile.phones');
             Route::post('/email', [PortalProfileController::class, 'changeEmail'])->middleware('throttle:login-send')->name('portal.profile.email');
             Route::post('/email/{point}/remove', [PortalProfileController::class, 'removeEmail'])->whereNumber('point')->name('portal.profile.email.remove');
-            Route::post('/families/{household}', [PortalProfileController::class, 'saveFamily'])->name('portal.profile.family');
+            Route::post('/address', [PortalProfileController::class, 'saveAddress'])->name('portal.profile.address');
             Route::post('/sessions', [PortalProfileController::class, 'logoutOthers'])->name('portal.profile.sessions');
             Route::post('/links', [PortalProfileController::class, 'revokeLinks'])->name('portal.profile.links');
+            Route::post('/newsletter', [PortalNewsletterController::class, 'update'])->name('portal.profile.newsletter');
             Route::get('/export', [PortalProfileController::class, 'export'])->middleware('throttle:login-send')->name('portal.profile.export');
+            Route::post('/deletion', [PortalProfileController::class, 'requestDeletion'])->middleware('throttle:login-send')->name('portal.profile.deletion');
         });
         Route::get('/team/{event}/{list?}', [PortalTeamController::class, 'show'])->middleware(RequireFullLogin::class)->name('portal.team');
         // Expense claims of team members (E1d.3): money and the IBAN need a full login.
@@ -156,15 +173,19 @@ Route::middleware('auth')->group(function () {
         Route::post('/children/{child}/participations/{participation}/answers', [PortalChildController::class, 'saveAnswers'])->middleware(RequireFullLogin::class)->whereNumber('participation')->name('portal.child.answers.save');
         Route::post('/children/{child}/participations/{participation}/guests', [PortalChildController::class, 'inviteGuest'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->whereNumber('participation')->name('portal.child.guest');
         Route::post('/children/{child}/login', [GuardianController::class, 'childLogin'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->name('portal.child.login');
-        Route::post('/families/{household}/guardians', [GuardianController::class, 'invite'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->name('portal.guardian.invite');
+        Route::post('/guardians', [GuardianController::class, 'invite'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->name('portal.guardian.invite');
+        Route::post('/children/{child}/payer', [GuardianController::class, 'payer'])->middleware(RequireFullLogin::class)->name('portal.child.payer');
+        Route::post('/children/{child}/address', [PortalChildController::class, 'saveAddress'])->middleware(RequireFullLogin::class)->name('portal.child.address');
         Route::post('/children/{child}/register', [PortalChildController::class, 'register'])->middleware(RequireFullLogin::class)->name('portal.child.register');
         Route::post('/children/{child}/participations/{participation}/cancel', [PortalChildController::class, 'cancel'])->middleware(RequireFullLogin::class)->name('portal.child.cancel');
         Route::post('/children/{child}/participations/{participation}/offer', [PortalChildController::class, 'answerOffer'])->name('portal.child.offer');
         Route::post('/children/{child}/waitlists/{entry}', [PortalChildController::class, 'answerGroupOffer'])->whereNumber('entry')->name('portal.child.waitlist');
-        Route::get('/children/{child}/forms/{form}', [PortalFormController::class, 'edit'])->middleware(RequireFullLogin::class)->name('portal.form.edit');
-        Route::post('/children/{child}/forms/{form}', [PortalFormController::class, 'update'])->middleware(RequireFullLogin::class)->name('portal.form.update');
-        Route::post('/children/{child}/forms/{form}/confirm', [PortalFormController::class, 'confirm'])->middleware(RequireFullLogin::class)->name('portal.form.confirm');
-        Route::get('/families/{household}/emergency-contacts', [PortalFormController::class, 'emergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency');
-        Route::post('/families/{household}/emergency-contacts', [PortalFormController::class, 'saveEmergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency.save');
+        Route::get('/children/{child}/forms/{form}', [PortalFormController::class, 'edit'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.edit');
+        Route::post('/children/{child}/forms/{form}', [PortalFormController::class, 'update'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.update');
+        Route::post('/children/{child}/forms/{form}/confirm', [PortalFormController::class, 'confirm'])->whereNumber('form')->middleware(RequireFullLogin::class)->name('portal.form.confirm');
+        Route::get('/emergency-contacts', [PortalFormController::class, 'emergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency');
+        Route::post('/emergency-contacts', [PortalFormController::class, 'saveEmergencyContacts'])->middleware(RequireFullLogin::class)->name('portal.emergency.save');
+        // Custom fields the person may change itself (V8): its own and those of its children.
+        Route::post('/people/{person}/fields', [PortalFieldsController::class, 'save'])->middleware(RequireFullLogin::class)->name('portal.fields.save');
     });
 });

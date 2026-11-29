@@ -3,16 +3,19 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Consent;
+use App\Models\EmergencyContact;
 use App\Models\FormField;
 use App\Models\FormResponse;
 use App\Models\Person;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\PersonFields;
 use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Data protection: consents, deletion requests, the data export of a person and anonymising. Scopes: audit:read to
@@ -49,7 +52,7 @@ class PrivacyController extends ApiController
     /**
      * The copy of the data of a person and the children it is a legal guardian of – the same export as in the admin
      * interface and the portal. Needs audit:read and people:read, and health:read when the export holds answers to
-     * confidential questions (e.g. a safety sheet) or emergency contacts of the family. Every export is
+     * confidential questions (e.g. a safety sheet) or emergency contacts the person entered. Every export is
      * recorded in the audit log.
      */
     public function export(string $person): JsonResponse
@@ -64,6 +67,11 @@ class PrivacyController extends ApiController
         // assistant only gets them when all data may be processed (MI12).
         if ($this->hasEmergencyContacts($model)) {
             $this->scope('health:read');
+        }
+        // Custom fields with a value: the scope of each area (e.g. health:read for the area safety), as for the values themselves.
+        $people = array_values([$model->id, ...DB::table('guardianships')->where('guardian_id', $model->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all()]);
+        foreach (app(PersonFields::class)->areasWithValues($people) as $area) {
+            $this->scope(PersonFields::apiScope($area));
         }
         Audit::record('privacy.data_exported', $model, null, ['source' => ApiContext::viaMcp() ? 'mcp' : 'api']);
 
@@ -104,10 +112,10 @@ class PrivacyController extends ApiController
         return $person->activeRoleKeys() !== [] ? [(string) __('privacy.has_roles')] : [];
     }
 
-    /** Whether the export holds emergency contacts: those of the families the person is a legal guardian of. */
+    /** Whether the export holds emergency contacts: those the person or one of its children entered (R2). */
     private function hasEmergencyContacts(Person $person): bool
     {
-        return $person->households()->wherePivot('role', 'guardian')->whereHas('emergencyContacts')->exists();
+        return EmergencyContact::query()->whereIn('person_id', [$person->id, ...$person->wards()->pluck('people.id')->all()])->exists();
     }
 
     /** Whether the export of the person (with the children it is a legal guardian of) holds answers to confidential questions. */

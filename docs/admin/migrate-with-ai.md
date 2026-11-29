@@ -1,7 +1,7 @@
 # Migrate with an AI assistant
 
 Moving from another program (a spreadsheet, Webling, another association software) is mostly mapping work: which
-column is which field, which people belong to one family, which rows are duplicates. An AI assistant connected to
+column is which field, who is the legal guardian of whom, which rows are duplicates. An AI assistant connected to
 Kasmin via **MCP** (or a script using the REST API) can do most of it: read the old export, map it, run dry runs,
 explain the result to you – and import only after you agreed.
 
@@ -15,7 +15,7 @@ A migration passes personal data to the AI service. Before you start, check:
       your data for training.
 - [ ] **Data minimisation**: export only the fields you migrate; leave out what Kasmin does not need.
 - [ ] **Health and safety data** (allergies, medication …) are **not** passed to the AI unless your organisation
-      explicitly decided so. Import them separately (e.g. let the families enter them in the portal).
+      explicitly decided so. Import them separately (e.g. let the legal guardians enter them in the portal).
 - [ ] **Setting** *AI processing allowed* in Kasmin: "Non-confidential data" for a normal migration.
 - [ ] **Token** for the assistant: MCP switched on, only `people:read`, `events:read`, `import:write` (plus what you
       really need), a short expiry; revoke it after the migration.
@@ -27,10 +27,11 @@ A migration passes personal data to the AI service. Before you start, check:
    (see [API and MCP](api.md)).
 2. Give the assistant the export (or let it read Webling via the import wizard instead).
 3. Let it **map** the columns to the [import fields](import.md#fields) and run **`import_preview`** with a stable
-   source name (e.g. `webling`) and the source ids.
-4. **Review** the dry run with the assistant: errors, duplicates, family suggestions ("medium" = only the same
-   address). Correct the data or add `family` keys.
-5. **`import_people`**. Check a few families in Kasmin.
+   source name (e.g. `webling`) and the source ids. Without children, leave the legal guardian columns empty: while *Use
+   children and legal guardians* is off, such rows are refused.
+4. **Review** the dry run with the assistant: errors, duplicates, family suggestions – rows whose legal guardians are
+   the same people ("medium" = only the same address). Correct the data or add `family` keys.
+5. **`import_people`**. Check a few children in Kasmin: legal guardians, who pays, address.
 6. If something went wrong: **`rollback_import`** (or *People → Imports → Roll back*), fix, import again.
 7. While both systems run in parallel, repeat steps 3–5 with the same source; rows are updated, not duplicated.
 

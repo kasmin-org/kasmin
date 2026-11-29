@@ -4,7 +4,6 @@ namespace App\Support\Automations\Actions;
 
 use App\Models\Automation;
 use App\Models\Event;
-use App\Models\Household;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Automations\Action;
@@ -43,9 +42,11 @@ class SendTemplate implements Action
         }
         $sent = 0;
         foreach ($family['recipients'] as $recipient) {
+            $children = Families::childrenFor($family, $recipient);
+            // The registration placeholders work when the mail is about one child: its participation.
+            $only = count($children) === 1 ? collect($family['participations'])->first(fn (Participation $p) => $p->person_id === $children[0]->id) : null;
             $mail = app(Composer::class)->queue((string) $automation->setting('template', 'event_information'), $recipient, [
-                'event' => $event, 'household' => $family['household'], 'children' => $family['children'],
-                'participation' => count($family['participations']) === 1 ? $family['participations'][0] : null,
+                'event' => $event, 'children' => $children, 'participation' => $only,
             ]);
             $sent += $mail !== null ? 1 : 0;
         }
@@ -53,7 +54,7 @@ class SendTemplate implements Action
         return $sent.' mail(s)';
     }
 
-    /** @return Collection<string, array{household: Household|null, children: list<Person>, recipients: list<Person>, participations: list<Participation>}> */
+    /** @return Collection<string, array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}> */
     private function families(Automation $automation, Event $event)
     {
         $statuses = (array) $automation->setting('statuses', ['registered', 'confirmed']);

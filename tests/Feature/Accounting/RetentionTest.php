@@ -13,7 +13,6 @@ use App\Models\JournalLine;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
@@ -41,7 +40,7 @@ class RetentionTest extends TestCase
 
     private ExpenseClaims $claims;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -57,7 +56,7 @@ class RetentionTest extends TestCase
         $this->claims = app(ExpenseClaims::class);
         $person = Person::factory()->create(['first_name' => 'Toni', 'last_name' => 'Teller', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
     private function person(string $first): Person
@@ -179,7 +178,7 @@ class RetentionTest extends TestCase
         // The admin interface and the API say that the file was deleted.
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $ada = User::query()->firstOrCreate(['person_id' => $admin->id], ['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x']);
+        $ada = self::loginAddress($admin->id, 'ada@example.org');
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $this->get(route('admin.expense-claims.receipt', $kim->id))->assertNotFound();
         $this->assertStringContainsString('Receipt deleted after the retention period on 01/01/2035', Livewire::test(ManageExpenseClaims::class)->filterTable('status', ['paid'])->html());
@@ -190,7 +189,7 @@ class RetentionTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/accounting/bookings/'.$docs['shop']->id)->assertOk()->assertJsonPath('data.has_receipt_file', false);
 
         // The person sees it in the portal.
-        $login = User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => $kim->person_id]);
+        $login = self::loginAddress($kim->person_id, 'kim@example.org');
         $this->actingAs($login)->get('/portal/expenses')->assertOk()->assertSee('data-receipt-deleted', false)->assertSee('Receipt deleted after the retention period on 01/01/2035');
     }
 
@@ -324,7 +323,7 @@ class RetentionTest extends TestCase
         $this->travelTo('2030-01-02 10:00');
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $ada = User::query()->firstOrCreate(['person_id' => $admin->id], ['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x']);
+        $ada = self::loginAddress($admin->id, 'ada@example.org');
         $token = ApiToken::issue($ada, 'test', ['settings:write'])['plain'];
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.retention_receipt_years', 7)->assertJsonPath('data.retention_iban_days', null);
 

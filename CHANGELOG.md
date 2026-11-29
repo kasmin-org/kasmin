@@ -6,6 +6,281 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.34.0] - 2026-11-29
+
+### Added
+
+- **Adults keep their own details (V7):** every person form is *for children* (people with a running legal guardian,
+  filled in by the legal guardians), *for adults* (filled in by the person itself) or *for everybody* (default); the age
+  limit counts in addition. Adults fill in and confirm their own forms in the portal – the safety sheet included – with
+  the same versions, yearly confirmation, encryption, rights and audit log as for children; the form links to the own
+  emergency contacts, the start page asks for a missing sheet before an event, and the list *Still missing* shows the
+  own phone. `applies_to` in the form definition (`GET|PUT /forms/{form}/definition`, `save_form_definition`) and in
+  `GET /forms`.
+- **Kitchen, medical, insurance and swimmers lists also from the questions of the event:** a question marked for a list
+  (*Used in lists*) is a column of that list for the roles that ask it – with and without children and legal guardians.
+- **Installation templates (V8):** the web installer, `kasmin:install` (`--template=camp|club`, asked otherwise) and the
+  container (`KASMIN_TEMPLATE`) ask for *Children's and youth camp* (what Kasmin installed before) or *Club without
+  children*: children and legal guardians off, a form *Emergency contact and health* for adults instead of the safety
+  sheet, *Member number* and *Member since* as custom fields, club membership types, event types without children's roles
+  (also a general meeting), the standard automations without those for children, roles *Event leader* and *Team*.
+  Everything is an ordinary setting or record afterwards; the documentation shows what each template makes and how to
+  switch. The demo data stay a camp.
+- **Custom fields wherever people appear (V8):** the list of participants of an event takes chosen custom fields as
+  columns (page, PDF/XLSX/CSV, `GET /events/{id}/lists/participants?fields=…`, `get_event_list`); rules of groups and
+  conditions of automations on a custom field (*has a value*, *is*, *contains*, *from … to*, dates also `today+30`); the
+  people import reads columns `field:<field>` (file, Webling, REST, MCP; the wizard maps them, the rollback restores the
+  values before); per field *In the portal*: not shown (default), shown or changed by the person under *My data* (legal
+  guardians for their children; `portal` in REST/MCP); a question of an event or of a public form can be a custom field
+  – the answer fills an empty field, and in the portal also replaces a value the person may change. The area of a field
+  limits who sees and changes it everywhere, also in the API (the scope of the area).
+
+- **Memberships in the admin interface** (V2). The person page has a tab *Memberships* with the whole history: add a membership
+  (type, first day, optional last day), end it on a day, correct its days or delete one entered by mistake; people (view) see it,
+  people (edit) change it. Two memberships of the same type never overlap (different types may). The list of people shows the
+  membership, *Member since* and *Member until* as columns and filters by state on a day (running, ended, begins later, none, of one
+  type or any); the bulk action *End membership on …* gives every membership that still runs on that day this last day (of one
+  type or all; later ones stay). The group rule *Membership* checks the first and the last day (before only the last). REST:
+  `status` per membership, `starts_on` in `PATCH /people/{id}/memberships/{m}`, `DELETE /people/{id}/memberships/{m}`,
+  `POST /memberships/end`; MCP `delete_membership`, `end_memberships`. Documentation: *Memberships* (new page).
+- **Joining fee and the fee of the year of joining** (V18). A membership type has a *joining fee* – once, or in up to 20 yearly
+  instalments (2,500.00 in 3: 833.34 + 833.33 + 833.33) – and a rule for the fee in the year of joining: the full fee, a share from a
+  day of the year (e.g. 50 % from 1 July, or 0 % from 1 October) or by months (joining on 15 March pays 10/12). The yearly run of the
+  membership fees charges the next instalment as a line of its own (*Joining fee – name (instalment 1 of 3)*) on the income account
+  and cost centre of the type, at most one per year, and catches up a year that was skipped. A new membership takes the joining fee
+  of its type as it is that day; on the person page and in the API it can be changed or waived (0). Memberships from before 0.34 and
+  imported ones owe none. REST/MCP: `joining_fee`, `joining_fee_installments`, `first_year`, `first_year_from`, `first_year_percent`
+  of membership types, `joining_fee` of memberships. The documentation has worked examples with numbers.
+- **Roles through groups** (V17/R26, "rights through groups: A"). A role can be given to a group kept by hand – optionally only for
+  one event, as to a person (e.g. *Team summer camp 2027* → *Counsellor* for that camp). Everybody in the group has the role while a
+  member; whoever leaves the group loses it at once. Never the role administrator, never a group by rules or with a waitlist (such a
+  group can then not change its kind or get a waitlist). Only administrators give and take these roles **and** add or remove the
+  members of such a group (by hand, in bulk, by an import, by the API with `roles:write`, via MCP also `approvals:decide`);
+  automations, public forms, payments and waitlists never add anybody to it. Members of a role for the admin interface get a login address.
+  Rights, own events, approvers of automations and of expense claims and the group rule *Role* read both kinds of assignments with a
+  fixed number of queries. Every change (role of a group, member joining or leaving) is in the audit log. Tab *Roles* on the page of
+  the group, roles through groups on the person page; REST `GET|POST /groups/{g}/roles`, `DELETE /groups/{g}/roles/{a}`, `roles` in
+  the groups, `via_groups` in `GET /people/{id}/roles`; MCP `list_group_roles`, `assign_group_role`, `remove_group_role`.
+- **Newsletter** (R26). *Communication → Newsletter* switches it on for the installation; on, an active public form of the kind
+  *Newsletter* must be linked as its sign-up (double opt-in by the link in the mail, as before). Every person – also members and
+  participants – subscribes and unsubscribes: a switch in the portal profile, an action on the person page (with the consent of the
+  person, saved with the source *admin*) and a signed link without login in **every** newsletter mail (a page with a button – opening
+  the link changes nothing –, a confirmation, the one-click unsubscribe of mail programs). A mailing becomes a newsletter by its new
+  switch *Newsletter*: it goes only to subscribed people, each to the person itself, one mail each; without groups, event or people
+  to everybody subscribed; others chosen are listed as *not subscribed*. Every change is a consent with its source and is in the
+  audit log. REST `GET|PATCH /newsletter`, `GET /newsletter/subscribers`, `GET|PUT /people/{id}/newsletter`, `newsletter` in
+  `POST /mailings`; MCP `get_newsletter`, `update_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter`,
+  `set_person_newsletter`. Documentation: *Newsletter* (new page).
+- **A label only once per form** (R14). The form builder, `PUT /forms/{form}/definition` and MCP refuse two fields with the same label
+  in one form (without regard to case and spaces). Forms of earlier versions with a label twice are not renamed: the update raises a
+  system notification, and the system status lists them until one label is changed.
+
+- **Custom fields for people (V8)** – *People → Custom fields* (roles that edit the settings): text, number, date, a choice of one
+  or of several, and an **automatic number** (member number) with an own format (`M-{number:4}`, `{year}-{number}`), given out to
+  every new person, with the first membership or only by hand – under a lock of the field and a unique index, so never twice, also
+  not by two requests at the same moment; numbers typed in by hand are skipped. Per field: required, unique, order, who sees and
+  who edits it (an area of the permissions, e.g. *Safety*), and for dates a **reminder before expiry** (a notification of the new
+  topic *Expiring dates* N days before, only to subscribers who may see the field; the person page colours the date). On the person
+  page (section *More details*), as columns and filter conditions of the list of people (and so in its export), as placeholders in
+  mails (`{{ recipient.fields.<key>|default('') }}`, listed by name in the editor; only fields of the area *People*: a mail is
+  also seen in the preview, the review of a mailing and the mail log), in the copy of a person's data, deleted when a
+  person is anonymised, kept when duplicates are merged. Unencrypted on purpose – confidential data stay in forms. REST
+  `GET|POST /person-fields`, `PATCH|DELETE /person-fields/{field}`, `POST /person-fields/{field}/numbers`,
+  `GET|PATCH /people/{id}/fields`, `fields` in `GET /people/{id}`, filter `field`/`field_value`/`field_from`/`field_to` of
+  `GET /people`; MCP `list_person_fields`, `create_person_field`, `update_person_field`, `delete_person_field`,
+  `assign_person_numbers`, `get_person_field_values`, `set_person_field_values` (fields of the area *Safety* need `health:read` /
+  `health:write`). Documentation: *Custom fields* (en, de) with examples.
+- **Save the key of the installation (S1)** – *Administration → System → System status → Save the key* (administrators only): after
+  confirming again (code of the authenticator app, or a one-time code by mail), the `APP_KEY` is shown once or downloaded as a JSON
+  file encrypted with an own password (Argon2id + XChaCha20-Poly1305 of libsodium; the documentation shows how to open it with PHP or
+  Python, without Kasmin). Kasmin remembers when the key in use was saved (by its fingerprint – a new key counts as not saved),
+  shows it in the system status and reminds the administrators with a system notification while it was never saved; every saving,
+  code and failed confirmation is in the audit log. Deliberately not in the REST API or MCP (documented why). The documentation says
+  what the encryption protects and what not, and how to restore with backup and key.
+- **Disclaimer (N4)** in the README, on the installation page of the documentation, in the set-up script, in the web installer
+  (confirmed before installing; who, when and where is stored with the installation), in `kasmin:install` (asked, or
+  `--accept-disclaimer`) and on the system page under *About Kasmin*, where administrators confirm it when a script or a container
+  installed Kasmin without the confirmation.
+- **InnoDB is checked (R26):** the installers (`kasmin-setup.php`, `/install`, `kasmin:install`) refuse a database server without
+  InnoDB with a clear message; the system status reports every table that is not InnoDB as an error (with a system notification)
+  and converts them after a backup with *Convert the tables to InnoDB*. The update to 0.34 converts tables that are still
+  MyISAM first (after its backup): the new tables have foreign keys to them, which InnoDB refuses. SQLite skips the checks.
+- Notifications can need a right besides their topic (column `area` of `notification_events`); the PHP extension `sodium` is listed
+  as recommended.
+
+- **Switch "Use children and legal guardians"** (V6) in *Administration → Global settings* (administrators) and in REST/MCP
+  (`use_children` in `GET|PATCH /settings`, `update_settings`); on by default. Off, Kasmin is a plain club management: no legal
+  guardians and children on the person page and in the portal (no *Add a child*, no invitations), no sibling discount and no
+  "counts as sibling", no sibling option in divisions and on the waitlist, no settings for children (legal guardians per child,
+  own login from age, guardianship ends at age, notes on the gender of a child), the automations *Notice when a child reaches an
+  age* and the junior step of *Start season* plan nothing, templates and mailings have no choice of recipients, the import refuses
+  legal guardian columns, and adding a legal guardian answers 422. Switching off only while nobody has a running legal guardian
+  (with the number of links in the message); switching on always; both in the audit log.
+- **Paying legal guardian per child** (R2, R22): exactly one of the legal guardians pays – by default the one who adds or registers
+  the child, or the first one linked; changed by the administration (*Pays from now on*), by any legal guardian on the child's page
+  in the portal, REST `PUT /people/{id}/payer` and MCP `set_payer`. When that guardianship ends, the next legal guardian pays.
+  Credits belong to the paying person (`payments.payer_id`).
+- **Address and emergency contacts per person** (R2): every person has its own address (person page, portal profile, the page of
+  each own child, `PATCH /people/{id}` / `update_person`); a child added in the portal takes the address of its paying legal
+  guardian. Further emergency contacts (up to ten) belong to the person who enters them and apply to it and its children; the legal
+  guardians are emergency contacts automatically, in the order they choose per child (portal *Emergency contacts*, the person page,
+  `GET|PUT /people/{id}/emergency-contacts`, MCP `get_emergency_contacts`, `save_emergency_contacts`).
+- **Legal guardians on the person page:** add, end and choose who pays (section *Legal guardians*), link children (section
+  *Children*), keep the emergency contacts (section *Emergency contacts*). Invitations of further legal guardians in the portal are
+  for chosen children.
+- Documentation: *Families, legal guardians and who pays* (de/en) with drawings and a worked example of the sibling discount across
+  two payers.
+
+- **Login for every person with a confirmed e-mail address** (V17/R26 new). There is no switch *Can log in*: every person who
+  has a login address (an e-mail address used for *Login*), is not locked or anonymised and – with children and legal guardians –
+  has reached the minimum age for an own login may log in and look after itself in the portal. Addresses from outside (sign-up,
+  public forms, invitations, change of address) are confirmed by their link before they are stored; an address the
+  administration enters is confirmed by the first login with a code or the link of a login mail. An address is the login of one
+  person only (422 for a second one; public forms and the import give a new person the address without *Login*; a sign-up with
+  such an address logs in the person who has it).
+  The person page shows the login: allowed or why not, the login addresses with *confirmed* / *not confirmed yet*, last login,
+  second factor, a lock. REST `GET /people/{id}/login`, MCP `get_login`.
+- **Emergency action *Lock the login for now*** (V17): administrators only (person page; REST `POST /people/{id}/login/lock` and
+  `…/unlock` with the new scope `logins:write`, MCP `lock_login`/`unlock_login` also with `approvals:decide`). A reason is required
+  and kept in the audit log, as is lifting the lock. Locking ends at once all sessions and remembered devices, login links and
+  codes, links in mails, approval links, a pending change of the address and the API tokens of the person; the guard finds only
+  people who may log in, so also sessions outside the database end at the next request. Administrators cannot lock themselves,
+  the last administrator who can log in cannot be locked. The rights under the GDPR stay (by mail or letter). While a login is
+  locked, administrators may replace a confirmed login address in the person form. The lock also ends open invitations of further
+  legal guardians the person sent, and every session from before it stays ended after the lock is lifted (also in a session
+  store outside the database).
+- **Children before the minimum age** (R26): people (edit) can allow a child to log in before the minimum age of the settings –
+  with a warning that it differs from them – and withdraw it (the child is logged out everywhere); REST
+  `POST /people/{id}/login/early`, MCP `set_early_login`. Legal guardians give their children an own login address from the
+  minimum age, as before.
+- **Portal per link** (V17): *Delete my data* in the portal profile – the deletion request no longer needs the link of a mail; the
+  start page shows members their memberships. Everybody who may log in sees the own data, the copy of the data and the newsletter
+  switch; members also their invoices, legal guardians their children.
+- Documentation: *Login* (de/en) with who may log in, confirmed addresses, the emergency lock, children and the upgrade, with
+  examples and drawings.
+- **Categories of the audit log** (Q6): every entry has exactly one of ten categories – login and security, people and
+  memberships, events and registrations, forms, safety data, finance and accounting, mail and mailings, automations and
+  approvals, data protection, settings and system –, given from its action when it is written (one list in
+  `App\Support\Audit\AuditCategories`; a test makes sure every action in the code has one). Forms with confidential fields and
+  lists with health data are safety data, an export of a table belongs to the area of its page. The update gives existing entries
+  their category. Filter and column in *Audit log*, `GET /audit?category=finance,privacy` and `read_audit_log` (`category`); every
+  entry has its `category`.
+- **The permission *Audit log* for all or selected categories** (Q6): *Administration → Roles → Audit log: categories*. Entries of
+  other categories are not shown to the role – in the list, the details, the filter, the exports and through REST/MCP. Roles that
+  had the permission keep all categories.
+- **Standard role *Auditor with audit log*** (Q6): the auditor (*Finance: view*) plus the audit log of the category *Finance and
+  accounting*; also added to existing installations. The role *Auditor* stays without the audit log.
+- **Budgets of the previous period on request** (Q3): a new period starts without a budget; *Take over the budgets of the previous
+  period* when creating it (off by default) and the button *Budget from previous period* – at once while the period has no budget
+  value, otherwise only after a dialog with their number and the box *Yes, I want to overwrite X values*; never into a closed period.
+  REST `POST /accounting/periods/{period}/budgets/copy` (`422` with `values` without `confirm_overwrite`), `copy_budgets` on
+  `POST /accounting/periods`, MCP `copy_budgets`; recorded in the audit log (`period.budgets_copied`).
+- **Invoice drafts of own automations on an income account and a cost centre of their own** (Q2): the step *Create invoice draft* has
+  *Income account* and *Cost centre* like the lines of single invoices (suggested *Other income* and its standard cost centre; shown
+  while the accounting and the cost centres are used); an account switched off since stops the step with an error. REST/MCP:
+  `revenue_account` and `cost_center` in the step (id or exact name).
+- Documentation (de/en): categories of the audit log with examples (*Data protection*), all or selected categories and the new role
+  (*Roles and permissions*), taking over a budget (*Accounting*), invoice drafts of automations (*Automations*), API.
+
+### Changed
+
+- **BREAKING – login and person are one** (R26, "Login and person merged: A"). The person is the login (`App\Models\Person`
+  implements the login of Laravel and Filament); the table `users` and Laravel's unused password reset tokens are gone. Remember
+  token, second factor, last login, lock and early login are fields of the person; sessions, login links and codes, API tokens,
+  approval links and approvals, notifications, saved views, system notifications (`system_notification_person`) and every
+  "created/changed/decided by" point to the person. The update moves the fields and every reference to the person of each old
+  login (even with crossed numbers), keeps the address of each login as a login address of its person (confirmed if it was used)
+  and turns audit entries of the actor `user` into `person`. Administrators log in during the pending upgrade with the old tables
+  and stay logged in; all other sessions and remembered devices of the versions before end – everybody logs in again with a new
+  link or code. REST: `GET /me` answers `person` (`id` – the public id –, `name`) instead of `user`; `decided_by`, `changed_by` are the name of the
+  person; the audit log has the actor type `person` instead of `user`. `kasmin:login-link` looks up the person by its login address.
+- A person who gets a role for the admin interface gets its primary address as login address instead of an own login; who may
+  approve expense claims or automations and who gets system notifications are people who may log in (not locked). A confirmed
+  login address can be removed neither in the person form nor via REST (the person changes it in the portal).
+- The data export of a person has a section *login* (addresses, confirmed, last login, second factor, lock and reason).
+
+- Children with their own login only read their forms, adults fill in theirs; before, a person under 18 without a legal
+  guardian could not change its own forms and adults only read their safety sheet. Likewise a child with an own login no
+  longer cancels a registration its legal guardians made, changes its answers or answers an offered place (its own
+  registrations it still changes).
+- Changes of a form with emergency contacts go to the notification topic *Safety sheets*, and the dashboard counts the
+  safety sheet or else the first form with emergency contacts.
+
+- **BREAKING – "Stay informed" is now "Newsletter".** The kind of public form `interest` is `newsletter` (in the admin interface,
+  REST and MCP); existing forms are changed by the update. A form of this kind is open only while the newsletter is on, and other
+  public forms ask for the newsletter only then. The setting *Ask for the newsletter on public forms* moved from the organisation
+  settings to the newsletter page. An installation that has an active form of this kind gets the newsletter switched on with it.
+- **BREAKING – who gets a newsletter.** Before, a mailing with a template of the category *Newsletter* went to all chosen recipients
+  except those who had unsubscribed. Now a mailing is a newsletter only by its switch *Newsletter* and goes only to people who
+  **subscribed** (their latest newsletter consent); mailings of earlier versions with such a template get the switch. Ordinary
+  mailings respect *Receive no more information about events* and the opt-outs per series and group, as before, and with a
+  template of the category *Newsletter* also a refusal of the newsletter. Who unsubscribes while a newsletter waits in the queue
+  (or everybody when it is switched off) does not get it; a prepared mailing that is changed is a draft again.
+- **BREAKING – portal addresses of forms use the number of the form** (R15): `/portal/children/{child}/forms/12` instead of
+  `…/forms/safety_sheet`. Old addresses are not forwarded.
+- **BREAKING – memberships of one type never overlap.** The API refused only a second *running* membership of a type; now any overlap
+  of the periods is refused (422, field `type`), also in the admin interface.
+- The membership fees of a year count one yearly fee per person – the one of the membership that began first among those whose
+  type has a yearly fee (a membership without one, e.g. paid for life, never hides another); a joining fee is owed by each
+  membership that has one. A run started twice, or two runs at the same moment, and an approval sent twice invoice once.
+
+- **BREAKING:** a database server without **InnoDB** is no longer supported: MariaDB and MySQL always create tables with InnoDB
+  (`engine` in `config/database.php`, no longer the default of the server), and the installers refuse a server without it.
+- README and documentation: Kasmin is an association management for organisations with events, especially children's and youth
+  camps (V1).
+
+- **BREAKING: families are no longer stored** (R2). Everybody linked through child ↔ legal guardian is one family automatically
+  (siblings, half and step siblings, large patchwork families); the sibling discount, the waitlist priority *Sibling takes part*,
+  divisions, registration rounds and mails to families work with it; questions *once per family* are shared only by children
+  with exactly the same legal guardians (a half sibling is asked again: privacy). Invoices: one per paying person
+  and instalment of an event (all its children together, never split); the sibling discount counts the whole family whoever pays.
+  Invoices in the portal are seen by their payer only. Mails to a family go to each recipient with its own children only. The
+  update converts every family once (best effort: links stay, the invoice recipient pays, the family address goes to the members
+  without one, the further emergency contacts to the invoice recipient, credits to the payer of the family's last invoice, family
+  answers to a child that takes part) and then removes families: the menu *Families*, the family pages, the family address and
+  invoice recipient in the portal profile.
+- **BREAKING (REST/MCP):** `GET|POST|PATCH /households…` and the MCP tools `list_households`, `get_household`, `create_household`,
+  `update_household`, `add_household_member`, `remove_household_member` are gone. A person (details) has `address` and `payer`
+  instead of `families`; payments and refunds have `credit_of` (person id) instead of `family`. `GET /people/{id}/guardians` has
+  `pays`; adding a legal guardian answers 422 with the reason (also: circle, too old, the highest number).
+- **BREAKING: at most 3 legal guardians per child** (`max_guardians`, before: 5 per family) – one global number, no exception per
+  child; an installation with the old default 5 gets 3. Open invitations count per child.
+- **BREAKING (mail):** the placeholder `{{ family.name }}` is gone; the update replaces it in templates by `{{ recipient.last_name }}`.
+- Import (also from Webling): no families any more – the address of a row goes to the person and to its new legal guardians
+  without one, the first legal guardian of a row pays; the column `family` only recognises the same legal guardians without
+  e-mail address.
+- Data export and anonymisation: address, emergency contacts and who pays instead of families; an anonymised payer is replaced by
+  the next legal guardian, family answers move to another child of the family.
+- Only administrators link a person with an administrative role as a child.
+- The audit log answers of `GET /audit` have the field `category`; the details of saved forms with confidential fields and of the
+  summary of the safety sheet say `confidential: true`, exports of a table name their `area`.
+- An invoice step of an automation shows `revenue_account`, `revenue_account_id`, `cost_center` and `cost_center_id` in `config`
+  (null = the suggestion).
+
+### Security
+
+- The guard has a session and remember cookie of its own (`PersonGuard`): a session or cookie of the versions before, which held
+  the number of an account, is never read as the number of a person. The provider finds only people who may log in (not locked,
+  not anonymised, with a login address, old enough), for every request and every session driver; API tokens need an
+  administrator who may log in. Login fields are never filled from input and never in the generic audit entries or exports; the
+  import keeps no copy of them.
+- A token (REST, MCP, an import through the API) never gives a person with a role for the admin interface a new login address
+  (`403`, the import leaves out *Login*): a token with `people:write` must not open the admin interface to another mailbox.
+- Merging duplicates moves the e-mail addresses of the duplicate without *Login*: a record made by somebody else (e.g. a sign-up
+  with the name of a person) never becomes a way into the kept person.
+- Links and codes sent to an address end when the address is removed or changed; the address confirmed first gets the mails about
+  the login. The reason of a lock is neither in the data export of a legal guardian nor given to AI assistants (MCP); two locks
+  at the same time cannot leave nobody who can log in.
+- The update of the merged login runs without a transaction (SQLite rebuilds the table of people for its foreign keys and cannot
+  switch off their checks inside one, which would delete the contact data and roles of everybody). It raises the numbers first, so
+  moving them never collides with a unique index, records its progress and continues where it stopped if it was cut off; an
+  address that several people had with *Login* stays the login of the person of the old account.
+- The timeline of a person shows entries of the audit log (changes of registrations, logins, other changes) only to who may
+  read the audit log, and only of its categories – as the audit log itself (Q6).
+- Once a person has a confirmed login address, a further login address entered by somebody else (person form, REST/MCP,
+  import) opens the login only after the person confirmed it in the portal: whoever may edit people cannot log in as a legal
+  guardian with an address of their own. A changed address is no longer confirmed because the old one was.
+
 ## [0.33.1] - 2026-11-29
 
 ### Fixed
@@ -1084,7 +1359,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.33.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.34.0...develop
+[0.34.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.0
 [0.33.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.1
 [0.33.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.0
 [0.32.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.32.2

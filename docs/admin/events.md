@@ -16,7 +16,8 @@ place, meeting point, a status (draft → announced → registration open → re
 
 - **Places** (empty = unlimited) and **reserve places**
 - **Minimum and maximum age** – calculated at the start of the event, or at a different reference date
-- **Who registers**: legal guardians, the person itself, or only the team
+- **Who registers**: legal guardians, the person itself, or only the team (while *Use children and legal guardians* is off:
+  the person itself or only the team)
 
 Registrations are **binding immediately** by default; switch this off to treat registrations as requests that the
 team confirms.
@@ -59,8 +60,9 @@ In the event, **Groups, rooms, duties** (button at the top) divides the people w
    - *Mix the ages* and *Mix the genders* – for groups and duties: every group gets younger and older children, and about the same share
      of each gender.
    - *Separate the genders* – for rooms: nobody shares a room with another gender. Rooms put similar ages together.
-   - *Siblings* apart (usual for groups), together (usual for rooms) or as it comes. Siblings are children of the same family or with the
-     same legal guardian.
+   - *Siblings* apart (usual for groups), together (usual for rooms) or as it comes. Siblings are everybody of the same
+     [family](families.md), i.e. linked through legal guardians. While *Use children and legal guardians* is off, this
+     option is not offered.
    - Junior counsellors and team members are spread first: one in every group before a second one.
 2. **Propose for those without a place** fills the groups. Sizes are kept equal, and the places of a room are never exceeded – who does
    not fit stays under *Not placed yet*.
@@ -83,8 +85,8 @@ When someone cancels, everyone behind moves up.
 
 - **Order**: per role, criteria one after the other – priority, took part last time, number of events so far. The registration date
   always decides in the end. The portal shows the rule, but never the reasons of others.
-- **Priority** flags (sibling, social reasons, other) are set by the team; a sibling that takes part counts automatically (not if it
-  registered itself). Flags and notes are internal.
+- **Priority** flags (sibling, social reasons, other) are set by the team; a sibling that takes part counts automatically (somebody of
+  the same family, not if it registered itself; not while *Use children and legal guardians* is off). Flags and notes are internal.
 - *Events → Waitlist* shows the order with its reason and open offers with their deadlines. The team can offer a place (out of turn
   only with a reason), assign a reserve place, set priority, or **skip** somebody with a reason: the position stays, but there are no
   offers until this is taken back.
@@ -100,4 +102,7 @@ a mail on that day if reserve places are still free; *Release automatically* is 
 ## Portal for legal guardians
 
 Legal guardians sign up at `/register` with name and e-mail address and receive a login link. In the portal they
-add children, see the open events that match the child's age, register (or join the waitlist) and cancel.
+add children, see the open events that match the child's age, register (or join the waitlist) and cancel. A child added
+in the portal gets the address of the legal guardian who adds it, and this legal guardian pays for it; both can be changed
+on the child's page (see [Families](families.md)). While *Use children and legal guardians* is off, the portal has no
+children: everybody registers itself.

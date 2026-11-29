@@ -3,9 +3,11 @@
 namespace App\Support\Accounting;
 
 use App\Models\Advance;
+use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Auth\GroupRoles;
+use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Settings;
 use App\Support\System\SystemNotifications;
@@ -48,21 +50,21 @@ final class FourEyes
      * Whether the person may write off the rest of an advance (R37): with the principle on, not the person who has the
      * advance, not the one who handed it out, and only somebody who may approve expense claims.
      */
-    public static function mayWriteOff(Advance $advance, ?User $by): bool
+    public static function mayWriteOff(Advance $advance, ?Person $by): bool
     {
         if (! self::on()) {
             return true;
         }
 
-        return $by !== null && $by->canManageFinance() && $by->person_id !== $advance->person_id && $by->id !== $advance->created_by_id;
+        return $by !== null && $by->canManageFinance() && $by->id !== $advance->person_id && $by->id !== $advance->created_by_id;
     }
 
     /**
-     * The logins that can approve expense claims today, one per person, by name: the person has a login, is not anonymised and
-     * has an active role that gives Finance (edit) for everything – administrators included, roles that count only for
+     * The people who can approve expense claims today, by name: the person may log in (a login address, not locked, not
+     * anonymised) and has an active role that gives Finance (edit) for everything – administrators included, roles that count only for
      * the own events not (the same rule as Permissions::allows).
      *
-     * @return Collection<int, User>
+     * @return Collection<int, Person>
      */
     public static function approvers(): Collection
     {
@@ -70,23 +72,20 @@ final class FourEyes
         if ($roles->isEmpty()) {
             return collect();
         }
-        $today = now()->toDateString();
 
-        return User::query()->whereNotNull('person_id')
-            ->whereHas('person', fn ($query) => $query->whereNull('anonymised_at')->whereHas('roleAssignments', fn ($query) => $query->whereIn('role_id', $roles)
-                ->where(fn ($query) => $query->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
-                ->where(fn ($query) => $query->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))))
-            ->with('person')->orderBy('id')->get()->unique('person_id')->sortBy(fn (User $user) => mb_strtolower((string) $user->person?->fullName()))->values();
+        // Directly or through a group (V17).
+        return Logins::scope(Person::query())->whereIn('id', GroupRoles::holders($roles))
+            ->orderBy('id')->get()->sortBy(fn (Person $person) => mb_strtolower($person->fullName()))->values();
     }
 
     /**
      * The names of the approvers, for messages ("nobody" when there is none).
      *
-     * @param  Collection<int, User>  $approvers
+     * @param  Collection<int, Person>  $approvers
      */
     private static function names(Collection $approvers, string $locale): string
     {
-        $names = $approvers->map(fn (User $user) => $user->person?->fullName() ?? $user->email)->implode(', ');
+        $names = $approvers->map(fn (Person $person) => $person->fullName())->implode(', ');
 
         return $names !== '' ? $names : (string) trans('accounting.four_eyes.nobody', [], $locale);
     }

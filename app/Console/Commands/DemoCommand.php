@@ -21,7 +21,7 @@ class DemoCommand extends Command
         }
         $defaults->install((string) $this->option('locale') === 'en' ? 'en' : 'de');
         $result = $demo->generate((string) $this->option('locale'), (int) $this->option('families'), (int) $this->option('staff'), (int) $this->option('seed'), (string) $this->option('email-domain'));
-        $this->info("Created {$result['households']} families and {$result['people']} people.");
+        $this->info("Created {$result['families']} families and {$result['people']} people.");
 
         return self::SUCCESS;
     }

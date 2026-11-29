@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_membership')]
-#[Description('Ends a membership of a person on a day (ends_on), or lets an ended membership run again (without ends_on). Nothing is deleted.')]
+#[Description('Ends a membership of a person on a day (ends_on = its last day), or lets an ended membership run again (without ends_on); starts_on corrects the first day. Two memberships of the same type never overlap. Nothing is deleted.')]
 class UpdateMembership extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/people/{person}/memberships/{membership}'];
@@ -20,7 +20,14 @@ class UpdateMembership extends ApiTool
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->args($request) + ['ends_on' => null], ['membership' => 'id']);
+        $args = $this->argsWithClear($request, ['ends_on']);
+        // Only without any change (as before starts_on could be changed) the membership runs again; correcting the first
+        // day keeps its last day.
+        if (! array_key_exists('starts_on', $args) && ! array_key_exists('ends_on', $args)) {
+            $args['ends_on'] = null;
+        }
+
+        return $this->callEndpoint($args, ['membership' => 'id']);
     }
 
     /** @return array<string, Type> */
@@ -29,7 +36,9 @@ class UpdateMembership extends ApiTool
         return [
             'person' => $schema->string()->description('person id')->required(),
             'id' => $schema->integer()->description('membership id from list_memberships')->required(),
-            'ends_on' => $schema->string()->description('last day YYYY-MM-DD; leave out to let the membership run again'),
+            'ends_on' => $schema->string()->description('last day YYYY-MM-DD; without ends_on and starts_on the membership runs again'),
+            'starts_on' => $schema->string()->description('corrected first day YYYY-MM-DD (the last day stays)'),
+            'clear' => $schema->array()->items($schema->string())->description('["ends_on"]: the membership runs again (also together with starts_on)'),
         ];
     }
 }

@@ -5,7 +5,6 @@ namespace App\Support\Automations\Actions;
 use App\Models\Automation;
 use App\Models\Event;
 use App\Models\Form;
-use App\Models\Household;
 use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
@@ -55,7 +54,7 @@ class SafetySheetReminder implements Action, Finishes
         [$e, $family] = $entry;
         $template = $this->template($automation, $item['key'], $family['children']);
         foreach ($family['recipients'] as $recipient) {
-            app(Composer::class)->queue($template, $recipient, ['event' => $e, 'household' => $family['household'], 'children' => $family['children']]);
+            app(Composer::class)->queue($template, $recipient, ['event' => $e, 'children' => Families::childrenFor($family, $recipient)]);
         }
         $this->subjects->touch($automation, $item['key']);
 
@@ -101,7 +100,7 @@ class SafetySheetReminder implements Action, Finishes
         }
     }
 
-    /** @return Collection<string, array{0: Event, 1: array{household: Household|null, children: list<Person>, recipients: list<Person>, participations: list<Participation>}}> */
+    /** @return Collection<string, array{0: Event, 1: array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}}> */
     private function missing(Automation $automation, ?Event $event): Collection
     {
         $form = $this->form($automation);

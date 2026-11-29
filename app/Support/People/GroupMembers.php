@@ -6,12 +6,18 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Models\PersonField;
+use App\Models\PersonFieldValue;
 use App\Support\Audit\Audit;
+use App\Support\Auth\GroupRoles;
 use App\Support\Automations\Triggers;
 use App\Support\Lists\EventLists;
+use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Members of groups (GR02–GR04). Dynamic and event groups are recalculated; memberships are ended, never deleted, so the
@@ -19,7 +25,19 @@ use Illuminate\Support\Facades\DB;
  */
 class GroupMembers
 {
-    public const FIELDS = ['age', 'role', 'membership', 'group', 'events'];
+    public const FIELDS = ['age', 'role', 'membership', 'group', 'events', 'person_field'];
+
+    /** Conditions on a custom field (V8): has a value, equals, contains (text), or lies within from–to (number, date). */
+    public const FIELD_OPS = ['filled', 'equals', 'contains', 'range'];
+
+    /** @var array<int, array<int, list<string|float>>> custom field id => person id => values, while rules are checked */
+    private array $fieldValues = [];
+
+    /** @var array<string, PersonField|null> */
+    private array $ruleFields = [];
+
+    /** @var array<int, list<int>> role ids through groups by person, while the rules of a group are checked */
+    private array $groupRoles = [];
 
     /** Recalculates all dynamic and event groups; returns the number of changes. */
     public function updateAll(): int
@@ -70,6 +88,10 @@ class GroupMembers
         }
         $any = ($filter['match'] ?? 'all') === 'any';
         $event = $group->event_id !== null ? Event::query()->find($group->event_id) : null;
+        $this->loadFieldValues($rules);
+
+        // Roles through groups count as well (V17), read once for everybody.
+        $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson() : [];
 
         return Person::query()->whereNull('anonymised_at')->with(['memberships', 'participations.event', 'groups', 'roleAssignments.role'])->get()
             ->filter(function (Person $person) use ($rules, $any, $event, $group) {
@@ -87,12 +109,20 @@ class GroupMembers
     /** @param  array<string, mixed>  $rule */
     private function fits(Person $person, array $rule, ?Event $event, Group $group): bool
     {
+        // A rule on a custom field that is deleted or switched off fits nobody – also as "not": otherwise switching a field
+        // off would put everybody into the group (and into the steps of automations with this condition).
+        if ($rule['field'] === 'person_field' && $this->ruleField($rule) === null) {
+            return false;
+        }
         $value = $rule['value'] ?? null;
         $fits = match ($rule['field']) {
             'age' => $this->between($person->ageAt($event?->ageReferenceDate()), $rule),
-            'membership' => $person->memberships->contains(fn ($m) => (int) $m->membership_type_id === (int) $value && ($m->ends_on === null || Carbon::parse($m->ends_on)->gte(now()->startOfDay()))),
-            'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && ($a->ends_on === null || Carbon::parse($a->ends_on)->gte(now()->startOfDay()))),
+            // Running today: begun and not ended (V2).
+            'membership' => $person->memberships->contains(fn ($m) => (int) $m->membership_type_id === (int) $value && self::today($m->starts_on, $m->ends_on)),
+            'role' => $person->roleAssignments->contains(fn ($a) => (int) $a->role_id === (int) $value && self::today($a->starts_on, $a->ends_on))
+                || in_array((int) $value, $this->groupRoles[$person->id] ?? [], true),
             'group' => (int) $value !== $group->id && $person->groups->contains('id', (int) $value),
+            'person_field' => $this->fieldFits($person, $rule),
             'events' => $this->between($person->participations->filter(fn (Participation $p) => in_array($p->status, EventLists::STATUSES, true) && $p->event !== null && $p->event->ends_at->isPast()
                 && (blank($value) || $p->role_key === $value)
                 && ($event?->event_series_id === null || $p->event->event_series_id === $event->event_series_id))->unique('event_id')->count(), $rule),
@@ -100,6 +130,133 @@ class GroupMembers
         };
 
         return ($rule['not'] ?? false) ? ! $fits : $fits;
+    }
+
+    /** Whether a period with these first and last days (null = open) includes today. */
+    public static function today(mixed $startsOn, mixed $endsOn): bool
+    {
+        $today = now()->startOfDay();
+
+        return ($startsOn === null || Carbon::parse($startsOn)->startOfDay()->lte($today)) && ($endsOn === null || Carbon::parse($endsOn)->startOfDay()->gte($today));
+    }
+
+    /**
+     * The custom field of a rule: by id, internal key or exact name; null if it is gone or switched off (the rule then
+     * fits nobody).
+     *
+     * @param  array<string, mixed>  $rule
+     */
+    public function ruleField(array $rule): ?PersonField
+    {
+        $ref = $rule['person_field'] ?? null;
+        if (! is_scalar($ref) || trim((string) $ref) === '') {
+            return null;
+        }
+
+        return $this->ruleFields[(string) $ref] ??= app(PersonFields::class)->findActive(is_int($ref) ? $ref : trim((string) $ref));
+    }
+
+    /** @param  list<array<string, mixed>>  $rules */
+    private function loadFieldValues(array $rules): void
+    {
+        $this->fieldValues = [];
+        $fields = collect($rules)->filter(fn (array $r) => $r['field'] === 'person_field')->map(fn (array $r) => $this->ruleField($r))->filter()->keyBy('id');
+        if ($fields->isEmpty()) {
+            return;
+        }
+        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->get() as $row) {
+            $field = $fields->get($row->person_field_id);
+            $value = match ($field?->type) {
+                'number' => $row->number_value === null ? null : (float) $row->number_value,
+                'date' => $row->date_value?->toDateString(),
+                default => $row->text_value,
+            };
+            if ($value !== null && $value !== '') {
+                $this->fieldValues[$row->person_field_id][$row->person_id][] = $value;
+            }
+        }
+    }
+
+    /**
+     * filled: any value; equals: the value (text without regard to upper and lower case; several choices: one of them);
+     * contains: part of the text; range: from and to (numbers, dates as YYYY-MM-DD or relative "today", "today+30",
+     * "today-7"), each optional.
+     *
+     * @param  array<string, mixed>  $rule
+     */
+    private function fieldFits(Person $person, array $rule): bool
+    {
+        $field = $this->ruleField($rule);
+        if ($field === null) {
+            return false;
+        }
+        $values = $this->fieldValues[$field->id][$person->id] ?? [];
+        $wanted = trim((string) (is_scalar($rule['field_value'] ?? null) ? $rule['field_value'] : ''));
+
+        return match ((string) ($rule['op'] ?? 'filled')) {
+            'equals' => $wanted !== '' && collect($values)->contains(fn ($v) => is_float($v) ? is_numeric(str_replace(',', '.', $wanted)) && $v === (float) str_replace(',', '.', $wanted) : mb_strtolower((string) $v) === mb_strtolower($wanted)),
+            'contains' => $wanted !== '' && collect($values)->contains(fn ($v) => str_contains(mb_strtolower((string) $v), mb_strtolower($wanted))),
+            'range' => collect($values)->contains(fn ($v) => $this->within($field, $v, $rule['from'] ?? null, $rule['to'] ?? null)),
+            default => $values !== [],
+        };
+    }
+
+    private function within(PersonField $field, string|float $value, mixed $from, mixed $to): bool
+    {
+        $bound = function (mixed $limit) use ($field): string|float|null {
+            $text = trim((string) (is_scalar($limit) ? $limit : ''));
+            if ($text === '') {
+                return null;
+            }
+            if ($field->type === 'date') {
+                return preg_match('/^today([+-]\d{1,5})?$/', $text, $m) === 1 ? now()->startOfDay()->addDays((int) ($m[1] ?? 0))->toDateString() : substr($text, 0, 10);
+            }
+
+            return is_numeric(str_replace(',', '.', $text)) ? (float) str_replace(',', '.', $text) : $text;
+        };
+        [$lower, $upper] = [$bound($from), $bound($to)];
+
+        return ($lower === null || $value >= $lower) && ($upper === null || $value <= $upper);
+    }
+
+    /**
+     * Rules on custom fields, checked when a group or an automation is saved through the API: the field must exist and
+     * the token must see it – a rule would otherwise tell who has which value.
+     *
+     * @param  array<int, mixed>  $rules
+     *
+     * @throws ValidationException|AuthorizationException
+     */
+    public function checkFieldRules(array $rules, string $prefix): void
+    {
+        foreach ($rules as $i => $rule) {
+            if (! is_array($rule) || ($rule['field'] ?? null) !== 'person_field') {
+                continue;
+            }
+            $field = $this->ruleField($rule);
+            if ($field === null) {
+                throw ValidationException::withMessages([$prefix.'.'.$i.'.person_field' => 'Unknown custom field: give its id or its exact name.']);
+            }
+            if (! PersonFields::visibleNow($field)) {
+                throw new AuthorizationException('A rule on the custom field '.$field->name.' needs the scope '.PersonFields::apiScope($field->view_area).'.');
+            }
+        }
+    }
+
+    /**
+     * Validation of the parts of a rule on a custom field, for the API of groups and automations.
+     *
+     * @return array<string, mixed>
+     */
+    public static function fieldRuleValidation(string $prefix): array
+    {
+        return [
+            $prefix.'.*.person_field' => ['nullable'],
+            $prefix.'.*.op' => ['nullable', Rule::in(self::FIELD_OPS)],
+            $prefix.'.*.field_value' => ['nullable', 'string', 'max:255'],
+            $prefix.'.*.from' => ['nullable', 'string', 'max:32'],
+            $prefix.'.*.to' => ['nullable', 'string', 'max:32'],
+        ];
     }
 
     /** @param  array<string, mixed>  $rule */
@@ -120,24 +277,38 @@ class GroupMembers
         return Person::query()->whereHas('groups', fn ($q) => $q->whereIn('groups.id', $ids))->pluck('id')->map(fn ($id) => (int) $id);
     }
 
-    /** Returns false if the person already was a member. */
-    public static function join(Group $group, int $personId, string $source): bool
+    /**
+     * Returns false if the person already was a member, or may not be added from this source: a group with roles takes new
+     * members only from administrators (V17, GroupRoles). $trigger = false for the ways that never started automations.
+     */
+    public static function join(Group $group, int $personId, string $source, bool $trigger = true): bool
     {
-        if ($group->people()->whereKey($personId)->exists()) {
+        if ($group->people()->whereKey($personId)->exists() || ! GroupRoles::mayChangeMembers($group, $source, true)) {
             return false;
         }
         DB::table('group_memberships')->insert(['group_id' => $group->id, 'person_id' => $personId, 'starts_on' => now()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
-        Triggers::group('on_group_joined', $group, $personId);
+        GroupRoles::membersChanged($group, $personId, true, $source);
+        if ($trigger) {
+            Triggers::group('on_group_joined', $group, $personId);
+        }
 
         return true;
     }
 
-    public static function leave(Group $group, int $personId): void
+    /**
+     * Ends the membership at the end of yesterday, so that roles of the group are gone at once. $source as for join; null for
+     * the system (automations, payments), which may always end a membership.
+     */
+    public static function leave(Group $group, int $personId, ?string $source = null): void
     {
+        if (! GroupRoles::mayChangeMembers($group, $source, false)) {
+            return;
+        }
         $ended = DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
             ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
         if ($ended > 0) {
+            GroupRoles::membersChanged($group, $personId, false, $source);
             Triggers::group('on_group_left', $group, $personId);
         }
     }

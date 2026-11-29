@@ -5,8 +5,8 @@ namespace App\Http\Controllers;
 use App\Models\Event;
 use App\Models\EventDocument;
 use App\Models\Participation;
+use App\Models\Person;
 use App\Models\PublicForm;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\EventLists;
 use Illuminate\Http\Request;
@@ -42,8 +42,8 @@ class PublicEventController extends Controller
         $event = $document->event;
         abort_if($event === null, 404);
         $public = $document->visibility === 'public' && $event->public_page && ! in_array($event->status, ['draft', 'archived'], true);
-        $user = $request->user();
-        abort_unless($public || ($user instanceof User && self::mayRead($user, $event)), 404);
+        $person = $request->user();
+        abort_unless($public || ($person instanceof Person && self::mayRead($person, $event)), 404);
         abort_unless(Storage::disk('local')->exists($document->path), 404);
         $name = str($document->title)->ascii()->replaceMatches('/[^A-Za-z0-9_.-]+/', '-')->trim('-').'.'.pathinfo($document->path, PATHINFO_EXTENSION);
 
@@ -51,18 +51,15 @@ class PublicEventController extends Controller
     }
 
     /** Participants, their legal guardians, and the team. */
-    private static function mayRead(User $user, Event $event): bool
+    private static function mayRead(Person $person, Event $event): bool
     {
-        if ($user->person === null) {
-            return false;
-        }
-        if (Permissions::allowsEvent($user, $event->id)) {
+        if (Permissions::allowsEvent($person, $event->id)) {
             return true;
         }
         $active = Participation::query()->where('event_id', $event->id)->whereIn('status', [...EventLists::STATUSES, 'offered']);
 
-        return (clone $active)->where('person_id', $user->person->id)->exists()
-            || (clone $active)->whereIn('person_id', $user->person->wards()->pluck('people.id'))->get()->contains(fn (Participation $p) => $p->visibleInPortal($user->person));
+        return (clone $active)->where('person_id', $person->id)->exists()
+            || (clone $active)->whereIn('person_id', $person->wards()->pluck('people.id'))->get()->contains(fn (Participation $p) => $p->visibleInPortal($person));
     }
 
     private function event(string $publicId): Event

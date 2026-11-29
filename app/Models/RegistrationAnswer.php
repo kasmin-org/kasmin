@@ -12,7 +12,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property int $event_id
  * @property int $form_id
  * @property int|null $participation_id
- * @property int|null $household_id
+ * @property int|null $person_id answers given once per family: the child they were first given for
  * @property int $form_version
  * @property array<string, mixed> $values
  * @property array<string, mixed>|null $confidential

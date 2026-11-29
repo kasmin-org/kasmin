@@ -8,7 +8,6 @@ use App\Models\EventFlatRate;
 use App\Models\ExpenseClaim;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\EventLists;
 use App\Support\Mail\Notifier;
@@ -29,7 +28,7 @@ class FlatRates
     public function __construct(private readonly ExpenseClaims $claims) {}
 
     /** Who may set up and assign the flat rates of an event. */
-    public static function mayManage(User $user, Event $event): bool
+    public static function mayManage(Person $user, Event $event): bool
     {
         return Permissions::allowsEvent($user, $event->id, 'edit') || Permissions::allows($user, 'finance', 'edit');
     }
@@ -38,7 +37,7 @@ class FlatRates
      * Whom a person may assign rates to: anybody when they may see the people (the finance roles see them anyway), else only
      * the team of the event – a leader of one event does not look up everybody of the organisation through this form.
      */
-    public static function mayChooseAnybody(User $user): bool
+    public static function mayChooseAnybody(Person $user): bool
     {
         return Permissions::allows($user, 'people', 'view') || Permissions::allows($user, 'finance', 'edit');
     }
@@ -241,7 +240,7 @@ class FlatRates
      * account and cost centre of the rate, without a receipt. Approved at once when $by may approve it; otherwise it waits
      * for the approval like a claim from the portal (and the finance roles are notified).
      */
-    public function assign(EventFlatRate $rate, Person $person, mixed $quantity, User $by, ?string $note = null, \DateTimeInterface|string|null $date = null): ExpenseClaim
+    public function assign(EventFlatRate $rate, Person $person, mixed $quantity, Person $by, ?string $note = null, \DateTimeInterface|string|null $date = null): ExpenseClaim
     {
         $event = $rate->event;
         if (! self::mayManage($by, $event)) {

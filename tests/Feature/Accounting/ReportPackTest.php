@@ -11,7 +11,6 @@ use App\Models\CostCenter;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\FixedAssets;
 use App\Support\Accounting\Journal;
@@ -32,7 +31,7 @@ class ReportPackTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $auditor;
+    private Person $auditor;
 
     protected function setUp(): void
     {
@@ -44,7 +43,7 @@ class ReportPackTest extends TestCase
         Settings::set('organisation_name', 'Example Holiday Camps');
         $person = Person::factory()->create(['first_name' => 'Audrey', 'last_name' => 'Auditor', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'auditor')->value('id')]);
-        $this->auditor = User::query()->create(['name' => 'Audrey', 'email' => 'audrey@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->auditor = self::loginAddress($person->id, 'audrey@example.org');
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $journal = app(Journal::class);
         $journal->post(['date' => '2027-01-01', 'text' => 'Opening', 'kind' => 'opening'], [['account' => 'bank', 'debit' => 100000], ['account' => 'funds', 'credit' => 100000]]);
@@ -66,7 +65,7 @@ class ReportPackTest extends TestCase
         Settings::set('use_cost_centers', '1');
         Settings::set('use_funds', '1');
         CostCenter::query()->create(['name' => 'Camp', 'carries' => true]);
-        $closer = User::query()->create(['name' => 'Terry', 'email' => 'terry@example.org', 'password' => 'x', 'person_id' => Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer'])->id]);
+        $closer = self::loginAddress(Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer'])->id, 'terry@example.org');
         $this->actingAs($closer);
         app(Closing::class)->close($period->refresh());
         $this->actingAs($this->auditor);
@@ -112,7 +111,7 @@ class ReportPackTest extends TestCase
         Settings::set('ai_processing', 'non_confidential');
         $admin = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $user = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => $admin->id]);
+        $user = self::loginAddress($admin->id, 'ada@example.org');
         $this->actingAs($this->auditor)->withSession(['two_factor_passed' => true]);
         $period = Period::query()->where('name', '2027')->firstOrFail();
         Livewire::test(AccountingReportsPage::class)->assertActionVisible('pack')->callAction('pack', ['period' => $period->id])->assertFileDownloaded('Report-pack-2027.pdf');

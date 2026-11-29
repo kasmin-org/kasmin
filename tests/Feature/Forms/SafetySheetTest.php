@@ -5,12 +5,12 @@ namespace Tests\Feature\Forms;
 use App\Models\AuditEvent;
 use App\Models\Form;
 use App\Models\FormField;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\People\EmergencyContacts;
+use App\Support\People\Guardianships;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
@@ -30,19 +30,16 @@ class SafetySheetTest extends TestCase
         $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
     }
 
-    /** @return array{0: User, 1: Person, 2: Household} */
+    /** @return array{0: Person, 1: Person, 2: Person} login (the legal guardian), child, legal guardian */
     private function family(int $childAge = 10): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
         $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 660 1234567', 'purposes' => ['emergency']]);
-        $user = User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'robin@example.org');
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears($childAge)->subDay()]);
-        $child->guardians()->attach($guardian->id);
-        $household = Household::factory()->create();
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
-        $household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
 
-        return [$user, $child, $household];
+        return [$user, $child, $guardian];
     }
 
     /** @return array<string, mixed> */
@@ -105,26 +102,39 @@ class SafetySheetTest extends TestCase
     {
         [$user, $child] = $this->family(childAge: 16);
         $this->assertSame('not_applicable', app(Forms::class)->status($this->sheet, $child));
-        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/safety_sheet')->assertNotFound();
+        $this->actingAs($user)->get('/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet'))->assertNotFound();
     }
 
-    public function test_emergency_contacts_start_with_the_legal_guardians_and_are_family_wide(): void
+    public function test_emergency_contacts_start_with_the_legal_guardians_and_apply_to_their_children(): void
     {
-        [$user, $child, $household] = $this->family();
-        $this->actingAs($user)->post('/portal/families/'.$household->public_id.'/emergency-contacts', [
-            'contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234']],
+        [$user, $child, $guardian] = $this->family();
+        $this->actingAs($user)->post('/portal/emergency-contacts', [
+            'contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234'], ['name' => 'No phone', 'phone' => '']],
         ])->assertRedirect('/portal');
+        $this->assertSame(['Alex Grand'], $guardian->emergencyContacts()->pluck('name')->all(), 'rows without a phone number are left out');
+        $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Alex Grand');
 
-        $contacts = app(Forms::class)->emergencyContacts($child);
+        $forms = app(Forms::class);
+        $contacts = $forms->emergencyContacts($child);
         $this->assertSame('Robin Example', $contacts[0]['name']);
         $this->assertSame('+43 660 1234567', $contacts[0]['phone']);
         $this->assertSame('Alex Grand', $contacts[1]['name']);
+
+        // They apply to every child of the person who entered them, and not to other children.
+        $sibling = Person::factory()->create(['first_name' => 'Lou', 'birth_date' => now()->subYears(8)]);
+        app(Guardianships::class)->add($sibling, $guardian, 'test');
+        $this->assertSame(['Robin Example', 'Alex Grand'], array_column($forms->emergencyContacts($sibling), 'name'));
+        $this->assertSame([], $forms->emergencyContacts(Person::factory()->create(['birth_date' => now()->subYears(8)])));
+
+        // The own contacts of the child come after the legal guardians; a contact entered twice appears once.
+        app(EmergencyContacts::class)->replace($child, [['name' => 'alex grand', 'phone' => '+43 1 234'], ['name' => 'Pat Neighbour', 'phone' => '+43 1 555']], 'test');
+        $this->assertSame(['Robin Example', 'alex grand', 'Pat Neighbour'], array_column($forms->emergencyContacts($child), 'name'));
     }
 
     public function test_guardian_fills_in_and_confirms_in_the_portal(): void
     {
         [$user, $child] = $this->family();
-        $url = '/portal/children/'.$child->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
         $this->actingAs($user)->get($url)->assertOk()->assertSee('Known allergies')->assertSee('Robin Example');
         $this->post($url, ['values' => $this->answers()])->assertRedirect('/portal/children/'.$child->public_id);
         $this->get('/portal/children/'.$child->public_id)->assertSee('Confirmed');
@@ -141,11 +151,11 @@ class SafetySheetTest extends TestCase
         [, $child] = $this->family();
         app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
 
-        $make = function (string $role, string $email): User {
+        $make = function (string $role, string $email): Person {
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-            return User::query()->create(['name' => $role, 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+            return self::loginAddress($person->id, $email);
         };
         // Filament checks the password hash of the session; these users are logged in directly in the test.
         $this->withoutMiddleware(AuthenticateSession::class);
@@ -157,5 +167,11 @@ class SafetySheetTest extends TestCase
         $this->actingAs($safety)->withSession(['two_factor_passed' => true])
             ->get('/admin/people/'.$child->id)->assertOk()->assertSee('Safety sheet');
         $this->assertTrue(AuditEvent::query()->where('action', 'form.viewed')->exists());
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

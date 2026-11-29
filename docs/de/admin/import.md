@@ -1,10 +1,11 @@
-# Personen und Familien importieren
+# Personen und Erziehungsberechtigte importieren
 
-Kasmin importiert Personen, Erziehungsberechtigte, Familien, Gruppen, Mitgliedschaften und frühere Teilnahmen aus einer CSV- oder Excel-Datei,
+Kasmin importiert Personen mit ihrer Adresse, Erziehungsberechtigte, Gruppen, Mitgliedschaften und frühere Teilnahmen aus einer CSV- oder Excel-Datei,
 aus **Webling**, über die REST-API oder durch einen KI-Assistenten (MCP). Jeder Import:
 
 - kann zuerst als **Probelauf** laufen: was angelegt, aktualisiert oder übersprungen würde, mit Fehlern pro Zeile;
-- bildet **Familien** aus flachen Listen (siehe unten);
+- erkennt in flachen Listen **dieselben Erziehungsberechtigten** (siehe unten); Familien werden nicht gespeichert, sie ergeben sich
+  aus den Erziehungsberechtigten (siehe [Familien](families.md));
 - ist **wiederholbar**: Zeilen behalten ihre Quelle und `source_id`. Derselbe Export kann also noch einmal importiert werden (z. B. wöchentlich
   bis zum Umstieg), ohne dass doppelte Einträge entstehen; Änderungen in der Quelle aktualisieren die Person;
 - ist ein **Import**, der **zurückgerollt** werden kann (*Personen → Importe → Zurückrollen*), solange danach nichts geändert
@@ -30,23 +31,52 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 | `first_name`, `last_name` | Pflicht |
 | `birth_date` | `YYYY-MM-DD` oder `DD.MM.YYYY` |
 | `gender` | |
-| `email`, `phone` | der Person selbst (Erwachsene; sie bekommen einen Zugang) |
-| `street`, `postal_code`, `city`, `country` | Adresse der Familie |
-| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | erste erziehungsberechtigte Person (macht die Zeile zu einem Kind; die erziehungsberechtigte Person bekommt einen eigenen Eintrag und einen Zugang) |
+| `email`, `phone` | der Person selbst (Erwachsene; die E-Mail-Adresse wird ihre Anmelde-Adresse, außer eine andere Person meldet sich schon damit an – siehe [Anmelden](login.md#wer-sich-anmelden-darf)) |
+| `street`, `postal_code`, `city`, `country` | Adresse der Person; in der Zeile eines Kindes auch die seiner neuen Erziehungsberechtigten ohne Adresse |
+| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | erste erziehungsberechtigte Person (macht die Zeile zu einem Kind; die erziehungsberechtigte Person bekommt einen eigenen Eintrag, ihre E-Mail-Adresse als Anmelde-Adresse – außer eine andere Person meldet sich schon damit an – und zahlt für das Kind, wenn es noch keine zahlende erziehungsberechtigte Person hat) |
 | `guardian1_name` | wahlweise der ganze Name in einem Feld („Vorname Nachname“) |
 | `guardian2_…` | zweite erziehungsberechtigte Person, dieselben Felder |
-| `family` | optionaler Schlüssel der Familie: Zeilen mit demselben Schlüssel bilden eine Familie |
+| `family` | optionaler Schlüssel der Familie: In Zeilen mit demselben Schlüssel werden Erziehungsberechtigte ohne E-Mail-Adresse an ihrem Namen als dieselbe Person erkannt |
 | `groups` | Namen von Gruppen, durch Beistriche getrennt (werden angelegt, wenn sie fehlen) |
 | `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Kind (außerordentliches Mitglied)`) |
 | `participations` | frühere Teilnahmen: `Titel der Veranstaltung:role:status;…`, z. B. `Summer camp 2026:child:attended` (die Veranstaltung muss es geben) |
+| `field:<Feld>` | ein [Stammdatenfeld](person-fields.md), mit seinem internen Schlüssel, seiner ID oder seinem Namen: `field:mitgliedsnummer`, `field:Eintrittsdatum` |
 
-## Familien bilden
+Der Import folgt den Regeln der Verwaltung: Eine erziehungsberechtigte Person zu viel (*Erziehungsberechtigte pro Kind
+(höchstens)*) wird nicht verknüpft, ebenso wenig die Erziehungsberechtigten einer Person, die *Erziehungsberechtigung endet mit
+Alter* erreicht hat; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
+aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung abgelehnt. Importierte E-Mail-Adressen gelten als
+*noch nicht bestätigt*, bis sich die Person zum ersten Mal mit einer davon anmeldet ([Anmelden](login.md#bestätigte-adressen)); eine
+eigene Bestätigungsmail ist nicht nötig.
 
-Zeilen werden zu einer Familie verbunden, wenn sie eine **E-Mail-Adresse** oder eine **Telefonnummer** gemeinsam haben – Sicherheit
+### Stammdatenfelder
+
+Schritt 2 des Assistenten hat einen Abschnitt *Stammdatenfelder* mit den Feldern, die der Benutzer ändern darf; eine Spalte,
+die wie ein Feld heißt, wird von selbst zugeordnet. Die Werte werden wie auf der Personenseite geprüft – Datumswerte auch als
+`31.12.2027`, Auswahlen so, wie sie im Feld stehen (Groß- und Kleinschreibung zählen nicht). Eine **leere Zelle lässt den
+Wert**, den die Person hat; ein Import leert nie einen Wert. Eine **automatische Nummer** aus der Datei wird so übernommen, und
+die Person bekommt für dieses Feld keine neue Nummer (der Zähler überspringt vergebene Nummern). Die Werte einer Zeile werden
+alle gesetzt oder keiner: Eine Nummer, die schon eine andere Person hat, wird für die Zeile gemeldet, und die anderen Felder
+dieser Zeile bleiben, wie sie waren.
+
+```
+  first_name;last_name;source_id;Mitgliedsnummer;Eintrittsdatum;Dienstgrad
+  Ann;Ash;17;M-0500;01.03.2001;korporal       → M-0500, 2001-03-01, Korporal
+  Ben;Ash;18;;;                               → bekommt die nächste freie Nummer (bei „an jede neue Person“)
+```
+
+Das Zurückrollen des Imports stellt die Werte wieder her, die die Personen vorher hatten. Ohne das Recht für ein Feld (z. B.
+*Sicherheit* für den Vorstand) wird seine Spalte nicht angeboten; in der API ist die Zeile ein Fehler. Webling: Ordnen Sie die
+Felder in Webling in Schritt 2 den Stammdatenfeldern zu; auf der Kommandozeile mit `"field:mitgliedsnummer": "Mitgliedsnummer"`
+in `fields.json`.
+
+## Familien erkennen
+
+Zeilen einer Familie teilen sich ihre Erziehungsberechtigten. Zeilen werden zu einer Familie verbunden, wenn sie eine **E-Mail-Adresse** oder eine **Telefonnummer** gemeinsam haben – Sicherheit
 *hoch*. Zeilen, die nur die **Namen der Erziehungsberechtigten** (mit demselben Nachnamen) oder die **Adresse** gemeinsam haben, werden als
 Vorschläge mit der Sicherheit *mittel* angezeigt und nicht automatisch zusammengeführt; ergänzen Sie eine Spalte `family`, um sie
 zusammenzuführen. Warum: Zwei Familien können eine erziehungsberechtigte Person mit demselben Namen haben (z. B. *Anna Huber*); zusammengeführt
-wäre ein Kind mit einer fremden Person verknüpft.
+wäre ein Kind mit einer fremden Person verknüpft. Nichts davon wird als Familie gespeichert.
 
 Eine erziehungsberechtigte Person **ohne E-Mail-Adresse** ist nur innerhalb einer Familie dieselbe Person – in den Zeilen mit demselben
 `family`-Schlüssel oder einer Familie, die über E-Mail oder Telefon gefunden wurde. Sonst bekommt jede Zeile eine eigene Person; zwei Personen

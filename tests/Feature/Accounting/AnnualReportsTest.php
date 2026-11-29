@@ -16,7 +16,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\CashFlows;
@@ -50,7 +49,7 @@ class AnnualReportsTest extends TestCase
 
     private Person $payer;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -61,7 +60,7 @@ class AnnualReportsTest extends TestCase
         $this->payer = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1985-01-01', 'locale' => 'en']);
         $person = Person::factory()->create(['first_name' => 'Terry', 'last_name' => 'Treasurer', 'locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Terry', 'email' => 'terry@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'terry@example.org');
     }
 
     private function year(string $name = '2027', string $from = '2027-01-01', string $to = '2027-12-31'): Period
@@ -327,15 +326,15 @@ class AnnualReportsTest extends TestCase
         $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-07-01 10:00', 'ends_at' => '2027-07-08 16:00', 'status' => 'open']);
         $deposit = $this->invoice([['description' => 'Deposit', 'amount_cents' => 10000]], null, $event);
         app(Payments::class)->record($deposit, 13000, Carbon::now()); // 30.00 too much: a credit
-        $this->assertSame(['Income from events' => 10000, 'Credits of families' => 3000],
-            array_intersect_key($this->rows($this->cash($period)), array_flip(['Income from events', 'Credits of families'])), 'until it is used, the credit is no income');
+        $this->assertSame(['Income from events' => 10000, 'Credits' => 3000],
+            array_intersect_key($this->rows($this->cash($period)), array_flip(['Income from events', 'Credits'])), 'until it is used, the credit is no income');
 
         $this->on('2027-02-01');
         $rest = $this->invoice([['description' => 'Balance', 'amount_cents' => 35000]], null, $event);
         app(Credits::class)->useFor(Payment::query()->where('match', 'credit')->sole(), $rest);
         $cash = $this->rows($this->cash($period));
         $this->assertSame(13000, $cash['Income from events']);
-        $this->assertArrayNotHasKey('Credits of families', $cash, 'the credit paid the balance');
+        $this->assertArrayNotHasKey('Credits', $cash, 'the credit paid the balance');
 
         // Another invoice is paid, cancelled and paid back: income and refund cancel out.
         $this->on('2027-03-01');
@@ -472,7 +471,7 @@ class AnnualReportsTest extends TestCase
         $this->book('2027-03-01', ['bank' => 5000, 'donations' => -5000]);
         $admin = Person::factory()->create(['locale' => 'en']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $user = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $admin->id]);
+        $user = self::loginAddress($admin->id, 'admin@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
         Livewire::test(AccountingReportsPage::class)->set('report', 'cash')->set('period', $period->id)

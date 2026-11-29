@@ -23,9 +23,9 @@ class ImportBatch extends Model
         return ['stats' => 'array', 'rolled_back_at' => 'datetime'];
     }
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<Person, $this> */
     public function createdBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'created_by_id');
+        return $this->belongsTo(Person::class, 'created_by_id');
     }
 }

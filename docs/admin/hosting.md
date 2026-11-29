@@ -36,7 +36,7 @@ only after 15 minutes without a call.
 | What | Needed for |
 |---|---|
 | PHP 8.3 or newer | see the README for the versions that are supported |
-| MariaDB or MySQL | the data |
+| MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](system.md#innodb-the-storage-engine-of-the-tables)) |
 | **128 MB** memory for PHP (`memory_limit`) | enough for all pages. Only large PDFs (a camp folder for more than about 60 people) need more; Kasmin then asks for 256 MB for this one request, which most hosters allow. No `.user.ini` is needed. |
 | a cron job, every minute or every few minutes | mail queue, reminders, automations, backups, automatic updates |
 
@@ -63,6 +63,7 @@ Recommended (Kasmin works without them, with the limits named):
 | Item | Without it |
 |---|---|
 | extension `curl` | the search for new versions, the backup copy outside the server and webhooks may not work |
+| extension `sodium` | the key of the installation can only be shown, not downloaded as an encrypted file ([Saving the key](system.md#saving-the-key)); part of PHP since 7.2, almost every hoster has it |
 | function `proc_open()` | the cron job cannot start its tasks as a command – use the cron address by HTTP (below) |
 | function `set_time_limit()` | a long upgrade or a big import can run into the time limit of the server |
 | function `dns_get_record()` | the DNS records for mail (SPF, DKIM, DMARC) cannot be checked |

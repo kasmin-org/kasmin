@@ -14,7 +14,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\EventCopier;
 use App\Support\Events\EventStatus;
 use App\Support\Install\Defaults;
@@ -45,11 +44,11 @@ class EventTemplatesTest extends TestCase
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit', 'de' => 'Anzahlung'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_date' => '2027-04-01', 'sort' => 1]);
     }
 
-    private function actAs(string $role): User
+    private function actAs(string $role): Person
     {
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user);
 
         return $user;
@@ -145,7 +144,8 @@ class EventTemplatesTest extends TestCase
     public function test_embedded_form_works_without_cookies_and_shows_errors(): void
     {
         Mail::fake();
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'interest', 'title' => ['en' => 'News'], 'active' => true]);
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => ['en' => 'News'], 'active' => true]);
         $this->post('/f/news?embed=1', ['first_name' => '', 'locale' => 'en'])->assertOk()->assertSee('first name')->assertDontSee('Thank you');
         $this->assertSame(0, PublicSubmission::query()->count());
         $this->post('/f/news?embed=1', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1'])->assertOk()->assertSee('Thank you');
@@ -162,7 +162,7 @@ class EventTemplatesTest extends TestCase
         $child = Person::factory()->create();
         $guardian = Person::factory()->create();
         $child->guardians()->attach($guardian->id);
-        $user = User::query()->create(['name' => 'G', 'email' => 'g@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
+        $user = self::loginAddress($guardian->id, 'g@example.org');
         $this->actingAs($user)->get($url)->assertNotFound();
         $p = Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
         $this->get($url)->assertNotFound();

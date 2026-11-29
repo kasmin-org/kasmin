@@ -4,8 +4,9 @@ namespace App\Filament\Pages;
 
 use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
+use App\Support\Mail\Notifier;
 use BackedEnum;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
@@ -44,29 +45,29 @@ class NotificationsPage extends Page
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && NotificationSubscription::topicsFor($user) !== [];
+        return $person instanceof Person && NotificationSubscription::topicsFor($person) !== [];
     }
 
     public function mount(): void
     {
-        $user = $this->user();
-        $chosen = NotificationSubscription::query()->where('user_id', $user->id)->pluck('frequency', 'topic');
-        foreach (NotificationSubscription::topicsFor($user) as $topic) {
-            $this->choices[$topic] = (string) ($chosen[$topic] ?? ($user->hasAnyRole(['administrator']) ? NotificationSubscription::ADMINISTRATOR_DEFAULTS[$topic] ?? 'off' : 'off'));
+        $person = $this->user();
+        $chosen = NotificationSubscription::query()->where('person_id', $person->id)->pluck('frequency', 'topic');
+        foreach (NotificationSubscription::topicsFor($person) as $topic) {
+            $this->choices[$topic] = (string) ($chosen[$topic] ?? ($person->isAdministrator() ? NotificationSubscription::ADMINISTRATOR_DEFAULTS[$topic] ?? 'off' : 'off'));
         }
     }
 
     public function save(): void
     {
-        $user = $this->user();
-        foreach (NotificationSubscription::topicsFor($user) as $topic) {
+        $person = $this->user();
+        foreach (NotificationSubscription::topicsFor($person) as $topic) {
             $frequency = $this->choices[$topic] ?? 'off';
             if (! in_array($frequency, NotificationSubscription::FREQUENCIES, true)) {
                 continue;
             }
-            $subscription = NotificationSubscription::query()->firstOrNew(['user_id' => $user->id, 'topic' => $topic]);
+            $subscription = NotificationSubscription::query()->firstOrNew(['person_id' => $person->id, 'topic' => $topic]);
             // A digest starts now, not with everything from before.
             $subscription->fill(['frequency' => $frequency, 'last_sent_at' => $subscription->last_sent_at ?? now()])->save();
         }
@@ -78,7 +79,7 @@ class NotificationsPage extends Page
     {
         $topics = NotificationSubscription::topicsFor($this->user());
 
-        return ['topics' => $topics, 'latest' => NotificationEvent::query()->whereIn('topic', $topics)->latest('id')->limit(50)->get(),
+        return ['topics' => $topics, 'latest' => NotificationEvent::query()->whereIn('topic', $topics)->latest('id')->limit(50)->get()->filter(fn (NotificationEvent $e) => Notifier::mayRead($this->user(), $e))->values(),
             'mayOpen' => fn (?string $url) => $url !== null && $url !== '' && self::mayOpen($url)];
     }
 
@@ -88,11 +89,11 @@ class NotificationsPage extends Page
         return preg_match('~/admin/events/(\d+)/edit~', $url, $m) !== 1 || Permissions::currentEvent((int) $m[1], 'edit');
     }
 
-    private function user(): User
+    private function user(): Person
     {
-        $user = auth()->user();
-        abort_unless($user instanceof User, 403);
+        $person = auth()->user();
+        abort_unless($person instanceof Person, 403);
 
-        return $user;
+        return $person;
     }
 }

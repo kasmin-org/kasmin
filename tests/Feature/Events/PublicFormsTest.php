@@ -17,10 +17,10 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Guests;
 use App\Support\Events\PublicForms;
 use App\Support\Install\Defaults;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -41,6 +41,7 @@ class PublicFormsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Mail::fake();
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
         $this->event = Event::query()->create(['title' => 'Alumni', 'starts_at' => '2027-07-01 09:00', 'ends_at' => '2027-07-03 16:00', 'status' => 'open', 'max_guests' => 1]);
         $this->event->roles()->create(['role_key' => 'staff', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self']);
         $this->event->roles()->create(['role_key' => 'guest', 'capacity' => 10, 'min_age' => 15, 'registered_by' => 'self', 'price_cents' => 5000]);
@@ -103,11 +104,11 @@ class PublicFormsTest extends TestCase
     {
         $known = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example']);
         $known->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
-        User::query()->create(['name' => 'Alex', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $known->id]);
+        self::loginAddress($known->id, 'robin@example.org');
         $this->send($this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff']));
         $this->post('/confirm/'.$this->token())->assertOk();
         $this->assertNotSame($known->id, Participation::query()->sole()->person_id);
-        $this->assertSame(1, User::query()->where('email', 'robin@example.org')->count());
+        $this->assertSame(1, self::loginCount('robin@example.org'));
     }
 
     public function test_age_rule_and_closed_forms(): void
@@ -128,10 +129,10 @@ class PublicFormsTest extends TestCase
 
     public function test_bots_and_missing_consent(): void
     {
-        $this->form('interest');
-        $this->post('/f/interest', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'website' => 'spam'])->assertRedirect();
-        $this->post('/f/interest', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'])->assertSessionHasErrors('privacy');
-        $this->get('/f/interest')->assertDontSee('Thank you')->assertSee('name="email"', false);
+        $this->form('newsletter');
+        $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'website' => 'spam'])->assertRedirect();
+        $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'])->assertSessionHasErrors('privacy');
+        $this->get('/f/newsletter')->assertDontSee('Thank you')->assertSee('name="email"', false);
         Mail::assertNothingSent();
         $this->assertSame(0, PublicSubmission::query()->count());
     }
@@ -149,13 +150,31 @@ class PublicFormsTest extends TestCase
 
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'b', 'email' => 'b@example.org', 'password' => 'x', 'person_id' => $admin->id]));
+        $this->actingAs(self::loginAddress($admin->id, 'b@example.org'));
         $submission = PublicSubmission::query()->sole();
         Livewire::test(ListPublicSubmissions::class)->assertCanSeeTableRecords([$submission])->callTableAction('approve', $submission);
         $person = Person::query()->where('last_name', 'Example')->sole();
         $this->assertSame([$type->id], $person->memberships()->pluck('membership_type_id')->all());
         $this->assertTrue($person->groups()->whereKey($group->id)->exists());
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $person->id)->where('subject', 'like', 'Welcome%')->count());
+    }
+
+    public function test_an_application_of_a_member_whose_membership_still_runs_adds_none(): void
+    {
+        $type = MembershipType::query()->where('key', 'regular')->firstOrFail();
+        $type->update(['joining_fee_cents' => 5000]);
+        // Robin is a member who gave notice: the membership ends at the end of the year.
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example']);
+        $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+        $robin->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => now()->subYears(2)->toDateString(), 'ends_on' => now()->endOfYear()->toDateString(), 'joining_fee_cents' => 0]);
+        $form = $this->form('application', ['membership_type_id' => $type->id]);
+        $this->send($form);
+        $this->post('/confirm/'.$this->token());
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
+        $this->actingAs(self::loginAddress($admin->id, 'b@example.org'));
+        app(PublicForms::class)->approve(PublicSubmission::query()->sole());
+        $this->assertSame(1, $robin->memberships()->count(), 'no overlapping second membership, no second joining fee');
     }
 
     public function test_declined_and_expired_submissions_keep_no_data(): void
@@ -170,9 +189,9 @@ class PublicFormsTest extends TestCase
         $this->assertSame(1, app(PublicForms::class)->expire());
     }
 
-    public function test_interest_gives_the_newsletter_consent(): void
+    public function test_the_newsletter_form_gives_the_newsletter_consent(): void
     {
-        $this->send($this->form('interest'));
+        $this->send($this->form('newsletter'));
         $this->post('/confirm/'.$this->token());
         $this->assertTrue(Consent::query()->where('kind', 'newsletter')->sole()->granted);
     }
@@ -180,7 +199,7 @@ class PublicFormsTest extends TestCase
     public function test_guests_register_personally_within_the_limit(): void
     {
         $person = Person::factory()->create(['birth_date' => '1990-01-01', 'locale' => 'en']);
-        $user = User::query()->create(['name' => 'H', 'email' => 'h@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, 'h@example.org');
         $this->actingAs($user)->post(route('portal.child.register', $person->public_id), ['event' => $this->event->public_id, 'role' => 'staff'])->assertSessionHasNoErrors();
         $host = Participation::query()->sole();
         $this->get(route('portal.child', $person->public_id))->assertOk()->assertSee('invite 1 more');

@@ -77,13 +77,16 @@ back yet count as well.
 prepaid expenses, depreciation …); their names can be changed. An update that brings a new one first looks at the own accounts:
 one with its standard name (in German or English) and its type becomes the system account, with its bookings – e.g. an own asset
 account *Prepaid expenses* of an earlier version. Only when there is none, Kasmin adds the account in the language of the
-installation (with a number if the name is taken by an account of another type, e.g. *Deferred income 2*).
+installation (with a number if the name is taken by an account of another type, e.g. *Deferred income 2*). The account *Credits*
+was called *Credits of families* up to 0.33; an existing installation keeps its name until you change it. Credits belong to the
+paying person (see [Families](families.md#who-pays)).
 
 ## Periods
 
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the
 year of the next summer camp. *Accounting → Settings → Periods → New period*: the first period starts the accounting; every
-further one follows the one before without a gap and takes over its active cost centres and allocation keys.
+further one follows the one before without a gap and takes over its active cost centres and allocation keys – its budget only
+when *Take over the budgets of the previous period* is ticked ([Budget](#taking-over-the-budget-of-the-previous-period)).
 
 **Kasmin never creates a period by itself** – not for a typed-in booking and not for an invoice, a payment or an expense
 claim. Create the next period in time, e.g. a few weeks before the current one ends. Why: periods (name, length, active cost
@@ -164,7 +167,7 @@ made by the system (no person), of the kind *Opening*:
 | Open item on the start day | From | Account, per person |
 |---|---|---|
 | what is still to be paid of invoices issued before the start | invoices and credit notes, less their payments from before the start | *Receivables* of the payer |
-| credits not used yet | overpayments, payments of cancelled invoices, less refunds from before the start | *Credits of families* of the person |
+| credits not used yet | overpayments, payments of cancelled invoices, less refunds from before the start | *Credits* of the paying person |
 | payments not assigned yet | bank import before the start | *Unclear payments* |
 | expenses still to pay back | expense claims with a receipt before the start that are submitted or approved, and not paid out (or waived) before the start | *Expenses to pay back* of the person |
 
@@ -200,7 +203,7 @@ the bank and the result of the new period too:
 |---|---|
 | an invoice open at the start is paid | *Bank* to *Receivables* (day of payment), as every payment |
 | an invoice from before the start is cancelled | the credit note: *Income* to *Receivables* on its day – it reduces the income of the new period |
-| a payment from before the start becomes a credit (cancellation, correction) | *Receivables* to *Credits of families* (day of the change) |
+| a payment from before the start becomes a credit (cancellation, correction) | *Receivables* to *Credits* (day of the change) |
 | a credit from before the start is paid back / used for an invoice | *Credits* to *Bank* / *Credits* to *Receivables* |
 | a payment from before the start that was not assigned is assigned / booked on another account | *Unclear payments* to *Receivables* / to that account |
 | an expense claim from before the start is approved | nothing: the expense belongs to the time before |
@@ -218,8 +221,8 @@ back.
 |---|---|---|---|
 | 19.10. | opening: nothing is open (paid in full) | – | – |
 | 10.11. | credit note of R12 | *Other income* 300.00 | *Receivables* (Alex Ash) 300.00 |
-| 10.11. | the payment of 15.09. becomes a credit | *Receivables* (Alex Ash) 300.00 | *Credits of families* (Alex Ash) 300.00 |
-| 05.12. | refund | *Credits of families* (Alex Ash) 300.00 | *Bank* 300.00 |
+| 10.11. | the payment of 15.09. becomes a credit | *Receivables* (Alex Ash) 300.00 | *Credits* (Alex Ash) 300.00 |
+| 05.12. | refund | *Credits* (Alex Ash) 300.00 | *Bank* 300.00 |
 
 Result: the bank −300.00, the income of the period −300.00 (the cancellation), and Alex Ash has open items of 0 – receivables
 0.00 and credits 0.00. (Before 0.33 the move of the old payment was not booked, and the open items showed −300.00 receivables and
@@ -231,7 +234,7 @@ More examples (also tests):
   *General fund* 250.00. Paid on 05.11.: *Bank* 250.00 to *Receivables* 250.00 – receivables 0.00, the general fund holds the
   250.00 that came in.
 - **A credit at the start, used later:** invoice of 100.00 paid with 130.00 in September. Opening: *General fund* 30.00 to
-  *Credits of families* (payer) 30.00. On 02.11. a new invoice of 80.00 is issued and the credit is used: *Credits* 30.00 to
+  *Credits* (payer) 30.00. On 02.11. a new invoice of 80.00 is issued and the credit is used: *Credits* 30.00 to
   *Receivables* 30.00 – 50.00 are still open, the credit is 0.00, the bank does not move.
 - **An expense claim approved before the start, paid later:** the first period was created in advance; Kim's receipt of 03.10.
   over 42.00 is approved on 10.10. – nothing is booked. On the start day the opening has *General fund* 42.00 to *Expenses to pay
@@ -458,11 +461,46 @@ Rules:
 - **Allocations** are booked at the closing on the expense account *Internal allocations*. To compare them, plan them there: the
   summer camp that bears the costs of the administration plans *Internal allocations* 300.00; the administration plans its costs
   (e.g. postage 300.00) and *Internal allocations* −300.00 – its planned result is 0.00, as its result is after every closing.
-- A budget belongs to one period. A new period starts without one.
+- A budget belongs to one period. A new period starts without one; the one of the previous period can be taken over (below).
 - **Deleting a cost centre** moves its budget with its bookings to the cost centre you choose: account by account where both
   are planned the same way, as one planned result – the sum of both – where one is planned per account and the other with a
   planned result. The planned result of the two together stays the same.
 - An account without bookings can still change its type; as an asset or liability account its budget no longer counts.
+
+### Taking over the budget of the previous period
+
+A new period starts with **no budget** – Kasmin never copies one by itself, because last year's plan is rarely this year's. When it
+fits as a start, take it over and change what is different:
+
+- **When creating the period:** tick *Take over the budgets of the previous period* (off by default) in *Periods → New period*.
+- **Later:** *Periods → Budget from previous period* in the row of the period. While the period has **no budget value**, it is taken over
+  at once. When it **has values already**, a dialog names their number and asks for the box *Yes, I want to overwrite X values*;
+  without it nothing changes.
+
+What is taken over: the planned results and the budgets per account of every cost centre that is **active in the new period**, as they
+were planned – per account stays per account. Taking over **replaces the whole budget** of the period: also values the previous period
+did not plan are removed. The previous period stays as it is. **Closed periods** cannot take over a budget (the button is not shown,
+REST and MCP answer 422); reopen the period first. Every value that goes and comes is in the audit log, and the take-over itself as
+`period.budgets_copied` (with the period it came from and the number of values).
+
+Example (the budget of 2027 above, invented numbers):
+
+```text
+2027 (closed or open)                      2028 before            2028 after "Budget from previous period"
+  Summer camp  Income from events 9,000.00   Administration −400.00   Summer camp  Income from events 9,000.00
+               Food               2,000.00   Youth group     100.00                Food               2,000.00
+               Travel             1,800.00                                         Travel             1,800.00
+  Administration  planned result   −300.00                            Administration  planned result   −300.00
+                                             = 2 values  ──► dialog: "The period 2028 already has budget values (2).
+                                                                      Yes, I want to overwrite 2 values" ──► 4 values taken over
+```
+
+The youth group had 100.00 in 2028 and nothing in 2027: after taking over it has no budget. Had 2028 been empty, the four values would
+have been taken over without a dialog.
+
+Through REST and MCP the same rule applies: `POST /accounting/periods/{period}/budgets/copy` (`copy_budgets`) answers **422 with the
+number of values** (`values`) while the period has some and `confirm_overwrite` is not `true`; with it, the answer names `from`,
+`copied` and `replaced`. `POST /accounting/periods` takes `copy_budgets: true` (`create_period`).
 
 ### Plan and actual
 
@@ -509,11 +547,11 @@ closing allocates them to the camp (key: the rest to the summer camp):
 
 Good to know:
 
-- **Limitations:** a budget is per cost centre and period – not per event and not over several periods; it is not copied into the next
-  period. Without cost centres there is one budget, the one of the standard cost centre.
+- **Limitations:** a budget is per cost centre and period – not per event and not over several periods; it is only taken over into the
+  next period when asked (above). Without cost centres there is one budget, the one of the standard cost centre.
 - **Advantages:** nothing to type twice – the actual figures come from the bookings; the plan can be changed at any time without a
   trace in the books; the report can be exported as Excel, CSV or PDF for the board or the general assembly.
-- REST and MCP: see [API](api.md) (`get_budgets`, `save_budgets`, `get_report` with `budget`).
+- REST and MCP: see [API](api.md) (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` with `budget`).
 
 These examples are tests of Kasmin.
 
@@ -532,7 +570,7 @@ itself:
   the statistics of the event then have it in the year of the event.
 
 It does not matter where the line comes from: a supplier invoice or an expense claim with the event, a typed booking with the event
-on an expense line, an invoice of families for the event. Without an event nothing is deferred – choose the event (see
+on an expense line, an invoice for the event. Without an event nothing is deferred – choose the event (see
 [The event of a booking](#the-event-of-a-booking)).
 
 ### The example: a deposit of 1,000.00 two years ahead (a test of Kasmin)
@@ -547,7 +585,7 @@ Periods are calendar years. *Summer camp 2029* starts on 22 July 2029, its serie
    │         → Accommodation        │ exist yet                │         to Prepaid expenses 1,000
    │       to Payables 1,000        │                          │       Deferred income 400 to
    │15.03. paid from the bank       │ closing 2028:            │         Income from events 400
-   │15.11. invoice to a family 400  │  still deferred          │22.07. the camp
+   │15.11. invoice to a payer 400   │  still deferred          │22.07. the camp
    │       Receivables to           │                          │31.12. closing 2029: both in the result
    │       Deferred income 400      │                          │       of 2029, the fund of the camp
    │closing 2027: result 0          │                          │       carries them
@@ -559,7 +597,7 @@ Periods are calendar years. *Summer camp 2029* starts on 22 July 2029, its serie
 |---|---|---|---|
 | 10.03.2027 | supplier invoice *Hillside Lodge* with the event | *Prepaid expenses* (→ Accommodation, Summer camp) 1,000.00 | *Payables to suppliers* 1,000.00 |
 | 15.03.2027 | payment | *Payables to suppliers* 1,000.00 | *Bank* 1,000.00 |
-| 15.11.2027 | invoice of a family for the camp 2029 | *Receivables* 400.00 | *Deferred income* (→ Income from events) 400.00 |
+| 15.11.2027 | invoice to a payer for the camp 2029 | *Receivables* 400.00 | *Deferred income* (→ Income from events) 400.00 |
 | 01.01.2029 | deposit moved (Kasmin) | *Accommodation* (Summer camp) 1,000.00 | *Prepaid expenses* 1,000.00 |
 | 01.01.2029 | deposit moved (Kasmin, same booking) | *Deferred income* 400.00 | *Income from events* (Summer camp) 400.00 |
 
@@ -715,7 +753,7 @@ stands for:
 The same way, the payout of an expense claim is an expense of the account and cost centre the claim was approved on, and the refund
 of a cancelled invoice takes back the income of that invoice.
 
-**Money that waits in an open item** – an advance handed out, a family paying in advance (a credit), a payment not assigned yet (on
+**Money that waits in an open item** – an advance handed out, a person paying in advance (a credit), a payment not assigned yet (on
 *Unclear payments*) – first stays with its account. When the open item is settled later in the same period, the money takes the categories of what settled
 it:
 
@@ -727,7 +765,7 @@ it:
  result in the account of the year:  Food  250.00 expenditure, nothing under "Advances"
 ```
 
-**Other receipts and payments** are money movements that are neither income nor expenditure: a credit of a family that is not used
+**Other receipts and payments** are money movements that are neither income nor expenditure: a credit of a payer that is not used
 yet, an advance that is not settled by the end of the period, a loan, the purchase of equipment kept as an asset, and in the first
 year the payments of open items from before the start of the accounting (*Receivables from before the start*). They have their own
 section, so that the account always adds up:
@@ -782,7 +820,7 @@ The statement of assets lists on a day what the organisation **has** and what it
 
 - **Money:** every bank and cash account;
 - **Receivables and other assets:** open invoices, advances not settled, equipment and every other asset account;
-- **Debts:** expenses to pay back, credits of families, liabilities, loans and every other liability account;
+- **Debts:** expenses to pay back, credits, liabilities, loans and every other liability account;
 - **Net assets** = assets − debts;
 - **Funds and equity:** what the net assets are for – the funds, other equity accounts and the result not closed yet. Net assets and
   funds are always equal; *Check (must be 0)* shows it.

@@ -6,9 +6,11 @@
     $dd = 'flex:1 1 14rem;min-width:0;overflow-wrap:anywhere';
 @endphp
 <div class="text-sm" data-person-overview>
-    <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.household.guardians') }}</div><div style="{{ $dd }}">{!! $links($o['guardians']) ?: '–' !!}</div></div>
-    <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.household.children') }}</div><div style="{{ $dd }}">{!! $links($o['children']) ?: '–' !!}</div></div>
-    <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.household.plural') }}</div><div style="{{ $dd }}">{!! $links($o['families']) ?: '–' !!}</div></div>
+    @if (\App\Support\People\Children::used())
+        <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.person.guardians') }}</div><div style="{{ $dd }}">{!! $links($o['guardians']) ?: '–' !!}</div></div>
+        @if ($o['payer'])<div style="{{ $row }}"><div style="{{ $dt }}">{{ __('people.payer.label') }}</div><div style="{{ $dd }}">{!! $links([$o['payer']]) !!}</div></div>@endif
+        <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.person.children') }}</div><div style="{{ $dd }}">{!! $links($o['children']) ?: '–' !!}</div></div>
+    @endif
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.overview.roles') }}</div><div style="{{ $dd }}">{{ collect($o['roles'])->map(fn ($r) => \App\Models\Role::query()->where('key', $r)->first()?->label() ?? $r)->implode(', ') ?: '–' }}</div></div>
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.group.plural') }}</div><div style="{{ $dd }}">{{ implode(', ', $o['groups']) ?: '–' }}</div></div>
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.overview.memberships') }}</div><div style="{{ $dd }}">{{ implode(', ', $o['memberships']) ?: '–' }}</div></div>
@@ -34,10 +36,17 @@
         </div></div>
     @endif
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.overview.login') }}</div><div style="{{ $dd }}">
-        @if ($o['login']['address'])
-            {{ $o['login']['address'] }} · {{ __('admin.overview.last_login') }}: {{ $o['login']['last']?->isoFormat('LLL') ?? __('admin.overview.never') }} · {{ __('admin.overview.second_factor') }}: {{ $o['login']['second_factor'] ? __('admin.overview.yes') : __('admin.overview.no') }}
-        @else
-            {{ __('admin.overview.no_login') }}
+        @php($login = $o['login'])
+        <div data-login-status="{{ $login['refusal'] ?? 'allowed' }}">{{ $login['allowed'] ? __('people.login.status.allowed') : __('people.login.status.'.$login['refusal']) }}</div>
+        @foreach ($login['addresses'] as $address)
+            <div>{{ $address['address'] }} · {{ $address['confirmed'] ? __('people.login.confirmed') : __('people.login.not_confirmed') }}</div>
+        @endforeach
+        @if ($login['locked'])
+            <div style="color:#b91c1c">{{ __('people.login.locked_since', ['date' => $login['locked']['at']->isoFormat('LLL')]) }}@if ($login['locked']['by']) · {{ $login['locked']['by'] }}@endif @if ($login['locked']['reason']) · {{ $login['locked']['reason'] }}@endif</div>
         @endif
+        @if ($login['early'])
+            <div>{{ __('people.login.early_since', ['date' => $login['early']->isoFormat('LL')]) }}</div>
+        @endif
+        <div>{{ __('admin.overview.last_login') }}: {{ $login['last']?->isoFormat('LLL') ?? __('admin.overview.never') }} · {{ __('admin.overview.second_factor') }}: {{ $login['second_factor'] ? __('admin.overview.yes') : __('admin.overview.no') }}</div>
     </div></div>
 </div>

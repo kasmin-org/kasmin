@@ -6,7 +6,7 @@ use App\Models\Automation;
 use App\Models\AutomationApproval;
 use App\Models\AutomationRun;
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
 use App\Support\Mail\Notifier;
@@ -80,7 +80,7 @@ class Engine
      *
      * @param  array<string, int>|null  $context
      */
-    public function trigger(Automation $automation, string $trigger, ?Event $event = null, ?string $dedupe = null, ?User $by = null, bool $forceApproval = false, ?array $context = null): ?AutomationRun
+    public function trigger(Automation $automation, string $trigger, ?Event $event = null, ?string $dedupe = null, ?Person $by = null, bool $forceApproval = false, ?array $context = null): ?AutomationRun
     {
         if ($by === null && (! $automation->active || $automation->mode === 'manual')) {
             return null;
@@ -131,9 +131,9 @@ class Engine
         return $run->refresh();
     }
 
-    public function mayApprove(Automation $automation, User $user): bool
+    public function mayApprove(Automation $automation, Person $person): bool
     {
-        return $user->hasAnyRole($automation->approverRoles());
+        return $person->hasAnyRole($automation->approverRoles());
     }
 
     /**
@@ -141,7 +141,7 @@ class Engine
      *
      * @param  list<string>  $excluded
      */
-    public function decide(AutomationRun $run, User $user, bool $approve, array $excluded = [], ?string $comment = null): AutomationRun
+    public function decide(AutomationRun $run, Person $person, bool $approve, array $excluded = [], ?string $comment = null): AutomationRun
     {
         $run->loadMissing('automation');
         if ($run->status !== 'pending_approval') {
@@ -150,32 +150,39 @@ class Engine
         if ($run->expires_at !== null && $run->expires_at->isPast()) {
             throw new RuntimeException(__('automations.errors.expired'));
         }
-        if ($run->automation === null || ! $this->mayApprove($run->automation, $user)) {
+        if ($run->automation === null || ! $this->mayApprove($run->automation, $person)) {
             throw new RuntimeException(__('automations.errors.not_allowed'));
         }
         $keys = array_column($run->plan, 'key');
         $needed = max(1, (int) $run->automation->approvals_needed);
         if ($approve && $needed > 1) {
-            if ($run->approvals()->where('user_id', $user->id)->exists()) {
+            if ($run->approvals()->where('person_id', $person->id)->exists()) {
                 throw new RuntimeException(__('automations.errors.already_approved'));
             }
-            $run->approvals()->create(['user_id' => $user->id, 'excluded' => array_values(array_intersect($excluded, $keys)) ?: null]);
+            $run->approvals()->create(['person_id' => $person->id, 'excluded' => array_values(array_intersect($excluded, $keys)) ?: null]);
             // What one approver left out stays out.
             $excluded = array_values(array_unique($run->approvals()->get()->flatMap(fn (AutomationApproval $a) => $a->excluded ?? [])->all()));
             if ($run->approvals()->count() < $needed) {
-                $run->tokens()->where('user_id', $user->id)->whereNull('used_at')->update(['used_at' => now()]);
-                Audit::record('automation.approved_partly', $run->automation, null, ['run' => $run->id, 'approvals' => $run->approvals()->count(), 'needed' => $needed, 'comment' => $comment], null, $user->id);
+                $run->tokens()->where('person_id', $person->id)->whereNull('used_at')->update(['used_at' => now()]);
+                Audit::record('automation.approved_partly', $run->automation, null, ['run' => $run->id, 'approvals' => $run->approvals()->count(), 'needed' => $needed, 'comment' => $comment], null, $person->id);
 
                 return $run->refresh();
             }
         }
-        $run->forceFill([
-            'status' => $approve ? 'approved' : 'denied', 'decided_by_id' => $user->id, 'decided_at' => now(),
-            'excluded' => array_values(array_intersect($excluded, $keys)) ?: null, 'comment' => $comment !== null ? Str::limit($comment, 490) : null,
-        ])->save();
+        // One decision only, also when the form is sent twice or two approvers decide at the same moment: the status changes
+        // from "pending" with one statement, and only the request that changed it executes the run (no invoice run twice).
+        $excluded = array_values(array_intersect($excluded, $keys)) ?: null;
+        $decided = AutomationRun::query()->whereKey($run->id)->where('status', 'pending_approval')->update([
+            'status' => $approve ? 'approved' : 'denied', 'decided_by_id' => $person->id, 'decided_at' => now(), 'updated_at' => now(),
+            'excluded' => $excluded !== null ? json_encode($excluded) : null, 'comment' => $comment !== null ? Str::limit($comment, 490) : null,
+        ]);
+        if ($decided !== 1) {
+            throw new RuntimeException(__('automations.errors.decided'));
+        }
+        $run->refresh();
         $run->tokens()->whereNull('used_at')->update(['used_at' => now()]);
-        Audit::record($approve ? 'automation.approved' : 'automation.denied', $run->automation, null, ['run' => $run->id, 'excluded' => count($run->excluded ?? []), 'comment' => $run->comment], null, $user->id);
-        $this->approvals->informOthers($run, $user);
+        Audit::record($approve ? 'automation.approved' : 'automation.denied', $run->automation, null, ['run' => $run->id, 'excluded' => count($run->excluded ?? []), 'comment' => $run->comment], null, $person->id);
+        $this->approvals->informOthers($run, $person);
         if ($approve) {
             $this->execute($run);
         }

@@ -3,19 +3,23 @@
 namespace App\Support\Events;
 
 use App\Mail\ConfirmSubmissionMail;
-use App\Models\Consent;
 use App\Models\ContactPoint;
 use App\Models\Form;
 use App\Models\Group;
+use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
-use App\Models\User;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Logins;
+use App\Support\Forms\FieldQuestions;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
 use App\Support\Mail\Composer;
+use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
+use App\Support\People\GroupMembers;
+use App\Support\People\Memberships;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -121,16 +125,27 @@ class PublicForms
             }
             $submission->setAttribute('participation_id', $participation->id);
         }
-        $newsletter = $form->kind === 'interest' ? trim($form->titleText().' – '.$form->introText(), ' –') : ($data['newsletter'] ?? null);
-        if (is_string($newsletter)) {
-            Consent::query()->create(['person_id' => $person->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'public_form', 'text' => $newsletter]);
+        // Questions on custom fields (V8), for every kind of form: they fill fields that are still empty, never overwrite.
+        $asked = $this->questions($form);
+        if ($asked !== null) {
+            app(FieldQuestions::class)->apply($person, $asked, $values);
         }
-        if ($form->group_id !== null && Group::query()->whereKey($form->group_id)->where('kind', 'manual')->exists() && ! $person->groups()->whereKey($form->group_id)->exists()) {
-            $person->groups()->attach($form->group_id, ['starts_on' => now()->toDateString(), 'source' => 'public_form']);
+        // The newsletter (R26): its own form, or the question on another form; confirmed by the link in the mail (double opt-in).
+        $newsletter = $form->kind === 'newsletter' ? trim($form->titleText().' – '.$form->introText(), ' –') : ($data['newsletter'] ?? null);
+        if (is_string($newsletter) && Newsletter::enabled()) {
+            Newsletter::set($person, true, 'public_form', $newsletter);
+        }
+        // Never into a group with roles (V17): GroupMembers::join refuses it.
+        $group = $form->group_id !== null ? Group::query()->whereKey($form->group_id)->where('kind', 'manual')->first() : null;
+        if ($group !== null) {
+            GroupMembers::join($group, $person->id, 'public_form', trigger: false);
         }
         if ($form->kind === 'application') {
-            if ($form->membership_type_id !== null && ! $person->memberships()->where('membership_type_id', $form->membership_type_id)->whereNull('ends_on')->exists()) {
-                $person->memberships()->create(['membership_type_id' => $form->membership_type_id, 'starts_on' => now()->toDateString()]);
+            // A member whose membership of the type still runs (also one that ends later, e.g. after giving notice) gets no
+            // second one – and no second joining fee; otherwise a new one from today, checked like every other (V2).
+            $type = $form->membership_type_id !== null ? MembershipType::query()->find($form->membership_type_id) : null;
+            if ($type !== null && ! Memberships::overlaps($person, $type->id, now()->toDateString(), null)) {
+                Memberships::add($person, $type);
             }
             app(Composer::class)->queue('application_welcome', $person);
         }
@@ -139,7 +154,8 @@ class PublicForms
     }
 
     /**
-     * The person of a confirmed address, if the name fits; otherwise a new person.
+     * The person of a confirmed address, if the name fits; otherwise a new person, with the address confirmed (the link in
+     * the mail proved it) and – unless another person already logs in with it – as its login address (V17).
      *
      * @param  array<string, mixed>  $data
      */
@@ -148,22 +164,24 @@ class PublicForms
         $email = Str::lower(trim((string) $data['email']));
         $same = fn (Person $p) => $p->getAttribute('anonymised_at') === null && Str::lower($p->fullName()) === Str::lower(trim($data['first_name'].' '.$data['last_name']));
         $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
-        $user = User::query()->where('email', $email)->first();
-        $person = Person::query()->whereIn('id', $ids->push($user?->person_id)->filter())->get()->first($same);
+        $person = Person::query()->whereIn('id', $ids)->get()->first($same);
         if ($person !== null) {
             if ($person->birth_date === null && filled($data['birth_date'] ?? null)) {
                 $person->update(['birth_date' => $data['birth_date']]); // missing, so nothing is overwritten
             }
+            // The link proves the mailbox, not that its reader is this person: an address somebody else entered with "login" is
+            // not confirmed by it while the person has a confirmed login address (Logins) – it would open that person's login.
+            $hasLogin = Logins::confirmedAddresses($person) !== [];
+            $person->contactPoints()->where('type', 'email')->where('value', $email)->whereNull('verified_at')->get()
+                ->reject(fn (ContactPoint $point) => $hasLogin && in_array('login', $point->purposes ?? [], true))
+                ->each(fn (ContactPoint $point) => $point->forceFill(['verified_at' => now()])->saveQuietly());
 
             return $person;
         }
         $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'birth_date' => $data['birth_date'] ?? null]);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true]);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => Logins::purposesFor($email, $person->id, ['login', 'information', 'invoices']), 'is_primary' => true, 'verified_at' => now()]);
         if (filled($data['phone'] ?? null)) {
             $person->contactPoints()->create(['type' => 'phone', 'value' => $data['phone'], 'is_primary' => true]);
-        }
-        if ($user === null) {
-            User::query()->create(['name' => $person->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $person->id]);
         }
 
         return $person;

@@ -2,7 +2,7 @@
 
 namespace App\Filament\Widgets;
 
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Reports\DashboardData;
 use Filament\Widgets\Widget;
@@ -36,8 +36,8 @@ class TodoOverview extends Widget
     protected function getViewData(): array
     {
         $data = app(DashboardData::class);
-        $user = auth()->user();
-        $finance = $user instanceof User && $user->canViewFinance();
+        $person = auth()->user();
+        $finance = $person instanceof Person && $person->canViewFinance();
 
         return [
             'todos' => $data->todos(),

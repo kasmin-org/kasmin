@@ -10,6 +10,7 @@ use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Filament\Resources\People\Schemas\PersonForm;
 use App\Filament\Resources\People\Schemas\PersonInfolist;
 use App\Filament\Resources\People\Tables\PeopleTable;
+use App\Filament\Resources\People\Tables\PersonFieldsTable;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Models\Participation;
@@ -102,13 +103,17 @@ class PersonResource extends Resource
 
     public static function table(Table $table): Table
     {
-        return PeopleTable::configure($table);
+        return PersonFieldsTable::apply(PeopleTable::configure($table)); // own fields (V8): columns, filters, numbers
     }
 
     public static function getRelations(): array
     {
         return [
+            RelationManagers\MembershipsRelationManager::class,
             RelationManagers\RolesRelationManager::class,
+            RelationManagers\GuardiansRelationManager::class,
+            RelationManagers\ChildrenRelationManager::class,
+            RelationManagers\EmergencyContactsRelationManager::class,
         ];
     }
 

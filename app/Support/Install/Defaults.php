@@ -7,6 +7,7 @@ use App\Models\PublicForm;
 use App\Models\Role;
 use App\Support\Accounting\AccountingDefaults;
 use App\Support\Language;
+use App\Support\People\Children;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
@@ -16,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Defaults
 {
-    /** @var array<string, array{de: string, en: string, admin: bool}> */
+    /** @var array<string, array{de: string, en: string, admin: bool, own?: bool, audit?: list<string>}> */
     public const ROLES = [
         'administrator' => ['de' => 'Administration', 'en' => 'Administrator', 'admin' => true],
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
@@ -25,6 +26,8 @@ class Defaults
         'camp_leader' => ['de' => 'Lagerleitung', 'en' => 'Camp leader', 'admin' => true, 'own' => true],
         'counsellor' => ['de' => 'Betreuung', 'en' => 'Counsellor', 'admin' => false, 'own' => true],
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
+        // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
+        'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],
     ];
 
     /** @var array<string, array{de: string, en: string, fee: bool}> */
@@ -57,43 +60,65 @@ class Defaults
         }
     }
 
-    public function installRoles(): void
+    public function installRoles(string $template = 'camp'): void
     {
         foreach (self::ROLES as $key => $role) {
+            $names = $template === 'club' ? (self::CLUB_ROLES[$key] ?? $role) : $role;
             Role::query()->firstOrCreate(['key' => $key], [
-                'name' => ['de' => $role['de'], 'en' => $role['en']],
+                'name' => ['de' => $names['de'], 'en' => $names['en']],
                 'is_admin' => $role['admin'],
                 'requires_second_factor' => $role['admin'],
                 'scope' => ($role['own'] ?? false) ? 'own' : 'all',
+                'audit_categories' => $role['audit'] ?? null,
             ]);
         }
     }
 
+    /** Installation templates (V8): children's and youth camp (as before 0.34), or a club without children. */
+    public const TEMPLATES = ['camp', 'club'];
+
+    /** Roles named differently in a club without children. */
+    private const CLUB_ROLES = [
+        'camp_leader' => ['de' => 'Veranstaltungsleitung', 'en' => 'Event leader'],
+        'counsellor' => ['de' => 'Team', 'en' => 'Team'],
+    ];
+
     /**
      * @param  string  $defaults  'de' or 'en': the standard content in this language (an installation has one language,
      *                            so each text is stored once); 'none': the roles only
+     * @param  string  $template  'camp' (children's and youth camp) or 'club' (club without children, V8): what the
+     *                            standard content is; "club" also switches children and legal guardians off
      */
-    public function install(string $defaults): void
+    public function install(string $defaults, string $template = 'camp'): void
     {
         $previous = app()->getLocale();
         if (in_array($defaults, Language::SUPPORTED, true) && Settings::get('default_locale') === null) {
             app()->setLocale($defaults); // the texts are written in the language in use
         }
         try {
-            $this->installAll($defaults);
+            $this->installAll($defaults, in_array($template, self::TEMPLATES, true) ? $template : 'camp');
         } finally {
             app()->setLocale($previous);
         }
     }
 
-    private function installAll(string $defaults): void
+    private function installAll(string $defaults, string $template): void
     {
-        $this->installRoles();
+        $this->installRoles($template);
         $this->installSignUpForm();
         // The chart of accounts was made by the migration before the language was chosen.
         AccountingDefaults::install();
         AccountingDefaults::rename();
+        if ($template === 'club') {
+            Settings::set(Children::SETTING, '0'); // a normal setting: it can be switched on again
+        }
         if ($defaults === 'none') {
+            return;
+        }
+        if ($template === 'club') {
+            app(ClubDefaults::class)->install(app()->getLocale() === 'en' ? 'en' : 'de');
+            app(MailTemplateDefaults::class)->install();
+
             return;
         }
         app(FormDefaults::class)->install();

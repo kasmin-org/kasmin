@@ -6,7 +6,6 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -19,7 +18,7 @@ class McpTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     protected function setUp(): void
     {
@@ -27,7 +26,7 @@ class McpTest extends TestCase
         app(Defaults::class)->install('en');
         $person = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Alex', 'email' => 'alex@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'alex@example.org');
         Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Brook']);
     }
 

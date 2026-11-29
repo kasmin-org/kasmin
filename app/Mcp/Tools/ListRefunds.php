@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_refunds')]
-#[Description('Refund proposals, newest first, with amount, reason, payer, IBAN and family. In pages; meta has total, page and last_page.')]
+#[Description('Refund proposals, newest first, with amount, reason, payer (whose credit it is), IBAN. In pages; meta has total, page and last_page.')]
 #[IsReadOnly]
 class ListRefunds extends ApiTool
 {

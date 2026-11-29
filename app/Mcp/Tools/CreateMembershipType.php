@@ -35,6 +35,11 @@ class CreateMembershipType extends ApiTool
             'fee' => $schema->number()->description('yearly fee in the invoice currency'),
             'revenue_account' => $schema->string()->description('income account the fees are booked on: id or exact name (empty: membership fees)'),
             'cost_center' => $schema->string()->description('cost centre the fees are booked on, also as an instalment of an event: id or exact name (empty: the one of the event)'),
+            'joining_fee' => $schema->number()->description('joining fee new memberships of this type owe, charged with the yearly membership fees; 0 = none'),
+            'joining_fee_installments' => $schema->integer()->description('in how many yearly runs the joining fee is charged (1–20, default 1)'),
+            'first_year' => $schema->string()->enum(['full', 'cutoff', 'monthly'])->description('fee in the year of joining: full; cutoff = first_year_percent from the day first_year_from; monthly = the months from the month of joining'),
+            'first_year_from' => $schema->string()->description('for cutoff: day of the year MM-DD, e.g. 07-01'),
+            'first_year_percent' => $schema->integer()->description('for cutoff: share in percent, e.g. 50'),
         ];
     }
 }

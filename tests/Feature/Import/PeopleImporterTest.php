@@ -4,16 +4,18 @@ namespace Tests\Feature\Import;
 
 use App\Filament\Pages\ImportPeoplePage;
 use App\Models\Event;
-use App\Models\Household;
 use App\Models\ImportBatch;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Import\FamilyBuilder;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
+use App\Support\People\Children;
 use App\Support\People\Duplicates;
+use App\Support\People\Families;
+use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -63,7 +65,7 @@ class PeopleImporterTest extends TestCase
         $this->assertSame('medium', $address['confidence'] ?? null, 'address only is a suggestion');
     }
 
-    public function test_import_builds_families_guardians_logins_and_is_idempotent(): void
+    public function test_import_builds_guardians_payers_addresses_logins_and_is_idempotent(): void
     {
         $batch = app(PeopleImporter::class)->import($this->rows(), 'test');
         $this->assertSame(4, $batch->stats['created'] ?? null);
@@ -71,27 +73,82 @@ class PeopleImporterTest extends TestCase
 
         $ann = Person::query()->where('first_name', 'Ann')->firstOrFail();
         $ben = Person::query()->where('first_name', 'Ben')->firstOrFail();
+        $chris = Person::query()->where('first_name', 'Chris')->sole();
+        $dana = Person::query()->where('first_name', 'Dana')->sole();
         $this->assertSame('2015-04-03', $ann->birth_date?->toDateString());
         $this->assertSame(['Chris'], $ann->guardians()->pluck('first_name')->all());
         $this->assertEqualsCanonicalizing(['Chris', 'Dana'], $ben->guardians()->pluck('first_name')->all());
-        $household = $ann->households()->firstOrFail();
-        $this->assertSame($household->id, $ben->households()->firstOrFail()->id, 'siblings share one family');
-        $this->assertSame(4, $household->members()->count());
-        $this->assertTrue(User::query()->where('email', 'chris.brook@example.org')->exists());
-        $this->assertTrue(User::query()->where('email', 'hana@example.org')->exists());
+        // No families are stored: the shared legal guardian makes the siblings one family (R2).
+        $this->assertSame(Families::members($ann->id), Families::members($ben->id), 'siblings are one family');
+        $this->assertEqualsCanonicalizing([$ann->id, $ben->id, $chris->id, $dana->id], Families::members($ann->id));
+        // The first legal guardian of the row pays.
+        $this->assertSame($chris->id, Guardianships::payerOf($ann)?->id);
+        $this->assertSame($chris->id, Guardianships::payerOf($ben)?->id);
+        $this->assertSame($chris->id, $ben->payer_id);
+        // The address belongs to the person of the row and goes to new legal guardians without an address.
+        $this->assertSame("Main street 1\n1010 Vienna", $ann->addressLines());
+        $this->assertSame("Main street 1\n1010 Vienna", $chris->addressLines());
+        $this->assertSame(['', ''], [$ben->addressLines(), $dana->addressLines()], 'no address in the row of Ben');
+        $this->assertTrue(self::canLogIn('chris.brook@example.org'));
+        $this->assertTrue(self::canLogIn('hana@example.org'));
         $this->assertSame(['Camp 2027'], $ann->groups()->pluck('name')->all());
         $this->assertSame('attended', $ann->participations()->firstOrFail()->status);
         $this->assertSame(1, $ann->memberships()->count());
-        $this->assertNotSame($household->id, Person::query()->where('first_name', 'Eli')->firstOrFail()->households()->first()?->id, 'address only does not merge families');
+        $eli = Person::query()->where('first_name', 'Eli')->firstOrFail();
+        $this->assertFalse(Families::related($eli->id, $ann->id), 'address only does not merge families');
+        $this->assertSame('Main street 1', $eli->street);
 
         $people = Person::query()->count();
+        $links = DB::table('guardianships')->count();
         $rows = $this->rows();
         $rows[0]['first_name'] = 'Anna';
         $again = app(PeopleImporter::class)->import($rows, 'test');
         $this->assertSame(0, $again->stats['created'] ?? null);
         $this->assertSame($people, Person::query()->count(), 'no duplicates on re-import');
+        $this->assertSame($links, DB::table('guardianships')->count(), 'no second link to the same legal guardians');
         $this->assertSame('Anna', $ann->refresh()->first_name, 'changes in the source update the record');
-        $this->assertSame(1, Household::query()->whereHas('members', fn ($q) => $q->where('people.id', $ann->id))->count());
+        $this->assertSame($chris->id, Guardianships::payerOf($ann)?->id);
+    }
+
+    public function test_a_known_legal_guardian_keeps_its_own_address(): void
+    {
+        $chris = Person::factory()->create(['first_name' => 'Chris', 'last_name' => 'Brook', 'street' => 'Side street 9', 'postal_code' => '1020', 'city' => 'Vienna']);
+        $chris->contactPoints()->create(['type' => 'email', 'value' => 'chris.brook@example.org', 'is_primary' => true]);
+        app(PeopleImporter::class)->import([$this->rows()[0]], 'test');
+        $ann = Person::query()->where('first_name', 'Ann')->sole();
+        $this->assertSame([$chris->id], $ann->guardians()->pluck('people.id')->all(), 'found by its e-mail address');
+        $this->assertSame("Main street 1\n1010 Vienna", $ann->addressLines());
+        $this->assertSame("Side street 9\n1020 Vienna", $chris->refresh()->addressLines());
+    }
+
+    public function test_without_children_the_guardian_columns_are_refused(): void
+    {
+        Children::set(false, 'test');
+        $plan = app(PeopleImporter::class)->plan($this->rows(), 'test');
+        $this->assertSame(['create' => 1, 'update' => 0, 'error' => 4], $plan['summary']);
+        $this->assertContains('legal guardians are not used (setting use_children): leave the guardian columns empty', $plan['rows'][0]['messages']);
+        $this->assertSame('create', $plan['rows'][4]['action'], 'a row without legal guardians is fine');
+
+        $batch = app(PeopleImporter::class)->import($this->rows(), 'test');
+        $this->assertSame([1, 4], [$batch->stats['created'] ?? null, $batch->stats['skipped'] ?? null]);
+        $this->assertSame(['Hana'], Person::query()->pluck('first_name')->all());
+        $this->assertSame(0, DB::table('guardianships')->count());
+    }
+
+    public function test_the_family_column_only_recognises_the_same_legal_guardians(): void
+    {
+        // Legal guardians without e-mail address: the same name within one family is the same person.
+        app(PeopleImporter::class)->import([
+            ['first_name' => 'Kim', 'last_name' => 'Lake', 'family' => 'L1', 'guardian1_first_name' => 'Pat'],
+            ['first_name' => 'Lou', 'last_name' => 'Lake', 'family' => 'L1', 'guardian1_first_name' => 'Pat'],
+            ['first_name' => 'Max', 'last_name' => 'Lake', 'family' => 'L2', 'guardian1_first_name' => 'Pat'],
+        ], 'test');
+        [$kim, $lou, $max] = array_map(fn (string $name) => Person::query()->where('first_name', $name)->sole(), ['Kim', 'Lou', 'Max']);
+        $this->assertSame(2, Person::query()->where('first_name', 'Pat')->count());
+        $this->assertSame($kim->guardians()->sole()->id, $lou->guardians()->sole()->id);
+        $this->assertNotSame($kim->guardians()->sole()->id, $max->guardians()->sole()->id);
+        $this->assertTrue(Families::related($kim->id, $lou->id));
+        $this->assertFalse(Families::related($kim->id, $max->id), 'the family column itself is not stored');
     }
 
     public function test_rollback_restores_and_deletes(): void
@@ -108,8 +165,8 @@ class PeopleImporterTest extends TestCase
 
         app(PeopleImporter::class)->rollback($first);
         $this->assertSame(0, Person::query()->count());
-        $this->assertSame(0, User::query()->count());
-        $this->assertSame(0, \DB::table('external_ids')->count());
+        $this->assertSame(0, Person::query()->mayLogIn()->count());
+        $this->assertSame(0, DB::table('external_ids')->count());
     }
 
     public function test_rollback_refuses_after_later_changes(): void
@@ -133,7 +190,7 @@ class PeopleImporterTest extends TestCase
     {
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'a', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => $person->id]));
+        $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
         Storage::fake('local');
         Storage::disk('local')->put('imports/list.csv', "Vorname;last_name;source_id;guardian1_name\nUla;Vogt;7;Rita Vogt\nUwe;Vogt;8;Rita Vogt\n");
 
@@ -166,8 +223,8 @@ class PeopleImporterTest extends TestCase
         // Without an e-mail address and a family column a child is never linked with the legal guardian of another family.
         $this->assertNotSame($guardian('Mia')->id, $guardian('Leo')->id);
         $this->assertSame(2, Person::query()->where('first_name', 'Anna')->where('last_name', 'Huber')->count());
-        $this->assertNotSame(Person::query()->where('first_name', 'Mia')->firstOrFail()->households()->value('households.id'),
-            Person::query()->where('first_name', 'Leo')->firstOrFail()->households()->value('households.id'));
+        $mia = Person::query()->where('first_name', 'Mia')->firstOrFail();
+        $this->assertNotContains(Person::query()->where('first_name', 'Leo')->firstOrFail()->id, Families::members($mia->id), 'not one family');
         $this->assertSame($guardian('Ida')->id, $guardian('Ole')->id);
         // The two are shown as a possible duplicate, to be merged by hand if they are the same person.
         $pairs = collect(app(Duplicates::class)->all())->map(fn (array $p) => [$p['first']->fullName(), $p['second']->fullName()]);

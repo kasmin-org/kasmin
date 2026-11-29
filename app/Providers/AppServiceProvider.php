@@ -5,11 +5,14 @@ namespace App\Providers;
 use App\Http\Middleware\RequiresAccounting;
 use App\Models\Participation;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Api\Presenter;
+use App\Support\Audit\Audit;
+use App\Support\Auth\PersonGuard;
+use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
 use App\Support\Install\AfterMigrations;
 use App\Support\Language;
+use App\Support\People\PersonFields;
 use App\Support\RuntimeSettings;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -27,8 +30,10 @@ use Illuminate\Cache\RateLimiter;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Console\Events\CommandStarting;
 use Illuminate\Database\Events\MigrationsEnded;
+use Illuminate\Database\Events\MigrationStarted;
 use Illuminate\Foundation\Events\LocaleUpdated;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Date;
 use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Gate;
@@ -58,10 +63,32 @@ class AppServiceProvider extends ServiceProvider
         foreach (['install' => 10, 'preferences' => 10, 'register' => 5, 'public-form' => 5, 'login-send' => 5, 'login-code' => 10, 'login-link' => 10, 'approvals' => 10, 'two-factor' => 10] as $name => $perMinute) {
             app(RateLimiter::class)->for($name, fn (Request $request) => Limit::perMinute($perMinute)->by($name.'|'.$request->ip()));
         }
+        // Unsubscribing from the newsletter (signed links): the one-click of mail programs comes from the servers of the mail
+        // provider, many people through one address – counted per person, not per address (RFC 8058).
+        app(RateLimiter::class)->for('unsubscribe', fn (Request $request) => Limit::perMinute(10)->by('unsubscribe|'.(is_string($person = $request->route('person')) ? $person : $request->ip())));
+    }
+
+    /**
+     * The person is the login (0.34): the guard "web" keeps its session under a name of its own and finds only people who
+     * may log in now (PersonProvider, Logins).
+     */
+    public static function defineLogin(): void
+    {
+        Auth::provider('kasmin-people', fn ($app, array $config) => new PersonProvider($app['hash'], Person::class));
+        Auth::extend('kasmin-session', function ($app, string $name, array $config) {
+            $guard = new PersonGuard($name, Auth::createUserProvider($config['provider'] ?? null) ?? throw new RuntimeException('No provider for the guard '.$name), $app['session.store'],
+                rehashOnLogin: false, timeboxDuration: (int) $app['config']->get('auth.timebox_duration', 200000), hashKey: $app['config']->get('app.key'));
+            $guard->setCookieJar($app['cookie']);
+            $guard->setDispatcher($app['events']);
+            $guard->setRequest($app->refresh('request', $guard, 'setRequest'));
+
+            return $guard;
+        });
     }
 
     public function boot(): void
     {
+        self::defineLogin();
         // PDFs carry only the characters they use, not the whole font: an invoice was 880 KB, every mail with one 1.2 MB.
         config(['dompdf.options.enable_font_subsetting' => true]);
         // Separate rate limits per purpose: anonymous "throttle:x,y" limits share one counter per IP across all
@@ -81,8 +108,11 @@ class AppServiceProvider extends ServiceProvider
         });
         Person::created(fn (Person $p) => Triggers::personCreated($p));
         Person::created(fn (Person $p) => app(Webhooks::class)->emit('person.created', Presenter::person($p)));
+        PersonFields::listen(); // own fields of people (V8): values relation, automatic numbers
 
         Event::listen(MigrationsEnded::class, fn (MigrationsEnded $event) => $event->method === 'up' ? AfterMigrations::run() : null);
+        // Each migration can change the tables (also a fresh database): the audit log asks again whether it has its categories (Q6).
+        Event::listen(MigrationStarted::class, fn () => Audit::forgetSchema());
 
         // English dates day first ("8 December 2026"), never the ambiguous American order.
         $dates = fn (string $locale) => Date::setLocale($locale === 'en' ? 'en_GB' : $locale);
@@ -98,7 +128,7 @@ class AppServiceProvider extends ServiceProvider
         Schema::configureUsing($formats);
 
         // OpenAPI documentation of the REST API (X02): public, contains no data.
-        Gate::define('viewApiDocs', fn (?User $user = null) => true);
+        Gate::define('viewApiDocs', fn (?Person $person = null) => true);
         Scramble::configure()->withDocumentTransformers(fn (OpenApi $openApi) => $openApi->secure(SecurityScheme::http('bearer')))
             // The endpoints of the accounting answer 409 while "Use accounting" is off (0.33).
             ->withOperationTransformers(function (Operation $operation, RouteInfo $route): void {

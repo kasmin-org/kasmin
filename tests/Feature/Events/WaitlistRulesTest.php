@@ -11,12 +11,10 @@ use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Group;
 use App\Models\GroupWaitlistEntry;
-use App\Models\Household;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Engine;
 use App\Support\Events\EventCopier;
 use App\Support\Events\RegistrationException;
@@ -24,6 +22,7 @@ use App\Support\Events\ReservePlaces;
 use App\Support\Events\Waitlist;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupWaitlist;
+use App\Support\People\Guardianships;
 use App\Support\Privacy\Privacy;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
@@ -55,15 +54,12 @@ class WaitlistRulesTest extends TestCase
         return $event;
     }
 
-    private function child(string $name, ?Household $household = null): Person
+    private function child(string $name): Person
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10), 'locale' => 'en']);
         $guardian = Person::factory()->create(['locale' => 'en']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => strtolower($name).'@example.org', 'is_primary' => true, 'verified_at' => now()]);
-        $child->guardians()->attach($guardian->id);
-        $household ??= Household::factory()->create();
-        $household->members()->attach($child->id, ['role' => 'child']);
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
 
         return $child;
     }
@@ -73,12 +69,12 @@ class WaitlistRulesTest extends TestCase
         return Participation::query()->create(['event_id' => $event->id, 'person_id' => $person->id, 'role_key' => 'child', 'status' => $status, 'registered_at' => now()->subDays(10)->addMinutes($minute)]);
     }
 
-    private function login(string $role = 'administrator'): User
+    private function login(string $role = 'administrator'): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create(['locale' => 'en']);
         $person->contactPoints()->create(['type' => 'email', 'value' => $role.'@example.org', 'is_primary' => true, 'verified_at' => now()]);
-        $user = User::query()->firstOrCreate(['email' => $role.'@example.org'], ['name' => $role, 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
@@ -122,13 +118,22 @@ class WaitlistRulesTest extends TestCase
     public function test_priority_flags_and_siblings_that_take_part(): void
     {
         $event = $this->event(order: ['flags']);
-        $family = Household::factory()->create();
-        $this->join($event, $this->child('Brother', $family), 'registered');
+        $brother = $this->child('Brother');
+        $shared = $brother->guardians()->firstOrFail();
+        $this->join($event, $brother, 'registered');
         $this->join($event, $this->child('First'), minute: 1);
-        $this->join($event, $this->child('Sister', $family), minute: 2);
+        // A half sister: her own legal guardian and one she shares with the brother – the same family (R2).
+        $sister = $this->child('Sister');
+        app(Guardianships::class)->add($sister, $shared, 'test');
+        $this->join($event, $sister, minute: 2);
         $social = $this->join($event, $this->child('Social'), minute: 3);
         $social->update(['waitlist_flags' => ['social', 'other', 'unknown']]);
-        $this->assertSame(['Social', 'Sister', 'First'], $this->names($event));
+        // An ended guardianship links nobody any more: no sibling.
+        $former = $this->child('Former');
+        app(Guardianships::class)->add($former, $shared, 'test');
+        app(Guardianships::class)->end($former, $shared, 'test');
+        $this->join($event, $former);
+        $this->assertSame(['Social', 'Sister', 'Former', 'First'], $this->names($event));
     }
 
     public function test_skipped_people_keep_their_position_but_get_no_offer(): void
@@ -185,7 +190,7 @@ class WaitlistRulesTest extends TestCase
         $event = $this->event(capacity: 1, order: ['flags']);
         $first = $this->join($event, $this->child('First'), minute: 1);
         $second = $this->join($event, $this->child('Second'), minute: 2);
-        $this->login('camp_leader')->person?->roleAssignments()->toBase()->update(['event_id' => $event->id]);
+        $this->login('camp_leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
         $page = fn () => Livewire::test(WaitlistRelationManager::class, ['ownerRecord' => $event, 'pageClass' => EditEvent::class]);
         $page()->assertOk()->assertCanSeeTableRecords([$first, $second], inOrder: true);
         $page()->assertSee('priority, registration date');
@@ -202,7 +207,7 @@ class WaitlistRulesTest extends TestCase
         // Internal notes and flags never reach the portal.
         $child = Person::query()->findOrFail($second->person_id);
         $guardian = $child->guardians()->firstOrFail();
-        $user = User::query()->firstOrCreate(['person_id' => $guardian->id], ['name' => 'G', 'email' => 'second@example.org', 'password' => 'x']);
+        $user = self::loginAddress($guardian->id, 'second@example.org');
         auth()->forgetUser();
         $this->actingAs($user)->get('/portal/children/'.$child->public_id)->assertOk()->assertSee('Position 1 of 1')->assertSee('priority, registration date')->assertDontSee('Please talk to us')->assertDontSee('Social reasons')->assertDontSee('On holiday');
     }
@@ -230,7 +235,7 @@ class WaitlistRulesTest extends TestCase
         $this->assertTrue(OutgoingMail::query()->where('subject', 'A place is free: Junior team')->exists());
         $this->assertSame([], app(Engine::class)->preview($automation), 'the place is taken by the offer');
 
-        $user = User::query()->firstOrCreate(['person_id' => $one->guardians()->firstOrFail()->id], ['name' => 'G', 'email' => 'one@example.org', 'password' => 'x']);
+        $user = self::loginAddress($one->guardians()->firstOrFail()->id, 'one@example.org');
         $this->actingAs($user)->get('/portal/children/'.$one->public_id)->assertOk()->assertSee('Junior team')->assertSee('Accept');
         $this->post('/portal/children/'.$one->public_id.'/waitlists/'.$second->id, ['answer' => 'accept'])->assertNotFound();
         $this->post('/portal/children/'.$one->public_id.'/waitlists/'.$first->id, ['answer' => 'accept'])->assertRedirect();

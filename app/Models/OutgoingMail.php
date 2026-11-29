@@ -14,7 +14,6 @@ use Illuminate\Support\Carbon;
  * @property string $uuid
  * @property int|null $sender_profile_id
  * @property int|null $person_id
- * @property int|null $household_id
  * @property int|null $mailing_id
  * @property int|null $event_id
  * @property string $to_address

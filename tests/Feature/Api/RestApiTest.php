@@ -11,7 +11,6 @@ use App\Models\Event;
 use App\Models\Invoice;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -24,7 +23,7 @@ class RestApiTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $user;
+    private Person $user;
 
     private Event $event;
 
@@ -36,7 +35,7 @@ class RestApiTest extends TestCase
         Settings::set('organisation_name', 'Example Camp');
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->user = User::query()->create(['name' => 'Owner', 'email' => 'owner@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->user = self::loginAddress($person->id, 'owner@example.org');
         $this->event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(3), 'ends_at' => now()->addMonths(3)->addWeek(), 'status' => 'open']);
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 1, 'min_age' => 8, 'max_age' => 13, 'price_cents' => 40000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'discounts_apply' => false]);
@@ -61,7 +60,7 @@ class RestApiTest extends TestCase
         $revoked['token']->forceFill(['revoked_at' => now()])->save();
         $this->withToken($revoked['plain'])->getJson('/api/v1/me')->assertUnauthorized();
 
-        $this->user->person?->roleAssignments()->update(['ends_on' => now()->subDay()->toDateString()]);
+        $this->user->roleAssignments()->update(['ends_on' => now()->subDay()->toDateString()]);
         $this->withToken($token)->getJson('/api/v1/me')->assertUnauthorized(); // owner lost the administrator role
     }
 
@@ -137,13 +136,13 @@ class RestApiTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
         foreach (['/admin/api-tokens', '/admin/webhooks', '/admin/webhooks/create', '/admin/import/people', '/admin/import-batches', '/admin/settings/organisation'] as $page) {
             $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
         }
         $boardPerson = Person::factory()->create();
         $boardPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
-        $board = User::query()->create(['name' => 'Board', 'email' => 'board@example.org', 'password' => 'x', 'person_id' => $boardPerson->id]);
+        $board = self::loginAddress($boardPerson->id, 'board@example.org');
         $this->actingAs($board)->withSession(['two_factor_passed' => true])->get('/admin/api-tokens')->assertForbidden();
 
         $this->actingAs($admin);
@@ -152,7 +151,7 @@ class RestApiTest extends TestCase
             ->assertHasNoActionErrors()->assertNotified();
         $token = ApiToken::query()->where('name', 'Website')->firstOrFail();
         $this->assertSame(['events:read'], $token->scopes);
-        $this->assertSame($admin->id, $token->user_id);
+        $this->assertSame($admin->id, $token->person_id);
     }
 
     public function test_audit_needs_its_own_scope(): void

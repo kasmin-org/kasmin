@@ -8,7 +8,6 @@ use App\Models\Event;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Events\Bus;
 use App\Support\Install\Defaults;
 use App\Support\Lists\EventLists;
@@ -85,7 +84,7 @@ class BusTest extends TestCase
     {
         $admin = Person::factory()->create();
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $this->actingAs(User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $admin->id]));
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
         $child = $this->join('Child', '2016-01-01');
         $adult = $this->join('Adult', '1990-01-01', 'staff');
 

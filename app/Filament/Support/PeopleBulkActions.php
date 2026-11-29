@@ -9,7 +9,10 @@ use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
+use App\Support\People\Children;
+use App\Support\People\GroupMembers;
 use Closure;
 use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Select;
@@ -32,7 +35,8 @@ class PeopleBulkActions
     public static function make(?Closure $ids = null): array
     {
         $ids ??= fn (Collection $records) => array_values($records->modelKeys());
-        $manual = fn () => Group::query()->where('kind', 'manual')->orderBy('name')->pluck('name', 'id')->all();
+        // Groups with roles take and lose members only by administrators (V17).
+        $manual = fn () => Group::query()->where('kind', 'manual')->when(! Permissions::administrator(), fn ($q) => $q->whereDoesntHave('roleAssignments'))->orderBy('name')->pluck('name', 'id')->all();
 
         return [
             BulkAction::make('add_to_group')->label(__('admin.bulk.add_to_group'))->icon('heroicon-o-user-plus')
@@ -55,7 +59,7 @@ class PeopleBulkActions
                 ->schema([
                     TextInput::make('name')->label(__('admin.mail.name'))->required()->maxLength(120)->default(fn () => __('admin.bulk.selection', ['date' => now()->isoFormat('L')])),
                     Select::make('mail_template_id')->label(__('admin.mail.template'))->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->id => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all())->searchable()->required(),
-                    Select::make('routing')->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required(),
+                    Select::make('routing')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.routing'))->options(__('admin.mail.audiences'))->default('guardians')->required(),
                 ])
                 ->action(function (Collection $records, array $data) use ($ids) {
                     $mailing = self::mailing((string) $data['name'], (int) $data['mail_template_id'], (string) $data['routing'], $ids($records));
@@ -71,8 +75,8 @@ class PeopleBulkActions
         $group = Group::query()->where('kind', 'manual')->findOrFail($groupId);
         $added = 0;
         foreach (Person::query()->whereKey($personIds)->whereNull('anonymised_at')->get() as $person) {
-            if (! $person->groups()->whereKey($group->id)->exists()) {
-                $person->groups()->attach($group->id, ['starts_on' => now()->toDateString(), 'source' => 'bulk']);
+            // A group with roles only takes members from administrators (V17).
+            if (GroupMembers::join($group, $person->id, 'bulk', trigger: false)) {
                 $added++;
             }
         }
@@ -85,10 +89,15 @@ class PeopleBulkActions
     public static function removeFromGroup(int $groupId, array $personIds): int
     {
         $group = Group::query()->where('kind', 'manual')->findOrFail($groupId);
+        GroupRoles::mayChangeMembers($group, 'bulk', false); // a group with roles: administrators only (V17)
+        $members = GroupRoles::grantsRoles($group) ? $group->people()->whereIn('people.id', $personIds)->pluck('people.id')->all() : [];
         $removed = DB::table('group_memberships')->where('group_id', $group->id)->whereIn('person_id', $personIds)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
             ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
         Audit::record('group.members_removed', $group, meta: ['count' => $removed]);
+        foreach ($members as $id) {
+            GroupRoles::membersChanged($group, (int) $id, false, 'bulk');
+        }
 
         return $removed;
     }

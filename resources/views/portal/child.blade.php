@@ -7,11 +7,32 @@
     <h1 class="text-2xl font-semibold">{{ $child->fullName() }}</h1>
     <p class="mb-6 text-sm text-kasmin-700">@if ($child->birth_date){{ $child->birth_date->isoFormat('LL') }} · {{ __('portal.age', ['age' => $child->ageAt()]) }}@endif</p>
 
+    @if ($guardians->isNotEmpty())
+        <h2 class="mb-2 text-lg font-semibold">{{ __('portal.guardians') }}</h2>
+        <p class="mb-2 text-sm">{{ $guardians->map->fullName()->implode(', ') }}</p>
+        @if ($guardians->count() > 1)
+            <form method="post" action="{{ route('portal.child.payer', $child->public_id) }}" class="mb-4 space-y-2" data-payer-form>@csrf
+                <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('portal.payer') }}</span>
+                    <select name="payer" class="w-full rounded-lg border border-kasmin-200 bg-white px-3 py-3">
+                        @foreach ($guardians as $g)<option value="{{ $g->public_id }}" @selected($payer?->is($g))>{{ $g->fullName() }}</option>@endforeach
+                    </select></label>
+                <p class="text-sm text-kasmin-700">{{ __('portal.payer_hint') }}</p>
+                <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __('portal.save') }}</button>
+            </form>
+        @elseif ($payer)
+            <p class="mb-4 text-sm text-kasmin-700">{{ __('portal.payer') }}: {{ $payer->fullName() }}</p>
+        @endif
+        <details class="mb-6 text-sm"><summary class="cursor-pointer underline">{{ __('admin.person.address') }}</summary>
+            <div class="mt-2">@include('portal.profile.address', ['action' => route('portal.child.address', $child->public_id), 'subject' => $child])</div>
+        </details>
+        @include('portal.fields', ['subject' => $child])
+    @endif
+
     @if ($forms->isNotEmpty())
         <h2 class="mb-2 text-lg font-semibold">{{ __('forms.title') }}</h2>
         <div class="mb-6 grid gap-3">
             @foreach ($forms as $item)
-                <a href="{{ route('portal.form.edit', [$child->public_id, $item['form']->key]) }}" class="flex items-center justify-between gap-2 rounded-xl border border-kasmin-100 p-4 hover:border-kasmin-500">
+                <a href="{{ route('portal.form.edit', [$child->public_id, $item['form']->id]) }}" class="flex items-center justify-between gap-2 rounded-xl border border-kasmin-100 p-4 hover:border-kasmin-500">
                     <span class="font-semibold">{{ $item['form']->label() }}</span>
                     <span class="rounded-full px-2 py-0.5 text-xs font-semibold {{ $item['status'] === 'confirmed' ? 'bg-kasmin-100' : 'bg-summer-500/30' }}">{{ __('forms.status.'.$item['status']) }}</span>
                 </a>

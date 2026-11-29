@@ -8,7 +8,6 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
-use App\Models\User;
 use App\Support\Lists\EventLists;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -30,6 +29,7 @@ class Permissions
         'camp_leader' => ['people' => 'view', 'events' => 'edit'],
         'counsellor' => ['events' => 'view'],
         'auditor' => ['finance' => 'view'], // reads the accounting, nothing else (0.33)
+        'auditor_with_log' => ['finance' => 'view', 'audit' => 'view'], // and the audit log of the accounting (Q6, Role::audit_categories)
     ];
 
     /** @return array<string, string> */
@@ -43,12 +43,9 @@ class Permissions
         return $role->is_admin ? array_filter(array_intersect_key($permissions, array_flip(self::AREAS)), fn ($level) => in_array($level, ['view', 'edit'], true)) : [];
     }
 
-    public static function allows(User $user, string $area, string $level = 'view'): bool
+    public static function allows(Person $person, string $area, string $level = 'view'): bool
     {
-        if ($user->person === null) {
-            return false;
-        }
-        foreach (Role::query()->whereIn('key', $user->person->activeRoleKeys())->get() as $role) {
+        foreach (Role::query()->whereIn('key', $person->activeRoleKeys())->get() as $role) {
             if ($role->ownEventsOnly()) {
                 continue; // counts only where own events are asked for
             }
@@ -79,16 +76,14 @@ class Permissions
      *
      * @return list<int>
      */
-    public static function ownEvents(User $user, string $area = 'events', string $level = 'view', bool $admin = true): array
+    public static function ownEvents(Person $person, string $area = 'events', string $level = 'view', bool $admin = true): array
     {
-        $person = $user->person;
-        if ($person === null) {
-            return [];
-        }
         $today = now()->toDateString();
         $ids = collect();
         $byRole = false;
-        foreach ($person->roleAssignments()->with('role')->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->get() as $assignment) {
+        // Roles of the person and of the groups it is a member of today (V17), both with an optional event.
+        $assignments = $person->roleAssignments()->with('role')->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))->get();
+        foreach ([...$assignments->all(), ...GroupRoles::assignmentsOf($person)->all()] as $assignment) {
             $role = $assignment->role;
             if ($role === null || ! $role->ownEventsOnly() || ($admin && ! $role->is_admin)) {
                 continue;
@@ -108,46 +103,46 @@ class Permissions
     }
 
     /** All events, or the own ones. */
-    public static function allowsEvent(User $user, int $eventId, string $level = 'view', string $area = 'events'): bool
+    public static function allowsEvent(Person $person, int $eventId, string $level = 'view', string $area = 'events'): bool
     {
-        return self::allows($user, $area, $level) || in_array($eventId, self::ownEvents($user, $area, $level), true);
+        return self::allows($person, $area, $level) || in_array($eventId, self::ownEvents($person, $area, $level), true);
     }
 
     public static function currentEvent(int $eventId, string $level = 'view', string $area = 'events'): bool
     {
-        $user = Auth::user();
+        $person = Auth::user();
 
-        return $user instanceof User && self::allowsEvent($user, $eventId, $level, $area);
+        return $person instanceof Person && self::allowsEvent($person, $eventId, $level, $area);
     }
 
     /**
-     * Own events of the logged-in user if it may not see all of them; null without restriction.
+     * Own events of the logged-in person if it may not see all of them; null without restriction.
      *
      * @return list<int>|null
      */
     public static function restriction(string $area = 'events', string $level = 'view'): ?array
     {
-        $user = Auth::user();
-        if (! $user instanceof User) {
+        $person = Auth::user();
+        if (! $person instanceof Person) {
             return [];
         }
 
-        return self::allows($user, $area, $level) ? null : self::ownEvents($user, $area, $level);
+        return self::allows($person, $area, $level) ? null : self::ownEvents($person, $area, $level);
     }
 
-    /** The logged-in user in the admin interface. */
+    /** The logged-in person in the admin interface. */
     public static function current(string $area, string $level = 'view'): bool
     {
-        $user = Auth::user();
+        $person = Auth::user();
 
-        return $user instanceof User && self::allows($user, $area, $level);
+        return $person instanceof Person && self::allows($person, $area, $level);
     }
 
     public static function administrator(): bool
     {
-        $user = Auth::user();
+        $person = Auth::user();
 
-        return $user instanceof User && $user->hasAnyRole(['administrator']);
+        return $person instanceof Person && $person->isAdministrator();
     }
 
     /**
@@ -158,11 +153,11 @@ class Permissions
     {
         $user = Auth::user();
         $unchanged = $point->exists && ! $removing && ! $point->isDirty();
-        if (! $user instanceof User || $unchanged || $user->hasAnyRole(['administrator']) || ! in_array('email', [$point->getAttribute('type'), $point->getOriginal('type')], true)) {
-            return; // commands and the scheduler have no user
+        if (! $user instanceof Person || $unchanged || $user->isAdministrator() || ! in_array('email', [$point->getAttribute('type'), $point->getOriginal('type')], true)) {
+            return; // commands and the scheduler have nobody logged in
         }
         foreach (array_unique([(int) $point->getAttribute('person_id'), (int) $point->getOriginal('person_id')]) as $id) {
-            if ($id !== $user->person_id && self::administrative(Person::query()->find($id))) {
+            if ($id !== $user->id && self::administrative(Person::query()->find($id))) {
                 throw new AuthorizationException(__('roles.contact_protected'));
             }
         }
@@ -172,7 +167,7 @@ class Permissions
     public static function guardPerson(Person $person): void
     {
         $user = Auth::user();
-        if ($user instanceof User && ! $user->hasAnyRole(['administrator']) && self::administrative($person)) {
+        if ($user instanceof Person && ! $user->isAdministrator() && self::administrative($person)) {
             throw new AuthorizationException(__('roles.contact_protected'));
         }
         if (self::administrators() === [$person->id]) {
@@ -183,7 +178,7 @@ class Permissions
     public static function guardAssignment(RoleAssignment $assignment, bool $removing): void
     {
         $user = Auth::user();
-        if ($user instanceof User && ! $user->hasAnyRole(['administrator'])) {
+        if ($user instanceof Person && ! $user->isAdministrator()) {
             throw new AuthorizationException(__('roles.only_administrators'));
         }
         if ($assignment->exists && ($removing || $assignment->isDirty())) {
@@ -196,13 +191,13 @@ class Permissions
         return $person !== null && Role::query()->whereIn('key', $person->activeRoleKeys())->where('is_admin', true)->exists();
     }
 
-    /** @return list<int> people who are administrators today and can log in */
+    /** @return list<int> people who are administrators today and may log in (not locked, with a login address) */
     public static function administrators(?int $exceptAssignment = null): array
     {
         $today = now()->toDateString();
 
         return array_values(RoleAssignment::query()->whereHas('role', fn ($q) => $q->where('key', 'administrator'))
-            ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at')->whereHas('user'))
+            ->whereHas('person', fn ($q) => Logins::scope($q))
             ->when($exceptAssignment !== null, fn ($q) => $q->whereKeyNot($exceptAssignment))
             ->where(fn ($q) => $q->whereNull('starts_on')->orWhereDate('starts_on', '<=', $today))
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $today))

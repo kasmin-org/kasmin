@@ -1,9 +1,9 @@
-# Anmeldung: Fragen, öffentliche Formulare, Familien
+# Anmeldung: Fragen, öffentliche Formulare, Erziehungsberechtigte
 
 ## Fragen einer Veranstaltung
 
 1. *Veranstaltungen → Formulare → Neu*: Art **Fragen einer Veranstaltung**. Jede Frage wird *pro teilnehmender Person* oder *einmal pro Familie*
-   gestellt; Einwilligungen, die als Pflicht markiert sind, müssen gegeben werden.
+   (geteilt von den Kindern mit genau denselben Erziehungsberechtigten, siehe [families.md](families.md)) gestellt; Einwilligungen, die als Pflicht markiert sind, müssen gegeben werden.
 2. *Veranstaltungen → Bearbeiten → Rollen, Plätze und Altersgrenzen*: Wählen Sie das Formular unter **Fragen bei der Anmeldung**.
    Jede Rolle kann ihr eigenes Formular haben.
 
@@ -29,8 +29,8 @@ Formulars, leitet die alte weiterhin dorthin weiter; ändern Sie die Links auf I
 |---|---|
 | Anmeldung zu einer Veranstaltung | die Person wird in der gewählten Rolle angemeldet (Altersgrenzen, Plätze und Warteliste gelten) |
 | Bewerbung | wartet unter *Veranstaltungen → Formulare → Einsendungen*; nach der Freigabe: Mitgliedschaft, Gruppe und Willkommensmail. Ohne Freigabe geschieht das sofort |
-| Informiert bleiben | Einwilligung zum Newsletter, auf Wunsch eine Gruppe |
-| Registrierung (Familienkonto) | eine erziehungsberechtigte Person legt das Familienkonto an (Name, E-Mail, Einwilligung); nach der Bestätigung gibt es die Familie und die Person ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
+| Newsletter | die Person ist für den Newsletter eingetragen (nur, solange der Newsletter an ist, siehe [Newsletter](newsletter.md)), auf Wunsch eine Gruppe |
+| Registrierung (Familienkonto) | eine erziehungsberechtigte Person registriert sich (Name, E-Mail, Einwilligung); nach der Bestätigung gibt es die Person mit dieser Adresse als bestätigter Anmelde-Adresse, und sie ist angemeldet, auf Wunsch in einer Gruppe. Kinder kommen im Portal dazu |
 
 **Registrieren** geht nur über ein Formular der Art *Registrierung (Familienkonto)*. Jede Installation hat eines, und es ist
 **ausgeschaltet** – auch nach dem Update von einer älteren Version, bei der sich bisher alle registrieren konnten. Schalten Sie
@@ -51,26 +51,34 @@ Rollen, bei denen sich *die Person selbst* anmeldet, erscheinen im Portal unter 
 kann eine teilnehmende Person so viele Gäste einladen: Jeder Gast bekommt einen persönlichen Link, meldet sich selbst an und bekommt
 eine eigene Rechnung.
 
-## Familien
+## Kinder und Erziehungsberechtigte
 
-*Administration → Organisation → Familien*:
+Familien werden nicht gespeichert: Wer über Erziehungsberechtigte verbunden ist, ist eine Familie; jedes Kind hat eine zahlende
+erziehungsberechtigte Person, und jede Person hat ihre eigene Adresse und ihre eigenen Notfallkontakte – siehe
+[Familien, Erziehungsberechtigte und wer zahlt](families.md).
+
+*Administration → Organisation → Kinder und Erziehungsberechtigte*:
 
 | Einstellung | Voreinstellung |
 |---|---|
-| Erziehungsberechtigte pro Familie (höchstens) | 5 – Erziehungsberechtigte laden einander im Portal ein; Administratorinnen und Administratoren werden benachrichtigt |
-| Eigener Zugang ab Alter | 14 – Erziehungsberechtigte legen den Zugang für ihr Kind an; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern |
+| Erziehungsberechtigte pro Kind (höchstens) | 3 – für jedes Kind gleich, keine Ausnahme für ein einzelnes Kind; Erziehungsberechtigte laden einander im Portal ein; Administratorinnen und Administratoren werden benachrichtigt |
+| Eigener Zugang ab Alter | 14 (6 bis 18) – ab diesem Alter geben die Erziehungsberechtigten ihrem Kind im Portal eine eigene Anmelde-Adresse; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern. Die Verwaltung kann einem Kind die Anmeldung früher erlauben ([Anmelden](login.md#kinder-und-das-mindestalter)) |
 | Erziehungsberechtigung endet mit Alter | 18 – beide Seiten bekommen eine Mail; künftige Rechnungen gehen an die Person |
 | Was ein Kind selbst anmeldet | bleibt verborgen; oder die Erziehungsberechtigten erfahren, dass es eine Anmeldung gibt; oder ist sichtbar |
-| Auf öffentlichen Formularen nach dem Newsletter fragen | ein |
 
-## Seite der Person und Seite der Familie
+Ohne Kinder (globaler Schalter *Kinder und Erziehungsberechtigte verwenden* aus) sind die Einstellungen für Kinder ausgeblendet;
+siehe [families.md](families.md#schalter-kinder-und-erziehungsberechtigte-verwenden).
 
-- *Personen → (Person)* zeigt die Stammdaten und einen **Überblick**: Erziehungsberechtigte, Kinder, Familien, Rollen, Gruppen, Mitgliedschaften,
-  Veranstaltungen mit Rolle und Status, Rechnungen, Einwilligungen und die Anmeldung (Adresse, letzte Anmeldung, zweiter Faktor). Veranstaltungen,
-  Rechnungen und Einwilligungen erscheinen nur für Rollen mit dem Recht dafür; Antworten aus Formularen wie dem Sicherheitsblatt bleiben bei der
-  Rolle Sicherheitsdaten.
-- *Familien → (Familie)* enthält die Adresse, die Mitglieder und wer die Rechnungen bekommt. Die Seite zeigt außerdem die Notfallkontakte der Familie
-  (Rolle Sicherheitsdaten), ihre Rechnungen (Finanzrollen) und die letzten Mails an sie.
+## Seite der Person
+
+*Personen → (Person)* zeigt die Stammdaten mit der Adresse und einen **Überblick**: Erziehungsberechtigte, wer zahlt, Kinder, Rollen,
+Gruppen, Mitgliedschaften, Veranstaltungen mit Rolle und Status, Rechnungen, Einwilligungen und die **Anmeldung**: darf sich anmelden
+oder warum nicht, jede Anmelde-Adresse mit *bestätigt* / *noch nicht bestätigt*, eine Sperre, eine frühe Anmeldung eines Kindes,
+letzte Anmeldung, zweiter Faktor ([Anmelden](login.md#stand-der-anmeldung)). Veranstaltungen, Rechnungen und Einwilligungen
+erscheinen nur für Rollen mit dem Recht dafür; Antworten aus Formularen wie dem Sicherheitsblatt bleiben bei der Rolle
+Sicherheitsdaten. Darunter fügen Rollen, die Personen bearbeiten
+dürfen, **Erziehungsberechtigte** hinzu und beenden sie (und wählen, wer zahlt), verknüpfen **Kinder**; die Rolle Sicherheitsdaten pflegt die weiteren
+**Notfallkontakte** der Person.
 
 ## Doppelte Einträge
 
@@ -81,25 +89,29 @@ Einträge eine verrechnete Anmeldung zur selben Veranstaltung haben.
 
 ## Portal: Meine Daten
 
-Erziehungsberechtigte ändern Telefonnummern, E-Mail-Adressen, die Adresse der Familie und die Person, die die Rechnungen bekommt, selbst; wer das Thema
+Erziehungsberechtigte ändern Telefonnummern, E-Mail-Adressen, ihre eigene Adresse und die ihrer Kinder, wer von ihnen für ein Kind zahlt, und
+ihre Notfallkontakte selbst; wer das Thema
 *Geänderte Angaben* abonniert hat, wird benachrichtigt. Eine neue E-Mail-Adresse zählt, nachdem sie mit einem Link bestätigt wurde (24 Stunden); alle anderen
 Adressen der Person werden informiert. Links, die an die alte Adresse für die Anmeldung gesendet wurden, enden. Die Mail mit dem Link und die Seite, die er öffnet, sagen beide,
-welche Adresse durch welche ersetzt wird oder dass eine Adresse dazukommt.
+welche Adresse durch welche ersetzt wird oder dass eine Adresse dazukommt. So ändert sich eine bestätigte Anmelde-Adresse: Die
+Verwaltung kann sie nicht entfernen (nur solange die Anmeldung gesperrt ist), und die letzte Anmelde-Adresse lässt sich im Portal
+nicht entfernen ([Anmelden](login.md#geschützte-anmelde-adressen)).
 
-Wer in der Verwaltung arbeitet und zu keiner Familie gehört, wird zur Verwaltung geleitet: Die Startseite führt dorthin, und das Portal sagt das,
-statt nach einer Familie zu fragen.
+Wer in der Verwaltung arbeitet und keine Kinder hat, wird zur Verwaltung geleitet: Die Startseite führt dorthin, und das Portal sagt das.
 
 ### Geschlecht eines Kindes
 
 Wenn Erziehungsberechtigte ein Kind anlegen, müssen sie das Geschlecht wählen: weiblich, männlich oder divers – damit werden die Zimmer geplant, deshalb wird „keine Angabe“
-dort nicht angeboten. *Administration → Organisation → Familien* enthält pro Geschlecht einen optionalen Hinweis, der unter der Auswahl erscheint, sobald dieses
+dort nicht angeboten. *Administration → Organisation → Kinder und Erziehungsberechtigte* enthält pro Geschlecht einen optionalen Hinweis, der unter der Auswahl erscheint, sobald dieses
 Geschlecht gewählt wird. Weiblich und männlich haben standardmäßig keinen; divers hat diesen, den Sie ändern oder leeren können:
 
 > Wir trennen die Kinder in den Zimmern nach Geschlecht. Bitte melden Sie sich direkt bei uns und sagen Sie uns, in welchem Zimmer das Kind schlafen möchte, damit wir
 > gut planen können. Gibt es genug diverse Kinder, kommen sie gemeinsam in ein Zimmer.
 
 *Daten herunterladen* liefert eine Datei mit allem, was über die Person und die Kinder gespeichert ist (Art. 15 und 20 DSGVO), ohne Daten, die der
-Person verborgen sind. Administratorinnen und Administratoren können sie auf der Seite der Person erstellen.
+Person verborgen sind. Administratorinnen und Administratoren können sie auf der Seite der Person erstellen. *Meine Daten löschen*
+beantragt die Löschung bei der Verwaltung, mit einem Kästchen zur Bestätigung und einer vollen Anmeldung
+([Datenschutz](privacy.md#löschanfragen)).
 
 ## Stornierungen und Bestätigungen
 

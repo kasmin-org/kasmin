@@ -4,13 +4,13 @@ namespace Tests\Feature\Events;
 
 use App\Mail\ConfirmSignUpMail;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\SignUp;
 use App\Models\SystemNotification;
-use App\Models\User;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
@@ -69,6 +69,7 @@ class SignUpFormTest extends TestCase
         app(Defaults::class)->install('en');
         DB::table('system_meta')->where('key', 'default_locale')->delete();
         config(['app.locale' => 'de']);
+        self::oldLogins(); // an installation in use, as the migration of the time knew it
         $b16 = require database_path('migrations/2026_12_26_000000_sign_up_only_through_a_public_form.php');
         $fix = require database_path('migrations/2026_12_29_000000_sign_up_form_in_the_language_of_the_installation.php');
 
@@ -104,34 +105,37 @@ class SignUpFormTest extends TestCase
         $form->update(['active' => false]);
         $this->get('/register/confirm/'.$token)->assertOk()->assertSee(__('public.no_signup_title'));
         $this->post('/register/confirm/'.$token)->assertOk()->assertSee(__('public.no_signup_title'));
-        $this->assertFalse(User::query()->where('email', 'robin@example.org')->exists());
+        $this->assertFalse(self::canLogIn('robin@example.org'));
 
         // Switched on again within the three days, the same link works.
         $form->update(['active' => true]);
         $this->post('/register/confirm/'.$token)->assertRedirect();
-        $this->assertTrue(User::query()->where('email', 'robin@example.org')->exists());
+        $this->assertTrue(self::canLogIn('robin@example.org'));
     }
 
-    public function test_in_the_portal_only_a_family_or_an_open_sign_up_adds_children(): void
+    public function test_in_the_portal_only_legal_guardians_of_children_or_an_open_sign_up_add_children(): void
     {
         app(Defaults::class)->install('en');
-        // E.g. someone who confirmed a "stay informed" form: a login, but no family.
-        $person = Person::factory()->create(['last_name' => 'Stranger']);
-        $user = User::query()->create(['name' => 'Sam Stranger', 'email' => 'sam@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        // E.g. someone who confirmed a "stay informed" form: a login, but no children.
+        $person = Person::factory()->create(['last_name' => 'Stranger', 'street' => 'Main Street 1', 'postal_code' => '1010', 'city' => 'Town', 'country' => 'AT']);
+        $user = self::loginAddress($person->id, 'sam@example.org');
         $child = ['first_name' => 'Kim', 'last_name' => 'Stranger', 'birth_date' => now()->subYears(9)->toDateString(), 'gender' => 'female'];
 
         $this->actingAs($user)->get('/portal')->assertOk()->assertDontSee(route('portal.child.create'));
         $this->actingAs($user)->get('/portal/children/new')->assertRedirect('/portal');
         $this->actingAs($user)->post('/portal/children', $child)->assertForbidden();
-        $this->assertFalse(Household::query()->where('name', 'Stranger')->exists());
+        $this->assertSame(0, $person->wards()->count());
 
-        // While signing up is open, adding a child is signing up.
+        // While signing up is open, adding a child is signing up: the child gets the address of who adds it, who pays.
         $this->openSignUp();
         $this->actingAs($user)->get('/portal')->assertSee(route('portal.child.create'));
         $this->actingAs($user)->post('/portal/children', $child)->assertRedirect();
-        $this->assertTrue(Household::query()->where('name', 'Stranger')->exists());
+        $kim = $person->wards()->sole();
+        $this->assertSame('Kim', $kim->first_name);
+        $this->assertSame($person->id, Guardianships::payerOf($kim)?->id);
+        $this->assertSame(['Main Street 1', '1010', 'Town', 'AT'], [$kim->street, $kim->postal_code, $kim->city, $kim->country]);
 
-        // With a family of their own, also when it is closed again.
+        // As a legal guardian of children, also when it is closed again.
         PublicForm::query()->where('kind', 'signup')->update(['active' => false]);
         $this->actingAs($user)->get('/portal/children/new')->assertOk();
     }
@@ -149,15 +153,16 @@ class SignUpFormTest extends TestCase
     public function test_forms_marked_for_it_appear_on_the_start_page(): void
     {
         app(Defaults::class)->install('en');
-        PublicForm::query()->create(['slug' => 'news', 'kind' => 'interest', 'title' => 'Stay informed', 'active' => true, 'on_start_page' => true]);
-        PublicForm::query()->create(['slug' => 'hidden', 'kind' => 'interest', 'title' => 'Not listed', 'active' => true]);
+        Settings::set('newsletter_enabled', '1'); // forms of the kind newsletter are open only with the newsletter on (R26)
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'Stay informed', 'active' => true, 'on_start_page' => true]);
+        PublicForm::query()->create(['slug' => 'hidden', 'kind' => 'newsletter', 'title' => 'Not listed', 'active' => true]);
         $this->get('/')->assertSee('Stay informed')->assertSee(url('/f/news'))->assertDontSee('Not listed');
     }
 
     public function test_the_update_tells_administrators_of_existing_installations(): void
     {
         PublicForm::query()->where('kind', 'signup')->delete();
-        User::query()->create(['name' => 'A', 'email' => 'a@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        self::oldLogins(); // an installation in use, as the migration of the time knew it
         $migration = require database_path('migrations/2026_12_26_000000_sign_up_only_through_a_public_form.php');
         $migration->up();
         $this->assertFalse(PublicForm::query()->where('kind', 'signup')->sole()->active);

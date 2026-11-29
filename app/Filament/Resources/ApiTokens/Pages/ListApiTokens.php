@@ -4,7 +4,7 @@ namespace App\Filament\Resources\ApiTokens\Pages;
 
 use App\Filament\Resources\ApiTokens\ApiTokenResource;
 use App\Models\ApiToken;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Audit\Audit;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
@@ -33,9 +33,9 @@ class ListApiTokens extends ListRecords
                     DatePicker::make('expires_at')->label(__('api.expires'))->minDate(now()->addDay())->default(now()->addYear()),
                 ])
                 ->action(function (array $data) {
-                    /** @var User $user */
-                    $user = auth()->user();
-                    ['token' => $token, 'plain' => $plain] = ApiToken::issue($user, (string) $data['name'], array_values($data['scopes']), (bool) ($data['mcp'] ?? false),
+                    /** @var Person $person */
+                    $person = auth()->user();
+                    ['token' => $token, 'plain' => $plain] = ApiToken::issue($person, (string) $data['name'], array_values($data['scopes']), (bool) ($data['mcp'] ?? false),
                         ! empty($data['expires_at']) ? Carbon::parse((string) $data['expires_at'])->endOfDay() : null);
                     Audit::record('api.token_created', $token, null, ['name' => $token->name, 'scopes' => $token->scopes, 'mcp' => $token->mcp]);
                     Notification::make()->title(__('api.created'))->persistent()->success()

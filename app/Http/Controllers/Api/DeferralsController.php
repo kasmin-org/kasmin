@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Deferrals;
 use App\Support\Api\AccountingPresenter;
 use Illuminate\Http\JsonResponse;
@@ -46,8 +46,8 @@ class DeferralsController extends AccountingController
     {
         $this->scope('finance:write');
         $data = $request->validate(['date' => ['sometimes', 'nullable', 'date'], 'reason' => ['required', 'string', 'max:200']]);
-        $user = auth()->user();
-        $entry = app(Deferrals::class)->writeOff($this->event($event), $data['date'] ?? null, (string) $data['reason'], $user instanceof User ? $user : null);
+        $person = auth()->user();
+        $entry = app(Deferrals::class)->writeOff($this->event($event), $data['date'] ?? null, (string) $data['reason'], $person instanceof Person ? $person : null);
 
         return response()->json(['data' => AccountingPresenter::booking($entry->load(AccountingPresenter::BOOKING_WITH), true)], 201);
     }

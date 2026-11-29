@@ -13,8 +13,8 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Name('Kasmin')]
 #[Version('1.0.0')]
 #[Instructions(<<<'TXT'
-Kasmin manages the members, families, events, waitlists, invoices and automations of an organisation (e.g. a holiday camp).
-Areas of the tools: people with contact data, legal guardians, families, memberships, roles, duplicates and groups; events with series, templates, registration rounds, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; suppliers and supplier invoices; fixed assets and their depreciation; deposits for later events (deferrals); the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings and the mail log; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
+Kasmin manages the members, legal guardians and children, events, waitlists, invoices and automations of an organisation (e.g. a holiday camp).
+Areas of the tools: people with contact data, address, legal guardians and who pays, emergency contacts, memberships, custom fields (e.g. member number), roles, duplicates and groups; events with series, templates, registration rounds, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; suppliers and supplier invoices; fixed assets and their depreciation; deposits for later events (deferrals); the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings and the mail log; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
 Rules:
 - Use the wording "legal guardians", never "parents". Address adults formally, children informally.
 - Personal data: request only what the task needs. Health and safety data are not available unless the organisation allows it.
@@ -23,6 +23,7 @@ Rules:
 - Accounting: bookings are never changed, only reversed - show the lines to the human before create_booking. close_period only after the human has seen close_period_preview; reopen_period and delete_cost_center with bookings need explicit confirmation parameters (confirm, confirm_count): set them only after the human has approved what the refusal or the list shows.
 - Deleting and things that cannot be undone (merge_duplicates, anonymise_person, cancel_invoice, issue_invoice, reverse_booking, approve_expense_claim, pay_expense_claims, create_supplier_invoice, pay_supplier_invoice(s), cancel_supplier_invoice, reverse_supplier_payment, write_off_deferrals, create_fixed_asset, dispose_fixed_asset, book_outgoing_payment, delete_… tools) and everything that sends mails to families (offer_place, release_reserve_places, send_invoice, update_participation_status with cancelled, accept_public_submission): show the human exactly what will happen and act only after their approval. anonymise_person: always with preview first.
 - Roles give rights: assign_role and remove_role only on the explicit wish of the human; they need the permission approvals:decide, and the role administrator is never available.
+- Every person with a confirmed e-mail address may log in (get_login says why not). lock_login and unlock_login are an emergency action of administrators: only on the explicit wish of the human, with a reason; they need the permission approvals:decide. set_early_login (a child before the minimum age) only on the explicit wish of the human.
 - Money goes where an IBAN says: giving a supplier an IBAN or another one needs the permission approvals:decide, and only on the explicit wish of the human. You never make a SEPA file: pay_expense_claims and pay_supplier_invoice(s) only record what a human has paid.
 - Files (documents of an event, PDFs) cannot be read or uploaded here; webhooks are created in the admin interface.
 - Imports: import_preview first, review errors and family suggestions with the human, then import_people with a stable source name and source_id per row; rollback_import if something went wrong.
@@ -31,16 +32,22 @@ class KasminServer extends Server
 {
     protected array $tools = [
         Tools\WhoAmI::class,
-        // People, families, memberships, roles
+        // People, legal guardians, memberships, roles
         Tools\SearchPeople::class, Tools\GetPerson::class, Tools\CreatePerson::class, Tools\UpdatePerson::class,
         Tools\ListContactPoints::class, Tools\AddContactPoint::class, Tools\RemoveContactPoint::class,
         Tools\ListGuardians::class, Tools\AddGuardian::class, Tools\EndGuardianship::class,
-        Tools\ListHouseholds::class, Tools\GetHousehold::class, Tools\CreateHousehold::class, Tools\UpdateHousehold::class, Tools\AddHouseholdMember::class, Tools\RemoveHouseholdMember::class,
+        Tools\SetPayer::class, Tools\GetEmergencyContacts::class, Tools\SaveEmergencyContacts::class,
         Tools\ListMembershipTypes::class, Tools\CreateMembershipType::class, Tools\UpdateMembershipType::class,
+        Tools\ListPersonFields::class, Tools\CreatePersonField::class, Tools\UpdatePersonField::class, Tools\DeletePersonField::class, Tools\AssignPersonNumbers::class,
+        Tools\GetPersonFieldValues::class, Tools\SetPersonFieldValues::class,
         Tools\ListMemberships::class, Tools\AddMembership::class, Tools\UpdateMembership::class,
+        Tools\DeleteMembership::class, Tools\EndMemberships::class, // memberships in bulk (0.34)
+        Tools\GetNewsletter::class, Tools\UpdateNewsletter::class, Tools\ListNewsletterSubscribers::class, Tools\GetPersonNewsletter::class, Tools\SetPersonNewsletter::class, // newsletter (0.34)
         Tools\ListRoles::class, Tools\ListPersonRoles::class, Tools\AssignRole::class, Tools\RemoveRole::class,
+        Tools\GetLogin::class, Tools\LockLogin::class, Tools\UnlockLogin::class, Tools\SetEarlyLogin::class,
         Tools\ListDuplicates::class, Tools\MergeDuplicates::class, Tools\DismissDuplicate::class,
         Tools\ListGroups::class, Tools\GetGroup::class, Tools\CreateGroup::class, Tools\UpdateGroup::class, Tools\AddGroupMember::class, Tools\RemoveGroupMember::class,
+        Tools\ListGroupRoles::class, Tools\AssignGroupRole::class, Tools\RemoveGroupRole::class, // roles through groups (0.34)
         // Events
         Tools\ListEvents::class, Tools\GetEvent::class, Tools\CreateEvent::class, Tools\UpdateEvent::class, Tools\GetEventSchedule::class,
         Tools\ListEventSeries::class, Tools\CreateEventSeries::class, Tools\UpdateEventSeries::class,
@@ -60,7 +67,7 @@ class KasminServer extends Server
         Tools\ListCostCenters::class, Tools\CreateCostCenter::class, Tools\UpdateCostCenter::class, Tools\ChangeCostCenterKind::class, Tools\SetCostCenterActive::class,
         Tools\MakeDefaultCostCenter::class, Tools\DeleteCostCenter::class,
         Tools\ListFunds::class, Tools\CreateFund::class, Tools\UpdateFund::class, Tools\TransferBetweenFunds::class, Tools\DeleteFund::class,
-        Tools\ListPeriods::class, Tools\CheckBookingDate::class, Tools\CreatePeriod::class, Tools\UpdatePeriod::class, Tools\GetAllocationKeys::class, Tools\SaveAllocationKey::class, Tools\GetBudgets::class, Tools\SaveBudgets::class, Tools\BookDocuments::class,
+        Tools\ListPeriods::class, Tools\CheckBookingDate::class, Tools\CreatePeriod::class, Tools\UpdatePeriod::class, Tools\GetAllocationKeys::class, Tools\SaveAllocationKey::class, Tools\GetBudgets::class, Tools\SaveBudgets::class, Tools\CopyBudgets::class, Tools\BookDocuments::class,
         Tools\ClosePeriodPreview::class, Tools\ClosePeriod::class, Tools\ReopenPeriod::class,
         Tools\ListBookings::class, Tools\GetBooking::class, Tools\CreateBooking::class, Tools\ReverseBooking::class, Tools\GetReport::class, Tools\GetReportPack::class, Tools\ExportJournal::class,
         Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class,

@@ -6,13 +6,13 @@ use App\Models\Event;
 use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
+use App\Support\People\PersonFields;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -20,7 +20,7 @@ use Illuminate\Support\Facades\URL;
 
 /**
  * Builds the placeholder context of a mail (MT03). Only plain, non-confidential values are included (MT04):
- * names, ages, family, event dates and places, registration status and waitlist position, links.
+ * names, ages, event dates and places, registration status and waitlist position, links.
  */
 class Placeholders
 {
@@ -28,7 +28,7 @@ class Placeholders
     public const ADULT_AGE = 18;
 
     /**
-     * @param  array{event?: Event|null, participation?: Participation|null, household?: Household|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
+     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
      * @return array<string, mixed>
      */
     public function for(Person $recipient, string $locale, array $about = []): array
@@ -37,7 +37,6 @@ class Placeholders
         $context = [
             'recipient' => $this->person($recipient),
             'salutation' => $this->salutation($recipient, $locale),
-            'family' => ['name' => $about['household']->name ?? ''],
             'children' => array_map(fn (Person $c) => $this->person($c), $children),
             'organisation' => ['name' => self::organisationName()],
             'group' => isset($about['group']) ? ['name' => $about['group']->name, 'offer_until' => isset($about['offer_until']) ? $about['offer_until']->copy()->settings(['locale' => $locale])->isoFormat('LL') : ''] : null,
@@ -82,6 +81,16 @@ class Placeholders
     }
 
     /**
+     * Whether an answer can be in a mail: not confidential, and a question that is a custom field only of the area people
+     * (as the field itself, PersonFields::MAIL_AREA).
+     */
+    private static function inMails(FormField $field): bool
+    {
+        return ! $field->isConfidential()
+            && ($field->type !== 'person_field' || ($field->personField()->view_area ?? PersonFields::MAIL_AREA) === PersonFields::MAIL_AREA);
+    }
+
+    /**
      * The questions of the events that a mail can name (B8): the fields of the forms with questions that are not
      * confidential, by their internal key, with their label. A field of several forms with the same key is listed once.
      *
@@ -92,7 +101,7 @@ class Placeholders
         $fields = [];
         $forms = Form::query()->where('kind', 'registration')->where('active', true)->with('fields')->orderBy('sort')->orderBy('id')->get();
         foreach ($forms as $form) {
-            foreach ($form->fields->reject(fn (FormField $f) => $f->isConfidential()) as $field) {
+            foreach ($form->fields->filter(fn (FormField $f) => self::inMails($f)) as $field) {
                 $fields[$field->key] ??= $field->labelText();
             }
         }
@@ -104,10 +113,9 @@ class Placeholders
     private static function fullSample(): array
     {
         return [
-            'recipient' => ['first_name' => 'Alex', 'last_name' => 'Example', 'full_name' => 'Alex Example', 'age' => 40],
+            'recipient' => ['first_name' => 'Alex', 'last_name' => 'Example', 'full_name' => 'Alex Example', 'age' => 40, 'fields' => app(PersonFields::class)->sample()],
             'salutation' => 'Guten Tag Alex Example,',
-            'family' => ['name' => 'Example'],
-            'children' => [['first_name' => 'Kim', 'last_name' => 'Example', 'full_name' => 'Kim Example', 'age' => 10]],
+            'children' => [['first_name' => 'Kim', 'last_name' => 'Example', 'full_name' => 'Kim Example', 'age' => 10, 'fields' => app(PersonFields::class)->sample()]],
             'organisation' => ['name' => 'Example Camp'],
             'group' => ['name' => 'Junior team', 'offer_until' => '01.06.2027'],
             'event' => ['title' => 'Summer camp', 'starts_at' => '15.08.2027', 'ends_at' => '22.08.2027', 'location' => 'Example place', 'meeting_point' => 'Station'],
@@ -140,7 +148,8 @@ class Placeholders
     /** @return array<string, mixed> */
     private function person(Person $person): array
     {
-        return ['first_name' => $person->first_name, 'last_name' => $person->last_name, 'full_name' => $person->fullName(), 'age' => $person->ageAt()];
+        return ['first_name' => $person->first_name, 'last_name' => $person->last_name, 'full_name' => $person->fullName(), 'age' => $person->ageAt(),
+            'fields' => app(PersonFields::class)->placeholders($person)]; // own fields (V8) by their internal key
     }
 
     /** @return array<string, mixed> */
@@ -185,7 +194,7 @@ class Placeholders
         }
         $values = $service->values($p, $form);
         $result = [];
-        foreach ($form->fields->reject(fn (FormField $f) => $f->isConfidential()) as $field) {
+        foreach ($form->fields->filter(fn (FormField $f) => self::inMails($f)) as $field) {
             $result[$field->key] = FormValue::text($field, $values[$field->key] ?? null) ?? '';
         }
 
@@ -219,7 +228,7 @@ class Placeholders
 
     private function loginLink(Person $person): string
     {
-        if ($person->user === null) {
+        if (! $person->mayLogIn()) {
             return route('login');
         }
 

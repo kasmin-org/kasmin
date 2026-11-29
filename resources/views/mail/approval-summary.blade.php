@@ -1,4 +1,4 @@
-<p>{{ __('automations.mail.greeting', ['name' => $user->name], $locale) }}</p>
+<p>{{ __('automations.mail.greeting', ['name' => $person->fullName()], $locale) }}</p>
 <p>{{ trans_choice('automations.mail.summary_intro', $new->count() + $old->count(), ['count' => $new->count() + $old->count()], $locale) }}</p>
 @foreach ([['runs' => $new, 'title' => null], ['runs' => $old, 'title' => __('automations.mail.summary_older', [], $locale)]] as $group)
     @if ($group['runs']->isNotEmpty())

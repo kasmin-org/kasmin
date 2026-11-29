@@ -6,7 +6,7 @@ use App\Filament\Resources\Webhooks\Pages\CreateWebhook;
 use App\Filament\Resources\Webhooks\Pages\EditWebhook;
 use App\Filament\Resources\Webhooks\Pages\ListWebhooks;
 use App\Filament\Support\InArea;
-use App\Models\User;
+use App\Models\Person;
 use App\Models\Webhook;
 use BackedEnum;
 use Filament\Actions\EditAction;
@@ -43,9 +43,9 @@ class WebhookResource extends Resource
 
     public static function canViewAny(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && $user->hasAnyRole(['administrator']);
+        return $person instanceof Person && $person->isAdministrator();
     }
 
     public static function form(Schema $schema): Schema

@@ -102,7 +102,7 @@ class AutomationRunResource extends Resource
                 TextEntry::make('created_at')->label(__('automations.created'))->dateTime(),
                 TextEntry::make('expires_at')->label(__('automations.expires'))->dateTime()->placeholder('–'),
                 TextEntry::make('approvals_so_far')->label(__('automations.approvals_so_far'))->visible(fn (AutomationRun $record) => ($record->automation->approvals_needed ?? 1) > 1)
-                    ->state(fn (AutomationRun $record) => $record->approvals()->count().' / '.$record->automation?->approvals_needed.($record->approvals()->exists() ? ': '.$record->approvals()->with('user')->get()->map(fn (AutomationApproval $a) => $a->user?->name)->implode(', ') : '')),
+                    ->state(fn (AutomationRun $record) => $record->approvals()->count().' / '.$record->automation?->approvals_needed.($record->approvals()->exists() ? ': '.$record->approvals()->with('person')->get()->map(fn (AutomationApproval $a) => $a->person?->fullName())->implode(', ') : '')),
                 TextEntry::make('decidedBy.name')->label(__('automations.decided_by'))->placeholder('–'),
                 TextEntry::make('comment')->label(__('automations.comment'))->placeholder('–'),
             ]),

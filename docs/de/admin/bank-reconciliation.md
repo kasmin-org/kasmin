@@ -176,7 +176,7 @@ Erfundene Zahlen – dieses Beispiel ist ein Test von Kasmin. Gebucht ist schon,
   je eine Überweisung;
 - 2. Juli: die Rechnung 2027-118 von *Hillside Lodge* über **1.000,00** (die Anzahlung für das Haus) mit einer SEPA-Datei
   bezahlt;
-- 3. Juli: eine Rückzahlung von **20,00** an Familie Ash (doppelt bezahlt) als zurückgezahlt markiert;
+- 3. Juli: eine Rückzahlung von **20,00** an Alex Ash (doppelt bezahlt) als zurückgezahlt markiert;
 - die Rechnung T-0707 der Telefongesellschaft *Telco* über **45,00** erfasst; die Firma zieht sie per Lastschrift ein.
 
 Am 15. Juli wird der Auszug vom 1. bis 14. Juli importiert:
@@ -186,7 +186,7 @@ Am 15. Juli wird der Auszug vom 1. bis 14. Juli importiert:
 | 2. Juli | −61,70 | KASMIN-A12 Erstattung Auslagen: Bastelmaterial | Kim Example | automatisch zugeordnet – Überweisung von Kasmin (Regel 1) |
 | 2. Juli | −18,30 | Erstattung Auslagen: Porto | Robin Example, DE89… | automatisch zugeordnet – IBAN und Betrag (Regel 2) |
 | 3. Juli | −1.000,00 | Rechnung 2027-118 | Hillside Lodge, AT02… | automatisch zugeordnet – IBAN und Betrag (Regel 2) |
-| 4. Juli | −20,00 | Rückzahlung | Familie Ash, AT13… | automatisch zugeordnet – IBAN und Betrag (Regel 2) |
+| 4. Juli | −20,00 | Rückzahlung | Alex Ash, AT13… | automatisch zugeordnet – IBAN und Betrag (Regel 2) |
 | 5. Juli | −12,40 | Kontoführung Juni | – | nicht zugeordnet → **Buchen**: eine Buchung auf *Bankspesen* |
 | 10. Juli | −45,00 | Lastschrift T-0707 | Telco | nicht zugeordnet → **Buchen**: die Zahlung von T-0707 |
 | 11. Juli | +150,00 | Spende | Freundin | Eingang – kommt zu den *Zahlungen*, auf *Ungeklärte Zahlungen* gebucht, bis er zugeordnet ist |

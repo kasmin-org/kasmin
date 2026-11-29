@@ -10,7 +10,7 @@ use App\Support\Mail\Routing;
 use Illuminate\Support\Carbon;
 
 /**
- * Offers a place by hand and tells the family (RR03, WL02): out of turn with a reason, or to somebody on the
+ * Offers a place by hand and tells the legal guardians (RR03, WL02): out of turn with a reason, or to somebody on the
  * waitlist. Used by the admin interface and the REST API, so both send the same mail.
  */
 class Offers
@@ -28,7 +28,7 @@ class Offers
             return null;
         }
         foreach (Routing::recipients($template, $person, $offered) as $recipient) {
-            $this->composer->queue($template, $recipient, ['event' => $event, 'participation' => $offered->load('event', 'person'), 'household' => $person->households()->first(), 'children' => [$person]]);
+            $this->composer->queue($template, $recipient, ['event' => $event, 'participation' => $offered->load('event', 'person'), 'children' => [$person]]);
         }
 
         return $offered;

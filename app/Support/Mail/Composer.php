@@ -4,7 +4,6 @@ namespace App\Support\Mail;
 
 use App\Models\Event;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
@@ -22,7 +21,7 @@ class Composer
     public function __construct(private readonly TemplateRenderer $renderer, private readonly Placeholders $placeholders) {}
 
     /**
-     * @param  array{event?: Event|null, participation?: Participation|null, household?: Household|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
+     * @param  array{event?: Event|null, participation?: Participation|null, invoice?: Invoice|null, children?: list<Person>, login?: bool, group?: Group|null, offer_until?: Carbon|null}  $about
      * @param  list<array<string, mixed>>|null  $attachments  generated attachments, e.g. [['invoice_id' => 1, 'paid' => false]] (MT08)
      */
     public function queue(string|MailTemplate $template, Person $recipient, array $about = [], string $kind = 'transactional', string $status = 'queued', ?int $mailingId = null, ?array $attachments = null): ?OutgoingMail
@@ -43,6 +42,8 @@ class Composer
             $rendered['html'] .= '<p style="font-size:13px;color:#57534e;">'.e($until).'</p>';
             $rendered['text'] .= "\n\n".$until;
         }
+        // Every newsletter carries its own link to unsubscribe, signed and without login (R26).
+        $unsubscribe = $kind === 'newsletter' ? Newsletter::unsubscribeUrl($recipient) : null;
 
         return OutgoingMail::query()->create([
             'sender_profile_id' => $template->sender_profile_id,
@@ -51,12 +52,12 @@ class Composer
             'mailing_id' => $mailingId,
             'event_id' => $about['event']->id ?? $about['participation']->event_id ?? $about['invoice']->event_id ?? null,
             'person_id' => $recipient->id,
-            'household_id' => $about['household']->id ?? null,
             'to_address' => $address,
             'to_name' => $recipient->fullName(),
             'subject' => $rendered['subject'],
-            'html' => $this->layout($rendered['subject'], $rendered['html'], $locale, $context['links']['preferences']),
-            'text' => $rendered['text']."\n\n-- \n".self::textFooter().__('mail.footer_preferences', [], $locale).': '.$context['links']['preferences'],
+            'html' => $this->layout($rendered['subject'], $rendered['html'], $locale, $context['links']['preferences'], $unsubscribe),
+            'text' => $rendered['text']."\n\n-- \n".self::textFooter().($unsubscribe !== null ? __('newsletter.footer', [], $locale).' '.$unsubscribe."\n" : '')
+                .__('mail.footer_preferences', [], $locale).': '.$context['links']['preferences'],
             'kind' => $kind,
             'status' => $status,
             'attachments' => $attachments,
@@ -91,11 +92,11 @@ class Composer
         return preg_match('/^#[0-9a-f]{6}$/i', $colour) === 1 ? $colour : '#1da029';
     }
 
-    public function layout(string $subject, string $body, string $locale, ?string $preferences): string
+    public function layout(string $subject, string $body, string $locale, ?string $preferences, ?string $unsubscribe = null): string
     {
         return view('mail.layout', [
             'subject' => $subject, 'body' => TemplateHtml::buttons($body, self::colour()), 'locale' => $locale,
-            'organisation' => Placeholders::organisationName(), 'preferences' => $preferences,
+            'organisation' => Placeholders::organisationName(), 'preferences' => $preferences, 'unsubscribe' => $unsubscribe,
         ])->render();
     }
 }

@@ -7,7 +7,6 @@ use App\Filament\Pages\NotificationsPage;
 use App\Filament\Support\Areas;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use Filament\Facades\Filament;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -28,12 +27,12 @@ class AreasTest extends TestCase
         $this->withoutMiddleware(AuthenticateSession::class);
     }
 
-    private function user(string $role): User
+    private function user(string $role): Person
     {
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        return self::loginAddress($person->id, $role.'@example.org');
     }
 
     public function test_every_page_of_the_admin_interface_belongs_to_an_area(): void
@@ -52,10 +51,10 @@ class AreasTest extends TestCase
     public static function areaPages(): array
     {
         return [
-            'people' => ['/admin/people', ['/admin/households', '/admin/duplicates', '/admin/membership-types'], ['/admin/roles', '/admin/refunds']],
+            'people' => ['/admin/people', ['/admin/groups', '/admin/duplicates', '/admin/membership-types'], ['/admin/roles', '/admin/refunds', '/admin/households']],
             'events' => ['/admin/events', ['/admin/event-series', '/admin/forms', '/admin/automations', '/admin/event-templates', '/admin/reports'], ['/admin/refunds']],
             'communication' => ['/admin/mailings', ['/admin/mail-templates', '/admin/outgoing-mails', '/admin/consents'], ['/admin/event-series']],
-            'finance' => ['/admin/invoices', ['/admin/refunds', '/admin/settings/invoices'], ['/admin/households']],
+            'finance' => ['/admin/invoices', ['/admin/refunds', '/admin/settings/invoices'], ['/admin/groups']],
             'administration' => ['/admin/roles', ['/admin/settings/global', '/admin/settings/organisation', '/admin/system', '/admin/backups', '/admin/updates', '/admin/api-tokens'], ['/admin/refunds']],
         ];
     }

@@ -9,7 +9,6 @@ use App\Models\Group;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SavedView;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -28,11 +27,11 @@ class ListToolsTest extends TestCase
         app()->setLocale('en');
     }
 
-    private function actAs(string $role, string $mail): User
+    private function actAs(string $role, string $mail): Person
     {
         $person = Person::factory()->create(['first_name' => 'Role', 'last_name' => 'Holder']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $mail, 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $mail);
         $this->actingAs($user);
 
         return $user;

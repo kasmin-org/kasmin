@@ -13,7 +13,6 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\ExpenseClaims;
@@ -83,7 +82,7 @@ class CostCenterDeleteTest extends TestCase
         // Finished documents do not keep it: a rejected claim and an asset disposed of are left without one.
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $treasurer = User::query()->create(['name' => 'Toni', 'email' => 'toni@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $treasurer = self::loginAddress($person->id, 'toni@example.org');
         app(ExpenseClaims::class)->reject($docs['claim'], $treasurer, 'Twice');
         FixedAsset::query()->whereKey($docs['asset']->id)->update(['disposed_on' => '2027-02-15']);
         $docs['rate']->delete();

@@ -9,12 +9,10 @@ use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\Form;
 use App\Models\FormField;
-use App\Models\Household;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Support\Api\ApiContext;
@@ -25,6 +23,8 @@ use App\Support\Forms\FormValue;
 use App\Support\Forms\SummaryPdf;
 use App\Support\Install\Defaults;
 use App\Support\Install\FormDefaults;
+use App\Support\People\Families;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -49,25 +49,22 @@ class SafetySheetCompleteTest extends TestCase
         $this->sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
     }
 
-    /** @return array{0: User, 1: Person, 2: Person, 3: Household} user, guardian, child, household */
+    /** @return array{0: Person, 1: Person, 2: Person} login (the legal guardian), legal guardian, child */
     private function family(): array
     {
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1985-05-05']);
         $guardian->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true, 'verified_at' => now()]);
-        $user = User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $guardian->id]);
-        $household = Household::factory()->create();
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
+        $user = self::loginAddress($guardian->id, 'robin@example.org');
 
-        return [$user, $guardian, $this->child($household, [$guardian], 'Kim'), $household];
+        return [$user, $guardian, $this->child([$guardian], 'Kim')];
     }
 
     /** @param  list<Person>  $guardians */
-    private function child(Household $household, array $guardians, string $name): Person
+    private function child(array $guardians, string $name): Person
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Example', 'birth_date' => now()->subYears(10)->subDay()]);
-        $household->members()->attach($child->id, ['role' => 'child']);
         foreach ($guardians as $guardian) {
-            $child->guardians()->attach($guardian->id);
+            app(Guardianships::class)->add($child, $guardian, 'test');
         }
 
         return $child;
@@ -87,12 +84,12 @@ class SafetySheetCompleteTest extends TestCase
         return $event;
     }
 
-    private function login(string $role): User
+    private function login(string $role): Person
     {
         auth()->forgetUser();
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-        $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $user = self::loginAddress($person->id, $role.'@example.org');
         $this->actingAs($user)->withSession(['two_factor_passed' => true]);
 
         return $user;
@@ -122,7 +119,7 @@ class SafetySheetCompleteTest extends TestCase
             ['key' => 'since', 'type' => 'date', 'label' => ['en' => 'Since'], 'options' => ['min' => '2020-01-01'], 'sort' => 4],
             ['key' => 'number', 'type' => 'text', 'label' => ['en' => 'Number'], 'options' => ['format' => 'at_social_insurance'], 'sort' => 5],
         ]);
-        $url = '/portal/children/'.$child->public_id.'/forms/extra';
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('extra');
         $this->actingAs($user)->get($url)->assertOk()->assertSee('ÖGK')->assertSee('Other');
 
         $this->post($url, ['values' => ['carrier' => FormField::OTHER, 'height' => '20', 'since' => '2019-12-31', 'number' => '1238010180']])
@@ -140,9 +137,9 @@ class SafetySheetCompleteTest extends TestCase
 
     public function test_co_insured_person_is_a_guardian_or_free_and_the_number_is_taken_over(): void
     {
-        [$user, $guardian, $child, $household] = $this->family();
-        $sibling = $this->child($household, [$guardian], 'Lou');
-        $url = fn (Person $p) => '/portal/children/'.$p->public_id.'/forms/safety_sheet';
+        [$user, $guardian, $child] = $this->family();
+        $sibling = $this->child([$guardian], 'Lou');
+        $url = fn (Person $p) => '/portal/children/'.$p->public_id.'/forms/'.self::formId('safety_sheet');
         $stranger = Person::factory()->create();
 
         $this->actingAs($user)->post($url($child), ['values' => ['co_insured_with' => ['person' => $stranger->public_id]] + $this->answers()])->assertSessionHasErrors('values.co_insured_with.person');
@@ -157,7 +154,7 @@ class SafetySheetCompleteTest extends TestCase
 
         // Another guardian of the sibling who is not responsible for this child does not get the number.
         $other = Person::factory()->create();
-        $sibling->guardians()->attach($other->id);
+        app(Guardianships::class)->add($sibling, $other, 'test');
         $this->assertNull(app(Forms::class)->personOptions($this->sheet, $field, $sibling, $other)[0]['number']);
 
         $this->post($url($sibling), ['values' => ['co_insured_with' => ['person' => FormField::OTHER]] + $this->answers(), 'other' => ['co_insured_with' => 'Alex Aunt']])->assertSessionHasNoErrors();
@@ -168,7 +165,7 @@ class SafetySheetCompleteTest extends TestCase
     {
         [$user, $guardian, $child] = $this->family();
         Settings::set('default_locale', 'de'); // the language of the installation, not of the person
-        $url = '/portal/children/'.$child->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
         $this->actingAs($user)->get($url)->assertSee('„nein“ oder „unbekannt“', false);
         $this->post($url, ['values' => ['tetanus' => 'Nein', 'tbe' => 'unbekannt'] + $this->answers()])->assertSessionHasNoErrors();
         $values = app(Forms::class)->current($this->sheet, $child)->values ?? [];
@@ -186,20 +183,26 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertSame('at_social_insurance', $sheet->fields->firstWhere('key', 'insurance_number')->options['format'] ?? null);
     }
 
-    public function test_guardians_choose_the_order_of_the_emergency_contacts(): void
+    public function test_guardians_choose_the_order_of_the_emergency_contacts_per_child(): void
     {
-        [$user, $guardian, $child, $household] = $this->family();
+        [$user, $guardian, $child] = $this->family();
         $second = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Second']);
-        $household->members()->attach($second->id, ['role' => 'guardian']);
-        $child->guardians()->attach($second->id);
+        app(Guardianships::class)->add($child, $second, 'test');
+        $sibling = $this->child([$guardian, $second], 'Lou');
         $forms = app(Forms::class);
         $this->assertSame('Robin Example', $forms->emergencyContacts($child)[0]['name']);
 
-        $url = '/portal/families/'.$household->public_id.'/emergency-contacts';
-        $this->actingAs($user)->get($url)->assertOk()->assertSee('Sam Second');
-        $this->post($url, ['order' => [$guardian->public_id => 2, $second->public_id => 1]])->assertRedirect('/portal');
+        $url = '/portal/emergency-contacts';
+        $this->actingAs($user)->get($url)->assertOk()->assertSee('Sam Second')->assertSee('order['.$child->public_id.']['.$second->public_id.']', false);
+        $this->post($url, ['order' => [$child->public_id => [$guardian->public_id => 2, $second->public_id => 1]]])->assertRedirect('/portal');
         $this->assertSame(['Sam Second', 'Robin Example'], array_column($forms->emergencyContacts($child), 'name'));
-        $this->assertSame('Sam', $forms->orderedGuardians($household)[0]->first_name);
+        $this->assertSame('Sam', $forms->orderedGuardians($child)[0]->first_name);
+        $this->assertSame(['Robin Example', 'Sam Second'], array_column($forms->emergencyContacts($sibling), 'name'), 'the order of each child is its own');
+
+        // Not for a child of other legal guardians.
+        $foreign = $this->child([$second, Person::factory()->create(['first_name' => 'Pat', 'last_name' => 'Third'])], 'Max');
+        $this->post($url, ['order' => [$foreign->public_id => [$second->public_id => 2]]])->assertRedirect('/portal');
+        $this->assertSame(['Sam Second', 'Pat Third'], array_column($forms->emergencyContacts($foreign), 'name'));
     }
 
     public function test_confirmation_period_per_event(): void
@@ -224,7 +227,7 @@ class SafetySheetCompleteTest extends TestCase
     public function test_thank_you_mail_and_summary_only_on_request_without_numbers_and_never_stored(): void
     {
         [$user, $guardian, $child] = $this->family();
-        $url = '/portal/children/'.$child->public_id.'/forms/safety_sheet';
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
         $this->actingAs($user)->post($url, ['values' => $this->answers()])->assertSessionHasNoErrors();
         $mail = OutgoingMail::query()->where('subject', 'Thank you: safety sheet confirmed')->sole();
         $this->assertNull($mail->attachments);
@@ -255,8 +258,8 @@ class SafetySheetCompleteTest extends TestCase
     {
         [, $guardian, $child] = $this->family();
         $event = $this->event($child, null);
-        $this->login('camp_leader')->person?->roleAssignments()->toBase()->update(['event_id' => $event->id]);
-        $key = 'household:'.$child->households()->firstOrFail()->id;
+        $this->login('camp_leader')->roleAssignments()->toBase()->update(['event_id' => $event->id]);
+        $key = 'family:'.Families::key($child->id);
         $page = Livewire::test(EventListsPage::class)->set('event', $event->id)->set('list', 'missing')->assertSee('Kim Example')->set('selected', [$key])->call('remind');
         $this->assertSame(1, OutgoingMail::query()->where('person_id', $guardian->id)->where('subject', 'like', 'Reminder: safety sheet%')->count());
         $page->set('selected', [$key])->call('remind');
@@ -368,7 +371,7 @@ class SafetySheetCompleteTest extends TestCase
         app(Forms::class)->save($this->sheet, $child, $this->answers(), null);
         $person = Person::factory()->create();
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $admin = self::loginAddress($person->id, 'admin@example.org');
         $token = fn (array $scopes): string => ApiToken::issue($admin, 't', array_values(array_map('strval', $scopes)))['plain'];
         $read = $token(['people:read']);
         $definition = $this->withToken($read)->getJson('/api/v1/forms/safety_sheet/definition')->assertOk()->json('data');
@@ -381,5 +384,11 @@ class SafetySheetCompleteTest extends TestCase
         }
         $this->withToken($settings)->putJson('/api/v1/forms/safety_sheet/definition', $definition)->assertUnprocessable();
         $this->assertSame('health', FormField::query()->where('form_id', $this->sheet->id)->where('key', 'allergies')->value('sensitivity'));
+    }
+
+    /** Portal addresses name a form by its number (R15). */
+    private static function formId(string $key): int
+    {
+        return (int) Form::query()->where('key', $key)->value('id');
     }
 }

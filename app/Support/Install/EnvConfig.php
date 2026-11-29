@@ -29,6 +29,7 @@ class EnvConfig
         'KASMIN_ORGANISATION_LEGAL_FOOTER' => 'organisation_legal_footer',
         'KASMIN_LOCALE' => 'default_locale',
         'KASMIN_DEFAULTS' => 'installed_defaults',
+        'KASMIN_TEMPLATE' => 'installed_template',
         'KASMIN_ADMIN_EMAIL' => 'initial_admin_email',
         'KASMIN_INVOICE_NUMBER_FORMAT' => 'invoice_number_format',
         'KASMIN_INVOICE_DUE_DAYS' => 'invoice_due_days',
@@ -113,6 +114,7 @@ class EnvConfig
         $check('KASMIN_TIMEZONE', fn (string $v) => in_array($v, timezone_identifiers_list(), true), 'must be a time zone such as Europe/Vienna');
         $check('KASMIN_LOCALE', $oneOf(['de', 'en']), 'must be de or en');
         $check('KASMIN_DEFAULTS', $oneOf(['de', 'en', 'none']), 'must be de, en or none');
+        $check('KASMIN_TEMPLATE', $oneOf(Defaults::TEMPLATES), 'must be camp or club');
         $check('KASMIN_AI_PROCESSING', $oneOf(['none', 'non_confidential', 'all']), 'must be none, non_confidential or all');
         $check('KASMIN_MAIL_ENCRYPTION', $oneOf(['ssl', 'tls']), 'must be ssl or tls (unencrypted delivery is not possible)');
         $check('KASMIN_DIGEST_TIME', fn (string $v) => preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $v) === 1, 'must be like 07:00');
@@ -138,7 +140,7 @@ class EnvConfig
         if (($problems = self::problems()) !== []) {
             throw new RuntimeException(implode('; ', $problems));
         }
-        $given = ['organisation_name', 'default_locale', 'installed_defaults']; // chosen in the installer
+        $given = ['organisation_name', 'default_locale', 'installed_defaults', 'installed_template']; // chosen in the installer
         foreach (self::SETTINGS as $name => $key) {
             $value = self::value($name);
             if ($value !== null && ! in_array($key, $given, true)) {

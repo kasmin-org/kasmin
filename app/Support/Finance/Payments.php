@@ -53,7 +53,7 @@ class Payments
     }
 
     /**
-     * Assigns a payment to an invoice. More than the open amount is split off as a credit of the family with a refund
+     * Assigns a payment to an invoice. More than the open amount is split off as a credit of the payer (R22) with a refund
      * proposal (PY05). The payment is locked and read again first (then the invoice): of two people assigning it at the
      * same moment, the second one is refused instead of moving it – the first invoice would count it as paid.
      */
@@ -68,10 +68,10 @@ class Payments
             $over = $payment->amount_cents - $invoice->openCents();
             if ($over > 0) {
                 $credit = $this->part($payment, $over);
-                $credit->forceFill(['match' => 'credit', 'household_id' => $invoice->household_id])->save();
+                $credit->forceFill(['match' => 'credit', 'payer_id' => $invoice->payer_id])->save();
                 app(Credits::class)->proposeRefund($credit, $refundReason ?? __('finance.overpaid', ['number' => $invoice->number]), $invoice->payer_id);
             }
-            $payment->forceFill(['invoice_id' => $invoice->id, 'household_id' => $invoice->household_id, 'match' => $match, 'suggested_invoice_id' => null]
+            $payment->forceFill(['invoice_id' => $invoice->id, 'payer_id' => $invoice->payer_id, 'match' => $match, 'suggested_invoice_id' => null]
                 + self::NOT_ELSEWHERE)->save();
             $this->apply($invoice, $quiet);
             $this->bookings->paymentChanged($payment); // with the part that became a credit
@@ -245,8 +245,10 @@ class Payments
                     GroupMembers::leave($group, $person->id);
                 }
             }
-            if ($installment->paid_add_group_id !== null && ! $person->groups()->whereKey($installment->paid_add_group_id)->exists()) {
-                $person->groups()->attach($installment->paid_add_group_id, ['starts_on' => now()->toDateString(), 'source' => 'payment']);
+            // Never into a group with roles (V17): GroupMembers::join refuses it.
+            $group = $installment->paid_add_group_id !== null ? Group::query()->find($installment->paid_add_group_id) : null;
+            if ($group !== null) {
+                GroupMembers::join($group, $person->id, 'payment', trigger: false);
             }
         }
     }
@@ -394,7 +396,7 @@ class Payments
     {
         $payer = $invoice->payer;
         if ($payer !== null) {
-            app(Composer::class)->queue('payment_confirmation', $payer, ['household' => $invoice->household, 'event' => $invoice->event, 'invoice' => $invoice],
+            app(Composer::class)->queue('payment_confirmation', $payer, ['event' => $invoice->event, 'invoice' => $invoice],
                 attachments: Settings::bool('invoice_attach_paid') ? [['invoice_id' => $invoice->id, 'paid' => true]] : null);
         }
         app(Notifier::class)->event('payments', trans('finance.notify_paid', ['number' => $invoice->number, 'amount' => Invoice::money($invoice->total_cents, $invoice->currency)]), url('/admin/invoices/'.$invoice->id));

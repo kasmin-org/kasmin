@@ -6,7 +6,7 @@ use App\Filament\Resources\AutomationRuns\AutomationRunResource;
 use App\Filament\Resources\Events\EventResource;
 use App\Filament\Support\InArea;
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Auth\Permissions;
 use App\Support\Events\SeasonWizard;
 use BackedEnum;
@@ -83,9 +83,9 @@ class SeasonWizardPage extends Page
         $this->check();
         $wizard = app(SeasonWizard::class);
         $event = $wizard->copy($this->event() ?? abort(404), $this->newTitle, Carbon::parse($this->startsOn));
-        $user = auth()->user();
-        if ($this->season && Permissions::current('automations', 'edit') && $user instanceof User) {
-            $run = $wizard->start($event, $user);
+        $person = auth()->user();
+        if ($this->season && Permissions::current('automations', 'edit') && $person instanceof Person) {
+            $run = $wizard->start($event, $person);
             Notification::make()->title(__($run === null ? 'automations.nothing' : 'automations.started', ['status' => $run === null ? '' : __('automations.statuses.'.$run->status)]))->success()->send();
             if ($run !== null) {
                 $this->redirect(AutomationRunResource::getUrl('view', ['record' => $run]));

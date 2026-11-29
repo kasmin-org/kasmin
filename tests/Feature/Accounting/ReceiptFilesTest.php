@@ -10,7 +10,6 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Models\Supplier;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
@@ -32,7 +31,7 @@ class ReceiptFilesTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $treasurer;
+    private Person $treasurer;
 
     protected function setUp(): void
     {
@@ -46,7 +45,7 @@ class ReceiptFilesTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
-        $this->treasurer = User::query()->create(['name' => 'Terry', 'email' => 'treasurer@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        $this->treasurer = self::loginAddress($person->id, 'treasurer@example.org');
     }
 
     /** @return list<array{account: Account|string, debit?: int, credit?: int}> */
@@ -86,8 +85,8 @@ class ReceiptFilesTest extends TestCase
 
     public function test_the_downloads_serve_only_receipt_files(): void
     {
-        $admin = User::query()->create(['name' => 'Ada', 'email' => 'ada@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
-        $admin->person?->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $admin = self::loginAddress(Person::factory()->create()->id, 'ada@example.org');
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $token = ApiToken::issue($admin, 'books', ['finance:read'])['plain'];
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         $path = (string) UploadedFile::fake()->create('shop.pdf', 20, 'application/pdf')->store('receipts', 'local');

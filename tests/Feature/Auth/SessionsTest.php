@@ -3,7 +3,6 @@
 namespace Tests\Feature\Auth;
 
 use App\Models\Person;
-use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Facades\DB;
@@ -21,8 +20,8 @@ class SessionsTest extends TestCase
         config(['session.driver' => 'database']);
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['locale' => 'en']);
-        $user = User::query()->create(['name' => 'Kim', 'email' => 'kim@example.org', 'password' => 'x', 'person_id' => $person->id]);
-        $other = User::query()->create(['name' => 'Other', 'email' => 'other@example.org', 'password' => 'x', 'person_id' => Person::factory()->create()->id]);
+        $user = self::loginAddress($person->id, 'kim@example.org');
+        $other = self::loginAddress(Person::factory()->create()->id, 'other@example.org');
         $row = fn (string $id, int $userId) => DB::table('sessions')->insert(['id' => $id, 'user_id' => $userId, 'ip_address' => '203.0.113.5',
             'user_agent' => 'Mozilla/5.0 (X11; Linux x86_64; rv:140.0) Gecko/20100101 Firefox/140.0', 'payload' => '', 'last_activity' => now()->subHour()->timestamp]);
         $row('old-phone', $user->id);

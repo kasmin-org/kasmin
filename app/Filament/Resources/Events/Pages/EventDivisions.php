@@ -10,6 +10,7 @@ use App\Models\Participation;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Events\Divisions;
+use App\Support\People\Children;
 use Filament\Actions\Action;
 use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Select;
@@ -67,7 +68,8 @@ class EventDivisions extends Page
                     Toggle::make('balance_age')->label(__('events.divisions.balance_age'))->default($defaults('balance_age')),
                     Toggle::make('balance_gender')->label(__('events.divisions.balance_gender'))->default($defaults('balance_gender'))->disabled(fn ($get) => (bool) $get('separate_gender')),
                     Toggle::make('separate_gender')->label(__('events.divisions.separate_gender'))->default($defaults('separate_gender'))->live(),
-                    Select::make('siblings')->label(__('events.divisions.siblings'))->options(__('events.divisions.siblings_options'))->default($defaults('siblings'))->required(),
+                    Select::make('siblings')->label(__('events.divisions.siblings'))->options(__('events.divisions.siblings_options'))->default($defaults('siblings'))->required()
+                        ->visible(fn () => Children::used())->dehydratedWhenHidden(), // siblings only with children and legal guardians (V6)
                 ])
                 ->action(function (array $data) {
                     $options = ['balance_age' => (bool) $data['balance_age'], 'balance_gender' => (bool) ($data['balance_gender'] ?? false) && ! $data['separate_gender'],

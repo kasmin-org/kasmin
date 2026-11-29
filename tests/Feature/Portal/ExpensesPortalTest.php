@@ -6,7 +6,6 @@ use App\Models\Account;
 use App\Models\ExpenseClaim;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
@@ -21,9 +20,9 @@ class ExpensesPortalTest extends TestCase
 {
     use RefreshDatabase;
 
-    private User $kim;
+    private Person $kim;
 
-    private User $robin;
+    private Person $robin;
 
     protected function setUp(): void
     {
@@ -36,7 +35,7 @@ class ExpensesPortalTest extends TestCase
         $this->robin = $this->member('Robin', 'Rowe');
     }
 
-    private function member(string $first, string $last, bool $team = true): User
+    private function member(string $first, string $last, bool $team = true): Person
     {
         $person = Person::factory()->create(['first_name' => $first, 'last_name' => $last, 'locale' => 'en', 'birth_date' => '1995-01-01']);
         $email = strtolower($first).'@example.org';
@@ -45,12 +44,12 @@ class ExpensesPortalTest extends TestCase
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'counsellor')->value('id')]);
         }
 
-        return User::query()->where('person_id', $person->id)->first() ?? User::query()->create(['name' => $first, 'email' => $email, 'password' => 'x', 'person_id' => $person->id]);
+        return Person::query()->find($person->id) ?? self::loginAddress($person->id, $email);
     }
 
-    private function person(User $user): Person
+    private function person(Person $user): Person
     {
-        return $user->person ?? throw new \LogicException('no person');
+        return $user;
     }
 
     public function test_a_team_member_submits_a_receipt_from_the_phone_and_sees_its_status(): void
@@ -65,7 +64,7 @@ class ExpensesPortalTest extends TestCase
         ])->assertRedirect(route('portal.expenses'))->assertSessionHas('status', 'Your expense claim has been submitted.');
 
         $claim = ExpenseClaim::query()->sole();
-        $this->assertSame([6170, 'submitted', $this->kim->person_id, $this->kim->id], [$claim->amount_cents, $claim->status, $claim->person_id, $claim->submitted_by_id]);
+        $this->assertSame([6170, 'submitted', $this->kim->id, $this->kim->id], [$claim->amount_cents, $claim->status, $claim->person_id, $claim->submitted_by_id]);
         Storage::disk('local')->assertExists((string) $claim->receipt_path);
         $this->actingAs($this->kim)->get('/portal/expenses')->assertSee('Craft material')->assertSee('61,70')->assertSee('submitted');
         $this->actingAs($this->kim)->get(route('portal.expenses.receipt', $claim->id))->assertOk()->assertHeader('Cache-Control', 'no-store, private');

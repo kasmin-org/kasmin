@@ -17,10 +17,10 @@ class MailTemplateVersion extends Model
 
     protected $guarded = ['id'];
 
-    /** @return BelongsTo<User, $this> */
+    /** @return BelongsTo<Person, $this> */
     public function changedBy(): BelongsTo
     {
-        return $this->belongsTo(User::class, 'changed_by_id');
+        return $this->belongsTo(Person::class, 'changed_by_id');
     }
 
     protected function casts(): array

@@ -1,6 +1,10 @@
 # Anmelden
 
-Kasmin hat **keine Passwörter**.
+Kasmin hat **keine Passwörter**. Alle melden sich mit einer E-Mail-Adresse an und mit einem Link oder Code, den Kasmin an diese
+Adresse schickt. Seit Version 0.34 gibt es auch keine eigenen Konten mehr: **Person und Zugang sind eins.** Ob sich jemand
+anmelden darf, ergibt sich aus den Daten der Person – ihren E-Mail-Adressen, ihrem Alter, einer Sperre – und aus sonst nichts.
+
+## So funktioniert die Anmeldung
 
 - Alle melden sich mit ihrer E-Mail-Adresse an: Kasmin sendet einen **einmaligen Anmeldelink** und einen **Code aus sechs
   Zeichen** wie `K7M-2QX` (30 Minuten gültig). Der Link öffnet eine Seite zur Bestätigung; angemeldet wird erst nach einem Klick auf *Weiter*.
@@ -9,14 +13,20 @@ Kasmin hat **keine Passwörter**.
 - Der Code verwendet [Base32H](https://base32h.github.io): Ziffern und Buchstaben ohne I, O, S und U, damit man ihn ohne
   Verwechslung vorlesen kann. Beim Eintippen ist Kasmin nachsichtig: Kleinbuchstaben, mit oder ohne Bindestrich, O statt 0, I statt
   1, S statt 5 und U statt V – alles wird verstanden. Sechs Zeichen ergeben rund eine Milliarde Möglichkeiten.
-- Die Antwort ist dieselbe, ob eine Adresse bekannt ist oder nicht (so lässt sich nicht herausfinden, wer ein Konto hat).
+- Die Antwort ist dieselbe, ob eine Adresse bekannt ist oder nicht und ob sich die Person anmelden darf oder nicht: So lässt sich
+  nicht herausfinden, wer in Kasmin ist.
+- Die Anmeldemail geht **nur an die Adresse, die auf der Anmeldeseite eingegeben wurde**, auch wenn die Person mehrere
+  Anmelde-Adressen hat.
 - **Schutz gegen Erraten:** Falsche Codes werden je Person gezählt, über alle offenen Codes dieser Person. Nach fünf falschen Codes
   in 30 Minuten ist die Eingabe eines Codes für diese Person 30 Minuten gesperrt – der Link in der E-Mail funktioniert weiter. Gültig
   ist nur der Code der neuesten Anmeldemail (die Links älterer Mails funktionieren bis zu ihrem Ablauf), und an eine Adresse gehen
   höchstens drei Anmelde- oder Registrierungsmails in 15 Minuten, egal von wo die Anfragen kommen.
+- Jede Anmeldung beginnt eine **neue Sitzung** (die Sitzungs-ID wird erneuert); eine Sitzungs-ID, die jemand vor der Anmeldung
+  kannte, ist danach wertlos.
 - **Jede Anmeldung einer Person mit Verwaltungsrolle wird allen Administratorinnen und Administratoren per E-Mail gemeldet**
   (Person, Zeit, Art der Anmeldung, IP-Adresse, Browser). Das lässt sich nicht abschalten. Verwaltungsrollen werden auf einem Gerät
-  nicht gemerkt. Diese Personen melden sich also jedes Mal mit einem neuen Link an.
+  nicht gemerkt. Diese Personen melden sich also jedes Mal mit einem neuen Link an – auch wer eine solche Rolle (z. B. über eine
+  Gruppe) erst bekam, nachdem ein Gerät gemerkt worden war.
 - **Links in anderen Mails** (Rechnung, Erinnerung, Platzangebot, Newsletter) gelten 30 Tage – in einer Mail **zu einer
   Veranstaltung** bis zu deren Ende, wenn die Person oder eines ihrer Kinder dafür angemeldet, auf der Warteliste oder mit einem offenen
   Angebot eingetragen ist; nie kürzer als 30 Tage und nie länger als ein Jahr. Eine Abmeldung, eine abgesagte Veranstaltung oder das Ende
@@ -28,9 +38,453 @@ Kasmin hat **keine Passwörter**.
 - Das Postfach ist der Schlüssel: Wer die E-Mails einer Administratorin oder eines Administrators lesen kann, kann sich als diese
   Person anmelden. Schützen Sie diese Postfächer gut (starkes Passwort, zweiter Faktor beim Mailanbieter).
 - Kasmin hat standardmäßig **keinen zweiten Faktor**. `KASMIN_SECOND_FACTOR=true` schaltet für Verwaltungsrollen eine
-  Authenticator-App ein.
+  Authenticator-App ein. Ihr Geheimnis ist verschlüsselt bei der Person gespeichert.
 - Jede Anmeldung, fehlgeschlagene Anmeldung, Abmeldung und Bestätigung wird im **Audit-Protokoll** festgehalten, mit der Art der
   Anmeldung und der ID des verwendeten Tokens (nie mit dem Token selbst).
 
 **Geräte.** *Meine Daten* im Portal zeigt, wo die Person angemeldet ist (Art des Browsers, IP-Adresse, letzte Verwendung). *Überall
 sonst abmelden* beendet alle anderen Anmeldungen, auch gemerkte.
+
+## Person und Zugang sind eins
+
+Bis Version 0.33 führte Kasmin neben den Personen eine Tabelle mit Konten: Ein Konto hatte eine E-Mail-Adresse, gehörte zu einer
+Person, und jede Anmeldung lief darüber. Seit 0.34 gibt es diese Tabelle nicht mehr (BREAKING). Jede Person in Kasmin kann der
+Zugang sein, und was im Konto stand, ist ein Feld der Person:
+
+| Feld der Person | Was darin steht |
+|---|---|
+| Gemerktes Gerät | das Token hinter dem Cookie eines gemerkten Geräts (eine Sperre erneuert es, das Cookie funktioniert dann nicht mehr) |
+| Zweiter Faktor | das Geheimnis der Authenticator-App (verschlüsselt) und wann er bestätigt wurde |
+| Letzte Anmeldung | wann sich die Person zuletzt angemeldet hat |
+| Notfall-Sperre | seit wann, die Begründung und wer die Anmeldung gesperrt hat |
+| Frühe Anmeldung eines Kindes | seit wann und von wem ein Kind sich vor dem Mindestalter anmelden darf |
+
+Alles, was auf ein Konto zeigte, zeigt jetzt auf die Person: Sitzungen, Anmeldelinks und Codes, API-Tokens, Freigabe-Links von
+Automatisierungen, die Spalten *angelegt von*, *geändert von* und *entschieden von* (Rechnungen, Buchungen, Auslagen, Aussendungen,
+Einsendungen öffentlicher Formulare …), Benachrichtigungen und ihre Abos, gespeicherte Ansichten von Listen und das
+Audit-Protokoll, dessen Akteursart jetzt `person` ist (bis 0.33 `user`).
+
+**Warum.** Zwei Einträge für einen Menschen mussten im Gleichschritt bleiben, und sie liefen auseinander: Eine Person konnte eine
+Rolle haben, aber kein Konto, ein Konto konnte auf niemanden zeigen, das Zusammenführen doppelter Einträge und das Anonymisieren
+mussten beides behandeln, und jede Rechteprüfung ging vom Konto zur Person und zurück. Jetzt gibt es eine Regel
+([Wer sich anmelden darf](#wer-sich-anmelden-darf)), an einem Ort, und sie wird bei jeder Anfrage geprüft.
+
+Es gibt weiterhin **kein Passwort**, auch kein verstecktes: Die alten Konten hatten ein zufälliges Passwort, das niemand kannte,
+und es ist mit ihnen verschwunden.
+
+REST: `GET /api/v1/me` antwortet mit `person` (`id` und `name`) statt `user` (BREAKING). Im Audit-Protokoll filtern Sie nach dem
+Akteur `person` (bis 0.33 `user`).
+
+## Wer sich anmelden darf
+
+Einen Schalter „kann sich anmelden“ gibt es nicht. Eine Person darf sich anmelden, wenn all das zutrifft:
+
+1. Sie hat eine **Anmelde-Adresse**: eine E-Mail-Adresse mit *Verwendung → Anmeldung* (Formular der Person, Abschnitt
+   Kontaktdaten). Eine Person kann mehrere haben; jede davon funktioniert.
+2. Sie ist **nicht anonymisiert**.
+3. Ihre Anmeldung ist **nicht gesperrt** ([Notfall-Sperre](#notfall-sperre)).
+4. Solange *Kinder und Erziehungsberechtigte verwenden* an ist: Sie hat das **Mindestalter** erreicht (*Administration →
+   Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter*, Standard **14**), oder die Verwaltung hat ihre
+   Anmeldung vor diesem Alter erlaubt ([Kinder und das Mindestalter](#kinder-und-das-mindestalter)). Eine Person ohne Geburtsdatum
+   gilt als alt genug. Ist der Schalter aus, gibt es kein Mindestalter.
+
+Kasmin prüft in dieser Reihenfolge und nennt das Erste, das nicht passt: `anonymised`, `locked`, `no_address`, `too_young`. Dieselbe
+Regel gilt überall: auf der Anmeldeseite, bei jeder Anfrage einer offenen Sitzung und eines gemerkten Geräts, für API-Tokens (sie
+brauchen eine Administratorin oder einen Administrator, die oder der sich anmelden darf), für die Freigebenden von
+Automatisierungen und Auslagen und für Systembenachrichtigungen.
+
+Eine Anmeldung gibt **die eigenen Daten** im Portal. Alles andere kommt aus Verknüpfungen und Rollen: die Kinder einer
+erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung über eine Rolle (siehe
+[Das Portal](#das-portal-für-alle-die-sich-anmelden-dürfen)).
+
+**Woher Anmelde-Adressen kommen:**
+
+- Eine neue E-Mail-Adresse im Formular der Person hat zunächst die Verwendungen *Anmeldung*, *Informationen* und *Rechnungen*.
+  Entfernen Sie *Anmeldung*, wenn sich die Person damit nicht anmelden soll.
+- Registrierung, öffentliche Formulare, Einladungen weiterer Erziehungsberechtigter und der Import geben der Adresse *Anmeldung* –
+  außer eine andere Person meldet sich schon damit an ([Eine Person je Adresse](#eine-person-je-adresse)).
+- REST und MCP: nur, wenn `purposes` den Wert `login` enthält (`POST /people/{id}/contact-points`).
+- Eine Person, die eine Rolle für die Verwaltung bekommt – direkt oder über eine Gruppe – und keine Anmelde-Adresse hat, bekommt
+  ihre primäre E-Mail-Adresse als Anmelde-Adresse, außer eine andere Person meldet sich schon damit an.
+- Erziehungsberechtigte geben ihrem Kind ab dem Mindestalter im Portal eine eigene Anmelde-Adresse.
+
+**Was auf der Anmeldeseite geschieht:**
+
+```text
+ E-Mail-Adresse auf der Anmeldeseite eingegeben
+          │
+          ▼
+ meldet sich eine Person (nicht anonymisiert) damit an? ── nein ────────────┐
+          │ ja                                                               │
+          ▼                                                                  │
+ nicht gesperrt, alt genug (oder früher erlaubt)? ───────── nein ───────────┤
+          │ ja                                                               │
+          ▼                                                                  │
+ weniger als 3 Anmeldemails an diese Adresse in 15 Minuten? ── nein ────────┤
+          │ ja                                                               │
+          ▼                                                                  ▼
+ Anmeldemail mit Link und Code, nur an diese Adresse          dieselbe Antwort für alle:
+          │                                                   „Wenn diese Adresse bei uns bekannt ist, haben wir
+          ▼                                                    Ihnen einen Anmeldelink und einen Code geschickt.“
+ Link + Weiter, oder der Code (5 falsche Codes in 30 Minuten sperren den Code)    (es geht keine Mail hinaus)
+          │
+          ▼
+ erneut geprüft: darf sich die Person jetzt anmelden? ── nein ──► „Dieser Anmeldelink ist abgelaufen oder wurde
+          │ ja                                                     schon verwendet.“ (login.failed)
+          ▼
+ angemeldet mit einer neuen Sitzung; die Adresse gilt ab jetzt als bestätigt
+          │
+          ▼
+ Verwaltungsrolle? ── ja ──► zweiter Faktor (wo eingeschaltet), Mail an alle Administrator:innen, nie gemerkt
+          │ nein
+          ▼
+ Portal (auf dem Gerät gemerkt, wenn die Person das möchte)
+```
+
+**Beispiele** (Mindestalter 14, *Kinder und Erziehungsberechtigte verwenden* an):
+
+| Person | E-Mail-Adressen | Alter | Die Seite der Person zeigt |
+|---|---|---|---|
+| Ada | `ada@example.org` (*Anmeldung*, *Rechnungen*) | 41 | Darf sich anmelden |
+| Ben | `ben@example.org` (nur *Informationen*) | 38 | Keine Anmeldung: keine E-Mail-Adresse mit der Verwendung „Anmeldung“ |
+| Cleo | `cleo@example.org` (*Anmeldung*) | 16 | Darf sich anmelden |
+| Kim | `kim@example.org` (*Anmeldung*) | 12 | Noch keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang |
+| Kim, nach *Anmeldung vor dem Mindestalter erlauben* | dieselbe | 12 | Darf sich anmelden |
+| Lou | `lou@example.org` (*Anmeldung*) | ohne Geburtsdatum | Darf sich anmelden (gilt als alt genug) |
+| Max | `max@example.org` (*Anmeldung*), Anmeldung gesperrt | 35 | Keine Anmeldung: von Administrator:innen gesperrt |
+| Noa | keine (anonymisiert) | – | Keine Anmeldung: die Person ist anonymisiert |
+
+Ist *Kinder und Erziehungsberechtigte verwenden* aus, darf sich auch Kim (12) anmelden: Dann gibt es kein Mindestalter.
+
+## Bestätigte Adressen
+
+Eine Adresse ist **bestätigt**, wenn Kasmin weiß, dass die Person die Mails dieser Adresse liest. Das geschieht auf einem von zwei
+Wegen:
+
+- **Adressen von außen** werden mit einem Link bestätigt, *bevor* Kasmin sie speichert, und als bestätigt gespeichert.
+- **Adressen, die die Verwaltung einträgt** (oder eine erziehungsberechtigte Person für ein Kind), werden mit der **ersten
+  erfolgreichen Anmeldung mit einem Code oder mit dem Link einer Anmeldemail** bestätigt.
+
+| Woher die Adresse kommt | Bestätigt |
+|---|---|
+| Registrierungsformular (*Registrierung (Familienkonto)*) | mit dem Link in der Bestätigungsmail, bevor die Person angelegt wird |
+| Öffentliche Formulare (Anmeldung zu einer Veranstaltung, auch als Gast; Bewerbung; Newsletter) | mit dem Link in der Bestätigungsmail, bevor etwas gespeichert wird |
+| Einladung einer weiteren erziehungsberechtigten Person | mit dem Link der Einladung |
+| Änderung der eigenen Adresse im Portal | mit dem Link an die neue Adresse (24 Stunden gültig) |
+| Formular der Person in der Verwaltung | mit der ersten Anmeldung mit einem Code oder dem Link einer Anmeldemail |
+| REST und MCP (`POST /people`, `POST /people/{id}/contact-points`) | mit der ersten Anmeldung, wie oben |
+| Import (Datei, Webling, REST, MCP) | mit der ersten Anmeldung, wie oben |
+| Installer (die erste Administratorin oder der erste Administrator) | mit der ersten Anmeldung, wie oben |
+| Eine erziehungsberechtigte Person gibt ihrem Kind im Portal eine eigene Anmelde-Adresse | mit der ersten Anmeldung des Kindes, wie oben |
+| Update von 0.33 | sofort, wenn der alte Zugang benutzt worden war, sonst mit der ersten Anmeldung |
+
+**Warum die erste Anmeldung genügt.** Eine Anmeldemail geht nur an die Adresse, die auf der Anmeldeseite eingegeben wurde. Wer ihren
+Code eingibt oder ihren Link öffnet, hat dieses Postfach gelesen – genau das, was ein Bestätigungslink beweist. Eine eigene
+Bestätigungsmail vor der ersten Anmeldung gäbe jedem importierten Mitglied eine Mail und einen Schritt mehr, bei gleicher Sicherheit.
+
+**Was nicht bestätigt:** Links in anderen Mails (Rechnung, Erinnerung, Platzangebot, Newsletter), weil solche Mails weitergeleitet
+werden – an Partner:innen, an ein gemeinsames Postfach –, und der Link, den `kasmin:login-link` auf der Kommandozeile ausgibt. Eine
+Bestätigung durch die Anmeldung steht im Audit-Protokoll (`address.confirmed_by_login`, mit der Art der Anmeldung).
+
+Die Seite der Person zeigt jede Anmelde-Adresse mit *bestätigt* oder *noch nicht bestätigt (mit der ersten Anmeldung)*. Eine
+bestätigte Adresse ist geschützt ([Geschützte Anmelde-Adressen](#geschützte-anmelde-adressen)). Mails zur Anmeldung selbst – z. B. der
+Code zum Sichern des Schlüssels der Installation – gehen an die erste Anmelde-Adresse: eine bestätigte vor einer noch nicht
+bestätigten, dann der Hauptkontakt.
+
+**Beispiel.** Der Import bringt 250 Mitglieder mit ihren E-Mail-Adressen. Niemand bekommt eine Mail. Alle 250 dürfen sich am nächsten
+Tag anmelden; die Seite der Person sagt *noch nicht bestätigt (mit der ersten Anmeldung)*. Gibt Toni `toni@example.org` auf der
+Anmeldeseite ein und tippt den Code aus der Mail ein, ist die Adresse bestätigt. Die anderen 249 bleiben unbestätigt, bis sie sich
+zum ersten Mal anmelden – und die Verwaltung kann einen Tippfehler in ihrer Adresse noch ausbessern.
+
+**Nur die erste Adresse gilt mit der ersten Anmeldung.** Hat eine Person schon eine bestätigte Anmelde-Adresse, öffnet eine weitere
+Anmelde-Adresse, die jemand anderes einträgt (Formular der Person, REST/MCP, Import), die Anmeldung **erst**, wenn die Person sie
+bestätigt hat – indem sie die Adresse im Portal ändert (Link an die neue Adresse). Sonst könnte, wer Personen bearbeiten darf, einer
+erziehungsberechtigten Person eine zweite, eigene Adresse geben, sich als diese Person anmelden und die Sicherheitsblätter ihrer
+Kinder lesen. Die Seite der Person zeigt eine solche Adresse als *noch nicht bestätigt*; die Anmeldeseite behandelt sie wie eine
+unbekannte Adresse (keine Mail).
+
+```
+Robin: robin@example.org (bestätigt)      + robin.neu@example.org vom Büro eingetragen (nicht bestätigt)
+  Anmeldung mit robin@example.org         → Mail mit Code, angemeldet
+  Anmeldung mit robin.neu@example.org     → keine Mail (dieselbe Antwort wie bei einer unbekannten Adresse)
+  Robin ändert die Adresse im Portal      → Link an robin.neu@example.org → bestätigt → Anmeldung damit
+Kim:   kim@example.org (nicht bestätigt, importiert, Kim war noch nie angemeldet)
+  Anmeldung mit kim@example.org           → Mail mit Code; die erste Anmeldung bestätigt sie
+```
+
+Ist das alte Postfach verloren (oder übernommen), sperrt eine Administratorin oder ein Administrator die Anmeldung, ersetzt die
+bestätigte Adresse im Formular der Person und hebt die Sperre auf: Dann hat die Person keine bestätigte Adresse, und die erste
+Anmeldung mit der neuen bestätigt sie. Eine geänderte Adresse gilt nie als bestätigt, weil es die alte war.
+
+## Eine Person je Adresse
+
+Eine Adresse kann die Anmeldung **einer** Person sein (anonymisierte Personen zählen nicht). Wer sich mit einer Adresse anmeldet,
+ist nie Zufall.
+
+- Die Adresse mit *Anmeldung* bei einer zweiten Person zu speichern, wird abgelehnt: „Mit toni@example.org meldet sich schon eine
+  andere Person an. Eine Adresse kann nur die Anmeldung einer Person sein: Verwendung „Anmeldung“ hier oder bei der anderen Person
+  entfernen.“ – im Formular der Person und über REST und MCP mit `422` und derselben Meldung.
+- **Familien können sich eine Adresse weiter teilen**: Zwei Erziehungsberechtigte mit dem Postfach `daheim@example.org` behalten es
+  beide, aber nur bei einer Person hat es *Anmeldung*; bei der anderen dient es für *Informationen* und *Rechnungen*. Wer sich auch
+  anmelden möchte, braucht eine eigene Adresse.
+- **Öffentliche Formulare und der Import lehnen nicht ab.** Meldet sich schon eine andere Person mit der Adresse an, bekommt die neue
+  Person sie ohne *Anmeldung* – wie vor 0.34, als die zweite Person keinen Zugang bekam. Eine **Registrierung** mit einer Adresse,
+  mit der sich schon jemand anmeldet, legt niemanden neu an: Der Link in der Bestätigungsmail meldet die Person an, die sich damit
+  anmeldet.
+- **Alte Daten:** Steht eine Adresse aus einer früheren Version bei mehreren Personen mit *Anmeldung*, meldet sich die Person damit
+  an, die sie bestätigt hat, sonst der älteste Eintrag. Entfernen Sie *Anmeldung* bei den anderen.
+
+```text
+ daheim@example.org
+   Sam   (Anmeldung, Informationen, Rechnungen)   ◄── meldet sich damit an
+   Toni  (Informationen, Rechnungen)              ◄── bekommt die Mails, meldet sich mit toni@example.org an
+```
+
+## Geschützte Anmelde-Adressen
+
+- Eine **bestätigte** Anmelde-Adresse kann im Formular der Person nicht entfernt werden und *Anmeldung* nicht verlieren („Die Adresse
+  … wird für die Anmeldung dieser Person gebraucht und kann hier nicht entfernt werden.“), auch nicht über REST und MCP
+  (`DELETE /people/{id}/contact-points/{number}` antwortet mit `422`). Die Person ändert sie selbst im Portal (*Meine Daten*), mit
+  einem Bestätigungslink an die neue Adresse; Links an die alte Adresse enden, und alle anderen Adressen der Person werden
+  informiert.
+- **Ausnahme: Solange die Anmeldung gesperrt ist**, dürfen Administrator:innen eine bestätigte Anmelde-Adresse im Formular der Person
+  entfernen oder ersetzen – für den Fall, dass jemand Fremdes das Postfach übernommen hat. Über REST bleibt es bei `422`.
+- Eine **noch nicht bestätigte** Adresse kann die Verwaltung weiter ausbessern oder entfernen (z. B. ein Tippfehler aus einem
+  Import): Mit ihr hat sich noch niemand angemeldet.
+- Im Portal kann eine Person ihre **letzte** Anmelde-Adresse nicht entfernen.
+- Wie bisher ändern die E-Mail-Adressen einer Person mit Verwaltungsrolle nur Administrator:innen und die Person selbst
+  ([Rollen](roles.md#geschützte-anmelde-adressen)). **Ein Token** (REST, MCP, ein Import über die API) gibt so einer Person nie eine
+  neue Anmelde-Adresse (`403`; der Import trägt die Adresse ohne *Anmeldung* ein): Wer dieses Postfach liest, käme sonst in die
+  Verwaltung. Das kann nur eine Administratorin oder ein Administrator in der Verwaltungsoberfläche.
+- **Links enden mit ihrer Adresse.** Wird eine Anmelde-Adresse entfernt oder geändert, gelten die Links und Codes nicht mehr, die an
+  sie geschickt wurden.
+- Die **zuerst bestätigte** Adresse ist die für Mails zur Anmeldung (Codes, Meldungen über die Anmeldung einer Verwaltungsrolle):
+  Eine später hinzugefügte Adresse übernimmt sie nie.
+
+## Kinder und das Mindestalter
+
+Solange *Kinder und Erziehungsberechtigte verwenden* an ist, meldet sich ein Kind erst ab dem **Mindestalter** an (*Administration →
+Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter*, 6 bis 18, Standard **14**). Das Mindestalter ist am
+Geburtstag erreicht.
+
+- **Ab dem Mindestalter** können die Erziehungsberechtigten ihrem Kind im Portal auf der Seite des Kindes eine eigene Anmelde-Adresse
+  geben, wenn es noch keine hat. Das Kind bekommt sofort eine Anmeldemail; seine erste Anmeldung bestätigt die Adresse. Ein Kind mit
+  eigenem Zugang liest seine Formulare (auch das Sicherheitsblatt), ändert sie aber nicht; die Erziehungsberechtigten sehen weiterhin
+  alles.
+- **Vor dem Mindestalter** kann sich das Kind nicht anmelden, auch nicht mit einer Anmelde-Adresse: Die Seite der Person sagt *Noch
+  keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang*.
+- **Eine Ausnahme für ein Kind:** Wer *Personen – Bearbeiten* hat, kann auf der Seite der Person *Anmeldung vor dem Mindestalter
+  erlauben* drücken. Die Bestätigung warnt: „Die Person ist 12; die Einstellungen erlauben einen eigenen Zugang erst ab 14. Das weicht
+  von der globalen Einstellung ab – nur bewusst erlauben.“ Das Kind braucht eine Anmelde-Adresse, die die Verwaltung im Formular der
+  Person einträgt (das Portal bietet sie den Erziehungsberechtigten erst ab dem Mindestalter an). Im Audit-Protokoll als
+  `login.early_allowed` mit Alter und Mindestalter; die Seite der Person zeigt *Darf sich vor dem Mindestalter anmelden (seit …)*.
+- ***Frühe Anmeldung zurücknehmen*** beendet die Ausnahme: Bis zum Mindestalter kann sich das Kind nicht mehr anmelden und wird überall
+  abgemeldet (Sitzungen, Links, Tokens), `login.early_withdrawn`.
+- Ab dem Mindestalter spielt die Ausnahme keine Rolle mehr: Das Kind darf sich ohnehin anmelden.
+- REST `POST /people/{id}/login/early` mit `{"allowed": true}` oder `false` (Scope `people:write`; `422`, wenn die Person das
+  Mindestalter erreicht hat oder es keines gibt), MCP `set_early_login`.
+
+**Beispiel.** Mindestalter 14. Kim ist am 2015-03-10 geboren und am 2027-06-01 zwölf Jahre alt. Die Verwaltung entscheidet, dass sich
+Kim schon anmelden darf, z. B. für ein Nachwuchsteam. Sie trägt `kim@example.org` mit *Anmeldung* ein – die Seite der Person sagt
+*Noch keine Anmeldung*. Nach *Anmeldung vor dem Mindestalter erlauben* meldet sich Kim an. Am 2029-03-10 wird Kim 14; ab dann zählt die
+Ausnahme nicht mehr, und sie zurückzunehmen würde nichts ändern.
+
+```text
+ Alter:      10      11      12      13    │ 14      15
+ ──────────────────────────────────────────┼──────────────────►
+ Anmeldung:  nein (too_young)              │ ja (Mindestalter erreicht)
+ mit der Ausnahme: ──── ja ab dem Tag der Erlaubnis ───────────── ja
+```
+
+Ohne Kinder und Erziehungsberechtigte gibt es kein Mindestalter; die Einstellung ist ausgeblendet, ihr Wert bleibt.
+
+## Notfall-Sperre
+
+***Anmeldung vorübergehend sperren*** ist eine Notfall-Aktion für Administrator:innen – zum Beispiel, wenn
+
+- jemand Fremdes Zugriff auf das Postfach der Person hat (das Postfach ist der Schlüssel);
+- ein Zugang missbraucht wird, z. B. an einem gemeinsamen Computer oder von jemandem, der das Team verlassen hat;
+- eine Administratorin oder ein Administrator auf eine Phishing-Mail hereingefallen ist.
+
+**Wer.** Nur Administrator:innen sehen und verwenden sie: Seite der Person → Aktion *Anmeldung vorübergehend sperren*, mit einer
+**Begründung** (Pflicht, höchstens 500 Zeichen). REST `POST /people/{id}/login/lock` mit `{"reason": "…"}` braucht den Scope
+`logins:write` – Tokens gehören ohnehin Administrator:innen. Über MCP braucht das Tool `lock_login` `logins:write` **und**
+`approvals:decide`: Ein KI-Assistent sperrt niemanden von sich aus aus.
+
+**Was sie sofort beendet:**
+
+- jede Sitzung der Person, die in der Datenbank gespeichert ist;
+- gemerkte Geräte: ihr Token wird erneuert, das Cookie funktioniert nicht mehr;
+- alle Anmeldelinks und Codes und die Links in Mails (Rechnungen, Erinnerungen, Newsletter);
+- offene Freigabe-Links von Automatisierungen;
+- eine offene Änderung der Adresse im Portal;
+- offene Einladungen weiterer Erziehungsberechtigter, die die Person verschickt hat (wer das Postfach gelesen hat, darf nicht
+  erziehungsberechtigt für die Kinder werden);
+- alle API-Tokens der Person (sie werden widerrufen).
+
+Gleich, wo die Sitzungen gespeichert sind (Datenbank, Datei, Redis …): Die Anmeldung findet nur Personen, die sich anmelden dürfen –
+also endet auch eine Sitzung außerhalb der Datenbank mit der nächsten Anfrage. Eine Sitzung merkt sich außerdem, wann ihre Anmeldung
+begann: Jede Sitzung von vor der Sperre **bleibt beendet, auch wenn die Sperre aufgehoben ist**; die Person meldet sich mit einem
+neuen Link oder Code wieder an. Die Begründung und die Zahl dessen, was beendet wurde,
+stehen im Audit-Protokoll (`login.locked`).
+
+**Was die Person bemerkt.** Sie ist beim nächsten Klick abgemeldet. Die Anmeldeseite gibt dieselbe Antwort wie allen anderen und
+schickt keine Mail; niemand erfährt dort, dass eine Anmeldung gesperrt ist. Mails an die Person gehen weiter hinaus, enthalten aber
+statt eines persönlichen Anmeldelinks einen Link zur gewöhnlichen Anmeldeseite. Wurde das Postfach übernommen, ersetzen Sie die
+Adresse im Formular der Person – das dürfen Administrator:innen, solange die Sperre besteht. Sehen Sie sich auch die Kinder einer
+gesperrten erziehungsberechtigten Person an: Eine Anmelde-Adresse, die ein Kind bekommen hat, bleibt die des Kindes.
+
+**Grenzen.** Die eigene Anmeldung kann man nicht sperren. Die letzte Administratorin oder der letzte Administrator, die oder der sich
+anmelden kann, kann nicht gesperrt werden (wer gesperrt ist, zählt nicht mehr): Bei zwei Administrator:innen kann eine die andere
+sperren, aber nicht die letzte, die übrig ist. Eine gesperrte Anmeldung lässt sich nicht ein zweites Mal sperren (`422`).
+
+**Wer was sieht.** Die Seite der Person zeigt die Sperre allen, die die Person sehen dürfen: *Keine Anmeldung: von
+Administrator:innen gesperrt* und *Gesperrt seit …*. Die Begründung und wer gesperrt hat, sehen nur Administrator:innen (auch in
+`GET /people/{id}/login`; ein Token handelt immer für eine Administratorin oder einen Administrator).
+
+**Die Rechte nach der DSGVO bleiben.** Eine gesperrte Person kann weiter eine Kopie ihrer Daten oder die Löschung verlangen, per Mail
+oder per Brief. Administrator:innen erstellen die Kopie auf der Seite der Person (*Daten herunterladen*) und erledigen die Löschung
+unter *Administration → Löschung und Aufbewahrung* ([Datenschutz](privacy.md)).
+
+**Die Sperre aufheben.** *Sperre aufheben* (Administrator:innen; REST `POST /people/{id}/login/unlock` mit einer freiwilligen `note`,
+MCP `unlock_login`, dieselben Scopes wie beim Sperren), mit einer freiwilligen Notiz, im Audit-Protokoll als `login.unlocked` mit der
+Sperre davor. Links und Tokens, die mit der Sperre geendet haben, bleiben ungültig: Die Person meldet sich mit einem neuen Link oder
+Code wieder an, und API-Tokens werden neu erstellt.
+
+```text
+ Administrator:in: Seite der Person → „Anmeldung vorübergehend sperren“ → Begründung
+          │
+          ▼
+ die eigene Anmeldung? ──────────────────────────────── ja ──► abgelehnt: „Die eigene Anmeldung kann nicht gesperrt werden.“
+          │ nein
+          ▼
+ die letzte Administrator:in, die sich anmelden kann? ── ja ──► abgelehnt
+          │ nein
+          ▼
+ gesperrt (Zeit, Begründung, von wem) ──┬──► Sitzungen in der Datenbank gelöscht
+                                        ├──► gemerkte Geräte: Token erneuert
+                                        ├──► Anmeldelinks, Codes und Links in Mails gelöscht
+                                        ├──► offene Freigabe-Links gelöscht
+                                        ├──► offene Änderung der Adresse gelöscht
+                                        ├──► API-Tokens widerrufen
+                                        └──► Audit-Protokoll: login.locked (Begründung, Zahlen)
+          │
+          ▼
+ nächste Anfrage der Person, von jedem Gerät: niemand wird gefunden → abgemeldet
+          │
+          ▼
+ später: „Sperre aufheben“ (Notiz freiwillig) → login.unlocked → Anmeldung nur mit einem neuen Link oder Code
+```
+
+## Stand der Anmeldung
+
+Der **Überblick** auf der Seite der Person hat eine Zeile *Anmeldung*:
+
+- *Darf sich anmelden* oder warum nicht: *Keine Anmeldung: die Person ist anonymisiert*, *Keine Anmeldung: von Administrator:innen
+  gesperrt*, *Keine Anmeldung: keine E-Mail-Adresse mit der Verwendung „Anmeldung“*, *Noch keine Anmeldung: jünger als das
+  Mindestalter für einen eigenen Zugang*;
+- jede Anmelde-Adresse mit *bestätigt* oder *noch nicht bestätigt (mit der ersten Anmeldung)*;
+- eine Sperre: *Gesperrt seit …*, für Administrator:innen mit der Person, die gesperrt hat, und der Begründung;
+- eine frühe Anmeldung eines Kindes: *Darf sich vor dem Mindestalter anmelden (seit …)*;
+- die letzte Anmeldung (oder *nie*) und ob die Person einen zweiten Faktor verwendet.
+
+Die Aktionen auf der Seite der Person: *Anmeldelink senden* (*Personen – Bearbeiten*, nur solange sich die Person anmelden darf; der
+Link geht an ihre Anmelde-Adresse), *Links in Mails ungültig machen*, *Anmeldung vor dem Mindestalter erlauben* und *Frühe Anmeldung
+zurücknehmen* (*Personen – Bearbeiten*), *Anmeldung vorübergehend sperren* und *Sperre aufheben* (Administrator:innen).
+
+REST `GET /people/{id}/login` (Scope `people:read`), MCP `get_login`:
+
+```json
+{"data": {"may_log_in": false, "refusal": "too_young",
+  "addresses": [{"address": "kim@example.org", "confirmed": false}],
+  "last_login_at": null, "second_factor": false, "locked": null,
+  "early_login_allowed_at": null, "minimum_age": 14}}
+```
+
+`refusal` ist `null` oder eines von `anonymised`, `locked`, `no_address`, `too_young`; `locked` ist `null` oder hat `at`, `reason` und
+`by`. Die Kopie der Daten einer Person hat einen Abschnitt `login` mit denselben Angaben (Adressen mit dem Zeitpunkt der Bestätigung,
+letzte Anmeldung, zweiter Faktor, Sperre mit Begründung, frühe Anmeldung).
+
+## Das Portal für alle, die sich anmelden dürfen
+
+Wer sich anmelden darf, sieht im Portal:
+
+- die **eigenen Daten** (*Meine Daten*): Name, Adresse, E-Mail-Adressen und Telefonnummern, Geräte;
+- die **Kopie der Daten** (*Kopie meiner Daten → Daten herunterladen*);
+- ***Meine Daten löschen***: Die Person beantragt die Löschung im Portal, mit dem Kästchen „Ja, ich beantrage die Löschung meiner
+  Daten.“. Der Antrag wird eine Aufgabe für die Administrator:innen, wie beim Link in jeder Mail; danach sagt das Portal „Sie haben am
+  … die Löschung Ihrer Daten beantragt.“. Das braucht eine volle Anmeldung, nicht den Link einer Mail;
+- den Schalter für den **Newsletter**, solange der Newsletter an ist ([Newsletter](newsletter.md)).
+
+Mehr kommt aus Verknüpfungen, nicht aus der Anmeldung: **Mitglieder** sehen ihre Mitgliedschaften (Art, seit, bis – auf der
+Startseite) und ihre Rechnungen; **Erziehungsberechtigte** ihre Kinder; Mitglieder einer **Gruppe** bekommen die Angebote einer
+Anmelderunde für diese Gruppe ([Anmelderunden](event-planning.md#anmelderunden)). Die Verwaltung öffnet sich **nur über
+Rollen** ([Rollen](roles.md)).
+
+## Anonymisieren und doppelte Einträge
+
+- **Anonymisieren** leert jedes Feld der Anmeldung (gemerktes Gerät, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung) und
+  beendet alle Sitzungen, Links und Tokens; die E-Mail-Adressen werden ohnehin gelöscht ([Datenschutz](privacy.md)).
+- **Doppelte Einträge zusammenführen**: Der doppelte Eintrag wird überall abgemeldet, seine Links und Tokens enden. Die behaltene
+  Person behält ihren zweiten Faktor oder übernimmt den des doppelten Eintrags; eine Sperre einer der beiden bleibt; die spätere
+  letzte Anmeldung zählt. Die E-Mail-Adressen des doppelten Eintrags gehen **ohne die Verwendung *Anmeldung*** (und als nicht
+  bestätigt) zur behaltenen Person: Ein Eintrag, den jemand anderer angelegt hat – z. B. eine Registrierung mit dem Namen der Person –,
+  darf nie zu einem Weg in die behaltene Person werden. Meldet sich die Person mit so einer Adresse an, setzen Sie *Anmeldung* im
+  Formular der Person wieder. Ein Zusammenführen gibt weiterhin nie mehr Rechte ([Anmeldung](registration.md#doppelte-einträge)).
+
+## Vorteile
+
+- **Ein Eintrag je Mensch.** Kein Konto, das angelegt, verknüpft, abgeglichen oder vergessen werden muss. Zusammenführen und
+  Anonymisieren nehmen die Anmeldung mit.
+- **Die Personen kümmern sich selbst.** Mitglieder, Teammitglieder und Newsletter-Lesende ändern ihre Adresse, holen sich die Kopie
+  ihrer Daten oder beantragen die Löschung, ohne der Verwaltung zu schreiben.
+- **Keine zusätzliche Mail vor der ersten Anmeldung.** Importierte Mitglieder melden sich am nächsten Tag an; die erste Anmeldung
+  bestätigt ihre Adresse.
+- **Eine Regel, bei jeder Anfrage geprüft.** Eine Sperre, eine entfernte Anmelde-Adresse oder das Ende einer frühen Anmeldung gilt
+  beim nächsten Klick, gleich, wo die Sitzungen gespeichert sind.
+- **Ein Schritt im Notfall.** Die Sperre beendet Sitzungen, Geräte, Links, Codes und Tokens auf einmal, statt sie einzeln zu suchen.
+- **Rechte bleiben bei den Rollen.** Die Anmeldung gibt nur die eigenen Daten; nichts außer einer Rolle öffnet die Verwaltung.
+
+## Grenzen
+
+- **Das Postfach ist der Schlüssel.** Wer die Mails einer Person liest, kann sich als diese Person anmelden. Einen zweiten Faktor gibt
+  es nur für Verwaltungsrollen und nur mit `KASMIN_SECOND_FACTOR=true`.
+- **Eine Adresse, eine Person.** In einer Familie mit einem gemeinsamen Postfach meldet sich nur eine Person damit an.
+- **Eine falsche Adresse erreicht jemand anderen.** Mails mit persönlichen Links geben dieser Person eine eingeschränkte Sitzung. Sagt
+  jemand, dass keine Mails ankommen, prüfen Sie die Adresse – *noch nicht bestätigt* ist ein Hinweis, dass sich damit noch niemand
+  angemeldet hat.
+- **Das Mindestalter folgt dem Geburtsdatum.** Ein fehlendes Geburtsdatum gilt als alt genug; ein falsches ergibt ein falsches Alter.
+- **Erziehungsberechtigte können keine frühe Anmeldung erlauben**; das kann nur die Verwaltung, für jeweils ein Kind.
+- **Die Sperre stoppt die Anmeldung, nicht die Mails.** Mails gehen weiter an die Adressen der Person; ersetzen Sie eine übernommene
+  Adresse.
+- **Eine gesperrte Person hat kein Portal.** Kopie und Löschung gehen per Mail oder Brief, solange die Sperre besteht.
+
+## Update von 0.33 (BREAKING)
+
+Das Update bringt die Migration `2027_05_10_100000_merge_logins_into_people`. Sie läuft wie gewohnt mit **Jetzt aktualisieren** im
+Browser ([Kasmin aktualisieren](upgrading.md)); eine Kommandozeile ist nicht nötig.
+
+1. Solange das Upgrade aussteht, zeigt die Anmeldeseite ihren Hinweis, und **nur Administrator:innen melden sich an** – noch mit den
+   alten Tabellen. Sie **bleiben** nach dem Upgrade **angemeldet**.
+2. Die Felder jedes alten Zugangs gehen zu seiner Person: zweiter Faktor und letzte Anmeldung. Jeder Verweis geht zur Person seines
+   alten Zugangs: Sitzungen, Anmeldelinks, API-Tokens, Freigabe-Links, *angelegt/geändert/entschieden von*, Benachrichtigungen,
+   gespeicherte Ansichten und Systembenachrichtigungen. Ein Zugang ohne Person hatte keine Rechte und nichts Eigenes: Seine Verweise
+   werden leer, seine Tokens und Einstellungen verschwinden.
+3. Die Adresse jedes alten Zugangs bleibt eine **Anmelde-Adresse seiner Person** – die Verwendung *Anmeldung* kommt dazu, oder die
+   Adresse wird ergänzt. Sie gilt als bestätigt, wenn der alte Zugang benutzt worden war (der Zeitpunkt der letzten Anmeldung), sonst
+   wird sie mit der ersten Anmeldung bestätigt.
+4. Einträge im Audit-Protokoll mit dem Akteur `user` werden `person`.
+5. **Alle anderen Sitzungen und gemerkten Geräte der Versionen davor enden.** Alle anderen melden sich mit einem neuen Link oder Code
+   wieder an.
+
+**Danach prüfen:**
+
+- Personen, die eine E-Mail-Adresse mit *Anmeldung*, aber bisher keinen eigenen Zugang hatten (z. B. von Hand eingetragen), **dürfen
+  sich jetzt anmelden**, wenn sie alt genug sind. Entfernen Sie *Anmeldung*, wo das nicht gewollt ist.
+- Eine Adresse, die bei mehreren Personen mit *Anmeldung* stand: Das Update lässt *Anmeldung* bei der Person des alten Zugangs mit
+  dieser Adresse, sonst bei der, die sie bestätigt hat, sonst beim ältesten Eintrag; die anderen behalten die Adresse ohne
+  *Anmeldung*. Solange das Upgrade aussteht, entscheidet wie bisher der alte Zugang, wer sich damit anmeldet.
+- Das Update merkt sich, wie weit es ist: Bricht es ab (z. B. ein Zeitlimit des Webhosters), macht **Jetzt aktualisieren** dort
+  weiter, wo es stehen geblieben ist.
+- Anbindungen: `GET /me` antwortet mit `person` statt `user`; Filter im Audit-Protokoll verwenden den Akteur `person`; `decided_by`
+  und `changed_by` sind der Name der Person. `kasmin:login-link` findet die Person über ihre Anmelde-Adresse.

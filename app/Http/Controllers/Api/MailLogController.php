@@ -36,7 +36,7 @@ class MailLogController extends ApiController
             $c = (array) ($contents->firstWhere('locale', Language::current()) ?? $contents->first() ?? []);
 
             return [
-                'version' => $v->version, 'created_at' => $v->created_at->toIso8601String(), 'changed_by' => $v->changedBy?->name,
+                'version' => $v->version, 'created_at' => $v->created_at->toIso8601String(), 'changed_by' => $v->changedBy?->fullName(),
                 'subject' => $c['subject'] ?? null, 'html' => $c['html'] ?? null, 'text' => $c['text'] ?? null,
             ];
         })->values()]);

@@ -4,20 +4,17 @@ namespace App\Support\People;
 
 use App\Mail\ConfirmSignUpMail;
 use App\Mail\LoginLinkMail;
-use App\Models\Consent;
-use App\Models\ContactPoint;
 use App\Models\Group;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\SignUp;
-use App\Models\User;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
+use App\Support\Auth\Logins;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Language;
+use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
-use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -34,7 +31,7 @@ class SignUps
     public function __construct(private readonly LoginLinks $links) {}
 
     /**
-     * The sign-up form of a family account (B16): name, address, consent; then a link to confirm. The answer is the
+     * The sign-up form (B16): name, address, consent; then a link to confirm. The answer is the
      * same whether or not the address is known.
      */
     public function fromRequest(PublicForm $form, Request $request): RedirectResponse
@@ -56,7 +53,7 @@ class SignUps
         }
         $this->request([
             'first_name' => (string) $data['first_name'], 'last_name' => (string) $data['last_name'], 'email' => (string) $data['email'], 'locale' => Language::current(),
-            'newsletter' => $form->ask_newsletter && Settings::bool('newsletter_ask') && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
+            'newsletter' => Newsletter::asks($form) && $request->boolean('newsletter') ? (string) __('public.newsletter_consent') : null,
             'public_form_id' => $form->id,
         ]);
 
@@ -70,11 +67,13 @@ class SignUps
         if (! $this->links->mayMail($email)) {
             return; // Same answer as always; the address gets no further mail for a while.
         }
-        $personId = ContactPoint::query()->where('type', 'email')->where('value', $email)->value('person_id');
-        $user = User::query()->where('email', $email)->first() ?? ($personId !== null ? User::query()->where('person_id', $personId)->first() : null);
-        if ($user !== null) {
-            ['token' => $token, 'code' => $code] = $this->links->issue($user);
-            Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($data['first_name'], route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+        // Somebody who already logs in with the address gets a login mail instead (0.34: the person is the login).
+        $known = Logins::find($email);
+        if ($known !== null) {
+            if ($known->mayLogIn()) {
+                ['token' => $token, 'code' => $code] = $this->links->issue($known, sentTo: $email);
+                Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($data['first_name'], route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
+            }
 
             return;
         }
@@ -88,7 +87,6 @@ class SignUps
         return SignUp::query()->where('token_hash', hash('sha256', $token))->where('expires_at', '>', now())->first();
     }
 
-    /** Creates person, family and login; returns a login token, because the link has proved the address (RG02). */
     /**
      * Whether the sign-up may still be confirmed: its form (or, for sign-ups requested before there were sign-up forms,
      * any sign-up form) is switched on. Switching the form off stops pending confirmations too (B16).
@@ -102,34 +100,39 @@ class SignUps
             : PublicForm::signUp() !== null;
     }
 
-    /** Whether the person may add children in the portal: only to their own family, or with a sign-up form switched on. */
+    /**
+     * Whether the person may add children in the portal: a legal guardian of children already, or anybody with a sign-up
+     * form switched on (B16); never without children and legal guardians (V6).
+     */
     public static function mayAddChildren(?Person $guardian): bool
     {
-        return $guardian !== null && ($guardian->households()->wherePivot('role', 'guardian')->exists() || PublicForm::signUp() !== null);
+        return $guardian !== null && Children::used() && ($guardian->wards()->exists() || PublicForm::signUp() !== null);
     }
 
-    public function confirm(SignUp $signUp): string
+    /**
+     * Creates the person with the confirmed address as its login address; returns a login token, because the link has
+     * proved the address (RG02). Null if the person may not log in (e.g. the address was taken and locked meanwhile).
+     */
+    public function confirm(SignUp $signUp): ?string
     {
-        $user = DB::transaction(function () use ($signUp) {
+        $person = DB::transaction(function () use ($signUp) {
             $signUp = SignUp::query()->whereKey($signUp->id)->lockForUpdate()->firstOrFail();
             $data = $signUp->data;
             SignUp::query()->whereKey($signUp->id)->delete();
-            $existing = User::query()->where('email', $data['email'])->first();
+            $existing = Logins::find((string) $data['email']);
             if ($existing !== null) {
                 return $existing; // signed up twice before confirming
             }
             $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name']]);
             $person->contactPoints()->create(['type' => 'email', 'value' => $data['email'], 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true, 'verified_at' => now()]);
-            $household = Household::query()->create(['name' => $data['last_name']]);
-            $household->members()->attach($person->id, ['role' => 'guardian']);
-            $household->update(['invoice_recipient_id' => $person->id]);
-            if (($data['newsletter'] ?? null) !== null) {
-                Consent::query()->create(['person_id' => $person->id, 'kind' => 'newsletter', 'granted' => true, 'source' => 'sign_up', 'text' => $data['newsletter']]);
+            if (($data['newsletter'] ?? null) !== null && Newsletter::enabled()) {
+                Newsletter::set($person, true, 'sign_up', $data['newsletter']);
             }
             // The group of the sign-up form, if it has one (B16).
             $groupId = isset($data['public_form_id']) ? PublicForm::query()->whereKey($data['public_form_id'])->value('group_id') : null;
-            if ($groupId !== null && Group::query()->whereKey($groupId)->where('kind', 'manual')->exists()) {
-                $person->groups()->attach($groupId, ['starts_on' => now()->toDateString(), 'source' => 'public_form']);
+            $group = $groupId !== null ? Group::query()->whereKey($groupId)->where('kind', 'manual')->first() : null;
+            if ($group !== null) {
+                GroupMembers::join($group, $person->id, 'public_form', trigger: false); // never into a group with roles (V17)
             }
             Audit::record('registration.guardian', $person, null, ['source' => 'public_form'], 'system');
             app(Notifier::class)->event('registrations', __('portal.notify_signup', ['name' => $person->fullName()]), url('/admin/people/'.$person->id));
@@ -137,10 +140,10 @@ class SignUps
                 app(Notifier::class)->event('registrations', __('portal.notify_duplicate', ['name' => $person->fullName()]), url('/admin/duplicates'));
             }
 
-            return User::query()->create(['name' => $person->fullName(), 'email' => $data['email'], 'password' => Str::password(64), 'person_id' => $person->id]);
+            return $person;
         });
 
-        return $this->links->issue($user)['token'];
+        return $person->mayLogIn() ? $this->links->issue($person)['token'] : null;
     }
 
     public function expire(): int

@@ -5,7 +5,6 @@ namespace Tests\Feature\Mail;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
-use App\Models\User;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
@@ -23,7 +22,7 @@ class MailLinksTest extends TestCase
         app(Defaults::class)->install('en');
         $person = Person::factory()->create(['locale' => 'en']);
         $person->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true, 'verified_at' => now()]);
-        User::query()->create(['name' => 'Robin', 'email' => 'robin@example.org', 'password' => 'x', 'person_id' => $person->id]);
+        self::loginAddress($person->id, 'robin@example.org');
         $mail = app(Composer::class)->queue('safety_sheet_thanks', $person, ['children' => []]);
         $this->assertNotNull($mail);
 

@@ -5,7 +5,6 @@ namespace App\Support\Demo;
 use App\Models\Account;
 use App\Models\Event;
 use App\Models\EventSeries;
-use App\Models\Household;
 use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Participation;
@@ -14,7 +13,6 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Refund;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Triggers;
 use App\Support\Events\Bus;
 use App\Support\Events\Divisions;
@@ -33,14 +31,14 @@ class DemoData
     private Generator $faker;
 
     /**
-     * @return array{households: int, people: int}
+     * @return array{families: int, people: int}
      */
     public function generate(string $locale = 'de', int $families = 30, int $staff = 15, int $seed = 2026, string $emailDomain = 'example.org'): array
     {
         return Triggers::muted(fn () => $this->build($locale, $families, $staff, $seed, $emailDomain));
     }
 
-    /** @return array{households: int, people: int} */
+    /** @return array{families: int, people: int} */
     private function build(string $locale, int $families, int $staff, int $seed, string $emailDomain): array
     {
         $this->faker = Faker::create($locale === 'en' ? 'en_GB' : 'de_AT');
@@ -50,29 +48,33 @@ class DemoData
 
         for ($i = 0; $i < $families; $i++) {
             $lastName = $this->faker->lastName();
-            $household = Household::query()->create([
-                'name' => ($locale === 'en' ? 'Family ' : 'Familie ').$lastName,
+            // Every person has its own address (R2); here the family lives together.
+            $address = [
                 'street' => $this->faker->streetAddress(),
                 'postal_code' => $this->faker->postcode(),
                 'city' => $this->faker->city(),
                 'country' => $locale === 'en' ? 'GB' : 'AT',
-                'locale' => $locale,
-            ]);
+            ];
             $guardians = [];
             foreach (range(1, $this->faker->numberBetween(1, 2)) as $g) {
                 $guardian = $this->person($g === 1 ? $lastName : $this->faker->randomElement([$lastName, $this->faker->lastName()]), $this->faker->dateTimeBetween('-55 years', '-30 years'), $locale);
                 $email = Str::lower(Str::ascii($guardian->first_name.'.'.$guardian->last_name)).$i.'@'.$emailDomain;
+                // The address is the login (0.34); it counts as confirmed with the first login.
                 $guardian->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true]);
                 $guardian->contactPoints()->create(['type' => 'phone', 'value' => $this->faker->phoneNumber(), 'purposes' => ['emergency']]);
-                User::query()->create(['name' => $guardian->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $guardian->id]);
-                $household->members()->attach($guardian->id, ['role' => 'guardian']);
+                $guardian->forceFill($address)->save();
                 $guardians[] = $guardian;
                 $people++;
             }
-            $household->update(['invoice_recipient_id' => $guardians[0]->id]);
+            // A further emergency contact for every third family, entered by the first legal guardian.
+            if ($i % 3 === 0) {
+                $guardians[0]->emergencyContacts()->create(['name' => ($locale === 'en' ? 'Grandparent ' : 'Großeltern ').$lastName, 'relation' => $locale === 'en' ? 'grandparents' : 'Großeltern',
+                    'phone' => ($locale === 'en' ? '+44 7700 90' : '+43 660 90').str_pad((string) ($i % 10000), 4, '0', STR_PAD_LEFT), 'sort' => 0]);
+            }
             foreach (range(1, $this->faker->numberBetween(1, 3)) as $c) {
                 $child = $this->person($lastName, $this->faker->dateTimeBetween('-15 years', '-7 years'), $locale);
-                $household->members()->attach($child->id, ['role' => 'child']);
+                // The first legal guardian pays (R2).
+                $child->forceFill($address + ['payer_id' => $guardians[0]->id])->save();
                 foreach ($guardians as $guardian) {
                     $child->guardians()->attach($guardian->id);
                 }
@@ -88,7 +90,6 @@ class DemoData
             $person = $this->person($this->faker->lastName(), $this->faker->dateTimeBetween('-35 years', '-16 years'), $locale);
             $email = Str::lower(Str::ascii($person->first_name.'.'.$person->last_name)).'.team'.$i.'@'.$emailDomain;
             $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information'], 'is_primary' => true]);
-            User::query()->create(['name' => $person->fullName(), 'email' => $email, 'password' => Str::password(64), 'person_id' => $person->id]);
             if (isset($types['regular'])) {
                 $person->memberships()->create(['membership_type_id' => $types['regular'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 6))->startOfYear()]);
             }
@@ -102,7 +103,7 @@ class DemoData
         // The demo shows the sign-up: its form is switched on there (on real installations it starts switched off, B16).
         PublicForm::query()->where('kind', 'signup')->update(['active' => true]);
 
-        return ['households' => $families, 'people' => $people];
+        return ['families' => $families, 'people' => $people];
     }
 
     /** A camp series and an alumni series with an open next event; children are registered until the waitlist starts. */
@@ -198,12 +199,12 @@ class DemoData
                 $issued->forceFill(['paid_cents' => $issued->total_cents, 'status' => 'paid'])->save();
             }
         }
-        // An overpaid deposit: the rest is a credit of the family with a refund proposal.
+        // An overpaid deposit: the rest is a credit of the payer with a refund proposal (R22).
         $family = Invoice::query()->where('status', 'paid')->first();
         if ($family !== null) {
             $credit = Payment::query()->create(['amount_cents' => 2000, 'paid_on' => now()->subDays(3)->toDateString(), 'method' => 'bank', 'match' => 'credit',
-                'household_id' => $family->household_id, 'reference' => $family->reference, 'payer_name' => $family->payer_name, 'iban' => 'AT611904300234573201']);
-            Refund::query()->create(['household_id' => $family->household_id, 'payer_id' => $family->payer_id, 'payment_id' => $credit->id, 'amount_cents' => 2000,
+                'payer_id' => $family->payer_id, 'reference' => $family->reference, 'payer_name' => $family->payer_name, 'iban' => 'AT611904300234573201']);
+            Refund::query()->create(['payer_id' => $family->payer_id, 'payment_id' => $credit->id, 'amount_cents' => 2000,
                 'iban' => $credit->iban, 'payer_name' => $credit->payer_name, 'reason' => __('finance.overpaid', ['number' => $family->number], $locale)]);
         }
     }

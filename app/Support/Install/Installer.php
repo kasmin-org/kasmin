@@ -4,7 +4,6 @@ namespace App\Support\Install;
 
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Support\Facades\Artisan;
@@ -29,14 +28,15 @@ class Installer
     /**
      * @param  string  $defaults  'none' for no standard content (forms, templates, automations …); anything else installs
      *                            it in the language of the installation
+     * @param  string  $template  'camp' (children's and youth camp) or 'club' (club without children), see Defaults
      */
-    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail): User
+    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp'): Person
     {
         if ($this->isInstalled()) {
             throw new RuntimeException('Kasmin is already installed.');
         }
-        if (! in_array($defaults, self::DEFAULTS, true) || ! in_array($locale, ['de', 'en'], true)) {
-            throw new RuntimeException('Invalid language or defaults.');
+        if (! in_array($defaults, self::DEFAULTS, true) || ! in_array($locale, ['de', 'en'], true) || ! in_array($template, Defaults::TEMPLATES, true)) {
+            throw new RuntimeException('Invalid language, defaults or template.');
         }
 
         // One language: the standard content comes in the language of the installation.
@@ -49,13 +49,14 @@ class Installer
             'organisation_name' => $organisation,
             'default_locale' => $locale,
             'installed_defaults' => $defaults,
+            'installed_template' => $template,
             'timezone' => $locale === 'de' ? 'Europe/Vienna' : 'Europe/London', // can be changed in the settings
             'installed_at' => now()->toIso8601String(),
         ] as $key => $value) {
             DB::table('system_meta')->updateOrInsert(['key' => $key], ['value' => $value, 'created_at' => now(), 'updated_at' => now()]);
         }
 
-        $this->defaults->install($defaults);
+        $this->defaults->install($defaults, $template);
 
         $email = Str::lower($adminEmail);
         [$first, $last] = array_pad(explode(' ', trim($adminName), 2), 2, '');
@@ -68,11 +69,7 @@ class Installer
             app(EnvConfig::class)->store($email);
         }
 
-        // Login works with one-time links; the random password is never shown or used.
-        return User::query()->updateOrCreate(['email' => $email], [
-            'name' => $adminName,
-            'password' => Str::password(64),
-            'person_id' => $person->id,
-        ]);
+        // The person is the login (0.34): it logs in with one-time links and codes to this address.
+        return $person;
     }
 }

@@ -19,7 +19,6 @@ use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Automations\Engine;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Composer;
@@ -80,13 +79,13 @@ class MailingsAndGroupsTest extends TestCase
         return $list;
     }
 
-    private function admin(string $role = 'administrator'): User
+    private function admin(string $role = 'administrator'): Person
     {
         auth()->forgetUser();
         $person = $this->person('Role'.$role);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
-        return User::query()->where('person_id', $person->id)->firstOrFail();
+        return Person::query()->findOrFail($person->id);
     }
 
     public function test_own_registrations_are_not_mailed_to_the_guardians(): void
@@ -111,11 +110,11 @@ class MailingsAndGroupsTest extends TestCase
     {
         $ann = $this->person('Ann');
         $mailing = $this->mailing(['person_ids' => [$ann->id]]);
-        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => false]);
+        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'optout_all', 'granted' => false]);
         $this->assertSame([], $this->addresses($mailing));
-        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => true]);
+        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'optout_all', 'granted' => true]);
         $this->assertSame(['ann@example.org'], $this->addresses($mailing));
-        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'newsletter', 'granted' => false]);
+        Consent::query()->create(['person_id' => $ann->id, 'kind' => 'optout_all', 'granted' => false]);
         $this->assertSame([], $this->addresses($mailing));
     }
 

@@ -3,7 +3,7 @@
 namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Backup\Backups;
 use App\Support\Backup\DatabaseRestore;
 use App\Support\Backup\RemoteBackup;
@@ -37,9 +37,9 @@ class BackupsPage extends Page
 
     public static function canAccess(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && app(SystemNotifications::class)->administrators()->contains('id', $user->id);
+        return $person instanceof Person && app(SystemNotifications::class)->administrators()->contains('id', $person->id);
     }
 
     /** @return array<string, mixed> */

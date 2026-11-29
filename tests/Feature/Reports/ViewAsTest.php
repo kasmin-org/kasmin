@@ -4,11 +4,10 @@ namespace Tests\Feature\Reports;
 
 use App\Filament\Resources\People\Pages\ViewPerson;
 use App\Models\AuditEvent;
-use App\Models\Household;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\User;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -23,13 +22,10 @@ class ViewAsTest extends TestCase
         app()->setLocale('en');
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash']);
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)]);
-        $child->guardians()->attach($guardian->id);
-        $household = Household::query()->create(['name' => 'Ash']);
-        $household->members()->attach($guardian->id, ['role' => 'guardian']);
-        $household->members()->attach($child->id, ['role' => 'child']);
+        app(Guardianships::class)->add($child, $guardian, 'test');
         $adminPerson = Person::factory()->create();
         $adminPerson->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
-        $admin = User::query()->create(['name' => 'Admin', 'email' => 'admin@example.org', 'password' => 'x', 'person_id' => $adminPerson->id]);
+        $admin = self::loginAddress($adminPerson->id, 'admin@example.org');
 
         $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
         Livewire::test(ViewPerson::class, ['record' => $guardian->id])->callAction('view_as')->assertRedirect(route('portal'));
@@ -40,6 +36,9 @@ class ViewAsTest extends TestCase
         $this->get('/portal/children/'.$child->public_id)->assertOk()->assertSee('Kim Ash');
         $this->post('/portal/children', ['first_name' => 'New', 'last_name' => 'Child', 'birth_date' => '2016-01-01', 'gender' => 'male'])->assertRedirect();
         $this->assertFalse(Person::query()->where('first_name', 'New')->exists(), 'no changes in the preview');
+        $this->post('/portal/children/'.$child->public_id.'/address', ['street' => 'Lane 1', 'city' => 'Vienna'])->assertRedirect();
+        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'phone' => '+43 1 234']]])->assertRedirect();
+        $this->assertSame([null, 0], [$child->fresh()?->street, $guardian->emergencyContacts()->count()], 'no changes in the preview');
 
         $this->post('/portal/view-as/end')->assertRedirect('/admin/people/'.$guardian->id);
         $this->get('/portal')->assertDontSee('Preview as');
@@ -54,7 +53,7 @@ class ViewAsTest extends TestCase
             auth()->forgetUser(); // roles are assigned by the system here
             $person = Person::factory()->create();
             $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
-            $user = User::query()->create(['name' => $role, 'email' => $role.'@example.org', 'password' => 'x', 'person_id' => $person->id]);
+            $user = self::loginAddress($person->id, $role.'@example.org');
             $this->actingAs($user)->withSession(['two_factor_passed' => true, 'portal_view_as' => $family->id]);
             $this->get('/portal')->assertDontSee('Secretfamily');
             $page = Livewire::test(ViewPerson::class, ['record' => $family->id]);
@@ -65,7 +64,7 @@ class ViewAsTest extends TestCase
     public function test_non_administrators_cannot_use_a_preview_session(): void
     {
         $other = Person::factory()->create(['first_name' => 'Secret']);
-        $user = User::query()->create(['name' => 'G', 'email' => 'g@example.org', 'password' => 'x', 'person_id' => Person::factory()->create(['first_name' => 'Me'])->id]);
+        $user = self::loginAddress(Person::factory()->create(['first_name' => 'Me'])->id, 'g@example.org');
         $this->actingAs($user)->withSession(['portal_view_as' => $other->id])->get('/portal')->assertOk()->assertDontSee('Secret');
     }
 }

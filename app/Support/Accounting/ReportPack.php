@@ -5,8 +5,8 @@ namespace App\Support\Accounting;
 use App\Models\Budget;
 use App\Models\FixedAsset;
 use App\Models\Period;
+use App\Models\Person;
 use App\Models\SupplierInvoice;
-use App\Models\User;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Install\Requirements;
@@ -58,7 +58,7 @@ class ReportPack
         }
         $tables['journal'] = $this->annual->journal($start, $end, (string) __('statements.journal.of_period', ['period' => $period->name]));
         $figures = $this->annual->figures($period);
-        $closedBy = User::query()->with('person')->find($period->closed_by_id)?->person?->fullName();
+        $closedBy = Person::query()->find($period->closed_by_id)?->fullName();
 
         return [
             'period' => $period, 'organisation' => (string) Settings::get('organisation_name'), 'created_at' => now(), 'created_by' => self::creator(),
@@ -105,7 +105,7 @@ class ReportPack
     public static function creator(): string
     {
         $user = auth()->user();
-        $person = $user instanceof User ? ($user->person?->fullName() ?? $user->name) : '–';
+        $person = $user instanceof Person ? $user->fullName() : '–';
         $token = ApiContext::token();
 
         return $token !== null ? (string) __('statements.pack.token', ['name' => $token->name, 'person' => $person]) : $person;

@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
+use App\Support\Mail\Newsletter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Support\Carbon;
@@ -11,7 +12,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Str;
 
 /**
- * Form on a public address (PF01): register for an event, apply for the team, or stay informed.
+ * Form on a public address (PF01): register for an event, apply for the team, or subscribe to the newsletter (R26).
  *
  * @property int $id
  * @property string $slug
@@ -34,7 +35,7 @@ class PublicForm extends Model
 {
     use Auditable;
 
-    public const KINDS = ['event', 'application', 'interest', 'signup'];
+    public const KINDS = ['event', 'application', 'newsletter', 'signup'];
 
     /** The active sign-up form for family accounts (B16), the open one first. */
     public static function signUp(): ?self
@@ -89,7 +90,10 @@ class PublicForm extends Model
     protected static function booted(): void
     {
         // Always save the normalised address; an earlier address keeps forwarding to the form (links on websites).
+        // The sign-up form of the newsletter stays active and of its kind while the newsletter is on (R26).
+        static::deleting(fn (PublicForm $form) => Newsletter::guardForm($form, true));
         static::saving(function (PublicForm $form) {
+            Newsletter::guardForm($form);
             $form->slug = self::slugFrom($form->slug);
             $old = (string) $form->getOriginal('slug');
             if ($form->exists && $form->isDirty('slug') && $old !== '' && $old !== $form->slug) {
@@ -126,7 +130,8 @@ class PublicForm extends Model
         if ($this->opens_at !== null && $this->opens_at->isFuture()) {
             return 'early';
         }
-        if (($this->closes_at !== null && $this->closes_at->isPast()) || ($this->kind === 'event' && $this->event?->isOpenForRegistration() !== true)) {
+        if (($this->closes_at !== null && $this->closes_at->isPast()) || ($this->kind === 'event' && $this->event?->isOpenForRegistration() !== true)
+            || ($this->kind === 'newsletter' && ! Newsletter::enabled())) { // without the newsletter nobody subscribes (R26)
             return 'closed';
         }
 

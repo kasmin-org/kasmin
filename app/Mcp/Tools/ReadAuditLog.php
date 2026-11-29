@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('read_audit_log')]
-#[Description('Reads the audit log (who did what when).')]
+#[Description('Reads the audit log (who did what when), newest first. Every entry has exactly one category: security (login and security), people (people and memberships), events (events and registrations), forms, safety (safety data: reading and changing safety sheets, health data, emergency contacts), finance (finance and accounting), mail (mail and mailings), automations (automations and approvals), privacy (data protection) or system (settings and system).')]
 #[IsReadOnly]
 class ReadAuditLog extends ApiTool
 {
@@ -32,6 +32,7 @@ class ReadAuditLog extends ApiTool
     public function schema(JsonSchema $schema): array
     {
         return [
+            'category' => $schema->string()->description('only these categories: one key or several separated by commas, e.g. finance or security,privacy'),
             'action' => $schema->string()->description('action prefix, e.g. login. or import.'),
             'from' => $schema->string()->description('from date'),
             'to' => $schema->string()->description('to date'),

@@ -7,7 +7,7 @@ The admin interface has five **areas**, shown at the top next to the logo: **Peo
 
 | Area | Pages |
 |---|---|
-| People | People, Families, Groups, Membership types; *Maintenance:* Duplicates, Import people, Imports |
+| People | People, Groups, Membership types; *Maintenance:* Duplicates, Import people, Imports |
 | Events | Events, Event series, New season, Lists, Statistics; *Forms:* Forms, Public forms, Submissions; *Automations:* Automations, Runs and approvals; *Templates:* Event templates |
 | Communication | Mailings, Mail templates, Mail log, Bad addresses, Consents and opt-outs |
 | Accounting | Invoices, Payments, Outgoing payments, Refunds, Invoice archive, Bookings, Expense claims, Advances, Supplier invoices, Suppliers, Fixed assets, Bank and cash accounts, Deposits, Reports; *Settings:* Chart of accounts, Cost centres, Funds, Periods, Invoice settings, Accounting settings. With *Use accounting* off only Invoices, Payments, Refunds, Invoice archive and the two settings pages (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
@@ -33,7 +33,7 @@ The start page of the admin interface shows:
 
 ## Global search
 
-`Ctrl+K` (Mac: `⌘K`) or the search field at the top finds people (also by e-mail address), families, events and
+`Ctrl+K` (Mac: `⌘K`) or the search field at the top finds people (also by e-mail address), events and
 invoices (by number, payment reference or payer).
 
 ## View as legal guardian

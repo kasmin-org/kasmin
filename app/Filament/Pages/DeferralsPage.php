@@ -6,7 +6,7 @@ use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Support\BookingDate;
 use App\Filament\Support\InArea;
 use App\Models\Event;
-use App\Models\User;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Auth\Permissions;
@@ -49,9 +49,9 @@ class DeferralsPage extends Page
 
     public static function canEdit(): bool
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User && Permissions::allows($user, 'finance', 'edit');
+        return $person instanceof Person && Permissions::allows($person, 'finance', 'edit');
     }
 
     /** @return array<string, mixed> */
@@ -99,10 +99,10 @@ class DeferralsPage extends Page
         return Event::query()->findOrFail((int) ($arguments['event'] ?? 0));
     }
 
-    private function user(): ?User
+    private function user(): ?Person
     {
-        $user = auth()->user();
+        $person = auth()->user();
 
-        return $user instanceof User ? $user : null;
+        return $person instanceof Person ? $person : null;
     }
 }

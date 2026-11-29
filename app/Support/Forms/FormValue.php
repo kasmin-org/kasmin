@@ -4,6 +4,7 @@ namespace App\Support\Forms;
 
 use App\Models\FormField;
 use App\Models\Person;
+use App\Support\People\PersonFields;
 
 /**
  * Readable text of an answer.
@@ -15,6 +16,7 @@ class FormValue
         return match (true) {
             $value === null => null,
             $value === FormField::NONE => (string) __('forms.none'),
+            $field->type === 'person_field' && ($custom = $field->personField()) !== null && (is_string($value) || is_int($value) || is_float($value) || is_array($value)) => PersonFields::display($custom, is_array($value) ? array_values(array_map(fn ($v) => is_scalar($v) ? (string) $v : '', $value)) : $value) ?: null,
             in_array($field->type, ['yes_no', 'consent'], true) => (string) __('forms.'.$value),
             $field->type === 'year_or_no' && in_array($value, ['no', 'unknown'], true) => (string) __('forms.'.$value),
             is_string($value) && str_starts_with($value, FormField::OTHER) => substr($value, strlen(FormField::OTHER)),

@@ -1,10 +1,11 @@
-# Importing people and families
+# Importing people and legal guardians
 
-Kasmin imports people, legal guardians, families, groups, memberships and past participations from a CSV or Excel
+Kasmin imports people with their address, legal guardians, groups, memberships and past participations from a CSV or Excel
 file, from **Webling**, via the REST API or through an AI assistant (MCP). Every import:
 
 - can run as **dry run** first: what would be created, updated or skipped, with errors per row;
-- builds **families** from flat lists (see below);
+- recognises the **same legal guardians** in flat lists (see below); families are not stored, they follow from the legal
+  guardians (see [Families](families.md));
 - is **idempotent**: rows keep their source and `source_id`, so the same export can be imported again (e.g. weekly
   until the switch) without duplicates; changes in the source update the person;
 - is an **import batch** that can be **rolled back** (*People → Imports → Roll back*) as long as nothing was changed
@@ -30,22 +31,48 @@ Health and safety data are not imported this way.
 | `first_name`, `last_name` | required |
 | `birth_date` | `YYYY-MM-DD` or `DD.MM.YYYY` |
 | `gender` | |
-| `email`, `phone` | of the person itself (adults; they get a login) |
-| `street`, `postal_code`, `city`, `country` | address of the family |
-| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | first legal guardian (makes the row a child; the guardian gets an own record and a login) |
+| `email`, `phone` | of the person itself (adults; the e-mail address becomes their login address, unless another person already logs in with it – see [Login](login.md#who-may-log-in)) |
+| `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardians without an address |
+| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | first legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child, unless it has a paying legal guardian already) |
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
 | `guardian2_…` | second legal guardian, same fields |
-| `family` | optional family key: rows with the same key form one family |
+| `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
 | `groups` | group names, comma-separated (created if missing) |
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`) |
 | `participations` | past participations: `Event title:role:status;…`, e.g. `Summer camp 2026:child:attended` (the event must exist) |
+| `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
 
-## Family builder
+The import follows the rules of the admin interface: a legal guardian too many (*Legal guardians per child (at most)*) is
+not linked, nor are the legal guardians of a person who has reached *Guardianship ends at age*; the row is imported and the
+result names them. While *Use children and legal guardians* is off, rows with legal guardian columns are refused with a
+message. Imported e-mail addresses count as *not confirmed yet* until the person logs in with one of them for the first time
+([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed.
 
-Rows are joined into one family when they share an **e-mail address** or a **phone number** – confidence *high*. Rows
+### Custom fields
+
+Step 2 of the wizard has a section *Custom fields* with the fields the user may change; a column named like a field is
+assigned by itself. Values are checked like on the person page – dates also as `31.12.2027`, choices as written in the
+field (upper and lower case do not matter). An **empty cell leaves the value** the person has; a value is never emptied
+by an import. An **automatic number** from the file is taken as it is, and the person gets no new number for that field
+(the counter skips numbers that are taken). The values of a row are all set or none: a number that another person has
+already is reported for the row, and the other fields of that row stay as they were.
+
+```
+  first_name;last_name;source_id;Member number;Member since;Rank
+  Ann;Ash;17;M-0500;01.03.2001;corporal      → M-0500, 2001-03-01, Corporal
+  Ben;Ash;18;;;                               → gets the next free number (with "to every new person")
+```
+
+The rollback of the import restores the values the people had before. Without the right for a field (e.g. *Safety* for
+the board) its column is not offered; in the API the row is an error. Webling: assign the Webling fields to the custom
+fields in step 2; on the command line use `"field:member_number": "Mitgliedsnummer"` in `fields.json`.
+
+## Recognising families
+
+Rows of one family share their legal guardians. Rows are joined into one family when they share an **e-mail address** or a **phone number** – confidence *high*. Rows
 that only share the **names of the legal guardians** (with the same last name) or the **address** are shown as
 suggestions with confidence *medium* and are not merged automatically; add a `family` column to merge them. Why: two
-families can have a legal guardian of the same name (e.g. *Anna Huber*); merged, a child would be linked with a stranger.
+families can have a legal guardian of the same name (e.g. *Anna Huber*); merged, a child would be linked with a stranger. Nothing of this is stored as a family.
 
 A legal guardian **without an e-mail address** is the same person only within one family – the rows of the same `family`
 key, or of a family found by e-mail or phone. Otherwise each row gets its own person; two people of the same name then

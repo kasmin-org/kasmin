@@ -3,8 +3,11 @@
 namespace App\Filament\Resources\People\RelationManagers;
 
 use App\Models\Event;
+use App\Models\GroupRoleAssignment;
+use App\Models\Person;
 use App\Models\Role;
 use App\Models\RoleAssignment;
+use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
 use Filament\Actions\CreateAction;
 use Filament\Actions\DeleteAction;
@@ -54,7 +57,8 @@ class RolesRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->columns([
+        // Roles through groups are given and taken on the page of the group (V17).
+        return $table->description(fn () => $this->viaGroups())->columns([
             TextColumn::make('role.key')->label(__('roles.role'))->formatStateUsing(fn (RoleAssignment $record) => $record->role?->label()),
             TextColumn::make('event.title')->label(__('admin.event.singular'))->placeholder('–'),
             TextColumn::make('starts_on')->label(__('roles.from'))->date()->placeholder('–'),
@@ -71,6 +75,15 @@ class RolesRelationManager extends RelationManager
                 return $this->guarded(fn () => (bool) $record->delete());
             }),
         ]);
+    }
+
+    private function viaGroups(): ?string
+    {
+        /** @var Person $person */
+        $person = $this->getOwnerRecord();
+        $items = GroupRoles::assignmentsOf($person)->map(fn (GroupRoleAssignment $a) => $a->role?->label().($a->event !== null ? ' · '.$a->event->title : '').' ('.$a->group?->name.')');
+
+        return $items->isEmpty() ? null : (string) __('roles.via_groups', ['roles' => $items->implode(', ')]);
     }
 
     private function guarded(\Closure $change): bool

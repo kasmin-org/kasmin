@@ -46,9 +46,59 @@ bank did it.
  └──────────────────────────────┘          └──────────────────────────────────┘
 ```
 
-When every line is matched and nothing is left under *Not on the statement*, the balance of the bank account in Kasmin
-(*Accounting → Bank and cash accounts*) is the balance of the statement: the incoming payments are in it from the import
-on, those not assigned yet on *Unclear payments* (see [Invoices and payments → Unclear payments](invoices.md#unclear-payments)).
+When nothing is left under *Not on the statement*, the balance of the bank account in Kasmin (*Accounting → Bank and cash
+accounts*) is the balance of the statement – from the import on, whether the lines are matched yet or not: the incoming
+payments not assigned yet and the outgoing lines not matched yet wait on *Unclear payments* (see below and
+[Invoices and payments → Unclear payments](invoices.md#unclear-payments)).
+
+### Lines not matched yet: on *Unclear payments* (0.41)
+
+An outgoing line that is **not matched at the import** (a suggestion, or nothing found) is booked at once on the day of the
+line: *Unclear payments* to the bank account. The money left the account – what it paid is still open. This is the same
+idea as for incoming money that is not assigned yet (R18): the bank in Kasmin always follows the statement, and *Unclear
+payments* shows what still needs a decision.
+
+As soon as the line is **matched, booked or ignored**, Kasmin books it back: the bank account to *Unclear payments* – on the
+day of the line while its period is open, otherwise today. What the line paid is then in the booking it confirms (the
+payout, the payment, the booking made from the line). **Reset** a line, or reverse the booking it confirmed, and it waits on
+*Unclear payments* again.
+
+```text
+ statement                     Kasmin                                    Bank      Unclear payments
+ ─────────                     ──────                                    ────      ────────────────
+                               1 Jul  payout Kim (transferred, no file)  −61.70
+ 2 Jul  −61.70 "Refund"  ──►   2 Jul  line not matched (only suggested): −61.70    +61.70 (debit)
+                                       Unclear payments / Bank 61.70     ──────
+                                                                         −123.40   = statement −61.70 minus the payout of
+                                                                                     1 July that no line confirms yet
+ 18 Jul  Confirm suggestion ►  2 Jul  Bank / Unclear payments 61.70      +61.70    −61.70
+                                                                         ──────    ──────
+                                                                         −61.70    0.00   = the statement, nothing open
+```
+
+In numbers: a statement with −12.40 bank fees and −45.00 for a direct debit, neither matched at the import. Right after
+the import the bank in Kasmin is 57.40 lower and *Unclear payments* shows −57.40 under *outgoing payments of the statement
+not matched yet* (report *Open items*; on *Bank and cash accounts* with the number of lines and a link). Booking the fees
+on *Bank fees* and the direct debit as the payment of the supplier invoice books both back from *Unclear payments*: the
+bank stays 57.40 lower, *Unclear payments* is 0, the expenses are on their accounts.
+
+| The line … | Booked |
+|---|---|
+| is imported and not matched | *Unclear payments* / bank, day of the line |
+| is matched automatically at the import | nothing (it confirms its payout) |
+| is confirmed, matched by hand, booked or ignored later | bank / *Unclear payments*, day of the line (today if its period is closed) |
+| is reset, or the booking it confirmed is reversed | *Unclear payments* / bank again |
+
+- The bookings have the kind *Outgoing payment on Unclear payments* and the payee and reference of the line in their text.
+  They are made and reversed only by Kasmin; they never confirm a line themselves.
+- A line **from before the start of the accounting** is never booked there (ignore it, as before). A line of a day **without
+  a period yet** waits: once the period is created, Kasmin books it (as every document that waited).
+- A line of a **closed period** that was never on *Unclear payments* (e.g. an old statement imported late) is not booked
+  into the closed year either; match or ignore it.
+- In the **income and expenditure account** (cash basis) a line that still waits counts as *other* money out; once it is
+  matched or booked, it counts where its booking belongs (e.g. *Bank fees*).
+- **Installations from before 0.41:** the open lines of earlier imports are booked by the next nightly run or by *Accounting
+  → Settings → Periods → Book missing documents* – in open periods; lines of closed periods stay as they are.
 
 ## 2. Importing the statement
 
@@ -79,7 +129,7 @@ order:
 | 1. The reference names a transfer or a SEPA file of Kasmin | `EREF: KASMIN-A12`, `KASMIN-S7-8`, `KASMIN-20270705101530-K3X9QZ` | matched automatically, if the amounts add up |
 | 2. IBAN of the payee and amount | `AT48 3200 0000 1234 5864`, −61.70 | matched automatically; also several payouts to that IBAN on one day (one transfer per person or supplier) |
 | 3. The numbers of supplier invoices in the reference | `Invoice 2027-118`, −1,000.00 | matched automatically, if their payments add up |
-| 4. The total of one SEPA file | −1,500.00, the total of the file of 5 July | **suggestion** |
+| 4. The total of one SEPA file whose payouts are all still open | −1,500.00, the total of the file of 5 July | matched automatically if it is the **only** such file and no single booking has the same amount; otherwise the nearest file is a **suggestion** (0.41) |
 | 5. Only the amount | −99.00 | **suggestion**: the booking whose payee the line names, else the nearest in time |
 
 - Every transfer in a SEPA file of Kasmin has its own reference (end-to-end id): `KASMIN-A` plus the number of the
@@ -90,8 +140,11 @@ order:
   of one supplier – never a number cut in two (`…-18-1` would name payment 1). The line is then matched with the payments
   named and the others of the same file to the same IBAN, if together they make its amount.
 - Banks often book a whole SEPA file as **one line** with its total (Kasmin's files ask for that). If the statement
-  shows the identifier of the file, the line is matched automatically; with only the total it is a suggestion, because
-  the same amount could be something else.
+  shows the identifier of the file, the line is matched automatically. With only the total it is matched automatically
+  too when exactly **one** file of that bank account has this total and all its payouts are still unconfirmed (every
+  payout of the file is then confirmed). Two files with the same total – e.g. 300.00 on 3 July and 300.00 on 8 July – give
+  only a **suggestion**: the file whose payouts are nearest to the line; confirm it or choose the other one by hand. A single
+  booking with the same amount (a typed booking of 300.00) makes it a suggestion as well.
 - IBANs are known for payouts of expense claims (copied at the payout; once the retention has deleted that copy – by default
   the night after the payout – the IBAN the person saved for refunds), supplier payments (of the payment, else of the
   supplier), refunds (the IBAN the money came from) and advances (the IBAN for refunds of the person).
@@ -154,10 +207,26 @@ the number of days before the last line.
 | the statement of that time was not imported | import it |
 
 A transfer the bank sent back (e.g. a wrong IBAN) shows on the statement twice: −61.70 and, a few days later, +61.70.
-Reset the outgoing line if it was matched, then ignore it with the reason *returned by the bank*, and ignore the
-incoming line under *Payments* (*Ignore* books it back from *Unclear payments*; that booking is no payout and never
-confirms a line). Transfer the money again to the right IBAN; the new line confirms the
-payout. The payout stays booked once, as it should.
+
+- **A payout of an expense claim:** *Expense claims → Payout came back* with the reason and the incoming payment of +61.70
+  (0.41, see [Expense claims → A payout that came back](expenses.md#a-payout-that-came-back)). Kasmin books the payout back on
+  the day the money came back, takes the incoming payment off *Unclear payments*, and the claim is open again – pay it out
+  anew to the right IBAN. The outgoing line keeps confirming the first payout: the money did leave.
+- **Anything else** (a refund, an advance): reset the outgoing line if it was matched, then ignore it with the reason
+  *returned by the bank*, and ignore the incoming line under *Payments* (*Ignore* books it back from *Unclear payments*;
+  that booking is no payout and never confirms a line). Transfer the money again to the right IBAN; the new line confirms
+  the payout. The payout stays booked once, as it should.
+
+```text
+ 1 Jul  payout Kim 61.70               Open expenses Kim / Bank 61.70
+ 2 Jul  statement −61.70  ── matched with the payout
+ 6 Jul  statement +61.70  ── incoming, on Unclear payments          Bank / Unclear payments 61.70
+ 7 Jul  Payout came back (account closed, incoming of 6 Jul):
+          payout booked back on 6 Jul   Bank / Open expenses Kim 61.70
+          incoming payment ignored      Unclear payments / Bank 61.70
+        → bank −61.70 + 61.70 = 0.00 = statement; Kim is owed 61.70 again
+12 Jul  paid out anew to the right IBAN Open expenses Kim / Bank 61.70 → confirmed by the next statement
+```
 
 ## 6. Example, step by step
 
@@ -181,8 +250,9 @@ On 15 July the statement of 1–14 July is imported:
 | 10 Jul | −45.00 | Direct debit T-0707 | Telco | not matched → **Book**: the payment of T-0707 |
 | 11 Jul | +150.00 | Donation | Friend | incoming – goes to *Payments*, booked on *Unclear payments* until it is assigned |
 
-The four matched lines book **nothing**: their payouts were booked on 1–3 July. The two lines booked from the list
-make two new bookings on the day of the line:
+The four matched lines book **nothing**: their payouts were booked on 1–3 July. The two lines not matched wait on
+*Unclear payments* from the import on (12.40 and 45.00, booked on 5 and 10 July). The two lines booked from the list make
+two new bookings on the day of the line – and take the lines off *Unclear payments* again:
 
 | Date | Debit | Credit | Amount |
 |---|---|---|---|
@@ -200,6 +270,9 @@ to look in online banking whether the transfer was really made. If it was made l
 
 - **Only outgoing lines** are reconciled here; incoming money is matched with invoices on the page *Payments*.
 - **Cash accounts** have no statement; only bank accounts are reconciled.
+- **Ignoring an outgoing line** books it off *Unclear payments*; it is logged (`bank_line.ignored`) and undone with
+  *Reset*. Ignoring an incoming payment (*Payments → Ignore*, also `POST /payments/{id}/ignore` and the MCP tool
+  `ignore_payment`) removes it; importing the statement again brings it back.
 - **One booking, one line.** A payout split into two transfers (e.g. 100.00 as 60.00 and 40.00) does not match: for a
   supplier invoice record two partial payments; otherwise ignore the lines with a reason.
 - **Bookings far from the line** (more than 60 days before or 7 days after) are not matched automatically; *Match with
@@ -225,7 +298,10 @@ file); everything after that also works via REST and MCP. IBANs are only shown m
   `POST /accounting/outgoing-payments/{id}/reset`.
 - `POST /accounting/outgoing-payments/match` matches every open line again; `GET /accounting/outgoing-payments/not-on-statement`
   lists the payouts no line confirms.
+- Incoming lines: `POST /payments/{id}/ignore` (0.41) as *Ignore* under *Payments* (MCP `ignore_payment`); a payout of an
+  expense claim that came back: `POST /expense-claims/{id}/return` with `reason` and `payment` (MCP `return_expense_payout`).
+- The bookings on *Unclear payments* are listed with `GET /accounting/bookings?kind=bank_line`.
 
 MCP tools: `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement`,
 `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`,
-`rematch_outgoing_payments`.
+`rematch_outgoing_payments`, `ignore_payment`, `return_expense_payout`.

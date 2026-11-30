@@ -239,9 +239,21 @@ der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag 
 
 ## 6. Auszahlen
 
-- **Auszahlen** für eine Auslage oder mehrere auswählen und **Ausgewählte auszahlen**: Bank- oder Kassakonto und Tag
-  wählen (daneben steht die Periode des Tages; er muss in einer offenen Periode liegen). Die Auslagen werden gebucht
-  (*Offene Auslagen* an das Bank- oder Kassakonto) und als ausbezahlt markiert.
+- **Auszahlen** für eine Auslage oder mehrere auswählen und **Ausgewählte auszahlen**: **wie** (0.41), Bank- oder
+  Kassakonto und Tag wählen (daneben steht die Periode des Tages; er muss in einer offenen Periode liegen). Die Auslagen
+  werden gebucht (*Offene Auslagen* an das Bank- oder Kassakonto) und als ausbezahlt markiert.
+
+  | Wie | Konto | Tag | Was Kasmin macht |
+  |---|---|---|---|
+  | *SEPA-Datei erstellen* | ein Bankkonto | bis einen Monat voraus (Ausführungstag) | bucht, lädt die SEPA-Datei herunter (unten) |
+  | *Bereits überwiesen (Online-Banking)* | ein Bankkonto | höchstens heute | bucht, **keine Datei**; die Zeile des Auszugs wird später der Auszahlung zugeordnet (über IBAN und Betrag oder als Vorschlag) |
+  | *Bar ausbezahlt* | ein Kassakonto | höchstens heute | bucht aus der Kassa |
+
+  Dasselbe Recht wie bei jeder Auszahlung (*Finanzen – Bearbeiten*), dieselbe Mail an die Personen, dieselbe Prüfung: Die
+  Auslagen werden gesperrt und noch einmal geprüft, ein Doppelklick oder zwei Personen gleichzeitig zahlen eine Auslage
+  einmal aus. Das Vier-Augen-Prinzip gilt für die Freigabe, wie bei jeder Auszahlung. Beispiel: Kims Auslage über 61,70
+  wurde am 10. Juli in der Banking-App überwiesen → *Bereits überwiesen*, *Bank*, 10. Juli: gebucht *Offene Auslagen (Kim)
+  an Bank 61,70*; die Zeile des Auszugs vom 11. Juli mit Kims IBAN wird ihr automatisch zugeordnet.
 - Von einem **Bankkonto** lädt Kasmin eine **SEPA-Datei** (pain.001.001.09) zum Hochladen im Online-Banking herunter:
   eine Überweisung je Auslage, oder mit *Eine Überweisung je Person* die Summe je Person. Auftraggeber ist die IBAN des
   Bankkontos (oder die IBAN der Rechnungseinstellungen) mit dem Namen der Organisation. Jede Person braucht eine IBAN
@@ -253,7 +265,45 @@ der erst nach der Eröffnung eingereicht wird, wird wie üblich gebucht, am Tag 
 - Von einem **Kassakonto** braucht es keine IBAN.
 - Eine Auszahlung **gilt als bezahlt, sobald sie ausgelöst ist** – mit der SEPA-Datei, dem Zahlungscode oder dem Bargeld.
   Der Kontoauszug bestätigt sie später, ohne sie noch einmal zu buchen; eine Auslage, die nur im Online-Banking überwiesen
-  wurde, wird aus der Zeile des Auszugs ausbezahlt. Siehe [Bankabgleich](bank-reconciliation.md).
+  wurde, wird aus der Zeile des Auszugs ausbezahlt (oder vorher mit *Bereits überwiesen*). Siehe
+  [Bankabgleich](bank-reconciliation.md).
+
+### Eine Auszahlung kam zurück (Rückläufer)
+
+Die Bank hat eine Auszahlung nicht ausgeführt (eine SEPA-Datei nie hochgeladen, eine Überweisung abgelehnt) oder das Geld
+zurückgeschickt (falsche IBAN, Konto aufgelöst). **Rückläufer: Auszahlung kam zurück** bei der ausbezahlten Auslage, mit
+dem Grund, bucht sie zurück – wie *Zahlung stornieren* bei Eingangsrechnungen (0.41):
+
+- die Auszahlung wird zurückgebucht (*Bank an Offene Auslagen* der Person) – mit dem Tag, an dem das Geld zurückkam, sonst
+  dem Tag der Auszahlung, solange diese Periode offen ist; sonst mit heute;
+- die Auslage ist wieder **freigegeben**: offen, ohne die kopierte IBAN, bereit zur neuen Auszahlung – korrigieren Sie
+  vorher die IBAN für Erstattungen der Person, wenn sie falsch war; die neue Auszahlung kopiert die neue;
+- die Person bekommt eine Mail (*Ihre Rückerstattung konnte nicht überwiesen werden*), und das Änderungsprotokoll enthält
+  `expense_claim.payout_returned`.
+
+**Zeigt der Kontoauszug die Auszahlung** (eine Zeile bestätigt sie), hat das Geld das Konto verlassen und kam als Eingang
+zurück. Wählen Sie diesen unter *Zurückgekommenes Geld (Eingang)* – angeboten werden noch nicht zugeordnete Eingänge mit
+dem Betrag der Auslage ab dem Tag der Auszahlung; ohne ihn wird der Rückläufer abgelehnt. Kasmin nimmt diesen Eingang von
+*Ungeklärte Zahlungen* (*Ignorieren*), und der Ausgang bestätigt weiter die erste Auszahlung. Beide Zeilen des Auszugs
+sind dann in den Büchern, und die Bank stimmt weiter mit dem Auszug:
+
+```text
+                                       Bank      Offene Auslagen (Kim)   Ungeklärte Zahlungen
+ 1. Juli  Auszahlung (SEPA-Datei)     −61,70       0,00
+ 2. Juli  Auszug −61,70 zugeordnet       –           –
+ 6. Juli  Auszug +61,70 importiert    +61,70                               61,70 wartet
+ 7. Juli  Rückläufer:
+          Auszahlung zurückgebucht     +61,70      61,70 wieder offen
+          (6. Juli)
+          Eingang ignoriert           −61,70                                0,00
+          ─────────────────────────────────────────────────────────────────────────
+          Stand                         0,00 = Auszug (−61,70 + 61,70)      0,00
+12. Juli  neu ausbezahlt (neue IBAN)  −61,70       0,00        → der nächste Auszug bestätigt sie
+```
+
+Über REST `POST /expense-claims/{id}/return` mit `reason` und `payment`, über MCP `return_expense_payout`. Eine Auszahlung
+von vor dem Start der Buchhaltung ist nicht gebucht: Es gibt nichts zurückzubuchen. Eine Auslage, die versehentlich
+zweimal ausbezahlt wurde, ist kein Rückläufer: siehe [Fehler korrigieren](correcting-mistakes.md).
 
 ## 7. Verzicht als Spende
 

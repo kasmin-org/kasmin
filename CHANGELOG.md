@@ -6,6 +6,36 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Ignore an incoming payment via REST and MCP (Q27):** `POST /payments/{id}/ignore` and the MCP tool `ignore_payment` do
+  what *Ignore* on the page *Payments* does, with the same right (`finance:write`): a payment not assigned yet is booked back
+  from *Unclear payments* and removed, logged as `payment.ignored`; importing the statement again brings it back. Ignoring
+  an outgoing line of the statement is now logged as well (`bank_line.ignored`).
+- **Pay out expense claims without a SEPA file (Q34):** *Pay out* asks how – *Create a SEPA file*, *Already transferred
+  (online banking)* or *Paid in cash* – with the bank or cash account that fits and the day (up to today without a file).
+  Booked and mailed like every payout; the bank reconciliation matches the statement line with it. REST: `way` (`sepa`,
+  `transferred`, `cash`) on `POST /expense-claims/pay`; MCP: `way` on `pay_expense_claims`.
+- **A payout of an expense claim that came back (Q33):** *Payout came back* (German *Rückläufer*) on a paid claim, with a
+  reason, books the payout back – on the day the money came back, else of the payout, while that period is open, else
+  today –; the claim is approved again and can be paid out anew, also to a corrected IBAN; the person gets a mail; logged as
+  `expense_claim.payout_returned`. If the statement shows the payout, the incoming payment with which the money came back
+  is chosen and taken off *Unclear payments*; the outgoing line keeps confirming the payout. REST
+  `POST /expense-claims/{id}/return`, MCP `return_expense_payout`.
+
+### Changed
+
+- **BREAKING – outgoing lines not matched yet are booked on *Unclear payments* (Q29):** like incoming money not assigned yet
+  (R18), an outgoing line of the bank statement that is not matched at the import is booked at once (*Unclear payments* to
+  the bank, on the day of the line, new kind of booking *Outgoing payment on Unclear payments* / `bank_line`); matching,
+  booking or ignoring it books it back (on the day of the line while its period is open, else today), resetting it or
+  reversing the booking it confirmed books it there again. The bank in Kasmin follows the statement from the import on.
+  The report *Open items* shows these lines on their own row, *Bank and cash accounts* their number with a link. On an
+  existing installation the open lines of earlier imports are booked by the next nightly run or *Book missing documents* –
+  in open periods only; lines of closed periods stay as they are. Bank balances of open periods change accordingly.
+- **BREAKING – a line with the total of exactly one open SEPA file is matched automatically (Q30):** before, it was only a
+  suggestion. With several files of the same total (or a single booking of that amount) the nearest file is suggested.
+
 ## [0.39.1] - 2026-11-30
 
 ### Fixed

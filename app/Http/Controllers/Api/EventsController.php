@@ -626,6 +626,19 @@ class EventsController extends ApiController
                     $values[$column] = (int) round(((float) $role[$key]) * 100);
                 }
             }
+            // The member discount is an amount or a percentage, never both (V5): the one given replaces the other, as the form
+            // asks to empty it; null empties it.
+            foreach (['member_discount' => 'member_discount_cents', 'member_discount_percent' => 'member_discount_percent'] as $key => $column) {
+                if (array_key_exists($key, $role) && $role[$key] === null) {
+                    $values[$column] = 0;
+                }
+            }
+            if ((int) ($values['member_discount_cents'] ?? 0) > 0 && ! isset($role['member_discount_percent'])) {
+                $values['member_discount_percent'] = 0;
+            }
+            if ((int) ($values['member_discount_percent'] ?? 0) > 0 && ! isset($role['member_discount'])) {
+                $values['member_discount_cents'] = 0;
+            }
             if (array_key_exists('registration_form', $role)) {
                 $values['registration_form_id'] = $role['registration_form']; // the id, see data()
             }

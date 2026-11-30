@@ -184,4 +184,25 @@ class MemberDiscountTest extends TestCase
         $page->set("data.roles.{$first}.member_discount_cents", '0')->call('save')->assertHasNoFormErrors();
         $this->assertSame([0, 10], [(int) $this->event->roles()->where('role_key', 'child')->value('member_discount_cents'), (int) $this->event->roles()->where('role_key', 'child')->value('member_discount_percent')]);
     }
+
+    /**
+     * An amount or a percentage, never both (0.39.1): a role that has one gets the other through REST – the new one replaces
+     * it, as the form asks to empty the other field; null empties a discount (update_event: "null empties a field").
+     */
+    public function test_rest_replaces_the_other_kind_of_member_discount(): void
+    {
+        $admin = Person::factory()->create(['birth_date' => '1980-01-01']);
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $token = ApiToken::issue(self::loginAddress($admin, 'admin@example.org'), 'test', ['events:read', 'events:write'])['plain'];
+        $url = '/api/v1/events/'.$this->event->public_id;
+        $role = $this->event->roles()->where('role_key', 'child')->firstOrFail();
+        $role->update(['member_discount_cents' => 0, 'member_discount_percent' => 10]);
+
+        $this->withToken($token)->patchJson($url, ['roles' => [['id' => $role->id, 'member_discount' => 5]]])->assertOk();
+        $this->assertSame([500, 0], [(int) $role->refresh()->member_discount_cents, (int) $role->member_discount_percent]);
+        $this->withToken($token)->patchJson($url, ['roles' => [['id' => $role->id, 'member_discount_percent' => 20]]])->assertOk();
+        $this->assertSame([0, 20], [(int) $role->refresh()->member_discount_cents, (int) $role->member_discount_percent]);
+        $this->withToken($token)->patchJson($url, ['roles' => [['id' => $role->id, 'member_discount_percent' => null]]])->assertOk();
+        $this->assertSame([0, 0], [(int) $role->refresh()->member_discount_cents, (int) $role->member_discount_percent]);
+    }
 }

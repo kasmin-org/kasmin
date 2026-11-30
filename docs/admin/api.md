@@ -193,7 +193,8 @@ Scopes `events:read` / `events:write`.
   `bus_booked`, `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `for_guests`, `capacity`, `reserve_places`,
   `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
   or name of a form with questions …; see [Participant roles](participant-roles.md#rest-api-and-mcp)). Everywhere else a role
-  is its id or exact name within the event.
+  is its id or exact name within the event. The member discount is an amount or a percentage: the one sent replaces the
+  other (e.g. `member_discount: 5` to a role with 10 % gives 5.00 and 0 %), `null` empties it (since 0.39.1).
   A booked bus needs its number of seats. The answer has `bus` with `riders`, `cars`, `free`, `over`,
   `adults_on_bus` and `children_by_car`. The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`

@@ -199,7 +199,9 @@ Scopes `events:read` / `events:write`.
   `bus_booked`, `bus_seats`, `membership_fee`) und `roles` (`id`, `name`, `kind`, `for_guests`, `capacity`, `reserve_places`,
   `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = ID
   oder Name eines Formulars mit Fragen einer Veranstaltung …; siehe [Teilnehmerrollen](participant-roles.md#rest-api-und-mcp)).
-  Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der Veranstaltung.
+  Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der Veranstaltung. Der Mitgliederrabatt ist ein Betrag oder
+  ein Prozentsatz: Der gesendete ersetzt den anderen (z. B. `member_discount: 5` an eine Rolle mit 10 % ergibt 5,00 und 0 %),
+  `null` leert ihn (seit 0.39.1).
   Ein gebuchter Bus braucht die Zahl seiner Sitzplätze. Die Antwort hat `bus` mit `riders`, `cars`, `free`, `over`,
   `adults_on_bus` und `children_by_car`. Das Bild wird in der Verwaltung gesetzt.
 - Preise und Ratenplan, in denselben Anfragen: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`

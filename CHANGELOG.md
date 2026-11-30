@@ -17,6 +17,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **Carrying the configuration over to other dates of a recurrence no longer removes assigned flat rates (0.36 × R39):** a
   date whose flat rates somebody has – also a person who is not registered – keeps its configuration, like a date with
   registrations (*flat rates are assigned*); before, its rates were replaced and the claims lost the link to their rate.
+- **REST/MCP: a member discount is an amount or a percentage, never both (0.38):** sending one to a role that had the other
+  stored both (the invoice took the amount, the event form could not be saved any more); now the one sent replaces the
+  other, and `null` empties it.
 
 ## [0.39.0] - 2026-11-30
 

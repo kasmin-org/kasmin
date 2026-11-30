@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.38.0] - 2026-11-30
+
 ### Added
 
 - **Own participant roles (V4).** A role of an event has a **free name** (unique within the event), a **kind** – *participant*,
@@ -64,6 +66,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
   role by id or name; recurring dates copy the own roles with name, kind, order, guests role, member discount and membership
   for the duration (each date makes its own memberships for its day); invoices printed as letters show the member discount as
   a position of its own; `validity` and `consent_text` of membership types are in the OpenAPI document.
+
+### Fixed
+
+- **CI:** merging the coverage of the parallel test processes needs more memory than PHP's default 512 MB; the tests run with 2 GB (`phpunit.xml`).
+- **Demo data:** two legal guardians of the same name in one family got the same login address, so generating the demo could fail (an address is the login of one person only since 0.34); the address now carries the number of the legal guardian.
 
 ## [0.37.0] - 2026-11-30
 
@@ -1623,7 +1630,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.37.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.38.0...develop
+[0.38.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.38.0
 [0.37.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.37.0
 [0.36.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.36.0
 [0.35.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.35.0

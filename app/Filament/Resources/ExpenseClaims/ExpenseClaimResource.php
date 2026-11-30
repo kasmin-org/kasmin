@@ -194,9 +194,16 @@ class ExpenseClaimResource extends Resource
                 Radio::make('way')->label(__('accounting.expenses.admin.way'))->required()->live()->default('sepa')
                     ->options(__('accounting.expenses.admin.ways'))->helperText(__('accounting.expenses.admin.way_hint'))
                     ->afterStateUpdated(fn ($state, $set) => $set('account_id', $accounts(is_string($state) ? $state : null)->first()?->id)),
+                // Every bank and cash account; choosing a cash account means "paid in cash".
                 Select::make('account_id')->label(__('accounting.expenses.admin.from'))->required()->live()
-                    ->options(fn (Get $get) => $accounts((string) $get('way'))->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
-                    ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id),
+                    ->options(fn () => ExpenseClaims::moneyAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
+                    ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id)
+                    ->afterStateUpdated(function ($state, $get, $set) {
+                        $cash = Account::query()->whereKey((int) $state)->value('money') === 'cash';
+                        if ($cash !== ($get('way') === 'cash')) {
+                            $set('way', $cash ? 'cash' : 'sepa');
+                        }
+                    }),
                 BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(now())
                     ->maxDate(fn (Get $get) => $get('way') === 'sepa' ? now()->addMonth() : now()),
                 Toggle::make('per_person')->label(__('accounting.expenses.admin.per_person'))->visible(fn (Get $get) => $many && $get('way') === 'sepa'),
@@ -211,6 +218,7 @@ class ExpenseClaimResource extends Resource
     {
         $account = Account::query()->find((int) ($data['account_id'] ?? 0));
         $way = isset($data['way']) && is_string($data['way']) ? $data['way'] : null;
+        $way = $account?->money === 'cash' ? 'cash' : $way; // from the cash box there is only one way
         $result = $account === null ? null : CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['paid_on'], $way, (bool) ($data['per_person'] ?? false), self::user()));
         if (! is_array($result)) {
             return null;

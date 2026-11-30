@@ -262,7 +262,7 @@ class AdvanceCorrectionsTest extends TestCase
         $this->travelTo('2027-07-12 10:00');
         $this->advances->cancel($advance, $this->treasurer);
         $this->assertSame(['2027-07-12', '2027-07-12', 0], [$advance->refresh()->cancelled_on?->toDateString(), $advance->settled_on?->toDateString(), $advance->openCents()]);
-        $this->assertSame([0, 0], [$this->balance('advances'), $this->balance('bank')]);
+        $this->assertSame([0, -3000, 3000], [$this->balance('advances'), $this->balance('bank'), $this->balance('suspense')], 'the money did leave: the line waits on Unclear payments again (Q29)');
         $this->assertSame('unmatched', $line->refresh()->status, 'the line is open again');
         $this->assertSame(1, AuditEvent::query()->where('action', 'accounting.advance_cancelled')->count());
         try {

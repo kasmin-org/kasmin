@@ -15,8 +15,8 @@ use Illuminate\Validation\Rule;
  * The address book of organisations (V11, 0.37; before: /accounting/suppliers): firms, organisers and municipalities, each
  * a supplier of supplier invoices, a customer of invoices and credit notes, or both. Referenced by id or exact name. The
  * IBAN is only shown masked; an organisation with documents or bookings is switched off (active false) instead of deleted.
- * Also without the accounting. Scopes: finance:read, finance:write. Via MCP, giving an organisation an IBAN or another one
- * also needs approvals:decide: the IBAN decides where money goes, so an AI assistant never changes it on its own (removing
+ * Also without the accounting. Scopes: finance:read, finance:write. A token for AI assistants needs approvals:decide to give
+ * an organisation an IBAN or another one (on REST as on MCP): the IBAN decides where money goes, so an AI assistant never changes it on its own (removing
  * it is always possible).
  */
 class OrganisationsController extends AccountingController

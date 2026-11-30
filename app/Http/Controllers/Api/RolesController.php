@@ -16,8 +16,8 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Roles and who has them. Scopes: people:read to read, roles:write to give and take roles. A token can never give
- * or take the role administrator: that stays with a person in the admin interface. Via MCP, giving and taking roles
- * also needs approvals:decide: a role can make somebody an approver, and an AI assistant must not do that on its
+ * or take the role administrator: that stays with a person in the admin interface. A token for AI assistants also needs
+ * approvals:decide to give and take roles (on REST as on MCP): a role can make somebody an approver, and an AI assistant must not do that on its
  * own (X05, MI12).
  */
 class RolesController extends ApiController

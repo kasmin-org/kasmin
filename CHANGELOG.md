@@ -14,7 +14,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   to lock a login or lift the lock, to give a supplier or a person an IBAN or another one (also by merging a duplicate that has
   one into a person without), to change who approves an
   automation or one that runs without approval, and to change `mailing_approval_above` or `expense_four_eyes`; it cannot
-  create webhooks or change their address or secret, does not see the reason of a login lock, and is refused (403) while
+  create webhooks or change their address or secret, does not see the reason of a login lock (also not in `GET /audit`), and is refused (403) while
   *AI processing allowed* is "None". New test `RestMcpParityTest`: every tool is called via MCP and the same request directly
   via REST with the same token – status and reason must be the same; new tools are covered without a change.
 - **BREAKING – Health and safety data are a switch of the token:** `health:read` and `health:write` count only with the new

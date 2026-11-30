@@ -995,7 +995,7 @@ What needs more than the scope of the area:
 | Change who approves an automation, or one that runs without approval | `automations:write` | `approvals:decide` | on REST since 0.40 |
 | Change `mailing_approval_above`, `expense_four_eyes` | `settings:write` | `approvals:decide` | on REST since 0.40 |
 | Create a webhook, give it a new address or secret | `settings:write` | not possible | on REST since 0.40 |
-| Read the reason of a login lock | `people:read` | not shown (`null`) | on REST since 0.40 |
+| Read the reason of a login lock | `people:read` (in the audit log: `audit:read`) | not shown (`null`, also in the audit log) | on REST since 0.40 |
 | Use the token at all | – | "AI processing allowed" not "None" | on REST since 0.40 |
 | Retention periods and the other [settings of the admin interface only](#settings-only-in-the-admin-interface) | read: `settings:write` (retention of receipts and IBAN copies) | – | 0.40 (Q42) |
 

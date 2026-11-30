@@ -332,6 +332,16 @@ class RestMcpParityTest extends TestCase
         $this->withToken($assistant)->getJson("/api/v1/people/{$robin->public_id}/login")->assertOk()->assertJsonPath('data.locked.reason', null);
         $this->withToken($this->token(ApiToken::SCOPES, false))->getJson("/api/v1/people/{$robin->public_id}/login")->assertOk()
             ->assertJsonPath('data.locked.reason', 'Somebody else read the mailbox');
+        // Nor through the audit log, which keeps the reason of the lock and of the lock that was lifted.
+        app(LoginLock::class)->unlock($robin, $this->admin, 'Mailbox secured');
+        app(LoginLock::class)->lock($robin, $this->admin, 'Somebody else read the mailbox');
+        $entries = fn (string $token) => collect((array) $this->withToken($token)->getJson('/api/v1/audit?action=login.')->assertOk()->json('data'))
+            ->map(fn (array $e) => [$e['action'], $e['meta']['reason'] ?? $e['meta']['locked']['reason'] ?? null])->all();
+        $this->assertEquals([['login.locked', null], ['login.unlocked', null], ['login.locked', null]], $entries($assistant));
+        $this->assertSameDecision($assistant, 'read_audit_log', ['action' => 'login.'], 200);
+        $this->assertStringNotContainsString('Somebody else', (string) $this->withToken($assistant)->getJson('/api/v1/audit')->getContent());
+        $this->assertEquals([['login.locked', 'Somebody else read the mailbox'], ['login.unlocked', 'Somebody else read the mailbox'], ['login.locked', 'Somebody else read the mailbox']],
+            $entries($this->token(ApiToken::SCOPES, false)));
 
         // Webhooks: no new address and no secret for a token of AI assistants, on REST as on MCP.
         $hook = Webhook::query()->create(['name' => 'crm', 'url' => 'https://hooks.example.org/kasmin', 'events' => ['person.created'], 'secret' => 'top-secret-value', 'active' => true]);

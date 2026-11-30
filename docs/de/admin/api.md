@@ -1026,7 +1026,7 @@ Was mehr braucht als den Scope des Bereichs:
 | Ändern, wer eine Automatisierung freigibt, oder eine, die ohne Freigabe läuft | `automations:write` | `approvals:decide` | in REST seit 0.40 |
 | `mailing_approval_above`, `expense_four_eyes` ändern | `settings:write` | `approvals:decide` | in REST seit 0.40 |
 | Webhook anlegen, neue Adresse oder neues Geheimnis | `settings:write` | nicht möglich | in REST seit 0.40 |
-| Begründung einer Anmeldesperre lesen | `people:read` | nicht gezeigt (`null`) | in REST seit 0.40 |
+| Begründung einer Anmeldesperre lesen | `people:read` (im Audit-Protokoll: `audit:read`) | nicht gezeigt (`null`, auch im Audit-Protokoll) | in REST seit 0.40 |
 | Das Token überhaupt verwenden | – | „KI-Verarbeitung erlaubt“ nicht „Keine“ | in REST seit 0.40 |
 | Aufbewahrungsfristen und die anderen [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung) | lesen: `settings:write` (Aufbewahrung von Belegen und IBAN-Kopien) | – | 0.40 (Q42) |
 

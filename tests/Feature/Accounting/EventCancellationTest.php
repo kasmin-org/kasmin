@@ -159,6 +159,31 @@ class EventCancellationTest extends TestCase
         $this->assertSame(['cancelled', true, 0], [$this->camp->refresh()->status, $this->camp->deferrals_held, JournalEntry::query()->where('kind', 'deferral_manual')->count()]);
     }
 
+    /**
+     * Review 0.42 (F4): the deposits are named as GET /accounting/deferrals lists them – a line sent as it is (its "account" is
+     * the deferral account, "real_account" the one that counts), or {real_account, cost_center} with ids, also via MCP.
+     */
+    public function test_rest_and_mcp_take_the_deposits_as_the_list_names_them(): void
+    {
+        $token = ApiToken::issue($this->admin, 'test', ['events:write', 'finance:write', 'finance:read'])['plain'];
+        $line = collect((array) $this->withToken($token)->getJson('/api/v1/accounting/deferrals')->json('data.0.lines'))->firstWhere('real_account.name', 'Accommodation');
+        $this->assertSame('Prepaid expenses', $line['account']['name'] ?? null);
+        $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['deposits_into_result' => [$line], 'date' => '2027-03-20', 'reason' => 'Lost'])
+            ->assertOk()->assertJsonPath('data.booking.kind', 'deferral_manual');
+        $this->assertSame([0, -40000], [$this->balance('prepaid_expenses'), $this->balance('deferred_income')], 'only the deposit of the line');
+        $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk();
+
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write', 'finance:write'], true)['plain'];
+        $result = (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'cancel_event', 'arguments' => ['event' => $this->camp->public_id,
+                'deposits_into_result' => [['real_account' => Account::system('event_income')->id, 'cost_center' => $this->center->id]], 'date' => '2027-03-21', 'reason' => 'Refunded elsewhere']]])
+            ->assertOk()->json('result.content.0.text'), true);
+        $this->assertSame('cancelled', $result['data']['event']['status'] ?? null);
+        $this->assertSame([0, 0], [$this->balance('prepaid_expenses'), $this->balance('deferred_income')]);
+        $this->assertBalanced();
+    }
+
     public function test_rest_and_mcp_cancel_with_the_deposits_chosen(): void
     {
         $events = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];

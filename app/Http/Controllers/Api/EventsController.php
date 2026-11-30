@@ -104,8 +104,9 @@ class EventsController extends ApiController
 
     /**
      * Cancels the event (status cancelled; 0.42, Q36): Kasmin holds the deposits deferred for it, and books those named in
-     * deposits_into_result into the result now – "all", or a list of {account, cost_center}: the real account (id) and cost
-     * centre (id, null for none) of a deposit as GET /accounting/deferrals lists it – on date (default today, in an open
+     * deposits_into_result into the result now – "all", or a list of {real_account, cost_center}: the real account and cost
+     * centre (ids, or the objects; cost_center null for none) of a deposit as GET /accounting/deferrals lists it ("account" is
+     * taken as the real account too) – on date (default today, in an open
      * period) with reason. The others stay deferred and held. Booking deposits needs finance:write as well. One step: a
      * deposit that cannot be booked leaves the event as it was (422). PATCH with status cancelled holds them too.
      */
@@ -119,16 +120,22 @@ class EventsController extends ApiController
         ]);
         $wanted = $data['deposits_into_result'] ?? [];
         $deposits = app(Cancellation::class)->deposits($model);
-        $wrong = ValidationException::withMessages(['deposits_into_result' => ['Send "all" (or ["all"]) or a list of {account, cost_center}: the real account and cost centre of a deposit as GET /accounting/deferrals lists it.']]);
+        $wrong = ValidationException::withMessages(['deposits_into_result' => ['Send "all" (or ["all"]) or a list of {real_account, cost_center}: the real account and cost centre of a deposit as GET /accounting/deferrals lists it.']]);
         if ($wanted === 'all' || $wanted === ['all']) {
             $keys = array_column($deposits, 'key');
         } elseif (is_array($wanted)) {
             $keys = [];
             foreach ($wanted as $d) {
-                if (! is_array($d) || ! is_numeric($d['account'] ?? null) || (isset($d['cost_center']) && ! is_numeric($d['cost_center']))) {
+                // The real account as GET /accounting/deferrals names it (real_account, its id or the object of the list) or as
+                // account; the cost centre by its id or the object of the list. A line of the list can be sent as it is.
+                $account = is_array($d) ? ($d['real_account'] ?? $d['account'] ?? null) : null;
+                $account = is_array($account) ? ($account['id'] ?? null) : $account;
+                $center = is_array($d) ? ($d['cost_center'] ?? null) : null;
+                $center = is_array($center) ? ($center['id'] ?? null) : $center;
+                if (! is_numeric($account) || ($center !== null && ! is_numeric($center))) {
                     throw $wrong;
                 }
-                $keys[] = Deferrals::key(['account_id' => (int) $d['account'], 'cost_center_id' => isset($d['cost_center']) ? (int) $d['cost_center'] : null]);
+                $keys[] = Deferrals::key(['account_id' => (int) $account, 'cost_center_id' => $center !== null ? (int) $center : null]);
             }
         } else {
             throw $wrong;

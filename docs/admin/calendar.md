@@ -261,8 +261,8 @@ once if that period has begun). What was booked into the result stays there – 
 takes place after all and the deposit was not lost, correct it with the camp house (e.g. a credit note of the supplier) – Kasmin
 never takes such a booking back by itself.
 
-REST: `POST /api/v1/events/{id}/cancel` with `deposits_into_result` = `"all"` or a list of `{account, cost_center}` (the ids of
-`real_account` and `cost_center` in `GET /api/v1/accounting/deferrals`), `date` and `reason` – needs `events:write`, and
+REST: `POST /api/v1/events/{id}/cancel` with `deposits_into_result` = `"all"` or a list of `{real_account, cost_center}` (the ids
+– or the objects – of a line of `GET /api/v1/accounting/deferrals`; a line can be sent as it is), `date` and `reason` – needs `events:write`, and
 `finance:write` for deposits; MCP `cancel_event`. `PATCH /api/v1/events/{id}` with `status` `cancelled` holds the deposits too, another
 status takes the hold back.
 

@@ -236,7 +236,7 @@ Scopes `events:read` / `events:write`.
   onto that cost centre (bookings of the kind `cost_center_move`), closed periods stay
   ([Accounting → Deleting a series](accounting.md#deleting-a-series)). MCP `preview_event_series_deletion`, `delete_event_series`.
 - `POST /events/{id}/cancel` (0.42) cancels an event: Kasmin holds its deferred deposits; `deposits_into_result` = `"all"` or a list
-  of `{account, cost_center}` (the `real_account` and `cost_center` ids of `GET /accounting/deferrals`) books those into the result
+  of `{real_account, cost_center}` (ids or objects of a line of `GET /accounting/deferrals`, which can be sent as it is) books those into the result
   now, with `reason` and `date` (needs `finance:write` as well); one step – a deposit that cannot be booked leaves the event as it
   was. The answer has `event`, `deposits_held` and `booking`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).

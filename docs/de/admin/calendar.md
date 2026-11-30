@@ -280,8 +280,8 @@ Veranstaltung umgebucht (sofort, wenn diese Periode begonnen hat). Was ins Ergeb
 Entscheidung mit eigener Buchung. War die Anzahlung doch nicht verloren, korrigieren Sie das mit dem Lagerhaus (z. B. eine Gutschrift
 der Lieferant:in) – Kasmin nimmt eine solche Buchung nie von selbst zurück.
 
-REST: `POST /api/v1/events/{id}/cancel` mit `deposits_into_result` = `"all"` oder einer Liste von `{account, cost_center}` (die IDs von
-`real_account` und `cost_center` aus `GET /api/v1/accounting/deferrals`), `date` und `reason` – braucht `events:write`, für Anzahlungen
+REST: `POST /api/v1/events/{id}/cancel` mit `deposits_into_result` = `"all"` oder einer Liste von `{real_account, cost_center}` (die IDs
+– oder die Objekte – einer Zeile aus `GET /api/v1/accounting/deferrals`; eine Zeile kann unverändert geschickt werden), `date` und `reason` – braucht `events:write`, für Anzahlungen
 auch `finance:write`; MCP `cancel_event`. `PATCH /api/v1/events/{id}` mit `status` `cancelled` hält die Anzahlungen ebenfalls an, ein
 anderer Status hebt das Anhalten auf.
 

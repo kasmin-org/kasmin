@@ -244,8 +244,8 @@ Scopes `events:read` / `events:write`.
   abgeschlossene Perioden bleiben ([Buchhaltung → Eine Reihe löschen](accounting.md#eine-reihe-löschen)). MCP
   `preview_event_series_deletion`, `delete_event_series`.
 - `POST /events/{id}/cancel` (0.42) sagt eine Veranstaltung ab: Kasmin hält ihre abgegrenzten Anzahlungen an;
-  `deposits_into_result` = `"all"` oder eine Liste von `{account, cost_center}` (die IDs von `real_account` und `cost_center` aus
-  `GET /accounting/deferrals`) bucht diese sofort ins Ergebnis, mit `reason` und `date` (braucht zusätzlich `finance:write`); ein
+  `deposits_into_result` = `"all"` oder eine Liste von `{real_account, cost_center}` (IDs oder Objekte einer Zeile aus
+  `GET /accounting/deferrals`, die unverändert geschickt werden kann) bucht diese sofort ins Ergebnis, mit `reason` und `date` (braucht zusätzlich `finance:write`); ein
   Schritt – lässt sich eine Anzahlung nicht buchen, bleibt die Veranstaltung, wie sie war. Die Antwort enthält `event`,
   `deposits_held` und `booking`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).

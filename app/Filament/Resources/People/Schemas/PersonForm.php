@@ -72,7 +72,8 @@ class PersonForm
                             ->afterStateUpdated(fn (Get $get, Set $set, ?Person $record) => self::suggestPost($get('../../contactPoints'), $set, $record, '../../')),
                         TextInput::make('value')->label(__('admin.person.contact_value'))->required()->maxLength(254)->live(onBlur: true)
                             ->afterStateUpdated(fn (Get $get, Set $set, ?Person $record) => self::suggestPost($get('../../contactPoints'), $set, $record, '../../'))
-                            ->email(fn ($get) => $get('type') === 'email')->tel(fn ($get) => $get('type') === 'phone'),
+                            // A phone number as everywhere else (portal, forms, import, REST): any text up to 40 characters, e.g. "(02133) 40421".
+                            ->email(fn ($get) => $get('type') === 'email')->rule(fn ($get) => $get('type') === 'phone' ? 'max:40' : null),
                         Select::make('purposes')->label(__('admin.person.purposes'))->multiple()->options(__('admin.purposes'))
                             ->default(['login', 'information', 'invoices'])->helperText(__('admin.person.purposes_hint')),
                         Toggle::make('is_primary')->label(__('admin.person.primary')),

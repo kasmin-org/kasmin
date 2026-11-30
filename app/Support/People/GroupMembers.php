@@ -10,6 +10,7 @@ use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Support\Audit\Audit;
 use App\Support\Auth\GroupRoles;
+use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Lists\EventLists;
 use Illuminate\Auth\Access\AuthorizationException;
@@ -287,6 +288,7 @@ class GroupMembers
             return false;
         }
         DB::table('group_memberships')->insert(['group_id' => $group->id, 'person_id' => $personId, 'starts_on' => now()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
+        Permissions::forget(); // roles through the group (V17)
         GroupRoles::membersChanged($group, $personId, true, $source);
         if ($trigger) {
             Triggers::group('on_group_joined', $group, $personId);
@@ -308,6 +310,7 @@ class GroupMembers
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
             ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
         if ($ended > 0) {
+            Permissions::forget(); // roles through the group (V17)
             GroupRoles::membersChanged($group, $personId, false, $source);
             Triggers::group('on_group_left', $group, $personId);
         }

@@ -41,7 +41,7 @@ return [
         'cancel' => 'Cancel this date', 'cancel_event' => 'Cancel the event', 'cancel_hint' => 'The event does not take place. It stays in the lists, the calendar feeds and the public list of dates, marked as cancelled; registration is no longer possible. The other dates stay as they are.',
         'cancel_invoices' => 'It has one open invoice: it stays, but automatic payment reminders and reminder fees stop while the event is cancelled (they go on when it takes place after all).|It has :count open invoices: they stay, but automatic payment reminders and reminder fees stop while the event is cancelled (they go on when it takes place after all).', 'cancel_people' => '{1} One person is registered: tell them, e.g. with a mailing to the participants of the event, and cancel or refund as needed.|[2,*] :count people are registered: tell them, e.g. with a mailing to the participants of the event, and cancel or refund as needed.',
         'cancelled_done' => 'The event is cancelled.', 'reinstate' => 'Take place after all', 'reinstated' => 'The event takes place again (status: :status).',
-        'skipped' => ['closed' => 'cancelled or over', 'rights' => 'you may not edit it', 'registrations' => 'registrations or invoices', 'booked' => 'invoices or bookings name it'],
+        'skipped' => ['closed' => 'cancelled or over', 'rights' => 'you may not edit it', 'registrations' => 'registrations or invoices', 'booked' => 'invoices or bookings name it', 'flat_rates' => 'flat rates are assigned'],
         'text' => [
             'daily' => '{1} Every day|[2,*] Every :n days',
             'weekly' => '{1} Every week on :days|[2,*] Every :n weeks on :days',

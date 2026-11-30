@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
 use App\Models\Payment;
+use App\Support\People\EventMemberships;
 use App\Support\People\Families;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -42,6 +43,12 @@ class Corrections
      */
     public function proposals(Event $event): array
     {
+        return EventMemberships::remembering(fn () => $this->findProposals($event));
+    }
+
+    /** @return list<array{key: string, invoice: Invoice, old: int, new: int, lines: list<array<string, mixed>>}> */
+    private function findProposals(Event $event): array
+    {
         $event->load('roles', 'installments', 'prices');
         $this->remember($event);
         $result = [];
@@ -66,6 +73,11 @@ class Corrections
 
     /** Recalculates the drafts of an event; nothing was sent yet. */
     public function refreshDrafts(Event $event): int
+    {
+        return EventMemberships::remembering(fn () => $this->recalculate($event));
+    }
+
+    private function recalculate(Event $event): int
     {
         $event->load('roles', 'installments', 'prices');
         // The participations, families and paying people of the event once, not again for every draft: the portal and the

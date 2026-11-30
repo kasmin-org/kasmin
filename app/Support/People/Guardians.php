@@ -8,6 +8,7 @@ use App\Mail\LoginLinkMail;
 use App\Models\AuditEvent;
 use App\Models\Consent;
 use App\Models\GuardianInvitation;
+use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Support\Audit\Audit;
@@ -227,12 +228,16 @@ class Guardians
             }
             $invitation->forceFill(['used_at' => now(), 'data' => null])->save();
             app(Guardianships::class)->add($child, $guardian, 'public_form');
+            // The legal guardian agreed to the registrations the minor made through the form: from now on they count as made
+            // by the legal guardian – who pays for them (invoices made from now on) and sees them in the portal, as the
+            // registrations of a child it made itself (0.39.1). Issued invoices stay with the minor.
+            $registrations = Participation::query()->where('person_id', $child->id)->where('registered_by_id', $child->id)->update(['registered_by_id' => $guardian->id]);
             if (! $guardian->hasAddress() && $child->hasAddress()) {
                 $guardian->forceFill(['street' => $child->street, 'postal_code' => $child->postal_code, 'city' => $child->city, 'country' => $child->country])->saveQuietly();
             }
             Consent::query()->create(['person_id' => $guardian->id, 'kind' => 'guardian_consent', 'granted' => true, 'source' => 'link',
                 'text' => mb_substr(trim((string) ($data['consent'] ?? '')).' ('.$child->fullName().')', 0, 1000)]);
-            Audit::record('guardian.consent_confirmed', $child, null, ['guardian' => $guardian->id, 'form' => $data['form'] ?? null], 'system');
+            Audit::record('guardian.consent_confirmed', $child, null, ['guardian' => $guardian->id, 'form' => $data['form'] ?? null, 'registrations' => $registrations], 'system');
             app(Notifier::class)->event('registrations', __('portal.notify_guardian_added', ['name' => $guardian->fullName(), 'children' => $child->fullName()]), url('/admin/people/'.$child->id));
 
             return $guardian;

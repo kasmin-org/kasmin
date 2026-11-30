@@ -6,6 +6,57 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-11-30
+
+### Fixed
+
+- **A cancelled event offers no place (0.36):** a registration cancelled after the event was cancelled no longer makes the
+  automation *Offer free places to the waitlist* offer its place, and a place offered before the cancellation cannot be
+  accepted while the event is cancelled. The proposal to release the places of unpaid invoices waits like the reminders.
+- **The legal guardian a minor named on a public form pays from the confirmation on (0.37):** the registration the minor
+  made through the form stayed the minor's own – later invoices still went to the minor and the legal guardian did not see
+  it in the portal, although the documentation said otherwise. With the confirmation it counts as made by the legal guardian.
+- **Carrying the configuration over to other dates of a recurrence no longer removes assigned flat rates (0.36 × R39):** a
+  date whose flat rates somebody has – also a person who is not registered – keeps its configuration, like a date with
+  registrations (*flat rates are assigned*); before, its rates were replaced and the claims lost the link to their rate.
+- **REST/MCP: a member discount is an amount or a percentage, never both (0.38):** sending one to a role that had the other
+  stored both (the invoice took the amount, the event form could not be saved any more); now the one sent replaces the
+  other, and `null` empties it.
+- **MCP: `list_letters` and `mark_letters_printed` with the finance scopes alone (0.37):** as REST and the page *To print*
+  let the treasurer print the letters about invoices, the tools are now offered with `finance:read`/`finance:write` too
+  (showing only those letters), not only with `mail:read`/`mail:write`.
+- **OpenAPI: the choices of the attendance list (0.36):** `columns`, `groups`, `members` and `blank` of
+  `GET /events/{event}/lists/{key}` and `…/export` are now in the document.
+- **A person with a phone number such as "(02133) 40421" can be saved in the admin interface again (older):** the portal,
+  forms, the import and REST take any phone number up to 40 characters, the person form refused those that did not fit its
+  pattern – even when only the name was changed (also people of the demo data).
+- **Pages of long recurrences no longer time out for people with rights for their own events only (0.36):** the rights of
+  an organiser or a leader were worked out again for every date, field and row – the page *Dates of the recurrence* with 200
+  dates took 75–97 s (over 15 000 queries), the event form of a date 22 s. They are now worked out once per request (and
+  again after a change of events, registrations or roles): about 1 s.
+- **At most 40 letters in one PDF (0.37):** 200 letters with invoices took 70 s and 140 MB in DomPDF – more than a web host
+  allows (the request broke off with 128 MB). *Print all* and `GET /letters/pdf` now offer parts of 40 (`X-Letters-Parts`);
+  address labels of people and groups keep parts of 200, those of the letters follow the parts of the letters.
+- **The attendance list as PDF of a large event within the time of a web host (0.36):** one long table took DomPDF over 30 s
+  and 130 MB for 300 people with all columns; it is now printed as tables of 25 rows (about a page), each with its header:
+  15 s and 42 MB.
+- **The attendance list reads the answers once per registration (0.36):** every question column read all answers of the
+  registration again, every person its custom fields; 300 people with all columns took 6 s and 7 600 queries on each click
+  of the page *Lists* – now 2 s and 1 500.
+- **Invoice runs look up the membership type of a role and who is a member once per run (0.38):** a run for 300
+  registrations asked for the role and its type 1 400 times; the deposit run now takes about 5.5 s instead of 9 s,
+  recalculating the drafts (after every cancellation in the portal) about 8 s instead of 12.
+- **Documentation:** the tables of the API documentation name every MCP tool (also `cancel_advance*` of 0.39 and
+  `whoami`), the scopes and the parity of recurrences, calendar links, letters and the address book; the menu table has
+  *Address book*, *To print* and *Calendar and website*.
+
+### Security
+
+- **The public API of the forms asks for the legal guardian of a minor and the address (0.37):**
+  `POST /api/v1/public/forms/{slug}` (for websites) took a minor's registration without a legal guardian and a form with a
+  required address without one, which the page of the form refuses. It now checks the same answers (422 otherwise);
+  `GET /api/v1/public/forms/{slug}` names `ask_address` and `minors_born_after`.
+
 ## [0.39.0] - 2026-11-30
 
 ### Added
@@ -1687,7 +1738,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.39.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.39.1...develop
+[0.39.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.1
 [0.39.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.0
 [0.38.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.38.0
 [0.37.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.37.0

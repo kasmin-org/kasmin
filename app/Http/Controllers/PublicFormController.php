@@ -163,11 +163,12 @@ class PublicFormController extends Controller
 
     /**
      * The answers. A public form (V9) also takes the address – optional or required, as the form says – and, from a minor,
-     * name, e-mail address and consent of a legal guardian (kept as "guardian").
+     * name, e-mail address and consent of a legal guardian (kept as "guardian"). Also for the public REST API of the forms
+     * (App\Http\Controllers\Api\PublicController): it asks what the page asks.
      *
      * @return array<string, mixed>
      */
-    private function data(Request $request, ?Form $questions, bool $email, bool $birthDate, ?PublicForm $form = null): array
+    public function data(Request $request, ?Form $questions, bool $email, bool $birthDate, ?PublicForm $form = null): array
     {
         if ($questions !== null) {
             $this->answers->normalise($request, $questions);

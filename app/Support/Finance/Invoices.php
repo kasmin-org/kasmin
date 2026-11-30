@@ -13,6 +13,7 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
+use App\Support\People\EventMemberships;
 use App\Support\People\Families;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
@@ -34,6 +35,11 @@ class Invoices
      * instalment yet. Returns the number of invoices created.
      */
     public function draftRun(Event $event, EventInstallment $installment): int
+    {
+        return EventMemberships::remembering(fn () => $this->runDrafts($event, $installment));
+    }
+
+    private function runDrafts(Event $event, EventInstallment $installment): int
     {
         $created = 0;
         $groups = $this->pendingGroups($event, $installment);
@@ -70,6 +76,12 @@ class Invoices
      * @return Collection<string, Collection<int, Participation>>
      */
     public function pendingGroups(Event $event, EventInstallment $installment): Collection
+    {
+        return EventMemberships::remembering(fn () => $this->findPendingGroups($event, $installment));
+    }
+
+    /** @return Collection<string, Collection<int, Participation>> */
+    private function findPendingGroups(Event $event, EventInstallment $installment): Collection
     {
         $event->loadMissing('roles', 'installments');
         $participations = Participation::query()->where('event_id', $event->id)

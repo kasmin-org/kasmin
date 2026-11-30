@@ -141,7 +141,9 @@ Change the date in its form and choose **Save for other dates** instead of *Save
   contact, description, time of day and length, public page, settings of the registration, cancellation terms. The day of
   each date stays; dates such as *registration closes* move with the day of each date.
 - **Also roles, prices, payment plan, questions, registration rounds, documents and flat rates**: copied to the dates nobody
-  is registered for yet and without invoices. Dates with registrations keep theirs – the people registered with them.
+  is registered for yet and without invoices. Dates with registrations keep theirs – the people registered with them. So do
+  dates with a flat rate that somebody has (since 0.39.1; a rate somebody has is never removed, also when the person is
+  not registered, e.g. a driver with *Mileage*): the message says *flat rates are assigned*.
 
 Cancelled and finished dates are never changed, and neither are dates the person may not edit (e.g. somebody else organises
 them now). The message says which dates were left as they are and why. Example: six monthly evenings, the evening of 4 May
@@ -215,6 +217,12 @@ are for events that repeat within a season; both work together – create the fi
   cancelled; the dialog names the number of open invoices. With *Take place after all* they go on (a reminder that became
   due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
   (7 days) nor on 19 February (21 days, with fee); reinstated on 20 February, the reminder of 21 days goes out the next run.
+  The proposal to release the place of an unpaid invoice (automation *Release places of unpaid invoices*) waits too;
+- **the waitlist stands still** (since 0.39.1): a registration cancelled now frees a place, but no automation offers it,
+  and a place offered before the cancellation cannot be accepted (the portal says that registration is not possible at the
+  moment) – the offer stays until its deadline. Example: 20 registered, 3 on the waitlist; the event is cancelled and two
+  people cancel – nobody from the waitlist gets a mail about a place of a cancelled event. With *Take place after all* the
+  daily check offers the free places again;
 - *Take place after all* gives it a status again (e.g. *Registration open*).
 - Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
   open every event for its prices, cannot change its status.

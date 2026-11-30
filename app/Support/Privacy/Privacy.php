@@ -20,6 +20,7 @@ use App\Models\Refund;
 use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
+use App\Support\Auth\Permissions;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Notifier;
 use App\Support\People\Families;
@@ -108,6 +109,7 @@ class Privacy
             }
             $person->emergencyContacts()->delete();
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
+            Permissions::forget();
             DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
             $person->forceFill([
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,

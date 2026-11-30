@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Support\Automations\Approvals;
 use App\Support\Automations\Engine;
 use App\Support\Automations\Families;
+use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Install\AutomationDefaults;
 use App\Support\Install\Defaults;
@@ -384,5 +385,52 @@ class AutomationsTest extends TestCase
         foreach (['/admin/automations', '/admin/automations/'.$automation->id.'/edit', '/admin/automation-runs', '/admin/automation-runs/'.$run->id] as $page) {
             $this->actingAs($this->board)->withSession(['two_factor_passed' => true])->get($page)->assertOk();
         }
+    }
+
+    /**
+     * A cancelled event (0.36) offers no place: a registration cancelled afterwards frees a place, but neither the automation
+     * nor an offer made before the cancellation gives somebody a place in it; "takes place after all" goes on as before.
+     */
+    public function test_a_cancelled_event_offers_no_free_place(): void
+    {
+        $this->automation('waitlist_offers')->update(['mode' => 'automatic']);
+        $a = $this->family('Alpha');
+        $b = $this->family('Beta');
+        $c = $this->family('Gamma');
+        $this->assertSame('waitlist', $c->status);
+        $this->event->update(['status' => 'cancelled']);
+
+        app(Registrations::class)->cancel($a->load('event'));
+        $this->assertSame('waitlist', $c->refresh()->status, 'no offer for a place of a cancelled event');
+        $this->assertSame(0, AutomationRun::query()->count());
+
+        // An offer from before the cancellation cannot be accepted while it is cancelled.
+        $c->update(['status' => 'offered', 'offer_expires_at' => now()->addDays(7)]);
+        try {
+            app(Registrations::class)->answerOffer($c->refresh(), true);
+            $this->fail('accepted an offer of a cancelled event');
+        } catch (RegistrationException) {
+            $this->assertSame('offered', $c->refresh()->status);
+        }
+
+        $this->event->update(['status' => 'open']);
+        app(Registrations::class)->answerOffer($c->refresh(), true);
+        $this->assertSame('registered', $c->refresh()->status);
+        $this->assertSame('registered', $b->refresh()->status);
+    }
+
+    /** Reminders wait while the event is cancelled (0.36, W5) – and so does releasing the place after the last reminder. */
+    public function test_places_of_a_cancelled_event_are_not_released_for_unpaid_invoices(): void
+    {
+        $followup = $this->automation('payment_followup');
+        $p = $this->family('Alpha');
+        $invoice = Invoice::query()->create(['payer_id' => Person::query()->findOrFail($p->person_id)->guardians()->value('people.id'), 'event_id' => $this->event->id, 'type' => 'invoice', 'total_cents' => 10000]);
+        $invoice->lines()->create(['participation_id' => $p->id, 'person_id' => $p->person_id, 'description' => 'Deposit', 'amount_cents' => 10000, 'discount_cents' => 0]);
+        $invoice->forceFill(['status' => 'issued', 'number' => 'R-1', 'issued_on' => now()->subDays(60)->toDateString(), 'due_on' => now()->subDays(50)->toDateString()])->save();
+        $engine = app(Engine::class);
+        $this->assertCount(1, $engine->preview($followup), 'an unpaid invoice of an event that takes place');
+
+        $this->event->update(['status' => 'cancelled']);
+        $this->assertSame([], $engine->preview($followup), 'nothing to release while the event is cancelled');
     }
 }

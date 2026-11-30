@@ -43,7 +43,7 @@ class LettersController extends ApiController
 
     /**
      * One PDF of the letters (ids, comma-separated or as a list; default: all waiting), as "To print" makes it. Marks nothing.
-     * At most 200 letters in one PDF (F10): part (from 1) chooses which 200; the headers X-Letters-Total and X-Letters-Parts say
+     * At most 40 letters in one PDF (F10): part (from 1) chooses which 40; the headers X-Letters-Total and X-Letters-Parts say
      * how many there are.
      */
     public function pdf(Request $request): Response
@@ -67,9 +67,9 @@ class LettersController extends ApiController
      *
      * @return array<string, string>
      */
-    private static function partHeaders(string $what, int $count): array
+    private static function partHeaders(string $what, int $count, ?int $per = null): array
     {
-        return ['X-'.$what.'-Total' => (string) $count, 'X-'.$what.'-Parts' => (string) max(1, count(Letters::parts($count)))];
+        return ['X-'.$what.'-Total' => (string) $count, 'X-'.$what.'-Parts' => (string) max(1, count(Letters::parts($count, $per)))];
     }
 
     /** Marks letters as printed (printed true, the default) or puts them back into the queue (printed false). */
@@ -97,7 +97,8 @@ class LettersController extends ApiController
             'layout' => ['sometimes', 'nullable', Rule::in(array_keys(Labels::LAYOUTS))], 'start' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:24'],
             'part' => ['sometimes', 'nullable', 'integer', 'min:1'],
         ]);
-        // At most 200 labels in one PDF (F10): part (from 1) chooses which 200; X-Labels-Total and X-Labels-Parts say how many.
+        // At most 200 labels of people or a group in one PDF (F10), those of the letters by the parts of the letters (40): part
+        // (from 1) chooses which; X-Labels-Total and X-Labels-Parts say how many.
         $part = (int) ($data['part'] ?? 1);
         if ((bool) ($data['letters'] ?? false)) {
             $this->eitherScope('mail:read', 'finance:read');
@@ -106,16 +107,16 @@ class LettersController extends ApiController
             $found = Labels::ofLetters(Letters::part($all, $part));
         } elseif (isset($data['group'])) {
             $all = Labels::membersOf(Group::query()->findOrFail((int) $data['group']));
-            $parts = self::partHeaders('Labels', $all->count());
-            $found = Labels::ofPeople(Letters::part($all, $part));
+            $parts = self::partHeaders('Labels', $all->count(), Labels::$perPdf);
+            $found = Labels::ofPeople(Letters::part($all, $part, Labels::$perPdf));
         } else {
             $ids = self::publicIds($data['people'] ?? null);
             if ($ids === []) {
                 throw ValidationException::withMessages(['people' => ['Name the people, a group or letters.']]);
             }
             $people = Person::query()->whereIn('public_id', $ids)->whereNull('anonymised_at')->orderBy('last_name')->orderBy('first_name')->get();
-            $parts = self::partHeaders('Labels', $people->count());
-            $found = Labels::ofPeople(Letters::part($people, $part));
+            $parts = self::partHeaders('Labels', $people->count(), Labels::$perPdf);
+            $found = Labels::ofPeople(Letters::part($people, $part, Labels::$perPdf));
         }
         try {
             $pdf = app(Labels::class)->pdf($found['addresses'], (string) ($data['layout'] ?? '3x8'), (int) ($data['start'] ?? 1), 'api');

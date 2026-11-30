@@ -3,10 +3,14 @@
 namespace App\Providers;
 
 use App\Http\Middleware\RequiresAccounting;
+use App\Models\GroupRoleAssignment;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Models\Role;
+use App\Models\RoleAssignment;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
+use App\Support\Auth\Permissions;
 use App\Support\Auth\PersonGuard;
 use App\Support\Auth\PersonProvider;
 use App\Support\Automations\Triggers;
@@ -54,6 +58,8 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(SchemaGuard::class);
+        // The own events of the people asked about in this request or job (Permissions::ownEvents).
+        $this->app->scoped(Permissions::CACHE, fn () => new \ArrayObject);
     }
 
     /** Also called again when the limiter is re-created before installation (EnsureSchemaIsCompatible). */
@@ -89,6 +95,11 @@ class AppServiceProvider extends ServiceProvider
     public function boot(): void
     {
         self::defineLogin();
+        // What the own events of a person depend on (Permissions::ownEvents): a change forgets those worked out so far.
+        foreach ([\App\Models\Event::class, Participation::class, Role::class, RoleAssignment::class, GroupRoleAssignment::class] as $model) {
+            $model::saved(fn () => Permissions::forget());
+            $model::deleted(fn () => Permissions::forget());
+        }
         // PDFs carry only the characters they use, not the whole font: an invoice was 880 KB, every mail with one 1.2 MB.
         config(['dompdf.options.enable_font_subsetting' => true]);
         // Separate rate limits per purpose: anonymous "throttle:x,y" limits share one counter per IP across all

@@ -161,6 +161,7 @@ class OwnEventsTest extends TestCase
         $own = fn (): string => (string) json_encode(Permissions::ownEvents($user));
         $this->assertStringContainsString((string) $this->mine->id, $own());
         $user->roleAssignments()->toBase()->update(['ends_on' => now()->subDay()->toDateString()]);
+        Permissions::forget(); // worked out once per request (0.39.1); a write past the models is seen by the next request
         $this->assertEmpty(json_decode($own(), true));
         $user->roleAssignments()->toBase()->update(['ends_on' => null]);
         auth()->forgetUser();

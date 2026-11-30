@@ -13,8 +13,11 @@ use Illuminate\Contracts\Validation\ValidationRule;
  */
 final class Amount implements ValidationRule
 {
-    /** An amount as sent: whole euros or euros with one or two decimal places, optionally negative. */
-    private const PATTERN = '/^-?\d+(\.\d{1,2})?$/';
+    /**
+     * An amount as sent: whole euros or euros with one or two decimal places, optionally negative; zeros at the end of the
+     * decimal places change nothing ("120.500" is 120.50, as the JSON number 120.500 is).
+     */
+    private const PATTERN = '/^-?\d+(\.\d{1,2}0*)?$/';
 
     /** The rule for a field of money, after 'numeric', 'min' and 'max'. */
     public static function rule(): self

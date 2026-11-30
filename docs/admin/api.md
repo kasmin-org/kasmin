@@ -84,8 +84,8 @@ Base URL `https://your-kasmin.example/api/v1`, header `Authorization: Bearer kas
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`) come in pages:
   `page` and `per_page` (default 50, at most 200) in the query, and `meta` with `total`, `page` and `last_page` in
   the answer. They are sorted newest first, people by name.
-- **Amounts** are in euro with at most two decimal places, as a JSON number or a string: `120`, `120.5`, `"120.50"`. More
-  decimal places are refused with `422` and the message *"The field … is an amount with at most two decimal places (whole
+- **Amounts** are in euro with at most two decimal places, as a JSON number or a string: `120`, `120.5`, `"120.50"` (zeros at
+  the end change nothing: `"120.500"` is 120.50). More decimal places are refused with `422` and the message *"The field … is an amount with at most two decimal places (whole
   cents); 120.005 is not rounded."* (BREAKING 0.40: up to 0.39 they were rounded to whole cents silently, so `0.285` became
   `0.29`). The rule is the same for every field that takes money (prices, discounts, fees, instalments, invoice lines,
   payments, bookings, budgets, allocation keys, expense claims, advances, flat rates, supplier invoices, fixed assets) and for

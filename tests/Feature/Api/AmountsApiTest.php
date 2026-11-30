@@ -26,13 +26,14 @@ class AmountsApiTest extends TestCase
 
     public function test_the_rule_takes_whole_cents_only(): void
     {
-        foreach ([12, 0, -5, 12.3, 12.34, '12.34', '12', '-0.5', 1000000, 0.1 + 0.6] as $valid) {
+        // Zeros at the end of the decimal places change nothing: the string "120.500" counts as the JSON number 120.500 does.
+        foreach ([12, 0, -5, 12.3, 12.34, '12.34', '12', '-0.5', 1000000, 0.1 + 0.6, 120.500, '120.500', '12.3000', '7.00'] as $valid) {
             $this->assertTrue(Amount::valid($valid), var_export($valid, true));
         }
-        foreach ([12.345, '12.345', '0.001', 0.1 + 0.2, '1e3', '12,34', '', 'abc', INF] as $invalid) {
+        foreach ([12.345, '12.345', '0.001', '12.3450', '12.0001', 0.1 + 0.2, '1e3', '12,34', '', 'abc', INF] as $invalid) {
             $this->assertFalse(Amount::valid($invalid), var_export($invalid, true));
         }
-        $this->assertSame([1230, 1234, -50, 0], [Amount::cents(12.3), Amount::cents('12.34'), Amount::cents('-0.5'), Amount::cents(0)]);
+        $this->assertSame([1230, 1234, -50, 0, 12050], [Amount::cents(12.3), Amount::cents('12.34'), Amount::cents('-0.5'), Amount::cents(0), Amount::cents('120.500')]);
     }
 
     public function test_every_field_of_money_has_the_rule_and_is_converted_in_one_place(): void

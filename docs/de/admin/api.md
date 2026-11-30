@@ -85,7 +85,8 @@ Basisadresse `https://your-kasmin.example/api/v1`, Header `Authorization: Bearer
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`), kommen in Seiten:
   `page` und `per_page` (Voreinstellung 50, höchstens 200) in der Anfrage und `meta` mit `total`, `page` und `last_page` in
   der Antwort. Sie sind nach dem Neuesten sortiert, Personen nach Namen.
-- **Beträge** sind in Euro mit höchstens zwei Nachkommastellen, als JSON-Zahl oder als Text: `120`, `120.5`, `"120.50"`. Mehr
+- **Beträge** sind in Euro mit höchstens zwei Nachkommastellen, als JSON-Zahl oder als Text: `120`, `120.5`, `"120.50"` (Nullen am
+  Ende ändern nichts: `"120.500"` ist 120,50). Mehr
   Nachkommastellen werden mit `422` und der Meldung *„Das Feld … ist ein Betrag mit höchstens zwei Nachkommastellen (ganze
   Cent); 120.005 wird nicht gerundet.“* abgelehnt (BREAKING 0.40: bis 0.39 wurde still auf ganze Cent gerundet, aus `0.285`
   wurde `0.29`). Die Regel ist für jedes Feld mit Geld dieselbe (Preise, Ermäßigungen, Gebühren, Raten, Rechnungszeilen,

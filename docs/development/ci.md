@@ -106,9 +106,12 @@ What keeps the processes apart:
   cache prefix.
 - **Time and random data** belong to the process (`travelTo`, `fake()->seed(...)` per test).
 
-The test that brings a backup back in the browser (`DatabaseRestoreTest`, MariaDB/MySQL only) works without a
-transaction on the database named in `DB_DATABASE` itself; it is the only test class doing so, and a class always runs
-in one process.
+Laravel switches to the database of the process only for test classes with a database trait (`RefreshDatabase`,
+`DatabaseMigrations`, …). The classes without one build or empty the database themselves – the installer tests
+(`Schema::dropAllTables()`), `DatabaseRestoreTest` (`migrate:fresh`), `HookTest` – and would otherwise do it on the
+shared database `kasmin` while other processes do the same. `tests/TestCase.php` gives them the database of their
+process as well (and creates it when it is missing), so a process shares one database between its classes exactly as a
+serial run does, and never with another process.
 
 The replay of two camp years (group `replay`) is excluded in `phpunit.xml` and runs in its own CI job with
 `vendor/bin/phpunit --group replay`, not in parallel.

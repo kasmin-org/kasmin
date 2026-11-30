@@ -12,9 +12,15 @@ use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\ParallelTesting;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -29,8 +35,47 @@ abstract class TestCase extends BaseTestCase
     public function createApplication()
     {
         self::useOwnStorageInParallel();
+        $app = parent::createApplication();
+        $this->useOwnDatabaseInParallel($app);
 
-        return parent::createApplication();
+        return $app;
+    }
+
+    /**
+     * Laravel gives a process of a parallel run its own database (<DB_DATABASE>_test_<n>) only for test classes with a
+     * database trait (RefreshDatabase, ...). The classes without one build or empty the database themselves (installer,
+     * restore, hooks: dropAllTables, migrate:fresh) and would do so on the shared database at the same time as other
+     * processes. So they use the database of their process too, created when it is missing – as in a serial run, where
+     * they share the one database with the other tests of the process.
+     */
+    private function useOwnDatabaseInParallel(Application $app): void
+    {
+        $parallel = $app->make(ParallelTesting::class);
+        if (empty($_SERVER['LARAVEL_PARALLEL_TESTING']) || $parallel->token() === false || $parallel->option('without_databases')) {
+            return;
+        }
+        $traits = class_uses_recursive(static::class);
+        foreach ([RefreshDatabase::class, DatabaseMigrations::class, DatabaseTransactions::class, DatabaseTruncation::class] as $trait) {
+            if (isset($traits[$trait])) {
+                return; // Laravel switches these itself
+            }
+        }
+        $config = $app->make('config');
+        $connection = (string) $config->get('database.default');
+        $key = 'database.connections.'.$connection.'.database';
+        $database = (string) $config->get($key);
+        if ($database === ':memory:' || $config->get('database.connections.'.$connection.'.driver') === 'sqlite') {
+            return; // SQLite in memory belongs to the process anyway
+        }
+        $own = $database.'_test_'.$parallel->token();
+        $db = $app->make('db');
+        $db->purge($connection);
+        $base = $db->connection($connection);
+        if ($base->selectOne('SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [$own]) === null) {
+            $base->getSchemaBuilder()->createDatabase($own);
+        }
+        $db->purge($connection);
+        $config->set($key, $own);
     }
 
     private static function useOwnStorageInParallel(): void

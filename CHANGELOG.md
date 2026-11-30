@@ -67,6 +67,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   for the duration (each date makes its own memberships for its day); invoices printed as letters show the member discount as
   a position of its own; `validity` and `consent_text` of membership types are in the OpenAPI document.
 
+### Fixed
+
+- **Demo data:** two legal guardians of the same name in one family got the same login address, so generating the demo could fail (an address is the login of one person only since 0.34); the address now carries the number of the legal guardian.
+
 ## [0.37.0] - 2026-11-30
 
 ### Added

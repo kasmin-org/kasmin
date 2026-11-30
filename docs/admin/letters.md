@@ -168,9 +168,9 @@ letters: five sheets.
 | What | REST | MCP | Scope |
 |---|---|---|---|
 | by post on a person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
-| the letters | `GET /letters` (`status` = `print` (default), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` or `finance:read` (MCP: `mail:read`) |
+| the letters | `GET /letters` (`status` = `print` (default), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` or `finance:read` (MCP the same since 0.39.1) |
 | the PDF | `GET /letters/pdf` (`ids`, default: all waiting; at most 200, `part` = 1, 2 … for more; headers `X-Letters-Total`, `X-Letters-Parts`; marks nothing) | – (a file) | `mail:read` or `finance:read` |
-| mark as printed / put back | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` or `finance:write` (MCP: `mail:write`) |
+| mark as printed / put back | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` or `finance:write` (MCP the same since 0.39.1) |
 | address labels | `GET /labels` (`people` = public ids, or `group` = id, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; at most 200, `part` for more); headers `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (a file) | `people:read` (letters also `mail:read` or `finance:read`) |
 
 The mail log (`GET /outgoing-mails`) lists letters with the status `print` or `printed`.

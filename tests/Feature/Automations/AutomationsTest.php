@@ -424,7 +424,7 @@ class AutomationsTest extends TestCase
     {
         $followup = $this->automation('payment_followup');
         $p = $this->family('Alpha');
-        $invoice = Invoice::query()->create(['payer_id' => $p->person->guardians()->value('people.id'), 'event_id' => $this->event->id, 'type' => 'invoice', 'total_cents' => 10000]);
+        $invoice = Invoice::query()->create(['payer_id' => Person::query()->findOrFail($p->person_id)->guardians()->value('people.id'), 'event_id' => $this->event->id, 'type' => 'invoice', 'total_cents' => 10000]);
         $invoice->lines()->create(['participation_id' => $p->id, 'person_id' => $p->person_id, 'description' => 'Deposit', 'amount_cents' => 10000, 'discount_cents' => 0]);
         $invoice->forceFill(['status' => 'issued', 'number' => 'R-1', 'issued_on' => now()->subDays(60)->toDateString(), 'due_on' => now()->subDays(50)->toDateString()])->save();
         $engine = app(Engine::class);

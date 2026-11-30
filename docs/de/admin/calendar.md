@@ -231,6 +231,13 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   inzwischen fällige Erinnerung geht dann hinaus). Beispiel: Anzahlung fällig am 29. Jänner, abgesagt am 2. Februar – keine
   Erinnerung am 5. Februar (7 Tage) und keine am 19. Februar (21 Tage, mit Gebühr); am 20. Februar findet sie doch statt, die
   Erinnerung nach 21 Tagen geht beim nächsten Lauf hinaus.
+  Auch der Vorschlag, den Platz einer unbezahlten Rechnung freizugeben (Automation *Plätze unbezahlter Rechnungen
+  freigeben*), wartet;
+- **die Warteliste ruht** (seit 0.39.1): Eine jetzt stornierte Anmeldung macht einen Platz frei, aber keine Automation bietet
+  ihn an, und ein vor der Absage angebotener Platz lässt sich nicht annehmen (das Portal sagt, dass eine Anmeldung derzeit
+  nicht möglich ist) – das Angebot bleibt bis zu seiner Frist. Beispiel: 20 angemeldet, 3 auf der Warteliste; die
+  Veranstaltung wird abgesagt, zwei Personen stornieren – niemand von der Warteliste bekommt eine Mail über einen Platz einer
+  abgesagten Veranstaltung. Mit *Findet doch statt* bietet die tägliche Prüfung die freien Plätze wieder an;
 - *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*).
 - Absagen und *Findet doch statt* brauchen *Veranstaltungen: bearbeiten* für die Veranstaltung (auch für die eigenen); Rollen
   der Finanzen, die jede Veranstaltung für ihre Preise öffnen, ändern ihren Status nicht.

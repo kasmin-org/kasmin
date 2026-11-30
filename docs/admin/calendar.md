@@ -215,6 +215,12 @@ are for events that repeat within a season; both work together – create the fi
   cancelled; the dialog names the number of open invoices. With *Take place after all* they go on (a reminder that became
   due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
   (7 days) nor on 19 February (21 days, with fee); reinstated on 20 February, the reminder of 21 days goes out the next run.
+  The proposal to release the place of an unpaid invoice (automation *Release places of unpaid invoices*) waits too;
+- **the waitlist stands still** (since 0.39.1): a registration cancelled now frees a place, but no automation offers it,
+  and a place offered before the cancellation cannot be accepted (the portal says that registration is not possible at the
+  moment) – the offer stays until its deadline. Example: 20 registered, 3 on the waitlist; the event is cancelled and two
+  people cancel – nobody from the waitlist gets a mail about a place of a cancelled event. With *Take place after all* the
+  daily check offers the free places again;
 - *Take place after all* gives it a status again (e.g. *Registration open*).
 - Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
   open every event for its prices, cannot change its status.

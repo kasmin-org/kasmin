@@ -6,6 +6,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **A cancelled event offers no place (0.36):** a registration cancelled after the event was cancelled no longer makes the
+  automation *Offer free places to the waitlist* offer its place, and a place offered before the cancellation cannot be
+  accepted while the event is cancelled. The proposal to release the places of unpaid invoices waits like the reminders.
+
 ## [0.39.0] - 2026-11-30
 
 ### Added

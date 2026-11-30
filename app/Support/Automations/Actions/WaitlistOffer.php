@@ -25,6 +25,10 @@ class WaitlistOffer implements Action
         $days = (int) $automation->setting('offer_days', 7);
         $items = [];
         foreach ($events as $e) {
+            // A cancelled event offers no place (0.36): a registration cancelled after the cancellation frees one.
+            if ($e->status === 'cancelled') {
+                continue;
+            }
             foreach ($e->roles as $role) {
                 $free = $role->bookableLeft();
                 if ($free === null || $free < 1 || ! Rounds::waitlistMoves($e, $role->role_key)) {
@@ -52,6 +56,9 @@ class WaitlistOffer implements Action
         $e = $p?->event;
         if ($p === null || $p->status !== 'waitlist' || $p->skipped_at !== null || $e === null || $person === null) {
             return 'skipped: no longer on the waitlist';
+        }
+        if ($e->status === 'cancelled') {
+            return 'skipped: the event is cancelled';
         }
         $role = $e->roles->firstWhere('role_key', $p->role_key);
         if ($role === null || ($role->bookableLeft() ?? 1) < 1 || ! Rounds::waitlistMoves($e, $p->role_key)) {

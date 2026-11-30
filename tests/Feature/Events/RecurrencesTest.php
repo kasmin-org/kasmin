@@ -2,11 +2,11 @@
 
 namespace Tests\Feature\Events;
 
+use App\Filament\Resources\Events\EventResource;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\EventRecurrencePage;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
-use App\Filament\Resources\Events\EventResource;
 use App\Models\Event;
 use App\Models\EventRecurrence;
 use App\Models\Form;

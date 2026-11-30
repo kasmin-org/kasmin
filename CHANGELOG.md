@@ -38,6 +38,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   without an open period (e.g. early January, before the new period exists) books the move with the day it was made once the
   period is created – no longer with the day the period was created. A day in a period closed meanwhile books today. The
   payment shows the day as `move_due_on` in REST (`GET /payments`) and MCP (`list_payments`).
+- **Rights of the 0.42 actions in the parity of REST and MCP (0.40):** booking the deposits of a cancelled event needs
+  `finance:write` but not `approvals:decide` (it releases no money, like `write_off_deferrals`); switching cost centres on
+  needs `settings:write`; deleting a series with `into` needs `events:write`. The table *Parity of REST and MCP: special
+  rights* (en, de) names them, `RestMcpParityTest` checks them on both ways.
 
 ## [0.41.0] - 2026-11-30
 

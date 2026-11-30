@@ -1026,6 +1026,9 @@ What needs more than the scope of the area:
 | Pay out expense claims already transferred or in cash (`way` `transferred` / `cash`; without `finance:sepa` and without `way` a payout from a bank account is recorded as already transferred) | `finance:write` **and** `approvals:decide` | – | 0.41 (Q34) |
 | SEPA file (`sepa_xml`) of a payout or supplier payment (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **and** `finance:sepa` (`403` without it) | – | 0.40, `way` 0.41 |
 | Book back a payout that came back, ignore an incoming payment, book an outgoing line as `overpaid` (an advance of the difference) – they release no money | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
+| Cancel an event and book its deposits into the result now (`POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`) – like `write_off_deferrals` it releases no money: what was paid stays paid, only its period changes | `events:write` **and** `finance:write` (without deposits: `events:write`) | – | 0.42 (Q36) |
+| Switch cost centres on later (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – a global setting; moves booking lines, no money | `settings:write` (not `finance:write`) | – | 0.42 (Q38) |
+| Delete an event series with `into` (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – moves booking lines onto the new cost centre, no money | `events:write` | – | 0.42 (Q45) |
 | Read or change health and safety data | `health:read` / `health:write` **and** the switch *Health and safety data* | "AI processing allowed" = "All data" | 0.40 |
 | Switch "Use accounting" | `settings:write` **or** `finance:write` | – | 0.40 (Q47) |
 | Give or take roles (also through a group with roles) | `roles:write` | `approvals:decide` | 0.34, on REST since 0.40 |

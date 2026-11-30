@@ -21,4 +21,6 @@ guardians and participants), MariaDB/MySQL, AGPL-3.0. AGENTS.md points here.
   protected and receives releases only. Every PR has a clear title and description (what, why, how tested,
   screenshots for UI), updates `docs/` and `CHANGELOG.md`, and the website repository when needed.
 - **Commits** made with AI help carry the trailer `Co-Authored-By: Claude <noreply@anthropic.com>`.
-- Run tests and static analysis before pushing (see CONTRIBUTING.md).
+- Run tests and static analysis before pushing (see CONTRIBUTING.md). Run the whole suite in parallel:
+  `php artisan test --parallel` (SQLite in memory: `-e DB_CONNECTION=sqlite -e DB_DATABASE=:memory:`; MariaDB/MySQL:
+  one database `kasmin_test_<n>` per process, see `docs/development/ci.md`); single classes with `--filter=…`.

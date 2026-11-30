@@ -28,7 +28,8 @@ class DatabaseBackupTest extends TestCase
         }
         $this->assertStringContainsString('INSERT INTO `migrations`', $sql);
         $this->assertStringEndsWith(DatabaseBackup::END."\n", $sql);
-        $this->assertStringContainsString('FOREIGN_KEY_CHECKS=0', substr($sql, 0, 300));
+        // The dump switches the foreign keys off first (MariaDB/MySQL in the CI, SQLite in a local run).
+        $this->assertStringContainsString(DB::getDriverName() === 'sqlite' ? 'PRAGMA foreign_keys=OFF' : 'FOREIGN_KEY_CHECKS=0', substr($sql, 0, 300));
         foreach (Schema::getTableListing(Schema::getCurrentSchemaName(), schemaQualified: false) as $table) {
             $this->assertSame(DB::table($table)->count(), preg_match_all('/^INSERT INTO `'.preg_quote($table, '/').'` /m', $sql), $table);
         }

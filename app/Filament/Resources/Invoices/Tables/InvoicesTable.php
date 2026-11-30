@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Invoices\Tables;
 use App\Filament\Support\Money;
 use App\Models\Event;
 use App\Models\Invoice;
+use App\Models\Organisation;
 use App\Support\Finance\Invoices;
 use Filament\Actions\BulkAction;
 use Filament\Actions\ViewAction;
@@ -44,6 +45,9 @@ class InvoicesTable
                     ->query(fn (Builder $q) => $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', now()->toDateString())),
                 SelectFilter::make('event_id')->label(__('finance.event'))->options(fn () => Event::query()->orderByDesc('starts_at')->pluck('title', 'id')->all()),
                 SelectFilter::make('type')->label(__('admin.finance.type'))->options(__('finance.type')),
+                // Invoices to an organisation of the address book (V11).
+                SelectFilter::make('organisation_id')->label(__('organisations.singular'))->searchable()
+                    ->options(fn () => Organisation::query()->customers()->orderBy('name')->pluck('name', 'id')->all()),
             ])
             ->recordActions([ViewAction::make()])
             ->toolbarActions([

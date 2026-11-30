@@ -17,7 +17,7 @@ use Illuminate\Support\Carbon;
  *
  * @property int $id
  * @property int $supplier_id
- * @property-read Supplier $supplier the supplier always exists (deleting is restricted)
+ * @property-read Organisation $supplier the supplier always exists (deleting is restricted)
  * @property string $number the number the supplier gave it
  * @property Carbon $issued_on
  * @property Carbon|null $due_on
@@ -50,10 +50,10 @@ class SupplierInvoice extends Model
         return ['issued_on' => 'date', 'due_on' => 'date', 'cancelled_on' => 'date'];
     }
 
-    /** @return BelongsTo<Supplier, $this> */
+    /** @return BelongsTo<Organisation, $this> */
     public function supplier(): BelongsTo
     {
-        return $this->belongsTo(Supplier::class);
+        return $this->belongsTo(Organisation::class);
     }
 
     /** @return BelongsTo<Account, $this> */

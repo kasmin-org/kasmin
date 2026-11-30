@@ -4,6 +4,7 @@ namespace App\Filament\Resources\People\Tables;
 
 use App\Filament\Support\MembershipColumns;
 use App\Filament\Support\PeopleBulkActions;
+use App\Filament\Support\PostalActions;
 use App\Models\Event;
 use App\Models\MembershipType;
 use App\Models\Person;
@@ -47,6 +48,7 @@ class PeopleTable
                 Filter::make('guardians')->label(__('admin.person.filter_guardians'))->visible(fn () => Children::used())
                     ->query(fn (Builder $query) => $query->whereHas('wards')),
                 MembershipColumns::filter(), // V2
+                PostalActions::filter(), // V10
                 // Age at a date (AD11), e.g. "14 to 15 at the start of the camp".
                 Filter::make('age')->schema([
                     TextInput::make('min')->label(__('admin.event.min_age'))->numeric()->minValue(0)->maxValue(120),
@@ -84,6 +86,6 @@ class PeopleTable
                 ]),
             ])
             ->recordActions([ViewAction::make(), EditAction::make()])
-            ->toolbarActions([BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction()])]);
+            ->toolbarActions([BulkActionGroup::make([...PeopleBulkActions::make(), MembershipColumns::endAction(), ...PostalActions::bulk()])]);
     }
 }

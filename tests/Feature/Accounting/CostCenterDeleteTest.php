@@ -20,7 +20,7 @@ use App\Support\Accounting\FixedAssets;
 use App\Support\Accounting\FlatRates;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
+use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -94,7 +94,7 @@ class CostCenterDeleteTest extends TestCase
     public function test_with_a_target_every_document_moves(): void
     {
         $docs = $this->documents();
-        $supplier = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $supplier = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $invoice = app(SupplierInvoices::class)->enter($supplier, ['number' => 'H-1', 'issued_on' => '2027-02-10', 'amount_cents' => 50000, 'text' => 'House',
             'account_id' => Account::query()->where('name', 'Accommodation')->value('id'), 'cost_center_id' => $this->old->id]);
 

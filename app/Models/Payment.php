@@ -19,6 +19,7 @@ use Illuminate\Support\Carbon;
  * @property string $match
  * @property int|null $suggested_invoice_id
  * @property int|null $payer_id whose credit it is (R22): the payer of its invoice, of the refund, or as booked
+ * @property int|null $organisation_id the organisation of its invoice (V11): whose credit it is when it is more than the invoice
  * @property int|null $parent_id
  * @property string|null $note
  * @property int|null $bank_import_id
@@ -51,6 +52,12 @@ class Payment extends Model
     public function payer(): BelongsTo
     {
         return $this->belongsTo(Person::class, 'payer_id');
+    }
+
+    /** @return BelongsTo<Organisation, $this> */
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class);
     }
 
     /** @return BelongsTo<Account, $this> */

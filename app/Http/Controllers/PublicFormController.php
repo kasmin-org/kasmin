@@ -11,8 +11,10 @@ use App\Support\Events\RegistrationException;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Newsletter;
 use App\Support\People\SignUps;
+use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -56,6 +58,9 @@ class PublicFormController extends Controller
             'fields' => $this->forms->questions($form)->fields ?? collect(), 'action' => route('public.form.store', [$form->slug] + (request()->boolean('embed') ? ['embed' => 1] : [])),
             'askNewsletter' => Newsletter::asks($form),
             'askEmail' => true, 'askBirthDate' => $form->kind !== 'newsletter', 'places' => $this->places($form),
+            // V9: the address as the form says; a legal guardian for minors.
+            'askAddress' => $form->asksAddress() ? $form->ask_address : null, 'minorsFrom' => PublicForms::asksGuardian($form) ? PublicForms::minorsBornAfter()->toDateString() : null,
+            'guardianAge' => Settings::int('guardian_until_age'),
         ]);
     }
 
@@ -69,7 +74,7 @@ class PublicFormController extends Controller
         if ((string) $request->input('website') === '') {
             abort_unless($form->state() === 'open', 403);
             try {
-                $data = $this->data($request, $this->forms->questions($form), true, $form->kind !== 'newsletter');
+                $data = $this->data($request, $this->forms->questions($form), true, $form->kind !== 'newsletter', $form);
                 if (! ProofOfWork::valid($request->input('pow'))) {
                     throw ValidationException::withMessages(['pow' => __('public.check_failed')]);
                 }
@@ -143,21 +148,52 @@ class PublicFormController extends Controller
         return view('public.done', ['status' => 'done', 'note' => null, 'title' => $event->title]);
     }
 
-    /** @return array<string, mixed> */
-    private function data(Request $request, ?Form $questions, bool $email, bool $birthDate): array
+    /**
+     * The answers. A public form (V9) also takes the address – optional or required, as the form says – and, from a minor,
+     * name, e-mail address and consent of a legal guardian (kept as "guardian").
+     *
+     * @return array<string, mixed>
+     */
+    private function data(Request $request, ?Form $questions, bool $email, bool $birthDate, ?PublicForm $form = null): array
     {
         if ($questions !== null) {
             $this->answers->normalise($request, $questions);
         }
+        $address = $form?->asksAddress() === true ? $form->ask_address : 'no';
+        $need = $address === 'required' ? 'required' : 'nullable';
+        $minor = $form !== null && $birthDate && PublicForms::asksGuardian($form) && PublicForms::isMinor($request->input('birth_date'));
 
-        return $request->validate([
+        $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
             'phone' => ['nullable', 'string', 'max:40'],
             'privacy' => ['accepted'],
         ] + ($email ? ['email' => ['required', 'email', 'max:254']] : [])
           + ($birthDate ? ['birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01']] : [])
-          + ($questions !== null ? $this->answers->rules($questions) : []));
+          + ($address !== 'no' ? [
+              'street' => [$need, 'required_with:postal_code,city', 'nullable', 'string', 'max:200'], 'postal_code' => [$need, 'required_with:street', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
+              'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', 'size:2', 'alpha'],
+          ] : [])
+          + ($minor ? [
+              'guardian_first_name' => ['required', 'string', 'max:120'], 'guardian_last_name' => ['required', 'string', 'max:120'],
+              'guardian_email' => ['required', 'email', 'max:254'], 'guardian_consent' => ['accepted'],
+          ] : [])
+          + ($questions !== null ? $this->answers->rules($questions) : []), [], $minor ? (array) __('public_minors.attributes') : []);
+        if ($minor) {
+            $data['guardian'] = ['first_name' => trim((string) $data['guardian_first_name']), 'last_name' => trim((string) $data['guardian_last_name']),
+                'email' => Str::lower(trim((string) $data['guardian_email'])), 'consent' => (string) __('public_minors.consent', ['name' => trim($data['guardian_first_name'].' '.$data['guardian_last_name'])])];
+        }
+        unset($data['guardian_first_name'], $data['guardian_last_name'], $data['guardian_email'], $data['guardian_consent']);
+        foreach (['street', 'postal_code', 'city', 'country'] as $field) {
+            if (array_key_exists($field, $data) && blank($data[$field])) {
+                unset($data[$field]);
+            }
+        }
+        if (isset($data['country'])) {
+            $data['country'] = mb_strtoupper((string) $data['country']);
+        }
+
+        return $data;
     }
 
     private function form(string $slug): PublicForm

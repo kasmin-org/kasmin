@@ -159,7 +159,7 @@ return [
         'audiences' => ['guardians' => 'Legal guardians', 'person' => 'The person', 'both' => 'Both'],
         'categories' => ['registration' => 'Registration', 'waitlist' => 'Waitlist', 'invoice' => 'Invoice', 'reminder' => 'Reminder', 'safety_sheet' => 'Safety sheet', 'event_information' => 'Event information', 'newsletter' => 'Newsletter', 'notification' => 'Notification', 'system' => 'System'],
         'mailing_status' => ['paused' => 'Paused', 'waiting' => 'Waiting for approval', 'draft' => 'Draft', 'prepared' => 'Prepared', 'sending' => 'Sending', 'sent' => 'Sent', 'cancelled' => 'Cancelled'],
-        'statuses' => ['paused' => 'Paused', 'held' => 'Held', 'queued' => 'Queued', 'sending' => 'Sending', 'sent' => 'Sent', 'failed' => 'Failed', 'bounced' => 'Bounced', 'cancelled' => 'Cancelled'],
+        'statuses' => ['paused' => 'Paused', 'held' => 'Held', 'queued' => 'Queued', 'sending' => 'Sending', 'sent' => 'Sent', 'failed' => 'Failed', 'bounced' => 'Bounced', 'cancelled' => 'Cancelled', 'print' => 'To print', 'printed' => 'Printed'],
         'kinds' => ['transactional' => 'Single mail', 'mailing' => 'Mailing', 'newsletter' => 'Newsletter', 'notification' => 'Notification'],
         'hints' => [
             'is_default' => 'Used for mails without their own sender profile.', 'reply_to' => 'Where answers go if not to the sender address. Empty = to the sender address.',

@@ -26,9 +26,9 @@ use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\Organisations;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Lists\ListTable;
@@ -428,7 +428,7 @@ class AnnualReportsTest extends TestCase
         $period = $this->year();
         $this->book('2027-01-01', ['bank' => 200000, 'funds' => -200000], 'opening');
         $this->on('2027-03-01');
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => '2027-118', 'issued_on' => '2027-03-01', 'amount_cents' => 50000, 'text' => 'Food for the camp',
             'account_id' => Account::query()->where('name', 'Food')->value('id')]);
         $this->on('2027-03-10');

@@ -5,9 +5,9 @@ namespace Tests\Feature\Api;
 use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\JournalLine;
+use App\Models\Organisation;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\TransferBatch;
 use App\Support\Accounting\Periods;
@@ -75,37 +75,37 @@ class SupplierInvoicesApiTest extends TestCase
     {
         $token = $this->token();
         $read = $this->token(['finance:read']);
-        $this->withToken($read)->postJson($this->url('/suppliers'), ['name' => 'Hillside Lodge'])->assertForbidden();
-        $lodge = $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'Hillside Lodge', 'iban' => 'AT48 3200 0000 1234 5864', 'customer_number' => 'K-4711'])
+        $this->withToken($read)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Hillside Lodge'])->assertForbidden();
+        $lodge = $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT48 3200 0000 1234 5864', 'customer_number' => 'K-4711'])
             ->assertCreated()->json('data');
         $this->assertSame(['AT** **** **** **** 5864', 'K-4711', 0, true, true], [$lodge['iban'], $lodge['customer_number'], $lodge['open'], $lodge['active'], $lodge['deletable']]);
-        $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'hillside lodge'])->assertUnprocessable();
-        $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'Bad', 'iban' => 'AT00 1234'])->assertUnprocessable();
-        $this->withToken($read)->getJson($this->url('/suppliers'))->assertOk()->assertJsonPath('data.0.name', 'Hillside Lodge')->assertJsonMissing(['iban' => 'AT483200000012345864']);
+        $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'hillside lodge'])->assertUnprocessable();
+        $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Bad', 'iban' => 'AT00 1234'])->assertUnprocessable();
+        $this->withToken($read)->getJson('/api/v1/organisations')->assertOk()->assertJsonPath('data.0.name', 'Hillside Lodge')->assertJsonMissing(['iban' => 'AT483200000012345864']);
 
-        $this->withToken($token)->patchJson($this->url('/suppliers/Hillside Lodge'), ['email' => 'office@example.org'])->assertOk()->assertJsonPath('data.iban', 'AT** **** **** **** 5864');
-        $this->withToken($token)->patchJson($this->url('/suppliers/'.$lodge['id']), ['iban' => null])->assertOk()->assertJsonPath('data.iban', null);
-        $this->withToken($token)->patchJson($this->url('/suppliers/Nobody'), ['email' => 'x@example.org'])->assertNotFound();
+        $this->withToken($token)->patchJson('/api/v1/organisations/Hillside Lodge', ['email' => 'office@example.org'])->assertOk()->assertJsonPath('data.iban', 'AT** **** **** **** 5864');
+        $this->withToken($token)->patchJson('/api/v1/organisations/'.$lodge['id'], ['iban' => null])->assertOk()->assertJsonPath('data.iban', null);
+        $this->withToken($token)->patchJson('/api/v1/organisations/Nobody', ['email' => 'x@example.org'])->assertNotFound();
 
         $mcp = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true);
-        $this->assertSame('DE** **** **** **** **30 00', $this->tool($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'iban' => 'DE89370400440532013000'])['data']['iban'] ?? null);
-        $cleared = (array) ($this->tool($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'clear' => ['iban', 'email']])['data'] ?? []);
+        $this->assertSame('DE** **** **** **** **30 00', $this->tool($mcp, 'update_organisation', ['organisation' => 'Hillside Lodge', 'iban' => 'DE89370400440532013000'])['data']['iban'] ?? null);
+        $cleared = (array) ($this->tool($mcp, 'update_organisation', ['organisation' => 'Hillside Lodge', 'clear' => ['iban', 'email']])['data'] ?? []);
         $this->assertArrayHasKey('email', $cleared);
         $this->assertSame([null, null], [$cleared['email'], $cleared['iban']]);
-        $this->assertSame('Rapid Coaches', $this->tool($mcp, 'create_supplier', ['name' => 'Rapid Coaches'])['data']['name'] ?? null);
-        $this->assertSame(['Hillside Lodge', 'Rapid Coaches'], array_column($this->tool($mcp, 'list_suppliers', ['active' => true])['data'] ?? [], 'name'));
+        $this->assertSame('Rapid Coaches', $this->tool($mcp, 'create_organisation', ['is_supplier' => true, 'name' => 'Rapid Coaches'])['data']['name'] ?? null);
+        $this->assertSame(['Hillside Lodge', 'Rapid Coaches'], array_column($this->tool($mcp, 'list_organisations', ['active' => true])['data'] ?? [], 'name'));
 
         $this->invoice($token, 'Hillside Lodge', '2027-118', 100)->assertCreated();
-        $this->withToken($token)->deleteJson($this->url('/suppliers/Hillside Lodge'))->assertUnprocessable();
-        $this->tool($mcp, 'delete_supplier', ['supplier' => 'Rapid Coaches']);
-        $this->assertSame(['Hillside Lodge'], Supplier::query()->pluck('name')->all());
+        $this->withToken($token)->deleteJson('/api/v1/organisations/Hillside Lodge')->assertUnprocessable();
+        $this->tool($mcp, 'delete_organisation', ['organisation' => 'Rapid Coaches']);
+        $this->assertSame(['Hillside Lodge'], Organisation::query()->pluck('name')->all());
     }
 
     public function test_invoices_are_entered_paid_cancelled_and_reversed_and_the_sepa_file_is_not_for_mcp(): void
     {
         $token = $this->token();
-        $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864'])->assertCreated();
-        $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000'])->assertCreated();
+        $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864'])->assertCreated();
+        $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000'])->assertCreated();
         $house = $this->invoice($token, 'Hillside Lodge', '2027-118', 2400)->assertCreated()->json('data');
         $this->assertSame(['open', 2400, 2400, 'Accommodation', false], [$house['status'], $house['amount'], $house['open'], $house['account']['name'], $house['overdue']]);
         $this->invoice($token, 'Hillside Lodge', '2027-118', 2400)->assertUnprocessable()->assertJsonPath('message', 'The invoice 2027-118 of Hillside Lodge has already been entered.');
@@ -162,24 +162,24 @@ class SupplierInvoicesApiTest extends TestCase
     public function test_via_mcp_an_iban_needs_approvals_decide_and_no_sepa_file_is_made(): void
     {
         $token = $this->token();
-        $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864'])->assertCreated();
+        $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864'])->assertCreated();
         $mcp = $this->token(['finance:read', 'finance:write'], true);
 
         // A prompt injection must not send the next payment elsewhere: a new or other IBAN is refused without approvals:decide.
-        $this->assertStringContainsString('approvals:decide', $this->refused($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'iban' => 'DE89370400440532013000']));
-        $this->assertStringContainsString('approvals:decide', $this->refused($mcp, 'create_supplier', ['name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']));
-        $this->assertSame('AT483200000012345864', Supplier::query()->sole()->iban);
+        $this->assertStringContainsString('approvals:decide', $this->refused($mcp, 'update_organisation', ['organisation' => 'Hillside Lodge', 'iban' => 'DE89370400440532013000']));
+        $this->assertStringContainsString('approvals:decide', $this->refused($mcp, 'create_organisation', ['is_supplier' => true, 'name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']));
+        $this->assertSame('AT483200000012345864', Organisation::query()->sole()->iban);
         // The same IBAN again (also written differently), other fields and removing the IBAN are fine.
-        $this->tool($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'iban' => 'at48 3200 0000 1234 5864', 'email' => 'office@example.org']);
-        $this->assertSame(['AT483200000012345864', 'office@example.org'], [Supplier::query()->sole()->iban, Supplier::query()->sole()->email]);
-        $this->assertSame('Rapid Coaches', $this->tool($mcp, 'create_supplier', ['name' => 'Rapid Coaches'])['data']['name'] ?? null);
-        $this->tool($mcp, 'update_supplier', ['supplier' => 'Hillside Lodge', 'clear' => ['iban']]);
-        $this->assertNull(Supplier::query()->where('name', 'Hillside Lodge')->value('iban'));
+        $this->tool($mcp, 'update_organisation', ['organisation' => 'Hillside Lodge', 'iban' => 'at48 3200 0000 1234 5864', 'email' => 'office@example.org']);
+        $this->assertSame(['AT483200000012345864', 'office@example.org'], [Organisation::query()->sole()->iban, Organisation::query()->sole()->email]);
+        $this->assertSame('Rapid Coaches', $this->tool($mcp, 'create_organisation', ['is_supplier' => true, 'name' => 'Rapid Coaches'])['data']['name'] ?? null);
+        $this->tool($mcp, 'update_organisation', ['organisation' => 'Hillside Lodge', 'clear' => ['iban']]);
+        $this->assertNull(Organisation::query()->where('name', 'Hillside Lodge')->value('iban'));
         // The REST API keeps finance:write for it (a human integration), and MCP with approvals:decide may.
-        $this->withToken($token)->patchJson($this->url('/suppliers/Hillside Lodge'), ['iban' => 'AT483200000012345864'])->assertOk();
+        $this->withToken($token)->patchJson('/api/v1/organisations/Hillside Lodge', ['iban' => 'AT483200000012345864'])->assertOk();
         $decider = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true);
-        $this->tool($decider, 'update_supplier', ['supplier' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
-        $this->assertSame('DE89370400440532013000', Supplier::query()->where('name', 'Rapid Coaches')->value('iban'));
+        $this->tool($decider, 'update_organisation', ['organisation' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
+        $this->assertSame('DE89370400440532013000', Organisation::query()->where('name', 'Rapid Coaches')->value('iban'));
 
         // No SEPA file via MCP: the payment would count as paid while nobody ever gets the file.
         $house = $this->invoice($token, 'Hillside Lodge', '2027-118', 2400)->assertCreated()->json('data');
@@ -195,7 +195,7 @@ class SupplierInvoicesApiTest extends TestCase
     public function test_a_typed_booking_names_the_supplier_only_on_the_payables(): void
     {
         $token = $this->token();
-        $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'Hillside Lodge'])->assertCreated();
+        $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Hillside Lodge'])->assertCreated();
         $this->withToken($token)->postJson($this->url('/bookings'), ['date' => '2027-01-01', 'text' => 'Opening', 'lines' => [
             ['account' => 'Funds (equity)', 'debit' => 300], ['account' => 'Payables to suppliers', 'credit' => 300, 'supplier' => 'Hillside Lodge'],
         ]])->assertCreated()->assertJsonPath('data.lines.1.supplier.name', 'Hillside Lodge');

@@ -19,7 +19,7 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
+use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -274,7 +274,7 @@ class FixedAssetsTest extends TestCase
     public function test_the_acquisition_from_a_supplier_invoice_and_a_cash_discount_lower_the_cost(): void
     {
         $this->years(2027, 2027);
-        $rental = app(Suppliers::class)->create(['name' => 'Tent Rental Ltd']);
+        $rental = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Tent Rental Ltd']);
         $invoice = app(SupplierInvoices::class)->enter($rental, [
             'number' => 'T-15', 'issued_on' => '2027-03-15', 'amount_cents' => 122450, 'account_id' => Account::system('fixed_assets')->id,
             'cost_center_id' => $this->camp->id, 'text' => 'Tent', 'asset' => ['useful_life_years' => 5],

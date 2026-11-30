@@ -84,7 +84,8 @@ class Mailings
 
                 continue;
             }
-            $targets = match ($subscribed !== null || in_array($subject->id, $private, true) ? 'person' : $mailing->routing) {
+            $route = $subscribed !== null || in_array($subject->id, $private, true) ? 'person' : $mailing->routing;
+            $targets = match ($route) {
                 'person' => [$subject],
                 'both' => array_merge([$subject], $subject->guardians->all()),
                 default => $subject->guardians->isNotEmpty() ? $subject->guardians->all() : [$subject],
@@ -95,12 +96,17 @@ class Mailings
 
                     continue;
                 }
-                if ($target->primaryEmail() === null) {
+                // By post (V10): a letter of the print queue; a newsletter is never a letter. To "person and legal guardians" a
+                // person without e-mail address gets no letter of its own while its legal guardians get the mailing (as Routing,
+                // F4): a child entered without e-mail address is suggested "by post".
+                $guardiansGetIt = $route === 'both' && $target->id === $subject->id && $subject->guardians->isNotEmpty() && $target->primaryEmail() === null;
+                $letter = $target->postal_mail && $subscribed === null && ! $guardiansGetIt;
+                if ($target->primaryEmail() === null && ! $letter) {
                     $excluded[] = ['person' => $target, 'reason' => 'no_email'];
 
                     continue;
                 }
-                if ($target->contactPoints()->where('type', 'email')->where('value', $target->primaryEmail())->whereNotNull('bounced_at')->exists()) {
+                if (! $letter && $target->contactPoints()->where('type', 'email')->where('value', $target->primaryEmail())->whereNotNull('bounced_at')->exists()) {
                     $excluded[] = ['person' => $target, 'reason' => 'bad_address'];
 
                     continue;
@@ -197,7 +203,9 @@ class Mailings
 
     public function send(Mailing $mailing): int
     {
-        $count = $mailing->mails()->where('status', 'held')->update(['status' => 'queued', 'send_after' => $mailing->getAttribute('scheduled_at')]);
+        // Letters go to the print queue (V10), mails to the queue of the mail account.
+        $letters = $mailing->mails()->where('status', 'held')->where('channel', 'post')->update(['status' => 'print']);
+        $count = $letters + $mailing->mails()->where('status', 'held')->update(['status' => 'queued', 'send_after' => $mailing->getAttribute('scheduled_at')]);
         $mailing->forceFill(['status' => 'sending', 'sent_at' => now()])->save();
 
         return $count;
@@ -220,9 +228,11 @@ class Mailings
         return $count;
     }
 
+    /** Stops what is not out yet: the mails, and the letters not printed yet (V10, F3) – they never go into the post. */
     public function cancel(Mailing $mailing): void
     {
-        $mailing->mails()->whereIn('status', ['held', 'queued', 'paused'])->update(['status' => 'cancelled']);
+        $mailing->mails()->where(fn ($q) => $q->whereIn('status', ['held', 'queued', 'paused'])->orWhere(fn ($q) => $q->where('channel', 'post')->where('status', 'print')))
+            ->update(['status' => 'cancelled']);
         $mailing->forceFill(['status' => 'cancelled'])->save();
     }
 }

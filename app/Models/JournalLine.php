@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int|null $fund_id
  * @property int|null $person_id
  * @property int|null $supplier_id
+ * @property int|null $organisation_id the organisation of the address book on the receivables and credits (V11)
  * @property string|null $text
  * @property int|null $event_id the event the line is for (0.33)
  * @property int|null $deferred_account_id for a line on prepaid expenses or deferred income: the real account it is moved to (0.33)
@@ -69,9 +70,15 @@ class JournalLine extends Model
         return $this->belongsTo(Event::class);
     }
 
-    /** @return BelongsTo<Supplier, $this> */
+    /** @return BelongsTo<Organisation, $this> */
     public function supplier(): BelongsTo
     {
-        return $this->belongsTo(Supplier::class);
+        return $this->belongsTo(Organisation::class, 'supplier_id');
+    }
+
+    /** @return BelongsTo<Organisation, $this> the organisation (customer) of a line on the receivables or credits (V11) */
+    public function organisation(): BelongsTo
+    {
+        return $this->belongsTo(Organisation::class);
     }
 }

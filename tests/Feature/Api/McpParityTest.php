@@ -68,6 +68,8 @@ class McpParityTest extends TestCase
         'GET /invoices/{invoice}/pdf' => 'binary PDF; the data of the invoice is in get_invoice',
         'GET /events/{event}/lists/{key}/export' => 'binary file (PDF, XLSX, CSV); the rows of the list are in get_event_list',
         'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
+        'GET /letters/pdf' => 'binary PDF of the letters to print; the letters are in list_letters',
+        'GET /labels' => 'binary PDF of address labels',
         // The signing secret is shown exactly once and belongs to the human who sets up the receiving system; an
         // assistant must also not be able to send data of the organisation to an address of its choice.
         'POST /webhooks' => 'answers with the signing secret, shown once; creates a new address that receives data',
@@ -105,11 +107,11 @@ class McpParityTest extends TestCase
     private const ACCOUNTING_TOOLS = [
         'finance:read' => ['list_accounts', 'list_cost_centers', 'list_funds', 'list_periods', 'check_booking_date', 'get_allocation_keys', 'close_period_preview', 'list_bookings', 'get_booking',
             'get_report', 'get_report_pack', 'export_journal',
-            'list_suppliers', 'list_supplier_invoices', 'list_fixed_assets', 'list_deferrals', 'list_outgoing_payments', 'list_outgoing_payment_candidates', 'list_payouts_not_on_statement'],
+            'list_supplier_invoices', 'list_fixed_assets', 'list_deferrals', 'list_outgoing_payments', 'list_outgoing_payment_candidates', 'list_payouts_not_on_statement'],
         'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind', 'set_cost_center_active',
             'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
             'save_allocation_key', 'copy_budgets', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
-            'create_supplier', 'update_supplier', 'delete_supplier', 'create_supplier_invoice', 'pay_supplier_invoice', 'pay_supplier_invoices', 'cancel_supplier_invoice', 'reverse_supplier_payment',
+            'create_supplier_invoice', 'pay_supplier_invoice', 'pay_supplier_invoices', 'cancel_supplier_invoice', 'reverse_supplier_payment',
             'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals', 'write_off_deferrals',
             'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments'],
     ];
@@ -131,6 +133,16 @@ class McpParityTest extends TestCase
         'people:read' => ['get_login'],
         'people:write' => ['set_early_login'],
         'logins:write,approvals:decide' => ['lock_login', 'unlock_login'],
+    ];
+
+    /**
+     * The tools of 0.35 for the address book of organisations (V11) and the letters (V10), by the scopes they need via MCP.
+     */
+    private const POST_TOOLS = [
+        'finance:read' => ['list_organisations', 'get_organisation'],
+        'finance:write' => ['create_organisation', 'update_organisation', 'delete_organisation'],
+        'mail:read' => ['list_letters'],
+        'mail:write' => ['mark_letters_printed'],
     ];
 
     /**
@@ -353,7 +365,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(82, $new);
-        $this->assertCount(242, $names);
+        $this->assertCount(245, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -707,6 +719,24 @@ class McpParityTest extends TestCase
         }
         // Roles of groups also need approvals:decide via MCP.
         $this->assertNotContains('assign_group_role', $this->listed($this->token(['people:read', 'roles:write'])));
+    }
+
+    public function test_tools_of_the_address_book_and_the_letters_are_listed_by_scope(): void
+    {
+        $scopes = array_values(array_unique(explode(',', implode(',', array_keys(self::POST_TOOLS)))));
+        $all = $this->listed($this->token($scopes));
+        $without = $this->listed($this->token(['automations:run']));
+        $none = $this->token(['automations:run']);
+        foreach (self::POST_TOOLS as $needed => $tools) {
+            foreach ($tools as $name) {
+                $this->assertContains($name, $all, "{$name} is offered with its scopes");
+                $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
+                $this->refused($none, $name, ['organisation' => 1, 'name' => 'x', 'ids' => [1], 'person' => 'x'], 'refused without its scope');
+            }
+        }
+        // The address book is part of the invoicing: also without the accounting.
+        Settings::set('use_accounting', '0');
+        $this->assertContains('list_organisations', $this->listed($this->token(['finance:read'])));
     }
 
     public function test_tools_of_the_login_are_listed_by_scope(): void

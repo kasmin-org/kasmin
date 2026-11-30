@@ -40,8 +40,9 @@ use RuntimeException;
  * e-mail address; families are not stored, R2), groups (comma-separated),
  * membership_type, membership_start, membership_end, guardian1_first_name, guardian1_last_name, guardian1_email,
  * guardian1_phone, guardian2_… (same), guardian1_name / guardian2_name (full name in one field), participations
- * ("Event title:role:status;…"), and custom fields as "field:<internal key, id or exact name>" (V8; an empty cell
- * leaves the value as it is).
+ * ("Event title:role:status;…"), custom fields as "field:<internal key, id or exact name>" (V8; an empty cell
+ * leaves the value as it is) and postal_mail (yes/no: letters instead of mails, V10; empty: a new person without e-mail
+ * address and without legal guardians gets letters, an existing one keeps what it has).
  */
 class PeopleImporter
 {
@@ -56,7 +57,7 @@ class PeopleImporter
         'family', 'groups', 'membership_type', 'membership_start', 'membership_end',
         'guardian1_first_name', 'guardian1_last_name', 'guardian1_email', 'guardian1_phone',
         'guardian2_first_name', 'guardian2_last_name', 'guardian2_email', 'guardian2_phone', 'participations',
-        'guardian1_name', 'guardian2_name',
+        'guardian1_name', 'guardian2_name', 'postal_mail',
     ];
 
     /** @var array<string, Person> people created or found during one run, by guardian key */
@@ -245,6 +246,11 @@ class PeopleImporter
                 $guardian->forceFill($address)->save();
             }
         }
+        // By post (V10): as the row says; without a value suggested for a new person nobody else gets the mails of.
+        $post = $row['postal_mail'] ?? null;
+        if (is_bool($post) || ($created && ! $isChild && empty($row['email']))) {
+            $person->forceFill(['postal_mail' => is_bool($post) ? $post : true])->save();
+        }
         $this->groups($person, (string) ($row['groups'] ?? ''));
         $this->membership($person, $row);
         $this->participations($person, (string) ($row['participations'] ?? ''));
@@ -387,8 +393,24 @@ class PeopleImporter
         }
         $row['locale'] = in_array($row['locale'] ?? null, ['de', 'en'], true) ? $row['locale'] : $locale;
         $row['email'] = ! empty($row['email']) ? Str::lower((string) $row['email']) : null;
+        $row['postal_mail'] = self::yesNo($row['postal_mail'] ?? null);
 
         return $row;
+    }
+
+    /** A yes or no of a cell ("yes", "ja", "1", "x", true / "no", "nein", "0", false); null for an empty or unknown one. */
+    private static function yesNo(mixed $value): ?bool
+    {
+        if (is_bool($value) || $value === null) {
+            return $value;
+        }
+        $text = mb_strtolower(trim((string) $value));
+
+        return match (true) {
+            in_array($text, ['1', 'yes', 'ja', 'x', 'true', 'y', 'j'], true) => true,
+            in_array($text, ['0', 'no', 'nein', 'false', 'n'], true) => false,
+            default => null,
+        };
     }
 
     /**

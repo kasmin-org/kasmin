@@ -11,25 +11,25 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
-#[Name('delete_supplier')]
-#[Description('Deletes a supplier (id or exact name) that has no invoices and no bookings; otherwise it is refused – switch it off with update_supplier instead.')]
+#[Name('delete_organisation')]
+#[Description('Deletes an organisation of the address book (id or exact name) that has no invoices, supplier invoices, payments and bookings; otherwise it is refused – switch it off with update_organisation instead.')]
 #[IsDestructive]
-class DeleteSupplier extends ApiTool
+class DeleteOrganisation extends ApiTool
 {
-    public const ENDPOINT = ['DELETE', '/accounting/suppliers/{supplier}'];
+    public const ENDPOINT = ['DELETE', '/organisations/{organisation}'];
 
     protected string $scope = 'finance:write';
 
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->withRecord($this->args($request), 'supplier'));
+        return $this->callEndpoint($this->withRecord($this->args($request), 'organisation'));
     }
 
     /** @return array<string, Type> */
     public function schema(JsonSchema $schema): array
     {
         return [
-            'supplier' => $schema->string()->description('id or exact name of the supplier')->required(),
+            'organisation' => $schema->string()->description('id or exact name of the organisation')->required(),
         ];
     }
 }

@@ -26,7 +26,7 @@ class Installer
     }
 
     /**
-     * What the installers ask about the accounting (0.35, Q3b) and their answers when nothing is chosen: the accounting
+     * What the installers ask about the accounting (0.39, Q3b) and their answers when nothing is chosen: the accounting
      * on (as before), budgets, cost centres and funds off. Everything can be changed later in the settings.
      */
     public const ACCOUNTING = ['accounting' => true, 'budgets' => false, 'cost_centers' => false, 'funds' => false];

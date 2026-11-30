@@ -78,7 +78,7 @@ class AccountingReportsPage extends Page
     {
         $this->report = (string) request()->query('report', 'balance');
         if ($this->report === 'budget' && ! Accounting::budgets()) {
-            $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.35)
+            $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
         }
         $this->account = request()->integer('account') ?: null;
         $current = Period::of(now()) ?? Period::query()->orderByDesc('ends_on')->first();
@@ -95,7 +95,7 @@ class AccountingReportsPage extends Page
 
         return array_filter($all, fn (string $key) => match ($key) {
             'cost_centers' => Accounting::costCenters(),
-            'budget' => Accounting::budgets(), // 0.35: "Use budgets"
+            'budget' => Accounting::budgets(), // 0.39: "Use budgets"
             'funds' => Accounting::funds(),
             default => true,
         }, ARRAY_FILTER_USE_KEY);

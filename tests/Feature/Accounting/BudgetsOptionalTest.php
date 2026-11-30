@@ -29,7 +29,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * 0.35 (Q3b): "Use budgets" in the global settings, only with the accounting. Off, nothing of the budgets is shown – no
+ * 0.39 (Q3b): "Use budgets" in the global settings, only with the accounting. Off, nothing of the budgets is shown – no
  * dialog, no taking over, no checkbox for a new period, no report, no columns, not in the report pack – and REST and MCP
  * answer 409; the stored budgets stay and are there again when it is switched on. Existing installations keep them on
  * when they have budgets.

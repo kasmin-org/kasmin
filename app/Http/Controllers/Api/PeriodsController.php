@@ -59,7 +59,7 @@ class PeriodsController extends AccountingController
     }
 
     /**
-     * "Use budgets" (0.35): while it is off, the endpoints of the budgets answer 409 with the reason – after the scope, so a
+     * "Use budgets" (0.39): while it is off, the endpoints of the budgets answer 409 with the reason – after the scope, so a
      * token without it learns nothing. The budgets stored stay.
      */
     private function budgetsUsed(): void
@@ -73,7 +73,7 @@ class PeriodsController extends AccountingController
      * Creates a period. The first one starts the accounting; every further one follows the last without a gap
      * (starts_on may be left out then) and takes over its active cost centres and allocation keys. It starts with no
      * budget; with copy_budgets true (default false) it takes over the budget of the last period (Q3) – only while
-     * "Use budgets" is on (0.35), otherwise 409.
+     * "Use budgets" is on (0.39), otherwise 409.
      */
     public function store(Request $request): JsonResponse
     {
@@ -197,7 +197,7 @@ class PeriodsController extends AccountingController
      * The budget of a period, per cost centre: amount is the planned result (income minus costs, negative for a planned
      * loss); per_account says whether it is the sum of the budgets per account, which accounts lists with the planned
      * amount of each account as the income statement shows it (income and costs positive). While "Use budgets" is off
-     * (0.35): 409.
+     * (0.39): 409.
      */
     public function budgets(string $period): JsonResponse
     {
@@ -213,7 +213,7 @@ class PeriodsController extends AccountingController
      * income or the planned costs as the income statement shows them, usually positive. Amount 0 removes one; what is not
      * listed stays. A cost centre with account budgets has their sum as its planned result: a planned result typed in
      * before is removed, and a different one is refused (422). A budget books nothing, so closed periods can be planned too.
-     * While "Use budgets" is off (0.35): 409.
+     * While "Use budgets" is off (0.39): 409.
      */
     public function saveBudgets(Request $request, string $period): JsonResponse
     {
@@ -253,7 +253,7 @@ class PeriodsController extends AccountingController
      * has values already, only with confirm_overwrite true – without it the answer is 422 with their number (values), and
      * nothing changes. Then the whole budget of the period is replaced. Refused (422) for a closed period, without a
      * period before, or when that has no budget for the active cost centres.
-     * While "Use budgets" is off (0.35): 409.
+     * While "Use budgets" is off (0.39): 409.
      */
     public function copyBudgets(Request $request, string $period): JsonResponse
     {

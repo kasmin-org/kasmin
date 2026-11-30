@@ -28,7 +28,7 @@ return [
         'camp' => 'Children and legal guardians, safety sheet, the roles child and junior counsellor, sibling discount and the automations of a camp.',
         'club' => 'No children and legal guardians; a form "Emergency contact and health" that adults fill in themselves, member number and date of joining as custom fields, membership fees and reminders.',
     ],
-    // 0.35 (Q3b): the accounting and its parts; everything can be changed later in the settings.
+    // 0.39 (Q3b): the accounting and its parts; everything can be changed later in the settings.
     'accounting' => 'Use accounting?',
     'accounting_hint' => 'With the accounting Kasmin keeps the books: periods, bookings, expense claims, suppliers, fixed assets and reports. Without it Kasmin only invoices (invoices, payments, refunds) – useful when the bookkeeping is done in another program. It can be switched on later.',
     'accounting_yes' => 'Yes, use the accounting', 'accounting_no' => 'No, only invoices',

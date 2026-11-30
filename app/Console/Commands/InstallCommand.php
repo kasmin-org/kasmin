@@ -62,7 +62,7 @@ class InstallCommand extends Command
             return self::FAILURE;
         }
 
-        // 0.35 (Q3b): the accounting and, with it, budgets, cost centres and funds; all can be changed later in the settings.
+        // 0.39 (Q3b): the accounting and, with it, budgets, cost centres and funds; all can be changed later in the settings.
         $accounting = $this->accounting();
         if (is_string($accounting)) {
             $this->error($accounting);

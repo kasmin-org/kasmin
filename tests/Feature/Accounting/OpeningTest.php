@@ -245,7 +245,7 @@ class OpeningTest extends TestCase
     }
 
     /**
-     * Q24 (0.35, decision A): a claim of the opening that is rejected afterwards corrects the opening against the general
+     * Q24 (0.39, decision A): a claim of the opening that is rejected afterwards corrects the opening against the general
      * fund – the result of the new period stays untouched.
      */
     public function test_a_rejected_claim_of_the_opening_corrects_the_general_fund_not_the_result(): void

@@ -30,7 +30,7 @@ class EnvConfig
         'KASMIN_LOCALE' => 'default_locale',
         'KASMIN_DEFAULTS' => 'installed_defaults',
         'KASMIN_TEMPLATE' => 'installed_template',
-        'KASMIN_ACCOUNTING' => 'use_accounting', // 0.35 (Q3b): chosen at the set-up like in the installers
+        'KASMIN_ACCOUNTING' => 'use_accounting', // 0.39 (Q3b): chosen at the set-up like in the installers
         'KASMIN_BUDGETS' => 'use_budgets',
         'KASMIN_COST_CENTERS' => 'use_cost_centers',
         'KASMIN_FUNDS' => 'use_funds',
@@ -166,7 +166,7 @@ class EnvConfig
     }
 
     /**
-     * The answers about the accounting given by variables (0.35); the installer uses its defaults for the others. With
+     * The answers about the accounting given by variables (0.39); the installer uses its defaults for the others. With
      * KASMIN_ACCOUNTING=false the variables of its parts are ignored (they are off without the accounting).
      *
      * @return array<string, bool>
@@ -193,7 +193,7 @@ class EnvConfig
     }
 
     /**
-     * What the variables answer in the web installer (0.35): the fields of the form are filled with them, everything can
+     * What the variables answer in the web installer (0.39): the fields of the form are filled with them, everything can
      * still be changed there.
      *
      * @return array<string, string>
@@ -261,7 +261,7 @@ class EnvConfig
                 ? "{$name} differs from the value in the database."
                 : "{$name} is \"{$value}\", but the database contains \"{$stored}\".";
         };
-        // Without the accounting (variable or database) its parts are off whatever the variables say: no warning (0.35).
+        // Without the accounting (variable or database) its parts are off whatever the variables say: no warning (0.39).
         $ignored = self::withoutAccounting() || Settings::get('use_accounting') === '0' ? self::PARTS : [];
         foreach (self::SETTINGS as $name => $key) {
             if (! in_array($name, $ignored, true)) {

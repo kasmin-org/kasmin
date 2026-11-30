@@ -152,14 +152,14 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/divisions/{division}/units', [DivisionsController::class, 'addUnit'])->whereNumber('division');
     Route::patch('/units/{unit}', [DivisionsController::class, 'updateUnit'])->whereNumber('unit');
     Route::delete('/units/{unit}', [DivisionsController::class, 'destroyUnit'])->whereNumber('unit');
-    // Recurring dates (V14, 0.35).
+    // Recurring dates (V14, 0.36).
     Route::get('/recurrences', [RecurrencesController::class, 'index']);
     Route::post('/recurrences', [RecurrencesController::class, 'store']);
     Route::get('/recurrences/{recurrence}', [RecurrencesController::class, 'show'])->whereNumber('recurrence');
     Route::patch('/recurrences/{recurrence}', [RecurrencesController::class, 'update'])->whereNumber('recurrence');
     Route::post('/recurrences/{recurrence}/apply', [RecurrencesController::class, 'apply'])->whereNumber('recurrence');
     Route::delete('/recurrences/{recurrence}', [RecurrencesController::class, 'destroy'])->whereNumber('recurrence');
-    // Calendar feeds (V14, 0.35).
+    // Calendar feeds (V14, 0.36).
     Route::get('/calendar', [CalendarController::class, 'addresses']);
     Route::get('/people/{person}/calendar-link', [CalendarController::class, 'show']);
     Route::delete('/people/{person}/calendar-link', [CalendarController::class, 'destroy']);
@@ -206,7 +206,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     });
 
     // Accounting (E1): references by id or exact name, amounts as decimals.
-    // While "Use accounting" is off (0.33) every endpoint of the accounting answers 409, the budgets also while "Use budgets" is off (0.35).
+    // While "Use accounting" is off (0.33) every endpoint of the accounting answers 409, the budgets also while "Use budgets" is off (0.39).
     Route::prefix('accounting')->middleware(RequiresAccounting::class)->group(function () {
         Route::get('/accounts', [AccountsController::class, 'index']);
         Route::post('/accounts', [AccountsController::class, 'store']);

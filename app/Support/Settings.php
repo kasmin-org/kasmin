@@ -60,7 +60,7 @@ class Settings
         'approval_summary_time' => '07:00', // AT06: one mail with all open approvals at this time; several times with commas; empty = each request at once
         'ai_processing' => 'none', // none, non_confidential, all (MI12)
         'use_accounting' => '1', // 0.33: off = only invoicing (invoices, payments, refunds), no periods, bookings, expense claims, reports
-        'use_budgets' => '0', // 0.35 (Q3b): budgets of the periods; the installer asks, existing installations with budgets keep them on
+        'use_budgets' => '0', // 0.39 (Q3b): budgets of the periods; the installer asks, existing installations with budgets keep them on
         'expense_four_eyes' => '0', // E1d.3: a second person approves expense claims
         'retention_receipt_years' => '7', // R38: receipt files of expense claims and typed bookings; "never" = kept for good
         'retention_iban_days' => '60', // R38, Q17: IBAN copies of paid expense claims, deleted once the bank statement confirms the payout, at the latest these days after it; "never" = kept for good

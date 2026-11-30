@@ -69,7 +69,7 @@ class SettingsController extends ApiController
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
     #[BodyParameter('use_cost_centers', 'Use cost centres.', type: 'boolean')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
-    #[BodyParameter('use_budgets', 'Use budgets (0.35): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
+    #[BodyParameter('use_budgets', 'Use budgets (0.39): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. Via MCP it needs approvals:decide.', type: 'boolean')]
     #[BodyParameter('retention_receipt_years', 'Years receipt files are kept after the calendar year in which the period of their booking ends (1–30); null: kept for good.', type: 'integer')]
     #[BodyParameter('retention_iban_days', 'IBAN copies of paid expense claims are deleted once the bank statement confirms the payout (bank reconciliation), at the latest these days after the payout (0: the night after; default 60); null: kept for good.', type: 'integer')]

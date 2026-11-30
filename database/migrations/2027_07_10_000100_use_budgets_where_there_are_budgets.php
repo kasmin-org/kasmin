@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 0.35 (Q3b): budgets are optional ("Use budgets" in the global settings, off for a new installation unless chosen in the
+ * 0.39 (Q3b): budgets are optional ("Use budgets" in the global settings, off for a new installation unless chosen in the
  * installer). An existing installation that has budgets keeps them on; one without budgets has them off. A value chosen
  * before (the migration ran already, or the installer set it) is never changed.
  */

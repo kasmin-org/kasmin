@@ -15,12 +15,12 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Switches of the accounting (E1e.5, E1f.1, E1h.2): "use accounting" (0.33: off = only invoicing), "use cost centres",
- * "use funds" and "use budgets" (0.35, Q3b). Internally every booking always has a cost centre and every fund line a fund;
+ * "use funds" and "use budgets" (0.39, Q3b). Internally every booking always has a cost centre and every fund line a fund;
  * the switches only show or hide them. Budgets switched off are kept and are there again when switched on.
  */
 final class Accounting
 {
-    /** The setting of "use budgets" (0.35). */
+    /** The setting of "use budgets" (0.39). */
     public const BUDGETS = 'use_budgets';
 
     /** "Use accounting" (0.33): off, Kasmin only invoices – no periods, no bookings, no expense claims, no reports. */
@@ -40,7 +40,7 @@ final class Accounting
     }
 
     /**
-     * "Use budgets" (0.35, Q3b), only with the accounting: off, there is no budget dialog, no taking over from the period
+     * "Use budgets" (0.39, Q3b), only with the accounting: off, there is no budget dialog, no taking over from the period
      * before, no report "Budget (plan and actual)" and no budget columns; REST and MCP answer 409. Stored budgets stay.
      */
     public static function budgets(): bool

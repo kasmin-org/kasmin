@@ -54,7 +54,7 @@ class ReportPack
         }
         $tables['open_items'] = $this->reports->openItems($end);
         $advances = $this->reports->advances($end);
-        if (count($advances->rows) > 1) { // more than the total: advances open on the last day (0.35)
+        if (count($advances->rows) > 1) { // more than the total: advances open on the last day (0.39)
             $tables['advances'] = $advances;
         }
         if (SupplierInvoice::query()->whereDate('issued_on', '<=', $end->toDateString())->exists()) {

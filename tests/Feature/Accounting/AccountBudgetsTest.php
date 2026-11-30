@@ -48,7 +48,7 @@ class AccountBudgetsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('use_cost_centers', '1');
-        Settings::set('use_budgets', '1'); // 0.35: budgets are optional
+        Settings::set('use_budgets', '1'); // 0.39: budgets are optional
         Settings::set('ai_processing', 'non_confidential');
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['locale' => 'en']);

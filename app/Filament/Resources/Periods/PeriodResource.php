@@ -173,7 +173,7 @@ class PeriodResource extends Resource
         return Action::make('budget')->label(__('accounting.periods.budget'))->icon('heroicon-o-chart-bar')->color('gray')
             ->modalWidth('3xl')
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
-            ->visible(fn () => self::canCreate() && Accounting::budgets()) // 0.35: "Use budgets"
+            ->visible(fn () => self::canCreate() && Accounting::budgets()) // 0.39: "Use budgets"
             ->fillForm(function (Period $record) {
                 $budgets = app(Budgets::class);
                 $data = [];

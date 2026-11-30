@@ -5,7 +5,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 0.35 (Q17): IBAN copies of expense claims are deleted once the bank statement confirms the payout, at the latest 60 days
+ * 0.39 (Q17): IBAN copies of expense claims are deleted once the bank statement confirms the payout, at the latest 60 days
  * after it. The default before was 0 (the night after the payout): an installation that still has it gets the new default;
  * another number or "kept for good" stays as it was chosen.
  */

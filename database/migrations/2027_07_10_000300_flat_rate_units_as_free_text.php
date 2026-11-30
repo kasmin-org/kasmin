@@ -6,7 +6,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 0.35 (Q18): the unit of a flat rate is free text with suggestions – the standard units (km, day, night, hour, piece) stay
+ * 0.39 (Q18): the unit of a flat rate is free text with suggestions – the standard units (km, day, night, hour, piece) stay
  * keys and are shown translated, any other unit is stored as typed (up to 30 characters). No unit is a fixed amount without
  * a quantity: the unit "once" of the fixed list before becomes empty.
  */

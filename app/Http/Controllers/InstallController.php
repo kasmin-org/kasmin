@@ -31,7 +31,7 @@ class InstallController extends Controller
             'checks' => $this->requirements->check(),
             'passes' => $this->requirements->passes(),
             'innodb' => app(DatabaseEngine::class)->innoDbAvailable() !== false,
-            'given' => EnvConfig::form(), // in a container: the KASMIN_* variables fill the form (0.35)
+            'given' => EnvConfig::form(), // in a container: the KASMIN_* variables fill the form (0.39)
         ]);
     }
 
@@ -48,7 +48,7 @@ class InstallController extends Controller
             'organisation' => ['required', 'string', 'max:200'],
             'admin_name' => ['required', 'string', 'max:200'],
             'admin_email' => ['required', 'email', 'max:254'],
-            // 0.35 (Q3b): the accounting and, with it, budgets, cost centres and funds (left out: as before, accounting on, the others off).
+            // 0.39 (Q3b): the accounting and, with it, budgets, cost centres and funds (left out: as before, accounting on, the others off).
             'accounting' => ['sometimes', 'in:yes,no'],
             'budgets' => ['sometimes', 'boolean'], 'cost_centers' => ['sometimes', 'boolean'],
             'funds' => ['sometimes', 'boolean', function (string $attribute, mixed $value, \Closure $fail) use ($request) {

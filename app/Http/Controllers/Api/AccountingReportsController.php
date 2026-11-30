@@ -34,16 +34,16 @@ class AccountingReportsController extends AccountingController
      * format csv, xlsx or pdf as the file of Export on the page (logged). report: balance (date), income (period,
      * cost_center), cash – the income and expenditure account (period, cost_center), assets – the statement of assets
      * (date, compare), cost_centers (period), budget (period, cost_center), funds (period), ledger (account, from, to),
-     * open_items (date), advances (date: the advances open on that day, 0.35), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
+     * open_items (date), advances (date: the advances open on that day, 0.39), payables (date: the supplier invoices still to pay), fixed_assets (period: the fixed assets with
      * their book values), journal (period). The date is today and the period the current one unless given. While "Use
-     * budgets" is off (0.35) the report budget answers 409 and cost_centers has no columns Budget and Difference.
+     * budgets" is off (0.39) the report budget answers 409 and cost_centers has no columns Budget and Difference.
      */
     public function show(Request $request, string $report): JsonResponse|Response
     {
         $this->scope('finance:read');
         abort_unless(array_key_exists($report, (array) __('accounting.reports.kinds')), 404);
         if ($report === 'budget' && ! Accounting::budgets()) {
-            return response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409); // "Use budgets" is off (0.35)
+            return response()->json(['message' => (string) __('accounting.switch.budgets_off_api')], 409); // "Use budgets" is off (0.39)
         }
         $data = $request->validate([
             'date' => ['sometimes', 'nullable', 'date'], 'period' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'], 'account' => [$report === 'ledger' ? 'required' : 'sometimes', 'nullable'],

@@ -105,7 +105,7 @@ class Reports
 
     /**
      * Per cost centre: income, expenses, allocation, result, budget and difference. The budget is the planned result –
-     * the sum of the account budgets where the cost centre is planned per account (R41). While "Use budgets" is off (0.35)
+     * the sum of the account budgets where the cost centre is planned per account (R41). While "Use budgets" is off (0.39)
      * the columns budget and difference are left out, and so are cost centres that only have a budget.
      */
     public function costCenters(Period $period): ListTable
@@ -281,7 +281,7 @@ class Reports
     }
 
     /**
-     * The advances open on a day (0.35): per advance handed out by then the person, the day, the purpose, the amount and what
+     * The advances open on a day (0.39): per advance handed out by then the person, the day, the purpose, the amount and what
      * is open on that day – from the books (the advance, its receipts, returns and write-off up to the day), so the report of
      * a past day stays the same. Oldest first, with the total; names are confidential.
      */

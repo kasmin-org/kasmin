@@ -28,7 +28,7 @@ return [
         'camp' => 'Kinder und Erziehungsberechtigte, Sicherheitsblatt, die Rollen Kind und Nachwuchs-Betreuung, Geschwisterrabatt und die Automationen eines Lagers.',
         'club' => 'Keine Kinder und Erziehungsberechtigten; ein Formular „Notfallkontakt und Gesundheit“, das Erwachsene selbst ausfüllen, Mitgliedsnummer und Eintrittsdatum als Stammdatenfelder, Mitgliedsbeiträge und Erinnerungen.',
     ],
-    // 0.35 (Q3b): die Buchhaltung und ihre Teile; alles lässt sich später in den Einstellungen ändern.
+    // 0.39 (Q3b): die Buchhaltung und ihre Teile; alles lässt sich später in den Einstellungen ändern.
     'accounting' => 'Buchhaltung verwenden?',
     'accounting_hint' => 'Mit der Buchhaltung führt Kasmin die Bücher: Perioden, Buchungen, Auslagen, Lieferant:innen, Anlagen und Berichte. Ohne sie stellt Kasmin nur Rechnungen (Rechnungen, Zahlungen, Rückzahlungen) – gut, wenn die Buchhaltung in einem anderen Programm geführt wird. Sie lässt sich später einschalten.',
     'accounting_yes' => 'Ja, Buchhaltung verwenden', 'accounting_no' => 'Nein, nur Rechnungen',

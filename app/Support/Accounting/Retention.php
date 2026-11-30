@@ -19,7 +19,7 @@ use Illuminate\Support\Facades\Storage;
  *   rejected) and of typed bookings – are kept for a number of years (default 7), counted from the end of the calendar
  *   year in which the accounting period of their booking ends (as the legal retention of accounting documents);
  * - the IBAN copied into a claim at a bank payout is deleted once the bank statement confirms the payout (the bank
- *   reconciliation matched a line with it), at the latest a number of days after the payout (default 60; Q17, 0.35);
+ *   reconciliation matched a line with it), at the latest a number of days after the payout (default 60; Q17, 0.39);
  * - each can be switched off: kept for good.
  * Only the files and the IBAN copies are deleted, never bookings, amounts or texts. The nightly run deletes; a change
  * that lets it delete more than before needs a confirmation (the typed sentence, or confirm via REST and MCP).

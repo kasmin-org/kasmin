@@ -16,7 +16,7 @@ use Symfony\Component\HttpFoundation\Response;
 use Tests\TestCase;
 
 /**
- * 0.35 (Q3b): the installers ask whether the accounting is used and, with it, for budgets (off unless chosen), cost
+ * 0.39 (Q3b): the installers ask whether the accounting is used and, with it, for budgets (off unless chosen), cost
  * centres and funds. Without an answer Kasmin is installed as before: accounting on, the others off.
  */
 class AccountingChoiceTest extends TestCase

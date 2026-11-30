@@ -32,7 +32,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Q15 (0.35): correcting mistakes with advances – a return or a write-off recorded by mistake is cancelled with a
+ * Q15 (0.39): correcting mistakes with advances – a return or a write-off recorded by mistake is cancelled with a
  * counter-booking today (the advance is open again), and money paid too much to a person becomes an advance from the bank
  * reconciliation. The examples of docs/admin/correcting-mistakes.md.
  */
@@ -404,7 +404,7 @@ class AdvanceCorrectionsTest extends TestCase
         $this->assertSame(2, Advance::query()->where('person_id', $kim->id)->count());
     }
 
-    /** 0.35: the report "Open advances on a day" – from the books, also in the report pack and through REST and MCP. */
+    /** 0.39: the report "Open advances on a day" – from the books, also in the report pack and through REST and MCP. */
     public function test_the_report_of_the_advances_open_on_a_day(): void
     {
         $advance = $this->advance(); // 300.00 on 1 July, receipts 227.50 approved on 10 July

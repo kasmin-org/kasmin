@@ -86,7 +86,7 @@ class GlobalSettingsPage extends SettingsPage
                             $fail($why);
                         }
                     }),
-                // 0.35 (Q3b): off, nothing of the budgets is shown; stored budgets stay and are there again when switched on.
+                // 0.39 (Q3b): off, nothing of the budgets is shown; stored budgets stay and are there again when switched on.
                 Toggle::make(Accounting::BUDGETS)->label(__('accounting.switch.budgets'))->helperText(__('accounting.switch.budgets_hint')),
             ]),
             // V6: "Use children and legal guardians"; off only while nobody has a running legal guardian.

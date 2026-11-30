@@ -413,7 +413,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
 - **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cash` (the income and
   expenditure account, `period`, `cost_center`), `assets` (the statement of assets, `date`, `compare` = a second day),
   `cost_centers` (`period`), `budget` (`period`, `cost_center`: plan, actual and difference per account), `funds` (`period`),
-  `ledger` (`account`, `from`, `to`), `open_items` (`date`), `advances` (the advances open on `date`; 0.35), `payables` (open supplier invoices, `date`), `fixed_assets` (asset
+  `ledger` (`account`, `from`, `to`), `open_items` (`date`), `advances` (the advances open on `date`; 0.39), `payables` (open supplier invoices, `date`), `fixed_assets` (asset
   schedule, `period`) or `journal` (`period`); the date is today and the period the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf` it is the file
   of *Export* (logged).
 - **Report pack for the audit:** `GET /accounting/report-pack` (`period`, default the current one): the cover (`period`, `status`,

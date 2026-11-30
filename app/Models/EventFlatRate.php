@@ -98,7 +98,7 @@ class EventFlatRate extends Model
     }
 
     /**
-     * A unit as it is stored (Q18): empty (or "once", as before 0.35) is none – a fixed amount; a standard unit by its key
+     * A unit as it is stored (Q18): empty (or "once", as before 0.39) is none – a fixed amount; a standard unit by its key
      * or its name in either language, singular or plural ("Tag", "days" → day); anything else as typed, spaces tidied.
      */
     public static function normaliseUnit(mixed $input): ?string

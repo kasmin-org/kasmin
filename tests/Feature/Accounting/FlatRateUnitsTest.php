@@ -20,7 +20,7 @@ use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
- * Q18 (0.35): the unit of a flat rate is free text with suggestions – the standard units (km, day, night, hour, piece,
+ * Q18 (0.39): the unit of a flat rate is free text with suggestions – the standard units (km, day, night, hour, piece,
  * stored as keys, shown translated) and every unit used so far; an empty unit is a fixed amount without a quantity.
  */
 class FlatRateUnitsTest extends TestCase
@@ -118,7 +118,7 @@ class FlatRateUnitsTest extends TestCase
         $this->assertSame(['km', 'meal', 'night', ''], array_column((array) $saved->json('data'), 'unit_label'));
         $this->assertSame('90,00 € once', $saved->json('data.3.rate'));
 
-        DB::table('event_flat_rates')->where('name', 'Allowance')->update(['unit' => 'once']); // as stored before 0.35
+        DB::table('event_flat_rates')->where('name', 'Allowance')->update(['unit' => 'once']); // as stored before 0.39
         (require database_path('migrations/2027_07_10_000300_flat_rate_units_as_free_text.php'))->up();
         $this->assertNull(DB::table('event_flat_rates')->where('name', 'Allowance')->value('unit'));
         $this->assertSame('km', DB::table('event_flat_rates')->where('name', 'Mileage')->value('unit'));

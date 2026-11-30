@@ -5,7 +5,7 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 
 /**
- * 0.35 (F7 of the review): an advance handed out by mistake can be cancelled while it has no receipts, returns or write-off;
+ * 0.39 (F7 of the review): an advance handed out by mistake can be cancelled while it has no receipts, returns or write-off;
  * the day of the cancellation closes it.
  */
 return new class extends Migration

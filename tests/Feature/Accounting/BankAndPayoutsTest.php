@@ -25,6 +25,7 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
+use App\Support\Accounting\Retention;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Organisations;
@@ -435,6 +436,22 @@ class BankAndPayoutsTest extends TestCase
         $this->withToken($this->token())->postJson('/api/v1/payments/'.$back->id.'/ignore')->assertStatus(422);
         $this->assertSame([Payment::RETURNED, null], [$back->refresh()->match, $back->invoice_id]);
         $this->assertBalanced();
+    }
+
+    /** Q17 after Q33: the IBAN copy of the new payout is kept until the statement confirms that one, not the one that came back. */
+    public function test_the_iban_copy_of_a_payout_paid_anew_waits_for_its_own_line(): void
+    {
+        $kim = $this->claim();
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->import(['02.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;AT483200000012345864', '06.07.2027;61,70;Return: account closed;Bank;']);
+        $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, Payment::query()->where('amount_cents', 6170)->sole()->id);
+        $this->claims->setIban($kim->person, 'DE89370400440532013000');
+        $this->claims->pay([$kim->refresh()], Account::system('bank'), '2027-07-12', false, $this->treasurer);
+        $this->assertSame('DE89370400440532013000', $kim->refresh()->iban);
+        $this->assertFalse(app(Retention::class)->ibansDue(60)->contains('id', $kim->id), 'the new payout is not confirmed yet');
+
+        $this->import(['13.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;DE89370400440532013000']);
+        $this->assertTrue(app(Retention::class)->ibansDue(60)->contains('id', $kim->id), 'now it is');
     }
 
     /** A line matched with the payout at the same moment is seen: the booking is locked, then the statement read with a lock. */

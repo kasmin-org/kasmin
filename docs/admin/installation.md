@@ -39,8 +39,8 @@ script checks it before it starts.
 The image is based on Alpine Linux (currently 3.24) with Apache and PHP 8.5, as small as possible; every build
 installs all available security updates. `bash` and `vim` are included for maintenance (`docker exec -it <container> bash`).
 
-Images: `ghcr.io/kasmin-org/kasmin:<version>` (and `latest` for the newest release; `<branch>` and `sha-<commit>`
-for test builds). Everything can be set with environment variables, including the certificate: see [Docker](docker.md).
+Images: `ghcr.io/kasmin-org/kasmin:<version>` (and `latest` for the newest release; `<branch>` (for
+feature branches from their pull request) and `sha-<commit>` (commits of `develop` and `main`) for test builds). Everything can be set with environment variables, including the certificate: see [Docker](docker.md).
 
 ## On the command line
 

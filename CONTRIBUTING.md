@@ -28,6 +28,9 @@ description. They are reviewed exactly like any other contribution. Kasmin itsel
   screenshots (phone and desktop) for UI changes and link the issue.
 - Update the documentation in `docs/`, the `CHANGELOG.md` (section "Unreleased") and translations (German and
   English) in the same pull request.
+- The CI runs for the pull request, not for pushes to your branch: open a pull request (a draft is enough) to get it.
+  Pull requests to `develop` are tested with PHP 8.3 and 8.6, everything on the way to a release with every supported
+  version ([docs/development/ci.md](docs/development/ci.md)).
 
 ## Product rules
 

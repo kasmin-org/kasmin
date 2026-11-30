@@ -6,6 +6,26 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.35.0] - 2026-11-30
+
+### Changed (development)
+
+- **Tests in parallel:** `php artisan test --parallel` (ParaTest, `brianium/paratest` as a development dependency) runs
+  the suite in one process per core – in the CI and as the recommended call locally (SQLite and MariaDB). On
+  MariaDB/MySQL every process has its own database `kasmin_test_<n>` (the CI gives the database user the right to create
+  them; locally a one-time `GRANT`, see `docs/development/ci.md`), and `tests/TestCase.php` gives every process its own
+  storage folder (locks, update files, backups, uploads, logs). Same tests, same results; coverage and badges as before.
+- **The CI runs once per change.** `ci.yml` runs on pushes to `main` and `develop`, on tags
+  `vX.Y.Z`, for pull requests, weekly and by hand – no longer for a push to any other branch, so a branch is tested
+  through its pull request (a draft is enough) and no longer twice. A new commit cancels the run of the pull request (or
+  of `develop`) before; runs of `main`, tags and the weekly run are never cancelled. The Docker image of a feature branch
+  (`:<branch>`) now comes from its pull request (not for forks); the development package `dev-<branch>` is still built
+  on every push.
+- **Smaller test matrix for pull requests to `develop`:** PHP 8.3 and 8.6, each with MariaDB and MySQL (4 jobs instead
+  of 7). The full matrix PHP 8.3–8.6 × MariaDB, MySQL (8 jobs; MySQL with PHP 8.6 is new) runs for pushes to `main` and
+  `develop`, tags, pull requests to `main` or from/to `release/*` and `hotfix/*`, the weekly and manual runs. PHP 8.6
+  stays experimental. All other jobs are unchanged.
+
 ## [0.34.1] - 2026-11-30
 
 ### Fixed
@@ -1420,7 +1440,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.34.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.35.0...develop
+[0.35.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.35.0
 [0.34.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.1
 [0.34.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.0
 [0.33.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.1

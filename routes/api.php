@@ -179,6 +179,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/advances', [ExpensesController::class, 'storeAdvance']);
         Route::post('/advances/{advance}/returns', [ExpensesController::class, 'giveBack'])->whereNumber('advance');
         Route::post('/advances/{advance}/settle', [ExpensesController::class, 'settleAdvance'])->whereNumber('advance');
+        Route::post('/advances/{advance}/returns/{entry}/cancel', [ExpensesController::class, 'cancelAdvanceReturn'])->whereNumber(['advance', 'entry']);
+        Route::post('/advances/{advance}/write-off/cancel', [ExpensesController::class, 'cancelAdvanceWriteOff'])->whereNumber('advance');
     });
 
     // Accounting (E1): references by id or exact name, amounts as decimals.

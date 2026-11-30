@@ -1,0 +1,115 @@
+# Correcting mistakes
+
+Bookings in Kasmin are never changed or deleted: the books must show what happened, also a mistake and its correction
+(that is what an audit checks). A mistake is corrected with a **second booking** – a cancellation (counter-booking), a credit
+note or a booking of the difference. Which one depends on one question:
+
+```text
+                         Did money really flow wrongly?
+                    ┌──────────────┴──────────────┐
+                   no                             yes
+   only Kasmin is wrong (typo, wrong person,      the bank shows it (paid too much, twice,
+   recorded twice, wrong invoice)                 to the wrong person)
+                    │                              │
+                    ▼                              ▼
+     cancel it and record it anew        the booking stays – it is true;
+     (counter-booking, credit note)      the difference is a receivable or an advance
+                                         until the money comes back or is settled
+```
+
+## 1. Only Kasmin is wrong: cancel and record anew
+
+| Mistake | Correction | Where |
+|---|---|---|
+| A typed booking (wrong account, amount, cost centre) | *Reverse* – a counter-booking with the same lines the other way round – and book it anew | *Accounting → Bookings → Reverse* ([Accounting](accounting.md#bookings)) |
+| An invoice with a wrong amount or payer | *Cancel* – a credit note with its own number that names the invoice – and a new invoice; a PDF once sent stays as it is | *Finance → Invoices → Cancel* ([Invoices](invoices.md)) |
+| A payment assigned to the wrong invoice | assign it to the right one: Kasmin books the move on the day of the change | *Finance → Payments* ([Invoices](invoices.md)) |
+| A return of an advance recorded by mistake (no money came back) | **Cancel a return** | *Accounting → Advances → … → Cancel a return* (below) |
+| A write-off of an advance, and the receipt is found after all | **Cancel the write-off**, then enter the receipt and settle anew | *Accounting → Advances → … → Cancel the write-off* (below) |
+| A payment of a supplier invoice that did not happen | *Reverse payment* (not once the bank statement confirms it) | *Accounting → Supplier invoices* ([Supplier invoices](supplier-invoices.md)) |
+| A line of the bank statement matched with the wrong booking | *Reset* – the line is open again, its bookings stay | *Accounting → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
+| A fixed asset disposed of by mistake | *Undo disposal* | *Accounting → Fixed assets* ([Fixed assets](fixed-assets.md)) |
+
+**Why a counter-booking and not deleting:** a period that is closed, a report that was printed or an export the tax adviser
+has must not change afterwards. The counter-booking is dated **today** (in an open period) when the original lies in a closed
+period; the report of the closed period stays as it was, and the correction shows in the current one.
+
+### Cancelling a return or a write-off of an advance
+
+*Accounting → Advances*, in the row of the advance (menu ⋮):
+
+- **Cancel a return** – choose the return (date, amount, receipt number). Kasmin books it the other way round today: *Advances*
+  of the person to *Cash* (or *Bank*). The advance is open again by the amount, also when it was settled already; the receipt
+  number can be used again for the real return.
+- **Cancel the write-off** – the write-off of the settlement (an expense) is booked the other way round today; the advance is open
+  again by the amount and can be settled anew, e.g. with the receipt that was found. With the [four-eyes
+  principle](expenses.md#approval-by-a-second-person-four-eyes-principle) on, as for the write-off itself: not by the person who
+  has the advance or the one who handed it out.
+
+Both are only for the roles that may edit *Finance*, and both are in the audit log (category *Finance and accounting*).
+
+Example (invented numbers, a test of Kasmin): Sam gets 300.00 in cash on 1 July, receipts of 227.50 are approved – 72.50 are
+open. On 12 July a return of 50.00 is recorded for Sam, but it was somebody else's money.
+
+```text
+12 July   return 50.00 (receipt K-17)        Cash 50.00 / Advances Sam 50.00        open 22.50
+15 July   Cancel a return → counter-booking  Advances Sam 50.00 / Cash 50.00        open 72.50
+15 July   the real return, receipt K-17      Cash 50.00 / Advances Sam 50.00        open 22.50
+```
+
+With the write-off: settled on 20 July with 50.00 back and 22.50 written off (*Receipt lost*) – the result of the summer camp is
+−250.00 (227.50 + 22.50). On 25 July the receipt is found: *Cancel the write-off* books *Advances Sam 22.50 / Other expenses
+22.50*, the result is −227.50 again and the advance is open with 22.50; the receipt of 22.50 is entered and approved, and the
+advance is settled with nothing left.
+
+Through REST and MCP: `POST /advances/{id}/returns/{entry}/cancel` (`cancel_advance_return`) and
+`POST /advances/{id}/write-off/cancel` (`cancel_advance_write_off`), see [API](api.md).
+
+## 2. Money really flowed wrongly: the booking stays, the difference is open
+
+When the bank shows the mistake, the money really left (or came in). The booking of what happened is **true** and stays; what
+is wrong is that somebody has money that is not theirs. That is an open item until it comes back or is settled.
+
+| What happened | In Kasmin |
+|---|---|
+| **Too much paid to a person** (expense claim of 50.00, 80.00 transferred) | the line of the statement: *Book → paid too much to a person*: the payout and the difference of 30.00 as an **advance** to the person |
+| A person paid too much on an invoice, or twice | the money becomes a **credit** of the person: used for the next invoice or paid back as a refund ([Invoices](invoices.md)) |
+| Paid twice to a supplier | record the money the supplier owes back on an account for other receivables when you book the line, and the return when it comes; or a credit note of the supplier for the next invoice |
+
+### Paid too much to a person: the difference as an advance
+
+*Accounting → Outgoing payments*, the line of the statement that does not match (80.00 for a payout of 50.00): **Book → paid
+too much to a person (the difference as an advance)**:
+
+1. *Bookings that are part of it*: the payout of 50.00 (the bookings near the day of the line are offered; none is possible, then
+   the whole line is the advance).
+2. *Person*: who got the money.
+3. *Text*: what it was, e.g. *typo in the online banking* – the purpose of the advance.
+
+Kasmin hands out an advance of the difference to the person on the day of the line from its bank account (*Advances* of the
+person / *Bank* 30.00) and matches the line with the payout and the advance together – the bank account and the statement agree.
+The advance is then an ordinary [advance](expenses.md#8-advances): the person **gives it back** (*Record return*, e.g. by transfer)
+or brings **receipts** that are settled against it (*Settle*), or both; a rest that does not come back is written off with a
+reason.
+
+```text
+10 July  payout of the claim      Open expenses Kim 50.00 / Bank 50.00
+11 July  bank statement: 80.00 out ── does not match 50.00
+         Book → paid too much     Advances Kim 30.00 / Bank 30.00   (line = payout 50.00 + advance 30.00)
+20 July  Kim gives back 20.00     Bank 20.00 / Advances Kim 20.00   open 10.00
+21 July  receipt Glue 10.00 against the advance                     open 0.00 → settled
+```
+
+Through REST and MCP: `POST /accounting/outgoing-payments/{id}/book` with `kind` `overpaid`, `person`, `bookings` and `text`
+(`book_outgoing_payment`).
+
+## 3. Good to know – and the limits
+
+- **The audit log** shows every correction with who and when; the journal shows the original and the counter-booking with its
+  number (*Cancelled: return of the advance of Sam Stone (booking 41)*).
+- **Closed periods** are never changed: a correction goes into an open period. If it must be in the closed one (e.g. before the
+  audit), reopen the period with a reason ([Accounting](accounting.md#closing)).
+- **An approved expense claim** cannot be taken back: an approval is booked as an expense. A wrong amount that was not paid out yet
+  needs a booking of the difference by hand; one that was paid out is the case *paid too much* above.
+- **A payout confirmed by the bank statement** cannot be cancelled: the money left. Use the ways of section 2.
+- When unsure which way fits, ask your tax adviser – and write the reason into the text of the booking: the audit reads it.

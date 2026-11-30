@@ -473,6 +473,15 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   Name) sind ohne Angabe *Sonstige Ausgaben* und die Kostenstelle der Belege. Mit eingeschaltetem Vier-Augen-Prinzip darf die
   Person, der das Token gehört, einen Vorschuss, den sie hat oder ausgegeben hat, nicht ausbuchen (`422`). Belege über dem
   Vorschuss werden eine freigegebene Auslage.
+- **Fehler korrigieren** (siehe [Fehler korrigieren](correcting-mistakes.md)): `POST /advances/{id}/returns/{entry}/cancel` storniert
+  eine irrtümlich erfasste Rückzahlung (`entry`: die `id` in `returns`; MCP `cancel_advance_return`),
+  `POST /advances/{id}/write-off/cancel` die Ausbuchung einer Abrechnung (Vier-Augen wie beim Ausbuchen; MCP
+  `cancel_advance_write_off`). Beide buchen heute in die Gegenrichtung, in einer offenen Periode, und der Vorschuss ist wieder um
+  den Betrag offen – auch ein abgerechneter. Protokolliert (`accounting.advance_return_cancelled`,
+  `accounting.advance_write_off_cancelled`); `422`, wenn es nichts zu stornieren gibt. **Zu viel** an eine Person überwiesen:
+  `POST /accounting/outgoing-payments/{id}/book` mit `kind` `overpaid`, `person` (öffentliche ID), `bookings` (IDs der Buchungen,
+  die zur Zeile gehören, z. B. die Auszahlung; auch leer) und `text` – der Unterschied wird ein Vorschuss an die Person, die Zeile
+  ist zugeordnet.
 
 Beispiel: `POST /expense-claims/pay` mit `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 

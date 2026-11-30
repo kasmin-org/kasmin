@@ -7,6 +7,7 @@ use App\Models\Advance;
 use App\Models\CostCenter;
 use App\Models\JournalEntry;
 use App\Models\Person;
+use App\Support\Audit\Audit;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -133,6 +134,63 @@ class Advances
 
             return $advance;
         });
+    }
+
+    /**
+     * Cancels a return that was recorded by mistake (Q15): a counter-booking today (in an open period; the original stays
+     * in the books), the advance open again by the amount – also a settled one, which is open again then. In the audit log.
+     */
+    public function cancelReturn(Advance $advance, JournalEntry|int $return, ?Person $by = null): Advance
+    {
+        return DB::transaction(function () use ($advance, $return, $by) {
+            $fresh = Advance::query()->whereKey($advance->id)->lockForUpdate()->firstOrFail();
+            $id = $return instanceof JournalEntry ? $return->id : $return;
+            $entry = $fresh->returns()->firstWhere('id', $id) ?? throw AccountingException::because('advance_cancel_none');
+            $cents = $entry->totalCents();
+            $this->counter($fresh, $entry, 'advance_return_cancelled', $by);
+            $fresh->forceFill(['returned_cents' => max(0, (int) $fresh->returned_cents - $cents), 'settled_on' => null])->save();
+            Audit::record('accounting.advance_return_cancelled', $fresh, null, ['booking' => $entry->number, 'amount' => Money::format($cents), 'was_settled' => $advance->isSettled()]);
+            $advance->setRawAttributes($fresh->getAttributes(), true);
+
+            return $advance;
+        });
+    }
+
+    /**
+     * Cancels the write-off of a settlement (Q15): a counter-booking today, the advance open again by the amount (and no
+     * longer settled). The four-eyes principle as for the write-off: not by the person who has the advance or the one who
+     * handed it out.
+     */
+    public function cancelWriteOff(Advance $advance, ?Person $by = null): Advance
+    {
+        return DB::transaction(function () use ($advance, $by) {
+            $fresh = Advance::query()->whereKey($advance->id)->lockForUpdate()->firstOrFail();
+            $entry = $fresh->writeOffEntry() ?? throw AccountingException::because('advance_cancel_none');
+            if (! FourEyes::mayWriteOff($fresh, $by)) {
+                throw AccountingException::because('four_eyes_write_off');
+            }
+            $cents = (int) $fresh->written_off_cents;
+            $this->counter($fresh, $entry, 'write_off_cancelled', $by);
+            $fresh->forceFill(['written_off_cents' => 0, 'write_off_reason' => null, 'settled_on' => null])->save();
+            Audit::record('accounting.advance_write_off_cancelled', $fresh, null, ['booking' => $entry->number, 'amount' => Money::format($cents)]);
+            $advance->setRawAttributes($fresh->getAttributes(), true);
+
+            return $advance;
+        });
+    }
+
+    /** The counter-booking of a return or write-off: its lines the other way round, today. */
+    private function counter(Advance $advance, JournalEntry $entry, string $text, ?Person $by): JournalEntry
+    {
+        $lines = array_values($entry->lines->map(fn ($l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
+            'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+        $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
+            'text' => ExpenseClaims::text('entry.'.$text, ['name' => $advance->person->fullName(), 'number' => (string) $entry->number])]
+            + $this->entry($advance, $entry->kind, today(), $text, $by), $lines);
+        $reversal->forceFill(['reverses_id' => $entry->id])->save();
+        BankReconciliation::released($entry); // a cancelled booking no longer confirms a line of the bank statement
+
+        return $reversal;
     }
 
     /** The cost centre a write-off goes to by default: the one of the last receipt of the advance, else the standard one. */

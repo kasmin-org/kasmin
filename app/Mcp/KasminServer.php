@@ -71,7 +71,7 @@ class KasminServer extends Server
         Tools\ClosePeriodPreview::class, Tools\ClosePeriod::class, Tools\ReopenPeriod::class,
         Tools\ListBookings::class, Tools\GetBooking::class, Tools\CreateBooking::class, Tools\ReverseBooking::class, Tools\GetReport::class, Tools\GetReportPack::class, Tools\ExportJournal::class,
         Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class,
-        Tools\ListAdvances::class, Tools\CreateAdvance::class, Tools\RecordAdvanceReturn::class, Tools\SettleAdvance::class,
+        Tools\ListAdvances::class, Tools\CreateAdvance::class, Tools\RecordAdvanceReturn::class, Tools\SettleAdvance::class, Tools\CancelAdvanceReturn::class, Tools\CancelAdvanceWriteOff::class,
         Tools\ListEventFlatRates::class, Tools\SaveEventFlatRates::class, Tools\CopyEventFlatRates::class, Tools\AssignFlatRate::class,
         Tools\ListSuppliers::class, Tools\CreateSupplier::class, Tools\UpdateSupplier::class, Tools\DeleteSupplier::class,
         Tools\ListSupplierInvoices::class, Tools\CreateSupplierInvoice::class, Tools\PaySupplierInvoice::class, Tools\PaySupplierInvoices::class,

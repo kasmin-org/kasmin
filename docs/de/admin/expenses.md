@@ -263,6 +263,8 @@ dort aus; die Spende bleibt bei der Person sichtbar (für eine spätere Spendenb
 
 ## 8. Vorschüsse
 
+Eine irrtümlich erfasste Rückzahlung oder Ausbuchung, oder zu viel an eine Person überwiesen: siehe [Fehler korrigieren](correcting-mistakes.md).
+
 *Buchhaltung → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag (in einer offenen Periode,
 die daneben steht, wie bei *Abrechnen*) und Zweck. Die Person reicht die Belege gegen den Vorschuss ein (im Portal oder
 zentral); jeder freigegebene Beleg senkt, was **offen** ist:

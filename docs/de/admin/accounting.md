@@ -6,7 +6,8 @@ Buchungen* ein. Alles finden Sie im Bereich **Buchhaltung**.
 
 Auslagen des Teams und Vorschüsse: siehe [Auslagen und Vorschüsse](expenses.md). Rechnungen von Lieferant:innen (Lagerhäuser,
 Busunternehmen, Geschäfte): siehe [Eingangsrechnungen](supplier-invoices.md). Zelte, ein Beamer, ein Anhänger: siehe [Anlagen und
-Abschreibungen](fixed-assets.md). Zahlungsausgänge des Kontoauszugs zuordnen: siehe [Bankabgleich](bank-reconciliation.md).
+Abschreibungen](fixed-assets.md). Zahlungsausgänge des Kontoauszugs zuordnen: siehe [Bankabgleich](bank-reconciliation.md). Eine Buchung, eine Rechnung oder eine
+Rückzahlung war falsch: siehe [Fehler korrigieren](correcting-mistakes.md).
 
 ## Buchhaltung verwenden – oder nur Rechnungen
 

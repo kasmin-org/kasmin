@@ -6,7 +6,8 @@ same amount. Invoices, payments, refunds and expenses are booked automatically; 
 
 Expense claims of the team and advances: see [Expense claims and advances](expenses.md). Invoices of suppliers (camp houses,
 bus companies, shops): see [Supplier invoices](supplier-invoices.md). Tents, a projector, a trailer: see [Fixed assets and
-depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md).
+depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md). A booking, an invoice or a
+return that was wrong: see [Correcting mistakes](correcting-mistakes.md).
 
 ## Use accounting, or only invoicing
 

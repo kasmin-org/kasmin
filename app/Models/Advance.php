@@ -75,14 +75,22 @@ class Advance extends Model
     }
 
     /**
-     * The returns of the person, oldest first: the bookings into a bank or cash account.
+     * The returns of the person, oldest first: the bookings into a bank or cash account – without those cancelled (Q15)
+     * and their counter-bookings.
      *
      * @return Collection<int, JournalEntry>
      */
     public function returns(): Collection
     {
         return JournalEntry::query()->where('kind', 'advance_return')->where('source_type', $this->getMorphClass())->where('source_id', $this->id)
-            ->with('lines.account')->orderBy('date')->orderBy('id')->get();
+            ->whereNull('reverses_id')->whereDoesntHave('reversal')->with('lines.account')->orderBy('date')->orderBy('id')->get();
+    }
+
+    /** The booking of the write-off at the settlement, while it is not cancelled (Q15). */
+    public function writeOffEntry(): ?JournalEntry
+    {
+        return JournalEntry::query()->where('kind', 'write_off')->where('source_type', $this->getMorphClass())->where('source_id', $this->id)
+            ->whereNull('reverses_id')->whereDoesntHave('reversal')->with('lines')->latest('id')->first();
     }
 
     public function isSettled(): bool

@@ -244,6 +244,8 @@ donation stays visible with the person (for a donation confirmation later).
 
 ## 8. Advances
 
+A return or a write-off recorded by mistake, or money paid too much to a person: see [Correcting mistakes](correcting-mistakes.md).
+
 *Accounting → Advances → Hand out advance*: person, amount, bank or cash account, day (in an open period, shown next to it,
 as for *Settle*) and purpose. The person submits the receipts against the advance (portal or centrally); every approved
 receipt lowers what is **open**:

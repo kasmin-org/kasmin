@@ -24,6 +24,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **The variables of a container fill the web installer:** organisation, language, template, standard content, administrator and
   the answers about the accounting (`KASMIN_*`) are filled in on `/install`; what is changed there counts.
 
+- **Correcting mistakes with advances (Q15):** *Cancel a return* and *Cancel the write-off* in the menu of an advance book the
+  other way round today; the advance is open again by the amount (also a settled one), with the rights and the four-eyes principle
+  as when recording; logged. REST `POST /advances/{id}/returns/{entry}/cancel` and `POST /advances/{id}/write-off/cancel`, MCP
+  `cancel_advance_return` and `cancel_advance_write_off`; `returns` of an advance name their `id`.
+- **Money paid too much to a person (Q15):** a line of the bank statement is booked as *paid too much to a person*: the bookings
+  that are part of it (e.g. the payout) and the difference as an advance to the person, given back or settled with the next
+  receipts (REST/MCP `kind` `overpaid` of `book_outgoing_payment`).
+- **New help page "Correcting mistakes" / "Fehler korrigieren"** with every case: only Kasmin is wrong → cancel and record anew;
+  money really flowed wrongly → the booking stays, the difference is a credit, receivable or advance.
+
 ### Changed
 
 - **Income and expenditure account: invoices from before the start are income (Q9).** An invoice issued before the start of the

@@ -455,6 +455,14 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   written off as an expense and needs `write_off_reason`; `write_off_account` and `write_off_cost_center` (id or exact name)
   default to *Other expenses* and the cost centre of the receipts. With the four-eyes principle on, the owner of the token may
   not write off an advance they have or handed out (`422`). Receipts above the advance become an approved claim.
+- **Correcting mistakes** (see [Correcting mistakes](correcting-mistakes.md)): `POST /advances/{id}/returns/{entry}/cancel` cancels a
+  return recorded by mistake (`entry`: the `id` in `returns`; MCP `cancel_advance_return`), `POST /advances/{id}/write-off/cancel`
+  the write-off of a settlement (four-eyes as for the write-off; MCP `cancel_advance_write_off`). Both book the other way round
+  today, in an open period, and the advance is open again by the amount – also a settled one. Logged
+  (`accounting.advance_return_cancelled`, `accounting.advance_write_off_cancelled`); `422` when there is nothing to cancel.
+  Money paid **too much** to a person: `POST /accounting/outgoing-payments/{id}/book` with `kind` `overpaid`, `person` (public id),
+  `bookings` (ids of the bookings that are part of the line, e.g. the payout; may be empty) and `text` – the difference becomes an
+  advance to the person and the line is matched.
 
 Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 

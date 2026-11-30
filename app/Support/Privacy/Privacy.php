@@ -2,6 +2,7 @@
 
 namespace App\Support\Privacy;
 
+use App\Support\Auth\Permissions;
 use App\Models\AutomationRun;
 use App\Models\Consent;
 use App\Models\ContactPoint;
@@ -108,6 +109,7 @@ class Privacy
             }
             $person->emergencyContacts()->delete();
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
+            Permissions::forget();
             DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
             $person->forceFill([
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,

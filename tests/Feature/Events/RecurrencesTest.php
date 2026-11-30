@@ -425,6 +425,25 @@ class RecurrencesTest extends TestCase
         $this->assertSame('cancelled', $this->evening->refresh()->status);
     }
 
+    /**
+     * The rights of an organiser (own events only) are worked out once per request (0.39.1): the page of a recurrence asked
+     * them for every date and field again – with 200 dates 75–97 s and over 15 000 queries, beyond the time limit of a host.
+     */
+    public function test_the_dates_page_of_a_long_recurrence_stays_fast_for_an_organiser(): void
+    {
+        $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);
+        $organiser->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
+        $this->evening->update(['organiser_id' => $organiser->id]);
+        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
+        app(Recurrences::class)->create($this->evening, ['frequency' => 'weekly', 'count' => 40]);
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+        $this->get('/admin/events/'.$this->evening->id.'/recurrence')->assertOk()->assertSee('Open evening');
+        $this->assertLessThan(300, $queries, 'queries for the page of 40 dates');
+    }
+
     public function test_rights_of_who_creates_own_events(): void
     {
         $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);

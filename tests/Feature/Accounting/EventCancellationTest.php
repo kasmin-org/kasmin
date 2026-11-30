@@ -165,7 +165,7 @@ class EventCancellationTest extends TestCase
      */
     public function test_rest_and_mcp_take_the_deposits_as_the_list_names_them(): void
     {
-        $token = ApiToken::issue($this->admin, 'test', ['events:write', 'finance:write', 'finance:read'])['plain'];
+        $token = ApiToken::issue($this->admin, 'test', ['events:write', 'finance:write', 'finance:read', 'approvals:decide'])['plain'];
         $line = collect((array) $this->withToken($token)->getJson('/api/v1/accounting/deferrals')->json('data.0.lines'))->firstWhere('real_account.name', 'Accommodation');
         $this->assertSame('Prepaid expenses', $line['account']['name'] ?? null);
         $this->withToken($token)->postJson("/api/v1/events/{$this->camp->public_id}/cancel", ['deposits_into_result' => [$line], 'date' => '2027-03-20', 'reason' => 'Lost'])
@@ -174,7 +174,7 @@ class EventCancellationTest extends TestCase
         $this->withToken($token)->patchJson("/api/v1/events/{$this->camp->public_id}", ['status' => 'open'])->assertOk();
 
         Settings::set('ai_processing', 'non_confidential');
-        $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write', 'finance:write'], true)['plain'];
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write', 'finance:write', 'approvals:decide'], true)['plain'];
         $result = (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'cancel_event', 'arguments' => ['event' => $this->camp->public_id,
                 'deposits_into_result' => [['real_account' => Account::system('event_income')->id, 'cost_center' => $this->center->id]], 'date' => '2027-03-21', 'reason' => 'Refunded elsewhere']]])
@@ -187,10 +187,14 @@ class EventCancellationTest extends TestCase
     public function test_rest_and_mcp_cancel_with_the_deposits_chosen(): void
     {
         $events = ApiToken::issue($this->admin, 'test', ['events:write'])['plain'];
-        $both = ApiToken::issue($this->admin, 'test', ['events:write', 'finance:write', 'finance:read'])['plain'];
+        $finance = ApiToken::issue($this->admin, 'test', ['events:write', 'finance:write', 'finance:read'])['plain'];
+        $both = ApiToken::issue($this->admin, 'test', ['events:write', 'finance:write', 'finance:read', 'approvals:decide'])['plain'];
         $url = "/api/v1/events/{$this->camp->public_id}/cancel";
         $deposit = ['account' => $this->accommodation()->id, 'cost_center' => $this->center->id];
         $this->withToken($events)->postJson($url, ['deposits_into_result' => [$deposit], 'reason' => 'Lost'])->assertForbidden();
+        // A decision about money (PA2): finance:write alone does not book deposits into the result.
+        $this->withToken($finance)->postJson($url, ['deposits_into_result' => [$deposit], 'reason' => 'Lost'])->assertForbidden()
+            ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: booking deposits into the result.');
         $this->withToken($both)->postJson($url, ['deposits_into_result' => [$deposit]])->assertJsonValidationErrors('reason');
         $this->withToken($both)->postJson($url, ['deposits_into_result' => 'some'])->assertJsonValidationErrors('deposits_into_result');
         $this->withToken($both)->postJson($url, ['deposits_into_result' => [['account' => 999, 'cost_center' => null]], 'reason' => 'Lost'])->assertStatus(422);
@@ -211,7 +215,7 @@ class EventCancellationTest extends TestCase
 
         // MCP: all deposits at once.
         Settings::set('ai_processing', 'non_confidential');
-        $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write', 'finance:write'], true)['plain'];
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['events:write', 'finance:write', 'approvals:decide'], true)['plain'];
         $result = (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'cancel_event',
                 'arguments' => ['event' => $this->camp->public_id, 'deposits_into_result' => ['all'], 'date' => '2027-03-21', 'reason' => 'Camp cancelled']]])->assertOk()->json('result.content.0.text'), true);

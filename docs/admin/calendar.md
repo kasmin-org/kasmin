@@ -263,7 +263,7 @@ never takes such a booking back by itself.
 
 REST: `POST /api/v1/events/{id}/cancel` with `deposits_into_result` = `"all"` or a list of `{real_account, cost_center}` (the ids
 – or the objects – of a line of `GET /api/v1/accounting/deferrals`; a line can be sent as it is), `date` and `reason` – needs `events:write`, and
-`finance:write` for deposits; MCP `cancel_event`. `PATCH /api/v1/events/{id}` with `status` `cancelled` holds the deposits too, another
+`finance:write` and `approvals:decide` for deposits (a decision about money); MCP `cancel_event`. `PATCH /api/v1/events/{id}` with `status` `cancelled` holds the deposits too, another
 status takes the hold back.
 
 ## Calendar feeds

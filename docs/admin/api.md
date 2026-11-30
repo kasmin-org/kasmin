@@ -281,7 +281,7 @@ Scopes `events:read` / `events:write`.
   ([Accounting → Deleting a series](accounting.md#deleting-a-series)). MCP `preview_event_series_deletion`, `delete_event_series`.
 - `POST /events/{id}/cancel` (0.42) cancels an event: Kasmin holds its deferred deposits; `deposits_into_result` = `"all"` or a list
   of `{real_account, cost_center}` (ids or objects of a line of `GET /accounting/deferrals`, which can be sent as it is) books those into the result
-  now, with `reason` and `date` (needs `finance:write` as well); one step – a deposit that cannot be booked leaves the event as it
+  now, with `reason` and `date` (needs `finance:write` and `approvals:decide` as well, 403 without); one step – a deposit that cannot be booked leaves the event as it
   was. The answer has `event`, `deposits_held` and `booking`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`). With `status` `cancelled` an
@@ -634,7 +634,7 @@ Events by their public id.
 - `POST /accounting/deferrals/{event}/hold` with `hold` = `true` (Kasmin no longer moves them, e.g. the event is cancelled) or
   `false` (moved at once if the period of the event has begun).
 - `POST /accounting/deferrals/{event}/write-off` with `reason` and `date` (in an open period, default today, not before the latest
-  booking of the deposit): books everything deferred into the result on its real accounts; final. The answer is the booking.
+  booking of the deposit): books everything deferred into the result on its real accounts; final; needs `approvals:decide` as well (0.42). The answer is the booking.
 - Every line of a booking has `real_account` (the account a deferred line is moved to, else `null`); the closing preview has
   `deferrals` with `moved` (into the period: `booked` or by the closing) and `carried` (into later periods).
 
@@ -1026,7 +1026,7 @@ What needs more than the scope of the area:
 | Pay out expense claims already transferred or in cash (`way` `transferred` / `cash`; without `finance:sepa` and without `way` a payout from a bank account is recorded as already transferred) | `finance:write` **and** `approvals:decide` | – | 0.41 (Q34) |
 | SEPA file (`sepa_xml`) of a payout or supplier payment (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **and** `finance:sepa` (`403` without it) | – | 0.40, `way` 0.41 |
 | Book back a payout that came back, ignore an incoming payment, book an outgoing line as `overpaid` (an advance of the difference) – they release no money | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
-| Cancel an event and book its deposits into the result now (`POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`) – like `write_off_deferrals` it releases no money: what was paid stays paid, only its period changes | `events:write` **and** `finance:write` (without deposits: `events:write`) | – | 0.42 (Q36) |
+| Book deposits into the result: when cancelling an event (`POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`) or on the page *Deposits* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – a decision about money, final | `events:write` (cancelling), `finance:write` **and** `approvals:decide` (cancelling without deposits: `events:write`) | – | 0.42 (Q36, PA2) |
 | Switch cost centres on later (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – a global setting; moves booking lines, no money | `settings:write` (not `finance:write`) | – | 0.42 (Q38) |
 | Delete an event series with `into` (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – moves booking lines onto the new cost centre, no money | `events:write` | – | 0.42 (Q45) |
 | Read or change health and safety data | `health:read` / `health:write` **and** the switch *Health and safety data* | "AI processing allowed" = "All data" | 0.40 |

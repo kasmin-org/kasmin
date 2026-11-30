@@ -5,12 +5,14 @@ namespace App\Http\Controllers\Api;
 use App\Models\Person;
 use App\Support\Accounting\Deferrals;
 use App\Support\Api\AccountingPresenter;
+use App\Support\Api\ApiContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
  * Deposits for later events (0.33): what is deferred per event on "Prepaid expenses" and "Deferred income", and the day
- * Kasmin moves it into the period of the event. Scopes: finance:read, finance:write. Events by their public id.
+ * Kasmin moves it into the period of the event. Scopes: finance:read, finance:write; booking into the result also
+ * approvals:decide. Events by their public id.
  */
 class DeferralsController extends AccountingController
 {
@@ -40,11 +42,13 @@ class DeferralsController extends AccountingController
 
     /**
      * Books everything deferred for the event into the result now (date in an open period, default today; reason) – e.g.
-     * the lost deposit of a cancelled event. Final. The answer is the booking.
+     * the lost deposit of a cancelled event. Final. A decision about money: needs approvals:decide as well, for every token
+     * (on REST as on MCP). The answer is the booking.
      */
     public function writeOff(Request $request, string $event): JsonResponse
     {
         $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('booking deposits into the result');
         $data = $request->validate(['date' => ['sometimes', 'nullable', 'date'], 'reason' => ['required', 'string', 'max:200']]);
         $person = auth()->user();
         $entry = app(Deferrals::class)->writeOff($this->event($event), $data['date'] ?? null, (string) $data['reason'], $person instanceof Person ? $person : null);

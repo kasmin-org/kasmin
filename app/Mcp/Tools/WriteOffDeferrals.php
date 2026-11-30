@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('write_off_deferrals')]
-#[Description('Books everything deferred for an event into the result now, on its real accounts and cost centres – e.g. the lost deposit of a cancelled event. Final, it cannot be undone: show the human the amounts of list_deferrals and ask first.')]
+#[Description('Books everything deferred for an event into the result now, on its real accounts and cost centres – e.g. the lost deposit of a cancelled event. Needs approvals:decide in addition to finance:write. Final, it cannot be undone: show the human the amounts of list_deferrals and ask first.')]
 #[IsDestructive]
 class WriteOffDeferrals extends ApiTool
 {

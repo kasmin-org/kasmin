@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('cancel_event')]
-#[Description('Cancels an event (0.42): status cancelled, reminders and the waitlist stop, Kasmin holds its deferred deposits; deposits_into_result (["all"] or a list of {real_account, cost_center} from list_deferrals) are booked into the result now (needs finance:write; final). Show the human the event and the deposits first and act only after their approval.')]
+#[Description('Cancels an event (0.42): status cancelled, reminders and the waitlist stop, Kasmin holds its deferred deposits; deposits_into_result (["all"] or a list of {real_account, cost_center} from list_deferrals) are booked into the result now (needs finance:write and approvals:decide; final, only on the decision of a human). Show the human the event and the deposits first and act only after their approval.')]
 #[IsDestructive]
 class CancelEvent extends ApiTool
 {

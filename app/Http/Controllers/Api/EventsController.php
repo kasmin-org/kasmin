@@ -15,6 +15,7 @@ use App\Models\Person;
 use App\Support\Accounting\Deferrals;
 use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
+use App\Support\Api\ApiContext;
 use App\Support\Api\Presenter;
 use App\Support\Automations\Schedule;
 use App\Support\Events\Bus;
@@ -108,7 +109,7 @@ class EventsController extends ApiController
      * deposits_into_result into the result now – "all", or a list of {real_account, cost_center}: the real account and cost
      * centre (ids, or the objects; cost_center null for none) of a deposit as GET /accounting/deferrals lists it ("account" is
      * taken as the real account too) – on date (default today, in an open
-     * period) with reason. The others stay deferred and held. Booking deposits needs finance:write as well. One step: a
+     * period) with reason. The others stay deferred and held. Booking deposits needs finance:write and approvals:decide as well. One step: a
      * deposit that cannot be booked leaves the event as it was (422). PATCH with status cancelled holds them too.
      */
     public function cancel(Request $request, string $event): JsonResponse
@@ -143,6 +144,8 @@ class EventsController extends ApiController
         }
         if ($keys !== []) {
             $this->scope('finance:write');
+            // A decision about money (Felix, PA2): booking deposits into the result also needs approvals:decide, for every token.
+            ApiContext::requireMoneyRelease('booking deposits into the result');
             if (trim((string) ($data['reason'] ?? '')) === '') {
                 throw ValidationException::withMessages(['reason' => ['A reason is needed to book deposits into the result.']]);
             }

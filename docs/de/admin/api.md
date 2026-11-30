@@ -292,7 +292,7 @@ Scopes `events:read` / `events:write`.
   `preview_event_series_deletion`, `delete_event_series`.
 - `POST /events/{id}/cancel` (0.42) sagt eine Veranstaltung ab: Kasmin hält ihre abgegrenzten Anzahlungen an;
   `deposits_into_result` = `"all"` oder eine Liste von `{real_account, cost_center}` (IDs oder Objekte einer Zeile aus
-  `GET /accounting/deferrals`, die unverändert geschickt werden kann) bucht diese sofort ins Ergebnis, mit `reason` und `date` (braucht zusätzlich `finance:write`); ein
+  `GET /accounting/deferrals`, die unverändert geschickt werden kann) bucht diese sofort ins Ergebnis, mit `reason` und `date` (braucht zusätzlich `finance:write` und `approvals:decide`, sonst 403); ein
   Schritt – lässt sich eine Anzahlung nicht buchen, bleibt die Veranstaltung, wie sie war. Die Antwort enthält `event`,
   `deposits_held` und `booking`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
@@ -661,7 +661,7 @@ Veranstaltungen über ihre öffentliche ID.
 - `POST /accounting/deferrals/{event}/hold` mit `hold` = `true` (Kasmin bucht sie nicht mehr um, z. B. weil die Veranstaltung
   abgesagt ist) oder `false` (sofort umgebucht, wenn die Periode der Veranstaltung begonnen hat).
 - `POST /accounting/deferrals/{event}/write-off` mit `reason` und `date` (in einer offenen Periode, Vorschlag heute, nicht vor der
-  letzten Buchung der Anzahlung): bucht alles Abgegrenzte auf seine eigentlichen Konten ins Ergebnis; endgültig. Die Antwort ist die
+  letzten Buchung der Anzahlung): bucht alles Abgegrenzte auf seine eigentlichen Konten ins Ergebnis; endgültig; braucht zusätzlich `approvals:decide` (0.42). Die Antwort ist die
   Buchung.
 - Jede Zeile einer Buchung hat `real_account` (das Konto, auf das eine abgegrenzte Zeile umgebucht wird, sonst `null`); die
   Abschlussvorschau hat `deferrals` mit `moved` (in die Periode: `booked` oder beim Abschluss) und `carried` (in spätere Perioden).
@@ -1061,7 +1061,7 @@ Was mehr braucht als den Scope des Bereichs:
 | Auslagen als bereits überwiesen oder bar auszahlen (`way` `transferred` / `cash`; ohne `finance:sepa` und ohne `way` wird eine Auszahlung vom Bankkonto als bereits überwiesen erfasst) | `finance:write` **und** `approvals:decide` | – | 0.41 (Q34) |
 | SEPA-Datei (`sepa_xml`) einer Auszahlung oder Zahlung an Lieferant:innen (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **und** `finance:sepa` (ohne den Scope `403`) | – | 0.40, `way` 0.41 |
 | Zurückgekommene Auszahlung zurückbuchen, Eingang ignorieren, Zahlungsausgang als `overpaid` buchen (die Differenz als Vorschuss) – geben kein Geld frei | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
-| Veranstaltung absagen und ihre Anzahlungen jetzt ins Ergebnis buchen (`POST /events/{id}/cancel` mit `deposits_into_result`, MCP `cancel_event`) – wie `write_off_deferrals` gibt das kein Geld frei: Bezahltes bleibt bezahlt, nur die Periode ändert sich | `events:write` **und** `finance:write` (ohne Anzahlungen: `events:write`) | – | 0.42 (Q36) |
+| Anzahlungen ins Ergebnis buchen: beim Absagen einer Veranstaltung (`POST /events/{id}/cancel` mit `deposits_into_result`, MCP `cancel_event`) oder auf der Seite *Anzahlungen* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – eine Entscheidung über Geld, endgültig | `events:write` (Absagen), `finance:write` **und** `approvals:decide` (Absagen ohne Anzahlungen: `events:write`) | – | 0.42 (Q36, PA2) |
 | Kostenstellen nachträglich einschalten (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – eine globale Einstellung; bucht Zeilen um, kein Geld | `settings:write` (nicht `finance:write`) | – | 0.42 (Q38) |
 | Reihe mit `into` löschen (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – bucht Zeilen auf die neue Kostenstelle um, kein Geld | `events:write` | – | 0.42 (Q45) |
 | Gesundheits- und Sicherheitsdaten lesen oder ändern | `health:read` / `health:write` **und** der Schalter *Gesundheits- und Sicherheitsdaten* | „KI-Verarbeitung erlaubt“ = „Alle Daten“ | 0.40 |

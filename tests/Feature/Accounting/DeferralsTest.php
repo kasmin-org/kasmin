@@ -431,7 +431,11 @@ class DeferralsTest extends TestCase
         Livewire::test(ManageJournalEntries::class)->mountAction('book')->assertFormFieldExists('lines');
 
         Settings::set('ai_processing', 'non_confidential');
-        $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        // Booking deposits into the result is a decision about money (PA2): approvals:decide in addition to finance:write.
+        $finance = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($finance)->postJson("/api/v1/accounting/deferrals/{$this->camp->public_id}/write-off", ['reason' => 'Lost'])->assertForbidden()
+            ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: booking deposits into the result.');
+        $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write', 'approvals:decide'])['plain'];
         $list = $this->withToken($token)->getJson('/api/v1/accounting/deferrals')->assertOk();
         $list->assertJsonPath('data.0.event.id', $this->camp->public_id)->assertJsonPath('data.0.prepaid_expenses', 1000)->assertJsonPath('data.0.moves_on', null)
             ->assertJsonPath('data.0.lines.0.real_account.name', 'Accommodation')->assertJsonPath('data.0.lines.0.cost_center.name', 'Summer camp');
@@ -440,7 +444,7 @@ class DeferralsTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/accounting/deferrals/{$this->camp->public_id}/write-off", [])->assertJsonValidationErrors('reason');
         $this->withToken($token)->postJson('/api/v1/accounting/deferrals/nope/write-off', ['reason' => 'x'])->assertNotFound();
 
-        $mcp = ApiToken::issue($this->admin, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['finance:read', 'finance:write', 'approvals:decide'], true)['plain'];
         $call = fn (string $name, array $arguments) => (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk()->json('result.content.0.text'), true);
         $this->assertTrue($call('list_deferrals', [])['data'][0]['held'] ?? null);

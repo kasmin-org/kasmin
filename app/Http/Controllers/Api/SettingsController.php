@@ -71,7 +71,7 @@ class SettingsController extends ApiController
     #[BodyParameter('use_budgets', 'Use budgets (0.35): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. Via MCP it needs approvals:decide.', type: 'boolean')]
     #[BodyParameter('retention_receipt_years', 'Years receipt files are kept after the calendar year in which the period of their booking ends (1–30); null: kept for good.', type: 'integer')]
-    #[BodyParameter('retention_iban_days', 'Days the IBAN copy of a paid expense claim is kept after the payout (0: the night after); null: kept for good.', type: 'integer')]
+    #[BodyParameter('retention_iban_days', 'IBAN copies of paid expense claims are deleted once the bank statement confirms the payout (bank reconciliation), at the latest these days after the payout (0: the night after; default 60); null: kept for good.', type: 'integer')]
     #[BodyParameter('confirm_receipt_files', 'With a shorter retention: the number of receipt files the refusal named.', type: 'integer')]
     #[BodyParameter('confirm_iban_copies', 'With a shorter retention: the number of IBAN copies the refusal named.', type: 'integer')]
     public function update(Request $request): JsonResponse

@@ -397,4 +397,18 @@ class RetentionTest extends TestCase
         $this->assertFalse((bool) $call(['clear' => ['retention_iban_days']])->json('result.isError'));
         $this->assertNull(Retention::ibanDays());
     }
+
+    /** Q17: REST and MCP describe the IBAN copies as they are deleted now – once the bank statement confirms the payout. */
+    public function test_rest_and_mcp_describe_the_deletion_after_the_bank_statement(): void
+    {
+        $property = $this->getJson('/docs/api.json')->assertOk()->json('paths./settings.patch.requestBody.content.application/json.schema.properties.retention_iban_days.description');
+        $this->assertStringContainsString('bank statement confirms the payout', (string) $property);
+        $admin = Person::factory()->create(['first_name' => 'Ada']);
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue(self::loginAddress($admin->id, 'ada@example.org'), 'assistant', ['settings:write'], true)['plain'];
+        $tools = collect($this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'));
+        $this->assertStringContainsString('bank statement confirms the payout', (string) data_get($tools->firstWhere('name', 'update_settings'), 'inputSchema.properties.retention_iban_days.description'));
+    }
 }

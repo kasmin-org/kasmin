@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.39.1] - 2026-11-30
+
 ### Fixed
 
 - **A cancelled event offers no place (0.36):** a registration cancelled after the event was cancelled no longer makes the
@@ -1736,7 +1738,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.39.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.39.1...develop
+[0.39.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.1
 [0.39.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.0
 [0.38.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.38.0
 [0.37.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.37.0

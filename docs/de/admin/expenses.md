@@ -307,7 +307,9 @@ mit dem Auszug:
 ```
 
 Über REST `POST /expense-claims/{id}/return` mit `reason` und `payment`, über MCP `return_expense_payout`. Eine Auszahlung
-von vor dem Start der Buchhaltung ist nicht gebucht: Es gibt nichts zurückzubuchen. Eine Auslage, die versehentlich
+von vor dem Start der Buchhaltung ist nicht gebucht: Es gibt nichts zurückzubuchen. Eine **Barauszahlung** (von einem
+Kassakonto) kann nicht von der Bank zurückkommen: Der *Rückläufer* wird nicht angeboten und abgelehnt (REST/MCP `422`); eine
+irrtümlich erfasste Barauszahlung wird mit einer Gegenbuchung korrigiert, siehe [Fehler korrigieren](correcting-mistakes.md). Eine Auslage, die versehentlich
 zweimal ausbezahlt wurde, ist kein Rückläufer: siehe [Fehler korrigieren](correcting-mistakes.md).
 
 ## 7. Verzicht als Spende

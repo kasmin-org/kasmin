@@ -23,7 +23,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `expense_claim.payout_returned`. If the statement shows the payout, the incoming payment with which the money came back
   is chosen and taken off *Unclear payments* – kept as *Payout that came back* (`match` `returned`), so that importing the
   statement again recognises it; the outgoing line keeps confirming the payout. REST
-  `POST /expense-claims/{id}/return`, MCP `return_expense_payout`.
+  `POST /expense-claims/{id}/return`, MCP `return_expense_payout`. A payout in cash (from a cash account) cannot come back
+  from the bank: refused, with a pointer to *Correcting mistakes* (counter-booking).
 
 ### Changed
 

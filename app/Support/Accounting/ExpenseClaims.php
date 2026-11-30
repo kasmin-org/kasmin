@@ -369,6 +369,9 @@ class ExpenseClaims
                 ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first() ?? throw AccountingException::because('expense_return_none');
             $confirmed = BankReconciliation::confirms($entry, true);
             $bank = $entry->lines->firstWhere('credit_cents', '>', 0)?->account_id;
+            if (Account::query()->whereKey($bank)->value('money') !== 'bank') {
+                throw AccountingException::because('expense_return_cash'); // cash does not come back from the bank: "Correcting mistakes"
+            }
             // A line of the statement suggested for this payout: decided first – booked back now, the line (the money that
             // left) could no longer be matched with it and would wait on "Unclear payments".
             if (! $confirmed && OutgoingPayment::query()->where('status', 'suggested')->where('account_id', $bank)->get(['id', 'suggestion'])

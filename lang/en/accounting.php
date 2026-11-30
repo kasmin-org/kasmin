@@ -158,6 +158,7 @@ return [
         'expense_return_none' => 'This payout is not in the books (it was paid before the start of the accounting): nothing to book back.',
         'expense_return_confirmed' => 'The bank statement shows this payout: the money left the account. Choose the incoming payment with which the bank sent it back (import the statement with it first).',
         'expense_return_suggested' => 'A line of the bank statement is suggested for this payout. If it is this payout, confirm it under Outgoing payments first and then choose the money that came back; if it is not, match it otherwise or ignore it first.',
+        'expense_return_cash' => 'A payout in cash cannot come back from the bank: Payout came back is only for payouts from a bank account. A cash payout recorded by mistake is corrected with a counter-booking, see the help page Correcting mistakes.',
         'expense_return_payment' => 'The money that came back must be an incoming payment not assigned yet, of the same amount (:amount), on the bank account of the payout, on or after the day of the payout.',
         'expense_way' => 'An expense claim is paid in cash only from a cash account, with a SEPA file or as already transferred only from a bank account.',
         'expense_way_future' => 'Money that was already transferred or handed over has a day in the past (today at the latest).',

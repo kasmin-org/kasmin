@@ -120,7 +120,7 @@ class ExpenseClaimResource extends Resource
                     ->action(fn (ExpenseClaim $record, array $data) => self::pay([$record], $data)),
                 // Q33: the bank did not carry the payout out or sent the money back – booked back, the claim open again.
                 Action::make('payout_return')->label(__('accounting.expenses.admin.payout_return'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
-                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'paid')
+                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'paid' && $record->paidFrom?->money !== 'cash')
                     ->modalDescription(__('accounting.expenses.admin.payout_return_hint'))
                     ->schema([
                         TextInput::make('reason')->label(__('accounting.expenses.admin.payout_return_reason'))->required()->maxLength(250),

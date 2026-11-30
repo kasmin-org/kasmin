@@ -442,6 +442,20 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
+    /** Cash does not come back from the bank: a payout from a cash account is refused (corrected as in "Correcting mistakes"). */
+    public function test_a_payout_in_cash_cannot_come_back(): void
+    {
+        $kim = $this->claim();
+        $this->claims->payOut([$kim], Account::system('cash'), '2027-07-10', 'cash', false, $this->treasurer);
+        $this->refused(fn () => $this->claims->returnPayout($kim, 'Wrong person', $this->treasurer), 'Correcting mistakes');
+        $this->assertSame(['paid', -6170, 0], [$kim->refresh()->status, $this->balance('cash'), JournalEntry::query()->whereNotNull('reverses_id')->count()]);
+        $this->withToken($this->token())->postJson('/api/v1/expense-claims/'.$kim->id.'/return', ['reason' => 'Wrong person'])->assertStatus(422);
+        $this->assertStringContainsString('HTTP 422', $this->tool($this->token(mcp: true), 'return_expense_payout', ['id' => $kim->id, 'reason' => 'Wrong person'], error: true)['message']);
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageExpenseClaims::class)->removeTableFilters()->assertTableActionHidden('payout_return', $kim);
+        $this->assertSame(0, AuditEvent::query()->where('action', 'expense_claim.payout_returned')->count());
+    }
+
     /** The money that came back stays known: importing the statement again (e.g. an overlapping export) does not bring it in twice. */
     public function test_the_money_of_a_payout_that_came_back_is_not_imported_again(): void
     {

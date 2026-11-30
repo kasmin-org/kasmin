@@ -283,7 +283,9 @@ confirming the first payout. Both lines of the statement are then in the books a
 ```
 
 Via REST `POST /expense-claims/{id}/return` with `reason` and `payment`, via MCP `return_expense_payout`. A payout from
-before the start of the accounting is not in the books: nothing to book back. A claim paid out twice by mistake is not a
+before the start of the accounting is not in the books: nothing to book back. A payout **in cash** (from a cash account)
+cannot come back from the bank: *Payout came back* is not offered and is refused (REST/MCP `422`); a cash payout recorded by
+mistake is corrected with a counter-booking, see [Correcting mistakes](correcting-mistakes.md). A claim paid out twice by mistake is not a
 payout that came back: see [Correcting mistakes](correcting-mistakes.md).
 
 ## 7. Waiving as a donation

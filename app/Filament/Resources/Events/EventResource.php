@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Events;
 use App\Filament\Resources\Events\Pages\CreateEvent;
 use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\EventDivisions;
+use App\Filament\Resources\Events\Pages\EventRecurrencePage;
 use App\Filament\Resources\Events\Pages\EventSchedule;
 use App\Filament\Resources\Events\Pages\ListEvents;
 use App\Filament\Resources\Events\Schemas\EventForm;
@@ -34,7 +35,13 @@ class EventResource extends Resource
     /** Finance roles open events for prices and reduced places; everything else is read-only for them. */
     public static function canViewAny(): bool
     {
-        return Permissions::current('events') || Permissions::current('finance') || Permissions::restriction() !== [];
+        return Permissions::current('events') || Permissions::current('finance') || Permissions::restriction() !== [] || Permissions::currentCreatesEvents();
+    }
+
+    /** With "Events: edit", or with the right "create own events" (V14): then with the person itself as organiser. */
+    public static function canCreate(): bool
+    {
+        return Permissions::currentCreatesEvents();
     }
 
     /**
@@ -63,7 +70,12 @@ class EventResource extends Resource
     /** An event that bookings name is never deleted (0.33): its statistics and its deposits in the accounting need it. */
     public static function canDelete(Model $record): bool
     {
-        return Permissions::current('events', 'edit') && ! Event::namedByAccounting((int) $record->getKey());
+        if (! $record instanceof Event || Event::namedByAccounting((int) $record->getKey())) {
+            return false;
+        }
+
+        // Who creates own events deletes the ones it organises while nobody is registered (V14).
+        return Permissions::current('events', 'edit') || (Permissions::currentCreatesEvents() && $record->organiser_id !== null && (int) $record->organiser_id === (int) auth()->id() && ! $record->participations()->exists());
     }
 
     protected static ?string $recordTitleAttribute = 'title';
@@ -115,6 +127,7 @@ class EventResource extends Resource
             'edit' => EditEvent::route('/{record}/edit'),
             'schedule' => EventSchedule::route('/{record}/schedule'),
             'groups' => EventDivisions::route('/{record}/groups'),
+            'recurrence' => EventRecurrencePage::route('/{record}/recurrence'),
         ];
     }
 }

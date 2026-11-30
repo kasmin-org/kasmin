@@ -2,14 +2,21 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Http\Controllers\EventListController;
+use App\Models\Event;
 use App\Models\EventRole;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
+use App\Support\Lists\AttendanceList;
+use App\Support\Lists\AttendanceTable;
 use App\Support\Lists\EventLists;
+use App\Support\Lists\ListExport;
+use App\Support\Lists\ListTable;
 use App\Support\People\PersonFields;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Symfony\Component\HttpFoundation\Response;
 
 /**
  * Lists of an event (participants, contacts, bus, groups, kitchen …) as headers and rows. Scope: events:read. The
@@ -18,6 +25,28 @@ use Illuminate\Validation\Rule;
  */
 class EventListsController extends ApiController
 {
+    /**
+     * Custom fields as columns of the list of participants (ids or names, comma-separated or a list), only those the token may see.
+     *
+     * @return list<int>
+     */
+    private function fields(Request $request, string $key): array
+    {
+        $given = $request->input('fields');
+        $fields = [];
+        foreach (is_array($given) ? $given : explode(',', (string) (is_scalar($given) ? $given : '')) as $ref) {
+            $field = is_scalar($ref) && trim((string) $ref) !== '' ? app(PersonFields::class)->findActive(trim((string) $ref)) : null;
+            abort_if(is_scalar($ref) && trim((string) $ref) !== '' && $field === null, 422, 'Unknown custom field: '.(is_scalar($ref) ? $ref : ''));
+            abort_if($field !== null && $key !== 'participants', 422, 'Custom fields are columns of the list of participants only (the attendance list takes them in "columns").');
+            abort_if($field !== null && ! PersonFields::apiMayView($field), 403, 'This token may not see the custom field '.$field?->name.'.');
+            if ($field !== null) {
+                $fields[] = $field->id;
+            }
+        }
+
+        return $fields;
+    }
+
     /** The lists this token may read, with their titles. */
     public function index(string $event): JsonResponse
     {
@@ -49,17 +78,8 @@ class EventListsController extends ApiController
         }
         $data = $request->validate(['role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)], 'fields' => ['sometimes', 'nullable']]);
         $role = $data['role'] ?? null;
-        $fields = [];
-        foreach (is_array($data['fields'] ?? null) ? $data['fields'] : explode(',', (string) (is_scalar($data['fields'] ?? null) ? $data['fields'] : '')) as $ref) {
-            $field = is_scalar($ref) && trim((string) $ref) !== '' ? app(PersonFields::class)->findActive(trim((string) $ref)) : null;
-            abort_if(is_scalar($ref) && trim((string) $ref) !== '' && $field === null, 422, 'Unknown custom field: '.(is_scalar($ref) ? $ref : ''));
-            abort_if($field !== null && $key !== 'participants', 422, 'Custom fields are columns of the list of participants only.');
-            abort_if($field !== null && ! PersonFields::apiMayView($field), 403, 'This token may not see the custom field '.$field?->name.'.');
-            if ($field !== null) {
-                $fields[] = $field->id;
-            }
-        }
-        $list = app(EventLists::class)->build($model, $key, $role, $fields);
+        $fields = $this->fields($request, $key);
+        $list = $this->build($request, $model, $key, $role, $fields);
         if (EventLists::LISTS[$key]) {
             Audit::record('list.viewed', $model, null, ['list' => $key]);
         }
@@ -68,6 +88,47 @@ class EventListsController extends ApiController
         return response()->json(['data' => [
             'key' => $key, 'title' => $list->title, 'confidential' => $list->confidential, 'headers' => $list->headers, 'rows' => $list->rows,
             'marks' => array_map(fn (array $m) => ['row' => $m[0], 'column' => $m[1] ?? 0], $marks),
-        ]]);
+        ] + ($list instanceof AttendanceTable ? ['columns' => app(AttendanceList::class)->columns($model), 'sections' => $list->sections] : [])]);
+    }
+
+    /**
+     * One list as a file: format pdf (the attendance list with its column to sign, one part per group), xlsx or csv, with the
+     * same choices as GET /events/{event}/lists/{key}. Every download is in the audit log.
+     */
+    public function export(Request $request, string $event, string $key): Response
+    {
+        $this->scope('events:read');
+        $model = $this->event($event);
+        abort_unless(array_key_exists($key, EventLists::LISTS), 404);
+        if (EventLists::LISTS[$key]) {
+            $this->scope('health:read');
+        }
+        $data = $request->validate(['format' => ['required', Rule::in(ListExport::FORMATS)], 'role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)]]);
+        $role = $data['role'] ?? null;
+        $list = $this->build($request, $model, $key, $role, $key === 'participants' ? $this->fields($request, $key) : []);
+        Audit::record('list.exported', $model, null, ['list' => $key, 'format' => $data['format'], 'role' => $role, 'confidential' => $list->confidential, 'channel' => 'api']);
+        $name = ListExport::fileName(str($model->title.'-'.$list->title)->ascii()->toString(), (string) $data['format']);
+
+        return response(app(ListExport::class)->render($list, (string) $data['format'], $model->title), 200, [
+            'Content-Type' => ListExport::TYPES[$data['format']], 'Content-Disposition' => 'attachment; filename="'.$name.'"', 'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * The list; for the attendance list (V12) with its choices: columns (keys as in "columns" of the answer, comma-separated
+     * or a list; empty = the role and the questions marked for it), groups (ids, one part each) and members (also the members
+     * of these groups who are not registered) – both with people:read –, blank (empty rows, up to 50).
+     *
+     * @param  list<int>  $fields
+     */
+    private function build(Request $request, Event $model, string $key, ?string $role, array $fields): ListTable
+    {
+        if ($key !== 'attendance') {
+            return app(EventLists::class)->build($model, $key, $role, $fields);
+        }
+        $options = EventListController::attendance($request, ApiContext::allows('people:read'));
+        abort_if(($request->filled('groups') || $request->boolean('members')) && ! ApiContext::allows('people:read'), 403, 'Groups and their members need the scope people:read.');
+
+        return app(AttendanceList::class)->build($model, $role, $options);
     }
 }

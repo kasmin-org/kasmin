@@ -6,6 +6,7 @@ use App\Filament\Resources\Events\EventResource;
 use App\Filament\Resources\EventTemplates\EventTemplateResource;
 use App\Models\Event;
 use App\Support\Events\EventCopier;
+use App\Support\Events\Organisers;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\EditAction;
@@ -22,9 +23,11 @@ class EventsTable
     {
         return $table
             ->defaultSort('starts_at', 'desc')
+            ->modifyQueryUsing(fn ($query) => $query->with('organiser'))
             ->columns([
                 TextColumn::make('title')->label(__('admin.event.title'))->searchable()->sortable(),
                 TextColumn::make('series.name')->label(__('admin.event.series'))->toggleable(),
+                TextColumn::make('organiser')->label(__('calendar.organiser.label'))->state(fn (Event $record) => Organisers::name($record))->toggleable(),
                 TextColumn::make('starts_at')->label(__('admin.event.starts_at'))->date()->sortable(),
                 TextColumn::make('status')->label(__('admin.event.status'))->formatStateUsing(fn (string $state) => __('events.event_status.'.$state))->badge(),
                 TextColumn::make('occupied')->label(__('admin.event.occupied'))

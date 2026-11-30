@@ -4,10 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Models\Event;
+use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
+use App\Support\Lists\AttendanceList;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
 use App\Support\People\PersonFields;
@@ -43,6 +45,20 @@ class EventListsPage extends Page
     /** @var list<int|string> custom fields as further columns of the list of participants (V8) */
     #[Url]
     public array $fields = [];
+
+    /** @var list<string> columns of the attendance list (V12); empty = its defaults */
+    #[Url]
+    public array $columns = [];
+
+    /** @var list<int|string> groups of people: one part of the attendance list each (V12) */
+    #[Url]
+    public array $groups = [];
+
+    #[Url]
+    public bool $members = false;
+
+    #[Url]
+    public int $blank = 0;
 
     public static function getNavigationLabel(): string
     {
@@ -110,12 +126,36 @@ class EventListsPage extends Page
         return [
             'events' => $this->events()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
             'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => $event?->roles->pluck('role_key')->all() ?? [],
-            'table' => $event !== null && in_array($key, $keys, true) ? app(EventLists::class)->build($event, $key, $this->role ?: null, $key === 'participants' ? $this->chosenFields() : []) : null,
+            'table' => $event !== null && in_array($key, $keys, true) ? ($key === 'attendance' ? app(AttendanceList::class)->build($event, $this->role ?: null, $this->attendanceOptions())
+                : app(EventLists::class)->build($event, $key, $this->role ?: null, $key === 'participants' ? $this->chosenFields() : [])) : null,
+            'attendance' => $event !== null && $key === 'attendance' ? ['columns' => app(AttendanceList::class)->columns($event),
+                'groups' => Permissions::current('people') ? Group::query()->orderBy('name')->pluck('name', 'id')->all() : [], 'query' => $this->attendanceQuery()] : null,
             'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event?->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
             'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
             'safety' => $event !== null && EventLists::mayViewSafety($person, $event->id),
             'families' => $event !== null && $key === 'missing' && $this->mayRemind($event) ? app(MissingSheets::class)->labels($event, $this->role ?: null) : [],
         ];
+    }
+
+    /**
+     * The choices of the attendance list (V12); groups and the members who are not registered only with the people area.
+     *
+     * @return array{columns: list<string>, groups: list<int>, members: bool, blank: int}
+     */
+    private function attendanceOptions(): array
+    {
+        $people = Permissions::current('people');
+
+        return ['columns' => array_values(array_filter(array_map('strval', $this->columns))), 'groups' => $people ? array_values(array_map('intval', array_filter($this->groups, fn ($id) => ctype_digit((string) $id)))) : [],
+            'members' => $people && $this->members, 'blank' => max(0, min(AttendanceList::MAX_BLANK, $this->blank))];
+    }
+
+    /** @return array<string, mixed> the choices of the attendance list for its downloads */
+    private function attendanceQuery(): array
+    {
+        $options = $this->attendanceOptions();
+
+        return array_filter(['columns' => $options['columns'] ?: null, 'groups' => $options['groups'] ?: null, 'members' => $options['members'] ? 1 : null, 'blank' => $options['blank'] ?: null]);
     }
 
     /** @return list<int> */

@@ -175,7 +175,8 @@ Beispiel: `POST /people/{id}/memberships` mit `{"type": "Ordentliches Mitglied (
 
 Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
 
-- `GET /roles` – alle Rollen; `admin` sagt, ob die Rolle Zugang zur Verwaltung hat.
+- `GET /roles` – alle Rollen; `admin` sagt, ob die Rolle Zugang zur Verwaltung hat, `own_events_only`, ob sie nur für die eigenen
+  Veranstaltungen gilt, `create_own_events`, ob sie eigene Veranstaltungen anlegen darf (V14).
 - `GET /people/{id}/roles` – die Rollen einer Person mit ihrem Zeitraum.
 - `POST /people/{id}/roles` (`role` = ID oder Name, `event` nur bei Rollen, die für die eigenen Veranstaltungen gelten, `starts_on`,
   `ends_on`) und `DELETE /people/{id}/roles/{number}`.
@@ -194,7 +195,8 @@ Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
 Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` mit den Feldern des Veranstaltungsformulars: Grunddaten (Titel, Termine,
-  Status, `series_id`, Anmeldezeitraum, Ort, Kontakt, `bus_booked`, `bus_seats`) und `roles` (`role`,
+  Status – auch `cancelled` –, `series_id`, `organiser` = die ID einer Person oder `null`, Anmeldezeitraum, Ort, Kontakt,
+  `bus_booked`, `bus_seats`) und `roles` (`role`,
   `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `registration_form` = ID oder Name eines Formulars mit Fragen einer Veranstaltung …).
   Ein gebuchter Bus braucht die Zahl seiner Sitzplätze. Die Antwort hat `bus` mit `riders`, `cars`, `free`, `over`,
   `adults_on_bus` und `children_by_car`. Das Bild wird in der Verwaltung gesetzt.
@@ -242,6 +244,20 @@ Scopes `events:read` / `events:write`.
 
 Beispiel: `POST /events/{id}/offers` mit `{"person": "01J…", "role": "child", "until": "2027-05-31", "reason": "Geschwisterkind einer Betreuungsperson"}`.
 
+- Veranstaltende Person (V14): `GET /events?organiser={person}` und `?series={number}` filtern die Liste; die Antwort hat
+  `organiser` (`id`, `name`) und `recurrence` (`id`, `day`). Ein Token handelt für eine Administratorin oder einen
+  Administrator und darf jede Person eintragen; die Regeln des Rechts *Darf eigene Veranstaltungen anlegen* werden beim Speichern
+  geprüft ([Einzelheiten](calendar.md#die-veranstaltende-person)).
+- Wiederkehrende Termine (V14, [Einzelheiten](calendar.md#rest-api-und-mcp)): `GET|POST /recurrences` (`event`, `frequency`,
+  `interval`, `weekdays`, `monthly_by`, `month_day`, `week_of_month`, `weekday`, `until` oder `count`, `dry_run`),
+  `GET|PATCH|DELETE /recurrences/{number}` (`PATCH`: `from` und die Regel – antwortet `added`, `removed`, `kept`; `DELETE`: wieder
+  einzelne Veranstaltungen), `POST /recurrences/{number}/apply` (`event`, `scope` = `following` oder `all`, `fields`,
+  `configuration`, `dry_run`).
+- Kalender (V14, [Einzelheiten](calendar.md#kalender-feeds)): `GET /calendar` – die Adressen des öffentlichen Feeds und der
+  Terminliste, für alle und je Reihe; `GET /people/{id}/calendar-link` (`people:read`) – ob die Person einen persönlichen Feed
+  hat und wann er zuletzt abgerufen wurde; `DELETE /people/{id}/calendar-link` (`people:write`) beendet ihn. Die geheime Adresse
+  wird nie gezeigt und nur von der Person im Portal erstellt.
+
 ### Gruppen, Zimmer und Dienste einer Veranstaltung
 
 Scopes `events:read` / `events:write`.
@@ -268,6 +284,11 @@ Scopes `events:read` / `events:write`.
 - Die Listen aus dem Sicherheitsblatt – `emergency`, `kitchen`, `medical`, `medication`, `insurance`, `swimmers`,
   `consents`, `changes` – sind vertraulich: Sie brauchen zusätzlich `health:read`, und jeder Lesezugriff steht im
   Audit-Protokoll (`list.viewed`), wie in der Verwaltung.
+- Die Anwesenheitsliste (`attendance`, V12, [Einzelheiten](lists.md#anwesenheitsliste-zum-unterschreiben)) nimmt `columns` (die
+  Schlüssel stehen in `columns` der Antwort), `groups` und `members` (mit `people:read`, sonst 403) und `blank`; ihre Teile stehen
+  in `sections`.
+- `GET /events/{id}/lists/{key}/export?format=pdf` (oder `xlsx`, `csv`) – die Liste als Datei, mit denselben Auswahlen; im
+  Protokoll als `list.exported`.
 
 ### Gruppen
 
@@ -684,7 +705,9 @@ die erste noch läuft, bekommen Sie 409.
 ## Öffentliche Veranstaltungen und Formulare
 
 Ohne Token, für Ihre eigene Website: `GET /api/v1/public/events`, `GET /api/v1/public/forms/{name}` und
-`POST /api/v1/public/forms/{name}`. Verfügbar sind nur Veranstaltungen mit öffentlicher Seite und aktive Formulare. Das Absenden eines Formulars sendet nur die
+`POST /api/v1/public/forms/{name}`. Verfügbar sind nur Veranstaltungen mit öffentlicher Seite und aktive Formulare. Die
+Veranstaltungen haben `organiser`, `series`, `series_id` und `recurrence` und lassen sich mit `?series=3,5` und `?recurrence=7`
+filtern; dieselben Veranstaltungen als Kalender-Feed und als Liste zum Einbetten: [Kalender](calendar.md#kalender-feeds). Das Absenden eines Formulars sendet nur die
 Mail zur Bestätigung, und die Antwort ist für bekannte und unbekannte Adressen dieselbe. Eine Frage auf ein
 Stammdatenfeld wird wie eine Frage der Art des Felds beschrieben (`text`, `number`, `date`, `select` mit seinen
 `choices`, `multiselect`).
@@ -713,6 +736,8 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Gruppen | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Veranstaltungen | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (das ganze Veranstaltungsformular: Bus, Preise, Ratenplan) | `events:read` / `events:write` |
 | Veranstaltungsreihen und Vorlagen | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
+| Wiederkehrende Termine | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
+| Kalender | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Anmelderunden, Dokumente | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
 | Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
@@ -747,13 +772,16 @@ Absichtlich nicht über MCP verfügbar:
 
 - **Dateien**: ein Dokument einer Veranstaltung hochladen, ein Dokument herunterladen, das PDF einer Rechnung, die Belegdatei einer
   Buchung und die Dateien eines Berichts der Buchhaltung, des Berichtspakets und des Exports für die Steuerberatung (`get_report`,
-  `get_report_pack` und `export_journal` antworten mit den Tabellen). Ein Tool-Aufruf überträgt nur JSON; verwenden Sie die Verwaltung
+  `get_report_pack` und `export_journal` antworten mit den Tabellen), die Dateien der Listen einer Veranstaltung (`get_event_list`
+  antwortet mit der Tabelle, auch für die Anwesenheitsliste). Ein Tool-Aufruf überträgt nur JSON; verwenden Sie die Verwaltung
   oder die REST-API.
 - **Einen Webhook anlegen, ein neues Signatur-Geheimnis, eine neue Adresse eines Webhooks**: Das Geheimnis wird einmal angezeigt und gehört
   der Person, die das empfangende System einrichtet, und ein Assistent darf Daten der Organisation nicht an eine
   Adresse seiner Wahl senden. `update_webhook` benennt einen Webhook um, ändert die Ereignisse und schaltet ihn ein oder aus.
 - Einstellungen, die auch die REST-API nicht anbietet (Bankdaten, öffentliche Adresse, Mail-Testmodus, Einbettung, die KI-Einstellung
   selbst), API-Tokens und die eigenen Einstellungen einer Person für Benachrichtigungen (nur in der Verwaltung).
+- **Die geheime Adresse eines persönlichen Kalender-Feeds**: Nur die Person erstellt sie im Portal; `get_calendar_link` sagt, ob es
+  eine gibt, `revoke_calendar_link` beendet sie.
 
 ### Was ein Assistent nicht kann
 
@@ -890,13 +918,16 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Gruppen, Mitglieder | ja | ja | ja | – |
 | Warteliste einer Gruppe | ja | nein | nein | beide |
 | Veranstaltungsreihen, Veranstaltungsvorlagen | ja | ja | ja | – |
+| Veranstaltende Person, Recht „eigene Veranstaltungen anlegen“ | ja | ja (ein Token ist Administrator:in: jede Person) | ja | der Schalter einer Rolle nur in der Verwaltung, wie alle ihre Rechte |
+| Wiederkehrende Termine: wiederholen, für mehrere Termine ändern, neue Regel, einzelne Veranstaltungen | ja | ja | ja | – |
+| Kalender-Feeds, Terminliste für Websites | ja | ja (Adressen; der persönliche Link: Stand und beenden) | ja (wie REST) | n/a: die persönliche Adresse erstellt nur die Person im Portal |
 | Veranstaltungen: Grunddaten, Rollen | ja | ja | ja | – |
 | Veranstaltungen: Bus gebucht, Sitzplätze | ja | ja | ja | – |
 | Veranstaltungen: Preise, Raten, Runden, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen und löschen) | MCP: keine Dateien (hochladen, herunterladen) |
 | Anmeldung, Teilnehmende, Anreise | ja | ja | ja | – |
 | Angebote, Reserveplätze, Vorrang auf der Warteliste | ja | teils (Angebote, Reserveplätze) | teils (wie REST) | REST und MCP: Vorrang auf der Warteliste und Überspringen |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | ja | ja | ja | – |
-| Listen einer Veranstaltung (Teilnehmende, Bus, Küche …) | ja | ja (JSON; Gesundheitslisten brauchen health:read) | ja (Gesundheitslisten nur mit „Alle Daten“) | Dateien (PDF, XLSX) nur in der Verwaltung |
+| Listen einer Veranstaltung (Teilnehmende, Anwesenheitsliste, Bus, Küche …) | ja | ja (JSON und Dateien; Gesundheitslisten brauchen health:read) | ja (JSON; Gesundheitslisten nur mit „Alle Daten“) | n/a für MCP: Dateien |
 | Teilnahmebestätigung (PDF) | ja | nein | nein | REST |
 | Formulare: Definition | ja | ja | ja | – |
 | Formulare: Antworten einer Person | ja | ja | ja (vertrauliche Antworten nur mit „Alle Daten“) | – |

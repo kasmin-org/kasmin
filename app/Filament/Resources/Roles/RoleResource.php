@@ -74,6 +74,10 @@ class RoleResource extends Resource
             TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(80)->rule(fn (?Role $record) => new UniqueName(Role::query(), $record?->getKey())),
             Toggle::make('is_admin')->label(__('roles.is_admin'))->live()->default(true)->disabled($admin),
             Select::make('scope')->label(__('roles.scope'))->options(__('roles.scopes'))->default('all')->required()->visible(fn (?Role $record) => $record?->key !== 'administrator')->hintIcon('heroicon-m-question-mark-circle', tooltip: __('roles.scope_hint')),
+            // V14: enter events with oneself as organiser and edit only these.
+            Toggle::make('create_own_events')->label(__('calendar.role.create_own_events'))->default(false)->inline(false)
+                ->visible(fn ($get, ?Role $record) => (bool) $get('is_admin') && $record?->key !== 'administrator')->dehydrateStateUsing(fn ($state, $get) => (bool) $state && (bool) $get('is_admin'))
+                ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('calendar.role.create_own_events_hint')),
             Section::make(__('roles.permissions'))->columns(['md' => 3])->columnSpanFull()->visible(fn ($get, ?Role $record) => (bool) $get('is_admin') && $record?->key !== 'administrator')
                 ->schema([...array_map(fn (string $area) => Select::make('permissions.'.$area)->label(__('roles.areas.'.$area))->options(__('roles.levels'))->placeholder(__('roles.none'))
                     ->live(condition: $area === 'audit')->formatStateUsing(fn (?Role $record) => $record !== null ? (Permissions::ofRole($record)[$area] ?? null) : null), Permissions::AREAS),
@@ -109,6 +113,9 @@ class RoleResource extends Resource
         foreach (Permissions::ofRole($record) as $area => $level) {
             $categories = $area === 'audit' ? $record->auditCategories() : null;
             $parts[] = __('roles.areas.'.$area).' ('.__('roles.levels.'.$level).($categories !== null ? ': '.implode(', ', array_map(fn (string $c) => AuditCategories::label($c), $categories)) : '').')';
+        }
+        if ($record->create_own_events && $record->is_admin) {
+            $parts[] = (string) __('calendar.role.create_own_events');
         }
 
         return implode(', ', $parts);

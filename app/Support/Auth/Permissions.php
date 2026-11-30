@@ -31,6 +31,7 @@ class Permissions
         'counsellor' => ['events' => 'view'],
         'auditor' => ['finance' => 'view'], // reads the accounting, nothing else (0.33)
         'auditor_with_log' => ['finance' => 'view', 'audit' => 'view'], // and the audit log of the accounting (Q6, Role::audit_categories)
+        'event_organiser' => ['people' => 'view', 'events' => 'edit'], // own events only, may create them (V14, Role::create_own_events)
     ];
 
     /** @return array<string, string> */
@@ -58,6 +59,9 @@ class Permissions
 
         return false;
     }
+
+    /** Areas in which the events a person organises count as its own events for roles that count for these (V14). */
+    public const ORGANISED_AREAS = ['events', 'people'];
 
     /** Days after the end in which an event still counts as an own event (RO01). */
     public const OWN_EVENT_DAYS = 180;
@@ -99,8 +103,32 @@ class Permissions
             $ids = $ids->merge(Participation::query()->where('person_id', $person->id)->whereIn('role_key', ['staff', 'junior_counsellor'])->whereIn('status', EventLists::STATUSES)->get()
                 ->reject(fn (Participation $p) => $p->isOwn() && $p->status === 'registered')->pluck('event_id'));
         }
+        // The events the person organises (V14): own events of its roles for the own events – for the areas events and people
+        // only, as who creates own events organises them itself; safety, finance and the rest need the role for the event or
+        // a confirmed place in the team – and the events of the right "create own events", which sees and edits them
+        // whatever else the role may.
+        if (($byRole && in_array($area, self::ORGANISED_AREAS, true)) || ($area === 'events' && $admin && self::createsOwnEvents($person))) {
+            $ids = $ids->merge(Event::query()->where('organiser_id', $person->id)->pluck('id'));
+        }
 
         return $ids->isEmpty() ? [] : array_values(Event::query()->whereIn('id', $ids->unique())->where('ends_at', '>', now()->subDays(self::ownEventDays()))->pluck('id')->map(fn ($id) => (int) $id)->all());
+    }
+
+    /**
+     * Whether the person may enter events of its own (V14): a role for the admin interface with the right "create own
+     * events", directly or through a group. It enters only itself as organiser and edits the events it organises.
+     */
+    public static function createsOwnEvents(Person $person): bool
+    {
+        return Role::query()->whereIn('key', $person->activeRoleKeys())->where('is_admin', true)->where('create_own_events', true)->where('key', '!=', 'administrator')->exists();
+    }
+
+    /** Whether the logged-in person may create events: with "Events: edit" for everything, or of its own (V14). */
+    public static function currentCreatesEvents(): bool
+    {
+        $person = Auth::user();
+
+        return $person instanceof Person && (self::allows($person, 'events', 'edit') || self::createsOwnEvents($person));
     }
 
     /** All events, or the own ones. */

@@ -157,12 +157,22 @@ final class AttendanceList
         $fields = $this->personFields->fields()->keyBy('id');
         $points = fn (Person $p, string $type) => $p->contactPoints->where('type', $type)->sortByDesc('is_primary')->pluck('value')->implode(', ');
         $values = [];
-        $fieldValue = function (Person $person, PersonField $field) use (&$values): string {
-            $values[$person->id] ??= $this->personFields->values($person, PersonFieldValue::query()->where('person_id', $person->id)->get());
+        $stored = $all = $registered = null;
+        $fieldValue = function (Person $person, PersonField $field) use (&$values, &$stored, &$all, &$registered, $event): string {
+            // The stored values of everybody of the event at once, not one query per person (0.39.1).
+            $registered ??= Participation::query()->where('event_id', $event->id)->pluck('person_id')->map(fn ($id) => (int) $id)->flip();
+            $stored ??= PersonFieldValue::query()->whereIn('person_id', Participation::query()->where('event_id', $event->id)->select('person_id'))->orderBy('id')->get()->groupBy('person_id');
+            $all ??= $this->personFields->fields(true)->keyBy('id');
+            if (! isset($values[$person->id])) {
+                $rows = $registered->has($person->id) ? $stored->get($person->id, collect()) : PersonFieldValue::query()->where('person_id', $person->id)->orderBy('id')->get();
+                $values[$person->id] = $this->personFields->values($person, $rows, $all);
+            }
 
             return PersonFields::display($field, $values[$person->id][$field->id] ?? null);
         };
-        $forms = [];
+        // Shared by the closures of all question columns: objects, as the arrow function below copies arrays.
+        $forms = new \ArrayObject;
+        $answers = new \ArrayObject;
 
         return array_map(fn (string $column) => match (true) {
             $column === 'role' => fn (Person $p, ?Participation $r) => $r !== null ? EventRole::nameIn($event, $r->role_key) : '', // its name (V4)
@@ -178,7 +188,7 @@ final class AttendanceList
             // no people of the event) only with the rights for everybody.
             str_starts_with($column, 'field:') => fn (Person $p, ?Participation $r) => ($f = $fields->get((int) substr($column, 6))) !== null && ($r !== null || PersonFields::visibleNow($f))
                 ? $fieldValue($p, $f) : '',
-            default => function (Person $p, ?Participation $r) use ($column, $questions, $event, &$forms): string {
+            default => function (Person $p, ?Participation $r) use ($column, $questions, $event, $forms, $answers): string {
                 $question = $questions[$column] ?? null;
                 if ($question === null || $r === null) {
                     return '';
@@ -186,7 +196,13 @@ final class AttendanceList
                 $forms[$r->role_key] ??= $this->answers->form($event, $r->role_key);
                 $form = $forms[$r->role_key];
 
-                return $form !== null && $form->id === $question->form_id ? (FormValue::text($question, $this->answers->values($r, $form)[$question->key] ?? null) ?? '') : '';
+                if ($form === null || $form->id !== $question->form_id) {
+                    return '';
+                }
+                // The answers of a registration once for all its question columns, not once per column (0.39.1).
+                $answers[$r->id] ??= $this->answers->values($r, $form);
+
+                return FormValue::text($question, $answers[$r->id][$question->key] ?? null) ?? '';
             },
         }, $chosen);
     }

@@ -38,6 +38,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **The attendance list as PDF of a large event within the time of a web host (0.36):** one long table took DomPDF over 30 s
   and 130 MB for 300 people with all columns; it is now printed as tables of 25 rows (about a page), each with its header:
   15 s and 42 MB.
+- **The attendance list reads the answers once per registration (0.36):** every question column read all answers of the
+  registration again, every person its custom fields; 300 people with all columns took 6 s and 7 600 queries on each click
+  of the page *Lists* – now 2 s and 1 500.
 - **Documentation:** the tables of the API documentation name every MCP tool (also `cancel_advance*` of 0.39 and
   `whoami`), the scopes and the parity of recurrences, calendar links, letters and the address book; the menu table has
   *Address book*, *To print* and *Calendar and website*.

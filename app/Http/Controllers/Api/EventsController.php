@@ -12,6 +12,7 @@ use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Api\Amount;
 use App\Support\Api\Presenter;
 use App\Support\Automations\Schedule;
 use App\Support\Events\Bus;
@@ -331,25 +332,25 @@ class EventsController extends ApiController
             'roles.*.kind' => ['sometimes', Rule::in(EventRole::KINDS)],
             'roles.*.for_guests' => ['sometimes', 'boolean'],
             'roles.*.event_membership_type' => ['sometimes', 'nullable'], // V3: id or exact name of a type for the duration of an event
-            'roles.*.member_discount' => ['nullable', 'numeric', 'min:0', 'max:1000000'], 'roles.*.member_discount_percent' => ['nullable', 'integer', 'between:0,100'], // V5
+            'roles.*.member_discount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'roles.*.member_discount_percent' => ['nullable', 'integer', 'between:0,100'], // V5
             'membership_fee' => ['sometimes', Rule::in(['included', 'extra'])],
             'roles.*.capacity' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.reserve_places' => ['nullable', 'integer', 'min:0', 'max:100000'],
             'roles.*.min_age' => ['nullable', 'integer', 'between:0,120'],
             'roles.*.max_age' => ['nullable', 'integer', 'between:0,120'],
             'roles.*.registered_by' => ['nullable', Rule::in(['guardian', 'self', 'admin'])],
-            'roles.*.price' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
-            'roles.*.role_discount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'roles.*.price' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
+            'roles.*.role_discount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'roles.*.counts_as_sibling' => ['nullable', 'boolean'],
             'roles.*.waitlist_order' => ['nullable', 'array'],
             'roles.*.waitlist_order.*' => ['string', 'distinct', Rule::in(Waitlist::CRITERIA)],
             'roles.*.registration_form' => ['nullable'], // id or name of a form with questions (or its old key)
             // Prices, payment plan and sibling discount, as in the section of the form.
             'sibling_mode' => ['sometimes', Rule::in(['none', 'staggered', 'all'])], 'sibling_order' => ['sometimes', Rule::in(['oldest', 'highest_price', 'registration'])],
-            'sibling_amount' => ['sometimes', 'numeric', 'min:0', 'max:1000000'],
+            'sibling_amount' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'sibling_cap_position' => ['sometimes', 'nullable', 'integer', 'between:2,255'], 'sibling_min_children' => ['sometimes', 'integer', 'between:2,255'],
             'reminder_days_before' => ['sometimes', 'nullable', 'array', 'max:10'], 'reminder_days_before.*' => ['integer', 'between:0,365'],
-            'cancellation_fee' => ['sometimes', 'numeric', 'min:0', 'max:1000000'],
+            'cancellation_fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'cancellation_text' => ['sometimes', 'nullable', 'string', 'max:2000'],
             'currency' => ['prohibited'],
             'cost_center' => ['sometimes', 'nullable'], // id or exact name
@@ -357,13 +358,13 @@ class EventsController extends ApiController
             'prices.*.role' => ['required'], // id or exact name of a role of the event (V4), see savePrices()
             'prices.*.min_age' => ['nullable', 'integer', 'between:0,120'], 'prices.*.max_age' => ['nullable', 'integer', 'between:0,120'],
             'prices.*.from_date' => ['nullable', 'date'], 'prices.*.until_date' => ['nullable', 'date'],
-            'prices.*.price' => ['required', 'numeric', 'min:0', 'max:1000000'],
+            'prices.*.price' => ['required', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'installments' => ['sometimes', 'array', 'max:20'],
             'installments.*.id' => ['sometimes', 'nullable', 'integer'],
             'installments.*.key' => ['sometimes', 'nullable', 'string', 'alpha_dash', 'max:32'], // older clients
             'installments.*.label' => ['sometimes', 'string', 'max:200'],
             'installments.*.kind' => ['sometimes', Rule::in(['fixed', 'rest', 'member'])],
-            'installments.*.amount' => ['nullable', 'numeric', 'min:0', 'max:1000000'],
+            'installments.*.amount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:1000000'],
             'installments.*.due_date' => ['nullable', 'date'], 'installments.*.due_days' => ['nullable', 'integer', 'between:0,3650'],
             'installments.*.membership_type' => ['nullable'], // id or name (or the old key)
             'installments.*.refundable' => ['sometimes', 'boolean'], 'installments.*.refund_until_days' => ['nullable', 'integer', 'between:0,3650'],
@@ -387,7 +388,7 @@ class EventsController extends ApiController
         unset($data['prices'], $data['installments']);
         foreach (['sibling_amount' => 'sibling_amount_cents', 'cancellation_fee' => 'cancellation_fee_cents'] as $key => $column) {
             if (array_key_exists($key, $data)) {
-                $data[$column] = (int) round(((float) $data[$key]) * 100);
+                $data[$column] = Amount::cents($data[$key]);
                 unset($data[$key]);
             }
         }
@@ -623,7 +624,7 @@ class EventsController extends ApiController
             }
             foreach (['price' => 'price_cents', 'role_discount' => 'role_discount_cents', 'member_discount' => 'member_discount_cents'] as $key => $column) {
                 if (isset($role[$key])) {
-                    $values[$column] = (int) round(((float) $role[$key]) * 100);
+                    $values[$column] = Amount::cents($role[$key]);
                 }
             }
             // The member discount is an amount or a percentage, never both (V5): the one given replaces the other, as the form
@@ -665,7 +666,7 @@ class EventsController extends ApiController
             // The roles are saved first, so a price can name a new role.
             $event->prices()->create([
                 'role_key' => EventRole::requireIn($event, $price['role'], "prices.{$sort}.role")->role_key, 'min_age' => $price['min_age'] ?? null, 'max_age' => $price['max_age'] ?? null, 'from_date' => $price['from_date'] ?? null,
-                'until_date' => $price['until_date'] ?? null, 'price_cents' => (int) round(((float) $price['price']) * 100), 'sort' => $sort,
+                'until_date' => $price['until_date'] ?? null, 'price_cents' => Amount::cents($price['price']), 'sort' => $sort,
             ]);
         }
     }
@@ -691,7 +692,7 @@ class EventsController extends ApiController
             $model = isset($item['id']) ? $event->installments()->findOrFail($item['id']) : $event->installments()->make(isset($item['key']) ? ['key' => $item['key']] : []);
             $values = ['sort' => $sort] + array_intersect_key($item, array_flip(['label', 'kind', 'due_date', 'due_days', 'refundable', 'refund_until_days', 'confirms_place', 'discounts_apply', 'revenue_account_id', 'cost_center_id']));
             if (array_key_exists('amount', $item)) {
-                $values['amount_cents'] = $item['amount'] !== null ? (int) round(((float) $item['amount']) * 100) : null;
+                $values['amount_cents'] = $item['amount'] !== null ? Amount::cents($item['amount']) : null;
             }
             if (array_key_exists('membership_type', $item)) {
                 $values['membership_type_id'] = $item['membership_type']; // the id, see data()

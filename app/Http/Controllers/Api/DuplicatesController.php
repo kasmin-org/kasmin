@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Api\ApiContext;
 use App\Support\Api\Presenter;
 use App\Support\People\Duplicates;
 use Illuminate\Http\JsonResponse;
@@ -28,7 +29,9 @@ class DuplicatesController extends ApiController
      * Moves everything from the person "duplicate" to the person "keep" and deletes the duplicate. This cannot be
      * undone. fields says per field (first_name, last_name, birth_date, gender) whose value stays: "keep"
      * (default) or "duplicate". Refused (422) when the merge would give somebody more rights or both people have
-     * an invoiced registration for the same event.
+     * an invoiced registration for the same event. The kept person without an IBAN for payouts takes the duplicate's: a
+     * token for AI assistants needs approvals:decide for that, as for giving a person an IBAN (Q41) – a sign-up with the
+     * name of a team member must not send the next payout elsewhere.
      */
     public function merge(Request $request): JsonResponse
     {
@@ -39,6 +42,9 @@ class DuplicatesController extends ApiController
         ]);
         $keep = $this->person($data['keep']);
         $duplicate = $this->person($data['duplicate']);
+        if (blank($keep->payout_iban) && filled($duplicate->payout_iban)) {
+            ApiContext::requireApprovalRightForAi('give a person an IBAN for payouts (by merging a duplicate that has one)');
+        }
         $fields = [];
         foreach ($data['fields'] ?? [] as $field => $choice) {
             $fields[$field] = ($choice === 'duplicate' ? $duplicate : $keep)->getAttribute($field);

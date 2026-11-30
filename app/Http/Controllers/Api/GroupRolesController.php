@@ -13,7 +13,7 @@ use Illuminate\Http\Request;
 
 /**
  * Roles of groups kept by hand (V17): everybody in the group has them while a member, optionally only for one event. Scopes:
- * people:read to read, roles:write to give and take; via MCP also approvals:decide, as for roles of a person. The role
+ * people:read to read, roles:write to give and take; a token for AI assistants also approvals:decide, as for roles of a person. The role
  * administrator is always refused (403), groups by rules or with a waitlist answer 422.
  */
 class GroupRolesController extends ApiController
@@ -55,9 +55,7 @@ class GroupRolesController extends ApiController
     /** @throws AuthorizationException */
     private function protect(): void
     {
-        if (ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
-            throw new AuthorizationException('Via MCP, giving and taking roles needs the scope approvals:decide.');
-        }
+        ApiContext::requireApprovalRightForAi('give or take roles');
     }
 
     private function list(Group $group, int $status = 200): JsonResponse

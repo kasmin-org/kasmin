@@ -16,9 +16,10 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Settings, also "Use children and legal guardians" (V6), the switches of the accounting ("Use accounting", "Use cost centres", "Use funds", "Use budgets"), the four-eyes principle of expense
- * claims and the retention of receipt files and IBAN copies. Scope: settings:write. Bank data, public address, mail test mode, embedding and AI settings are not available
- * here: they could be misused to redirect payments, logins or data.
+ * Settings, also "Use children and legal guardians" (V6), the switches of the accounting ("Use accounting", "Use cost centres", "Use funds", "Use budgets") and the four-eyes principle of
+ * expense claims. Scope: settings:write. The settings in INTERFACE_ONLY are changed only in the admin interface: bank data, public address, mail test mode, embedding, time zone and
+ * AI settings could be misused to redirect payments, logins or data, and the retention periods let the nightly run delete data (Q42). The retention periods of receipt files and
+ * IBAN copies are part of the answer (read only).
  */
 class SettingsController extends ApiController
 {
@@ -33,35 +34,57 @@ class SettingsController extends ApiController
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
         'use_budgets' => ['required', 'boolean'],
         'expense_four_eyes' => ['required', 'boolean'],
-        // R38: null = kept for good; a change that lets the nightly run delete more needs the numbers repeated as confirmation.
-        'retention_receipt_years' => ['nullable', 'integer', 'min:1', 'max:30'], 'retention_iban_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
     ];
 
-    /** The retention periods of the accounting: stored through Retention, shown as numbers (null = kept for good). */
+    /**
+     * Settings that are changed only in the admin interface (Q42), with the reason; PATCH answers 422 for them. The
+     * retention periods and the other settings that let Kasmin delete something belong here, as do the settings that
+     * could redirect payments, logins or data.
+     */
+    public const INTERFACE_ONLY = [
+        'organisation_iban' => 'bank data', 'organisation_bic' => 'bank data', 'organisation_bank' => 'bank data',
+        'public_url' => 'address of logins and links', 'mail_test_address' => 'all mails go there', 'embed_origins' => 'websites that may embed pages',
+        'timezone' => 'time zone of stored times', 'ai_processing' => 'AI setting',
+        Retention::RECEIPT_YEARS => 'deletes receipt files', Retention::IBAN_DAYS => 'deletes IBAN copies',
+        'retention_safety_years' => 'deletes health and safety data', 'retention_invoice_years' => 'deletes invoices and payments of anonymised people',
+        'retention_audit_years' => 'deletes the audit log', 'audit_ip_days' => 'deletes IP addresses of the audit log', 'retention_mail_years' => 'deletes the mail log',
+        'backup_keep' => 'deletes backups', 'backup_remote_url' => 'address of backups', 'backup_remote_user' => 'address of backups',
+    ];
+
+    /** The retention periods of the accounting: read only, shown as numbers (null = kept for good). */
     private const RETENTION = [Retention::RECEIPT_YEARS, Retention::IBAN_DAYS];
 
-    /** The confirmation of a shorter retention: the numbers of the refusal, repeated. */
-    private const CONFIRM = ['confirm_receipt_files', 'confirm_iban_copies'];
-
-    /** Settings that decide whether an approval is needed; via MCP they also need approvals:decide. */
+    /** Settings that decide whether an approval is needed; a token for AI assistants also needs approvals:decide (on REST as on MCP). */
     private const APPROVALS = ['mailing_approval_above', 'expense_four_eyes'];
 
-    /** The settings that can be changed with the API. */
+    /**
+     * Settings that finance:write changes as well as settings:write, as treasurers do in the admin interface (Q47): the
+     * switch "Use accounting" (global settings of the accounting).
+     */
+    public const FINANCE = ['use_accounting'];
+
+    /** The settings that can be changed with the API, and the retention periods of receipt files and IBAN copies (read only, Q42). */
     public function index(): JsonResponse
     {
         $this->scope('settings:write');
 
+        return $this->current();
+    }
+
+    private function current(): JsonResponse
+    {
         $data = array_map(fn (string $key) => Settings::get($key), array_combine(array_keys(self::RULES), array_keys(self::RULES)));
 
-        return response()->json(['data' => [...$data, Retention::RECEIPT_YEARS => Retention::receiptYears(), Retention::IBAN_DAYS => Retention::ibanDays()]]);
+        return response()->json(['data' => [...$data, ...array_combine(self::RETENTION, [Retention::receiptYears(), Retention::ibanDays()])]]);
     }
 
     /**
-     * Changes settings. Via MCP, mailing_approval_above (from how many recipients a mailing needs an approval) and
-     * expense_four_eyes (expense claims approved by a second person) also need the scope approvals:decide. The
-     * four-eyes principle is switched on only with at least two people who can approve. A shorter retention period that
-     * lets the nightly run delete more receipt files or IBAN copies than before answers 422 with the numbers
-     * (receipt_files, iban_copies) unless confirm_receipt_files and confirm_iban_copies repeat them.
+     * Changes settings. For a token of AI assistants, mailing_approval_above (from how many recipients a mailing needs an
+     * approval) and expense_four_eyes (expense claims approved by a second person) also need the scope approvals:decide.
+     * The four-eyes principle is switched on only with at least two people who can approve. The settings that are
+     * changed only in the admin interface (bank data, retention periods …, BREAKING 0.40 for the retention periods of
+     * receipt files and IBAN copies) answer 422 with the list. A request that only changes use_accounting needs
+     * settings:write or finance:write (Q47, as treasurers in the admin interface); its answer is the settings as well.
      *
      * @throws AuthorizationException
      */
@@ -70,26 +93,29 @@ class SettingsController extends ApiController
     #[BodyParameter('use_cost_centers', 'Use cost centres.', type: 'boolean')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
     #[BodyParameter('use_budgets', 'Use budgets (0.39): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
-    #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. Via MCP it needs approvals:decide.', type: 'boolean')]
-    #[BodyParameter('retention_receipt_years', 'Years receipt files are kept after the calendar year in which the period of their booking ends (1–30); null: kept for good.', type: 'integer')]
-    #[BodyParameter('retention_iban_days', 'IBAN copies of paid expense claims are deleted once the bank statement confirms the payout (bank reconciliation), at the latest these days after the payout (0: the night after; default 60); null: kept for good.', type: 'integer')]
-    #[BodyParameter('confirm_receipt_files', 'With a shorter retention: the number of receipt files the refusal named.', type: 'integer')]
-    #[BodyParameter('confirm_iban_copies', 'With a shorter retention: the number of IBAN copies the refusal named.', type: 'integer')]
+    #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. A token for AI assistants needs approvals:decide.', type: 'boolean')]
     public function update(Request $request): JsonResponse
     {
-        $this->scope('settings:write');
-        $unknown = array_diff(array_keys($request->all()), [...array_keys(self::RULES), ...self::CONFIRM]);
+        $keys = array_keys($request->all());
+        // Q47: "Use accounting" alone also with finance:write; everything else needs settings:write.
+        if ($keys === [] || array_diff($keys, self::FINANCE) !== [] || ! ApiContext::allows('finance:write')) {
+            $this->scope('settings:write');
+        }
+        // Q42: settings that delete something (retention periods) or redirect payments, logins or data: interface only.
+        $interfaceOnly = array_values(array_intersect($keys, array_keys(self::INTERFACE_ONLY)));
+        if ($interfaceOnly !== []) {
+            return response()->json(['message' => (string) __('api.interface_only', ['keys' => implode(', ', $interfaceOnly)]), 'interface_only' => $interfaceOnly], 422);
+        }
+        $unknown = array_diff($keys, array_keys(self::RULES));
         abort_if($unknown !== [], 422, 'Not available: '.implode(', ', $unknown));
-        $data = $request->validate([...array_map(fn (array $rules) => ['sometimes', ...$rules], self::RULES),
-            'confirm_receipt_files' => ['sometimes', 'integer', 'min:0'], 'confirm_iban_copies' => ['sometimes', 'integer', 'min:0']]);
-        $data = array_diff_key($data, array_flip(self::CONFIRM));
+        $data = $request->validate(array_map(fn (array $rules) => ['sometimes', ...$rules], self::RULES));
         // An AI assistant must not switch an approval off (X05, MI12; see AutomationInput::protect).
         foreach (self::APPROVALS as $key) {
             // A switch is compared as a switch: false sent again is no change of the stored "0".
             $changed = array_key_exists($key, $data) && (in_array('boolean', self::RULES[$key], true)
                 ? (bool) $data[$key] !== Settings::bool($key) : (string) $data[$key] !== (string) Settings::get($key));
-            if ($changed && ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
-                throw new AuthorizationException("Via MCP, changing {$key} needs the scope approvals:decide.");
+            if ($changed) {
+                ApiContext::requireApprovalRightForAi("change {$key}");
             }
         }
         $this->accountingSwitches($data);
@@ -101,16 +127,6 @@ class SettingsController extends ApiController
         if (($data['expense_four_eyes'] ?? false) && ! FourEyes::on() && ($why = FourEyes::whyNot()) !== null) {
             throw ValidationException::withMessages(['expense_four_eyes' => [$why]]);
         }
-        // Retention of receipt files and IBAN copies (R38): deleting more at the next nightly run needs the confirmation.
-        $retention = array_intersect_key($data, array_flip(self::RETENTION));
-        $years = array_key_exists(Retention::RECEIPT_YEARS, $retention) ? ($retention[Retention::RECEIPT_YEARS] === null ? null : (int) $retention[Retention::RECEIPT_YEARS]) : Retention::receiptYears();
-        $days = array_key_exists(Retention::IBAN_DAYS, $retention) ? ($retention[Retention::IBAN_DAYS] === null ? null : (int) $retention[Retention::IBAN_DAYS]) : Retention::ibanDays();
-        $due = $retention !== [] ? app(Retention::class)->needsConfirmation($years, $days) : null;
-        // The confirmation repeats what will be deleted, as computed now: a different number is no confirmation.
-        if ($due !== null && ($request->integer('confirm_receipt_files', -1) !== $due['receipts'] || $request->integer('confirm_iban_copies', -1) !== $due['ibans'])) {
-            return response()->json(['message' => (string) __('accounting.retention.api_confirm', ['what' => Retention::counts($due['receipts'], $due['ibans']),
-                'receipts' => $due['receipts'], 'ibans' => $due['ibans']]), 'receipt_files' => $due['receipts'], 'iban_copies' => $due['ibans']], 422);
-        }
         if (array_key_exists('use_accounting', $data)) {
             Accounting::set((bool) $data['use_accounting'], 'api'); // with the old and the new value in the audit log
         }
@@ -120,18 +136,15 @@ class SettingsController extends ApiController
         if (array_key_exists(Accounting::BUDGETS, $data)) {
             Accounting::setBudgets((bool) $data[Accounting::BUDGETS], 'api'); // with the old and the new value in the audit log
         }
-        foreach (array_diff_key($data, $retention, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Accounting::BUDGETS => true]) as $key => $value) {
+        foreach (array_diff_key($data, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Accounting::BUDGETS => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {
             FourEyes::set((bool) $data[FourEyes::SETTING], 'api'); // with the old and the new value in the audit log
         }
-        if ($retention !== []) {
-            app(Retention::class)->store($years, $days, $due);
-        }
         Audit::record('settings.updated', null, null, ['section' => 'api', 'keys' => array_keys($data)]);
 
-        return $this->index();
+        return $this->current();
     }
 
     /**

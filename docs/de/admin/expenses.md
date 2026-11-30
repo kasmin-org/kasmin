@@ -378,7 +378,18 @@ das Geld, das mit dem Vorschuss hinausging, die Rückzahlungen heben den Rest au
 verloren: *Abrechnen* mit 70,00 zurückgegeben bucht *Kasse* an *Vorschüsse (Sam)* 70,00 und die Ausbuchung von 2,50 auf
 Konto und Kostenstelle aus dem Formular, z. B. *Verpflegung* in der Standard-Kostenstelle.
 
-REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). Ein KI-Assistent
-bekommt nie die SEPA-Datei und sieht IBANs nur maskiert. Über MCP erstellt Kasmin gar keine SEPA-Datei: `pay_expense_claims` von
-einem Bankkonto erfasst die Auszahlung als Überweisung (ein Mensch hat sie im Online-Banking bezahlt) – eine Datei, die niemand
-bekommt, ließe die Auslagen in Kasmin bezahlt und das Geld nie überwiesen.
+REST und MCP: siehe [REST-API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). IBANs gibt es nur maskiert.
+Seit 0.40 entscheidet dasselbe Token auf beiden Wegen gleich:
+
+- **Freigeben und Auszahlen gibt Geld frei** und braucht bei jedem Token zusätzlich zu `finance:write` den Scope
+  `approvals:decide` (Q43). Eine Pauschale, die ein Token ohne ihn zuweist, wird eine Auslage, die auf die Freigabe in der
+  Verwaltung wartet.
+- **Die SEPA-Datei** einer Auszahlung von einem Bankkonto kommt nur in `sepa_xml` zurück, wenn das Token `finance:sepa` hat,
+  den ein Mensch beim Erstellen vergibt. Ohne ihn erfasst `pay_expense_claims` die Auszahlung als Überweisung (ein Mensch hat sie
+  im Online-Banking bezahlt) – eine Datei, die niemand hochlädt, ließe die Auslagen in Kasmin bezahlt und das Geld nie überwiesen.
+- Eine **neue oder andere IBAN** einer Person (`create_expense_claim` mit `iban`) braucht bei einem Token für KI-Assistenten
+  `approvals:decide`.
+
+Beispiel: Kims Auslage über 61,70 ist freigegeben. Ein Token nur mit `finance:write` bekommt für `POST /expense-claims/pay` ein
+`403`; mit `approvals:decide` wird die Auszahlung gebucht (*Offene Auslagen (Kim)* an *Bank* 61,70), ohne Datei; mit zusätzlich
+`finance:sepa` enthält die Antwort auch die SEPA-Datei mit einer Überweisung über 61,70.

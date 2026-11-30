@@ -6,6 +6,43 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING – Parity of REST and MCP (Q41):** a token decides the same on both ways. Every check that only the MCP layer
+  made now sits in the REST API and depends on the token; MCP tools only pass the call on. A token with the switch *May be
+  used by AI assistants (MCP)* needs `approvals:decide` in the REST API as well to give or take roles (also through groups),
+  to lock a login or lift the lock, to give a supplier or a person an IBAN or another one (also by merging a duplicate that has
+  one into a person without), to change who approves an
+  automation or one that runs without approval, and to change `mailing_approval_above` or `expense_four_eyes`; it cannot
+  create webhooks or change their address or secret, does not see the reason of a login lock (also not in `GET /audit`), and is refused (403) while
+  *AI processing allowed* is "None". New test `RestMcpParityTest`: every tool is called via MCP and the same request directly
+  via REST with the same token – status and reason must be the same; new tools are covered without a change.
+- **BREAKING – Health and safety data are a switch of the token:** `health:read` and `health:write` count only with the new
+  switch *Health and safety data* (dialog *Create token*, column in the list, `safety_data` in `GET /me`), for a token for AI
+  assistants also only while *AI processing allowed* is "All data" – on REST as on MCP. The update keeps what existing tokens
+  could do: the switch is on when they have a health scope (a token for AI assistants still needs "All data" at the time of
+  the request, also when the setting is changed after the update).
+- **BREAKING – SEPA files need the new scope `finance:sepa`:** `sepa_xml` of `POST /expense-claims/pay` and `sepa` of the
+  supplier payments only with it (without it the payout is only recorded, `sepa` is refused with 403), on REST as on MCP.
+  Only a human gives it, when creating a token. The update gives it to existing tokens with `finance:write` and without the
+  AI switch. `pay_supplier_invoice(s)` take `sepa` (and `per_supplier`), `pay_expense_claims` takes `per_person`.
+- **BREAKING – Releasing money needs `approvals:decide` (Q43):** approving expense claims, paying them out and paying supplier
+  invoices need `approvals:decide` in addition to `finance:write`, for every token (REST and MCP), also when an outgoing line
+  of the bank statement is booked as the payout of expense claims or the payment of a supplier invoice
+  (`POST /accounting/outgoing-payments/{id}/book` with `kind` `expense_claims` or `supplier_invoice`); a flat rate assigned
+  with a token without it waits for the approval.
+- **BREAKING – Amounts with more than two decimal places are refused (Q40):** every field of the REST API and MCP that takes
+  money answers `422` with a clear message for e.g. `120.005` instead of rounding to whole cents (one central rule; zeros at the end such as `"120.500"` are fine).
+- **BREAKING – Retention periods only in the admin interface (Q42):** `retention_receipt_years` and `retention_iban_days` are
+  read only in `GET /settings`; `PATCH /settings` with them (or with any other setting of the new list *Settings only in the
+  admin interface*: bank data, the other retention periods, backups, public address, test mode, embedding, time zone, AI
+  setting) answers `422` with `interface_only`. `confirm_receipt_files` and `confirm_iban_copies` are gone.
+- **"Use accounting" with `finance:write` (Q47):** a `PATCH /settings` that only changes `use_accounting` also works with
+  `finance:write`, as treasurers switch it in the admin interface; MCP offers `update_settings` to such a token.
+- Documentation: new sections *Switches of a token*, *Settings only in the admin interface* and *Parity of REST and MCP:
+  special rights* (table of all special rights, examples) in the API documentation (en, de); expenses, supplier invoices,
+  organisations, login, roles, families, custom fields and accounting follow.
+
 ## [0.39.1] - 2026-11-30
 
 ### Fixed
@@ -56,6 +93,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `POST /api/v1/public/forms/{slug}` (for websites) took a minor's registration without a legal guardian and a form with a
   required address without one, which the page of the form refuses. It now checks the same answers (422 otherwise);
   `GET /api/v1/public/forms/{slug}` names `ask_address` and `minors_born_after`.
+- **Filament 5.12.3:** the update closes GHSA-qvqf-qc49-v7f8 (the authorization of an open action could be bypassed),
+  GHSA-fr8x-76r5-v8vj and GHSA-qv43-q4qj-j3gv of Filament before 5.12.1; Laravel (13.44.1), Livewire (4.4.10) and other
+  dependencies are updated with it. Filament now checks the type of text fields: the version shown in the editor of forms and
+  mail templates is marked as a number, so saving them keeps working.
 
 ## [0.39.0] - 2026-11-30
 

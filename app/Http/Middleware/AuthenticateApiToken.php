@@ -14,6 +14,7 @@ use Symfony\Component\HttpFoundation\Response;
 /**
  * Bearer token authentication for the REST API and the MCP endpoint (X03, X04). The request acts on behalf of the
  * token's person (an administrator who may log in), limited to the token's scopes. MCP needs a token marked for MCP and the AI setting not "none" (MI12).
+ * A token for AI assistants follows the AI setting on both ways (parity, Q41): while it is "none" the token is refused via REST as well.
  */
 class AuthenticateApiToken
 {
@@ -30,8 +31,11 @@ class AuthenticateApiToken
 
             return response()->json(['message' => 'Unauthenticated.'], 401, ['WWW-Authenticate' => 'Bearer']);
         }
-        if ($channel === 'mcp' && (! $token->mcp || Settings::get('ai_processing', 'none') === 'none')) {
-            return response()->json(['message' => 'This token may not be used via MCP, or AI processing is switched off in the settings.'], 403);
+        if ($channel === 'mcp' && ! $token->mcp) {
+            return response()->json(['message' => 'This token may not be used via MCP: the switch "May be used by AI assistants (MCP)" is off.'], 403);
+        }
+        if ($token->mcp && Settings::get('ai_processing', 'none') === 'none') {
+            return response()->json(['message' => 'This token is for AI assistants, and AI processing is switched off in the settings.'], 403);
         }
         $previous = [ApiContext::token(), ApiContext::viaMcp()];
         ApiContext::set($token, $channel === 'mcp');

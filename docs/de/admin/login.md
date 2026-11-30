@@ -309,8 +309,9 @@ Ohne Kinder und Erziehungsberechtigte gibt es kein Mindestalter; die Einstellung
 
 **Wer.** Nur Administrator:innen sehen und verwenden sie: Seite der Person → Aktion *Anmeldung vorübergehend sperren*, mit einer
 **Begründung** (Pflicht, höchstens 500 Zeichen). REST `POST /people/{id}/login/lock` mit `{"reason": "…"}` braucht den Scope
-`logins:write` – Tokens gehören ohnehin Administrator:innen. Über MCP braucht das Tool `lock_login` `logins:write` **und**
-`approvals:decide`: Ein KI-Assistent sperrt niemanden von sich aus aus.
+`logins:write` – Tokens gehören ohnehin Administrator:innen. Ein Token für KI-Assistenten (in REST und über MCP gleich, seit 0.40)
+braucht `logins:write` **und** `approvals:decide`: Ein KI-Assistent sperrt niemanden von sich aus aus. Ein solches Token sieht auch
+die Begründung einer Sperre nicht.
 
 **Was sie sofort beendet:**
 

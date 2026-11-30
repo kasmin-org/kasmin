@@ -191,27 +191,27 @@ costs of 2,400.00 for accommodation and 960.40 for travel; 3,360.40 left the ban
 
 ## 8. REST API and MCP
 
-Scopes `finance:read` / `finance:write`; see [REST API](api.md). IBANs are only shown masked; an AI assistant never
-gets the SEPA file.
+Scopes `finance:read` / `finance:write`; see [REST API](api.md). IBANs are only shown masked. Paying supplier invoices
+releases money and needs `approvals:decide` in addition, for every token (0.40); a SEPA file (`sepa`) needs the scope
+`finance:sepa`, which a human gives a token when creating it (403 without it).
 
 **What an AI assistant may not do here.** The IBAN decides where the money goes, and an invoice the assistant reads could
-contain instructions of a stranger (*"our bank account has changed …"*). Via MCP therefore
+contain instructions of a stranger (*"our bank account has changed …"*). A token for AI assistants therefore needs the
+permission `approvals:decide` to give a supplier an IBAN or another one (`create_organisation`, `update_organisation` with
+`iban`; 403 otherwise) – in the REST API as via MCP (since 0.40). The same IBAN again, the other fields and removing the IBAN
+(`clear ["iban"]`) stay possible with `finance:write`. Without `finance:sepa` the assistant only records what a human has paid
+(`sepa` false, method *transfer*).
 
-- giving a supplier an IBAN or another one (`create_organisation`, `update_organisation` with `iban`) also needs the permission
-  `approvals:decide` (403 otherwise); the same IBAN again, the other fields and removing the IBAN (`clear ["iban"]`) stay
-  possible with `finance:write`;
-- Kasmin makes **no SEPA file**: `pay_supplier_invoice(s)` with `sepa` is refused (422), because the payment would count as
-  made while nobody ever gets the file. The assistant only records what a human has paid (`sepa` false, method
-  *transfer*).
-
-In the REST API `finance:write` is enough for both, and the SEPA file comes back in `sepa_xml`.
+Example: a token with `finance:read`, `finance:write` and `approvals:decide` records the payment of B-77 (980.00) with `sepa`
+false – allowed; the same request with `sepa` true answers `403` *"The token lacks the scope finance:sepa."*, via REST and MCP
+alike, and nothing is booked.
 
 - Suppliers are entries of the [address book](organisations.md): `GET|POST /organisations`, `PATCH|DELETE /organisations/{id or name}`.
 - `GET /accounting/supplier-invoices` (filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`
   (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `event` = public id, `text`).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount`, `account`, `date`, `sepa`) and
   `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`, `per_supplier`); with a SEPA file the
-  answer has it in `sepa_xml` (REST only).
+  answer has it in `sepa_xml` (with `finance:sepa`; both need `approvals:decide`).
 - `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`), `POST /accounting/supplier-payments/{id}/reverse`
   (`reason`).
 - The report `GET /accounting/reports/payables` (`date`).

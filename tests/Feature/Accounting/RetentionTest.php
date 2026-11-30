@@ -356,7 +356,8 @@ class RetentionTest extends TestCase
         $this->assertSame([7, 60], [Retention::receiptYears(), Retention::ibanDays()]);
     }
 
-    public function test_rest_and_mcp_change_the_periods_only_with_confirm(): void
+    /** Q42: the retention periods are changed only in the admin interface; REST and MCP read them and are refused alike. */
+    public function test_rest_and_mcp_read_the_periods_and_cannot_change_them(): void
     {
         $this->documents();
         Settings::set(Retention::IBAN_DAYS, Retention::NEVER);
@@ -364,51 +365,43 @@ class RetentionTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $ada = self::loginAddress($admin->id, 'ada@example.org');
-        $token = ApiToken::issue($ada, 'test', ['settings:write'])['plain'];
-        $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.retention_receipt_years', 7)->assertJsonPath('data.retention_iban_days', null);
-
-        $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 2, 'organisation_name' => 'Changed'])->assertStatus(422)
-            ->assertJsonPath('receipt_files', 2)->assertJsonPath('iban_copies', 0)->assertJsonPath('message', fn (string $m) => str_contains($m, '2 receipt files and no IBAN copies'));
+        Settings::set('ai_processing', 'non_confidential');
+        foreach ([false, true] as $ai) {
+            $token = ApiToken::issue($ada, 'test', ['settings:write'], $ai)['plain'];
+            $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.retention_receipt_years', 7)->assertJsonPath('data.retention_iban_days', null);
+            foreach ([['retention_receipt_years' => 2, 'organisation_name' => 'Changed'], ['retention_iban_days' => 0, 'confirm_iban_copies' => 0], ['retention_receipt_years' => null]] as $change) {
+                $refused = $this->withToken($token)->patchJson('/api/v1/settings', $change)->assertStatus(422);
+                $this->assertSame(array_values(array_intersect(array_keys($change), ['retention_receipt_years', 'retention_iban_days'])), $refused->json('interface_only'));
+                $this->assertStringContainsString('only in the admin interface', (string) $refused->json('message'));
+            }
+        }
         $this->assertSame([7, null], [Retention::receiptYears(), Retention::ibanDays()]);
         $this->assertNotSame('Changed', Settings::get('organisation_name'), 'nothing of the request is saved');
-        // The confirmation repeats the numbers of the refusal; other numbers (or none) are no confirmation.
-        foreach ([['confirm_receipt_files' => 2], ['confirm_receipt_files' => 3, 'confirm_iban_copies' => 0], ['confirm_receipt_files' => 2, 'confirm_iban_copies' => 1]] as $wrong) {
-            $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 2] + $wrong)->assertStatus(422)->assertJsonPath('receipt_files', 2);
-        }
-        $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 2, 'confirm' => true])->assertStatus(422);
-        $this->assertSame(7, Retention::receiptYears());
-        $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 2, 'confirm_receipt_files' => 2, 'confirm_iban_copies' => 0])
-            ->assertOk()->assertJsonPath('data.retention_receipt_years', 2);
-        $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => null])->assertOk()->assertJsonPath('data.retention_receipt_years', null);
-        $this->withToken($token)->patchJson('/api/v1/settings', ['retention_receipt_years' => 0])->assertStatus(422)->assertJsonValidationErrors('retention_receipt_years');
 
-        // MCP: refused with the numbers, then with confirm.
-        Settings::set('ai_processing', 'non_confidential');
+        // MCP: the same refusal, and get_settings reads the periods.
         $mcp = ApiToken::issue($ada, 'assistant', ['settings:write'], true)['plain'];
-        $call = fn (array $arguments) => $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'update_settings', 'arguments' => $arguments]]);
-        $refused = $call(['retention_iban_days' => 0]);
+        $call = fn (string $tool, array $arguments) => $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $arguments]]);
+        $refused = $call('update_settings', ['retention_iban_days' => 0]);
         $this->assertTrue((bool) $refused->json('result.isError'));
-        $this->assertStringContainsString('no receipt files and 2 IBAN copies', (string) $refused->json('result.content.0.text'));
-        $this->assertStringContainsString('"iban_copies":2', (string) $refused->json('result.content.0.text'));
-        $this->assertTrue((bool) $call(['retention_iban_days' => 0, 'confirm_receipt_files' => 0, 'confirm_iban_copies' => 1])->json('result.isError'));
-        $this->assertFalse((bool) $call(['retention_iban_days' => 0, 'confirm_receipt_files' => 0, 'confirm_iban_copies' => 2])->json('result.isError'));
-        $this->assertSame(0, Retention::ibanDays());
-        $this->assertFalse((bool) $call(['clear' => ['retention_iban_days']])->json('result.isError'));
+        $this->assertStringContainsString('HTTP 422', (string) $refused->json('result.content.0.text'));
+        $this->assertStringContainsString('"interface_only":["retention_iban_days"]', (string) $refused->json('result.content.0.text'));
         $this->assertNull(Retention::ibanDays());
+        $read = json_decode((string) $call('get_settings', [])->json('result.content.0.text'), true);
+        $this->assertArrayHasKey('retention_iban_days', $read['data'] ?? []);
+        $this->assertSame([7, null], [$read['data']['retention_receipt_years'] ?? null, $read['data']['retention_iban_days']]);
     }
 
-    /** Q17: REST and MCP describe the IBAN copies as they are deleted now – once the bank statement confirms the payout. */
-    public function test_rest_and_mcp_describe_the_deletion_after_the_bank_statement(): void
+    /** Q17: MCP describes the IBAN copies as they are deleted now – once the bank statement confirms the payout. */
+    public function test_mcp_describes_the_deletion_after_the_bank_statement(): void
     {
-        $property = $this->getJson('/docs/api.json')->assertOk()->json('paths./settings.patch.requestBody.content.application/json.schema.properties.retention_iban_days.description');
-        $this->assertStringContainsString('bank statement confirms the payout', (string) $property);
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         Settings::set('ai_processing', 'non_confidential');
         $mcp = ApiToken::issue(self::loginAddress($admin->id, 'ada@example.org'), 'assistant', ['settings:write'], true)['plain'];
         $tools = collect((array) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/list'])->assertOk()->json('result.tools'));
-        $this->assertStringContainsString('bank statement confirms the payout', (string) data_get($tools->firstWhere('name', 'update_settings'), 'inputSchema.properties.retention_iban_days.description'));
+        $this->assertStringContainsString('bank statement confirms the payout', (string) data_get($tools->firstWhere('name', 'get_settings'), 'description'));
+        $this->assertArrayNotHasKey('retention_iban_days', (array) data_get($tools->firstWhere('name', 'update_settings'), 'inputSchema.properties'));
     }
 }

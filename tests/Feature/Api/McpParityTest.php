@@ -111,7 +111,7 @@ class McpParityTest extends TestCase
         'finance:write' => ['create_account', 'update_account', 'delete_account', 'create_cost_center', 'update_cost_center', 'change_cost_center_kind', 'set_cost_center_active',
             'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
             'save_allocation_key', 'copy_budgets', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
-            'create_supplier_invoice', 'pay_supplier_invoice', 'pay_supplier_invoices', 'cancel_supplier_invoice', 'reverse_supplier_payment',
+            'create_supplier_invoice', 'cancel_supplier_invoice', 'reverse_supplier_payment',
             'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals', 'write_off_deferrals',
             'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments'],
     ];

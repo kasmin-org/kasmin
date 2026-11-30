@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
+use App\Support\Api\Amount;
 use App\Support\People\Memberships;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
@@ -37,14 +38,14 @@ class MembershipsController extends ApiController
         $data = $request->validate([
             'type' => ['required'], 'starts_on' => ['sometimes', 'date'],
             'ends_on' => ['sometimes', 'nullable', 'date', 'after_or_equal:'.($request->input('starts_on') ? 'starts_on' : 'today')],
-            'joining_fee' => ['sometimes', 'numeric', 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
+            'joining_fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
         ]);
         $type = Records::require(MembershipType::query(), $data['type'], 'type');
         if ($type->validity === 'event') {
             throw ValidationException::withMessages(['type' => [(string) __('event_memberships.by_registration_only')]]);
         }
         Memberships::add($model, $type, $data['starts_on'] ?? null, $data['ends_on'] ?? null,
-            isset($data['joining_fee']) ? (int) round(((float) $data['joining_fee']) * 100) : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null);
+            isset($data['joining_fee']) ? Amount::cents($data['joining_fee']) : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null);
 
         return $this->list($model, 201);
     }

@@ -12,13 +12,16 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('approve_expense_claim')]
-#[Description('Approves a submitted expense claim: books the expense and what is owed to the person, and mails the person. Cannot be undone; act only on the decision of a human. Account and cost centre can be corrected; date is the day of the booking (default the date of the receipt, or today when its period is closed) and must lie in an open period.')]
+#[Description('Approves a submitted expense claim: books the expense and what is owed to the person, and mails the person. Cannot be undone; act only on the decision of a human. Releases money: needs approvals:decide in addition to finance:write. Account and cost centre can be corrected; date is the day of the booking (default the date of the receipt, or today when its period is closed) and must lie in an open period.')]
 #[IsDestructive]
 class ApproveExpenseClaim extends ApiTool
 {
     public const ENDPOINT = ['POST', '/expense-claims/{claim}/approve'];
 
     protected string $scope = 'finance:write';
+
+    /** Releasing money needs approvals:decide (Q43), as in the REST API. */
+    protected array $alsoNeeds = ['approvals:decide'];
 
     public function handle(Request $request): Response
     {

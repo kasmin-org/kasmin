@@ -177,7 +177,7 @@ class BookingDateFieldTest extends TestCase
 
     public function test_rest_and_mcp_say_whether_a_day_can_be_booked(): void
     {
-        $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write', 'approvals:decide'])['plain'];
         $this->withToken($token)->getJson('/api/v1/accounting/booking-date?date=2027-03-01')->assertOk()
             ->assertJsonPath('data.bookable', true)->assertJsonPath('data.period.name', '2027')->assertJsonPath('data.message', null);
         $this->withToken($token)->getJson('/api/v1/accounting/booking-date?date=2028-01-03')->assertOk()

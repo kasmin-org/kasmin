@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('merge_duplicates')]
-#[Description('Moves everything (contact data, emergency contacts, guardianships, registrations, invoices, forms) from the person "duplicate" to the person "keep" and deletes the duplicate. This cannot be undone. Refused when the merge would give somebody more rights or both have an invoiced registration for the same event. Show the human both people and ask first.')]
+#[Description('Moves everything (contact data, emergency contacts, guardianships, registrations, invoices, forms) from the person "duplicate" to the person "keep" and deletes the duplicate. This cannot be undone. Refused when the merge would give somebody more rights or both have an invoiced registration for the same event. The kept person without an IBAN for payouts takes the one of the duplicate: then a token for AI assistants needs approvals:decide. Show the human both people and ask first.')]
 #[IsDestructive]
 class MergeDuplicates extends ApiTool
 {

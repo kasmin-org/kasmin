@@ -41,7 +41,7 @@ class MailTemplateForm
                     ->helperText(fn ($get, ?MailTemplate $record) => __('admin.mail.group_fields.'.($get('group') ?: 'general')).($record?->is_standard ? ' '.__('admin.mail.group_fixed') : '')),
                 Select::make('audience')->visible(fn () => Children::used())->dehydratedWhenHidden()->label(__('admin.mail.audience'))->options(__('admin.mail.audiences'))->default('guardians')->required(),
                 Toggle::make('active')->label(__('admin.form.active'))->default(true),
-                TextInput::make('version')->label(__('admin.form.version'))->disabled()->dehydrated(false),
+                TextInput::make('version')->label(__('admin.form.version'))->integer()->disabled()->dehydrated(false),
                 FileUpload::make('attachments')->label(__('admin.mail.attachments'))->multiple()->disk('local')->directory('mail-attachments')->visibility('private')->getUploadedFileNameForStorageUsing(fn (TemporaryUploadedFile $file) => Str::lower(Str::random(6)).'-'.Str::slug(pathinfo($file->getClientOriginalName(), PATHINFO_FILENAME)).'.'.$file->guessExtension())->maxSize(5120)->maxFiles(5)
                     ->acceptedFileTypes(['application/pdf', 'image/jpeg', 'image/png'])->helperText(__('admin.mail.attachments_hint'))->columnSpanFull(),
             ]),

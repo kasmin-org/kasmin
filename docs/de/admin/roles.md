@@ -37,8 +37,8 @@ jedes Jahr wechseln:
   selbst, und mit einer Warteliste bekäme die Rolle, wer einen Platz annimmt, ohne dass jemand entscheidet. Eine Gruppe mit Rollen
   bleibt deshalb von Hand gepflegt: Ihre Art lässt sich nicht ändern, und sie bekommt keine Warteliste, solange sie Rollen hat.
 - **Die Mitglieder einer solchen Gruppe sind wie Rollen geschützt**: Nur Administrator:innen nehmen sie auf und entfernen sie – von
-  Hand, als Sammelaktion, über einen Import oder über die API mit einem Token mit `roles:write` (über MCP zusätzlich
-  `approvals:decide`). Wer *Personen: Bearbeiten* hat, sieht die Mitglieder, kann sie aber nicht ändern. **Automationen, öffentliche
+  Hand, als Sammelaktion, über einen Import oder über die API mit einem Token mit `roles:write` (ein Token für
+  KI-Assistenten zusätzlich `approvals:decide`, in REST und über MCP gleich). Wer *Personen: Bearbeiten* hat, sieht die Mitglieder, kann sie aber nicht ändern. **Automationen, öffentliche
   Formulare, Zahlungen (*nach Zahlung: in Gruppe aufnehmen*) und Wartelisten nehmen nie jemanden in eine Gruppe mit Rollen auf** – der
   Schritt wird ausgelassen. Entfernen (z. B. eine Automation *aus Gruppe entfernen*) bleibt möglich. Eine Gruppe mit Rollen löschen
   nur Administrator:innen; das Löschen nimmt ihre Rollen mit.

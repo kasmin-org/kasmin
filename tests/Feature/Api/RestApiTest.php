@@ -152,6 +152,16 @@ class RestApiTest extends TestCase
         $token = ApiToken::query()->where('name', 'Website')->firstOrFail();
         $this->assertSame(['events:read'], $token->scopes);
         $this->assertSame($admin->id, $token->person_id);
+        $this->assertFalse($token->safety_data);
+        // 0.40: the switch "Health and safety data" and the scope finance:sepa are chosen in the dialog.
+        Livewire::test(ListApiTokens::class)
+            ->callAction('create', data: ['name' => 'Camp doctor', 'scopes' => ['people:read', 'health:read', 'finance:sepa'], 'mcp' => false, 'safety_data' => true,
+                'expires_at' => now()->addMonth()->toDateString()])
+            ->assertHasNoActionErrors()->assertNotified();
+        $doctor = ApiToken::query()->where('name', 'Camp doctor')->firstOrFail();
+        $this->assertSame([true, ['people:read', 'health:read', 'finance:sepa']], [$doctor->safety_data, $doctor->scopes]);
+        $this->assertTrue((bool) data_get(AuditEvent::query()->where('action', 'api.token_created')->latest('id')->firstOrFail()->meta, 'safety_data'));
+        Livewire::test(ListApiTokens::class)->assertCanSeeTableRecords([$doctor])->assertTableColumnExists('safety_data');
     }
 
     public function test_audit_needs_its_own_scope(): void

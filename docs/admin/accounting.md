@@ -475,7 +475,10 @@ When the period of the camp of 2028 begins, the deposit goes into the result on 
 
 **Limits:** lines whose cost centre is not the standard one are left alone. A series not ticked keeps no cost centre: its events
 book on the standard cost centre until you choose one when editing it – the lines booked until then are **not** moved later (book
-a correction by hand if needed). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
+a correction by hand if needed). Without an open period (e.g. the year is closed and the next one not created yet) nothing is moved:
+deposits still deferred then stay on the standard cost centre and go into the result there. The **income and expenditure account
+per cost centre** follows the money, not these moves: what was paid or received before switching on stays on the cost centre it
+was booked on then (the income statement and the statistics show the new one). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
 `POST /accounting/cost-centers/switch-on`, scope `settings:write`; MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
 `PATCH /settings` with `use_cost_centers` `true` only works while there is nothing to create or move (otherwise `422`).
 
@@ -493,7 +496,9 @@ The dialog shows the number of events and the lines that move with their sums, e
 from "Summer camp" to "Alumni weekend" (income 400.00, expenses 100.00, deposits still deferred 200.00). Closed periods stay as they
 are.* Deleting books one booking per open period (kind *Moved to another cost centre*), as switching on does, and writes the audit
 log. The cost centre of the series stays – with its bookings of closed years and its fund; delete or deactivate it on its own if it
-is no longer needed.
+is no longer needed. The limits of switching on apply here too: without an open period nothing is moved, and the income and expenditure account
+per cost centre keeps money paid before on the cost centre it was booked on. The cost centre of the series the events go into is
+read when deleting (not when the dialog was opened); if that series was deleted meanwhile, nothing happens and Kasmin asks again.
 
 ```text
  series "Summer camp" ─── deleted, events into "Alumni weekend"
@@ -1008,7 +1013,8 @@ for 2029 paid in cash on 1 April 2027 and the invoice of 400.00 paid on 20 Novem
 ```
 
 Over the years both views come to the same sum (−800.00); they only put it into different years. Chosen with a cost centre, the
-income and expenditure account shows the deposits on the cost centre of their series. A refund of a deposit (e.g. the camp house
+income and expenditure account shows the deposits on the cost centre they were paid on (the one of their series then; a later move
+to another cost centre is no money and does not change it). A refund of a deposit (e.g. the camp house
 pays it back after a cancellation) is money that comes back: it reduces the expenditure of the year it comes in.
 
 **Have your tax adviser confirm this treatment** when checking the export (see [Export for the tax adviser](#export-for-the-tax-adviser)):

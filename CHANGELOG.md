@@ -32,7 +32,7 @@ All notable changes to Kasmin are documented in this file. The format is based o
   (`POST /accounting/outgoing-payments/{id}/book` with `kind` `expense_claims` or `supplier_invoice`); a flat rate assigned
   with a token without it waits for the approval.
 - **BREAKING – Amounts with more than two decimal places are refused (Q40):** every field of the REST API and MCP that takes
-  money answers `422` with a clear message for e.g. `120.005` instead of rounding to whole cents (one central rule).
+  money answers `422` with a clear message for e.g. `120.005` instead of rounding to whole cents (one central rule; zeros at the end such as `"120.500"` are fine).
 - **BREAKING – Retention periods only in the admin interface (Q42):** `retention_receipt_years` and `retention_iban_days` are
   read only in `GET /settings`; `PATCH /settings` with them (or with any other setting of the new list *Settings only in the
   admin interface*: bank data, the other retention periods, backups, public address, test mode, embedding, time zone, AI

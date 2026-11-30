@@ -376,7 +376,7 @@ class FlatRatesTest extends TestCase
         $admin = Person::factory()->create(['first_name' => 'Ada']);
         $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $ada = self::loginAddress($admin->id, 'ada@example.org');
-        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write'])['plain'];
+        $token = ApiToken::issue($ada, 'test', ['finance:read', 'finance:write', 'approvals:decide'])['plain'];
         $read = ApiToken::issue($ada, 'read', ['finance:read'])['plain'];
         $url = '/api/v1/events/'.$this->camp->public_id.'/flat-rates';
 
@@ -413,7 +413,13 @@ class FlatRatesTest extends TestCase
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'assign_flat_rate',
                 'arguments' => ['id' => $mileage, 'person' => $this->person('Robin')->public_id, 'quantity' => 40, 'note' => 'shopping trip']]])->assertOk();
         $this->assertFalse((bool) $answer->json('result.isError'), (string) $answer->json('result.content.0.text'));
-        $this->assertSame(2000, ExpenseClaim::query()->where('purpose', 'like', '%shopping trip')->sole()->amount_cents);
+        // Q43: without approvals:decide the claim waits for an approval, on REST as on MCP.
+        $robin = ExpenseClaim::query()->where('purpose', 'like', '%shopping trip')->sole();
+        $this->assertSame([2000, 'submitted'], [$robin->amount_cents, $robin->status]);
+        Settings::set('ai_processing', 'none');
+        $rest = ApiToken::issue($ada, 'rest', ['finance:read', 'finance:write'])['plain'];
+        $sam = $this->withToken($rest)->postJson("/api/v1/flat-rates/{$mileage}/assign", ['person' => $this->person('Sam')->public_id, 'quantity' => 10])->assertCreated();
+        $this->assertSame('submitted', $sam->json('data.status'));
     }
 
     public function test_existing_installations_are_told_that_the_global_list_is_gone(): void

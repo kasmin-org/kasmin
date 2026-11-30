@@ -11,8 +11,8 @@ use Illuminate\Validation\Rule;
 
 /**
  * Webhooks: addresses Kasmin calls when something happens. Scope: settings:write. The signing secret is part of
- * the answer exactly once – when the webhook is created or gets a new secret – and never again. Via MCP, webhooks
- * can be read, renamed, switched and deleted only: an AI assistant gets no secret and cannot send data to a new address.
+ * the answer exactly once – when the webhook is created or gets a new secret – and never again. A token for AI assistants
+ * (on REST as on MCP, Q41) only reads, renames, switches and deletes webhooks: it gets no secret and cannot send data to a new address.
  */
 class WebhooksController extends ApiController
 {
@@ -27,7 +27,7 @@ class WebhooksController extends ApiController
     public function store(Request $request): JsonResponse
     {
         $this->scope('settings:write');
-        $this->notViaMcp();
+        $this->notForAi();
         $secret = Str::random(48);
         $hook = Webhook::query()->create($this->data($request, true) + ['active' => true, 'secret' => $secret]);
 
@@ -40,7 +40,7 @@ class WebhooksController extends ApiController
         $this->scope('settings:write');
         $hook = Webhook::query()->findOrFail($webhook);
         if ($request->has('url')) {
-            $this->notViaMcp();
+            $this->notForAi();
         }
         $hook->update($this->data($request, false));
 
@@ -51,7 +51,7 @@ class WebhooksController extends ApiController
     public function newSecret(int $webhook): JsonResponse
     {
         $this->scope('settings:write');
-        $this->notViaMcp();
+        $this->notForAi();
         $hook = Webhook::query()->findOrFail($webhook);
         $secret = Str::random(48);
         $hook->forceFill(['secret' => $secret])->save();
@@ -68,9 +68,9 @@ class WebhooksController extends ApiController
         return response()->json(['data' => null]);
     }
 
-    private function notViaMcp(): void
+    private function notForAi(): void
     {
-        abort_if(ApiContext::viaMcp(), 403, 'Via MCP, a webhook cannot be created and its address and secret cannot be changed.');
+        abort_if(ApiContext::forAi(), 403, 'A token for AI assistants cannot create a webhook or change its address or secret.');
     }
 
     /** @return array<string, mixed> */

@@ -33,7 +33,7 @@ member of the group has the role **while they are a member**. This suits teams t
   waitlist whoever accepts a place would get the role without anybody deciding. A group with roles therefore stays kept by hand: its
   kind cannot be changed and it cannot get a waitlist while it has roles.
 - **The members of such a group are protected like roles**: only administrators add and remove them – by hand, in bulk, by an
-  import, or by the API with a token that has `roles:write` (via MCP also `approvals:decide`). Somebody with *People: edit* sees the
+  import, or by the API with a token that has `roles:write` (a token for AI assistants also `approvals:decide`, REST and MCP alike). Somebody with *People: edit* sees the
   members but cannot change them. **Automations, public forms, payments (*after payment: add to group*) and waitlists never add
   anybody to a group with roles** – the step is skipped. Removing (e.g. an automation *remove from group*) stays possible. A group
   with roles is deleted only by administrators; deleting takes its roles.

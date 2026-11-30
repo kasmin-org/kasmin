@@ -40,7 +40,7 @@ class SupplierInvoicesApiTest extends TestCase
     }
 
     /** @param  list<string>  $scopes */
-    private function token(array $scopes = ['finance:read', 'finance:write'], bool $mcp = false): string
+    private function token(array $scopes = ['finance:read', 'finance:write', 'finance:sepa', 'approvals:decide'], bool $mcp = false): string
     {
         return ApiToken::issue($this->user, 'test', $scopes, $mcp)['plain'];
     }
@@ -123,7 +123,7 @@ class SupplierInvoicesApiTest extends TestCase
         $this->withToken($token)->postJson($this->url('/supplier-invoices/'.$house['id'].'/payments'), ['account' => 'Food', 'date' => '2027-06-10'])->assertJsonValidationErrors('account');
 
         // Via MCP: the payment is recorded, but the SEPA file is never in the answer.
-        $mcp = $this->token(['finance:read', 'finance:write'], true);
+        $mcp = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true);
         $bus = $this->tool($mcp, 'create_supplier_invoice', ['supplier' => 'Rapid Coaches', 'number' => 'B-77', 'issued_on' => '2027-06-15', 'amount' => 980, 'account' => 'Travel', 'text' => 'Bus'])['data'] ?? [];
         $answer = $this->tool($mcp, 'pay_supplier_invoices', ['invoices' => [$house['id'], $bus['id']], 'account' => 'bank', 'date' => '2027-06-30']);
         $this->assertArrayNotHasKey('sepa_xml', $answer);
@@ -159,7 +159,7 @@ class SupplierInvoicesApiTest extends TestCase
         return (string) $response->json('result.content.0.text');
     }
 
-    public function test_via_mcp_an_iban_needs_approvals_decide_and_no_sepa_file_is_made(): void
+    public function test_an_ai_token_needs_approvals_decide_for_an_iban_and_sepa_files_need_their_scope(): void
     {
         $token = $this->token();
         $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT483200000012345864'])->assertCreated();
@@ -181,15 +181,23 @@ class SupplierInvoicesApiTest extends TestCase
         $this->tool($decider, 'update_organisation', ['organisation' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
         $this->assertSame('DE89370400440532013000', Organisation::query()->where('name', 'Rapid Coaches')->value('iban'));
 
-        // No SEPA file via MCP: the payment would count as paid while nobody ever gets the file.
+        // A SEPA file only with the scope finance:sepa (Q41), the same on REST and MCP; paying at all needs approvals:decide (Q43).
         $house = $this->invoice($token, 'Hillside Lodge', '2027-118', 2400)->assertCreated()->json('data');
-        foreach ([['pay_supplier_invoice', ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true]],
-            ['pay_supplier_invoices', ['invoices' => [$house['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true, 'per_supplier' => true]]] as [$tool, $arguments]) {
-            $this->assertStringContainsString('no SEPA file', $this->refused($decider, $tool, $arguments));
+        $payOne = ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true];
+        foreach ([['pay_supplier_invoice', $payOne], ['pay_supplier_invoices', ['invoices' => [$house['id']], 'account' => 'bank', 'date' => '2027-06-30', 'sepa' => true, 'per_supplier' => true]]] as [$tool, $arguments]) {
+            $this->assertStringContainsString('finance:sepa', $this->refused($decider, $tool, $arguments));
         }
+        $this->withToken($decider)->postJson($this->url('/supplier-invoices/'.$house['id'].'/payments'), $payOne)->assertForbidden()->assertJsonPath('message', 'The token lacks the scope finance:sepa.');
+        $this->withToken($mcp)->postJson($this->url('/supplier-invoices/'.$house['id'].'/payments'), ['account' => 'bank', 'date' => '2027-06-30'])->assertForbidden()
+            ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: paying supplier invoices.');
         $this->assertSame(['open', 0], [SupplierInvoice::query()->sole()->status, TransferBatch::query()->count()]);
-        $this->assertSame('transfer', $this->tool($mcp, 'pay_supplier_invoice', ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30'])['data'][0]['payments'][0]['method'] ?? null);
+        $this->assertSame('transfer', $this->tool($decider, 'pay_supplier_invoice', ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30', 'amount' => 100])['data'][0]['payments'][0]['method'] ?? null);
         $this->assertSame(0, TransferBatch::query()->count());
+        // A token of AI assistants that a human gave finance:sepa gets the file, via MCP as via REST.
+        $sepa = $this->token(['finance:read', 'finance:write', 'approvals:decide', 'finance:sepa'], true);
+        $answer = $this->tool($sepa, 'pay_supplier_invoice', ['invoice' => $house['id'], 'account' => 'bank', 'date' => '2027-06-30', 'amount' => 100, 'sepa' => true]);
+        $this->assertStringContainsString('<NbOfTxs>1</NbOfTxs>', (string) ($answer['sepa_xml'] ?? ''));
+        $this->assertSame(1, TransferBatch::query()->count());
     }
 
     public function test_a_typed_booking_names_the_supplier_only_on_the_payables(): void

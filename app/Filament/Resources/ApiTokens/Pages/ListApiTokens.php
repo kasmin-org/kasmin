@@ -30,14 +30,16 @@ class ListApiTokens extends ListRecords
                     CheckboxList::make('scopes')->label(__('api.scopes'))->required()->columns(2)
                         ->options(collect(ApiToken::SCOPES)->mapWithKeys(fn (string $s) => [$s => $s.' – '.__('api.scope_help.'.$s)])->all()),
                     Toggle::make('mcp')->label(__('api.mcp'))->helperText(__('api.mcp_hint')),
+                    // Q41: health:read and health:write count only with this switch (on REST as on MCP).
+                    Toggle::make('safety_data')->label(__('api.safety_data'))->helperText(__('api.safety_data_hint')),
                     DatePicker::make('expires_at')->label(__('api.expires'))->minDate(now()->addDay())->default(now()->addYear()),
                 ])
                 ->action(function (array $data) {
                     /** @var Person $person */
                     $person = auth()->user();
                     ['token' => $token, 'plain' => $plain] = ApiToken::issue($person, (string) $data['name'], array_values($data['scopes']), (bool) ($data['mcp'] ?? false),
-                        ! empty($data['expires_at']) ? Carbon::parse((string) $data['expires_at'])->endOfDay() : null);
-                    Audit::record('api.token_created', $token, null, ['name' => $token->name, 'scopes' => $token->scopes, 'mcp' => $token->mcp]);
+                        ! empty($data['expires_at']) ? Carbon::parse((string) $data['expires_at'])->endOfDay() : null, (bool) ($data['safety_data'] ?? false));
+                    Audit::record('api.token_created', $token, null, ['name' => $token->name, 'scopes' => $token->scopes, 'mcp' => $token->mcp, 'safety_data' => $token->safety_data]);
                     Notification::make()->title(__('api.created'))->persistent()->success()
                         ->body(new HtmlString(e(__('api.created_hint')).'<br><code style="user-select:all;word-break:break-all">'.e($plain).'</code>'))->send();
                 }),

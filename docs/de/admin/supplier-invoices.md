@@ -199,27 +199,27 @@ Verbindlichkeiten 0; das Sommerlager hat Kosten von 2.400,00 für Unterkunft und
 
 ## 8. REST-API und MCP
 
-Berechtigungen `finance:read` / `finance:write`; siehe [REST-API](api.md). IBANs gibt es nur maskiert; ein KI-Assistent
-bekommt die SEPA-Datei nie.
+Berechtigungen `finance:read` / `finance:write`; siehe [REST-API](api.md). IBANs gibt es nur maskiert. Eingangsrechnungen zu
+bezahlen gibt Geld frei und braucht bei jedem Token zusätzlich `approvals:decide` (0.40); eine SEPA-Datei (`sepa`) braucht den
+Scope `finance:sepa`, den ein Mensch einem Token beim Erstellen gibt (ohne ihn 403).
 
 **Was ein KI-Assistent hier nicht darf.** Die IBAN entscheidet, wohin das Geld geht, und eine Rechnung, die der Assistent liest,
-könnte Anweisungen Fremder enthalten (*„unser Bankkonto hat sich geändert …“*). Über MCP gilt daher:
+könnte Anweisungen Fremder enthalten (*„unser Bankkonto hat sich geändert …“*). Ein Token für KI-Assistenten braucht daher die
+Berechtigung `approvals:decide`, um einer Lieferant:in eine IBAN oder eine andere zu geben (`create_organisation`,
+`update_organisation` mit `iban`; sonst 403) – in der REST-API wie über MCP (seit 0.40). Dieselbe IBAN noch einmal, die anderen
+Felder und das Entfernen der IBAN (`clear ["iban"]`) gehen weiter mit `finance:write`. Ohne `finance:sepa` erfasst der Assistent
+nur, was ein Mensch bezahlt hat (`sepa` false, Art *Überweisung*).
 
-- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation` mit `iban`), braucht zusätzlich
-  die Berechtigung `approvals:decide` (sonst 403); dieselbe IBAN noch einmal, die anderen Felder und das Entfernen der IBAN
-  (`clear ["iban"]`) gehen weiter mit `finance:write`;
-- Kasmin erstellt **keine SEPA-Datei**: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), weil die Zahlung als
-  geleistet gälte, während niemand die Datei je bekommt. Der Assistent erfasst nur, was ein Mensch bezahlt hat (`sepa` false,
-  Art *Überweisung*).
-
-In der REST-API genügt für beides `finance:write`, und die SEPA-Datei kommt in `sepa_xml` zurück.
+Beispiel: Ein Token mit `finance:read`, `finance:write` und `approvals:decide` erfasst die Zahlung von B-77 (980,00) mit `sepa`
+false – erlaubt; dieselbe Anfrage mit `sepa` true antwortet mit `403` *„The token lacks the scope finance:sepa.“*, in REST und
+über MCP gleich, und nichts wird gebucht.
 
 - Lieferant:innen sind Einträge im [Adressbuch](organisations.md): `GET|POST /organisations`, `PATCH|DELETE /organisations/{ID oder Name}`.
 - `GET /accounting/supplier-invoices` (Filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`
   (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `event` = öffentliche ID, `text`).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount`, `account`, `date`, `sepa`) und
   `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`, `per_supplier`); mit SEPA-Datei steht
-  sie in der Antwort in `sepa_xml` (nur REST).
+  sie in der Antwort in `sepa_xml` (mit `finance:sepa`; beides braucht `approvals:decide`).
 - `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`), `POST /accounting/supplier-payments/{id}/reverse`
   (`reason`).
 - Der Bericht `GET /accounting/reports/payables` (`date`).

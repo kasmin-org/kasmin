@@ -13,6 +13,7 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Support\Accounting\Journal;
 use App\Support\Api\AccountingPresenter;
+use App\Support\Api\Amount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -88,7 +89,7 @@ class BookingsController extends AccountingController
         $data = $request->validate([
             'date' => ['required', 'date'], 'text' => ['required', 'string', 'max:250'], 'receipt' => ['sometimes', 'nullable', 'string', 'max:120'],
             'lines' => ['required', 'array', 'min:2', 'max:200'], 'lines.*.account' => ['required'],
-            'lines.*.debit' => ['nullable', 'numeric', 'min:0', 'max:100000000'], 'lines.*.credit' => ['nullable', 'numeric', 'min:0', 'max:100000000'],
+            'lines.*.debit' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:100000000'], 'lines.*.credit' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:100000000'],
             'lines.*.cost_center' => ['nullable'], 'lines.*.fund' => ['nullable'], 'lines.*.text' => ['nullable', 'string', 'max:250'],
             'lines.*.person' => ['nullable', 'string', 'max:40'], 'lines.*.supplier' => ['nullable'], 'lines.*.organisation' => ['nullable'], 'lines.*.event' => ['nullable', 'string', 'max:40'],
         ]);

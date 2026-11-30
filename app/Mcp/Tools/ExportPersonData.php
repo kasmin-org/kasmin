@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('export_person_data')]
-#[Description('The copy of all data of a person and of the children it is a legal guardian of (contact data, address, legal guardians, emergency contacts, registrations with answers, forms, invoices, mails, consents). Needs audit:read and people:read; when the export holds health or safety data (answers to confidential questions, emergency contacts) it also needs health:read and is refused via MCP unless the organisation allows AI processing of all data. Every export is recorded in the audit log. Only when a human asked for the export of this person.')]
+#[Description('The copy of all data of a person and of the children it is a legal guardian of (contact data, address, legal guardians, emergency contacts, registrations with answers, forms, invoices, mails, consents). Needs audit:read and people:read; when the export holds health or safety data (answers to confidential questions, emergency contacts) it also needs health:read and the switch "Health and safety data" of the token, and is refused while the organisation does not allow AI processing of all data. Every export is recorded in the audit log. Only when a human asked for the export of this person.')]
 #[IsReadOnly]
 class ExportPersonData extends ApiTool
 {

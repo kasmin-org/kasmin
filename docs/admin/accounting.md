@@ -1085,6 +1085,10 @@ IBAN copies will be deleted.* A longer period or switching a period off needs no
 restored: the backups of Kasmin hold the database, not the files, and IBAN copies only until the backup is rotated out
 (7 days by default). Keep a copy of the files elsewhere if you need them longer than set.
 
+The periods are changed **only here, in the admin interface** (since 0.40, Q42): the REST API and MCP read them
+(`GET /settings`, `get_settings`) but refuse to change them with `422` – a setting that deletes data needs a person who sees the
+numbers and types the sentence (see [REST API → Settings only in the admin interface](api.md#settings-only-in-the-admin-interface)).
+
 ```text
 Payout by bank ──► IBAN copied into the claim ──► SEPA file
                                           │

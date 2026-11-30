@@ -51,7 +51,7 @@ class FormForm
                     ->hintIcon(...$hint('confirm_every_days')),
                 Toggle::make('family_emergency_contacts')->label(__('admin.form.family_emergency_contacts'))->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('family_emergency_contacts')),
-                TextInput::make('version')->label(__('admin.form.version'))->disabled()->dehydrated(false),
+                TextInput::make('version')->label(__('admin.form.version'))->integer()->disabled()->dehydrated(false),
             ]),
             Section::make(__('admin.form.fields'))->columnSpanFull()->schema([
                 Repeater::make('fields')->relationship()->orderColumn('sort')->label(__('admin.form.fields'))->hiddenLabel()->collapsible()->cloneable()

@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('lock_login')]
-#[Description('Emergency action: locks the login of a person for now, e.g. when somebody else got into the mailbox of the person. Ends at once all its sessions, links in mails, login codes, approval links and API tokens; the reason is required and kept in the audit log. The own login and the last administrator who can log in are refused. Via MCP this needs the permission approvals:decide in addition to logins:write. Never lock on your own: only on the explicit wish of the human, after showing the person.')]
+#[Description('Emergency action: locks the login of a person for now, e.g. when somebody else got into the mailbox of the person. Ends at once all its sessions, links in mails, login codes, approval links and API tokens; the reason is required and kept in the audit log. The own login and the last administrator who can log in are refused. A token for AI assistants needs the permission approvals:decide in addition to logins:write (in the REST API as well). Never lock on your own: only on the explicit wish of the human, after showing the person.')]
 #[IsDestructive]
 class LockLogin extends ApiTool
 {

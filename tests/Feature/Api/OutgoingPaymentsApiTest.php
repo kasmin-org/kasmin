@@ -139,7 +139,7 @@ class OutgoingPaymentsApiTest extends TestCase
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-07-01', 'amount_cents' => 100000, 'text' => 'House']);
         app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-03'); // a SEPA file that was never uploaded
         $this->import(['10.07.2027;-45,00;Direct debit T-0707;Telco;AT071100000012345678']);
-        $mcp = $this->token(['finance:read', 'finance:write'], true);
+        $mcp = $this->token(['finance:read', 'finance:write', 'approvals:decide'], true); // paying the invoice releases money (Q43)
 
         $missing = $this->tool($mcp, 'list_payouts_not_on_statement', []);
         $this->assertSame([[1000, 7, 'supplier_payment']], array_map(fn (array $r) => [$r['amount'], $r['days_before_last_line'], $r['booking']['kind']], (array) $missing['data']));
@@ -153,5 +153,38 @@ class OutgoingPaymentsApiTest extends TestCase
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'bank_line.matched')->latest('id')->firstOrFail()->actor_type);
         $this->assertSame(0, $this->tool($mcp, 'rematch_outgoing_payments', [])['matched'] ?? null);
         $this->assertSame(1, JournalEntry::query()->where('kind', 'supplier_payment')->whereDate('date', '2027-07-10')->count());
+    }
+
+    public function test_booking_a_line_as_a_payout_or_a_supplier_payment_needs_approvals_decide(): void
+    {
+        // Q43: marking claims as paid out or a supplier invoice as paid releases money – also on the way of the bank statement.
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        app(ExpenseClaims::class)->setIban($kim, 'AT483200000012345864');
+        $claims = app(ExpenseClaims::class);
+        $glue = $claims->approve($claims->submit($kim, ['date' => '2027-07-01', 'amount_cents' => 1250, 'purpose' => 'Glue']), $this->user);
+        $telco = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Telco', 'iban' => 'AT071100000012345678']);
+        $phone = app(SupplierInvoices::class)->enter($telco, ['number' => 'T-0707', 'issued_on' => '2027-07-01', 'amount_cents' => 4500, 'text' => 'Phone',
+            'account_id' => Account::query()->where('name', 'Other expenses')->value('id')]);
+        $this->import(['08.07.2027;-12,50;Glue;Kim Example;AT48 3200 0000 1234 5864', '10.07.2027;-45,00;Direct debit T-0707;Telco;AT071100000012345678']);
+        $payout = ['kind' => 'expense_claims', 'expense_claims' => [$glue->id]];
+        $debit = ['kind' => 'supplier_invoice', 'supplier_invoice' => $phone->id];
+
+        foreach ([false, true] as $ai) {
+            $token = $this->token(['finance:read', 'finance:write'], $ai);
+            $this->withToken($token)->postJson($this->url('/outgoing-payments/'.$this->line(1250)->id.'/book'), $payout)->assertForbidden()
+                ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: booking an outgoing line as the payout of expense claims.');
+            $this->withToken($token)->postJson($this->url('/outgoing-payments/'.$this->line(4500)->id.'/book'), $debit)->assertForbidden()
+                ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: booking an outgoing line as the payment of a supplier invoice.');
+        }
+        $refused = $this->withToken($this->token(['finance:read', 'finance:write'], true))->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'book_outgoing_payment', 'arguments' => ['line' => $this->line(1250)->id] + $payout]])->assertOk();
+        $this->assertTrue((bool) $refused->json('result.isError'));
+        $this->assertStringContainsString('HTTP 403', (string) $refused->json('result.content.0.text'));
+        $this->assertSame(['approved', 'open'], [$glue->refresh()->status, $phone->refresh()->status]);
+
+        $decider = $this->token(['finance:read', 'finance:write', 'approvals:decide']);
+        $this->withToken($decider)->postJson($this->url('/outgoing-payments/'.$this->line(1250)->id.'/book'), $payout)->assertOk()->assertJsonPath('data.status', 'matched');
+        $this->tool($this->token(['finance:read', 'finance:write', 'approvals:decide'], true), 'book_outgoing_payment', ['line' => $this->line(4500)->id] + $debit);
+        $this->assertSame(['paid', 'paid'], [$glue->refresh()->status, $phone->refresh()->status]);
     }
 }

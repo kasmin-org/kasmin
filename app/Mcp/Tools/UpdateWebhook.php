@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_webhook')]
-#[Description('Changes the name or the events of a webhook, or switches it on or off. The address and the signing secret cannot be changed via MCP, and webhooks are created in the admin interface: an assistant must not send data of the organisation to a new address. Ask the human first.')]
+#[Description('Changes the name or the events of a webhook, or switches it on or off. The address and the signing secret cannot be changed with a token for AI assistants, and webhooks are created in the admin interface: an assistant must not send data of the organisation to a new address. Ask the human first.')]
 class UpdateWebhook extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/webhooks/{webhook}'];

@@ -1009,7 +1009,8 @@ Das Tool macht aus einer Ablehnung einen Fehler mit Status und Antwort, z. B. `H
 needs the scope approvals:decide to give or take roles."}` – dieselbe Meldung, die die REST-API demselben Token gibt. Der Weg zeigt
 sich nur im Audit-Protokoll (Akteurtyp `mcp` oder `api`). Ein Test (`tests/Feature/Api/RestMcpParityTest.php`) ruft jedes Tool
 über MCP auf, schickt die REST-Anfrage, die das Tool gemacht hat, mit demselben Token noch einmal direkt und vergleicht Status
-und Grund – neue Tools sind ohne Änderung dabei.
+und Grund – neue Tools sind ohne Änderung dabei. Außerdem liest er jede Datei der Anwendung: Nur das Audit-Protokoll darf fragen,
+auf welchem Weg eine Anfrage kam, und ein Tool enthält keine eigene Prüfung.
 
 Was mehr braucht als den Scope des Bereichs:
 

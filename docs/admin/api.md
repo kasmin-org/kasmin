@@ -979,7 +979,8 @@ The tool turns a refusal into an error with the status and the answer, e.g. `HTT
 needs the scope approvals:decide to give or take roles."}` – the same message the REST API gives to the same token. The
 way only shows in the audit log (actor type `mcp` or `api`). A test (`tests/Feature/Api/RestMcpParityTest.php`) calls
 every tool via MCP, sends the REST request the tool made again directly with the same token, and compares status and reason
-– new tools are part of it without a change.
+– new tools are part of it without a change. It also reads every file of the application: only the audit log may ask how a
+request came in, and a tool contains no check of its own.
 
 What needs more than the scope of the area:
 

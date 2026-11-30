@@ -258,19 +258,33 @@ class RestMcpParityTest extends TestCase
 
     public function test_no_decision_depends_on_the_way_and_tools_only_pass_the_call_on(): void
     {
-        // The way (REST or MCP) only names the source in the audit log.
-        $files = array_merge(glob(app_path('Http/Controllers/Api/*.php')) ?: [], glob(app_path('Support/*/*.php')) ?: [], glob(app_path('Support/*/*/*.php')) ?: []);
+        // The way (REST or MCP) only names the source in the audit log – in every file of the application (controllers,
+        // middleware, models, support classes at any depth, the admin interface …). Only the context itself, the tool base
+        // that marks its inner calls, and the MCP endpoint (a token without the AI switch cannot use it) know the way.
+        $knowsTheWay = ['Support/Api/ApiContext.php', 'Mcp/ApiTool.php', 'Http/Middleware/AuthenticateApiToken.php'];
+        $files = new \RecursiveIteratorIterator(new \RecursiveDirectoryIterator(app_path(), \FilesystemIterator::SKIP_DOTS));
+        $scanned = 0;
         foreach ($files as $file) {
-            foreach (file($file) ?: [] as $number => $line) {
-                if (str_contains($line, 'ApiContext::viaMcp()') && ! str_contains($file, 'ApiContext.php')) {
-                    $this->assertMatchesRegularExpression("/ApiContext::viaMcp\(\) \? 'mcp' : 'api'/", $line, basename($file).':'.($number + 1).' decides by the way the request came in');
+            $path = str_replace('\\', '/', (string) $file);
+            if (! str_ends_with($path, '.php') || array_filter($knowsTheWay, fn (string $allowed) => str_ends_with($path, $allowed)) !== []) {
+                continue;
+            }
+            $scanned++;
+            foreach (file($path) ?: [] as $number => $line) {
+                $where = substr($path, strlen(app_path()) + 1).':'.($number + 1);
+                if (str_contains($line, 'viaMcp()')) {
+                    $this->assertMatchesRegularExpression("/ApiContext::viaMcp\(\) \? 'mcp' : 'api'/", $line, $where.' decides by the way the request came in');
+                }
+                if (str_contains($line, 'kasmin_channel')) {
+                    $this->fail($where.' reads the way the request came in');
                 }
             }
         }
-        // A tool calls the REST API and checks nothing of its own.
+        $this->assertGreaterThan(500, $scanned);
+        // A tool calls the REST API and checks nothing of its own (also no own list of who sees it).
         foreach ($this->tools() as $tool) {
             $source = (string) file_get_contents((string) (new ReflectionClass($tool))->getFileName());
-            foreach (['ApiContext', 'Settings::', 'abort', 'Response::error', 'AuthorizationException', 'Auth::'] as $check) {
+            foreach (['ApiContext', 'Settings::', 'abort', 'Response::error', 'AuthorizationException', 'Auth::', 'shouldRegister', 'kasmin_channel', 'viaMcp'] as $check) {
                 $this->assertStringNotContainsString($check, $source, "{$tool} checks something itself ({$check})");
             }
         }

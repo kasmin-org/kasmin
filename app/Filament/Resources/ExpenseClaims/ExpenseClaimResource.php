@@ -10,6 +10,7 @@ use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\ExpenseClaim;
+use App\Models\Payment;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\ExpenseClaims;
@@ -18,8 +19,10 @@ use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
+use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
+use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
@@ -115,6 +118,22 @@ class ExpenseClaimResource extends Resource
                     ->modalSubmitAction(false)->modalContent(fn (ExpenseClaim $record) => self::qr($record)),
                 self::payAction(Action::make('pay')->label(__('accounting.expenses.admin.pay'))->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved'), false)
                     ->action(fn (ExpenseClaim $record, array $data) => self::pay([$record], $data)),
+                // Q33: the bank did not carry the payout out or sent the money back – booked back, the claim open again.
+                Action::make('payout_return')->label(__('accounting.expenses.admin.payout_return'))->icon('heroicon-o-arrow-uturn-left')->color('danger')
+                    ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'paid')
+                    ->modalDescription(__('accounting.expenses.admin.payout_return_hint'))
+                    ->schema([
+                        TextInput::make('reason')->label(__('accounting.expenses.admin.payout_return_reason'))->required()->maxLength(250),
+                        Select::make('payment_id')->label(__('accounting.expenses.admin.payout_return_payment'))->helperText(__('accounting.expenses.admin.payout_return_payment_hint'))
+                            ->options(fn (ExpenseClaim $record) => self::returnedPayments($record)),
+                    ])
+                    ->action(function (ExpenseClaim $record, array $data) {
+                        $done = CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->returnPayout($record, (string) $data['reason'], self::user(),
+                            filled($data['payment_id'] ?? null) ? (int) $data['payment_id'] : null));
+                        if ($done !== null) {
+                            Notification::make()->title(__('accounting.expenses.admin.payout_returned'))->success()->send();
+                        }
+                    }),
                 Action::make('donate')->label(__('accounting.expenses.admin.donate'))->icon('heroicon-o-heart')->color('gray')->requiresConfirmation()
                     ->modalDescription(__('accounting.expenses.admin.donate_hint'))
                     ->visible(fn (ExpenseClaim $record) => self::canCreate() && $record->status === 'approved')
@@ -166,15 +185,21 @@ class ExpenseClaimResource extends Resource
      */
     private static function payAction(Action $action, bool $many): Action
     {
-        $isBank = fn (Get $get) => Account::query()->whereKey((int) $get('account_id'))->value('money') === 'bank';
+        // Q34: with a SEPA file, already transferred in online banking (no file), or in cash – the accounts that fit the way.
+        $money = fn (?string $way) => $way === 'cash' ? 'cash' : 'bank';
+        $accounts = fn (?string $way) => ExpenseClaims::moneyAccounts()->where('money', $money($way));
 
         return $action->icon('heroicon-o-banknotes')->color('primary')->modalDescription(__('accounting.expenses.admin.pay_hint'))
             ->schema([
+                Radio::make('way')->label(__('accounting.expenses.admin.way'))->required()->live()->default('sepa')
+                    ->options(__('accounting.expenses.admin.ways'))->helperText(__('accounting.expenses.admin.way_hint'))
+                    ->afterStateUpdated(fn ($state, $set) => $set('account_id', $accounts(is_string($state) ? $state : null)->first()?->id)),
                 Select::make('account_id')->label(__('accounting.expenses.admin.from'))->required()->live()
-                    ->options(fn () => ExpenseClaims::moneyAccounts()->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
+                    ->options(fn (Get $get) => $accounts((string) $get('way'))->mapWithKeys(fn (Account $a) => [$a->id => $a->label()])->all())
                     ->default(fn () => ExpenseClaims::moneyAccounts()->firstWhere('money', 'bank')?->id),
-                BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(now())->maxDate(now()->addMonth()),
-                Toggle::make('per_person')->label(__('accounting.expenses.admin.per_person'))->visible(fn (Get $get) => $many && $isBank($get)),
+                BookingDate::make('paid_on', __('accounting.expenses.admin.paid_on'), beforeStart: true)->required()->default(now())
+                    ->maxDate(fn (Get $get) => $get('way') === 'sepa' ? now()->addMonth() : now()),
+                Toggle::make('per_person')->label(__('accounting.expenses.admin.per_person'))->visible(fn (Get $get) => $many && $get('way') === 'sepa'),
             ]);
     }
 
@@ -185,7 +210,8 @@ class ExpenseClaimResource extends Resource
     private static function pay(iterable $claims, array $data): ?StreamedResponse
     {
         $account = Account::query()->find((int) ($data['account_id'] ?? 0));
-        $result = $account === null ? null : CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->pay($claims, $account, (string) $data['paid_on'], (bool) ($data['per_person'] ?? false), self::user()));
+        $way = isset($data['way']) && is_string($data['way']) ? $data['way'] : null;
+        $result = $account === null ? null : CostCenterResource::attempt(fn () => app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['paid_on'], $way, (bool) ($data['per_person'] ?? false), self::user()));
         if (! is_array($result)) {
             return null;
         }
@@ -198,6 +224,19 @@ class ExpenseClaimResource extends Resource
         return response()->streamDownload(function () use ($sepa) {
             echo $sepa;
         }, 'sepa-'.now()->format('Y-m-d-His').'.xml', ['Content-Type' => 'application/xml', 'Cache-Control' => 'private, no-store']);
+    }
+
+    /**
+     * Incoming payments that can be the money of a payout that came back: not assigned yet, the amount of the claim, from
+     * the day of the payout on.
+     *
+     * @return array<int, string>
+     */
+    private static function returnedPayments(ExpenseClaim $record): array
+    {
+        return Payment::query()->whereNull('invoice_id')->whereNull('parent_id')->whereIn('match', Payment::UNCLEAR)->where('amount_cents', $record->amount_cents)
+            ->when($record->paid_on, fn ($query, $day) => $query->whereDate('paid_on', '>=', $day->toDateString()))->orderBy('paid_on')->limit(50)->get()
+            ->mapWithKeys(fn (Payment $p) => [$p->id => $p->paid_on->isoFormat('L').' · '.$record->amount().' · '.trim(($p->payer_name ?? '').' '.($p->reference ?? ''))])->all();
     }
 
     private static function qr(ExpenseClaim $record): HtmlString

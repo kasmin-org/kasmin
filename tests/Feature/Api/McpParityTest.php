@@ -113,7 +113,8 @@ class McpParityTest extends TestCase
             'save_allocation_key', 'copy_budgets', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
             'create_supplier_invoice', 'pay_supplier_invoice', 'pay_supplier_invoices', 'cancel_supplier_invoice', 'reverse_supplier_payment',
             'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals', 'write_off_deferrals',
-            'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments'],
+            'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments',
+            'ignore_payment', 'return_expense_payout'],
     ];
 
     /**
@@ -365,7 +366,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(82, $new);
-        $this->assertCount(248, $names);
+        $this->assertCount(250, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

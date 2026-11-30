@@ -111,23 +111,27 @@ class ExpensesController extends ApiController
     }
 
     /**
-     * Pays approved claims out of a bank or cash account (id, or "bank"/"cash" for the standard ones) on a day. From a
-     * bank account the answer has the SEPA file (pain.001) as text in sepa_xml. No money is moved here; the file is
-     * uploaded in online banking by a human. Via MCP no file is made: the payout is only recorded (paid by transfer), as
-     * nobody would get the file.
+     * Pays approved claims out of a bank or cash account (id, or "bank"/"cash" for the standard ones) on a day. way (Q34):
+     * sepa (from a bank account; the answer has the SEPA file, pain.001, as text in sepa_xml), transferred (from a bank
+     * account, already transferred in online banking: no file, a day up to today) or cash (from a cash account, a day up
+     * to today); without it, it follows from the account. No money is moved here; the file is uploaded in online banking
+     * by a human. Via MCP no file is made: the payout is only recorded (paid by transfer), as nobody would get the file.
      */
     public function pay(Request $request): JsonResponse
     {
         $this->scope('finance:write');
         $data = $request->validate([
             'claims' => ['required', 'array', 'min:1', 'max:500'], 'claims.*' => ['integer'], 'account' => ['required'],
-            'date' => ['required', 'date'], 'per_person' => ['sometimes', 'boolean'],
+            'date' => ['required', 'date'], 'per_person' => ['sometimes', 'boolean'], 'way' => ['sometimes', 'nullable', Rule::in(ExpenseClaims::WAYS)],
         ]);
         $account = $this->moneyAccount($data['account']);
         $claims = ExpenseClaim::query()->whereIn('id', $data['claims'])->get();
         abort_unless($claims->count() === count(array_unique($data['claims'])), 404, 'Unknown expense claim.');
+        $way = $data['way'] ?? null;
         try {
-            $result = app(ExpenseClaims::class)->pay($claims, $account, (string) $data['date'], (bool) ($data['per_person'] ?? false), $this->user(), ! ApiContext::viaMcp());
+            $result = ApiContext::viaMcp() && ($way ?? ($account->money === 'cash' ? 'cash' : 'sepa')) === 'sepa'
+                ? app(ExpenseClaims::class)->pay($claims, $account, (string) $data['date'], false, $this->user(), false, 'transferred')
+                : app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['date'], $way, (bool) ($data['per_person'] ?? false), $this->user());
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -137,6 +141,21 @@ class ExpensesController extends ApiController
         }
 
         return response()->json($answer);
+    }
+
+    /**
+     * A payout that came back (Q33): the bank did not carry it out or sent the money back. reason (required); payment: the
+     * id of the incoming payment with which the money came back (not assigned yet, the same amount, on the bank account
+     * of the payout) – needed when the statement shows the payout, it is then taken off Unclear payments. The payout is
+     * booked back, the claim is approved again and can be paid out anew (also to a corrected IBAN). 422 otherwise. Logged.
+     */
+    public function returnPayout(Request $request, int $claim): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = ExpenseClaim::query()->findOrFail($claim);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:250'], 'payment' => ['sometimes', 'nullable', 'integer']]);
+
+        return $this->attempt(fn () => app(ExpenseClaims::class)->returnPayout($model, (string) $data['reason'], $this->user(), isset($data['payment']) ? (int) $data['payment'] : null));
     }
 
     /** Advances, newest first; settled true/false and person. In pages. */

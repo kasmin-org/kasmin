@@ -25,7 +25,10 @@ class EventRecurrencePage extends Page
     {
         $this->record = $this->resolveRecord($record);
         abort_unless(EventResource::canView($this->event()), 403);
-        abort_if($this->recurrence() === null, 404);
+        // An event without a recurrence has no dates to show: its own page instead of an error (e.g. an old link).
+        if ($this->recurrence() === null) {
+            $this->redirect(EventResource::getUrl('edit', ['record' => $this->event()]));
+        }
     }
 
     public function getTitle(): string

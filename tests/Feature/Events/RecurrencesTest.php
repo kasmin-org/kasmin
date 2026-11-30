@@ -6,6 +6,7 @@ use App\Filament\Resources\Events\Pages\EditEvent;
 use App\Filament\Resources\Events\Pages\EventRecurrencePage;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
+use App\Filament\Resources\Events\EventResource;
 use App\Models\Event;
 use App\Models\EventRecurrence;
 use App\Models\Form;
@@ -269,6 +270,13 @@ class RecurrencesTest extends TestCase
         $this->assertSame(1, $second->participations()->count());
         $this->assertSame([$second->starts_at->toDateString()], array_column($result['configuration_kept'], 'date'));
         $this->assertSame([], $result['changed']);
+    }
+
+    public function test_the_dates_page_of_an_event_without_recurrence_leads_to_the_event(): void
+    {
+        $this->admin();
+        // An old link or a crawler: no error page, but the event itself.
+        $this->get('/admin/events/'.$this->evening->id.'/recurrence')->assertRedirect(EventResource::getUrl('edit', ['record' => $this->evening]));
     }
 
     public function test_an_event_is_repeated_once(): void

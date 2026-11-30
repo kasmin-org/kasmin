@@ -41,6 +41,8 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('first_year', 'Fee in the year of joining: full, cutoff (first_year_percent from first_year_from) or monthly.', type: 'string')]
     #[BodyParameter('first_year_from', 'With cutoff: the day of the year as MM-DD, e.g. 07-01.', type: 'string')]
     #[BodyParameter('first_year_percent', 'With cutoff: the share of the fee from that day, in percent (0–100).', type: 'integer')]
+    #[BodyParameter('validity', 'What the type is valid for: year (a calendar year) or event (the duration of an event, V3); fixed once it has memberships.', type: 'string')]
+    #[BodyParameter('consent_text', 'With validity event: the text of the consent when registering; null: the standard text.', type: 'string')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('people:write');
@@ -65,6 +67,8 @@ class MembershipTypesController extends ApiController
     #[BodyParameter('first_year', 'Fee in the year of joining: full, cutoff (first_year_percent from first_year_from) or monthly.', type: 'string')]
     #[BodyParameter('first_year_from', 'With cutoff: the day of the year as MM-DD, e.g. 07-01.', type: 'string')]
     #[BodyParameter('first_year_percent', 'With cutoff: the share of the fee from that day, in percent (0–100).', type: 'integer')]
+    #[BodyParameter('validity', 'What the type is valid for: year (a calendar year) or event (the duration of an event, V3); fixed once it has memberships.', type: 'string')]
+    #[BodyParameter('consent_text', 'With validity event: the text of the consent when registering; null: the standard text.', type: 'string')]
     public function update(Request $request, string $type): JsonResponse
     {
         $this->scope('people:write');

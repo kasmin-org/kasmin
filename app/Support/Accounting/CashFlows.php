@@ -31,6 +31,10 @@ use Illuminate\Support\Facades\DB;
  * recorded only after the opening was made (an old bank statement imported later) has its own opening booking: it settles
  * the invoice it was assigned to, not all open items of the person in proportion.
  *
+ * Deposits for later events (Q37, 0.42) count on their real account: a line on a deferral account with its real income or
+ * expense account is that account here, so the deposit is income or expenditure of the year the money moves (cash basis),
+ * while the balance sheet, the journal and the statistics per event keep the deferral.
+ *
  * Nothing is stored: the result only depends on the bookings up to the end of the period, so the report of a closed
  * period never changes. Bookings of the kind "opening" are the start, not a movement.
  *
@@ -94,12 +98,21 @@ final class CashFlows
             ->whereDate('journal_entries.date', '<=', $to->toDateString())
             ->orderBy('journal_entries.date')->orderBy('journal_entries.number')->orderBy('journal_lines.id')
             ->select(['journal_entries.id as entry_id', 'journal_entries.number', 'journal_entries.date', 'journal_entries.kind', 'journal_entries.receipt',
-                'journal_lines.account_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents', 'journal_lines.cost_center_id', 'journal_lines.fund_id', 'journal_lines.person_id'])
+                'journal_lines.account_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents', 'journal_lines.cost_center_id', 'journal_lines.fund_id', 'journal_lines.person_id',
+                'journal_lines.deferred_account_id'])
             ->cursor();
+        $deferral = array_flip(Deferrals::accountIds());
         foreach ($rows as $row) {
             $date = substr((string) $row->date, 0, 10);
+            // A deposit (Q37, 0.42): on a cash basis a line on "Prepaid expenses" or "Deferred income" counts on its real account
+            // – the account it goes into the result on –, so its money is expenditure or income of the year it is paid. The
+            // move into the period of the event later books the real account against the same real account: no movement.
+            $account = (int) $row->account_id;
+            if ($row->deferred_account_id !== null && isset($deferral[$account])) {
+                $account = (int) $row->deferred_account_id;
+            }
             $line = [
-                'account' => (int) $row->account_id, 'value' => (int) $row->debit_cents - (int) $row->credit_cents,
+                'account' => $account, 'value' => (int) $row->debit_cents - (int) $row->credit_cents,
                 'cost_center' => $row->cost_center_id !== null ? (int) $row->cost_center_id : 0, 'fund' => $row->fund_id !== null ? (int) $row->fund_id : 0,
                 'person' => $row->person_id !== null ? (int) $row->person_id : 0,
             ];

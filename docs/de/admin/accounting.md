@@ -734,10 +734,10 @@ Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin fü
   zeigt dazwischen den Anspruch (geleistete) und die Verpflichtung (erhaltene Anzahlungen).
 - **Nur mit Veranstaltung:** Die Veranstaltung muss es geben, wenn die Anzahlung gebucht wird – legen Sie die Veranstaltung des
   übernächsten Jahres früh an, als Entwurf. Eine Anzahlung ohne Veranstaltung ist Aufwand ihres Jahres.
-- **Nach Zahlung:** Die Einnahmen-Ausgaben-Rechnung zählt Geld, wenn es fließt: Die Anzahlung ist Geld, das 2027 gegangen ist, und steht
-  dort unter *sonstige Ein- und Auszahlungen* (bei einer Eingangsrechnung als *Verbindlichkeiten aus Lieferungen*, bei einer
-  eingegebenen Buchung als *Geleistete Anzahlungen*) – nicht als Ausgabe von 2029, weil sich die Rechnung eines abgeschlossenen Jahres nie
-  ändert.
+- **Nach Zahlung (seit 0.42):** Die Einnahmen-Ausgaben-Rechnung zählt Geld, wenn es fließt: Die Anzahlung ist Geld, das 2027 gegangen ist,
+  also **Ausgabe von 2027** auf dem Konto, auf das sie im Ergebnis geht (*Unterkunft*, Kostenstelle *Sommerlager*) – eine erhaltene
+  Anzahlung ist Einnahme des Jahres, in dem sie eingeht. Die Abgrenzung bleibt in Bilanz, Vermögensübersicht, Journal und Statistik der
+  Veranstaltung; siehe [Anzahlungen nach dem Zufluss-Prinzip](#anzahlungen-nach-dem-zufluss-prinzip).
 - **Daten der Perioden:** Ändern sich die Daten einer Periode, nachdem Kasmin Anzahlungen in sie umgebucht hat, behält die Umbuchung
   ihren Tag.
 - Belege von vor dem Beginn der Buchhaltung werden nicht abgegrenzt (sie gehören in die Zeit davor, siehe die Eröffnung). Anlagen,
@@ -919,6 +919,51 @@ Rechnung von 2027 bleibt, wie sie ist.
 | Eine Auslage, im Dezember freigegeben, im Jänner erstattet | nächstes Jahr | dieses Jahr |
 | Ausrüstung um 1.200,00, als Vermögen geführt | 1.200,00 unter sonstigen Auszahlungen, wenn bezahlt | ihre Abschreibung über die Jahre |
 | Gehört zusammen mit | der Vermögensübersicht | der Bilanz |
+
+### Anzahlungen nach dem Zufluss-Prinzip
+
+Eine [Anzahlung für eine spätere Veranstaltung](#anzahlungen-für-spätere-veranstaltungen) ist in der Einnahmen-Ausgaben-Rechnung
+**Ausgabe oder Einnahme des Jahres, in dem das Geld fließt** (seit 0.42, Q37) – auf ihrem eigentlichen Konto und ihrer Kostenstelle, also
+dem Konto, auf das sie später ins Ergebnis geht. Das ist das Zufluss-Abfluss-Prinzip: Was in einem Jahr bezahlt wird, ist Ausgabe dieses
+Jahres, was hereinkommt, Einnahme dieses Jahres. Kasmin bucht intern immer doppelt; die Einnahmen-Ausgaben-Rechnung ist nur eine Sicht auf
+das Geld – **kein Schalter**, beide Sichten gibt es immer:
+
+| Sicht | Anzahlung von 1.000,00, 2027 bezahlt, für das Lager 2029 |
+|---|---|
+| Einnahmen-Ausgaben-Rechnung 2027 | *Unterkunft* (Sommerlager) 1.000,00 Ausgabe |
+| Einnahmen-Ausgaben-Rechnung 2029 | nichts – beim Umbuchen in ihre Periode fließt kein Geld |
+| Bilanz / Vermögensübersicht 31.12.2027 und 2028 | *Geleistete Anzahlungen* 1.000,00 |
+| Gewinn- und Verlustrechnung 2027 / 2029 | – / *Unterkunft* 1.000,00 |
+| Journal | die Anzahlung auf *Geleistete Anzahlungen → Unterkunft*, die Umbuchung am 1. Jänner 2029 |
+| Statistik von *Sommerlager 2029* | *Unterkunft* 1.000,00 |
+
+Das Beispiel aus [Anzahlungen für spätere Veranstaltungen](#das-beispiel-eine-anzahlung-von-100000-zwei-jahre-im-voraus-ein-test-von-kasmin),
+dazu 200,00 Verpflegung für 2029, am 1. April 2027 bar bezahlt, und die Rechnung über 400,00, bezahlt am 20. November 2027:
+
+```text
+ Einnahmen-Ausgaben-Rechnung 2027                        Gewinn- und Verlustrechnung 2027
+   Einnahmen aus Veranstaltungen (Sommerlager) 400,00       Einnahmen aus Veranstaltungen –
+   Unterkunft (Sommerlager)                −1.000,00       Unterkunft                    –
+   Verpflegung (Sommerlager)                 −200,00       Verpflegung                   –
+   Überschuss oder Fehlbetrag                −800,00       Ergebnis                   0,00
+                                                         Vermögensübersicht 31.12.2027
+                                                           Geleistete Anzahlungen  1.200,00
+                                                           Erhaltene Anzahlungen     400,00
+ Einnahmen-Ausgaben-Rechnung 2029                        Gewinn- und Verlustrechnung 2029
+   (die Umbuchung vom 01.01.2029 ist kein Geld)            Unterkunft              1.000,00
+                                                           Verpflegung               200,00
+                                                           Einnahmen aus Veranstaltungen 400,00
+```
+
+Über die Jahre ergeben beide Sichten dieselbe Summe (−800,00); sie legen sie nur in verschiedene Jahre. Mit einer Kostenstelle gewählt,
+zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle ihrer Reihe. Eine Rückzahlung einer Anzahlung (z. B. zahlt das
+Lagerhaus sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermindert die Ausgaben des Jahres, in dem sie eingeht.
+
+**Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn sie den Export prüft (siehe
+[Export für die Steuerberatung](#export-für-die-steuerberatung)): Sie ist unser Verständnis des Zufluss-Prinzips für Vereine in
+Österreich. Vor 0.42 standen Anzahlungen unter *sonstige Ein- und Auszahlungen* (eine Eingangsrechnung als *Verbindlichkeiten aus
+Lieferungen*, eine eingegebene Buchung als *Geleistete Anzahlungen*); der Bericht jedes Jahres, auch eines abgeschlossenen, zeigt sie jetzt
+als Ausgabe oder Einnahme – die Buchungen selbst sind unverändert.
 
 ### Vermögensübersicht
 

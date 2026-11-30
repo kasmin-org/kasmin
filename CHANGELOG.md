@@ -8,6 +8,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Changed
 
+- **BREAKING (report): deposits in the income and expenditure account by the cash principle (Q37):** a deposit for a later event
+  is expenditure or income of the year the money moves, on the account and cost centre it goes into the result on – no longer
+  under *other receipts and payments*. The report of every year, also of a closed one, shows it that way; the bookings, the
+  balance sheet, the statement of assets, the journal and the statistics per event keep the deferral. To be confirmed with the
+  tax adviser (documentation with an example).
+
 - **A move of a payment that waits for its period keeps its day (Q28):** assigning, splitting or crediting a payment on a day
   without an open period (e.g. early January, before the new period exists) books the move with the day it was made once the
   period is created – no longer with the day the period was created. A day in a period closed meanwhile books today. The

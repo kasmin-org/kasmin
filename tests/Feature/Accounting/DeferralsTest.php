@@ -17,6 +17,7 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
+use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\Deferrals;
@@ -27,6 +28,7 @@ use App\Support\Accounting\Periods;
 use App\Support\Accounting\ReportPack;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\Payments;
 use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Reports\Statistics;
@@ -140,7 +142,9 @@ class DeferralsTest extends TestCase
         $pack = app(ReportPack::class)->build($y2027->refresh());
         $this->assertSame(['cash' => 0, 'assets' => 0, 'journal' => 0], $pack['checks']);
         $cash = collect($pack['tables']['cash']->rows)->mapWithKeys(fn (array $r) => [trim((string) $r[0]) => $r[1] ?? null])->all();
-        $this->assertSame([Money::format(0), Money::format(-100000)], [$cash['Total expenditure'], $cash['Payables to suppliers']], 'no expenditure, another payment');
+        // Q37 (0.42): on a cash basis the deposit is expenditure of 2027 on its real account – not another payment.
+        $this->assertSame([Money::format(100000), Money::format(100000)], [$cash['Total expenditure'], $cash['Accommodation']], 'expenditure of the year of the payment');
+        $this->assertArrayNotHasKey('Payables to suppliers', $cash);
 
         // 2028: the period of the event does not exist yet – nothing moves, also not at the closing of 2028.
         app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
@@ -325,6 +329,66 @@ class DeferralsTest extends TestCase
         $weekend = Event::query()->create(['title' => 'Weekend', 'starts_at' => '2027-05-01 10:00', 'ends_at' => '2027-05-02 16:00']);
         $entry = $journal->post(['date' => '2027-04-02', 'text' => 'Food'], [['account' => $food, 'debit' => 1000, 'event' => $weekend], ['account' => 'cash', 'credit' => 1000]]);
         $this->assertSame('Food', $this->first($entry)->account?->name);
+    }
+
+    /**
+     * Q37 (0.42), the example of the documentation: in the income and expenditure account a deposit is expenditure or income
+     * of the year the money moves, on the account it goes into the result on; the balance sheet, the statement of assets and
+     * the statistics of the event keep the deferral, and the move into the year of the event is no movement of money.
+     */
+    public function test_the_income_and_expenditure_account_counts_deposits_in_the_year_of_the_payment(): void
+    {
+        $rows = function (Period $period, ?CostCenter $center = null): array {
+            $rows = [];
+            foreach (app(AnnualReports::class)->incomeAndExpenditure($period->refresh(), $center)->rows as $row) {
+                $text = $row[1] ?? '';
+                $rows[trim((string) $row[0])] = $text === '' ? null : (int) round(((float) str_replace(['.', ',', ' ', ' ', '€'], ['', '.', '', '', ''], (string) $text)) * 100);
+            }
+
+            return $rows;
+        };
+        app(Journal::class)->post(['date' => '2027-01-01', 'text' => 'Start', 'kind' => 'opening'], [['account' => 'bank', 'debit' => 500000], ['account' => 'funds', 'credit' => 500000]]);
+        // 10.03./15.03.2027: deposit of 1,000.00 for the camp house of 2029, paid from the bank.
+        $this->deposit();
+        // 01.04.2027: food ordered for 2029, 200.00 in cash (typed in with the event).
+        app(Journal::class)->post(['date' => '2027-04-01', 'text' => 'Advance order of food for 2029'], [
+            ['account' => Account::query()->where('name', 'Food')->firstOrFail(), 'debit' => 20000, 'event' => $this->camp], ['account' => 'cash', 'credit' => 20000]]);
+        // 15.11.2027: a payer is invoiced 400.00 for the camp of 2029 and pays on 20.11.2027.
+        $draft = app(Invoices::class)->single(Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']), [['description' => 'Deposit camp 2029', 'amount_cents' => 40000,
+            'revenue_account_id' => Account::system('event_income')->id, 'cost_center_id' => $this->center->id]]);
+        $draft->update(['event_id' => $this->camp->id]);
+        $this->travelTo(Carbon::parse('2027-11-15 10:00'));
+        $invoice = app(Invoices::class)->issue($draft);
+        $this->travelTo(Carbon::parse('2027-11-20 10:00'));
+        app(Payments::class)->record($invoice, 40000, Carbon::parse('2027-11-20'));
+
+        $y2027 = Period::query()->where('name', '2027')->firstOrFail();
+        $cash = $rows($y2027);
+        $this->assertSame([100000, 20000, 120000, 40000, 40000, -80000, 0], [$cash['Accommodation'], $cash['Food'], $cash['Total expenditure'], $cash['Income from events'],
+            $cash['Total income'], $cash['Surplus (+) or deficit (−)'], $cash['Check (must be 0)']]);
+        foreach (['Prepaid expenses', 'Deferred income', 'Payables to suppliers', 'Receivables'] as $other) {
+            $this->assertArrayNotHasKey($other, $cash, "{$other} is no other receipt or payment any more");
+        }
+        // With the cost centre chosen: the deposits are income and expenditure of the cost centre of their series.
+        $this->assertSame([100000, 40000], [$rows($y2027, $this->center)['Accommodation'], $rows($y2027, $this->center)['Income from events']]);
+        // The accrual side stays: no expense in 2027, the statement of assets shows the deferrals.
+        $this->assertSame([0, 0], [$this->expense('Accommodation', '2027'), $this->expense('Income from events', '2027')]);
+        $assets = collect(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31'))->rows)->mapWithKeys(fn (array $r) => [trim((string) $r[0]) => $r[1] ?? null])->all();
+        $this->assertSame([Money::format(120000), Money::format(40000)], [$assets['Prepaid expenses'], $assets['Deferred income']]);
+        $this->travelTo(Carbon::parse('2028-01-10 10:00'));
+        app(Closing::class)->close($y2027);
+
+        // 2029: the deposits move into the result – no money moves, so the income and expenditure account of 2029 has none of them.
+        app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $this->travelTo(Carbon::parse('2029-01-05 10:00'));
+        app(Periods::class)->create('2029', '2029-01-01', '2029-12-31');
+        $this->assertSame(1, JournalEntry::query()->where('kind', 'deferral')->count());
+        $cash2029 = $rows(Period::query()->where('name', '2029')->firstOrFail());
+        $this->assertSame([0, 0, 0], [$cash2029['Total expenditure'], $cash2029['Total income'], $cash2029['Check (must be 0)']]);
+        $this->assertArrayNotHasKey('Accommodation', $cash2029);
+        $this->assertSame([100000, -40000], [$this->expense('Accommodation', '2029'), $this->expense('Income from events', '2029')], 'the income statement of 2029 has them');
+        $this->assertSame(['Accommodation' => 100000, 'Food' => 20000], app(Statistics::class)->costs($this->camp)['costs_by_account']);
+        $this->assertSame((int) JournalLine::query()->sum('debit_cents'), (int) JournalLine::query()->sum('credit_cents'), 'debit = credit');
     }
 
     public function test_the_page_rest_and_mcp(): void

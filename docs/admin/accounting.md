@@ -713,9 +713,10 @@ account. Nothing is typed in on the two system accounts – Kasmin keeps them.
   balance sheet shows the claim (prepaid) and the obligation (deferred income) in between.
 - **Only with an event:** the event must exist when the deposit is booked – create the event of the year after next early, as a
   draft. A deposit booked without the event is an expense of its year.
-- **Cash basis:** the income and expenditure account counts money when it moves: the deposit is money that left in 2027 and appears
-  there under *other receipts and payments* (for a supplier invoice as *Payables to suppliers*, for a typed booking as *Prepaid
-  expenses*) – not as an expenditure of 2029, because the account of a closed year never changes.
+- **Cash basis (since 0.42):** the income and expenditure account counts money when it moves: the deposit is money that left in 2027,
+  so it is **expenditure of 2027** on the account it goes into the result on (*Accommodation*, cost centre *Summer camp*) – a deposit
+  received is income of the year it comes in. The deferral stays in the balance sheet, the statement of assets, the journal and the
+  statistics of the event; see [Deposits on a cash basis](#deposits-on-a-cash-basis).
 - **Dates of periods:** if the dates of a period are changed after Kasmin moved deposits into it, the move keeps its day.
 - Documents from before the start of the accounting are not deferred (they belong to the time before, see the opening). Fixed
   assets, allocations and closings are never deferred.
@@ -894,6 +895,50 @@ as it is.
 | An expense claim approved in December, paid back in January | next year | this year |
 | Equipment for 1,200.00 kept as an asset | 1,200.00 under other payments when paid | its depreciation over the years |
 | Goes together with | the statement of assets | the balance sheet |
+
+### Deposits on a cash basis
+
+A [deposit for a later event](#deposits-for-later-events) is **expenditure or income of the year the money moves** in the income and
+expenditure account (since 0.42, Q37) – on its real account and cost centre, the account it goes into the result on later. That is
+the cash principle (*Zufluss-Abfluss-Prinzip*): what is paid in a year is expenditure of that year, what comes in is income of that
+year. Kasmin books internally always double-entry; the income and expenditure account is only a view of the money – **no switch**,
+both views are always there:
+
+| View | Deposit of 1,000.00 paid in 2027 for the camp of 2029 |
+|---|---|
+| Income and expenditure account 2027 | *Accommodation* (Summer camp) 1,000.00 expenditure |
+| Income and expenditure account 2029 | nothing – no money moves when Kasmin moves the deposit into its period |
+| Balance sheet / statement of assets 31.12.2027 and 2028 | *Prepaid expenses* 1,000.00 |
+| Income statement 2027 / 2029 | – / *Accommodation* 1,000.00 |
+| Journal | the deposit on *Prepaid expenses → Accommodation*, the move on 1 January 2029 |
+| Statistics of *Summer camp 2029* | *Accommodation* 1,000.00 |
+
+The example of [Deposits for later events](#the-example-a-deposit-of-100000-two-years-ahead-a-test-of-kasmin), with 200.00 of food
+for 2029 paid in cash on 1 April 2027 and the invoice of 400.00 paid on 20 November 2027:
+
+```text
+ Income and expenditure account 2027                     Income statement 2027
+   Income from events (Summer camp)      400.00            Income from events          –
+   Accommodation (Summer camp)        −1,000.00            Accommodation               –
+   Food (Summer camp)                   −200.00            Food                        –
+   surplus or deficit                   −800.00            result                    0.00
+                                                         Statement of assets 31.12.2027
+                                                           Prepaid expenses       1,200.00
+                                                           Deferred income          400.00
+ Income and expenditure account 2029                     Income statement 2029
+   (the move of 01.01.2029 is no money)                    Accommodation          1,000.00
+                                                           Food                     200.00
+                                                           Income from events       400.00
+```
+
+Over the years both views come to the same sum (−800.00); they only put it into different years. Chosen with a cost centre, the
+income and expenditure account shows the deposits on the cost centre of their series. A refund of a deposit (e.g. the camp house
+pays it back after a cancellation) is money that comes back: it reduces the expenditure of the year it comes in.
+
+**Have your tax adviser confirm this treatment** when checking the export (see [Export for the tax adviser](#export-for-the-tax-adviser)):
+it is our reading of the cash principle for associations in Austria. Before 0.42 deposits stood under *other receipts and payments*
+(a supplier invoice as *Payables to suppliers*, a typed booking as *Prepaid expenses*); the report of every year, also of a closed
+one, now shows them as expenditure or income – the bookings themselves are unchanged.
 
 ### Statement of assets
 

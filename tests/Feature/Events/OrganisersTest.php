@@ -250,6 +250,7 @@ class OrganisersTest extends TestCase
         $admin = $this->withRole('Ada', 'administrator');
         $robin = $this->person('Robin');
         $token = ApiToken::issue($admin, 'test', ['events:read', 'events:write', 'people:read'], mcp: true)['plain'];
+        Settings::set('ai_processing', 'non_confidential'); // a token for AI assistants is refused on REST too while AI processing is off (0.40)
         $headers = ['Authorization' => 'Bearer '.$token];
         $created = $this->postJson('/api/v1/events', ['title' => 'API evening', 'starts_at' => '2027-04-06 19:00', 'ends_at' => '2027-04-06 21:00', 'organiser' => $robin->public_id], $headers)->assertCreated();
         $this->assertSame(['id' => $robin->public_id, 'name' => 'Robin Example'], $created->json('data.organiser'));

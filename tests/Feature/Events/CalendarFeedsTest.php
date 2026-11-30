@@ -230,6 +230,7 @@ class CalendarFeedsTest extends TestCase
         $admin = self::loginAddress($admin->id, 'ada@example.org');
         $me = self::loginAddress($this->person('Gale')->id, 'gale@example.org');
         $token = ApiToken::issue($admin, 'test', ['people:read', 'people:write', 'events:read'], mcp: true)['plain'];
+        Settings::set('ai_processing', 'non_confidential'); // a token for AI assistants is refused on REST too while AI processing is off (0.40)
         $reader = ApiToken::issue($admin, 'reader', ['people:read'])['plain'];
         $auth = ['Authorization' => 'Bearer '.$token];
         $this->getJson('/api/v1/people/'.$me->public_id.'/calendar-link', $auth)->assertOk()->assertJsonPath('data.active', false);

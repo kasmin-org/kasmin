@@ -96,4 +96,23 @@ class OpeningCashBasisTest extends TestCase
         $this->assertArrayNotHasKey('Receivables from before the start', $cash);
         $this->assertSame(0, $cash['Check (must be 0)']);
     }
+
+    public function test_a_payment_from_before_the_start_recorded_later_settles_its_invoice(): void
+    {
+        // September 2026: a camp invoice of 300.00 and a fee of 50.00, nothing paid when the accounting starts.
+        $camp = $this->invoice([['Income from events', 30000]]);
+        $fee = $this->invoice([['Membership fees', 5000]]);
+        $this->travelTo(Carbon::parse('2026-10-19 10:00'));
+        app(Periods::class)->create('2026/27', '2026-10-19', '2027-10-18');
+
+        // November: an old statement shows 100.00 paid on 1 October (added to the opening), then the rest and the fee come in.
+        $this->travelTo(Carbon::parse('2026-11-05 10:00'));
+        app(Payments::class)->record($camp->refresh(), 10000, Carbon::parse('2026-10-01'));
+        app(Payments::class)->record($camp->refresh(), 20000, Carbon::parse('2026-11-05'));
+        app(Payments::class)->record($fee->refresh(), 5000, Carbon::parse('2026-11-06'));
+        $cash = $this->cash();
+        $this->assertSame([20000, 5000, 25000], [$cash['Income from events'] ?? null, $cash['Membership fees'] ?? null, $cash['Total income'] ?? null]);
+        $this->assertArrayNotHasKey('Receivables', $cash);
+        $this->assertSame(0, $cash['Check (must be 0)']);
+    }
 }

@@ -925,7 +925,9 @@ Organisation braucht (siehe Tabelle oben).
   ```
 
   Sind von einer Lagerrechnung über 300,00 schon im September 100,00 bezahlt, ist die Zahlung der restlichen 200,00 im November eine
-  Einnahme von 200,00 – die 100,00 gehören in die Zeit davor. **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn
+  Einnahme von 200,00 – die 100,00 gehören in die Zeit davor. Ebenso, wenn die 100,00 vom September erst später erfasst werden (z. B.
+  ein alter Kontoauszug, nach dem Start importiert): Sie kommen in die Eröffnung und gleichen die Lagerrechnung aus, nicht die anderen
+  offenen Posten der Person. **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn
   sie den Export prüft (sie folgt dem Zufluss-Prinzip: Einnahme im Jahr des Zuflusses).
 - **Andere offene Posten aus der Zeit vor dem Start** (Guthaben, ungeklärte Zahlungen, Auslagen) erscheinen beim Ausgleich als *… aus
   der Zeit vor dem Start*.

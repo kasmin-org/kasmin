@@ -901,7 +901,9 @@ your organisation needs (see the table above).
   ```
 
   With 100.00 of a camp invoice of 300.00 paid in September, the payment of the remaining 200.00 in November is income of 200.00 –
-  the 100.00 belong to the time before. **Have your tax adviser confirm this treatment** when checking the export (it follows the
+  the 100.00 belong to the time before. The same when the 100.00 of September are only recorded later (e.g. an old bank statement
+  imported after the start): they are added to the opening and settle the camp invoice, not the other open items of the person.
+  **Have your tax adviser confirm this treatment** when checking the export (it follows the
   cash principle: income in the year it is received).
 - **Other open items from before the start** (credits, unclear payments, expense claims) are shown as *… from before the start*
   when they are settled.

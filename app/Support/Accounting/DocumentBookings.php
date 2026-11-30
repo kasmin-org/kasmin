@@ -143,6 +143,11 @@ class DocumentBookings
         $suppliers = app(SupplierInvoices::class);
         $made += $suppliers->backfill($start);
         $this->failures = [...$this->failures, ...$suppliers->failures];
+        // Outgoing lines of the bank statement that are not matched yet wait on "Unclear payments" (Q29) – also those
+        // imported before 0.41 or before their period was created.
+        $reconciliation = app(BankReconciliation::class);
+        $made += $reconciliation->backfill();
+        $this->failures = [...$this->failures, ...$reconciliation->failures];
         // Deposits for later events whose period has begun are moved into it (0.33).
         $deferrals = app(Deferrals::class);
         $made += $deferrals->run();

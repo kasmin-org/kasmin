@@ -154,6 +154,12 @@ return [
         'supplier_confirmed' => 'The bank statement shows this payment (Accounting → Outgoing payments). Reset the line there first if the payment really did not happen.',
         'bank_line_done' => 'This line of the statement is already matched or ignored. Reset it first.',
         'bank_line_open' => 'This line is still open.',
+        // Q33: a payout that came back; Q34: paid out without a SEPA file.
+        'expense_return_none' => 'This payout is not in the books (it was paid before the start of the accounting): nothing to book back.',
+        'expense_return_confirmed' => 'The bank statement shows this payout: the money left the account. Choose the incoming payment with which the bank sent it back (import the statement with it first).',
+        'expense_return_payment' => 'The money that came back must be an incoming payment not assigned yet, of the same amount (:amount), on the bank account of the payout, on or after the day of the payout.',
+        'expense_way' => 'An expense claim is paid in cash only from a cash account, with a SEPA file or as already transferred only from a bank account.',
+        'expense_way_future' => 'Money that was already transferred or handed over has a day in the past (today at the latest).',
         'bank_no_bookings' => 'Choose bookings that are not reversed.',
         'bank_entry_taken' => 'A booking is already confirmed by another line of the statement.',
         'bank_amount' => 'The bookings take :sum out of the account, the line :amount: the amounts must be the same.',
@@ -188,7 +194,7 @@ return [
     'kinds' => ['manual' => 'Typed in', 'invoice' => 'Invoice', 'credit_note' => 'Credit note', 'payment' => 'Payment', 'refund' => 'Refund', 'credit' => 'Credit',
         'expense' => 'Expense', 'expense_payout' => 'Payout', 'donation' => 'Donation', 'advance' => 'Advance', 'advance_return' => 'Return of an advance', 'allocation' => 'Allocation', 'closing' => 'Closing',
         'fund_transfer' => 'Fund transfer', 'opening' => 'Opening', 'write_off' => 'Write-off', 'supplier_invoice' => 'Supplier invoice', 'supplier_payment' => 'Payment to a supplier',
-        'supplier_cancel' => 'Cancelled supplier invoice', 'depreciation' => 'Depreciation', 'asset_disposal' => 'Disposal of an asset', 'deferral' => 'Deposit moved', 'deferral_manual' => 'Deposit booked into the result', 'deferral_postponed' => 'Deferred: event postponed'],
+        'supplier_cancel' => 'Cancelled supplier invoice', 'depreciation' => 'Depreciation', 'asset_disposal' => 'Disposal of an asset', 'deferral' => 'Deposit moved', 'deferral_manual' => 'Deposit booked into the result', 'deferral_postponed' => 'Deferred: event postponed', 'bank_line' => 'Outgoing payment on Unclear payments'],
     'is_reversal' => 'Reverses booking no. :number.', 'was_reversed' => 'Reversed by booking no. :number.',
     'cost_center' => 'Cost centre', 'fund' => 'Fund', 'period' => 'Period', 'ledger' => 'Ledger',
     'event' => 'Event', 'event_hint' => 'Optional: the event this line is for – only events of the cost centre of the line; without a cost centre the one of the event is taken. The statistics of the event count its costs. For an event in a later period (a deposit) the line is deferred until the period of the event starts.',
@@ -197,6 +203,8 @@ return [
         'count' => '{0} No payment is waiting to be assigned.|{1} One payment is not assigned yet.|[2,*] :count payments are not assigned yet.',
         'hint' => 'This money is in the balances above: it came in, but whose it is, is still open. Assign it to an invoice, make it a credit or book it on another account (e.g. a donation).',
         'link' => 'Payments',
+        'outgoing' => '{1} One outgoing payment of the statement is not matched yet (it is in the bank balance, on Unclear payments).|[2,*] :count outgoing payments of the statement are not matched yet (they are in the bank balance, on Unclear payments).',
+        'outgoing_link' => 'Outgoing payments',
     ],
     'statement_balance' => 'Balance on the bank statement', 'statement_matches' => 'Matches the bookings.', 'statement_difference' => 'Difference to the bookings: :amount',
     'cost_centers' => [
@@ -281,7 +289,7 @@ return [
         'ledger' => 'Ledger :account', 'open_items' => 'Open items on :date', 'total' => 'Total :what', 'check' => 'Check (must be 0)', 'open_result' => 'Result not yet closed',
         'result' => 'Result', 'budget' => 'Budget', 'difference' => 'Difference', 'provisional' => 'provisional, not closed',
         'budget_report' => 'Budget :period', 'plan' => 'Plan', 'actual' => 'Actual',
-        'not_assigned' => 'not assigned yet',
+        'not_matched_out' => 'outgoing payments of the statement not matched yet', 'not_assigned' => 'not assigned yet',
         'opening' => 'Opening', 'transfers' => 'Transfers', 'end' => 'End', 'balance' => 'Balance', 'person' => 'Person',
         'person_or_supplier' => 'Person or supplier', 'payables' => 'Open supplier invoices on :date', 'open' => 'open', 'days_overdue' => 'Days overdue',
     ],
@@ -399,6 +407,7 @@ return [
             'write_off' => 'Write-off of the advance of :name: :reason',
             'advance_return_cancelled' => 'Cancelled: return of the advance of :name (booking :number)', 'advance_cancelled' => 'Cancelled: advance of :name (booking :number)', 'write_off_cancelled' => 'Cancelled: write-off of the advance of :name (booking :number)',
             'overpaid' => '(paid too much: :what)',
+            'payout_returned' => 'Payout returned to :name: :purpose (:reason)',
         ],
         'mail' => [
             'approved_subject' => 'Your expense claim has been approved',
@@ -410,6 +419,8 @@ return [
             'paid' => ':amount for your expense claim of :date (:purpose) has been paid back :way.',
             'donated_subject' => 'Thank you for your donation',
             'donated' => 'You waived the refund of :amount for your expense claim of :date (:purpose). It is booked as a donation to :organisation – thank you very much!',
+            'returned_subject' => 'Your refund could not be transferred',
+            'returned' => 'The refund of :amount for your expense claim of :date (:purpose) came back from the bank. Please check the IBAN for refunds in the portal; we will pay it out again.',
         ],
         'portal' => [
             'title' => 'Expenses', 'link' => 'Expenses and advances',
@@ -455,6 +466,13 @@ return [
             'return_reference' => 'Receipt no. (optional)', 'return_reference_hint' => 'E.g. the number in the cash book. Saved twice by mistake, the same number books the return only once.',
             'written_off_amount' => 'written off: :amount', 'write_off' => 'Write off the rest', 'write_off_reason' => 'Reason (e.g. receipt lost)',
             'write_off_hint' => ':amount do not come back. They are booked as an expense, with the reason, on the account and cost centre below.',
+            // Q33, Q34
+            'way' => 'How', 'ways' => ['sepa' => 'Create a SEPA file', 'transferred' => 'Already transferred (online banking)', 'cash' => 'Paid in cash'],
+            'way_hint' => 'Already transferred or paid in cash: no file is made; the claims are booked and marked as paid on the day given. The bank reconciliation matches the line of the statement with the payout.',
+            'payout_return' => 'Payout came back', 'payout_return_reason' => 'Reason (e.g. IBAN wrong, account closed)',
+            'payout_return_hint' => 'The bank did not carry out the payout or sent the money back. Kasmin books the payout back (on its day while that period is open, else today), the claim is open again and can be paid out anew – correct the IBAN of the person first if it was wrong.',
+            'payout_return_payment' => 'Money that came back (incoming payment)', 'payout_return_payment_hint' => 'If the statement shows the payout and the money that came back: choose the incoming payment. It is taken off Unclear payments; the outgoing line keeps confirming the payout.',
+            'payout_returned' => 'The payout was booked back; the claim is open again.',
         ],
         'settings' => [
             'section' => 'Expense claims',
@@ -542,5 +560,7 @@ return [
         'import_hint_invoices' => 'CSV or Excel export of the bank account. Incoming payments are matched with invoices; outgoing ones (negative amounts) are skipped. A file imported again is recognised. The file is deleted afterwards.',
         'import_hint' => 'CSV or Excel export of the bank account. Incoming payments are matched with invoices; outgoing ones (negative amounts) with the payouts already booked – see Accounting → Outgoing payments. Duplicate rows are detected. The file is deleted afterwards.',
         'import_account' => 'Bank account',
+        // Q29: an outgoing line not matched yet is booked on "Unclear payments" and back once it is matched, booked or ignored.
+        'entry' => ['unclear' => 'Outgoing payment of the statement, not matched yet', 'cleared' => 'Outgoing payment matched', 'ignored' => 'Outgoing payment ignored'],
     ],
 ];

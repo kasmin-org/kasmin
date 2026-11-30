@@ -154,6 +154,12 @@ return [
         'supplier_confirmed' => 'Der Kontoauszug zeigt diese Zahlung (Buchhaltung → Zahlungsausgänge). Setzen Sie die Zeile dort zuerst zurück, wenn die Zahlung wirklich nicht stattgefunden hat.',
         'bank_line_done' => 'Diese Zeile des Auszugs ist schon zugeordnet oder ignoriert. Setzen Sie sie zuerst zurück.',
         'bank_line_open' => 'Diese Zeile ist noch offen.',
+        // Q33: eine Auszahlung kam zurück; Q34: ohne SEPA-Datei ausbezahlt.
+        'expense_return_none' => 'Diese Auszahlung ist nicht gebucht (sie war vor dem Start der Buchhaltung): Es gibt nichts zurückzubuchen.',
+        'expense_return_confirmed' => 'Der Kontoauszug zeigt diese Auszahlung: Das Geld hat das Konto verlassen. Wählen Sie den Eingang, mit dem die Bank es zurückgeschickt hat (importieren Sie zuerst den Auszug damit).',
+        'expense_return_payment' => 'Das zurückgekommene Geld muss ein noch nicht zugeordneter Eingang über denselben Betrag (:amount) auf dem Bankkonto der Auszahlung sein, am Tag der Auszahlung oder danach.',
+        'expense_way' => 'Bar ausbezahlt wird eine Auslage nur aus einem Kassakonto, mit SEPA-Datei oder als bereits überwiesen nur von einem Bankkonto.',
+        'expense_way_future' => 'Geld, das schon überwiesen oder übergeben wurde, hat ein Datum in der Vergangenheit (spätestens heute).',
         'bank_no_bookings' => 'Wählen Sie Buchungen, die nicht storniert sind.',
         'bank_entry_taken' => 'Eine Buchung ist schon durch eine andere Zeile des Auszugs bestätigt.',
         'bank_amount' => 'Die Buchungen nehmen :sum vom Konto, die Zeile :amount: Die Beträge müssen gleich sein.',
@@ -188,7 +194,7 @@ return [
     'kinds' => ['manual' => 'Eingegeben', 'invoice' => 'Rechnung', 'credit_note' => 'Gutschrift', 'payment' => 'Zahlung', 'refund' => 'Rückzahlung', 'credit' => 'Guthaben',
         'expense' => 'Auslage', 'expense_payout' => 'Auszahlung', 'donation' => 'Spende', 'advance' => 'Vorschuss', 'advance_return' => 'Rückgabe eines Vorschusses', 'allocation' => 'Umlage', 'closing' => 'Abschluss',
         'fund_transfer' => 'Umbuchung zwischen Fonds', 'opening' => 'Eröffnung', 'write_off' => 'Ausbuchung', 'supplier_invoice' => 'Eingangsrechnung', 'supplier_payment' => 'Zahlung an Lieferant:in',
-        'supplier_cancel' => 'Stornierte Eingangsrechnung', 'depreciation' => 'Abschreibung', 'asset_disposal' => 'Abgang einer Anlage', 'deferral' => 'Anzahlung umgebucht', 'deferral_manual' => 'Anzahlung ins Ergebnis gebucht', 'deferral_postponed' => 'Abgegrenzt: Veranstaltung verschoben'],
+        'supplier_cancel' => 'Stornierte Eingangsrechnung', 'depreciation' => 'Abschreibung', 'asset_disposal' => 'Abgang einer Anlage', 'deferral' => 'Anzahlung umgebucht', 'deferral_manual' => 'Anzahlung ins Ergebnis gebucht', 'deferral_postponed' => 'Abgegrenzt: Veranstaltung verschoben', 'bank_line' => 'Ausgang auf Ungeklärte Zahlungen'],
     'is_reversal' => 'Storniert Buchung Nr. :number.', 'was_reversed' => 'Storniert durch Buchung Nr. :number.',
     'cost_center' => 'Kostenstelle', 'fund' => 'Fonds', 'period' => 'Periode', 'ledger' => 'Kontoblatt',
     'event' => 'Veranstaltung', 'event_hint' => 'Optional: die Veranstaltung, für die diese Zeile ist – nur Veranstaltungen der Kostenstelle der Zeile; ohne Kostenstelle wird die der Veranstaltung genommen. Die Statistik der Veranstaltung zählt ihre Kosten. Für eine Veranstaltung in einer späteren Periode (eine Anzahlung) wird die Zeile abgegrenzt, bis die Periode der Veranstaltung beginnt.',
@@ -197,6 +203,8 @@ return [
         'count' => '{0} Keine Zahlung wartet auf die Zuordnung.|{1} Eine Zahlung ist noch nicht zugeordnet.|[2,*] :count Zahlungen sind noch nicht zugeordnet.',
         'hint' => 'Dieses Geld ist in den Ständen oben enthalten: Es ist eingegangen, aber wem es gehört, ist noch offen. Ordnen Sie es einer Rechnung zu, machen Sie ein Guthaben daraus oder buchen Sie es auf ein anderes Konto (z. B. eine Spende).',
         'link' => 'Zahlungen',
+        'outgoing' => '{1} Ein Ausgang des Kontoauszugs ist noch nicht zugeordnet (er ist im Bankstand, auf Ungeklärte Zahlungen).|[2,*] :count Ausgänge des Kontoauszugs sind noch nicht zugeordnet (sie sind im Bankstand, auf Ungeklärte Zahlungen).',
+        'outgoing_link' => 'Zahlungsausgänge',
     ],
     'statement_balance' => 'Stand laut Kontoauszug', 'statement_matches' => 'Stimmt mit den Buchungen überein.', 'statement_difference' => 'Differenz zu den Buchungen: :amount',
     'cost_centers' => [
@@ -281,7 +289,7 @@ return [
         'ledger' => 'Kontoblatt :account', 'open_items' => 'Offene Posten am :date', 'total' => 'Summe :what', 'check' => 'Kontrolle (muss 0 sein)', 'open_result' => 'Noch nicht abgeschlossenes Ergebnis',
         'result' => 'Ergebnis', 'budget' => 'Budget', 'difference' => 'Differenz', 'provisional' => 'vorläufig, nicht abgeschlossen',
         'budget_report' => 'Budget :period', 'plan' => 'Plan', 'actual' => 'Ist',
-        'not_assigned' => 'noch nicht zugeordnet',
+        'not_matched_out' => 'Ausgänge des Kontoauszugs, noch nicht zugeordnet', 'not_assigned' => 'noch nicht zugeordnet',
         'opening' => 'Anfang', 'transfers' => 'Umbuchungen', 'end' => 'Ende', 'balance' => 'Stand', 'person' => 'Person',
         'person_or_supplier' => 'Person oder Lieferant:in', 'payables' => 'Offene Eingangsrechnungen am :date', 'open' => 'offen', 'days_overdue' => 'Tage überfällig',
     ],
@@ -399,6 +407,7 @@ return [
             'write_off' => 'Ausbuchung des Vorschusses von :name: :reason',
             'advance_return_cancelled' => 'Storniert: Rückgabe des Vorschusses von :name (Buchung :number)', 'advance_cancelled' => 'Storniert: Vorschuss an :name (Buchung :number)', 'write_off_cancelled' => 'Storniert: Ausbuchung des Vorschusses von :name (Buchung :number)',
             'overpaid' => '(zu viel überwiesen: :what)',
+            'payout_returned' => 'Auszahlung zurückgekommen, :name: :purpose (:reason)',
         ],
         'mail' => [
             'approved_subject' => 'Ihre Auslage wurde freigegeben',
@@ -410,6 +419,8 @@ return [
             'paid' => ':amount für Ihre Auslage vom :date (:purpose) wurden Ihnen :way erstattet.',
             'donated_subject' => 'Danke für Ihre Spende',
             'donated' => 'Sie verzichten auf die Erstattung von :amount für Ihre Auslage vom :date (:purpose). Der Betrag ist als Spende an :organisation gebucht – herzlichen Dank!',
+            'returned_subject' => 'Ihre Rückerstattung konnte nicht überwiesen werden',
+            'returned' => 'Die Rückerstattung von :amount für Ihre Auslage vom :date (:purpose) ist von der Bank zurückgekommen. Bitte prüfen Sie die IBAN für Rückerstattungen im Portal; wir zahlen sie erneut aus.',
         ],
         'portal' => [
             'title' => 'Auslagen', 'link' => 'Auslagen und Vorschüsse',
@@ -455,6 +466,13 @@ return [
             'return_reference' => 'Beleg-Nr. (optional)', 'return_reference_hint' => 'Z. B. die Nummer im Kassabuch. Versehentlich zweimal gespeichert, bucht dieselbe Nummer die Rückzahlung nur einmal.',
             'written_off_amount' => 'ausgebucht: :amount', 'write_off' => 'Rest ausbuchen', 'write_off_reason' => 'Grund (z. B. Beleg verloren)',
             'write_off_hint' => ':amount kommen nicht zurück. Sie werden mit dem Grund als Aufwand gebucht, auf Konto und Kostenstelle unten.',
+            // Q33, Q34
+            'way' => 'Wie', 'ways' => ['sepa' => 'SEPA-Datei erstellen', 'transferred' => 'Bereits überwiesen (Online-Banking)', 'cash' => 'Bar ausbezahlt'],
+            'way_hint' => 'Bereits überwiesen oder bar ausbezahlt: Es wird keine Datei erstellt; die Auslagen werden am angegebenen Tag gebucht und als ausbezahlt markiert. Der Bankabgleich ordnet die Zeile des Kontoauszugs der Auszahlung zu.',
+            'payout_return' => 'Rückläufer: Auszahlung kam zurück', 'payout_return_reason' => 'Grund (z. B. IBAN falsch, Konto aufgelöst)',
+            'payout_return_hint' => 'Die Bank hat die Auszahlung nicht ausgeführt oder das Geld zurückgeschickt. Kasmin bucht die Auszahlung zurück (an ihrem Tag, solange die Periode offen ist, sonst heute), die Auslage ist wieder offen und kann neu ausbezahlt werden – korrigieren Sie vorher die IBAN der Person, wenn sie falsch war.',
+            'payout_return_payment' => 'Zurückgekommenes Geld (Eingang)', 'payout_return_payment_hint' => 'Wenn der Kontoauszug die Auszahlung und das zurückgekommene Geld zeigt: Wählen Sie den Eingang. Er wird von „Ungeklärte Zahlungen“ genommen; die Ausgangszeile bestätigt weiter die Auszahlung.',
+            'payout_returned' => 'Die Auszahlung wurde zurückgebucht; die Auslage ist wieder offen.',
         ],
         'settings' => [
             'section' => 'Auslagen',
@@ -542,5 +560,7 @@ return [
         'import_hint_invoices' => 'CSV- oder Excel-Export des Bankkontos. Eingänge werden Rechnungen zugeordnet, Ausgänge (negative Beträge) übersprungen. Eine Datei, die noch einmal importiert wird, wird erkannt. Die Datei wird danach gelöscht.',
         'import_hint' => 'CSV- oder Excel-Export des Bankkontos. Eingänge werden Rechnungen zugeordnet, Ausgänge (negative Beträge) den schon gebuchten Auszahlungen – siehe Buchhaltung → Zahlungsausgänge. Doppelte Zeilen werden erkannt. Die Datei wird danach gelöscht.',
         'import_account' => 'Bankkonto',
+        // Q29: ein Ausgang, der noch nicht zugeordnet ist, steht auf „Ungeklärte Zahlungen“, bis er zugeordnet, gebucht oder ignoriert ist.
+        'entry' => ['unclear' => 'Ausgang laut Kontoauszug, noch nicht zugeordnet', 'cleared' => 'Ausgang zugeordnet', 'ignored' => 'Ausgang ignoriert'],
     ],
 ];

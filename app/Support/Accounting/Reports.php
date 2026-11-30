@@ -14,6 +14,7 @@ use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Lists\ListTable;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, budget and actual per
@@ -255,13 +256,25 @@ class Reports
             if ($account === null) {
                 continue;
             }
+            if ($key === 'suspense') {
+                // Incoming payments not assigned yet (R18) and outgoing lines of the statement not matched yet (Q29), each on its own.
+                foreach (['not_assigned' => fn ($e) => $e->where('kind', '!=', BankReconciliation::UNCLEAR), 'not_matched_out' => fn ($e) => $e->where('kind', BankReconciliation::UNCLEAR)] as $label => $kind) {
+                    $balance = (int) JournalLine::query()->where('account_id', $account->id)
+                        ->whereHas('entry', fn ($e) => $kind($e->whereDate('date', '<=', $day->toDateString())))->sum(DB::raw('debit_cents - credit_cents')) * $sign;
+                    if ($balance !== 0) {
+                        $rows[] = [$account->name, (string) __('accounting.reports.'.$label), Money::format($balance)];
+                    }
+                }
+
+                continue;
+            }
             // Per person, and per organisation of the address book on the receivables and credits (V11).
             $perPerson = JournalLine::query()->where('account_id', $account->id)->whereHas('entry', fn ($e) => $e->whereDate('date', '<=', $day->toDateString()))
                 ->selectRaw('person_id, organisation_id, SUM(debit_cents) - SUM(credit_cents) AS balance')->groupBy('person_id', 'organisation_id')->with('person', 'organisation')->get();
             foreach ($perPerson as $row) {
                 $balance = (int) $row->getAttribute('balance') * $sign;
                 if ($balance !== 0) {
-                    $rows[] = [$account->name, $key === 'suspense' ? (string) __('accounting.reports.not_assigned') : ($row->organisation->name ?? $row->person?->fullName() ?? '–'), Money::format($balance)];
+                    $rows[] = [$account->name, $row->organisation->name ?? $row->person?->fullName() ?? '–', Money::format($balance)];
                 }
             }
         }

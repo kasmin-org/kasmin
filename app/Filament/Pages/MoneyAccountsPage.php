@@ -2,10 +2,12 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\OutgoingPayments\OutgoingPaymentResource;
 use App\Filament\Resources\Payments\PaymentResource;
 use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\Fund;
+use App\Models\OutgoingPayment;
 use App\Models\Payment;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
@@ -66,10 +68,11 @@ class MoneyAccountsPage extends Page
     }
 
     /**
-     * The payments that came in but are not assigned yet (R18): they are part of the bank balances above, booked on
-     * "Unclear payments" until they are assigned or booked elsewhere.
+     * The payments that came in but are not assigned yet (R18) and the outgoing lines of the statement not matched yet
+     * (Q29): they are part of the bank balances above, booked on "Unclear payments" until they are assigned, matched,
+     * booked or ignored.
      *
-     * @return array{name: string, balance: string, count: int, url: string}|null
+     * @return array{name: string, balance: string, count: int, url: string, outgoing: int, outgoing_url: string}|null
      */
     private function unclear(): ?array
     {
@@ -79,10 +82,12 @@ class MoneyAccountsPage extends Page
         }
         $balance = -app(Balances::class)->account($account, now());
         $count = Payment::query()->whereNull('invoice_id')->whereIn('match', Payment::UNCLEAR)->count();
-        if ($balance === 0 && $count === 0) {
+        $outgoing = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->count();
+        if ($balance === 0 && $count === 0 && $outgoing === 0) {
             return null;
         }
 
-        return ['name' => $account->label(), 'balance' => Money::format($balance), 'count' => $count, 'url' => PaymentResource::getUrl('index')];
+        return ['name' => $account->label(), 'balance' => Money::format($balance), 'count' => $count, 'url' => PaymentResource::getUrl('index'),
+            'outgoing' => $outgoing, 'outgoing_url' => OutgoingPaymentResource::getUrl('index')];
     }
 }

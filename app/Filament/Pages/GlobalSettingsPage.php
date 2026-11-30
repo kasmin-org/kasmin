@@ -2,6 +2,7 @@
 
 namespace App\Filament\Pages;
 
+use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
 use App\Models\CostCenter;
@@ -167,7 +168,13 @@ class GlobalSettingsPage extends SettingsPage
             ])
             ->action(function (array $data) {
                 $person = auth()->user();
-                $done = app(CostCenterSwitch::class)->switchOn(array_values(array_map('intval', (array) ($data['create'] ?? []))), $person instanceof Person ? $person : null);
+                // Refused (e.g. switched on meanwhile by somebody else): the reason is shown, nothing changes.
+                $done = CostCenterResource::attempt(fn () => app(CostCenterSwitch::class)->switchOn(array_values(array_map('intval', (array) ($data['create'] ?? []))), $person instanceof Person ? $person : null));
+                if ($done === null) {
+                    $this->redirect(static::getUrl());
+
+                    return;
+                }
                 Notification::make()->title(trans_choice('accounting.cost_center_switch.done', count($done['bookings']), ['count' => count($done['bookings']), 'lines' => $done['lines']]))->success()->send();
                 $this->redirect(static::getUrl());
             });

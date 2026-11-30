@@ -91,27 +91,47 @@ final class CostCenterSwitch
         if (Accounting::costCenters()) {
             throw AccountingException::because('cost_centers_on');
         }
-        $done = DB::transaction(function () use ($create) {
-            Settings::set('use_cost_centers', '1');
-            $created = [];
-            $series = EventSeries::query()->whereNull('cost_center_id')->when($create !== null, fn ($q) => $q->whereIn('id', $create ?? []))->orderBy('name')->lockForUpdate()->get();
-            foreach ($series as $one) {
-                $center = app(CostCenters::class)->forSeries($one->name);
-                $one->update(['cost_center_id' => $center->id]);
-                $created[] = $one->name.' → '.$center->name;
-            }
-            $standard = CostCenter::default()->id;
-            $targets = EventSeries::query()->whereNotNull('cost_center_id')->pluck('cost_center_id', 'id')->map(fn ($id) => (int) $id)->all();
-            $moves = $this->moves->plan($this->events($targets, $standard));
-            $lines = (int) array_sum(array_map(fn (array $sum) => $sum['lines'], $this->moves->sums($moves)));
-            $entries = $this->moves->book($moves, self::text('booking'));
-
-            return ['created' => $created, 'bookings' => array_map(fn ($e) => (int) $e->number, $entries), 'lines' => $lines];
-        });
+        try {
+            $done = DB::transaction(fn () => $this->switchOnLocked($create));
+        } catch (\Throwable $e) {
+            Settings::flush(); // the switch of this request is not saved
+            throw $e;
+        }
         Audit::record('cost_center.switched_on', null, ['use_cost_centers' => ['old' => false, 'new' => true]],
             ['series' => $done['created'], 'bookings' => $done['bookings'], 'lines' => $done['lines'], 'by' => $by?->id]);
 
         return $done;
+    }
+
+    /**
+     * The work of switchOn() in its transaction. The switch is locked and read again from the database (not from what this
+     * request read before): of two requests at once, the second waits and is refused – nothing is created or moved twice.
+     *
+     * @param  list<int>|null  $create
+     * @return array{created: list<string>, bookings: list<int>, lines: int}
+     */
+    private function switchOnLocked(?array $create): array
+    {
+        DB::table('system_meta')->insertOrIgnore(['key' => 'use_cost_centers', 'value' => Settings::get('use_cost_centers'), 'created_at' => now(), 'updated_at' => now()]);
+        $current = DB::table('system_meta')->where('key', 'use_cost_centers')->lockForUpdate()->value('value');
+        if (in_array($current, ['1', 'true', 'yes'], true)) {
+            throw AccountingException::because('cost_centers_on');
+        }
+        Settings::set('use_cost_centers', '1');
+        $created = [];
+        $series = EventSeries::query()->whereNull('cost_center_id')->when($create !== null, fn ($q) => $q->whereIn('id', $create ?? []))->orderBy('name')->lockForUpdate()->get();
+        foreach ($series as $one) {
+            $center = app(CostCenters::class)->forSeries($one->name);
+            $one->update(['cost_center_id' => $center->id]);
+            $created[] = $one->name.' → '.$center->name;
+        }
+        $standard = CostCenter::default()->id;
+        $targets = EventSeries::query()->whereNotNull('cost_center_id')->pluck('cost_center_id', 'id')->map(fn ($id) => (int) $id)->all();
+        $moves = $this->moves->plan($this->events($targets, $standard));
+        $lines = (int) array_sum(array_map(fn (array $sum) => $sum['lines'], $this->moves->sums($moves)));
+        $entries = $this->moves->book($moves, self::text('booking'));
+
+        return ['created' => $created, 'bookings' => array_map(fn ($e) => (int) $e->number, $entries), 'lines' => $lines];
     }
 
     /**

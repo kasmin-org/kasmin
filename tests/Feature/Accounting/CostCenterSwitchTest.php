@@ -261,6 +261,28 @@ class CostCenterSwitchTest extends TestCase
         $this->assertBalanced();
     }
 
+    /**
+     * Review 0.42 (F2): two requests switching on at once – the second read "off" before the first was saved. The switch is
+     * locked and read again in the transaction: the second is refused, nothing is created, moved or logged twice.
+     */
+    public function test_switching_on_twice_at_once_switches_on_once(): void
+    {
+        $this->example();
+        $this->assertFalse(Accounting::costCenters()); // the second request reads "off" now …
+        $cache = new \ReflectionProperty(Settings::class, 'cache');
+        $before = $cache->getValue();
+        app(CostCenterSwitch::class)->switchOn(); // … while the first one switches on
+        $moves = JournalEntry::query()->where('kind', CostCenterMoves::KIND)->count();
+        $cache->setValue(null, $before);
+        $this->assertFalse(Accounting::costCenters(), 'what the second request read');
+
+        $this->assertThrows(fn () => app(CostCenterSwitch::class)->switchOn(), AccountingException::class, 'switched on already');
+        $this->assertSame($moves, JournalEntry::query()->where('kind', CostCenterMoves::KIND)->count());
+        $this->assertSame(1, AuditEvent::query()->where('action', 'cost_center.switched_on')->count());
+        $this->assertTrue(Accounting::costCenters());
+        $this->assertBalanced();
+    }
+
     /** @param  list<string>  $scopes */
     private function mcp(array $scopes): \Closure
     {

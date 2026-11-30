@@ -45,7 +45,8 @@ steht in der laufenden.
 - **Ausbuchung stornieren** – die Ausbuchung der Abrechnung (ein Aufwand) wird heute in die Gegenrichtung gebucht; der Vorschuss ist
   wieder um den Betrag offen und kann neu abgerechnet werden, z. B. mit dem aufgetauchten Beleg. Mit eingeschaltetem
   [Vier-Augen-Prinzip](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) wie beim Ausbuchen selbst: nicht durch die
-  Person, die den Vorschuss hat, und nicht durch die, die ihn ausgegeben hat.
+  Person, die den Vorschuss hat, und nicht durch die, die ihn ausgegeben hat. Wurde ein Vorschuss nach einer stornierten Rückzahlung
+  ein zweites Mal ausgebucht, zählen beide Ausbuchungen zusammen; *Ausbuchung stornieren* nimmt die letzte zurück.
 
 Beides nur für die Rollen, die *Finanzen* bearbeiten dürfen, und beides steht im Änderungsprotokoll (Kategorie *Finanzen und
 Buchhaltung*).

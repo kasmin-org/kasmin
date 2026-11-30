@@ -169,9 +169,13 @@ class Advances
             if (! FourEyes::mayWriteOff($fresh, $by)) {
                 throw AccountingException::because('four_eyes_write_off');
             }
-            $cents = (int) $fresh->written_off_cents;
+            // Only this write-off: an advance opened again (a return cancelled) and settled anew can have had a second one.
+            $cents = $entry->totalCents();
             $this->counter($fresh, $entry, 'write_off_cancelled', $by);
-            $fresh->forceFill(['written_off_cents' => 0, 'write_off_reason' => null, 'settled_on' => null])->save();
+            $left = max(0, (int) $fresh->written_off_cents - $cents);
+            // The reason of the write-off that is left, from its expense line.
+            $reason = $left > 0 ? ($fresh->writeOffEntry()?->lines->firstWhere('debit_cents', '>', 0)?->text ?? $fresh->write_off_reason) : null;
+            $fresh->forceFill(['written_off_cents' => $left, 'write_off_reason' => $reason, 'settled_on' => null])->save();
             Audit::record('accounting.advance_write_off_cancelled', $fresh, null, ['booking' => $entry->number, 'amount' => Money::format($cents)]);
             $advance->setRawAttributes($fresh->getAttributes(), true);
 
@@ -222,19 +226,22 @@ class Advances
         $advance->forceFill(['returned_cents' => (int) $advance->getAttribute('returned_cents') + $cents])->save();
     }
 
-    /** The rest that does not come back: an expense (account, cost centre) to advances of the person. */
+    /**
+     * The rest that does not come back: an expense (account, cost centre) to advances of the person. Added to what was
+     * written off before: an advance opened again after its settlement (a return cancelled, Q15) can be written off twice.
+     */
     private function writeOff(Advance $advance, int $cents, string $reason, mixed $accountId, mixed $costCenterId, Carbon $date, ?Person $by): void
     {
         $account = $accountId !== null && $accountId !== ''
             ? (ExpenseClaims::expenseAccounts()->firstWhere('id', (int) $accountId) ?? throw AccountingException::because('expense_account'))
             : (ExpenseClaims::defaultAccount() ?? throw AccountingException::because('expense_account'));
         $center = $costCenterId !== null && $costCenterId !== '' ? $this->claims->costCenterFor(null, $costCenterId) : self::writeOffCostCenter($advance);
-        $entry = ['text' => ExpenseClaims::text('entry.write_off', ['name' => $advance->person->fullName(), 'reason' => $reason])] + $this->entry($advance, 'write_off', $date, 'write_off', $by);
+        $entry = ['text' => ExpenseClaims::text('entry.write_off', ['name' => $advance->person->fullName(), 'reason' => $reason]), 'once' => false] + $this->entry($advance, 'write_off', $date, 'write_off', $by);
         $this->journal->post($entry, [
             ['account' => $account, 'debit' => $cents, 'cost_center' => $center, 'text' => mb_substr($reason, 0, 250)],
             ['account' => 'advances', 'credit' => $cents, 'person_id' => $advance->person_id],
         ]);
-        $advance->forceFill(['written_off_cents' => $cents, 'write_off_reason' => mb_substr($reason, 0, 1000)])->save();
+        $advance->forceFill(['written_off_cents' => (int) $advance->getAttribute('written_off_cents') + $cents, 'write_off_reason' => mb_substr($reason, 0, 1000)])->save();
     }
 
     private function moneyAccount(?Account $account): void

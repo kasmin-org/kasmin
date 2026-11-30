@@ -183,7 +183,7 @@ class AdvanceResource extends Resource
         return Action::make('cancel_write_off')->label(__('accounting.expenses.admin.cancel_write_off'))->icon('heroicon-o-x-circle')->color('danger')
             ->visible(fn (Advance $record) => self::canCreate() && $record->written_off_cents > 0 && FourEyes::mayWriteOff($record, self::user()))
             ->requiresConfirmation()
-            ->modalDescription(fn (Advance $record) => __('accounting.expenses.admin.cancel_write_off_hint', ['amount' => Money::format($record->written_off_cents), 'reason' => (string) $record->write_off_reason]))
+            ->modalDescription(fn (Advance $record) => __('accounting.expenses.admin.cancel_write_off_hint', ['amount' => Money::format($record->writeOffEntry()?->totalCents() ?? $record->written_off_cents), 'reason' => (string) $record->write_off_reason]))
             ->action(function (Advance $record) {
                 $done = CostCenterResource::attempt(fn () => app(Advances::class)->cancelWriteOff($record, self::user()));
                 if ($done !== null) {

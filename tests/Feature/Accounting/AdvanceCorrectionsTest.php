@@ -174,6 +174,29 @@ class AdvanceCorrectionsTest extends TestCase
         $this->assertSame(3, JournalEntry::query()->where('kind', 'write_off')->count(), 'the write-off, its counter-booking and the new one');
     }
 
+    /**
+     * A settled advance with a write-off is open again when a return is cancelled; settled anew, the second write-off is
+     * booked and added to the first – cancelling the last one takes back only that one.
+     */
+    public function test_a_second_write_off_after_a_cancelled_return(): void
+    {
+        $advance = $this->advance(); // 72.50 open
+        $this->advances->settle($advance, 5000, Account::system('cash'), '2027-07-20', $this->treasurer, ['reason' => 'Receipt lost', 'cost_center_id' => $this->camp->id]);
+        $this->assertSame([2250, 0], [$advance->refresh()->written_off_cents, $this->balance('advances')]);
+        $this->travelTo('2027-07-25 10:00');
+        $this->advances->cancelReturn($advance, $advance->returns()->sole(), $this->treasurer); // the 50.00 never came back
+        $this->assertSame([5000, 5000], [$advance->refresh()->openCents(), $this->balance('advances')]);
+
+        $this->advances->settle($advance, 0, null, '2027-07-25', $this->treasurer, ['reason' => 'Not given back', 'cost_center_id' => $this->camp->id]);
+        $this->assertSame([7250, 0, 0], [$advance->refresh()->written_off_cents, $advance->openCents(), $this->balance('advances')]);
+        $this->assertSame(2, JournalEntry::query()->where('kind', 'write_off')->whereNull('reverses_id')->count());
+
+        $this->advances->cancelWriteOff($advance, $this->treasurer);
+        $this->assertSame([2250, 'Receipt lost', 5000, 5000], [$advance->refresh()->written_off_cents, $advance->write_off_reason, $advance->openCents(), $this->balance('advances')]);
+        $this->assertSame('accounting.advance_write_off_cancelled', AuditEvent::query()->latest('id')->value('action'));
+        $this->assertSame(Money::format(5000), AuditEvent::query()->where('action', 'accounting.advance_write_off_cancelled')->sole()->meta['amount']);
+    }
+
     public function test_the_buttons_in_the_admin_interface(): void
     {
         $advance = $this->advance();

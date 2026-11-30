@@ -44,7 +44,8 @@ period; the report of the closed period stays as it was, and the correction show
 - **Cancel the write-off** – the write-off of the settlement (an expense) is booked the other way round today; the advance is open
   again by the amount and can be settled anew, e.g. with the receipt that was found. With the [four-eyes
   principle](expenses.md#approval-by-a-second-person-four-eyes-principle) on, as for the write-off itself: not by the person who
-  has the advance or the one who handed it out.
+  has the advance or the one who handed it out. If an advance was written off a second time after a return was cancelled, both
+  write-offs count together; *Cancel the write-off* takes back the last one.
 
 Both are only for the roles that may edit *Finance*, and both are in the audit log (category *Finance and accounting*).
 

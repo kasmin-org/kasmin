@@ -35,6 +35,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **At most 40 letters in one PDF (0.37):** 200 letters with invoices took 70 s and 140 MB in DomPDF – more than a web host
   allows (the request broke off with 128 MB). *Print all* and `GET /letters/pdf` now offer parts of 40 (`X-Letters-Parts`);
   address labels of people and groups keep parts of 200, those of the letters follow the parts of the letters.
+- **The attendance list as PDF of a large event within the time of a web host (0.36):** one long table took DomPDF over 30 s
+  and 130 MB for 300 people with all columns; it is now printed as tables of 25 rows (about a page), each with its header:
+  15 s and 42 MB.
 - **Documentation:** the tables of the API documentation name every MCP tool (also `cancel_advance*` of 0.39 and
   `whoami`), the scopes and the parity of recurrences, calendar links, letters and the address book; the menu table has
   *Address book*, *To print* and *Calendar and website*.

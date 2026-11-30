@@ -228,4 +228,20 @@ class AttendanceListTest extends TestCase
         $this->assertSame(['No.', 'Name', 'Status', 'Signature'], $data['headers'] ?? null);
         $this->assertCount(5, $data['rows'] ?? []);
     }
+
+    /**
+     * A long list is printed as tables of 25 rows, each with its header (0.39.1): DomPDF takes quadratic time for one long
+     * table over many pages – 300 rows with 22 columns took over 30 s and 130 MB, in blocks 15 s and 42 MB.
+     */
+    public function test_a_long_list_is_printed_in_blocks_of_a_page(): void
+    {
+        $rows = array_map(fn (int $i) => [(string) $i, 'Person '.$i, ''], range(1, 60));
+        $table = new AttendanceTable('Attendance list', ['No.', 'Name', 'Signature'], $rows, [['title' => '', 'rows' => $rows]], ['No.', 'Name', 'Signature']);
+        $html = view('pdf.attendance', ['list' => $table])->render();
+        $this->assertSame(3, substr_count($html, '<table>'), '60 rows: 25 + 25 + 10');
+        $this->assertSame(3, substr_count($html, '<thead>'));
+        $this->assertStringContainsString('Person 60', $html);
+        $empty = new AttendanceTable('Attendance list', ['No.', 'Name', 'Signature'], [], [['title' => '', 'rows' => []]], ['No.', 'Name', 'Signature']);
+        $this->assertSame(1, substr_count(view('pdf.attendance', ['list' => $empty])->render(), '<table>'));
+    }
 }

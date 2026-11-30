@@ -81,7 +81,7 @@ class PaymentResource extends Resource
                 TextColumn::make('reference')->label(__('finance.reference'))->searchable()->placeholder('–')->wrap()->limit(60),
                 TextColumn::make('match')->label(__('admin.finance.match'))->badge()->formatStateUsing(fn (string $state) => __('finance.match.'.$state))
                     ->color(fn (string $state) => match ($state) {
-                        'auto', 'manual' => 'success', 'suggested', 'credit' => 'warning', 'refunded' => 'gray', default => 'danger',
+                        'auto', 'manual' => 'success', 'suggested', 'credit' => 'warning', 'refunded', Payment::RETURNED => 'gray', default => 'danger',
                     }),
                 TextColumn::make('invoice.number')->label(__('finance.invoice'))->placeholder('–')
                     ->state(fn (Payment $record) => $record->invoice->number ?? ($record->suggestedInvoice ? '→ '.$record->suggestedInvoice->number : null))

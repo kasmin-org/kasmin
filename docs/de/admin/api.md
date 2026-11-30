@@ -391,6 +391,12 @@ Scopes `finance:read` / `finance:write`.
   Verbindlichkeits- oder sonstiges Vermögenskonto oder ein anderes eigenes Bank- oder Kassakonto), `cost_center` (bei Erträgen und
   Aufwänden), `text` und `date` (ohne Angabe der Zahlungstag bzw. heute, wenn dessen Periode abgeschlossen ist; er braucht eine
   offene Periode). Die Antwort enthält `booked_elsewhere`. MCP: `book_payment_elsewhere`.
+- `POST /payments/{number}/ignore` (0.41) entfernt eine Zahlung, die keine Zahlung dieses Kontos ist – aus dem falschen
+  Auszug importiert oder Geld, das die Bank zurückgeschickt hat –, wie *Ignorieren* in der Verwaltung und mit demselben Recht
+  (`finance:write`): nur eine Zahlung, die noch nicht zugeordnet ist (`match` `unmatched` oder `suggested`), kein abgeteilter
+  Teil. Ihre Buchung auf *Ungeklärte Zahlungen* wird vorher zurückgebucht (an ihrem Tag, solange die Periode offen ist, sonst
+  heute; `422`, wenn dieser Tag keine offene Periode hat). Protokolliert als `payment.ignored`. Ein neuer Import des Auszugs
+  bringt sie zurück. Die Antwort enthält `id`, `amount`, `paid_on` und `ignored`. MCP: `ignore_payment`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` mit `date` (der Tag der
   Überweisung, nicht in der Zukunft), `POST /refunds/{number}/keep`, wenn die zahlende Person das Guthaben behält.
   `credit_of` ist die Person, der das Guthaben gehört, wie bei Zahlungen.
@@ -539,9 +545,20 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` und `date` – der Tag der Buchung, ohne Angabe das Datum
   des Belegs bzw. heute, wenn dessen Periode abgeschlossen ist; braucht `approvals:decide`, 0.40), `POST /expense-claims/{id}/reject` mit
   `reason` (geht per Mail an die Person), `POST /expense-claims/{id}/donate` (die Person verzichtet auf die Erstattung).
-- `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date` und `per_person`: bucht die
-  Auszahlung und schickt den Personen eine Mail (braucht `approvals:decide`, 0.40). Von einem Bankkonto enthält die Antwort die
-  SEPA-Datei in `sepa_xml`, wenn das Token `finance:sepa` hat; ohne den Scope wird die Auszahlung nur als Überweisung erfasst.
+- `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date`, `per_person` und `way`
+  (0.41): `sepa` (von einem Bankkonto, die Antwort enthält die SEPA-Datei in `sepa_xml`; braucht `finance:sepa`, ohne den Scope
+  `403`), `transferred` (von einem Bankkonto, bereits im Online-Banking überwiesen: keine Datei, `date` höchstens heute) oder
+  `cash` (aus einem Kassakonto, `date` höchstens heute); ohne `way` ergibt er sich aus dem Konto: `cash` aus einem Kassakonto,
+  von einem Bankkonto `sepa`, wenn das Token `finance:sepa` hat, sonst `transferred`. Bucht die Auszahlung und schickt den
+  Personen eine Mail (braucht `approvals:decide`, 0.40). Ein Weg, der nicht zum Konto passt, ergibt `422`. Über REST und MCP
+  (`pay_expense_claims`) gleich.
+- `POST /expense-claims/{id}/return` (0.41) mit `reason` und `payment`: eine Auszahlung, die zurückkam (Rückläufer: die Bank
+  hat sie nicht ausgeführt oder das Geld zurückgeschickt). Die Auszahlung wird zurückgebucht, die Auslage ist wieder
+  `approved` und kann neu ausbezahlt werden (auch auf eine korrigierte IBAN). Zeigt der Kontoauszug die Auszahlung, ist
+  `payment` nötig: die ID des Eingangs, mit dem das Geld zurückkam (nicht zugeordnet, derselbe Betrag, das Bankkonto der
+  Auszahlung); er wird von *Ungeklärte Zahlungen* genommen und bleibt mit `match` `returned` (ein neuer Import des Auszugs
+  erkennt ihn; zuordnen lässt er sich nicht). Es genügt `finance:write`, wie beim Stornieren einer Zahlung an Lieferant:innen:
+  Damit wird kein Geld freigegeben, die neue Auszahlung braucht wieder `approvals:decide`. MCP: `return_expense_payout`.
 - `GET /advances` (`settled`, `person`; jeweils mit `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   und `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) bucht eine Rückzahlung in Teilen: Der
@@ -858,11 +875,11 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Listen und Auswertungen | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
 | Rechnungen | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
-| Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
+| Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Buchhaltung: Perioden, Schlüssel, Budgets, Abschluss | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
-| Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
+| Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
 | Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Adressbuch (Lieferant:innen und Kund:innen), Eingangsrechnungen | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
 | Anlagen | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
@@ -933,9 +950,13 @@ Begründung einer Anmeldesperre nicht (Freitext einer Administratorin oder eines
 **Geld wird nur mit `approvals:decide` freigegeben** – bei jedem Token (0.40, Q43): `approve_expense_claim`,
 `pay_expense_claims` und `pay_supplier_invoice(s)` werden nur mit `finance:write` **und** `approvals:decide` angeboten und
 erlaubt; `book_outgoing_payment` mit `kind` `supplier_invoice` oder `expense_claims` braucht den Scope ebenso; `assign_flat_rate` macht ohne den Scope eine Auslage, die auf die Freigabe wartet. **SEPA-Dateien brauchen
-`finance:sepa`**, den ein Mensch einem Token beim Erstellen gibt: Ohne den Scope erfasst `pay_expense_claims` nur die Auszahlung,
-und `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (403). Der Assistent wird angewiesen, eine Datei nur auf ausdrücklichen
-Wunsch des Menschen zu erstellen.
+`finance:sepa`**, den ein Mensch einem Token beim Erstellen gibt: Ohne den Scope erfasst `pay_expense_claims` von einem Bankkonto nur die
+Auszahlung als *bereits überwiesen* (ein Tag bis heute, 0.41), und `way` `sepa` wird abgelehnt (403), ebenso
+`pay_supplier_invoice(s)` mit `sepa`. Der Assistent wird angewiesen, eine Datei nur auf ausdrücklichen Wunsch des Menschen zu
+erstellen. Eine zurückgekommene Auszahlung zurückbuchen (`return_expense_payout`, 0.41) und einen Eingang ignorieren
+(`ignore_payment`, 0.41) geben kein Geld frei und brauchen nur `finance:write`, wie `reverse_supplier_payment` und
+`ignore_outgoing_payment`; eine Auslage, die nach einem Rückläufer wieder freigegeben ist, braucht für die neue Auszahlung
+`approvals:decide`.
 
 **Gesundheits- und Sicherheitsdaten folgen dem Token und der Einstellung „KI-Verarbeitung erlaubt“.** `health:read` und
 `health:write` zählen nur mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, bei einem Token für KI-Assistenten
@@ -1019,7 +1040,9 @@ Was mehr braucht als den Scope des Bereichs:
 |---|---|---|---|
 | Auslage freigeben, Auslagen auszahlen, Eingangsrechnungen bezahlen (auch durch Buchen eines Zahlungsausgangs des Kontoauszugs als ihre Zahlung) | `finance:write` **und** `approvals:decide` | – | 0.40 (Q43) |
 | Pauschale zuweisen, sofort freigegeben | `finance:write` **und** `approvals:decide` (ohne: die Auslage wartet auf die Freigabe) | – | 0.40 (Q43) |
-| SEPA-Datei (`sepa_xml`) einer Auszahlung oder Zahlung an Lieferant:innen | `finance:write`, `approvals:decide` **und** `finance:sepa` | – | 0.40 |
+| Auslagen als bereits überwiesen oder bar auszahlen (`way` `transferred` / `cash`; ohne `finance:sepa` und ohne `way` wird eine Auszahlung vom Bankkonto als bereits überwiesen erfasst) | `finance:write` **und** `approvals:decide` | – | 0.41 (Q34) |
+| SEPA-Datei (`sepa_xml`) einer Auszahlung oder Zahlung an Lieferant:innen (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **und** `finance:sepa` (ohne den Scope `403`) | – | 0.40, `way` 0.41 |
+| Zurückgekommene Auszahlung zurückbuchen, Eingang ignorieren, Zahlungsausgang als `overpaid` buchen (die Differenz als Vorschuss) – geben kein Geld frei | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
 | Gesundheits- und Sicherheitsdaten lesen oder ändern | `health:read` / `health:write` **und** der Schalter *Gesundheits- und Sicherheitsdaten* | „KI-Verarbeitung erlaubt“ = „Alle Daten“ | 0.40 |
 | Schalter „Buchhaltung verwenden“ | `settings:write` **oder** `finance:write` | – | 0.40 (Q47) |
 | Rollen geben oder nehmen (auch über eine Gruppe mit Rollen) | `roles:write` | `approvals:decide` | 0.34, in REST seit 0.40 |
@@ -1039,7 +1062,7 @@ aber `approve_expense_claim` wird nicht angeboten, und eine Anbindung, die dasse
 finance:write: approving an expense claim.“* Die Kassier:in gibt in der Verwaltung frei oder erstellt für eine Anbindung, über die
 ein Mensch bestimmt, ein zweites Token mit `approvals:decide`. Soll diese Anbindung auch die SEPA-Datei der Auszahlung bekommen,
 braucht ihr Token `finance:sepa`; ohne den Scope erfasst `POST /expense-claims/pay` vom Bankkonto nur die Auszahlung (als
-Überweisung) – das passt, wenn das Geld im Online-Banking schon überwiesen wurde.
+bereits überwiesen, ein Tag bis heute, 0.41) – das passt, wenn das Geld im Online-Banking schon überwiesen wurde.
 
 **BREAKING 0.40** für Anbindungen: Auslagen freigeben und auszahlen und Eingangsrechnungen bezahlen brauchen `approvals:decide`;
 SEPA-Dateien brauchen `finance:sepa` (bestehende Tokens mit `finance:write` und ohne KI-Schalter haben ihn mit dem Update

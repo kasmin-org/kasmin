@@ -122,7 +122,8 @@ class OutgoingPaymentsAdminTest extends TestCase
     {
         $kim = $this->claim('Kim', 'AT483200000012345864', 6170);
         $sam = $this->claim('Sam', 'DE89370400440532013000', 2500);
-        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        // Transferred in online banking (no SEPA file): the line without IBAN is only a suggestion (one file would match it, Q30).
+        app(ExpenseClaims::class)->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer, sepa: false);
         $advance = app(Advances::class)->handOut(Person::query()->where('first_name', 'Sam')->firstOrFail(), 10000, Account::system('bank'), '2027-07-02');
         $this->import([
             '02.07.2027;-61,70;Refund of expenses;Somebody;',

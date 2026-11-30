@@ -190,8 +190,8 @@ class Payments
     {
         $fresh = Payment::query()->whereKey($payment->id)->lockForUpdate()->firstOrFail();
         $payment->setRawAttributes($fresh->getAttributes(), true);
-        if ($payment->invoice_id !== null) {
-            throw new RuntimeException(__('finance.already_assigned'));
+        if ($payment->invoice_id !== null || $payment->match === Payment::RETURNED) {
+            throw new RuntimeException(__($payment->invoice_id !== null ? 'finance.already_assigned' : 'finance.returned_payment'));
         }
     }
 

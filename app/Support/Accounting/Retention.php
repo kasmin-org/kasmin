@@ -144,7 +144,10 @@ final class Retention
         return ExpenseClaim::query()->where('status', 'paid')->whereNotNull('iban')->whereNotNull('paid_at')
             ->where(fn ($q) => $q->where('paid_at', '<', $today->copy()->subDays($days))
                 ->orWhereExists(fn ($e) => $e->selectRaw('1')->from('journal_entries')->join('outgoing_payment_entries', 'outgoing_payment_entries.journal_entry_id', '=', 'journal_entries.id')
-                    ->where('journal_entries.kind', 'expense_payout')->where('journal_entries.source_type', $claim)->whereColumn('journal_entries.source_id', 'expense_claims.id')))
+                    ->where('journal_entries.kind', 'expense_payout')->where('journal_entries.source_type', $claim)->whereColumn('journal_entries.source_id', 'expense_claims.id')
+                    // The payout of now: one that came back (Q33) stays confirmed by its line, but it did not pay this IBAN.
+                    ->whereNull('journal_entries.reverses_id')
+                    ->whereNotExists(fn ($r) => $r->selectRaw('1')->from('journal_entries as reversals')->whereColumn('reversals.reverses_id', 'journal_entries.id'))))
             ->orderBy('id')->get();
     }
 

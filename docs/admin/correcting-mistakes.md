@@ -28,6 +28,10 @@ note or a booking of the difference. Which one depends on one question:
 | An advance handed out by mistake (wrong person or amount, e.g. *paid too much* booked for the wrong person) | **Cancel the advance** – only while it has no receipts, returns or write-off | *Accounting → Advances → … → Cancel the advance* (below) |
 | A write-off of an advance, and the receipt is found after all | **Cancel the write-off**, then enter the receipt and settle anew | *Accounting → Advances → … → Cancel the write-off* (below) |
 | A payment of a supplier invoice that did not happen | *Reverse payment* (not once the bank statement confirms it) | *Accounting → Supplier invoices* ([Supplier invoices](supplier-invoices.md)) |
+| A payout of an expense claim that the bank did not carry out (a SEPA file never uploaded, a transfer refused) | **Payout came back** – the payout is booked back, the claim is open again and is paid out anew (0.41) | *Accounting → Expense claims → … → Payout came back* ([Expense claims](expenses.md#a-payout-that-came-back)) |
+| A payout of an expense claim **in cash** recorded by mistake (no money handed over) | not *Payout came back* – it is refused for cash payouts, cash does not come back from the bank (0.41); a typed **counter-booking** *Cash* / *Expenses to pay back* of the person with the amount of the payout | *Accounting → Bookings → New booking* ([Accounting](accounting.md#bookings)) |
+| An outgoing line of the statement that is no payment of this account (the wrong statement imported) | *Ignore* with a reason – it is booked off *Unclear payments* again; *Reset* undoes it | *Accounting → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
+| An incoming payment of the wrong statement | *Ignore* – booked back from *Unclear payments* and removed (also REST/MCP); importing the statement again brings it back | *Finance → Payments* ([Invoices](invoices.md)) |
 | A line of the bank statement matched with the wrong booking | *Reset* – the line is open again, its bookings stay | *Accounting → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
 | A fixed asset disposed of by mistake | *Undo disposal* | *Accounting → Fixed assets* ([Fixed assets](fixed-assets.md)) |
 
@@ -84,6 +88,7 @@ is wrong is that somebody has money that is not theirs. That is an open item unt
 |---|---|
 | **Too much paid to a person** (expense claim of 50.00, 80.00 transferred) | the line of the statement: *Book → paid too much to a person*: the payout and the difference of 30.00 as an **advance** to the person |
 | A person paid too much on an invoice, or twice | the money becomes a **credit** of the person: used for the next invoice or paid back as a refund ([Invoices](invoices.md)) |
+| **A payout of an expense claim came back** (wrong IBAN: −61.70 and a few days later +61.70 on the statement) | the payout did happen and stays confirmed by its line; **Payout came back** with the incoming payment of +61.70 books the payout back on the day the money came back and takes the incoming payment off *Unclear payments*; the claim is open again and is paid out anew ([Expense claims](expenses.md#a-payout-that-came-back)) |
 | Paid twice to a supplier | record the money the supplier owes back on an account for other receivables when you book the line, and the return when it comes; or a credit note of the supplier for the next invoice |
 
 ### Paid too much to a person: the difference as an advance
@@ -123,5 +128,6 @@ Booked for the **wrong person** or with the wrong bookings: *Cancel the advance*
   audit), reopen the period with a reason ([Accounting](accounting.md#closing)).
 - **An approved expense claim** cannot be taken back: an approval is booked as an expense. A wrong amount that was not paid out yet
   needs a booking of the difference by hand; one that was paid out is the case *paid too much* above.
-- **A payout confirmed by the bank statement** cannot be cancelled: the money left. Use the ways of section 2.
+- **A payout confirmed by the bank statement** cannot be cancelled: the money left. Use the ways of section 2 – for a payout
+  of an expense claim that came back from the bank, *Payout came back* with the incoming payment.
 - When unsure which way fits, ask your tax adviser – and write the reason into the text of the booking: the audit reads it.

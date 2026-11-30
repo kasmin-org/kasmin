@@ -23,8 +23,12 @@
         <x-filament::section :heading="$unclear['name']" data-unclear-payments>
             <p class="text-2xl font-semibold">{{ $unclear['balance'] }}</p>
             <p class="mt-1 text-sm">{{ trans_choice('accounting.unclear.count', $unclear['count'], ['count' => $unclear['count']]) }}</p>
+            @if ($unclear['outgoing'] > 0)
+                <p class="mt-1 text-sm" data-unclear-outgoing>{{ trans_choice('accounting.unclear.outgoing', $unclear['outgoing'], ['count' => $unclear['outgoing']]) }}</p>
+            @endif
             <p class="mt-1 text-sm text-gray-500">{{ __('accounting.unclear.hint') }}</p>
-            <p class="mt-3 text-sm"><a class="underline" href="{{ $unclear['url'] }}">{{ __('accounting.unclear.link') }}</a></p>
+            <p class="mt-3 text-sm"><a class="underline" href="{{ $unclear['url'] }}">{{ __('accounting.unclear.link') }}</a>
+                @if ($unclear['outgoing'] > 0) · <a class="underline" href="{{ $unclear['outgoing_url'] }}">{{ __('accounting.unclear.outgoing_link') }}</a>@endif</p>
         </x-filament::section>
     @endif
 </x-filament-panels::page>

@@ -7,6 +7,7 @@ return [
     'elsewhere_before_paid' => 'The payment came in on :date: it cannot be booked on another account before that day.',
     'not_unclear' => 'Only a payment that is not assigned yet can be booked on another account or ignored.', 'elsewhere_account' => 'This account cannot take a payment: choose an income, expense, liability or other asset account, or another own bank or cash account.',
     'already_assigned' => 'This payment has been assigned to an invoice in the meantime.',
+    'returned_payment' => 'This payment is the money of a payout of an expense claim that came back: it belongs to the booking back of that payout and cannot be assigned.',
     'not_open' => 'Only open invoices can be paid.', 'overpaid' => 'Overpaid invoice :number', 'split_invalid' => 'The parts are more than the payment.',
     'correction_reason' => 'Corrected because of changed registrations or prices', 'refunds' => 'Refunds', 'refund' => 'Refund',
     'refund_status' => ['proposed' => 'Proposed', 'done' => 'Paid back', 'declined' => 'Kept as credit'],
@@ -54,6 +55,7 @@ return [
         'manual' => 'Matched manually',
         'unmatched' => 'Not matched',
         'other' => 'Booked on another account',
+        'returned' => 'Payout that came back',
     ],
     'sibling_mode' => [
         'none' => 'No sibling discount',

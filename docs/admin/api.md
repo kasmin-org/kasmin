@@ -378,6 +378,12 @@ Scopes `finance:read` / `finance:write`.
   other asset or another own bank or cash account), `cost_center` (for income and expenses), `text` and `date` (default
   the day of the payment, or today when its period is closed; it needs an open period). The answer has
   `booked_elsewhere`. MCP: `book_payment_elsewhere`.
+- `POST /payments/{number}/ignore` (0.41) removes a payment that is no payment of this account – imported from the wrong
+  statement, or money the bank sent back –, as *Ignore* in the admin interface, with the same right (`finance:write`): only
+  a payment that is not assigned yet (`match` `unmatched` or `suggested`), not a part split off another one. Its booking on
+  *Unclear payments* is booked back first (on its day while that period is open, else today; `422` when that day has no open
+  period). Logged as `payment.ignored`. Importing the statement again brings it back. The answer has `id`, `amount`,
+  `paid_on` and `ignored`. MCP: `ignore_payment`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` with `date` (the day of
   the bank transfer, not in the future), `POST /refunds/{number}/keep` when the payer keeps the credit.
   `credit_of` is the person the credit belongs to, as for payments.
@@ -518,9 +524,20 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` and `date` – the day of the booking, by default the date
   of the receipt or today when its period is closed; needs `approvals:decide`, 0.40), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
-- `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date` and `per_person`: books
-  the payout and mails the people (needs `approvals:decide`, 0.40). From a bank account the answer has the SEPA file in
-  `sepa_xml` when the token has `finance:sepa`; without it the payout is only recorded as a transfer.
+- `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date`, `per_person` and `way`
+  (0.41): `sepa` (from a bank account, the answer has the SEPA file in `sepa_xml`; needs `finance:sepa`, `403` without it),
+  `transferred` (from a bank account, already transferred in online banking: no file, `date` up to today) or `cash` (from a
+  cash account, `date` up to today); without `way` it follows from the account: `cash` from a cash account, from a bank
+  account `sepa` when the token has `finance:sepa`, else `transferred`. Books the payout and mails the people (needs
+  `approvals:decide`, 0.40). A way that does not fit the account answers `422`. The same on REST and MCP
+  (`pay_expense_claims`).
+- `POST /expense-claims/{id}/return` (0.41) with `reason` and `payment`: a payout that came back (the bank did not carry it
+  out, or sent the money back). The payout is booked back, the claim is `approved` again and can be paid out anew (also to a
+  corrected IBAN). If the statement shows the payout, `payment` is required: the id of the incoming payment with which the
+  money came back (not assigned, the same amount, the bank account of the payout); it is taken off *Unclear payments* and
+  kept with `match` `returned` (a new import of the statement recognises it; it cannot be assigned). `finance:write` is
+  enough, as for reversing a supplier payment: it releases no money, paying the claim out anew needs `approvals:decide`
+  again. MCP: `return_expense_payout`.
 - `GET /advances` (`settled`, `person`; each with `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) books a return in parts: the advance stays
@@ -828,11 +845,11 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
 | Invoices | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
-| Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
+| Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Accounting: periods, keys, budgets, closing | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
-| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
+| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
@@ -903,8 +920,11 @@ of a login lock (free text of an administrator).
 `pay_expense_claims`, `pay_supplier_invoice(s)` are offered and allowed only with `finance:write` **and** `approvals:decide`;
 `book_outgoing_payment` with `kind` `supplier_invoice` or `expense_claims` needs it as well;
 `assign_flat_rate` without it makes a claim that waits for an approval. **SEPA files need `finance:sepa`**, which a human
-gives a token when creating it: without it `pay_expense_claims` only records the payout, and `pay_supplier_invoice(s)` with
-`sepa` is refused (403). The assistant is told to make a file only on the explicit wish of the human.
+gives a token when creating it: without it `pay_expense_claims` from a bank account only records the payout as *already
+transferred* (a day up to today, 0.41) and `way` `sepa` is refused (403), as is `pay_supplier_invoice(s)` with `sepa`. The assistant is told to make a file only on the
+explicit wish of the human. Booking back a payout that came back (`return_expense_payout`, 0.41) and ignoring an incoming
+payment (`ignore_payment`, 0.41) release no money and need `finance:write` only, like `reverse_supplier_payment` and
+`ignore_outgoing_payment`; a claim that is approved again after a return needs `approvals:decide` to be paid out anew.
 
 **Health and safety data follow the token and the setting "AI processing allowed".** `health:read` and `health:write`
 count only with the switch *Health and safety data* of the token, and for a token for AI assistants only while the setting is
@@ -988,7 +1008,9 @@ What needs more than the scope of the area:
 |---|---|---|---|
 | Approve an expense claim, pay out expense claims, pay supplier invoices (also by booking an outgoing line of the bank statement as their payment) | `finance:write` **and** `approvals:decide` | – | 0.40 (Q43) |
 | Assign a flat rate approved at once | `finance:write` **and** `approvals:decide` (without: the claim waits for an approval) | – | 0.40 (Q43) |
-| SEPA file (`sepa_xml`) of a payout or supplier payment | `finance:write`, `approvals:decide` **and** `finance:sepa` | – | 0.40 |
+| Pay out expense claims already transferred or in cash (`way` `transferred` / `cash`; without `finance:sepa` and without `way` a payout from a bank account is recorded as already transferred) | `finance:write` **and** `approvals:decide` | – | 0.41 (Q34) |
+| SEPA file (`sepa_xml`) of a payout or supplier payment (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **and** `finance:sepa` (`403` without it) | – | 0.40, `way` 0.41 |
+| Book back a payout that came back, ignore an incoming payment, book an outgoing line as `overpaid` (an advance of the difference) – they release no money | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
 | Read or change health and safety data | `health:read` / `health:write` **and** the switch *Health and safety data* | "AI processing allowed" = "All data" | 0.40 |
 | Switch "Use accounting" | `settings:write` **or** `finance:write` | – | 0.40 (Q47) |
 | Give or take roles (also through a group with roles) | `roles:write` | `approvals:decide` | 0.34, on REST since 0.40 |
@@ -1007,7 +1029,8 @@ assistants*. The assistant may enter a claim of 61.70 € for Kim (`create_expen
 gets `403` *"Releasing money needs the scope approvals:decide in addition to finance:write: approving an expense claim."* The
 treasurer approves in the admin interface, or creates a second token with `approvals:decide` for a person-controlled
 integration. If that integration should also get the SEPA file of the payout, its token needs `finance:sepa`; without it,
-`POST /expense-claims/pay` from the bank account only records the payout (paid by transfer), which fits when the money was
+`POST /expense-claims/pay` from the bank account only records the payout (as already transferred, a day up
+to today, 0.41), which fits when the money was
 already transferred in online banking.
 
 **BREAKING 0.40** for integrations: approving and paying out expense claims and paying supplier invoices need

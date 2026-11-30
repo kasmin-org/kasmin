@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\CostCenterSwitch;
 use App\Support\Accounting\FourEyes;
 use App\Support\Accounting\Retention;
 use App\Support\Api\ApiContext;
@@ -67,7 +68,7 @@ class SettingsController extends ApiController
      */
     #[BodyParameter('use_children', 'Use children and legal guardians (V6, 0.34): off only while nobody has a running legal guardian (422 with the number of links).', type: 'boolean')]
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
-    #[BodyParameter('use_cost_centers', 'Use cost centres.', type: 'boolean')]
+    #[BodyParameter('use_cost_centers', 'Use cost centres. Switched on later while series have no cost centre or booking lines with an event would move (0.42): 422 – use POST /accounting/cost-centers/switch-on with its preview.', type: 'boolean')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
     #[BodyParameter('use_budgets', 'Use budgets (0.39): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. Via MCP it needs approvals:decide.', type: 'boolean')]
@@ -149,6 +150,11 @@ class SettingsController extends ApiController
         }
         if (array_key_exists('use_cost_centers', $data) && ! $data['use_cost_centers'] && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
             throw ValidationException::withMessages(['use_cost_centers' => [$why]]);
+        }
+        // Q38 (0.42): switched on later, cost centres are created for the series and booking lines moved – only with the preview
+        // of POST /accounting/cost-centers/switch-on; here only when there is nothing to do.
+        if (($data['use_cost_centers'] ?? false) && ! Accounting::costCenters() && Accounting::used() && app(CostCenterSwitch::class)->hasWork()) {
+            throw ValidationException::withMessages(['use_cost_centers' => [(string) __('accounting.cost_center_switch.api_refused')]]);
         }
         if (! array_key_exists('use_funds', $data)) {
             return;

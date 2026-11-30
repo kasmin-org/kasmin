@@ -2,7 +2,9 @@
 
 namespace Tests\Feature\Accounting;
 
+use App\Filament\Pages\GlobalSettingsPage;
 use App\Models\Account;
+use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\CostCenter;
 use App\Models\Event;
@@ -20,6 +22,7 @@ use App\Support\Accounting\CostCenterMoves;
 use App\Support\Accounting\CostCenterSwitch;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
+use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SeriesDeletion;
 use App\Support\Finance\Invoices;
@@ -27,6 +30,7 @@ use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -228,5 +232,72 @@ class CostCenterSwitchTest extends TestCase
         $empty = EventSeries::query()->create(['name' => 'Empty']);
         $this->assertSame([0, []], [app(SeriesDeletion::class)->delete($empty)['events'], app(SeriesDeletion::class)->delete(EventSeries::query()->create(['name' => 'No events']))['bookings']]);
         $this->assertSame(0, EventSeries::query()->whereIn('name', ['Empty', 'No events'])->count());
+    }
+
+    /** @param  list<string>  $scopes */
+    private function mcp(array $scopes): \Closure
+    {
+        Settings::set('ai_processing', 'non_confidential');
+        $token = ApiToken::issue($this->admin, 'assistant', $scopes, true)['plain'];
+
+        return fn (string $name, array $arguments) => (array) json_decode((string) $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk()->json('result.content.0.text'), true);
+    }
+
+    public function test_rest_and_mcp_switch_on_with_a_preview_and_delete_a_series(): void
+    {
+        $this->example();
+        $settings = ApiToken::issue($this->admin, 'test', ['settings:write'])['plain'];
+        $finance = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write', 'events:write'])['plain'];
+        // The plain switch would skip the preview: refused while there is something to do.
+        $this->withToken($settings)->patchJson('/api/v1/settings', ['use_cost_centers' => true])->assertJsonValidationErrors('use_cost_centers');
+        $this->assertFalse(Accounting::costCenters());
+        $this->withToken($finance)->getJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
+        $this->withToken($finance)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
+
+        $preview = $this->withToken($settings)->getJson('/api/v1/accounting/cost-centers/switch-on?'.http_build_query(['create' => [$this->camps->id]]))->assertOk();
+        $preview->assertJsonPath('data.use_cost_centers', false)->assertJsonPath('data.total.lines', 3)->assertJsonPath('data.total.income', 400)->assertJsonPath('data.bookings', 1);
+        $this->assertSame([['Alumni weekend', false, null], ['Summer camp', true, 'Summer camp']], array_map(fn (array $r) => [$r['name'], $r['create'], $r['cost_center']], (array) $preview->json('data.series')));
+        $this->assertSame(0, JournalEntry::query()->where('kind', CostCenterMoves::KIND)->count(), 'the preview changes nothing');
+        $this->withToken($settings)->postJson('/api/v1/accounting/cost-centers/switch-on', ['create' => [999]])->assertJsonValidationErrors('create.0');
+
+        $call = $this->mcp(['settings:write', 'events:write']);
+        $this->assertSame(4, $call('cost_centers_switch_on_preview', [])['data']['total']['lines'] ?? null);
+        $done = $call('switch_on_cost_centers', ['create' => [$this->camps->id, $this->alumni->id]]);
+        $this->assertSame([true, 4], [$done['data']['use_cost_centers'] ?? null, $done['data']['lines'] ?? null]);
+        $this->assertTrue(Accounting::costCenters());
+        $this->withToken($settings)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertStatus(409);
+
+        // Deleting a series: the preview, then DELETE with into; events:read is not enough.
+        $reader = ApiToken::issue($this->admin, 'test', ['events:read'])['plain'];
+        $this->withToken($reader)->deleteJson("/api/v1/event-series/{$this->alumni->id}")->assertForbidden();
+        $this->withToken($finance)->getJson("/api/v1/event-series/{$this->alumni->id}/deletion?into={$this->alumni->id}")->assertJsonValidationErrors('into');
+        $this->withToken($finance)->getJson("/api/v1/event-series/{$this->alumni->id}/deletion")->assertOk()
+            ->assertJsonPath('data.events', 1)->assertJsonPath('data.from', 'Alumni weekend')->assertJsonPath('data.to', 'General')->assertJsonPath('data.lines', 1)->assertJsonPath('data.income', 50);
+        $this->assertSame('Summer camp', $call('preview_event_series_deletion', ['series' => $this->alumni->id, 'into' => $this->camps->id])['data']['to'] ?? null);
+        $deleted = $call('delete_event_series', ['series' => $this->alumni->id, 'into' => $this->camps->id]);
+        $this->assertSame([true, 1, 'Summer camp'], [$deleted['data']['deleted'] ?? null, $deleted['data']['events'] ?? null, $deleted['data']['cost_center'] ?? null]);
+        $this->assertSame($this->camps->id, $this->weekend->refresh()->event_series_id);
+        $this->assertSame(-45000, $this->lines('2027')['Income from events/Summer camp'] ?? null);
+        $this->withToken($finance)->deleteJson("/api/v1/event-series/{$this->camps->id}")->assertOk()->assertJsonPath('data.cost_center', 'General');
+        $this->assertSame(0, EventSeries::query()->count());
+        $this->assertBalanced();
+    }
+
+    public function test_the_global_settings_switch_on_with_the_list_of_series_and_the_preview(): void
+    {
+        $this->example();
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $preview = GlobalSettingsPage::previewText(app(CostCenterSwitch::class)->preview([$this->camps->id]));
+        $this->assertStringContainsString('“Summer camp”: 3 lines – income '.Money::format(40000).', expenses '.Money::format(10000).', deposits still deferred '.Money::format(20000), $preview);
+        $this->assertStringContainsString('stay on the standard cost centre “General”', $preview);
+        $this->assertStringContainsString('No booking line moves', GlobalSettingsPage::previewText(app(CostCenterSwitch::class)->preview([])));
+        Livewire::test(GlobalSettingsPage::class)->assertFormFieldHidden('use_cost_centers')->assertActionVisible('switchOnCostCenters')
+            ->mountAction('switchOnCostCenters')->assertActionDataSet(['create' => [$this->camps->id, $this->alumni->id]])
+            ->setActionData(['create' => [$this->camps->id]])->callMountedAction()->assertHasNoActionErrors();
+        $this->assertTrue(Accounting::costCenters());
+        $this->assertSame([true, false], [$this->camps->refresh()->cost_center_id !== null, $this->alumni->refresh()->cost_center_id !== null]);
+        Livewire::test(GlobalSettingsPage::class)->assertFormFieldVisible('use_cost_centers')->assertActionHidden('switchOnCostCenters');
+        $this->assertBalanced();
     }
 }

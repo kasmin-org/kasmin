@@ -3,9 +3,12 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\CostCenter;
+use App\Models\EventSeries;
 use App\Models\Fund;
 use App\Models\Period;
+use App\Models\Person;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\CostCenterSwitch;
 use App\Support\Accounting\CostCenters;
 use App\Support\Api\AccountingPresenter;
 use Illuminate\Http\JsonResponse;
@@ -146,5 +149,58 @@ class CostCentersController extends AccountingController
         abort_if($fund !== null && ! $carries, 422, 'A cost centre that is allocated has no fund.');
 
         return $fund;
+    }
+
+    /**
+     * What switching cost centres on later would do (0.42, Q38): every series with the cost centre it gets (create: true for a
+     * series without one; create is a list of series ids, default all of them), the booking lines with an event in open
+     * periods that move from the standard cost centre onto it, with their sums (income, expense, deferred deposits).
+     * Changes nothing. Scope settings:write (a global setting).
+     */
+    public function switchOnPreview(Request $request): JsonResponse
+    {
+        $this->scope('settings:write');
+
+        return response()->json(['data' => $this->switchPreview(app(CostCenterSwitch::class)->preview($this->seriesToCreate($request)))]);
+    }
+
+    /**
+     * Switches cost centres on (0.42, Q38): creates a cost centre for each series in create (ids of series without one,
+     * default all of them; [] none), moves the booking lines with an event in open periods onto the cost centre of their
+     * series (bookings of the kind cost_center_move) and writes the audit log. 409 when they are on already.
+     */
+    public function switchOn(Request $request): JsonResponse
+    {
+        $this->scope('settings:write');
+        abort_if(Accounting::costCenters(), 409, (string) __('accounting.errors.cost_centers_on'));
+        $person = auth()->user();
+        $done = app(CostCenterSwitch::class)->switchOn($this->seriesToCreate($request), $person instanceof Person ? $person : null);
+
+        return response()->json(['data' => $done + ['use_cost_centers' => true]]);
+    }
+
+    /** @return list<int>|null */
+    private function seriesToCreate(Request $request): ?array
+    {
+        $data = $request->validate(['create' => ['sometimes', 'array', 'max:1000'], 'create.*' => ['integer', Rule::exists('event_series', 'id')->whereNull('cost_center_id')]]);
+
+        return array_key_exists('create', $data) ? array_values(array_map('intval', (array) $data['create'])) : null;
+    }
+
+    /**
+     * @param  array{series: list<array{series: EventSeries, events: int, create: bool, cost_center: string|null, target: int|null, sums: array{lines: int, income: int, expense: int, deferred: int}}>, moves: list<mixed>, total: array{lines: int, income: int, expense: int, deferred: int}}  $preview
+     * @return array<string, mixed>
+     */
+    private function switchPreview(array $preview): array
+    {
+        $sums = fn (array $s) => ['lines' => $s['lines'], 'income' => AccountingPresenter::amount($s['income']), 'expense' => AccountingPresenter::amount($s['expense']),
+            'deferred' => AccountingPresenter::amount($s['deferred'])];
+
+        return [
+            'use_cost_centers' => Accounting::costCenters(),
+            'series' => array_map(fn (array $r) => ['id' => $r['series']->id, 'name' => $r['series']->name, 'events' => $r['events'], 'create' => $r['create'],
+                'cost_center' => $r['cost_center'], 'moves' => $sums($r['sums'])], $preview['series']),
+            'bookings' => count($preview['moves']), 'total' => $sums($preview['total']), 'standard_cost_center' => CostCenter::default()->name,
+        ];
     }
 }

@@ -4,8 +4,12 @@ namespace App\Filament\Pages;
 
 use App\Filament\Support\InArea;
 use App\Filament\Support\SettingsPage;
+use App\Models\CostCenter;
+use App\Models\EventSeries;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
+use App\Support\Accounting\CostCenterSwitch;
+use App\Support\Accounting\Money;
 use App\Support\Auth\Permissions;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Language;
@@ -13,11 +17,15 @@ use App\Support\People\Children;
 use App\Support\Settings;
 use App\Support\System\Updater;
 use BackedEnum;
+use Filament\Actions\Action;
+use Filament\Forms\Components\CheckboxList;
 use Filament\Forms\Components\Radio;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
+use Filament\Notifications\Notification;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Support\Icons\Heroicon;
 
 /**
@@ -71,16 +79,20 @@ class GlobalSettingsPage extends SettingsPage
         return [
             // Only while the accounting is used (0.33); switched off, the fields are not saved and keep their values.
             Section::make(__('accounting.switch.title'))->description(__('accounting.switch.intro'))->columns(['md' => 2])->visible(fn () => Accounting::used())->schema([
+                // 0.42 (Q38): switched on with the action above (cost centres for the series, lines moved), only switched off here.
+                Text::make(__('accounting.cost_center_switch.off'))->visible(fn () => ! Accounting::costCenters()),
                 Toggle::make('use_cost_centers')->label(__('accounting.switch.cost_centers'))->helperText(__('accounting.switch.cost_centers_hint'))->live()
+                    ->visible(fn () => Accounting::costCenters())
                     ->rule(fn () => function (string $attribute, mixed $value, \Closure $fail) {
                         if (! $value && Accounting::costCenters() && ($why = Accounting::whyCostCentersStay()) !== null) {
                             $fail($why);
                         }
                     }),
                 Toggle::make('use_funds')->label(__('accounting.switch.funds'))->helperText(__('accounting.switch.funds_hint'))
-                    ->disabled(fn ($get) => ! $get('use_cost_centers'))->dehydrated()
+                    ->disabled(fn ($get) => ! Accounting::costCenters() || ! $get('use_cost_centers'))->dehydrated()
                     ->rule(fn ($get) => function (string $attribute, mixed $value, \Closure $fail) use ($get) {
-                        if ($value && ! $get('use_cost_centers')) {
+                        // While cost centres are off, their toggle is hidden: its state counts as off (0.42).
+                        if ($value && (! Accounting::costCenters() || ! $get('use_cost_centers'))) {
                             $fail(__('accounting.switch.cost_centers_first'));
                         } elseif (! $value && Accounting::funds() && ($why = Accounting::whyFundsStay()) !== null) {
                             $fail($why);
@@ -127,6 +139,59 @@ class GlobalSettingsPage extends SettingsPage
                     ->helperText(__('admin.settings.ai_hint')),
             ]),
         ];
+    }
+
+    /** @return list<Action> */
+    protected function getHeaderActions(): array
+    {
+        return [$this->switchOnCostCentersAction()];
+    }
+
+    /**
+     * Switching cost centres on later (0.42, Q38): the series without a cost centre with a tick "create a cost centre" (all
+     * ticked), the preview of the lines that move (number and sums per cost centre), then switching on.
+     */
+    public function switchOnCostCentersAction(): Action
+    {
+        $preview = fn ($get) => app(CostCenterSwitch::class)->preview(array_values(array_map('intval', (array) ($get('create') ?? []))));
+
+        return Action::make('switchOnCostCenters')->label(__('accounting.cost_center_switch.action'))->icon('heroicon-o-squares-plus')->color('gray')
+            ->visible(fn () => Permissions::administrator() && Accounting::used() && ! Accounting::costCenters())
+            ->modalHeading(__('accounting.cost_center_switch.heading'))->modalDescription(__('accounting.cost_center_switch.hint'))->modalWidth('2xl')
+            ->fillForm(fn () => ['create' => EventSeries::query()->whereNull('cost_center_id')->pluck('id')->map(fn ($id) => (int) $id)->all()])
+            ->schema([
+                CheckboxList::make('create')->label(__('accounting.cost_center_switch.create'))->live()
+                    ->options(fn () => EventSeries::query()->whereNull('cost_center_id')->withCount('events')->orderBy('name')->get()
+                        ->mapWithKeys(fn (EventSeries $s) => [$s->id => __('accounting.cost_center_switch.series', ['series' => $s->name, 'count' => (int) $s->getAttribute('events_count'), 'center' => mb_substr(trim($s->name), 0, 120)])])->all()),
+                Text::make(fn ($get) => self::previewText($preview($get)))->extraAttributes(['style' => 'white-space: pre-line']),
+            ])
+            ->action(function (array $data) {
+                $person = auth()->user();
+                $done = app(CostCenterSwitch::class)->switchOn(array_values(array_map('intval', (array) ($data['create'] ?? []))), $person instanceof Person ? $person : null);
+                Notification::make()->title(trans_choice('accounting.cost_center_switch.done', count($done['bookings']), ['count' => count($done['bookings']), 'lines' => $done['lines']]))->success()->send();
+                $this->redirect(static::getUrl());
+            });
+    }
+
+    /** @param  array{series: list<array{series: EventSeries, events: int, create: bool, cost_center: string|null, target: int|null, sums: array{lines: int, income: int, expense: int, deferred: int}}>, moves: list<mixed>, total: array{lines: int, income: int, expense: int, deferred: int}}  $preview */
+    public static function previewText(array $preview): string
+    {
+        if ($preview['moves'] === []) {
+            return __('accounting.cost_center_switch.nothing');
+        }
+        $rows = [];
+        $seen = [];
+        foreach ($preview['series'] as $row) {
+            if ($row['target'] === null || $row['sums']['lines'] === 0 || isset($seen[$row['target']])) {
+                continue;
+            }
+            $seen[$row['target']] = true;
+            $rows[] = __('accounting.cost_center_switch.row', ['center' => (string) $row['cost_center'], 'lines' => $row['sums']['lines'], 'income' => Money::format($row['sums']['income']),
+                'expense' => Money::format($row['sums']['expense']), 'deferred' => Money::format($row['sums']['deferred'])]);
+        }
+        $rows[] = __('accounting.cost_center_switch.total', ['lines' => $preview['total']['lines'], 'standard' => CostCenter::default()->name]);
+
+        return implode("\n", $rows);
     }
 
     protected function filling(array &$data): void

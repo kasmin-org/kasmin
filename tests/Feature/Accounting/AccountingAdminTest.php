@@ -103,6 +103,12 @@ class AccountingAdminTest extends TestCase
     public function test_switches_follow_the_rules(): void
     {
         Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => false, 'use_funds' => true])->call('save')->assertHasFormErrors(['use_funds']);
+        // 0.42 (Q38): switched on with the action (preview first), not with the toggle – hidden while off.
+        Settings::set('use_cost_centers', '0');
+        Livewire::test(GlobalSettingsPage::class)->assertFormFieldHidden('use_cost_centers')
+            ->fillForm(['use_cost_centers' => true, 'use_funds' => true])->call('save')->assertHasFormErrors(['use_funds']);
+        $this->assertFalse(Settings::bool('use_cost_centers'));
+        Livewire::test(GlobalSettingsPage::class)->callAction('switchOnCostCenters', ['create' => []])->assertHasNoActionErrors();
         Livewire::test(GlobalSettingsPage::class)->fillForm(['use_cost_centers' => true, 'use_funds' => true])->call('save')->assertHasNoFormErrors();
         $this->assertTrue(Settings::bool('use_funds'));
         Fund::query()->create(['name' => 'Tents']);

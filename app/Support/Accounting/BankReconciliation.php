@@ -538,11 +538,18 @@ class BankReconciliation
         return $made;
     }
 
-    /** settle(), but a missing period does not stop the change: the backfill books it once the period exists. */
+    /**
+     * settle(), but a missing period does not stop the change: the backfill books it once the period exists. The line is
+     * locked and read again first, as everywhere else: a backfill at the same moment (e.g. the nightly run during an
+     * import) would otherwise book it on "Unclear payments" a second time.
+     */
     private function settleQuietly(OutgoingPayment $line): void
     {
         try {
-            DB::transaction(fn () => $this->settle($line));
+            DB::transaction(function () use ($line) {
+                $this->lock($line);
+                $this->settle($line);
+            });
         } catch (AccountingException) {
             // No open period on the day of the line or today: booked by the backfill later.
         }

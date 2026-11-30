@@ -479,4 +479,27 @@ class BankAndPayoutsTest extends TestCase
         $this->assertSame(-(int) OutgoingPayment::query()->sum('amount_cents'), $this->balance('bank'));
         $this->assertSame(0, $this->bank->backfill(), 'nothing left to book');
     }
+
+    /** An imported line is locked before it is put on Unclear payments: a backfill at the same moment cannot book it twice. */
+    public function test_an_imported_line_is_locked_before_it_is_put_on_unclear_payments(): void
+    {
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = strtolower($query->sql);
+        });
+        $this->import(['02.07.2027;-12,50;Fees;Bank;']);
+        $this->assertSame(1, $this->unclear($this->line(1250)));
+        $insert = array_key_first(array_filter($queries, fn (string $sql) => str_starts_with($sql, 'insert into "journal_entries"') || str_starts_with($sql, 'insert into `journal_entries`')));
+        $this->assertNotNull($insert);
+        $before = array_slice($queries, 0, (int) $insert);
+        $balance = array_key_last(array_filter($before, fn (string $sql) => str_contains($sql, 'as balance')));
+        $this->assertNotNull($balance, 'what is on Unclear payments is read first');
+        $locked = array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => preg_match('/^select .* from [`"]outgoing_payments[`"] where [`"]outgoing_payments[`"].[`"]id[`"] = \\?/', $sql) === 1);
+        $last = array_key_last(array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => str_contains($sql, 'outgoing_payments')));
+        $this->assertNotSame([], $locked, 'the line is read again (with a lock) before');
+        $this->assertSame($last, array_key_last($locked), 'and nothing else of the line in between');
+        if (DB::getDriverName() !== 'sqlite') {
+            $this->assertStringContainsString('for update', $queries[(int) array_key_last($locked)]);
+        }
+    }
 }

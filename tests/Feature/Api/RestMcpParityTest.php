@@ -16,11 +16,14 @@ use App\Support\Accounting\Periods;
 use App\Support\Auth\LoginLock;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Http\Events\RequestHandled;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Schema;
+use Laravel\Mcp\Server\Attributes\Name;
 use ReflectionClass;
 use Tests\TestCase;
 
@@ -135,7 +138,7 @@ class RestMcpParityTest extends TestCase
             $this->reset();
         }
         $this->assertCount(1, $this->inner, "{$tool} makes exactly one call of the REST API");
-        $call = $this->inner[0];
+        $call = $this->innerCall();
         DB::beginTransaction();
         try {
             $rest = $this->call($call['method'], $call['uri'], [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$token, 'HTTP_ACCEPT' => 'application/json',
@@ -148,6 +151,12 @@ class RestMcpParityTest extends TestCase
 
         return ['mcp' => [$call['status'], $this->reason($call['body'], $call['status'])], 'rest' => $direct,
             'tool_error' => (bool) ($answer->json('result.isError') ?? $answer->json('error')), 'inner' => count($this->inner)];
+    }
+
+    /** @return array{method: string, uri: string, content: string, status: int, body: string} the REST request a tool made */
+    private function innerCall(): array
+    {
+        return $this->inner[0];
     }
 
     /** Settings and caches that a rolled-back call may have filled. */
@@ -220,7 +229,7 @@ class RestMcpParityTest extends TestCase
             }
         }
         // Every tool of the server took part (the limited assistant does not see the ones of approvals:decide).
-        $all = array_map(fn (string $class) => (string) (new ReflectionClass($class))->getAttributes(\Laravel\Mcp\Server\Attributes\Name::class)[0]->newInstance()->value, $this->tools());
+        $all = array_map(fn (string $class) => (string) (new ReflectionClass($class))->getAttributes(Name::class)[0]->newInstance()->value, $this->tools());
         $this->assertSame([], array_values(array_diff($all, array_keys($names))));
     }
 
@@ -428,20 +437,20 @@ class RestMcpParityTest extends TestCase
     public function test_the_migration_keeps_what_existing_tokens_could_do(): void
     {
         $make = function (array $scopes, bool $ai): int {
-            return ApiToken::issue($this->admin, 'old', $scopes, $ai)['token']->id;
+            return ApiToken::issue($this->admin, 'old', array_values($scopes), $ai)['token']->id;
         };
         $restHealth = $make(['people:read', 'health:read', 'finance:write'], false);
         $aiHealth = $make(['people:read', 'health:read', 'finance:write'], true);
         $plain = $make(['people:read'], false);
         foreach ([['non_confidential', false], ['all', true]] as [$setting, $aiKeepsHealth]) {
-            \Illuminate\Support\Facades\Schema::table('api_tokens', fn (\Illuminate\Database\Schema\Blueprint $table) => $table->dropColumn('safety_data'));
+            Schema::table('api_tokens', fn (Blueprint $table) => $table->dropColumn('safety_data'));
             foreach ([$restHealth, $aiHealth] as $id) {
                 DB::table('api_tokens')->where('id', $id)->update(['scopes' => json_encode(['people:read', 'health:read', 'finance:write'])]);
             }
             DB::table('system_meta')->updateOrInsert(['key' => 'ai_processing'], ['value' => $setting]);
             (require database_path('migrations/2027_08_10_000100_token_rights_for_api_parity.php'))->up();
             (require database_path('migrations/2027_08_10_000100_token_rights_for_api_parity.php'))->up(); // runs once
-            $tokens = ApiToken::query()->whereIn('id', [$restHealth, $aiHealth, $plain])->get()->keyBy('id');
+            $tokens = ApiToken::query()->whereIn('id', [$restHealth, $aiHealth, $plain])->get()->keyBy('id')->all();
             // A token without the switch for AI assistants keeps health data and SEPA files (as before via REST).
             $this->assertTrue($tokens[$restHealth]->safety_data);
             $this->assertEquals(['people:read', 'health:read', 'finance:write', 'finance:sepa'], $tokens[$restHealth]->scopes);

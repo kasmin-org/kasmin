@@ -295,8 +295,8 @@ Without children and legal guardians there is no minimum age; the setting is hid
 
 **Who.** Only administrators see and use it: person page → action *Lock the login for now*, with a **reason** (required, at most
 500 characters). REST `POST /people/{id}/login/lock` with `{"reason": "…"}` needs the scope `logins:write` – tokens belong to
-administrators anyway. Via MCP the tool `lock_login` needs `logins:write` **and** `approvals:decide`: an AI assistant does not lock
-anybody out on its own.
+administrators anyway. A token for AI assistants (REST and MCP alike, since 0.40) needs `logins:write` **and** `approvals:decide`:
+an AI assistant does not lock anybody out on its own. Such a token does not see the reason of a lock either.
 
 **What it ends at once:**
 

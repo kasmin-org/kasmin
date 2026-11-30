@@ -1114,6 +1114,10 @@ Gelöschte Dateien lassen sich nicht wiederherstellen: Die Datensicherungen von 
 Dateien, und IBAN-Kopien nur, bis die Sicherung ausgetauscht wird (standardmäßig nach 7 Tagen). Brauchen Sie Dateien länger
 als eingestellt, bewahren Sie anderswo eine Kopie auf.
 
+Die Fristen werden **nur hier, in der Verwaltung**, geändert (seit 0.40, Q42): Die REST-API und MCP lesen sie (`GET /settings`,
+`get_settings`), lehnen eine Änderung aber mit `422` ab – eine Einstellung, die Daten löscht, braucht eine Person, die die Zahlen
+sieht und den Satz eintippt (siehe [REST-API → Einstellungen nur in der Verwaltung](api.md#einstellungen-nur-in-der-verwaltung)).
+
 ```text
 Auszahlung per Bank ──► IBAN in die Auslage kopiert ──► SEPA-Datei
                                           │

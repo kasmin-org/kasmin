@@ -8,6 +8,7 @@ use App\Models\Invoice;
 use App\Models\Organisation;
 use App\Models\Payment;
 use App\Models\Refund;
+use App\Support\Api\Amount;
 use App\Support\Api\Presenter;
 use App\Support\Finance\Credits;
 use App\Support\Finance\InvoicePdf;
@@ -63,7 +64,7 @@ class FinanceController extends ApiController
         $data = $request->validate([
             'payer' => ['required_without:organisation', 'prohibits:organisation', 'nullable', 'string', 'max:40'], 'organisation' => ['required_without:payer', 'nullable'],
             'lines' => ['required', 'array', 'min:1', 'max:50'],
-            'lines.*.description' => ['required', 'string', 'max:250'], 'lines.*.amount' => ['required', 'numeric', 'min:0.01', 'max:1000000'],
+            'lines.*.description' => ['required', 'string', 'max:250'], 'lines.*.amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:1000000'],
             'lines.*.revenue_account' => ['sometimes', 'nullable'], 'lines.*.cost_center' => ['sometimes', 'nullable'],
         ]);
         $payer = filled($data['payer'] ?? null) ? $this->person((string) $data['payer']) : $this->organisation($data['organisation'] ?? null);
@@ -75,7 +76,7 @@ class FinanceController extends ApiController
                 throw ValidationException::withMessages(["lines.{$i}.revenue_account" => 'This income account is switched off.']);
             }
             $lines[] = [
-                'description' => (string) $line['description'], 'amount_cents' => (int) round(((float) $line['amount']) * 100),
+                'description' => (string) $line['description'], 'amount_cents' => Amount::cents($line['amount']),
                 'revenue_account_id' => $account, 'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
             ];
         }
@@ -118,10 +119,10 @@ class FinanceController extends ApiController
         $this->scope('finance:write');
         $model = Invoice::query()->whereIn('status', ['issued', 'partially_paid'])->findOrFail($invoice);
         $data = $request->validate([
-            'amount' => ['required', 'numeric', 'min:0.01'], 'paid_on' => ['required', 'date'],
+            'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01'], 'paid_on' => ['required', 'date'],
             'method' => ['nullable', Rule::in(['bank', 'cash', 'other'])], 'note' => ['nullable', 'string', 'max:250'],
         ]);
-        app(Payments::class)->record($model, (int) round(((float) $data['amount']) * 100), Carbon::parse($data['paid_on']), $data['method'] ?? 'bank', $data['note'] ?? null);
+        app(Payments::class)->record($model, Amount::cents($data['amount']), Carbon::parse($data['paid_on']), $data['method'] ?? 'bank', $data['note'] ?? null);
 
         return response()->json(['data' => Presenter::invoice($model->refresh()->load('event', 'lines', 'payments'), true)], 201);
     }

@@ -14,7 +14,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Groups and their members. Scopes: people:read, people:write. The members of a group with roles (V17) are changed only
- * with a token of an administrator that also has roles:write (via MCP also approvals:decide), else 403.
+ * with a token of an administrator that also has roles:write (a token for AI assistants also approvals:decide), else 403.
  */
 class GroupsController extends ApiController
 {

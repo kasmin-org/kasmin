@@ -15,25 +15,63 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 |---|---|
 | `people:read` / `people:write` | Personen, Kontaktdaten, Erziehungsberechtigte und wer zahlt, Mitgliedschaften, Gruppen, Mitgliedsarten und die Werte von Stammdatenfeldern lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden; ob eine Person einen persönlichen Kalender-Link hat / ihn widerrufen; Adressetiketten als PDF (Etiketten der Briefe brauchen zusätzlich `mail:read` oder `finance:read`) |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Runden, Dokumente, Vorlagen, Wiederholungen, die Adressen der Kalender-Feeds, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan, Absagen), Reihen, Vorlagen, Wiederholungen, Runden und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
-| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Pauschalen einer Veranstaltung, die Organisationen des Adressbuchs, die Briefe zu Rechnungen und an Organisationen (inkl. PDF) lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben (auch an eine Organisation), Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen, Organisationen des Adressbuchs anlegen, ändern und löschen, diese Briefe als gedruckt markieren; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen |
+| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Pauschalen einer Veranstaltung, die Organisationen des Adressbuchs, die Briefe zu Rechnungen und an Organisationen (inkl. PDF) lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben (auch an eine Organisation), Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen, Organisationen des Adressbuchs anlegen, ändern und löschen, diese Briefe als gedruckt markieren; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen. Geld freigeben (Auslagen freigeben und auszahlen, Eingangsrechnungen bezahlen, auch durch Buchen eines Zahlungsausgangs als ihre Zahlung) braucht zusätzlich `approvals:decide` (0.40) |
+| `finance:sepa` | SEPA-Dateien (pain.001) für Auszahlungen von Auslagen und Zahlungen an Lieferant:innen, in `sepa_xml` (0.40). Ohne den Scope wird die Auszahlung nur erfasst. Geben Sie ihn nur Tokens, über die ein Mensch bestimmt |
 | `mail:read` / `mail:write` | Mailvorlagen und ihre Versionen, Aussendungen, das Mailprotokoll, unzustellbare Adressen, Absenderprofile und die Briefe zum Drucken (inkl. PDF) lesen / Vorlagen ändern und wiederherstellen, Aussendungen anlegen, vorbereiten und freigeben, Briefe als gedruckt markieren |
 | `automations:read` | Automatisierungen und Läufe lesen, Probeläufe |
-| `automations:write` | Automatisierungen ändern: aktiv, Modus, Auslöser, Einstellungen, Freigebende. Damit lässt sich eine Freigabe abschalten – geben Sie den Scope nur Tokens, über die ein Mensch bestimmt. Über MCP brauchen Änderungen an einer Freigabe zusätzlich `approvals:decide` |
+| `automations:write` | Automatisierungen ändern: aktiv, Modus, Auslöser, Einstellungen, Freigebende. Damit lässt sich eine Freigabe abschalten – geben Sie den Scope nur Tokens, über die ein Mensch bestimmt. Ein Token für KI-Assistenten braucht für Änderungen an einer Freigabe zusätzlich `approvals:decide` (REST und MCP) |
 | `automations:run` | Läufe starten – **als Freigabe-Anfragen** (die Freigebenden entscheiden) |
-| `approvals:decide` | Freigaben entscheiden (und Läufe direkt starten). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
+| `approvals:decide` | Freigaben entscheiden (und Läufe direkt starten); mit `finance:write` Geld freigeben (0.40); die Sonderrechte eines Tokens für KI-Assistenten (siehe [Parität](#parität-von-rest-und-mcp-sonderrechte)). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `import:write` | Personen importieren, Importe zurückrollen |
 | `audit:read` | das Audit-Protokoll, Einwilligungen und Löschanfragen lesen; mit `people:read` die Daten einer Person exportieren |
-| `health:read` | vertrauliche Werte von Formularen, z. B. des Sicherheitsblatts, und die vertraulichen Listen einer Veranstaltung (absichtlich getrennt; jeder Lesezugriff wird protokolliert); mit `people:read` die Notfallkontakte einer Person; die Werte von Stammdatenfeldern des Bereichs *Sicherheit* (`health:write` zum Ändern) |
-| `health:write` | vertrauliche Werte ändern; die Erziehungsberechtigten müssen sie im Portal bestätigen; mit `people:write` die Notfallkontakte einer Person |
-| `settings:write` | Einstellungen lesen und ändern – nicht Bankdaten, öffentliche Adresse, Testmodus, Einbettung, Zeitzone und KI-Einstellungen; Absenderprofile ändern; Webhooks; Stammdatenfelder anlegen, ändern und löschen |
+| `health:read` | nur mit dem Schalter **Gesundheits- und Sicherheitsdaten** des Tokens (0.40): vertrauliche Werte von Formularen, z. B. des Sicherheitsblatts, und die vertraulichen Listen einer Veranstaltung (absichtlich getrennt; jeder Lesezugriff wird protokolliert); mit `people:read` die Notfallkontakte einer Person; die Werte von Stammdatenfeldern des Bereichs *Sicherheit* (`health:write` zum Ändern) |
+| `health:write` | nur mit dem Schalter **Gesundheits- und Sicherheitsdaten**: vertrauliche Werte ändern; die Erziehungsberechtigten müssen sie im Portal bestätigen; mit `people:write` die Notfallkontakte einer Person |
+| `settings:write` | Einstellungen lesen und ändern – nicht die [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung) (Bankdaten, Aufbewahrungsfristen …); Absenderprofile ändern; Webhooks; Stammdatenfelder anlegen, ändern und löschen |
 | `roles:write` | Rollen geben und nehmen – nie die Rolle Administration. Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `privacy:write` | Personen anonymisieren (kann nicht rückgängig gemacht werden). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
-| `logins:write` | die Anmeldung einer Person sperren und die Sperre aufheben (Notfall-Aktion). Über MCP zusätzlich `approvals:decide`. Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
+| `logins:write` | die Anmeldung einer Person sperren und die Sperre aufheben (Notfall-Aktion). Ein Token für KI-Assistenten braucht zusätzlich `approvals:decide` (REST und MCP). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 
 Die Briefe (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`) gehen mit `mail:*` oder `finance:*`; nur mit `finance:*` nur die Briefe zu
 Rechnungen und an Organisationen. Über MCP (`list_letters`, `mark_letters_printed`) ebenso seit 0.39.1 (bis 0.39.0 nur mit `mail:*`).
 
 Begrenzung: 120 Anfragen pro Minute und Token.
+
+### Schalter eines Tokens
+
+Neben den Scopes hat der Dialog **Token erstellen** zwei Schalter. Sie gehören zum Token und gelten auf jedem Weg, auf dem es
+verwendet wird (REST und MCP gleich, seit 0.40):
+
+- **Darf von KI-Assistenten (MCP) verwendet werden** – das Token darf den MCP-Endpunkt aufrufen. Ein solches Token ist überall
+  ein *Token für KI-Assistenten*: Solange *Globale Einstellungen → KI-Assistenten → KI-Verarbeitung erlaubt* auf „Keine“ steht,
+  wird es auch in der REST-API abgelehnt (403); für die [Sonderrechte](#parität-von-rest-und-mcp-sonderrechte) braucht es
+  `approvals:decide`; es legt nie Webhooks an und sieht nie die Begründung einer Anmeldesperre.
+- **Gesundheits- und Sicherheitsdaten** – nur mit diesem Schalter zählen die Scopes `health:read` und `health:write`. Bei einem
+  Token für KI-Assistenten außerdem nur, solange „KI-Verarbeitung erlaubt“ auf „Alle Daten“ steht. Die Liste der Tokens zeigt
+  den Schalter in einer eigenen Spalte.
+
+```
+         health:read / health:write in den Scopes?
+                     │ nein ────────────────────────► keine Gesundheits- und Sicherheitsdaten
+                     ▼ ja
+         Schalter „Gesundheits- und Sicherheitsdaten“ an?
+                     │ nein ────────────────────────► keine Gesundheits- und Sicherheitsdaten
+                     ▼ ja
+         Schalter „Darf von KI-Assistenten verwendet werden“ an?
+          │ nein                         │ ja
+          ▼                              ▼
+   Gesundheits- und            „KI-Verarbeitung erlaubt“ = „Alle Daten“?
+   Sicherheitsdaten              │ ja                    │ nein
+                                 ▼                       ▼
+                      Gesundheits- und         keine Gesundheits- und
+                      Sicherheitsdaten         Sicherheitsdaten
+```
+
+Scopes und Schalter werden beim Erstellen gewählt; um sie zu ändern, erstellen Sie ein neues Token und widerrufen das alte.
+`GET /me` (MCP `whoami`) zeigt `scopes`, `mcp` und `safety_data`. Tokens aus einer Version vor 0.40 hat das Update so
+eingestellt, dass sie können, was sie vorher konnten: Jedes Token bekam den Schalter *Gesundheits- und Sicherheitsdaten*, wenn
+es `health:read` oder `health:write` hatte (ein Token für KI-Assistenten liest solche Daten weiter nur, solange die
+KI-Einstellung auf „Alle Daten“ steht, wie bisher über MCP), und ein Token ohne KI-Schalter bekam `finance:sepa`, wenn es
+`finance:write` hatte; ein Token für KI-Assistenten bekam kein `finance:sepa` (über MCP machte es keine SEPA-Dateien).
 
 ## REST-API v1
 
@@ -47,6 +85,13 @@ Basisadresse `https://your-kasmin.example/api/v1`, Header `Authorization: Bearer
   `/invoice-archive`, `/accounting/bookings`, `/automation-runs`, `/outgoing-mails`, `/public-submissions`, `/consents`), kommen in Seiten:
   `page` und `per_page` (Voreinstellung 50, höchstens 200) in der Anfrage und `meta` mit `total`, `page` und `last_page` in
   der Antwort. Sie sind nach dem Neuesten sortiert, Personen nach Namen.
+- **Beträge** sind in Euro mit höchstens zwei Nachkommastellen, als JSON-Zahl oder als Text: `120`, `120.5`, `"120.50"` (Nullen am
+  Ende ändern nichts: `"120.500"` ist 120,50). Mehr
+  Nachkommastellen werden mit `422` und der Meldung *„Das Feld … ist ein Betrag mit höchstens zwei Nachkommastellen (ganze
+  Cent); 120.005 wird nicht gerundet.“* abgelehnt (BREAKING 0.40: bis 0.39 wurde still auf ganze Cent gerundet, aus `0.285`
+  wurde `0.29`). Die Regel ist für jedes Feld mit Geld dieselbe (Preise, Ermäßigungen, Gebühren, Raten, Rechnungszeilen,
+  Zahlungen, Buchungen, Budgets, Umlageschlüssel, Auslagen, Vorschüsse, Pauschalen, Eingangsrechnungen, Anlagen) und gilt auch
+  für MCP.
 - Anlegen antwortet mit `201`. Wo es den Eintrag schon gab (eine Person, die schon Mitglied der Gruppe
   in `POST /groups/{id}/members` ist oder schon erziehungsberechtigt ist), lautet die Antwort `200`, und nichts
   ändert sich. Eine Anfrage, die die Verwaltung ablehnen würde, antwortet mit `422` und einer `message`; ein fehlender Scope mit `403`.
@@ -109,7 +154,7 @@ Scopes `people:read` / `people:write`.
   bestätigt hat.
 - Anmeldung einer Person ([Anmelden](login.md#stand-der-anmeldung)): `GET /people/{id}/login` (`people:read`) – `may_log_in`,
   `refusal` (`locked`, `no_address` oder `too_young`; eine anonymisierte Person antwortet mit `404`), `addresses` (`address`, `confirmed`), `last_login_at`,
-  `second_factor`, `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht über MCP), `early_login_allowed_at` und `minimum_age`.
+  `second_factor`, `locked` (`at`, `reason`, `by` oder `null`; die Begründung nicht für ein Token für KI-Assistenten), `early_login_allowed_at` und `minimum_age`.
   `POST /people/{id}/login/early` (`people:write`, `allowed` `true` oder `false`) erlaubt einem Kind die Anmeldung vor dem
   Mindestalter der Einstellungen oder nimmt sie zurück (das Kind wird überall abgemeldet); `422`, wenn die Person das Mindestalter
   erreicht hat. Die Notfall-Sperre braucht den eigenen Scope `logins:write`: `POST /people/{id}/login/lock` (`reason`, Pflicht,
@@ -160,7 +205,9 @@ Scopes `people:read` / `people:write`.
   `POST /duplicates/merge` (`keep`, `duplicate` und `fields` wie `{"birth_date": "duplicate"}` für die Werte,
   die vom doppelten Eintrag kommen sollen) verschiebt alles zur Person, die bleibt, und löscht den doppelten Eintrag – das
   kann nicht rückgängig gemacht werden. Es wird abgelehnt, wenn das Zusammenführen jemandem mehr Rechte gäbe oder beide eine verrechnete
-  Anmeldung zur selben Veranstaltung haben. `POST /duplicates/dismiss` (`first`, `second`) markiert zwei Personen als verschieden.
+  Anmeldung zur selben Veranstaltung haben. Die Person, die bleibt, übernimmt die IBAN für Auszahlungen des doppelten Eintrags,
+  wenn sie keine hat: Ein Token für KI-Assistenten braucht für ein solches Zusammenführen `approvals:decide` (0.40).
+  `POST /duplicates/dismiss` (`first`, `second`) markiert zwei Personen als verschieden.
 - Formulare: `GET /forms`, `GET /people/{id}/forms`, `GET|PATCH /people/{id}/forms/{form}` (`{form}` = ID oder Name).
   Vertrauliche Werte brauchen `health:read` / `health:write`. `GET|PUT /forms/{form}/definition` liest und ersetzt die
   Definition eines Formulars (`settings:write` zum Ersetzen); `PUT` mit einem Namen, den kein Formular hat, legt ein neues
@@ -189,8 +236,8 @@ Lesen mit `people:read`, Ändern mit dem eigenen Scope `roles:write`.
 - Eine Person, die eine Rolle mit Zugang zur Verwaltung bekommt und keine Anmelde-Adresse hat, bekommt ihre primäre E-Mail-Adresse
   als Anmelde-Adresse, wie in der Verwaltung. Geben Sie `roles:write` nur Tokens, über die ein Mensch bestimmt.
 - Rollen von Gruppen, die von Hand gepflegt werden ([Rollen über Gruppen](roles.md#rollen-über-gruppen)): `GET /groups/{number}/roles`,
-  `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – mit `roles:write`, über MCP
-  zusätzlich `approvals:decide`; die Rolle Administrator:in wird abgelehnt (403), Gruppen nach Regeln oder mit Warteliste antworten
+  `POST /groups/{number}/roles` (`role`, `event`), `DELETE /groups/{number}/roles/{assignment}` – mit `roles:write`, ein Token für
+  KI-Assistenten zusätzlich `approvals:decide`; die Rolle Administrator:in wird abgelehnt (403), Gruppen nach Regeln oder mit Warteliste antworten
   mit 422. `GET /people/{id}/roles` zeigt die Rollen über Gruppen in `via_groups`.
 
 ### Veranstaltungen und Teilnehmende
@@ -304,7 +351,7 @@ Scopes `events:read` / `events:write`.
 Scopes `people:read` / `people:write`: `GET|POST /groups`, `GET|PATCH /groups/{number}`,
 `POST /groups/{number}/members` (`person`), `DELETE /groups/{number}/members/{person}`. Eine Gruppe zeigt ihre `roles`; die
 Mitglieder einer Gruppe mit Rollen ändert nur ein Token einer Administratorin oder eines Administrators, das zusätzlich `roles:write`
-hat (über MCP auch `approvals:decide`), sonst 403.
+hat (ein Token für KI-Assistenten auch `approvals:decide`), sonst 403.
 
 Eine Regel auf ein Stammdatenfeld (auch als Bedingung einer eigenen Automation): `{"field": "person_field",
 "person_field": "Dienstgrad", "op": "equals", "field_value": "Korporal"}` – `op` ist `filled`, `equals`, `contains` oder
@@ -450,7 +497,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `bmd_datev`; `names` = `true` für Namen von Personen und die Notizen der Zeilen, sonst öffentliche IDs): die CSV-Datei der
   Verwaltung, mit `format` `json` ihre `headers` und `rows`. Die Aufbauten beschreibt [Buchhaltung](accounting.md#export-für-die-steuerberatung).
   Jeder Export wird protokolliert (`accounting.journal_exported`).
-- **Buchhaltung verwenden:** `use_accounting` in `GET|PATCH /settings` (`settings:write`, MCP `update_settings`): `false` = nur
+- **Buchhaltung verwenden:** `use_accounting` in `GET|PATCH /settings` (`settings:write`, MCP `update_settings`; eine Anfrage,
+  die nur `use_accounting` ändert, geht seit 0.40 auch mit `finance:write`, wie Kassier:innen den Schalter auf der Seite
+  *Buchhaltung → Einstellungen* umlegen): `false` = nur
   Rechnungen (siehe [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)); ausschalten nur,
   solange nichts gebucht ist und keine Auslage oder Eingangsrechnung offen ist, sonst `422` mit dem Grund. Solange sie aus ist,
   antworten alle Endpunkte unter `/accounting/` und die der Auslagen, Vorschüsse, Pauschalen und `POST /payments/{id}/book-elsewhere`
@@ -460,13 +509,11 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `update_settings`), mit den Regeln der globalen Einstellungen (`use_budgets` lässt sich immer ändern; mit altem und neuem Wert im
   Änderungsprotokoll); dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
   mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).
-- **Aufbewahrung:** `retention_receipt_years` (1–30) und `retention_iban_days` (0–3650; `null` = unbegrenzt aufbewahrt) in
-  `GET|PATCH /settings`. Eine Änderung, mit der der nächste Nachtlauf mehr Belegdateien oder IBAN-Kopien löscht als mit den
-  gespeicherten Fristen, antwortet mit `422`, `receipt_files`, `iban_copies` und einer Meldung und wird nur gespeichert, wenn
-  die Anfrage diese Zahlen in `confirm_receipt_files` und `confirm_iban_copies` wiederholt – das Gegenstück zum eingetippten
-  Satz auf der Seite; andere Zahlen sind keine Bestätigung (siehe
-  [Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)). MCP: `update_settings` mit denselben zwei Feldern;
-  `clear` bewahrt sie unbegrenzt auf.
+- **Aufbewahrung:** `retention_receipt_years` und `retention_iban_days` (`null` = unbegrenzt aufbewahrt) stehen in
+  `GET /settings` (MCP `get_settings`) – nur zum Lesen. **BREAKING 0.40:** Geändert werden sie nur in der Verwaltung
+  ([Aufbewahrung](accounting.md#aufbewahrung-von-belegen-und-iban-kopien)); `PATCH /settings` damit antwortet mit `422`
+  (siehe [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung)), und `confirm_receipt_files` und
+  `confirm_iban_copies` gibt es nicht mehr.
 - **Belegdatei** einer Buchung: `GET /accounting/bookings/{id}/receipt` (Foto oder PDF, wie hochgeladen; protokolliert als
   `journal.receipt_viewed`; 404 ohne Datei oder nach ihrer Aufbewahrungsfrist). Die Buchung sagt `has_receipt_file` und,
   sobald die Datei nach der Aufbewahrungsfrist gelöscht wurde, `receipt_file_deleted_at`.
@@ -481,7 +528,7 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 - `GET /expense-claims` (`status` = `submitted`, `approved`, `rejected`, `paid`, `donated`, `settled`; `person`).
 - `POST /expense-claims` trägt eine Auslage für eine Person ein, wie *Auslage eintragen*: `person`, `date`, `amount` und
   `purpose`; optional `account`, `cost_center`, `event`, `advance`, `waived` und `iban` (wird für die Erstattungen der
-  Person gespeichert; über MCP braucht eine neue oder andere IBAN `approvals:decide`). Belegdateien nur in der Verwaltung. Pauschalen werden stattdessen bei der Veranstaltung zugewiesen
+  Person gespeichert; ein Token für KI-Assistenten braucht für eine neue oder andere IBAN `approvals:decide`, in REST wie über MCP). Belegdateien nur in der Verwaltung. Pauschalen werden stattdessen bei der Veranstaltung zugewiesen
   (unten); `flat_rate` und `quantity` werden hier abgelehnt.
 - **Pauschalen einer Veranstaltung:** `GET /events/{id}/flat-rates` – die Pauschalen (`name`, `amount` je Einheit, `unit`,
   `rate` als Text, `account`, `cost_center`) mit den Auslagen, die daraus entstanden sind (`assignments`: Person, Menge,
@@ -493,21 +540,25 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   Kostenstelle der Reihe der Veranstaltung); eine Pauschale, die jemand hat, darf nicht fehlen. `POST /events/{id}/flat-rates/copy`
   übernimmt die Pauschalen der letzten Veranstaltung derselben Reihe (`copied`, `from`). `POST /flat-rates/{id}/assign`
   (`person`, `quantity`, optional `note` und `date`) weist einer Person eine Pauschale einmal zu und antwortet mit der
-  Auslage – sofort freigegeben, wenn die Person, der das Token gehört, freigeben darf.
+  Auslage – sofort freigegeben, wenn das Token `approvals:decide` hat und die Person, der es gehört, freigeben darf, sonst
+  eingereicht (0.40).
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` und `date` – der Tag der Buchung, ohne Angabe das Datum
-  des Belegs bzw. heute, wenn dessen Periode abgeschlossen ist), `POST /expense-claims/{id}/reject` mit
+  des Belegs bzw. heute, wenn dessen Periode abgeschlossen ist; braucht `approvals:decide`, 0.40), `POST /expense-claims/{id}/reject` mit
   `reason` (geht per Mail an die Person), `POST /expense-claims/{id}/donate` (die Person verzichtet auf die Erstattung).
 - `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date`, `per_person` und `way`
-  (0.41): `sepa` (von einem Bankkonto, die Antwort enthält die SEPA-Datei in `sepa_xml`; nicht über MCP), `transferred` (von
-  einem Bankkonto, bereits im Online-Banking überwiesen: keine Datei, `date` höchstens heute) oder `cash` (aus einem
-  Kassakonto, `date` höchstens heute); ohne `way` ergibt er sich aus dem Konto. Bucht die Auszahlung und schickt den Personen
-  eine Mail. Ein Weg, der nicht zum Konto passt, ergibt `422`.
+  (0.41): `sepa` (von einem Bankkonto, die Antwort enthält die SEPA-Datei in `sepa_xml`; braucht `finance:sepa`, ohne den Scope
+  `403`), `transferred` (von einem Bankkonto, bereits im Online-Banking überwiesen: keine Datei, `date` höchstens heute) oder
+  `cash` (aus einem Kassakonto, `date` höchstens heute); ohne `way` ergibt er sich aus dem Konto: `cash` aus einem Kassakonto,
+  von einem Bankkonto `sepa`, wenn das Token `finance:sepa` hat, sonst `transferred`. Bucht die Auszahlung und schickt den
+  Personen eine Mail (braucht `approvals:decide`, 0.40). Ein Weg, der nicht zum Konto passt, ergibt `422`. Über REST und MCP
+  (`pay_expense_claims`) gleich.
 - `POST /expense-claims/{id}/return` (0.41) mit `reason` und `payment`: eine Auszahlung, die zurückkam (Rückläufer: die Bank
   hat sie nicht ausgeführt oder das Geld zurückgeschickt). Die Auszahlung wird zurückgebucht, die Auslage ist wieder
   `approved` und kann neu ausbezahlt werden (auch auf eine korrigierte IBAN). Zeigt der Kontoauszug die Auszahlung, ist
   `payment` nötig: die ID des Eingangs, mit dem das Geld zurückkam (nicht zugeordnet, derselbe Betrag, das Bankkonto der
   Auszahlung); er wird von *Ungeklärte Zahlungen* genommen und bleibt mit `match` `returned` (ein neuer Import des Auszugs
-  erkennt ihn; zuordnen lässt er sich nicht). MCP: `return_expense_payout`.
+  erkennt ihn; zuordnen lässt er sich nicht). Es genügt `finance:write`, wie beim Stornieren einer Zahlung an Lieferant:innen:
+  Damit wird kein Geld freigegeben, die neue Auszahlung braucht wieder `approvals:decide`. MCP: `return_expense_payout`.
 - `GET /advances` (`settled`, `person`; jeweils mit `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   und `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) bucht eine Rückzahlung in Teilen: Der
@@ -554,8 +605,8 @@ genauem Namen angesprochen; IBANs erscheinen nur maskiert.
   `due_on`, `amount`, `account`, `cost_center`, `event` = öffentliche ID der Veranstaltung, für die sie ist, `text`; sofort gebucht, ohne Datei).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount` – Vorschlag: was offen ist, ein Teil geht –, `account` = ID, Name,
   `bank` oder `cash`, `date`, `sepa`) und `POST /accounting/supplier-invoices/pay` (`invoices`, `account`, `date`, `sepa`,
-  `per_supplier`): buchen die Zahlungen; mit `sepa` von einem Bankkonto enthält die Antwort die SEPA-Datei in `sepa_xml` (nicht
-  über MCP).
+  `per_supplier`): buchen die Zahlungen (brauchen `approvals:decide`, 0.40); mit `sepa` von einem Bankkonto enthält die Antwort
+  die SEPA-Datei in `sepa_xml` – `sepa` braucht `finance:sepa` (ohne den Scope 403, in REST wie über MCP).
 - `POST /accounting/supplier-invoices/{id}/cancel` (`date`, `reason`: storniert, was noch offen ist, endgültig) und
   `POST /accounting/supplier-payments/{id}/reverse` (`reason`: eine Zahlung, die nicht stattgefunden hat).
 
@@ -616,7 +667,9 @@ IBANs werden nur maskiert gezeigt.
 - `POST /accounting/outgoing-payments/{id}/book` bucht eine Zeile, für die Kasmin keine Buchung hat, mit ihrem Tag und von ihrem
   Bankkonto: `kind` = `account` (`account`, `cost_center`, `text`), `supplier_invoice` (ID einer offenen Eingangsrechnung, z. B.
   eine Lastschrift), `expense_claims` (IDs genehmigter Auslagen, die im Online-Banking überwiesen wurden, zusammen der Betrag;
-  keine SEPA-Datei) oder `refund` (ID einer vorgeschlagenen Rückzahlung mit demselben Betrag).
+  keine SEPA-Datei) oder `refund` (ID einer vorgeschlagenen Rückzahlung mit demselben Betrag). `supplier_invoice` und
+  `expense_claims` markieren Geld als ausbezahlt und brauchen daher zusätzlich `approvals:decide` (0.40, Q43; ohne den Scope 403,
+  bei jedem Token).
 - `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und `POST /accounting/outgoing-payments/{id}/reset` (wieder offen;
   die Buchungen bleiben, die Zeile bekommt ab dann nur Vorschläge).
 - `POST /accounting/outgoing-payments/match` (`account`): jede offene Zeile noch einmal; die Antwort hat `matched`.
@@ -725,7 +778,7 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   `POST /imports/{number}/rollback` (`import:write`). Stammdatenfelder sind Spalten `field:<interner Schlüssel, ID oder
   Name>`, z. B. `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; das Token braucht das Recht,
   sie zu ändern (`people:write`, `health:write` für *Sicherheit* …), sonst ist die Zeile ein Fehler.
-- `GET|PATCH /settings` (`settings:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
+- `GET|PATCH /settings` (`settings:write`; `use_accounting` allein auch mit `finance:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
   ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `max_guardians` zählt
   pro Kind.
 - `GET /audit` (`audit:read`; `category` – ein oder mehrere Schlüssel wie `finance` oder `security,privacy`, siehe
@@ -741,6 +794,32 @@ Scope `settings:write` (in der Verwaltung: Administratorinnen und Administratore
   `DELETE /webhooks/{number}`.
 - **Das Signatur-Geheimnis wird einmal angezeigt**: in der Antwort auf `POST /webhooks` und auf `POST /webhooks/{number}/secret`,
   das es ersetzt. Keine andere Antwort enthält es, und es kann nicht gesetzt oder gelesen werden.
+
+### Einstellungen nur in der Verwaltung
+
+Manche Einstellungen werden nur in der Verwaltung geändert, von einer Person, die sieht, was passiert – ein Token liest
+höchstens einen Teil davon, und `PATCH /settings` (MCP `update_settings`) mit einer davon antwortet mit `422`,
+`{"message": "Diese Einstellungen werden nur in der Verwaltungsoberfläche geändert: retention_iban_days.", "interface_only": ["retention_iban_days"]}`,
+und speichert nichts von der Anfrage:
+
+| Einstellung | Wo in der Verwaltung | Warum nur dort | Über die API lesbar |
+|---|---|---|---|
+| `retention_receipt_years` | Buchhaltung → Einstellungen → Aufbewahrung | löscht Belegdateien (0.40, Q42) | ja |
+| `retention_iban_days` | Buchhaltung → Einstellungen → Aufbewahrung | löscht IBAN-Kopien (0.40, Q42) | ja |
+| `retention_safety_years`, `retention_invoice_years` | Organisation (auch Datenschutz) | löschen Gesundheits- und Sicherheitsdaten, Rechnungen anonymisierter Personen | nein |
+| `retention_audit_years`, `audit_ip_days` | Organisation | löschen das Audit-Protokoll, seine IP-Adressen | nein |
+| `retention_mail_years` | Organisation | löscht das Mailprotokoll | nein |
+| `backup_keep`, `backup_remote_url`, `backup_remote_user` | Globale Einstellungen | löscht Sicherungen, schickt sie anderswohin | nein |
+| `organisation_iban`, `organisation_bic`, `organisation_bank` | Rechnungseinstellungen | Zahlungen gingen anderswohin | nein |
+| `public_url` | Globale Einstellungen | Anmeldungen und Links gingen anderswohin | nein |
+| `mail_test_address` | Globale Einstellungen | jede Mail ginge dorthin | nein |
+| `embed_origins` | Globale Einstellungen | andere Websites würden die Seiten zeigen | nein |
+| `timezone` | Globale Einstellungen (bei der Einrichtung gewählt) | alle gespeicherten Zeiten | nein |
+| `ai_processing` | Globale Einstellungen → KI-Assistenten | die Grenze für KI-Assistenten selbst | nein |
+
+Beispiel: Ein Token mit `settings:write` schickt `{"organisation_name": "Lager Birke", "retention_receipt_years": 2}` – die
+Antwort ist `422` mit `interface_only: ["retention_receipt_years"]`, und der Name bleibt, wie er war. Ohne die Frist ändert
+dieselbe Anfrage den Namen.
 
 ### Nur in der Verwaltung
 
@@ -781,9 +860,9 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Kontaktdaten | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
 | Anmeldung einer Person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **und** `approvals:decide` |
 | Erziehungsberechtigte, wer zahlt | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
-| Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (nur mit „Alle Daten“) |
+| Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (mit dem Schalter *Gesundheits- und Sicherheitsdaten*; ein Token für KI-Assistenten nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
-| Stammdatenfelder | `list_person_fields`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Sicherheit*: `health:read`, `health:write`, über MCP nur mit „Alle Daten“) |
+| Stammdatenfelder | `list_person_fields`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Sicherheit*: `health:read`, `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten*) |
 | Rollen | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **und** `approvals:decide` |
 | Doppelte Einträge | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Gruppen | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
@@ -796,13 +875,13 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Listen und Auswertungen | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
 | Rechnungen | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
-| Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
+| Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
 | Buchhaltung: Perioden, Schlüssel, Budgets, Abschluss | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
 | Buchhaltung: Buchungen, Berichte | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
-| Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` |
+| Auslagen, Vorschüsse | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `return_expense_payout`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
 | Pauschalen einer Veranstaltung | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
-| Adressbuch (Lieferant:innen und Kund:innen), Eingangsrechnungen | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
+| Adressbuch (Lieferant:innen und Kund:innen), Eingangsrechnungen | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
 | Anlagen | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Anzahlungen für spätere Veranstaltungen | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
 | Zahlungsausgänge des Kontoauszugs | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
@@ -831,17 +910,22 @@ Absichtlich nicht über MCP verfügbar:
   oder die REST-API.
 - **Einen Webhook anlegen, ein neues Signatur-Geheimnis, eine neue Adresse eines Webhooks**: Das Geheimnis wird einmal angezeigt und gehört
   der Person, die das empfangende System einrichtet, und ein Assistent darf Daten der Organisation nicht an eine
-  Adresse seiner Wahl senden. `update_webhook` benennt einen Webhook um, ändert die Ereignisse und schaltet ihn ein oder aus.
-- Einstellungen, die auch die REST-API nicht anbietet (Bankdaten, öffentliche Adresse, Mail-Testmodus, Einbettung, die KI-Einstellung
-  selbst), API-Tokens und die eigenen Einstellungen einer Person für Benachrichtigungen (nur in der Verwaltung).
+  Adresse seiner Wahl senden. Ein Token für KI-Assistenten wird dafür auch in der REST-API abgelehnt. `update_webhook` benennt
+  einen Webhook um, ändert die Ereignisse und schaltet ihn ein oder aus.
+- Die [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung) (Bankdaten, Aufbewahrungsfristen,
+  öffentliche Adresse, Mail-Testmodus, Einbettung, die KI-Einstellung selbst), API-Tokens und die eigenen Einstellungen einer
+  Person für Benachrichtigungen.
 - **Die geheime Adresse eines persönlichen Kalender-Feeds**: Nur die Person erstellt sie im Portal; `get_calendar_link` sagt, ob es
   eine gibt, `revoke_calendar_link` beendet sie.
 
 ### Was ein Assistent nicht kann
 
-**Ein Assistent kann eine Freigabe nicht abschalten.** Über MCP erlaubt `automations:write` allein, mit `update_automation`
-den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern und sie ein- oder auszuschalten. Ein Token ohne
-`approvals:decide` wird abgelehnt (403), wenn es versucht,
+Die folgenden Grenzen gehören zum **Token**, nicht zu MCP: Ein Token mit dem Schalter *Darf von KI-Assistenten verwendet
+werden* trifft sie in der REST-API genauso (seit 0.40, siehe [Parität](#parität-von-rest-und-mcp-sonderrechte)).
+
+**Ein Assistent kann eine Freigabe nicht abschalten.** `automations:write` allein erlaubt, mit `update_automation`
+den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern und sie ein- oder auszuschalten. Ein Token für
+KI-Assistenten ohne `approvals:decide` wird abgelehnt (403), wenn es versucht,
 
 - zu ändern, wer wann freigibt: `mode`, `max_items`, `approvals_needed` oder `approver_roles` – auch bei einer neuen
   Automatisierung: `create_automation` ohne diese Felder legt eine Automatisierung an, die ausgeschaltet ist und vor jedem Lauf
@@ -851,34 +935,43 @@ den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern 
   eine solche Automatisierung einzuschalten. Ausschalten und Umbenennen bleiben möglich;
 - die Einstellung `mailing_approval_above` (ab wie vielen Mails eine Aussendung eine Freigabe braucht) oder
   `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person) mit `update_settings` zu ändern;
-- eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
-  Verwaltung öffnen. Die zwei Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle
-  *administrator* kann mit einem Token nie gegeben oder genommen werden, wie in der REST-API;
-- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation`): Die IBAN entscheidet, wohin Geld geht;
+- eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`, `assign_group_role`, `remove_group_role`, Mitglieder einer
+  Gruppe mit Rollen): Eine Rolle kann jemanden zur Freigabe berechtigen oder die Verwaltung öffnen. Die Tools werden nur mit
+  `roles:write` **und** `approvals:decide` angeboten. Die Rolle *administrator* kann mit einem Token nie gegeben oder genommen werden;
+- einer Lieferant:in oder einer Person eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation`,
+  `create_expense_claim` und `merge_duplicates`, wenn die Person, die bleibt, die IBAN des doppelten Eintrags übernimmt): Die IBAN entscheidet, wohin Geld geht;
 - eine Anmeldung zu sperren oder die Sperre aufzuheben (`lock_login`, `unlock_login`): Ein Assistent darf niemanden von sich aus
   aussperren. Die zwei Tools werden nur mit `logins:write` **und** `approvals:decide` angeboten, und der Assistent wird angewiesen,
   nur auf ausdrücklichen Wunsch eines Menschen zu handeln.
 
-Über MCP erstellt Kasmin außerdem keine SEPA-Datei: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), und
-`pay_expense_claims` von einem Bankkonto erfasst nur die Auszahlung als *bereits überwiesen* (ein Tag bis heute, 0.41) – der Assistent erfasst, was ein Mensch bezahlt hat, denn eine
-dafür erstellte Datei bekäme niemand.
+Ein Token für KI-Assistenten legt außerdem keinen Webhook an, gibt keinem eine neue Adresse oder ein neues Geheimnis und sieht die
+Begründung einer Anmeldesperre nicht (Freitext einer Administratorin oder eines Administrators).
 
-Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`, `settings:write`, `roles:write`, `logins:write` und
-`finance:write`.
+**Geld wird nur mit `approvals:decide` freigegeben** – bei jedem Token (0.40, Q43): `approve_expense_claim`,
+`pay_expense_claims` und `pay_supplier_invoice(s)` werden nur mit `finance:write` **und** `approvals:decide` angeboten und
+erlaubt; `book_outgoing_payment` mit `kind` `supplier_invoice` oder `expense_claims` braucht den Scope ebenso; `assign_flat_rate` macht ohne den Scope eine Auslage, die auf die Freigabe wartet. **SEPA-Dateien brauchen
+`finance:sepa`**, den ein Mensch einem Token beim Erstellen gibt: Ohne den Scope erfasst `pay_expense_claims` von einem Bankkonto nur die
+Auszahlung als *bereits überwiesen* (ein Tag bis heute, 0.41), und `way` `sepa` wird abgelehnt (403), ebenso
+`pay_supplier_invoice(s)` mit `sepa`. Der Assistent wird angewiesen, eine Datei nur auf ausdrücklichen Wunsch des Menschen zu
+erstellen. Eine zurückgekommene Auszahlung zurückbuchen (`return_expense_payout`, 0.41) und einen Eingang ignorieren
+(`ignore_payment`, 0.41) geben kein Geld frei und brauchen nur `finance:write`, wie `reverse_supplier_payment` und
+`ignore_outgoing_payment`; eine Auslage, die nach einem Rückläufer wieder freigegeben ist, braucht für die neue Auszahlung
+`approvals:decide`.
 
-**Gesundheits- und Sicherheitsdaten folgen der Einstellung „KI-Verarbeitung erlaubt“.** Mit „Nicht vertrauliche Daten“ zählen die Scopes
-`health:read` und `health:write` über MCP nicht, was immer das Token hat:
+**Gesundheits- und Sicherheitsdaten folgen dem Token und der Einstellung „KI-Verarbeitung erlaubt“.** `health:read` und
+`health:write` zählen nur mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, bei einem Token für KI-Assistenten
+außerdem nur, solange die Einstellung auf „Alle Daten“ steht. Sonst
 
-- `get_event_list` lehnt die vertraulichen Listen ab (Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen,
+- lehnt `get_event_list` die vertraulichen Listen ab (Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen,
   Einwilligungen, Änderungen), und `list_event_lists` nennt sie nicht;
-- `get_emergency_contacts` und `save_emergency_contacts` werden abgelehnt;
-- `get_person_form` lässt die Antworten auf vertrauliche Fragen weg (ihre Felder stehen in `hidden`), und
+- werden `get_emergency_contacts` und `save_emergency_contacts` abgelehnt;
+- lässt `get_person_form` die Antworten auf vertrauliche Fragen weg (ihre Felder stehen in `hidden`), und
   `update_person_form` lehnt es ab, sie zu schreiben;
-- `export_person_data` wird abgelehnt, wenn der Export Antworten auf vertrauliche Fragen oder Notfallkontakte
+- wird `export_person_data` abgelehnt, wenn der Export Antworten auf vertrauliche Fragen oder Notfallkontakte
   enthält, die die Person eingetragen hat;
-- `list_public_submissions` zeigt nie Antworten auf vertrauliche Fragen, bei jeder Einstellung.
+- zeigt `list_public_submissions` nie Antworten auf vertrauliche Fragen, bei jeder Einstellung.
 
-Mit „Alle Daten“ zählen die Scopes wie in der REST-API, und jeder Lesezugriff auf vertrauliche Daten steht im Audit-Protokoll.
+Mit dem Schalter und „Alle Daten“ zählen die Scopes, und jeder Lesezugriff auf vertrauliche Daten steht im Audit-Protokoll.
 
 **Die Buchhaltung fragt zweimal.** `reopen_period` wird ohne `confirm` `true` abgelehnt und nennt die Perioden, die mitgeöffnet
 würden; `delete_cost_center` löscht Buchungen nur mit `confirm_count`, der Zahl dieser Buchungen. Der Assistent soll dem Menschen
@@ -892,10 +985,12 @@ löschen.
 
 Voraussetzungen:
 
-1. *Administration → Globale Einstellungen → KI-Assistenten*: **KI-Verarbeitung erlaubt** darf nicht auf „Keine“ stehen. Mit
-   „Nicht vertrauliche Daten“ bleiben Gesundheits- und Sicherheitsdaten über MCP gesperrt, auch mit dem Scope `health:read`.
+1. *Administration → Globale Einstellungen → KI-Assistenten*: **KI-Verarbeitung erlaubt** darf nicht auf „Keine“ stehen (mit
+   „Keine“ wird ein Token für KI-Assistenten auch in der REST-API abgelehnt). Mit „Nicht vertrauliche Daten“ bleiben Gesundheits-
+   und Sicherheitsdaten für es gesperrt, auch mit dem Scope `health:read` und dem Schalter *Gesundheits- und Sicherheitsdaten*.
    Erlauben Sie nur, was Ihre Datenschutzerklärung und ein Vertrag zur Auftragsverarbeitung mit dem KI-Anbieter abdecken.
-2. Ein Token, bei dem **Darf von KI-Assistenten (MCP) verwendet werden** eingeschaltet ist, und nur mit den Scopes, die der Assistent braucht.
+2. Ein Token, bei dem **Darf von KI-Assistenten (MCP) verwendet werden** eingeschaltet ist, und nur mit den Scopes, die der Assistent braucht
+   (und dem Schalter *Gesundheits- und Sicherheitsdaten* nur, wenn er sie lesen muss).
    Der Assistent sieht nur die Tools, die seine Scopes erlauben.
 
 Beispiel für die Konfiguration eines MCP-Clients (das genaue Format hängt vom Client ab):
@@ -914,9 +1009,64 @@ Beispiel für die Konfiguration eines MCP-Clients (das genaue Format hängt vom 
 
 Empfehlung: Geben Sie einem KI-Assistenten `automations:run`, aber nicht `approvals:decide` – er kann Läufe vorbereiten, die
 Freigebenden entscheiden per E-Mail. Geben Sie ihm `automations:write` nur, wenn er Automatisierungen einrichten soll; ohne
-`approvals:decide` bleiben die Freigaben, wie sie sind. Geben Sie `finance:write`, `privacy:write`, `settings:write`,
+`approvals:decide` bleiben die Freigaben, wie sie sind, und es wird kein Geld freigegeben. Geben Sie `finance:write`, `finance:sepa`, `privacy:write`, `settings:write`,
 `roles:write` und `logins:write` nur für die jeweilige Aufgabe und mit einem Ablaufdatum: Damit kann ein Assistent ohne eine zweite
 Person Rechnungen ausstellen und stornieren, Personen anonymisieren, Einstellungen ändern und Anmeldungen sperren.
+
+
+## Parität von REST und MCP: Sonderrechte
+
+Seit 0.40 entscheidet ein Token auf beiden Wegen gleich (Q41): Jede Prüfung sitzt in der REST-API und hängt am **Token** – an
+seinen Scopes und seinen zwei Schaltern –, nie daran, ob die Anfrage über MCP kam. Ein MCP-Tool reicht den Aufruf nur durch:
+
+```
+ KI-Assistent ──tools/call──► MCP-Endpunkt /mcp ──► Tool (reicht durch, prüft nichts)
+                                                      │ dasselbe Token, für das Audit-Protokoll als „mcp“ markiert
+ Anbindung ──────────────────────────────────────────► REST-API /api/v1 ──► Prüfungen: Scopes, Schalter des Tokens
+                                                                              │
+                                                  dieselbe Antwort: 200 / 403 / 422 … mit derselben Meldung
+```
+
+Das Tool macht aus einer Ablehnung einen Fehler mit Status und Antwort, z. B. `HTTP 403: {"message":"A token for AI assistants
+needs the scope approvals:decide to give or take roles."}` – dieselbe Meldung, die die REST-API demselben Token gibt. Der Weg zeigt
+sich nur im Audit-Protokoll (Akteurtyp `mcp` oder `api`). Ein Test (`tests/Feature/Api/RestMcpParityTest.php`) ruft jedes Tool
+über MCP auf, schickt die REST-Anfrage, die das Tool gemacht hat, mit demselben Token noch einmal direkt und vergleicht Status
+und Grund – neue Tools sind ohne Änderung dabei. Außerdem liest er jede Datei der Anwendung: Nur das Audit-Protokoll darf fragen,
+auf welchem Weg eine Anfrage kam, und ein Tool enthält keine eigene Prüfung.
+
+Was mehr braucht als den Scope des Bereichs:
+
+| Aktion | Scopes für jedes Token | Zusätzlich für ein Token für KI-Assistenten | Seit |
+|---|---|---|---|
+| Auslage freigeben, Auslagen auszahlen, Eingangsrechnungen bezahlen (auch durch Buchen eines Zahlungsausgangs des Kontoauszugs als ihre Zahlung) | `finance:write` **und** `approvals:decide` | – | 0.40 (Q43) |
+| Pauschale zuweisen, sofort freigegeben | `finance:write` **und** `approvals:decide` (ohne: die Auslage wartet auf die Freigabe) | – | 0.40 (Q43) |
+| Auslagen als bereits überwiesen oder bar auszahlen (`way` `transferred` / `cash`; ohne `finance:sepa` und ohne `way` wird eine Auszahlung vom Bankkonto als bereits überwiesen erfasst) | `finance:write` **und** `approvals:decide` | – | 0.41 (Q34) |
+| SEPA-Datei (`sepa_xml`) einer Auszahlung oder Zahlung an Lieferant:innen (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **und** `finance:sepa` (ohne den Scope `403`) | – | 0.40, `way` 0.41 |
+| Zurückgekommene Auszahlung zurückbuchen, Eingang ignorieren, Zahlungsausgang als `overpaid` buchen (die Differenz als Vorschuss) – geben kein Geld frei | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
+| Gesundheits- und Sicherheitsdaten lesen oder ändern | `health:read` / `health:write` **und** der Schalter *Gesundheits- und Sicherheitsdaten* | „KI-Verarbeitung erlaubt“ = „Alle Daten“ | 0.40 |
+| Schalter „Buchhaltung verwenden“ | `settings:write` **oder** `finance:write` | – | 0.40 (Q47) |
+| Rollen geben oder nehmen (auch über eine Gruppe mit Rollen) | `roles:write` | `approvals:decide` | 0.34, in REST seit 0.40 |
+| Anmeldung sperren, Sperre aufheben | `logins:write` | `approvals:decide` | 0.34, in REST seit 0.40 |
+| Lieferant:in oder Person eine IBAN oder eine andere geben | `finance:write` (Zusammenführen: `people:write`) | `approvals:decide` | 0.33, in REST seit 0.40 (Zusammenführen: 0.40) |
+| Ändern, wer eine Automatisierung freigibt, oder eine, die ohne Freigabe läuft | `automations:write` | `approvals:decide` | in REST seit 0.40 |
+| `mailing_approval_above`, `expense_four_eyes` ändern | `settings:write` | `approvals:decide` | in REST seit 0.40 |
+| Webhook anlegen, neue Adresse oder neues Geheimnis | `settings:write` | nicht möglich | in REST seit 0.40 |
+| Begründung einer Anmeldesperre lesen | `people:read` (im Audit-Protokoll: `audit:read`) | nicht gezeigt (`null`, auch im Audit-Protokoll) | in REST seit 0.40 |
+| Das Token überhaupt verwenden | – | „KI-Verarbeitung erlaubt“ nicht „Keine“ | in REST seit 0.40 |
+| Aufbewahrungsfristen und die anderen [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung) | lesen: `settings:write` (Aufbewahrung von Belegen und IBAN-Kopien) | – | 0.40 (Q42) |
+
+Beispiel: Die Kassier:in erstellt das Token *Assistent* mit `finance:read`, `finance:write` und dem Schalter *Darf von
+KI-Assistenten verwendet werden*. Der Assistent darf für Kim eine Auslage über 61,70 € eintragen (`create_expense_claim`, 201),
+aber `approve_expense_claim` wird nicht angeboten, und eine Anbindung, die dasselbe Token für
+`POST /expense-claims/12/approve` verwendet, bekommt `403` *„Releasing money needs the scope approvals:decide in addition to
+finance:write: approving an expense claim.“* Die Kassier:in gibt in der Verwaltung frei oder erstellt für eine Anbindung, über die
+ein Mensch bestimmt, ein zweites Token mit `approvals:decide`. Soll diese Anbindung auch die SEPA-Datei der Auszahlung bekommen,
+braucht ihr Token `finance:sepa`; ohne den Scope erfasst `POST /expense-claims/pay` vom Bankkonto nur die Auszahlung (als
+bereits überwiesen, ein Tag bis heute, 0.41) – das passt, wenn das Geld im Online-Banking schon überwiesen wurde.
+
+**BREAKING 0.40** für Anbindungen: Auslagen freigeben und auszahlen und Eingangsrechnungen bezahlen brauchen `approvals:decide`;
+SEPA-Dateien brauchen `finance:sepa` (bestehende Tokens mit `finance:write` und ohne KI-Schalter haben ihn mit dem Update
+bekommen); ein Token mit KI-Schalter trifft die Grenzen oben auch in der REST-API; die Aufbewahrungsfristen sind nur lesbar.
 
 ## Webhooks
 
@@ -960,7 +1110,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Personen: suchen, lesen, anlegen, ändern | ja | ja | ja | – |
 | Kontaktdaten, Erziehungsberechtigte | ja | ja | ja | – |
 | Anmeldung einer Person: Stand, frühe Anmeldung eines Kindes, Notfall-Sperre | ja | ja (Sperre mit `logins:write`) | ja (Sperren und Aufheben brauchen zusätzlich approvals:decide) | – |
-| Wer zahlt, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (Notfallkontakte nur mit „Alle Daten“) | – |
+| Wer zahlt, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Doppelte Einträge: anführen, zusammenführen, als verschieden markieren | ja | ja | ja | – |
 | Mitgliedschaften einer Person (Art zuweisen) | ja | ja | ja | – |
 | Mitgliedschaft für die Dauer einer Veranstaltung (Art je Rolle, Zustimmung), Mitgliederrabatt einer Rolle | ja | ja | ja | – |
@@ -983,10 +1133,10 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Anmeldung, Teilnehmende, Anreise | ja | ja | ja | – |
 | Angebote, Reserveplätze, Vorrang auf der Warteliste | ja | teils (Angebote, Reserveplätze) | teils (wie REST) | REST und MCP: Vorrang auf der Warteliste und Überspringen |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | ja | ja | ja | – |
-| Listen einer Veranstaltung (Teilnehmende, Anwesenheitsliste, Bus, Küche …) | ja | ja (JSON und Dateien; Gesundheitslisten brauchen health:read) | ja (JSON; Gesundheitslisten nur mit „Alle Daten“) | n/a für MCP: Dateien |
+| Listen einer Veranstaltung (Teilnehmende, Anwesenheitsliste, Bus, Küche …) | ja | ja (JSON und Dateien; Gesundheitslisten brauchen health:read) | ja (JSON; Gesundheitslisten wie REST, ein Token für KI-Assistenten nur mit „Alle Daten“) | n/a für MCP: Dateien |
 | Teilnahmebestätigung (PDF) | ja | nein | nein | REST |
 | Formulare: Definition | ja | ja | ja | – |
-| Formulare: Antworten einer Person | ja | ja | ja (vertrauliche Antworten nur mit „Alle Daten“) | – |
+| Formulare: Antworten einer Person | ja | ja | ja (vertrauliche Antworten wie REST, ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Öffentliche Formulare und ihre Einsendungen | ja | teils (lesen, annehmen, ablehnen) | teils (wie REST) | REST und MCP: ein öffentliches Formular anlegen und ändern |
 | Rechnungen: anführen, lesen, PDF, Zahlung erfassen | ja | ja | ja (kein PDF) | entfällt für MCP: Dateien |
 | Rechnungen: ausstellen, senden, stornieren/Gutschrift, Einzelrechnung, ermäßigter Platz | ja | teils (Einzelrechnung, ausstellen, senden, stornieren) | teils (wie REST) | REST und MCP: ermäßigter Platz |
@@ -1003,9 +1153,9 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Buchhaltung: Budgets (je Kostenstelle und je Konto, aus der vorigen Periode übernommen), die Periode eines gebuchten Tages | ja | ja | ja | – |
 | Buchhaltung: Anzahlungen (Liste, anhalten, ins Ergebnis buchen) | ja | ja | ja | – |
 | Noch nicht zugeordnete Zahlungen: auf ein anderes Konto buchen, ignorieren | ja | teils (auf ein anderes Konto buchen) | teils (wie REST) | REST und MCP: eine Zeile ignorieren |
-| Auslagen, Vorschüsse | ja | ja (ohne Belegdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert; eine neue IBAN nur mit `approvals:decide`) | MCP: keine Dateien |
+| Auslagen, Vorschüsse | ja | ja (ohne Belegdateien; SEPA-Datei als Text mit `finance:sepa`) | ja (wie REST, IBAN maskiert) | MCP: keine Dateien |
 | Pauschalen einer Veranstaltung: Liste, ändern, übernehmen, zuweisen | ja | ja | ja | – |
-| Adressbuch (Organisationen), Eingangsrechnungen | ja | ja (ohne Rechnungsdateien; SEPA-Datei als Text) | ja (ohne SEPA-Datei, IBAN maskiert; eine neue IBAN nur mit `approvals:decide`) | REST und MCP: Rechnungsdatei, Fälligkeit ändern |
+| Adressbuch (Organisationen), Eingangsrechnungen | ja | ja (ohne Rechnungsdateien; SEPA-Datei als Text mit `finance:sepa`) | ja (wie REST, IBAN maskiert) | REST und MCP: Rechnungsdatei, Fälligkeit ändern |
 | Anlagen, Abschreibungen | ja | ja | ja | – |
 | Zahlungsausgänge des Kontoauszugs: zuordnen, buchen, ignorieren, nicht auf dem Auszug | ja | ja (der Auszug wird in der Verwaltung importiert) | ja | REST und MCP: Bankimport (eine Datei) |
 | Mailvorlagen: lesen, Vorschau, ändern | ja | ja | ja | – |
@@ -1021,7 +1171,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Statistik, Zahlen des Dashboards | ja | ja | ja | – |
 | Einstellungen | ja | ja | ja (mailing_approval_above braucht approvals:decide) | – |
 | Audit-Protokoll (mit den Kategorien und ihrem Filter) | ja | ja | ja | – |
-| Einwilligungen, Löschanfragen, Datenexport, anonymisieren | ja | ja (Lauf zur Aufbewahrung in der Verwaltung) | ja (Export mit Gesundheits- oder Sicherheitsdaten nur mit „Alle Daten“) | – |
+| Einwilligungen, Löschanfragen, Datenexport, anonymisieren | ja | ja (Lauf zur Aufbewahrung in der Verwaltung) | ja (Export mit Gesundheits- oder Sicherheitsdaten wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Benachrichtigungen (eigene Abonnements) | ja | entfällt (nur in der Verwaltung) | nein | gehören der angemeldeten Person |
 | Webhooks | ja | ja | teils (anführen, umbenennen, Ereignisse, schalten, löschen) | entfällt für MCP: anlegen, Adresse und Signatur-Geheimnis (absichtlich nicht für einen Assistenten) |
 | API-Tokens, Systemstatus, Datensicherungen, Update, Upgrade | ja | nein | nein | entfällt (absichtlich nur in der Verwaltung) |

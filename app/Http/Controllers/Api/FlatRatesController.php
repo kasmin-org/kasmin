@@ -8,6 +8,8 @@ use App\Models\ExpenseClaim;
 use App\Models\Person;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\FlatRates;
+use App\Support\Api\Amount;
+use App\Support\Api\ApiContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -40,14 +42,14 @@ class FlatRatesController extends ApiController
             'rates' => ['present', 'array', 'max:50'],
             'rates.*.id' => ['sometimes', 'nullable', 'integer', 'distinct'],
             'rates.*.name' => ['required', 'string', 'max:80'],
-            'rates.*.amount' => ['required', 'numeric', 'min:0.01', 'max:100000'],
+            'rates.*.amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'],
             'rates.*.unit' => ['sometimes', 'nullable', 'string', 'max:'.EventFlatRate::UNIT_LENGTH],
             'rates.*.account' => ['sometimes', 'nullable'],
             'rates.*.cost_center' => ['sometimes', 'nullable'],
         ]);
         $rates = [];
         foreach (array_values($data['rates']) as $i => $rate) {
-            $rates[] = ['id' => $rate['id'] ?? null, 'name' => (string) $rate['name'], 'amount_cents' => (int) round(((float) $rate['amount']) * 100), 'unit' => $rate['unit'] ?? null,
+            $rates[] = ['id' => $rate['id'] ?? null, 'name' => (string) $rate['name'], 'amount_cents' => Amount::cents($rate['amount']), 'unit' => $rate['unit'] ?? null,
                 'account_id' => $this->expenseAccountRef($rate['account'] ?? null, "rates.{$i}.account"), 'cost_center_id' => $this->costCenterRef($rate['cost_center'] ?? null, "rates.{$i}.cost_center")];
         }
         try {
@@ -76,7 +78,8 @@ class FlatRatesController extends ApiController
     /**
      * Assigns a flat rate to a person (public id), once per rate, with a quantity (not for a fixed amount without a unit), an optional note
      * and the day (default: the last day of the event, not after today). The answer is the expense claim: approved at once
-     * when the owner of the token may approve it (not with the four-eyes principle on), otherwise submitted.
+     * when the token has approvals:decide (Q43) and its owner may approve it (not with the four-eyes principle on),
+     * otherwise submitted.
      */
     public function assign(Request $request, int $rate): JsonResponse
     {
@@ -90,7 +93,7 @@ class FlatRatesController extends ApiController
         $user = auth()->user();
         abort_unless($user instanceof Person, 401);
         try {
-            $claim = app(FlatRates::class)->assign($model, $person, $data['quantity'] ?? 1, $user, $data['note'] ?? null, $data['date'] ?? null);
+            $claim = app(FlatRates::class)->assign($model, $person, $data['quantity'] ?? 1, $user, $data['note'] ?? null, $data['date'] ?? null, ApiContext::allows('approvals:decide'));
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

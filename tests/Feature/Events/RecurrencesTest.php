@@ -485,6 +485,7 @@ class RecurrencesTest extends TestCase
     {
         $admin = $this->admin();
         $token = ApiToken::issue($admin, 'test', ['events:read', 'events:write'], mcp: true)['plain'];
+        Settings::set('ai_processing', 'non_confidential'); // a token for AI assistants is refused on REST too while AI processing is off (0.40)
         $reader = ApiToken::issue($admin, 'reader', ['events:read'])['plain'];
         $auth = ['Authorization' => 'Bearer '.$token];
         $id = $this->evening->public_id;

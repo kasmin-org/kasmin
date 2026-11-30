@@ -395,7 +395,7 @@ class GroupRolesTest extends TestCase
         $this->withToken($roles)->postJson('/api/v1/groups/'.$dynamic->id.'/roles', ['role' => 'counsellor'])->assertUnprocessable();
         $this->withToken($roles)->patchJson('/api/v1/groups/'.$group->id, ['kind' => 'dynamic'])->assertUnprocessable();
 
-        // Via MCP also approvals:decide.
+        // A token for AI assistants also needs approvals:decide.
         $call = fn (string $token, string $tool, array $args) => $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $tool, 'arguments' => $args]]);
         Settings::set('ai_processing', 'non_confidential');

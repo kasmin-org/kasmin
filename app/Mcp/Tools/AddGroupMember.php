@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('add_group_member')]
-#[Description('Adds a person to a manual group. A group with roles (see list_group_roles) gives the person these rights: then the token needs roles:write and, via MCP, approvals:decide; ask the human first.')]
+#[Description('Adds a person to a manual group. A group with roles (see list_group_roles) gives the person these rights: then the token needs roles:write and, as a token for AI assistants, approvals:decide; ask the human first.')]
 class AddGroupMember extends ApiTool
 {
     public const ENDPOINT = ['POST', '/groups/{group}/members'];

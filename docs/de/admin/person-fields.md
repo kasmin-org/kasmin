@@ -280,7 +280,8 @@ Werte brauchen, und dem Platzhalter), Felder ändern mit `settings:write`, die W
 `assign_person_numbers`, `create_person_field`, `update_person_field`, `delete_person_field` (mit `portal`). Auch die
 anderen Stellen nehmen Felder: `get_event_list` (`fields`), `create_group` / `update_group` (Regeln), `import_preview` /
 `import_people` (Spalten `field:…`), `save_form_definition` (Fragen der Art `person_field`). Ein Feld des Bereichs
-*Sicherheit* braucht `health:read` / `health:write` und über MCP die KI-Einstellung „Alle Daten“.
+*Sicherheit* braucht `health:read` / `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, bei einem
+Token für KI-Assistenten außerdem die KI-Einstellung „Alle Daten“ (in REST und über MCP gleich, seit 0.40).
 
 ## Grenzen
 

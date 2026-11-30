@@ -115,7 +115,8 @@ ones – not Alex's, because Alex is no legal guardian of Lou.
 Where: in the portal *Emergency contacts* (own contacts and the order of the legal guardians of each own child), in the
 administration on the person page (section *Emergency contacts*, with the right for safety data – like the emergency list),
 with REST `GET/PUT /people/{id}/emergency-contacts` or MCP `get_emergency_contacts` / `save_emergency_contacts` (scopes
-`people:read` / `people:write` and `health:read` / `health:write`; via MCP only when AI processing of all data is allowed).
+`people:read` / `people:write` and `health:read` / `health:write` with the switch *Health and safety data* of the token; a token
+for AI assistants only while AI processing of all data is allowed).
 The lists *Emergency contacts*, the camp folder and the safety sheets show the same order.
 
 ## How many legal guardians

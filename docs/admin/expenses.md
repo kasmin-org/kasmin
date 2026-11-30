@@ -407,7 +407,21 @@ with the advance, the returns cancel the rest.
 lost: *Settle* with 70.00 given back books *Cash* to *Advances (Sam)* 70.00 and the write-off of 2.50 on the account and cost
 centre chosen in the form, e.g. *Food* in the standard cost centre.
 
-REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). An AI assistant never
-gets the SEPA file and sees IBANs only masked. Via MCP Kasmin makes no SEPA file at all: `pay_expense_claims` from a bank account
-records the payout as a transfer (a human has paid it in online banking) – a file nobody gets would leave the claims paid in Kasmin
-and the money never sent.
+REST and MCP: see [REST API](api.md) (`/expense-claims`, `/advances`, `/advances/{id}/returns`). IBANs are only shown
+masked. Since 0.40 the same token decides alike on both ways:
+
+- **Approving and paying out releases money** and needs `approvals:decide` in addition to `finance:write`, for every token
+  (Q43). Assigning a flat rate with a token without it makes a claim that waits for the approval in the admin interface.
+- **The SEPA file** of a payout from a bank account comes back in `sepa_xml` only when the token has `finance:sepa`, which a
+  human gives it when creating it (`way` `sepa`, 0.41: `403` without it). Without it and without `way`, a payout from a bank
+  account is recorded as *already transferred* (a human has paid it in online banking; a day up to today, 0.41) – a file
+  nobody uploads would leave the claims paid in Kasmin and the money never sent. `way` `transferred` and `cash` need no
+  `finance:sepa`.
+- **Booking back a payout that came back** (`return_expense_payout`, 0.41) needs `finance:write` only: it releases no money,
+  the claim is approved again and paying it out anew needs `approvals:decide` again.
+- A **new or other IBAN** of a person (`create_expense_claim` with `iban`) needs `approvals:decide` for a token for AI
+  assistants.
+
+Example: Kim's claim of 61.70 is approved. A token with `finance:write` alone gets `403` for `POST /expense-claims/pay`; with
+`approvals:decide` the payout is booked (*Expenses to pay back (Kim)* to *Bank* 61.70) without a file; with `finance:sepa` as
+well the answer also has the SEPA file with one transfer of 61.70.

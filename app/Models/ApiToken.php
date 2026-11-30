@@ -17,15 +17,19 @@ use Illuminate\Support\Str;
  * @property string $prefix
  * @property list<string> $scopes
  * @property bool $mcp
+ * @property bool $safety_data
  * @property Carbon|null $expires_at
  * @property Carbon|null $last_used_at
  * @property Carbon|null $revoked_at
  */
 class ApiToken extends Model
 {
-    /** Scopes; health data, deciding approvals, settings, roles, anonymising and locking logins are separate and off by default (X03, AP02, S02, V17). */
+    /**
+     * Scopes; health data, deciding approvals, settings, roles, anonymising, locking logins and SEPA files are separate and
+     * off by default (X03, AP02, S02, V17, Q41). Tokens are only made in the admin interface, so only a human gives them.
+     */
     public const SCOPES = [
-        'people:read', 'people:write', 'events:read', 'events:write', 'finance:read', 'finance:write',
+        'people:read', 'people:write', 'events:read', 'events:write', 'finance:read', 'finance:write', 'finance:sepa',
         'mail:read', 'mail:write', 'automations:read', 'automations:write', 'automations:run', 'approvals:decide',
         'import:write', 'audit:read', 'health:read', 'health:write', 'settings:write', 'roles:write', 'privacy:write', 'logins:write',
     ];
@@ -34,7 +38,7 @@ class ApiToken extends Model
 
     protected function casts(): array
     {
-        return ['scopes' => 'array', 'mcp' => 'boolean', 'expires_at' => 'datetime', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime'];
+        return ['scopes' => 'array', 'mcp' => 'boolean', 'safety_data' => 'boolean', 'expires_at' => 'datetime', 'last_used_at' => 'datetime', 'revoked_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Person, $this> */
@@ -44,17 +48,20 @@ class ApiToken extends Model
     }
 
     /**
-     * Creates a token; the plain value is returned once and never stored.
+     * Creates a token; the plain value is returned once and never stored. $safetyData is the switch "Health and safety
+     * data" (Q41): the scopes health:read and health:write count only with it; null switches it on when one of them is given.
      *
      * @param  list<string>  $scopes
      * @return array{token: ApiToken, plain: string}
      */
-    public static function issue(Person $person, string $name, array $scopes, bool $mcp = false, ?Carbon $expiresAt = null): array
+    public static function issue(Person $person, string $name, array $scopes, bool $mcp = false, ?Carbon $expiresAt = null, ?bool $safetyData = null): array
     {
         $plain = 'kas_'.Str::random(48);
+        $scopes = array_values(array_intersect($scopes, self::SCOPES));
         $token = self::query()->create([
             'person_id' => $person->id, 'name' => $name, 'token_hash' => hash('sha256', $plain), 'prefix' => substr($plain, 0, 10),
-            'scopes' => array_values(array_intersect($scopes, self::SCOPES)), 'mcp' => $mcp, 'expires_at' => $expiresAt,
+            'scopes' => $scopes, 'mcp' => $mcp, 'expires_at' => $expiresAt,
+            'safety_data' => $safetyData ?? array_intersect($scopes, ['health:read', 'health:write']) !== [],
         ]);
 
         return ['token' => $token, 'plain' => $plain];

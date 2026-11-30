@@ -8,6 +8,7 @@ use App\Models\FixedAsset;
 use App\Models\Person;
 use App\Support\Accounting\FixedAssets;
 use App\Support\Api\AccountingPresenter;
+use App\Support\Api\Amount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -86,7 +87,7 @@ class FixedAssetsController extends AccountingController
         $this->scope('finance:write');
         $model = FixedAsset::query()->findOrFail($asset);
         $data = $request->validate([
-            'date' => ['required', 'date'], 'proceeds' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000000'], 'account' => ['sometimes', 'nullable'],
+            'date' => ['required', 'date'], 'proceeds' => ['sometimes', 'nullable', 'numeric', Amount::rule(), 'min:0', 'max:100000000'], 'account' => ['sometimes', 'nullable'],
             'note' => ['sometimes', 'nullable', 'string', 'max:1000'],
         ]);
         $proceeds = isset($data['proceeds']) ? $this->cents($data['proceeds']) : 0;
@@ -112,9 +113,9 @@ class FixedAssetsController extends AccountingController
         $required = $create ? ['required'] : ['sometimes'];
 
         return [
-            'name' => [...$required, 'string', 'max:120'], 'acquired_on' => [...$required, 'date'], 'cost' => [...$required, 'numeric', 'min:0.01', 'max:100000000'],
+            'name' => [...$required, 'string', 'max:120'], 'acquired_on' => [...$required, 'date'], 'cost' => [...$required, 'numeric', Amount::rule(), 'min:0.01', 'max:100000000'],
             'useful_life_years' => [...$required, 'integer', 'min:1', 'max:100'], 'account' => ['sometimes', 'nullable'], 'depreciation_account' => ['sometimes', 'nullable'],
-            'cost_center' => ['sometimes', 'nullable'], 'opening_value' => ['sometimes', 'nullable', 'numeric', 'min:0', 'max:100000000'], 'note' => ['sometimes', 'nullable', 'string', 'max:2000'],
+            'cost_center' => ['sometimes', 'nullable'], 'opening_value' => ['sometimes', 'nullable', 'numeric', Amount::rule(), 'min:0', 'max:100000000'], 'note' => ['sometimes', 'nullable', 'string', 'max:2000'],
         ];
     }
 

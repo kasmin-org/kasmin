@@ -15,7 +15,7 @@ use RuntimeException;
 /**
  * Legal guardians of a person, the paying legal guardian (R2) and the further emergency contacts of a person. Scopes:
  * people:read, people:write; emergency contacts are safety data like the emergency list of an event and also need
- * health:read (writing: health:write) – via MCP only when the organisation allows the AI processing of all data (MI12). The same rules as the admin interface and the portal (Guardianships); without children and
+ * health:read (writing: health:write) and the switch "Health and safety data" of the token – a token for AI assistants only while the organisation allows the AI processing of all data (MI12, Q41). The same rules as the admin interface and the portal (Guardianships); without children and
  * legal guardians (setting use_children, V6) no new legal guardian can be added.
  */
 class GuardiansController extends ApiController

@@ -40,8 +40,8 @@ class AutomationsController extends ApiController
     /**
      * Changes what the automation form allows: name, active, mode, max_items, approvals_needed, approver_roles,
      * trigger, trigger_config and config (each of the two objects replaces the stored one). The action cannot be
-     * changed, so standard automations stay standard. Names are unique. Via MCP, changes that touch an approval also need the
-     * scope approvals:decide (see AutomationInput::protect).
+     * changed, so standard automations stay standard. Names are unique. For a token for AI assistants, changes that touch an approval
+     * also need the scope approvals:decide (see AutomationInput::protect).
      */
     public function update(Request $request, string $automation): JsonResponse
     {

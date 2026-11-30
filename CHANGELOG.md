@@ -34,6 +34,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **New help page "Correcting mistakes" / "Fehler korrigieren"** with every case: only Kasmin is wrong → cancel and record anew;
   money really flowed wrongly → the booking stays, the difference is a credit, receivable or advance.
 
+- **Report "Open advances on a day"** (*Accounting → Reports*): every advance handed out by the day with person, handed out on,
+  purpose, amount and what is open on that day, from the books; in the report pack when there are open advances on the last day;
+  REST `GET /accounting/reports/advances?date=…`, MCP `get_report` with `advances`.
+
 ### Changed
 
 - **Income and expenditure account: invoices from before the start are income (Q9).** An invoice issued before the start of the

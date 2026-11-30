@@ -115,6 +115,10 @@ Regeln, damit niemand erziehungsberechtigt für ein fremdes Kind wird:
 
 Anträge, die auf eine Freigabe warten, zeigen Adresse und genannte erziehungsberechtigte Person unter *Veranstaltungen →
 Formulare → Einsendungen* und in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` hat `ask_address`.
+Eine Website, die das Formular über die öffentliche API schickt (`POST /api/v1/public/forms/{slug}`), wird seit 0.39.1 dasselbe
+gefragt: `GET /api/v1/public/forms/{slug}` nennt `ask_address` und `minors_born_after`, und die Einsendung einer
+minderjährigen Person ohne `guardian_first_name`, `guardian_last_name`, `guardian_email` und `guardian_consent` – oder ohne
+eine verlangte Adresse – wird mit 422 abgelehnt (vorher nahm die API beides ohne an).
 
 ## Erwachsene und Gäste
 

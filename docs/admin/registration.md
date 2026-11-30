@@ -104,7 +104,10 @@ Rules, so that nobody becomes the legal guardian of a stranger:
   stays Mia's; the invoice of the balance goes to Sam.
 
 Applications that wait for an approval show the address and the named legal guardian under *Events → Forms → Submissions*
-and in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` has `ask_address`.
+and in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` has `ask_address`. A website that sends the form
+through the public API (`POST /api/v1/public/forms/{slug}`) is asked the same since 0.39.1: `GET /api/v1/public/forms/{slug}`
+names `ask_address` and `minors_born_after`, and a minor's submission without `guardian_first_name`, `guardian_last_name`,
+`guardian_email` and `guardian_consent` – or a required address – is refused with 422 (before, the API took both without).
 
 ## Adults and guests
 

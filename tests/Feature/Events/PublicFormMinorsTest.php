@@ -360,4 +360,24 @@ class PublicFormMinorsTest extends TestCase
         $this->get('/admin/public-submissions')->assertOk()->assertSee('Mia');
         $this->assertSame($form->id, PublicForm::query()->where('slug', 'apply')->value('id'));
     }
+
+    /**
+     * The public REST API of the forms (for websites) asks what the page asks (0.39.1): the address as the form says and the
+     * legal guardian of a minor – a website could send a minor's registration without one before.
+     */
+    public function test_the_public_api_asks_for_the_address_and_the_legal_guardian_too(): void
+    {
+        $this->form('required');
+        $this->getJson('/api/v1/public/forms/quest')->assertOk()->assertJsonPath('data.ask_address', 'required')->assertJsonPath('data.minors_born_after', '2009-03-01');
+        $mia = ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'birth_date' => '2014-05-05', 'privacy' => true];
+        $address = ['street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown'];
+        $this->postJson('/api/v1/public/forms/quest', $mia)->assertUnprocessable()->assertJsonValidationErrors(['street', 'city', 'guardian_first_name', 'guardian_email', 'guardian_consent']);
+        $this->postJson('/api/v1/public/forms/quest', $mia + $address)->assertUnprocessable()->assertJsonValidationErrors(['guardian_email']);
+        $this->postJson('/api/v1/public/forms/quest', $mia + $address + $this->guardian())->assertStatus(202);
+        $this->confirmSubmission();
+
+        $person = Person::query()->where('first_name', 'Mia')->sole();
+        $this->assertSame('Garden lane 4', $person->street);
+        $this->consentToken(); // the legal guardian is asked, as from the page
+    }
 }

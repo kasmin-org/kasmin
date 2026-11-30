@@ -119,6 +119,29 @@ class WaitingMovesTest extends TestCase
         $this->assertBalanced();
     }
 
+    /**
+     * Review 0.42 (F3): only a change keeps its day. A move that waited before the update to 0.42 (no day kept) is not given
+     * the day of a nightly run that could not book it either: it is booked on the day the period is created, as documented.
+     */
+    public function test_a_run_without_a_change_keeps_no_day(): void
+    {
+        $invoice = $this->invoice();
+        $payment = $this->unclear();
+        $this->travelTo(Carbon::parse('2028-01-05 09:00'));
+        app(Payments::class)->assign($payment, $invoice);
+        Payment::query()->whereKey($payment->id)->update(['move_due_on' => null]); // as if it had waited since before 0.42
+
+        $this->travelTo(Carbon::parse('2028-01-08 02:00'));
+        app(DocumentBookings::class)->backfill();
+        $this->assertNull(Payment::query()->find($payment->id)?->move_due_on, 'the nightly run keeps no day');
+
+        $this->travelTo(Carbon::parse('2028-01-12 10:00'));
+        app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $this->assertSame('2028-01-12', JournalEntry::query()->where('kind', 'credit')->sole()->date->toDateString());
+        $this->assertSame([0, 0], [$this->balance('receivables'), $this->balance('suspense')]);
+        $this->assertBalanced();
+    }
+
     public function test_the_api_shows_the_day_a_move_waits_with(): void
     {
         $invoice = $this->invoice();

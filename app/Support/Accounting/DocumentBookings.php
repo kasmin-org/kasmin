@@ -276,7 +276,9 @@ class DocumentBookings
             $day = $chosen->max($root->paid_on);
         } else {
             $day = $this->intendedDay($root, $changedOn)->max($root->paid_on);
-            $waiting = $day->toDateString(); // kept with the payment if the day has no open period yet (Q28)
+            // Kept with the payment if the day has no open period yet (Q28) – only the day of a change: a run without one (the
+            // nightly run, "Book missing documents") leaves the day kept, or none for a move that waited before 0.42.
+            $waiting = $changedOn !== null ? $day->toDateString() : null;
         }
         $entry = $this->journal->post([
             'date' => $day, 'text' => $text, 'receipt' => $numbers !== '' ? mb_substr($numbers, 0, 120) : null,

@@ -523,7 +523,7 @@ class BankReconciliation
             ->where('journal_entries.source_type', (new OutgoingPayment)->getMorphClass())->whereColumn('journal_entries.source_id', 'outgoing_payments.id');
         OutgoingPayment::query()->whereDate('booked_on', '>=', Carbon::parse((string) $first)->toDateString())
             ->where(fn ($query) => $query->whereIn('status', OutgoingPayment::OPEN)->orWhereExists($booked))
-            ->orderBy('booked_on')->orderBy('id')->lazyById(200)->each(function (OutgoingPayment $line) use (&$made) {
+            ->lazyById(200)->each(function (OutgoingPayment $line) use (&$made) { // in the order of the ids only: lazyById pages by the id
                 try {
                     $made += DB::transaction(function () use ($line) {
                         $this->lock($line);

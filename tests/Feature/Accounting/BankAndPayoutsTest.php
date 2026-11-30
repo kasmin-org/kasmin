@@ -460,4 +460,23 @@ class BankAndPayoutsTest extends TestCase
         $this->assertSame(1, Payment::query()->where('amount_cents', 6170)->count());
         $this->assertBalanced();
     }
+
+    // ---------------------------------------------------------------- review before the release
+
+    /** More lines than one page of the backfill, imported newest first (as many banks export): every one is booked. */
+    public function test_the_backfill_books_every_line_also_beyond_its_first_page(): void
+    {
+        Period::query()->delete(); // imported before the period exists: they wait for the backfill
+        $bank = Account::system('bank');
+        $start = Carbon::parse('2027-01-02');
+        foreach (range(0, 200) as $i) {
+            OutgoingPayment::query()->create(['account_id' => $bank->id, 'booked_on' => $start->copy()->addDays(200 - $i)->toDateString(), 'amount_cents' => 100 + $i,
+                'hash' => hash('sha256', 'line'.$i), 'status' => 'unmatched']);
+        }
+        $this->assertSame(0, JournalEntry::query()->count());
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31'); // books what waits
+        $this->assertSame(201, JournalEntry::query()->where('kind', BankReconciliation::UNCLEAR)->count(), 'one booking per line, none left out');
+        $this->assertSame(-(int) OutgoingPayment::query()->sum('amount_cents'), $this->balance('bank'));
+        $this->assertSame(0, $this->bank->backfill(), 'nothing left to book');
+    }
 }

@@ -157,6 +157,7 @@ return [
         // Q33: eine Auszahlung kam zurück; Q34: ohne SEPA-Datei ausbezahlt.
         'expense_return_none' => 'Diese Auszahlung ist nicht gebucht (sie war vor dem Start der Buchhaltung): Es gibt nichts zurückzubuchen.',
         'expense_return_confirmed' => 'Der Kontoauszug zeigt diese Auszahlung: Das Geld hat das Konto verlassen. Wählen Sie den Eingang, mit dem die Bank es zurückgeschickt hat (importieren Sie zuerst den Auszug damit).',
+        'expense_return_suggested' => 'Für diese Auszahlung ist eine Zeile des Kontoauszugs vorgeschlagen. Ist sie diese Auszahlung, bestätigen Sie sie zuerst unter Zahlungsausgänge und wählen Sie dann das zurückgekommene Geld; ist sie es nicht, ordnen Sie sie zuerst anders zu oder ignorieren Sie sie.',
         'expense_return_payment' => 'Das zurückgekommene Geld muss ein noch nicht zugeordneter Eingang über denselben Betrag (:amount) auf dem Bankkonto der Auszahlung sein, am Tag der Auszahlung oder danach.',
         'expense_way' => 'Bar ausbezahlt wird eine Auslage nur aus einem Kassakonto, mit SEPA-Datei oder als bereits überwiesen nur von einem Bankkonto.',
         'expense_way_future' => 'Geld, das schon überwiesen oder übergeben wurde, hat ein Datum in der Vergangenheit (spätestens heute).',

@@ -9,6 +9,7 @@ use App\Models\Event;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\OutgoingPayment;
 use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Person;
@@ -368,6 +369,12 @@ class ExpenseClaims
                 ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first() ?? throw AccountingException::because('expense_return_none');
             $confirmed = BankReconciliation::confirms($entry, true);
             $bank = $entry->lines->firstWhere('credit_cents', '>', 0)?->account_id;
+            // A line of the statement suggested for this payout: decided first – booked back now, the line (the money that
+            // left) could no longer be matched with it and would wait on "Unclear payments".
+            if (! $confirmed && OutgoingPayment::query()->where('status', 'suggested')->where('account_id', $bank)->get(['id', 'suggestion'])
+                ->contains(fn (OutgoingPayment $l) => in_array($entry->id, array_map('intval', (array) $l->suggestion), true))) {
+                throw AccountingException::because('expense_return_suggested');
+            }
             $payment = null;
             if ($returned !== null) {
                 $payment = Payment::query()->whereKey($returned)->lockForUpdate()->first();

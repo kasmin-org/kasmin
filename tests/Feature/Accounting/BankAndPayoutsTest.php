@@ -422,6 +422,25 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
+    /** A line suggested for the payout is decided first: booked back, the payout could no longer be matched with it. */
+    public function test_a_payout_with_a_suggested_line_is_not_booked_back_before_the_line_is_decided(): void
+    {
+        $kim = $this->claim();
+        $this->claims->payOut([$kim], Account::system('bank'), '2027-07-01', 'transferred', false, $this->treasurer); // no file: the amount alone
+        $this->import(['02.07.2027;-61,70;Refund;Somebody;', '06.07.2027;61,70;Return;Bank;']);
+        $line = $this->line(6170);
+        $back = Payment::query()->where('amount_cents', 6170)->sole();
+        $this->assertSame('suggested', $line->status);
+        $this->refused(fn () => $this->claims->returnPayout($kim, 'Account closed', $this->treasurer), 'is suggested for this payout');
+        $this->refused(fn () => $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, $back->id), 'is suggested for this payout');
+        $this->assertSame('paid', $kim->refresh()->status);
+
+        $this->bank->match($line, [], $this->treasurer);
+        $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, $back->id);
+        $this->assertSame([0, 0, 'matched'], [$this->balance('bank'), $this->balance('suspense'), $line->refresh()->status], 'as the statement, nothing waits');
+        $this->assertBalanced();
+    }
+
     /** The money that came back stays known: importing the statement again (e.g. an overlapping export) does not bring it in twice. */
     public function test_the_money_of_a_payout_that_came_back_is_not_imported_again(): void
     {

@@ -334,6 +334,12 @@ Scopes `finance:read` / `finance:write`.
   other asset or another own bank or cash account), `cost_center` (for income and expenses), `text` and `date` (default
   the day of the payment, or today when its period is closed; it needs an open period). The answer has
   `booked_elsewhere`. MCP: `book_payment_elsewhere`.
+- `POST /payments/{number}/ignore` (0.41) removes a payment that is no payment of this account – imported from the wrong
+  statement, or money the bank sent back –, as *Ignore* in the admin interface, with the same right (`finance:write`): only
+  a payment that is not assigned yet (`match` `unmatched` or `suggested`), not a part split off another one. Its booking on
+  *Unclear payments* is booked back first (on its day while that period is open, else today; `422` when that day has no open
+  period). Logged as `payment.ignored`. Importing the statement again brings it back. The answer has `id`, `amount`,
+  `paid_on` and `ignored`. MCP: `ignore_payment`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` with `date` (the day of
   the bank transfer, not in the future), `POST /refunds/{number}/keep` when the payer keeps the credit.
   `credit_of` is the person the credit belongs to, as for payments.
@@ -473,8 +479,16 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` and `date` – the day of the booking, by default the date
   of the receipt or today when its period is closed), `POST /expense-claims/{id}/reject` with
   `reason` (mailed to the person), `POST /expense-claims/{id}/donate` (the person waives the refund).
-- `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date` and `per_person`: books
-  the payout and mails the people. From a bank account the answer has the SEPA file in `sepa_xml` (not via MCP).
+- `POST /expense-claims/pay` with `claims` (ids), `account` (id, or `bank` / `cash`), `date`, `per_person` and `way`
+  (0.41): `sepa` (from a bank account, the answer has the SEPA file in `sepa_xml`; not via MCP), `transferred` (from a bank
+  account, already transferred in online banking: no file, `date` up to today) or `cash` (from a cash account, `date` up to
+  today); without `way` it follows from the account. Books the payout and mails the people. A way that does not fit the
+  account answers `422`.
+- `POST /expense-claims/{id}/return` (0.41) with `reason` and `payment`: a payout that came back (the bank did not carry it
+  out, or sent the money back). The payout is booked back, the claim is `approved` again and can be paid out anew (also to a
+  corrected IBAN). If the statement shows the payout, `payment` is required: the id of the incoming payment with which the
+  money came back (not assigned, the same amount, the bank account of the payout); it is taken off *Unclear payments*.
+  MCP: `return_expense_payout`.
 - `GET /advances` (`settled`, `person`; each with `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) books a return in parts: the advance stays

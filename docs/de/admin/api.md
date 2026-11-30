@@ -344,6 +344,12 @@ Scopes `finance:read` / `finance:write`.
   Verbindlichkeits- oder sonstiges Vermögenskonto oder ein anderes eigenes Bank- oder Kassakonto), `cost_center` (bei Erträgen und
   Aufwänden), `text` und `date` (ohne Angabe der Zahlungstag bzw. heute, wenn dessen Periode abgeschlossen ist; er braucht eine
   offene Periode). Die Antwort enthält `booked_elsewhere`. MCP: `book_payment_elsewhere`.
+- `POST /payments/{number}/ignore` (0.41) entfernt eine Zahlung, die keine Zahlung dieses Kontos ist – aus dem falschen
+  Auszug importiert oder Geld, das die Bank zurückgeschickt hat –, wie *Ignorieren* in der Verwaltung und mit demselben Recht
+  (`finance:write`): nur eine Zahlung, die noch nicht zugeordnet ist (`match` `unmatched` oder `suggested`), kein abgeteilter
+  Teil. Ihre Buchung auf *Ungeklärte Zahlungen* wird vorher zurückgebucht (an ihrem Tag, solange die Periode offen ist, sonst
+  heute; `422`, wenn dieser Tag keine offene Periode hat). Protokolliert als `payment.ignored`. Ein neuer Import des Auszugs
+  bringt sie zurück. Die Antwort enthält `id`, `amount`, `paid_on` und `ignored`. MCP: `ignore_payment`.
 - `GET /refunds` (`status` = `proposed`, `done`, `declined`), `POST /refunds/{number}/done` mit `date` (der Tag der
   Überweisung, nicht in der Zukunft), `POST /refunds/{number}/keep`, wenn die zahlende Person das Guthaben behält.
   `credit_of` ist die Person, der das Guthaben gehört, wie bei Zahlungen.
@@ -491,9 +497,16 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 - `POST /expense-claims/{id}/approve` (optional `account`, `cost_center` und `date` – der Tag der Buchung, ohne Angabe das Datum
   des Belegs bzw. heute, wenn dessen Periode abgeschlossen ist), `POST /expense-claims/{id}/reject` mit
   `reason` (geht per Mail an die Person), `POST /expense-claims/{id}/donate` (die Person verzichtet auf die Erstattung).
-- `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date` und `per_person`: bucht die
-  Auszahlung und schickt den Personen eine Mail. Von einem Bankkonto enthält die Antwort die SEPA-Datei in `sepa_xml`
-  (nicht über MCP).
+- `POST /expense-claims/pay` mit `claims` (IDs), `account` (ID oder `bank` / `cash`), `date`, `per_person` und `way`
+  (0.41): `sepa` (von einem Bankkonto, die Antwort enthält die SEPA-Datei in `sepa_xml`; nicht über MCP), `transferred` (von
+  einem Bankkonto, bereits im Online-Banking überwiesen: keine Datei, `date` höchstens heute) oder `cash` (aus einem
+  Kassakonto, `date` höchstens heute); ohne `way` ergibt er sich aus dem Konto. Bucht die Auszahlung und schickt den Personen
+  eine Mail. Ein Weg, der nicht zum Konto passt, ergibt `422`.
+- `POST /expense-claims/{id}/return` (0.41) mit `reason` und `payment`: eine Auszahlung, die zurückkam (Rückläufer: die Bank
+  hat sie nicht ausgeführt oder das Geld zurückgeschickt). Die Auszahlung wird zurückgebucht, die Auslage ist wieder
+  `approved` und kann neu ausbezahlt werden (auch auf eine korrigierte IBAN). Zeigt der Kontoauszug die Auszahlung, ist
+  `payment` nötig: die ID des Eingangs, mit dem das Geld zurückkam (nicht zugeordnet, derselbe Betrag, das Bankkonto der
+  Auszahlung); er wird von *Ungeklärte Zahlungen* genommen. MCP: `return_expense_payout`.
 - `GET /advances` (`settled`, `person`; jeweils mit `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   und `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) bucht eine Rückzahlung in Teilen: Der

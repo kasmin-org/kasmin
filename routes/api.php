@@ -178,6 +178,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/payments', [FinanceController::class, 'payments']);
     Route::post('/payments/{payment}/assign', [FinanceController::class, 'assignPayment'])->whereNumber('payment');
     Route::post('/payments/{payment}/book-elsewhere', [UnclearPaymentsController::class, 'bookElsewhere'])->whereNumber('payment')->middleware(RequiresAccounting::class);
+    Route::post('/payments/{payment}/ignore', [UnclearPaymentsController::class, 'ignore'])->whereNumber('payment'); // Q27, as "Ignore" in the admin interface
     Route::get('/refunds', [FinanceController::class, 'refunds']);
     Route::post('/refunds/{refund}/done', [FinanceController::class, 'refundDone'])->whereNumber('refund');
     Route::post('/refunds/{refund}/keep', [FinanceController::class, 'refundKeep'])->whereNumber('refund');

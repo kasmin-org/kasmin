@@ -1026,11 +1026,11 @@ Was mehr braucht als den Scope des Bereichs:
 | Das Token überhaupt verwenden | – | „KI-Verarbeitung erlaubt“ nicht „Keine“ | in REST seit 0.40 |
 | Aufbewahrungsfristen und die anderen [Einstellungen nur in der Verwaltung](#einstellungen-nur-in-der-verwaltung) | lesen: `settings:write` (Aufbewahrung von Belegen und IBAN-Kopien) | – | 0.40 (Q42) |
 
-Beispiel: Die Kassierin erstellt das Token *Assistent* mit `finance:read`, `finance:write` und dem Schalter *Darf von
+Beispiel: Die Kassier:in erstellt das Token *Assistent* mit `finance:read`, `finance:write` und dem Schalter *Darf von
 KI-Assistenten verwendet werden*. Der Assistent darf für Kim eine Auslage über 61,70 € eintragen (`create_expense_claim`, 201),
 aber `approve_expense_claim` wird nicht angeboten, und eine Anbindung, die dasselbe Token für
 `POST /expense-claims/12/approve` verwendet, bekommt `403` *„Releasing money needs the scope approvals:decide in addition to
-finance:write: approving an expense claim.“* Die Kassierin gibt in der Verwaltung frei oder erstellt für eine Anbindung, über die
+finance:write: approving an expense claim.“* Die Kassier:in gibt in der Verwaltung frei oder erstellt für eine Anbindung, über die
 ein Mensch bestimmt, ein zweites Token mit `approvals:decide`. Soll diese Anbindung auch die SEPA-Datei der Auszahlung bekommen,
 braucht ihr Token `finance:sepa`; ohne den Scope erfasst `POST /expense-claims/pay` vom Bankkonto nur die Auszahlung (als
 Überweisung) – das passt, wenn das Geld im Online-Banking schon überwiesen wurde.

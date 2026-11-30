@@ -157,6 +157,23 @@ class AdvanceCorrectionsTest extends TestCase
         $this->assertTrue($advance->refresh()->isSettled());
     }
 
+    /** A write-off cancelled and written off again (e.g. the receipt found was another one) is booked again. */
+    public function test_a_cancelled_write_off_can_be_written_off_again(): void
+    {
+        $advance = $this->advance();
+        $this->advances->settle($advance, 0, null, '2027-07-20', $this->treasurer, ['reason' => 'Receipt lost', 'cost_center_id' => $this->camp->id]);
+        $this->travelTo('2027-07-25 10:00');
+        $this->advances->cancelWriteOff($advance, $this->treasurer);
+        $this->assertSame([7250, 7250], [$advance->refresh()->openCents(), $this->balance('advances')]);
+
+        $this->advances->settle($advance, 2000, Account::system('cash'), '2027-07-25', $this->treasurer, ['reason' => 'Rest lost', 'cost_center_id' => $this->camp->id]);
+        $this->assertSame([5250, 0, 0], [$advance->refresh()->written_off_cents, $advance->openCents(), $this->balance('advances')], 'the advance and the books agree');
+        $entry = $advance->writeOffEntry();
+        $this->assertNotNull($entry);
+        $this->assertSame(['2027-07-25', 5250, null], [$entry->date->toDateString(), $entry->totalCents(), $entry->reverses_id]);
+        $this->assertSame(3, JournalEntry::query()->where('kind', 'write_off')->count(), 'the write-off, its counter-booking and the new one');
+    }
+
     public function test_the_buttons_in_the_admin_interface(): void
     {
         $advance = $this->advance();

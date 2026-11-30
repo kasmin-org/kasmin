@@ -33,7 +33,7 @@
         @csrf
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.organisation') }}</span>
-            <input name="organisation" required maxlength="200" value="{{ old('organisation') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
+            <input name="organisation" required maxlength="200" value="{{ old('organisation', $given['organisation'] ?? '') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
         </label>
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.locale') }}</span>
@@ -48,7 +48,7 @@
             <p class="mb-2 text-sm text-kasmin-700">{{ __('install.template_hint') }}</p>
             @foreach (\App\Support\Install\Defaults::TEMPLATES as $template)
                 <label class="flex items-start gap-2 py-1">
-                    <input type="radio" name="template" value="{{ $template }}" @checked(old('template', 'camp') === $template) required class="mt-1">
+                    <input type="radio" name="template" value="{{ $template }}" @checked(old('template', $given['template'] ?? 'camp') === $template) required class="mt-1">
                     <span><span class="font-medium">{{ __('install.templates.'.$template) }}</span><br><span class="text-sm text-kasmin-700">{{ __('install.templates_hint.'.$template) }}</span></span>
                 </label>
             @endforeach
@@ -58,18 +58,37 @@
             <p class="mb-2 text-sm text-kasmin-700">{{ __('install.defaults_hint') }}</p>
             @foreach (['yes' => __('install.defaults_yes'), 'none' => __('install.defaults_none')] as $value => $label)
                 <label class="flex items-center gap-2 py-1">
-                    <input type="radio" name="defaults" value="{{ $value }}" @checked(old('defaults', 'yes') === $value) required>
+                    <input type="radio" name="defaults" value="{{ $value }}" @checked(old('defaults', $given['defaults'] ?? 'yes') === $value) required>
                     <span>{{ $label }}</span>
                 </label>
             @endforeach
         </fieldset>
+        <fieldset data-accounting>
+            <legend class="mb-1 text-sm font-medium">{{ __('install.accounting') }}</legend>
+            <p class="mb-2 text-sm text-kasmin-700">{{ __('install.accounting_hint') }}</p>
+            @foreach (['yes' => __('install.accounting_yes'), 'no' => __('install.accounting_no')] as $value => $label)
+                <label class="flex items-center gap-2 py-1">
+                    <input type="radio" name="accounting" value="{{ $value }}" @checked(old('accounting', $given['accounting'] ?? 'yes') === $value) required>
+                    <span>{{ $label }}</span>
+                </label>
+            @endforeach
+            <div class="ml-6 mt-1 border-l-2 border-kasmin-100 pl-3">
+                <p class="mb-1 text-sm text-kasmin-700">{{ __('install.accounting_parts') }}</p>
+                @foreach (['budgets', 'cost_centers', 'funds'] as $part)
+                    <label class="flex items-start gap-2 py-1">
+                        <input type="checkbox" name="{{ $part }}" value="1" @checked(old($part, $given[$part] ?? '')) class="mt-1">
+                        <span><span class="font-medium">{{ __('install.parts.'.$part) }}</span><br><span class="text-sm text-kasmin-700">{{ __('install.parts_hint.'.$part) }}</span></span>
+                    </label>
+                @endforeach
+            </div>
+        </fieldset>
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.admin_name') }}</span>
-            <input name="admin_name" required maxlength="200" value="{{ old('admin_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
+            <input name="admin_name" required maxlength="200" value="{{ old('admin_name', $given['admin_name'] ?? '') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
         </label>
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.admin_email') }}</span>
-            <input type="email" name="admin_email" required maxlength="254" value="{{ old('admin_email') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
+            <input type="email" name="admin_email" required maxlength="254" value="{{ old('admin_email', $given['admin_email'] ?? '') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">
         </label>
         <fieldset class="rounded-lg border border-kasmin-200 p-3" data-disclaimer>
             <legend class="px-1 text-sm font-semibold">{{ __('system.disclaimer.title') }}</legend>

@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('save_budgets')]
-#[Description('Sets budgets of a period: per cost centre either its planned result (income minus costs, negative for a planned loss) or a budget per account (planned income or planned costs of an income or expense account as the income statement shows them, usually positive) - then the planned result is their sum and a different one is refused. Amount 0 removes one; what is not listed stays. A budget books nothing, so closed periods can be planned too.')]
+#[Description('Sets budgets of a period: per cost centre either its planned result (income minus costs, negative for a planned loss) or a budget per account (planned income or planned costs of an income or expense account as the income statement shows them, usually positive) - then the planned result is their sum and a different one is refused. Amount 0 removes one; what is not listed stays. A budget books nothing, so closed periods can be planned too. Only while budgets are used (setting use_budgets); otherwise the answer is HTTP 409.')]
 class SaveBudgets extends ApiTool
 {
     public const ENDPOINT = ['PUT', '/accounting/periods/{period}/budgets'];

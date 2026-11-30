@@ -16,7 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Settings, also "Use children and legal guardians" (V6), the switches of the accounting ("Use accounting", "Use cost centres", "Use funds"), the four-eyes principle of expense
+ * Settings, also "Use children and legal guardians" (V6), the switches of the accounting ("Use accounting", "Use cost centres", "Use funds", "Use budgets"), the four-eyes principle of expense
  * claims and the retention of receipt files and IBAN copies. Scope: settings:write. Bank data, public address, mail test mode, embedding and AI settings are not available
  * here: they could be misused to redirect payments, logins or data.
  */
@@ -31,6 +31,7 @@ class SettingsController extends ApiController
         'digest_time' => ['nullable', 'regex:/^([01]\d|2[0-3]):[0-5]\d$/'], 'approval_days' => ['nullable', 'integer', 'min:1', 'max:60'],
         'approval_summary_time' => ['nullable', 'regex:/^\s*(([01]\d|2[0-3]):[0-5]\d(\s*,\s*([01]\d|2[0-3]):[0-5]\d)*)?\s*$/'],
         'use_accounting' => ['required', 'boolean'], 'use_cost_centers' => ['required', 'boolean'], 'use_funds' => ['required', 'boolean'],
+        'use_budgets' => ['required', 'boolean'],
         'expense_four_eyes' => ['required', 'boolean'],
         // R38: null = kept for good; a change that lets the nightly run delete more needs the numbers repeated as confirmation.
         'retention_receipt_years' => ['nullable', 'integer', 'min:1', 'max:30'], 'retention_iban_days' => ['nullable', 'integer', 'min:0', 'max:3650'],
@@ -68,9 +69,10 @@ class SettingsController extends ApiController
     #[BodyParameter('use_accounting', 'Use accounting (0.33): off, Kasmin only invoices. Off only while nothing is booked and no expense claim or supplier invoice is open.', type: 'boolean')]
     #[BodyParameter('use_cost_centers', 'Use cost centres.', type: 'boolean')]
     #[BodyParameter('use_funds', 'Use funds (needs cost centres).', type: 'boolean')]
+    #[BodyParameter('use_budgets', 'Use budgets (0.39): off, the budget endpoints and the report budget answer 409 and the report cost_centers has no budget columns; stored budgets stay.', type: 'boolean')]
     #[BodyParameter('expense_four_eyes', 'A second person approves expense claims; on only while two people can approve. Via MCP it needs approvals:decide.', type: 'boolean')]
     #[BodyParameter('retention_receipt_years', 'Years receipt files are kept after the calendar year in which the period of their booking ends (1–30); null: kept for good.', type: 'integer')]
-    #[BodyParameter('retention_iban_days', 'Days the IBAN copy of a paid expense claim is kept after the payout (0: the night after); null: kept for good.', type: 'integer')]
+    #[BodyParameter('retention_iban_days', 'IBAN copies of paid expense claims are deleted once the bank statement confirms the payout (bank reconciliation), at the latest these days after the payout (0: the night after; default 60); null: kept for good.', type: 'integer')]
     #[BodyParameter('confirm_receipt_files', 'With a shorter retention: the number of receipt files the refusal named.', type: 'integer')]
     #[BodyParameter('confirm_iban_copies', 'With a shorter retention: the number of IBAN copies the refusal named.', type: 'integer')]
     public function update(Request $request): JsonResponse
@@ -115,7 +117,10 @@ class SettingsController extends ApiController
         if (array_key_exists(Children::SETTING, $data)) {
             Children::set((bool) $data[Children::SETTING], 'api'); // with the old and the new value in the audit log
         }
-        foreach (array_diff_key($data, $retention, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true]) as $key => $value) {
+        if (array_key_exists(Accounting::BUDGETS, $data)) {
+            Accounting::setBudgets((bool) $data[Accounting::BUDGETS], 'api'); // with the old and the new value in the audit log
+        }
+        foreach (array_diff_key($data, $retention, [FourEyes::SETTING => true, 'use_accounting' => true, Children::SETTING => true, Accounting::BUDGETS => true]) as $key => $value) {
             Settings::set($key, is_bool($value) ? ($value ? '1' : '0') : ($value === null ? null : (string) $value));
         }
         if (array_key_exists(FourEyes::SETTING, $data)) {

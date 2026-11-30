@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $written_off_cents the rest booked as an expense at the settlement
  * @property string|null $write_off_reason
  * @property Carbon|null $settled_on
+ * @property Carbon|null $cancelled_on handed out by mistake and cancelled (F7): closed, nothing open
  * @property int|null $created_by_id
  */
 class Advance extends Model
@@ -34,7 +35,7 @@ class Advance extends Model
 
     protected function casts(): array
     {
-        return ['paid_on' => 'date', 'settled_on' => 'date', 'returned_cents' => 'integer', 'written_off_cents' => 'integer'];
+        return ['paid_on' => 'date', 'settled_on' => 'date', 'cancelled_on' => 'date', 'returned_cents' => 'integer', 'written_off_cents' => 'integer'];
     }
 
     /** @return BelongsTo<Person, $this> */
@@ -62,6 +63,9 @@ class Advance extends Model
      */
     public function openCents(): int
     {
+        if ($this->cancelled_on !== null) {
+            return 0; // cancelled (F7): the handing out is booked the other way round
+        }
         $rest = (int) $this->claims()->where('advance_rest', true)->whereNot('status', 'rejected')->sum('amount_cents');
 
         // A new advance has the defaults of the columns only after it is read again.
@@ -75,14 +79,22 @@ class Advance extends Model
     }
 
     /**
-     * The returns of the person, oldest first: the bookings into a bank or cash account.
+     * The returns of the person, oldest first: the bookings into a bank or cash account – without those cancelled (Q15)
+     * and their counter-bookings.
      *
      * @return Collection<int, JournalEntry>
      */
     public function returns(): Collection
     {
         return JournalEntry::query()->where('kind', 'advance_return')->where('source_type', $this->getMorphClass())->where('source_id', $this->id)
-            ->with('lines.account')->orderBy('date')->orderBy('id')->get();
+            ->whereNull('reverses_id')->whereDoesntHave('reversal')->with('lines.account')->orderBy('date')->orderBy('id')->get();
+    }
+
+    /** The booking of the write-off at the settlement, while it is not cancelled (Q15). */
+    public function writeOffEntry(): ?JournalEntry
+    {
+        return JournalEntry::query()->where('kind', 'write_off')->where('source_type', $this->getMorphClass())->where('source_id', $this->id)
+            ->whereNull('reverses_id')->whereDoesntHave('reversal')->with('lines')->latest('id')->first();
     }
 
     public function isSettled(): bool

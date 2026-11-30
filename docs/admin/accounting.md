@@ -6,7 +6,8 @@ same amount. Invoices, payments, refunds and expenses are booked automatically; 
 
 Expense claims of the team and advances: see [Expense claims and advances](expenses.md). Invoices of suppliers (camp houses,
 bus companies, shops): see [Supplier invoices](supplier-invoices.md). Tents, a projector, a trailer: see [Fixed assets and
-depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md).
+depreciation](fixed-assets.md). Matching the outgoing lines of the bank statement: see [Bank reconciliation](bank-reconciliation.md). A booking, an invoice or a
+return that was wrong: see [Correcting mistakes](correcting-mistakes.md).
 
 ## Use accounting, or only invoicing
 
@@ -25,7 +26,7 @@ program and only want Kasmin's invoices. Switched **off**, Kasmin only invoices:
   twice.
 - Invoice numbers are set freely in the invoice settings (format, next number, a counter per year), so they can follow the numbers of
   the other program.
-- The switches *Use cost centres* and *Use funds* of the global settings are hidden while it is off.
+- The switches *Use cost centres*, *Use funds* and *Use budgets* of the global settings are hidden while it is off.
 
 ```text
  Use accounting: off ──────────────► invoices, payments, refunds as always; nothing is booked
@@ -86,7 +87,8 @@ paying person (see [Families](families.md#who-pays)).
 A period is a span of dates, e.g. 19 October to 18 October, so that a membership fee invoiced in autumn belongs to the
 year of the next summer camp. *Accounting → Settings → Periods → New period*: the first period starts the accounting; every
 further one follows the one before without a gap and takes over its active cost centres and allocation keys – its budget only
-when *Take over the budgets of the previous period* is ticked ([Budget](#taking-over-the-budget-of-the-previous-period)).
+when *Take over the budgets of the previous period* is ticked ([Budget](#taking-over-the-budget-of-the-previous-period); the box is
+only there while [budgets are used](#use-budgets)).
 
 **Kasmin never creates a period by itself** – not for a typed-in booking and not for an invoice, a payment or an expense
 claim. Create the next period in time, e.g. a few weeks before the current one ends. Why: periods (name, length, active cost
@@ -209,7 +211,7 @@ the bank and the result of the new period too:
 | an expense claim from before the start is approved | nothing: the expense belongs to the time before |
 | … paid out / waived | only the payment: *Expenses to pay back* to *Bank* or *Cash* / to *Donations* (from the start on) |
 | … paid out with a day before the start (recorded only after the opening was made) | the payout belongs to the time before and is not booked; the claim was not owed on the start day after all: *Expenses to pay back* to *General fund*, on the start day while the first period is open, else today |
-| … rejected | *Expenses to pay back* to *General fund* (day of the rejection): it was in the opening, it is no longer owed |
+| … rejected | *Expenses to pay back* to *General fund* (day of the rejection): it was in the opening, it is no longer owed. Against the fund, not the result: the claim belongs to the time before, so the result of the new period stays untouched (e.g. a rejected claim of 15.00: the general fund grows by 15.00, the income statement shows nothing) |
 | a payment or refund dated before the start is recorded only after the opening was made (e.g. an old statement imported later) | it is **added** to the opening: its open item against the *General fund*, on the start day while the first period is open, else today |
 | an expense claim with a receipt from before the start is submitted only after the opening was made | as usual: the expense on the day of the approval – and it stays out of every opening made later, because it is booked |
 
@@ -433,7 +435,8 @@ tests of Kasmin.
 ## Budget
 
 A budget is the plan of a period: what each cost centre should earn and spend. It books nothing, so it can be changed at any time,
-also in a closed period. *Periods → Budget* plans every cost centre that is active in the period in **one of two ways**:
+also in a closed period. Budgets are optional: they are only there while *Use budgets* is on ([below](#use-budgets)).
+*Periods → Budget* plans every cost centre that is active in the period in **one of two ways**:
 
 1. **Planned result** – one amount: income minus costs, so a planned loss is negative. Example: the administration plans −300.00.
 2. **Budget per account** (*Add account*) – the planned amount of each income and expense account, as the income statement shows
@@ -554,6 +557,47 @@ Good to know:
 - REST and MCP: see [API](api.md) (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` with `budget`).
 
 These examples are tests of Kasmin.
+
+### Use budgets
+
+*Administration → Global settings → Accounting → Use budgets* switches the budgets on and off – next to *Use cost centres* and
+*Use funds*, and like them only shown while the [accounting is used](#use-accounting-or-only-invoicing). A new installation has
+them **off** unless the box *Budgets* was ticked in the [installer](installation.md#accounting); an installation of an earlier
+version that has budgets keeps them **on** after the update, one without budgets has them off.
+
+**Why a switch:** many organisations never plan a budget in Kasmin – they keep it in a spreadsheet or not at all. For them the
+dialog, the button, the checkbox, the report and two empty columns are only noise. Switched off, nothing of the budgets is shown;
+switched on, everything is there again.
+
+| Use budgets | on | off |
+|---|---|---|
+| *Periods → Budget* and *Budget from previous period* | shown | not shown |
+| *Periods → New period*: *Take over the budgets of the previous period* | shown (off by default) | not shown, nothing is taken over |
+| Report *Budget (plan and actual)* | in the list of reports | not in the list |
+| Report *Cost centres* | with *Budget* and *Difference* | without these two columns |
+| [Report pack](#report-pack-for-the-audit) | with the budget when the period has one | without the budget |
+| REST and MCP (`get_budgets`, `save_budgets`, `copy_budgets`, `get_report` with `budget`, `copy_budgets: true` when creating a period) | as described above | **`409`** with the reason (MCP: the error `HTTP 409`) |
+| Budgets entered before | used | **kept**, only not shown |
+
+```text
+ 2027: Use budgets on ──► summer camp planned 5,200.00, administration −300.00 (3 + 1 values stored)
+          │ switch off
+          ▼
+ 2028: no dialog, no report, no columns ──► the 4 values of 2027 stay in the database
+          │ switch on again
+          ▼
+       report Budget 2027: plan 5,200.00, actual 5,260.00, difference 60.00 – as before
+```
+
+Good to know:
+
+- **Switching is always possible**, in both directions and also with budgets: nothing is deleted, the budgets are only hidden.
+- A cost centre deleted while budgets are off still takes its budget along to the cost centre you choose (see the rules above),
+  so the budgets are complete when they are switched on again.
+- Without the accounting budgets are off too, whatever the switch says; it is kept for when the accounting is switched on.
+- The change is in the audit log as `accounting.budgets_changed` (category *Finance and accounting*) with the old and the new value
+  and where it was changed (`global` in the admin interface, `api` through REST or MCP).
+- REST and MCP: `use_budgets` in `GET|PATCH /settings` (`update_settings`), see [API](api.md).
 
 ## Deposits for later events
 
@@ -681,11 +725,12 @@ unclear and how many payments wait, with a link to the payments. Nothing is type
 | Income statement | income and expenses per account, optionally of one cost centre | a period |
 | **Income and expenditure account** | money that came in and went out, by what it was for (cash basis) – see below | a period |
 | **Statement of assets** | money, receivables and other assets, debts, net assets and the funds – see below | a day, optionally compared with a second day |
-| Cost centres | income, expenses, allocation, result, budget and difference | a period |
-| **Budget (plan and actual)** | plan, actual and difference per income and expense account, the totals and the result per cost centre, optionally of one cost centre – see [Plan and actual](#plan-and-actual) | a period |
+| Cost centres | income, expenses, allocation, result – with [budgets](#use-budgets) also budget and difference | a period |
+| **Budget (plan and actual)** – only with [budgets](#use-budgets) | plan, actual and difference per income and expense account, the totals and the result per cost centre, optionally of one cost centre – see [Plan and actual](#plan-and-actual) | a period |
 | Statement of funds | opening, result, transfers, end – provisional while the period is open | a period |
 | Ledger | all lines of an account with the running balance | from – to |
 | Open items | what people owe and what is owed to them, per person (confidential), with the unclear payments as *not assigned yet* | a day |
+| **Open advances** | every advance handed out by the day with what is still open of it on that day: person (confidential), handed out on, purpose, amount, open, and the total – from the books (receipts, returns and write-offs up to the day) | a day |
 | **Journal** | every booking of the period with its lines (confidential) | a period |
 
 Every report can be downloaded as Excel, CSV or PDF; every download is recorded in the audit log. The journal comes as a PDF in
@@ -767,8 +812,8 @@ it:
 
 **Other receipts and payments** are money movements that are neither income nor expenditure: a credit of a payer that is not used
 yet, an advance that is not settled by the end of the period, a loan, the purchase of equipment kept as an asset, and in the first
-year the payments of open items from before the start of the accounting (*Receivables from before the start*). They have their own
-section, so that the account always adds up:
+year the payments of other open items from before the start of the accounting (e.g. *Credits from before the start*). They have their
+own section, so that the account always adds up:
 
 > money at the start + income − expenditure ± other receipts and payments = money at the end
 
@@ -843,7 +888,25 @@ your organisation needs (see the table above).
   advances before the end of the period if you want their receipts shown as expenditure.
 - **Equipment and loans** stay with their account under other receipts and payments; a depreciation is never expenditure. If you want
   small equipment as expenditure, book it on an expense account.
-- **Before the start:** open items of the opening booking are shown as *… from before the start* when they are paid.
+- **Invoices from before the start (cash basis):** an invoice issued before the start of the accounting and paid afterwards is
+  **income in the year the money comes in**, on the income account and cost centre of its lines – as if it had been booked. Only what
+  was open on the start day counts: the invoice less its payments and credit notes from before the start. The income statement is not
+  changed (the income belongs to the time before the start; the opening books the receivable against the general fund).
+
+  ```text
+  Sept. 2026  invoice R12: Income from events 200.00 + Membership fees 50.00 = 250.00   (before the start: not booked)
+  19.10.2026  start of the accounting – opening: Receivables Alex Ash 250.00 against the general fund
+  05.11.2026  payment 250.00
+  Income and expenditure account 2026/27:  Income from events 200.00, Membership fees 50.00   (income, not "other receipts")
+  ```
+
+  With 100.00 of a camp invoice of 300.00 paid in September, the payment of the remaining 200.00 in November is income of 200.00 –
+  the 100.00 belong to the time before. The same when the 100.00 of September are only recorded later (e.g. an old bank statement
+  imported after the start): they are added to the opening and settle the camp invoice, not the other open items of the person.
+  **Have your tax adviser confirm this treatment** when checking the export (it follows the
+  cash principle: income in the year it is received).
+- **Other open items from before the start** (credits, unclear payments, expense claims) are shown as *… from before the start*
+  when they are settled.
 - **Open periods** are provisional: the title says so, and bookings can still be added.
 - **VAT** is not part of the accounting of Kasmin.
 
@@ -856,8 +919,8 @@ your organisation needs (see the table above).
    income statement, money at the start and at the end, net assets, number of bookings), **checks** that must add up (income and
    expenditure account, statement of assets, journal: debit = credit) and the contents;
 2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet, the
-   income statement, the cost centres (when switched on), the **budget** (when the period has one), the statement of funds (when
-   switched on), the **fixed assets** (when there are any), the open items, the **open supplier invoices** on the last day (when there
+   income statement, the cost centres (when switched on), the **budget** (when budgets are used and the period has one), the statement of funds (when
+   switched on), the **fixed assets** (when there are any), the open items, the **open advances** on the last day (when there are any), the **open supplier invoices** on the last day (when there
    are supplier invoices) and the journal.
 
 A report without anything in it is left out, so the pack of a small organisation stays short; the contents on the cover say what is
@@ -971,7 +1034,7 @@ tax adviser needs it to match the receipts. Only choose names if the tax adviser
 ## Accounting settings
 
 *Accounting → Settings → Accounting settings* holds the settings that belong to the accounting, for the roles that may
-edit *Finance* (*Administrator*, *Board*, *Treasurer*); the switches *Use cost centres* and *Use funds* stay in the global
+edit *Finance* (*Administrator*, *Board*, *Treasurer*); the switches *Use cost centres*, *Use funds* and *Use budgets* stay in the global
 settings, the bank account, numbers and reminders of invoices in the invoice settings.
 
 | Setting | Meaning |
@@ -979,7 +1042,7 @@ settings, the bank account, numbers and reminders of invoices in the invoice set
 | Use accounting | on; off = only invoicing – see [Use accounting, or only invoicing](#use-accounting-or-only-invoicing). While it is off, the page shows only this switch |
 | Approval by a second person | the four-eyes principle of expense claims, switched on only while at least two people can approve – see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle) |
 | Delete receipt files after a period | on, **7 years** – see below |
-| Delete IBAN copies of paid expense claims | on, **0 days**: in the night after the payout – see below |
+| Delete IBAN copies of paid expense claims | on: as soon as the bank statement confirms the payout, **at the latest after 60 days** – see below |
 
 ### Retention of receipts and IBAN copies
 
@@ -1002,9 +1065,13 @@ payments.
 accounting period of its booking ends** – the way the legal retention of accounting documents is counted in many
 countries (in Austria 7 years, § 132 BAO; other countries differ – check it with your tax adviser). The day of the booking is the latest booking of the
 claim (approval, payout, donation) or the date of a typed booking; a rejected claim counts with its date. Without a period
-the calendar year of that day counts. An IBAN copy is kept for the days set after the day the payout was **recorded** in Kasmin – not
-the day of the payout typed in, which can lie in the past or the future; 0 deletes it in the night after, because it is
-needed only for the SEPA file of the payout.
+the calendar year of that day counts. An IBAN copy is deleted **as soon as the bank statement confirms the payout** – a line of an
+imported statement is matched with it in the [bank reconciliation](bank-reconciliation.md): the money has arrived, the copy is no
+longer needed to check it. Without that, it is deleted **at the latest** the days set (default 60) after the day the payout was
+**recorded** in Kasmin – not the day of the payout typed in, which can lie in the past or the future; 0 deletes it in the night
+after. Why not at once: until the money has arrived, the copy shows which IBAN the transfer went to, e.g. when a payout comes back
+(wrong IBAN, account closed). Installations that had the old default (0 days) get the new one with the update; another number or
+*kept for good* stays.
 
 **When.** Every night (at 03:40, with the other nightly jobs) Kasmin deletes what is due and writes it into the audit log:
 one entry per claim that changes and one for the run with the numbers. Nothing is deleted at the moment a setting is saved.
@@ -1021,7 +1088,7 @@ restored: the backups of Kasmin hold the database, not the files, and IBAN copie
 ```text
 Payout by bank ──► IBAN copied into the claim ──► SEPA file
                                           │
-                          days after the payout (0 = the next night)
+              bank statement confirms the payout ── or ── 60 days after the payout (at the latest)
                                           ▼
                              nightly run: IBAN copy deleted
 
@@ -1038,7 +1105,7 @@ nightly run on the day after: file deleted, booking and claim stay
 
 | Document | Booked | Its period ends | Kept until | Deleted in the night to |
 |---|---|---|---|---|
-| Kim's craft material, 61.70, paid out by bank on 5 November 2026 – IBAN copy | 5 Nov 2026 | – | 5 Nov 2026 (0 days) | 6 Nov 2026 |
+| Kim's craft material, 61.70, paid out by bank on 5 November 2026 – IBAN copy | 5 Nov 2026 | – | until the statement of 7 Nov 2026 is matched (at the latest 4 Jan 2027, 60 days) | the night after the match, e.g. 8 Nov 2026 |
 | Kim's craft material – receipt file | 5 Nov 2026 (payout) | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
 | A typed booking, 42.50 cash, with receipt | 15 Mar 2027 | 18 Oct 2027 | 31 Dec 2034 | 1 Jan 2035 |
 | Robin's postage, 18.30, paid on 26 October 2027 – receipt file | 26 Oct 2027 | 18 Oct 2028 | 31 Dec 2035 | 1 Jan 2036 |

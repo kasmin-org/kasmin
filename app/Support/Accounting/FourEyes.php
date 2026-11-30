@@ -3,6 +3,7 @@
 namespace App\Support\Accounting;
 
 use App\Models\Advance;
+use App\Models\JournalEntry;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Audit\Audit;
@@ -50,6 +51,19 @@ final class FourEyes
      * Whether the person may write off the rest of an advance (R37): with the principle on, not the person who has the
      * advance, not the one who handed it out, and only somebody who may approve expense claims.
      */
+    /**
+     * Cancelling a return of an advance (F8): with the principle on, a second person – not the one who has the advance,
+     * not the one who recorded the return.
+     */
+    public static function mayCancelReturn(Advance $advance, JournalEntry $return, ?Person $by): bool
+    {
+        if (! self::on()) {
+            return true;
+        }
+
+        return $by !== null && $by->canManageFinance() && $by->id !== $advance->person_id && $by->id !== $return->created_by_id;
+    }
+
     public static function mayWriteOff(Advance $advance, ?Person $by): bool
     {
         if (! self::on()) {

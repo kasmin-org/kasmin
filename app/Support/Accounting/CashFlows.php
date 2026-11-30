@@ -4,6 +4,7 @@ namespace App\Support\Accounting;
 
 use App\Models\Account;
 use App\Models\Invoice;
+use App\Models\Payment;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 
@@ -24,6 +25,12 @@ use Illuminate\Support\Facades\DB;
  * settled it (the receipts of the advance, the invoice the credit paid). For other balance-sheet accounts (equipment, a
  * loan) only a move to or from an open item does that – a depreciation never turns money into an expense.
  *
+ * Open items from before the start (the opening) stand for "before the start" – except the receivables of invoices from
+ * before the start (Q9): they stand for the income accounts and cost centres of their invoices, so their payment is income
+ * in the year the money comes in (cash basis), as if the invoice had been booked. A payment from before the start that is
+ * recorded only after the opening was made (an old bank statement imported later) has its own opening booking: it settles
+ * the invoice it was assigned to, not all open items of the person in proportion.
+ *
  * Nothing is stored: the result only depends on the bookings up to the end of the period, so the report of a closed
  * period never changes. Bookings of the kind "opening" are the start, not a movement.
  *
@@ -42,11 +49,22 @@ final class CashFlows
     /** @var array<int, string> credit note booking => number of the invoice it cancels */
     private array $cancels = [];
 
+    /** @var array<int, list<string>> opening booking of a payment added later => numbers of the invoices it was assigned to */
+    private array $added = [];
+
+    /** @var list<int> payments from before the start that were added to the opening later (their own opening booking) */
+    private array $addedPayments = [];
+
     /** @var list<Flow> the bookings with money in the period */
     private array $flows = [];
 
     /** @var array<int, array{type: string, money: string|null, personal: bool}> */
     private array $accounts = [];
+
+    /** @var array<int, true> people whose receivables of the opening are split into their invoices already */
+    private array $opened = [];
+
+    private ?int $receivables = null;
 
     /**
      * The movements of the money accounts from $from to $to (inclusive) and their balances at the start and the end.
@@ -60,7 +78,10 @@ final class CashFlows
         $this->known = [];
         $this->flows = [];
         $this->accounts = [];
+        $this->opened = [];
+        $this->receivables = Account::query()->where('system_key', 'receivables')->value('id');
         $this->cancels = $this->cancels($to);
+        $this->added($to);
         foreach (Account::query()->get(['id', 'type', 'money', 'system_key']) as $account) {
             $this->accounts[$account->id] = ['type' => $account->type, 'money' => $account->money, 'personal' => in_array($account->system_key, Journal::PERSONAL, true)];
         }
@@ -109,8 +130,7 @@ final class CashFlows
     private function entry(array $entry, array $lines, bool $inPeriod): void
     {
         // The documents a booking names: its receipt numbers ("2027-014, 2027-015"); a credit note the invoice it cancels.
-        $tags = isset($this->cancels[$entry['id']]) ? [$this->cancels[$entry['id']]]
-            : array_values(array_filter(array_map('trim', explode(',', (string) $entry['receipt'])), fn (string $tag) => $tag !== ''));
+        $tags = isset($this->cancels[$entry['id']]) ? [$this->cancels[$entry['id']]] : $this->added[$entry['id']] ?? array_values(array_filter(array_map('trim', explode(',', (string) $entry['receipt'])), fn (string $tag) => $tag !== ''));
         $money = 0;
         $hasMoney = false;
         foreach ($lines as $line) {
@@ -120,7 +140,7 @@ final class CashFlows
             }
         }
         if ($entry['kind'] === 'opening') {
-            $this->opening($lines, $tags);
+            $this->opening($lines, $tags, $entry['date']);
         } elseif ($hasMoney) {
             $this->money($entry, $lines, $money, $inPeriod, $tags);
         } else {
@@ -140,6 +160,29 @@ final class CashFlows
             ->where('journal_entries.kind', 'credit_note')->where('journal_entries.source_type', (new Invoice)->getMorphClass())
             ->whereDate('journal_entries.date', '<=', $to->toDateString())->whereNotNull('original.number')
             ->pluck('original.number', 'journal_entries.id')->map(fn ($number) => (string) $number)->all();
+    }
+
+    /**
+     * Payments from before the start that were added to the opening after it was made (Opening::include): their opening
+     * booking and the numbers of the invoices they (or their parts) are assigned to, so that it settles those invoices.
+     */
+    private function added(Carbon $to): void
+    {
+        $this->added = [];
+        $type = (new Payment)->getMorphClass();
+        $entries = DB::table('journal_entries')->where('kind', 'opening')->where('source_type', $type)->get(['id', 'source_id', 'date']);
+        $this->addedPayments = array_values(array_unique($entries->map(fn ($e) => (int) $e->source_id)->all()));
+        foreach ($entries as $e) {
+            if (substr((string) $e->date, 0, 10) > $to->toDateString()) {
+                continue;
+            }
+            $numbers = array_values(Invoice::query()->whereNotNull('number')->whereIn('id', Payment::query()->whereNotNull('invoice_id')
+                ->where(fn ($q) => $q->whereKey((int) $e->source_id)->orWhere('parent_id', (int) $e->source_id))->select('invoice_id'))
+                ->orderBy('id')->pluck('number')->map(fn ($n) => (string) $n)->all());
+            if ($numbers !== []) {
+                $this->added[(int) $e->id] = $numbers;
+            }
+        }
     }
 
     /** money, result, equity or pool */
@@ -173,16 +216,67 @@ final class CashFlows
      * @param  list<array{account: int, value: int, cost_center: int, fund: int, person: int}>  $lines
      * @param  list<string>  $tags
      */
-    private function opening(array $lines, array $tags): void
+    private function opening(array $lines, array $tags, string $date): void
     {
         foreach ($lines as $line) {
             if ($this->kind($line['account']) === 'pool') {
                 [, $rest, $tag] = $this->settle($this->pool($line), $line['value'], $tags);
+                if ($rest > 0 && $line['account'] === $this->receivables && $line['person'] !== 0 && ! isset($this->opened[$line['person']])) {
+                    $this->opened[$line['person']] = true;
+                    $rest = $this->invoicesBeforeStart($this->pool($line), $line['person'], $rest, $date);
+                }
                 if ($rest !== 0) {
                     $this->put($this->pool($line), ['cat' => 'o:'.$line['account'], 'cents' => $rest, 'flow' => null, 'tag' => $tag]);
                 }
             }
         }
+    }
+
+    /**
+     * The receivables of a payer in the opening (Q9): what is open of each invoice from before the start stands for the
+     * income accounts and cost centres of the invoice, under its number – so its payment is income. Open on the start day
+     * is the invoice minus the payments assigned to it from before the start and its credit notes from before the start –
+     * as the opening saw them: a payment added to the opening later settles the invoice with its own opening booking. If
+     * the opening holds less (it is made from the documents as they were then), every invoice gets its share.
+     *
+     * @return int what is left of $cents (other open items of the opening)
+     */
+    private function invoicesBeforeStart(string $pool, int $person, int $cents, string $start): int
+    {
+        $invoices = Invoice::query()->where('payer_id', $person)->where('type', '!=', 'credit_note')->where('status', '!=', 'draft')
+            ->whereNotNull('issued_on')->whereDate('issued_on', '<', $start)->whereNotNull('number')->where('total_cents', '>', 0)->orderBy('id')->get();
+        $open = [];
+        foreach ($invoices as $invoice) {
+            $paid = (int) Payment::query()->where('invoice_id', $invoice->id)->whereDate('paid_on', '<', $start)
+                ->whereNotIn('id', $this->addedPayments)->where(fn ($q) => $q->whereNull('parent_id')->orWhereNotIn('parent_id', $this->addedPayments))->sum('amount_cents');
+            $credited = (int) Invoice::query()->where('type', 'credit_note')->where('corrects_id', $invoice->id)->where('status', '!=', 'draft')
+                ->whereDate('issued_on', '<', $start)->sum('total_cents');
+            $left = max(0, min((int) $invoice->total_cents, (int) $invoice->total_cents - $paid + $credited));
+            if ($left > 0) {
+                $open[$invoice->id] = $left;
+            }
+        }
+        if ($open === []) {
+            return $cents;
+        }
+        $used = min($cents, array_sum($open));
+        $bookings = app(DocumentBookings::class);
+        foreach ($this->scale($open, $used) as $id => $share) {
+            $invoice = $invoices->firstWhere('id', $id);
+            $revenue = $invoice !== null ? $bookings->revenueOf($invoice) : [];
+            if ($share === 0 || $invoice === null || array_sum($revenue) === 0) {
+                $used -= $share;
+
+                continue;
+            }
+            foreach ($this->scale($revenue, $share) as $key => $part) {
+                if ($part !== 0) {
+                    $this->put($pool, ['cat' => 'r:'.$key, 'cents' => $part, 'flow' => null, 'tag' => (string) $invoice->number]);
+                }
+            }
+        }
+
+        return $cents - $used;
     }
 
     /**

@@ -110,8 +110,10 @@ class Journal
             if ($source !== null && ($entry['once'] ?? true)) {
                 // Locked, so that two requests booking the same document at once cannot both find it unbooked.
                 $source->newQuery()->whereKey($source->getKey())->lockForUpdate()->first();
+                // Not a counter-booking either (Q15: a cancelled write-off of an advance has one of the same kind): the
+                // document is booked anew then.
                 $existing = JournalEntry::query()->where('kind', $kind)->where('source_type', $source->getMorphClass())->where('source_id', $source->getKey())
-                    ->whereDoesntHave('reversal')->first();
+                    ->whereNull('reverses_id')->whereDoesntHave('reversal')->first();
                 if ($existing !== null) {
                     return $existing; // already booked (documents are booked once)
                 }

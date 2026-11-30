@@ -69,7 +69,9 @@ class OutgoingPaymentsController extends AccountingController
     /**
      * Books a line Kasmin has no booking for, on its day and from its bank account: kind account (account, cost_center,
      * text), supplier_invoice (the id of an open supplier invoice, e.g. a direct debit), expense_claims (ids of approved
-     * claims transferred in online banking, together the amount; no SEPA file) or refund (the id of a proposed refund).
+     * claims transferred in online banking, together the amount; no SEPA file), refund (the id of a proposed refund) or
+     * overpaid (Q15: more went to a person than booked – bookings: ids of the bookings that are part of the line, e.g. the
+     * payout, may be empty; person: public id; the difference becomes an advance to the person, text its purpose).
      */
     public function book(Request $request, int $line): JsonResponse
     {
@@ -80,6 +82,8 @@ class OutgoingPaymentsController extends AccountingController
             'text' => ['sometimes', 'nullable', 'string', 'max:250'], 'supplier_invoice' => ['required_if:kind,supplier_invoice', 'nullable', 'integer'],
             'expense_claims' => ['required_if:kind,expense_claims', 'nullable', 'array', 'max:200'], 'expense_claims.*' => ['integer'],
             'refund' => ['required_if:kind,refund', 'nullable', 'integer'],
+            // Q15: paid too much – the bookings that are part of the line and the person who got the difference as an advance.
+            'person' => ['required_if:kind,overpaid', 'nullable', 'string'], 'bookings' => ['sometimes', 'nullable', 'array', 'max:50'], 'bookings.*' => ['integer'],
         ]);
         $kind = (string) $data['kind'];
 
@@ -91,6 +95,8 @@ class OutgoingPaymentsController extends AccountingController
             'supplier_invoice_id' => $data['supplier_invoice'] ?? null,
             'expense_claim_ids' => array_values(array_map('intval', (array) ($data['expense_claims'] ?? []))),
             'refund_id' => $data['refund'] ?? null,
+            'person_id' => $kind === 'overpaid' ? $this->person((string) $data['person'])->id : null,
+            'entry_ids' => array_values(array_map('intval', (array) ($data['bookings'] ?? []))),
         ], $this->user()))]);
     }
 

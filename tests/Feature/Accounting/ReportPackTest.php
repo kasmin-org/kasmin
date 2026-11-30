@@ -88,6 +88,7 @@ class ReportPackTest extends TestCase
 
     public function test_the_pack_has_the_budget_the_fixed_assets_and_the_open_supplier_invoices_when_there_are_any(): void
     {
+        Settings::set('use_budgets', '1'); // 0.39: only with "Use budgets" (BudgetsOptionalTest)
         $period = Period::query()->where('name', '2027')->firstOrFail();
         $food = Account::query()->where('name', 'Food')->firstOrFail();
         Budget::query()->create(['period_id' => $period->id, 'cost_center_id' => CostCenter::default()->id, 'account_id' => $food->id, 'amount_cents' => -5000]);

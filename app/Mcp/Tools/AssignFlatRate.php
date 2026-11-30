@@ -31,7 +31,7 @@ class AssignFlatRate extends ApiTool
         return [
             'id' => $schema->integer()->description('flat rate id from list_event_flat_rates')->required(),
             'person' => $schema->string()->description('public id of the person')->required(),
-            'quantity' => $schema->number()->description('quantity in the unit of the rate, e.g. kilometres or nights (not for a rate "once"; default 1)'),
+            'quantity' => $schema->number()->description('quantity in the unit of the rate, e.g. kilometres or nights (not for a fixed amount without a unit; default 1)'),
             'note' => $schema->string()->description('optional note added to the purpose, e.g. the route'),
             'date' => $schema->string()->description('day of the claim YYYY-MM-DD, not in the future (default: the last day of the event, at most today)'),
         ];

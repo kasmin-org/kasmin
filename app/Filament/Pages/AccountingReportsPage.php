@@ -77,6 +77,9 @@ class AccountingReportsPage extends Page
     public function mount(): void
     {
         $this->report = (string) request()->query('report', 'balance');
+        if ($this->report === 'budget' && ! Accounting::budgets()) {
+            $this->report = 'balance'; // a link to the budget while "Use budgets" is off (0.39)
+        }
         $this->account = request()->integer('account') ?: null;
         $current = Period::of(now()) ?? Period::query()->orderByDesc('ends_on')->first();
         $this->period = $current?->id;
@@ -92,6 +95,7 @@ class AccountingReportsPage extends Page
 
         return array_filter($all, fn (string $key) => match ($key) {
             'cost_centers' => Accounting::costCenters(),
+            'budget' => Accounting::budgets(), // 0.39: "Use budgets"
             'funds' => Accounting::funds(),
             default => true,
         }, ARRAY_FILTER_USE_KEY);
@@ -110,10 +114,11 @@ class AccountingReportsPage extends Page
             'assets' => $annual->assets(Carbon::parse($this->day ?? now()), filled($this->compare) ? Carbon::parse((string) $this->compare) : null),
             'journal' => $period !== null ? $annual->journal($period->starts_on, $period->ends_on, (string) __('statements.journal.of_period', ['period' => $period->name])) : null,
             'cost_centers' => $period !== null ? $reports->costCenters($period) : null,
-            'budget' => $period !== null ? $reports->budget($period, Accounting::costCenters() ? CostCenter::query()->find($this->costCenter) : null) : null,
+            'budget' => $period !== null && Accounting::budgets() ? $reports->budget($period, Accounting::costCenters() ? CostCenter::query()->find($this->costCenter) : null) : null,
             'funds' => $period !== null ? $reports->funds($period) : null,
             'ledger' => ($account = Account::query()->find($this->account)) !== null ? $reports->ledger($account, Carbon::parse($this->from ?? now()), Carbon::parse($this->to ?? now())) : null,
             'open_items' => $reports->openItems(Carbon::parse($this->day ?? now())),
+            'advances' => $reports->advances(Carbon::parse($this->day ?? now())),
             'payables' => $reports->payables(Carbon::parse($this->day ?? now())),
             'fixed_assets' => $period !== null ? $reports->assets($period) : null,
             default => null,

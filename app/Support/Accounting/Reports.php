@@ -3,7 +3,9 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
+use App\Models\Advance;
 use App\Models\CostCenter;
+use App\Models\ExpenseClaim;
 use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalLine;
@@ -103,14 +105,16 @@ class Reports
 
     /**
      * Per cost centre: income, expenses, allocation, result, budget and difference. The budget is the planned result –
-     * the sum of the account budgets where the cost centre is planned per account (R41).
+     * the sum of the account budgets where the cost centre is planned per account (R41). While "Use budgets" is off (0.39)
+     * the columns budget and difference are left out, and so are cost centres that only have a budget.
      */
     public function costCenters(Period $period): ListTable
     {
         $income = $this->balances->income($period);
         $withAllocation = $this->balances->results($period, true);
         $without = $this->balances->results($period, false);
-        $budgets = $this->budgets->of($period);
+        $withBudgets = Accounting::budgets();
+        $budgets = $withBudgets ? $this->budgets->of($period) : [];
         $rows = [];
         foreach (CostCenter::query()->orderBy('sort')->orderBy('name')->get() as $center) {
             $in = $income[$center->id] ?? 0;
@@ -120,14 +124,13 @@ class Reports
             if ($in === 0 && $result === 0 && $allocation === 0 && $budget === null) {
                 continue;
             }
-            $rows[] = [$center->name, Money::format($in), Money::format($in - $result), $allocation === 0 ? '' : Money::format($allocation),
-                Money::format($result + $allocation), $budget === null ? '' : Money::format($budget), $budget === null ? '' : Money::format($result + $allocation - $budget)];
+            $row = [$center->name, Money::format($in), Money::format($in - $result), $allocation === 0 ? '' : Money::format($allocation), Money::format($result + $allocation)];
+            $rows[] = $withBudgets ? [...$row, $budget === null ? '' : Money::format($budget), $budget === null ? '' : Money::format($result + $allocation - $budget)] : $row;
         }
+        $headers = [__('accounting.cost_center'), __('accounting.types.income'), __('accounting.types.expense'), __('accounting.closing.allocation'), __('accounting.reports.result')];
 
-        return new ListTable((string) __('accounting.reports.cost_centers', ['period' => $period->name]), array_map('strval', [
-            __('accounting.cost_center'), __('accounting.types.income'), __('accounting.types.expense'), __('accounting.closing.allocation'), __('accounting.reports.result'),
-            __('accounting.reports.budget'), __('accounting.reports.difference'),
-        ]), $rows);
+        return new ListTable((string) __('accounting.reports.cost_centers', ['period' => $period->name]),
+            array_map('strval', $withBudgets ? [...$headers, __('accounting.reports.budget'), __('accounting.reports.difference')] : $headers), $rows);
     }
 
     /**
@@ -275,6 +278,43 @@ class Reports
         }
 
         return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('organisations.person_or_organisation'), __('accounting.amount')]), $rows, confidential: true);
+    }
+
+    /**
+     * The advances open on a day (0.39): per advance handed out by then the person, the day, the purpose, the amount and what
+     * is open on that day – from the books (the advance, its receipts, returns and write-off up to the day), so the report of
+     * a past day stays the same. Oldest first, with the total; names are confidential.
+     */
+    public function advances(Carbon $day): ListTable
+    {
+        $account = Account::system('advances');
+        $date = $day->toDateString();
+        $advanceType = (new Advance)->getMorphClass();
+        $claimType = (new ExpenseClaim)->getMorphClass();
+        $claims = ExpenseClaim::query()->whereNotNull('advance_id')->pluck('advance_id', 'id')->map(fn ($id) => (int) $id)->all();
+        $open = [];
+        $lines = JournalLine::query()->where('journal_lines.account_id', $account->id)->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->whereDate('journal_entries.date', '<=', $date)->whereIn('journal_entries.source_type', [$advanceType, $claimType])
+            ->get(['journal_entries.source_type', 'journal_entries.source_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents']);
+        foreach ($lines as $line) {
+            $source = (int) $line->getAttribute('source_id');
+            $advance = $line->getAttribute('source_type') === $advanceType ? $source : ($claims[$source] ?? null);
+            if ($advance !== null) {
+                $open[$advance] = ($open[$advance] ?? 0) + (int) $line->debit_cents - (int) $line->credit_cents;
+            }
+        }
+        $rows = [];
+        $total = 0;
+        foreach (Advance::query()->with('person')->whereIn('id', array_keys(array_filter($open)))->whereDate('paid_on', '<=', $date)->orderBy('paid_on')->orderBy('id')->get() as $advance) {
+            $cents = $open[$advance->id];
+            $total += $cents;
+            $rows[] = [$advance->person->fullName(), $advance->paid_on->isoFormat('L'), (string) $advance->purpose, Money::format($advance->amount_cents), Money::format($cents)];
+        }
+        $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.reports.open')]), '', '', '', Money::format($total)];
+
+        return new ListTable((string) __('accounting.reports.advances', ['date' => $day->isoFormat('L')]), array_map('strval', [
+            __('accounting.reports.person'), __('accounting.reports.handed_out_on'), __('accounting.reports.purpose'), __('accounting.amount'), __('accounting.reports.open'),
+        ]), $rows, confidential: true);
     }
 
     /**

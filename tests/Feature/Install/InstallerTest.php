@@ -67,6 +67,7 @@ class InstallerTest extends TestCase
             '--admin-email' => 'admin@example.org',
             '--accept-disclaimer' => true,
             '--template' => 'camp',
+            '--accounting' => 'yes', '--budgets' => 'no', '--cost-centers' => 'no',
         ])->assertSuccessful(); // @phpstan-ignore method.nonObject
 
         $this->assertSame(1, Person::query()->mayLogIn()->count());

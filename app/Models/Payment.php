@@ -33,6 +33,12 @@ class Payment extends Model
     /** Not assigned yet: the money is on the account "Unclear payments" until it is assigned or booked elsewhere (R18). */
     public const UNCLEAR = ['unmatched', 'suggested'];
 
+    /**
+     * The money of a payout of an expense claim that came back (Q33): the payout is booked back, so this row is in the books
+     * through that reversal and has no booking of its own. Kept, so that importing the statement again recognises it.
+     */
+    public const RETURNED = 'returned';
+
     use Auditable;
 
     protected $guarded = ['id'];

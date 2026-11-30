@@ -7,6 +7,7 @@ return [
     'elsewhere_before_paid' => 'Die Zahlung ist am :date eingegangen: Vor diesem Tag lässt sie sich nicht auf ein anderes Konto buchen.',
     'not_unclear' => 'Nur eine Zahlung, die noch nicht zugeordnet ist, lässt sich auf ein anderes Konto buchen oder ignorieren.', 'elsewhere_account' => 'Auf dieses Konto lässt sich keine Zahlung buchen: Wählen Sie ein Ertrags-, Aufwands-, Verbindlichkeits- oder sonstiges Vermögenskonto oder ein anderes eigenes Bank- oder Kassakonto.',
     'already_assigned' => 'Diese Zahlung wurde inzwischen einer Rechnung zugeordnet.',
+    'returned_payment' => 'Diese Zahlung ist das Geld einer Auszahlung einer Auslage, die zurückkam (Rückläufer): Sie gehört zu deren Rückbuchung und lässt sich nicht zuordnen.',
     'not_open' => 'Nur offene Rechnungen können bezahlt werden.', 'overpaid' => 'Überzahlte Rechnung :number', 'split_invalid' => 'Die Teile sind mehr als die Zahlung.',
     'correction_reason' => 'Korrigiert wegen geänderter Anmeldungen oder Preise', 'refunds' => 'Rückzahlungen', 'refund' => 'Rückzahlung',
     'refund_status' => ['proposed' => 'Vorgeschlagen', 'done' => 'Zurückgezahlt', 'declined' => 'Als Guthaben behalten'],
@@ -54,6 +55,7 @@ return [
         'manual' => 'Manuell zugeordnet',
         'unmatched' => 'Nicht zugeordnet',
         'other' => 'Auf ein anderes Konto gebucht',
+        'returned' => 'Rückläufer einer Auszahlung',
     ],
     'sibling_mode' => [
         'none' => 'Keine Geschwisterermäßigung',

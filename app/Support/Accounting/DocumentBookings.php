@@ -143,6 +143,11 @@ class DocumentBookings
         $suppliers = app(SupplierInvoices::class);
         $made += $suppliers->backfill($start);
         $this->failures = [...$this->failures, ...$suppliers->failures];
+        // Outgoing lines of the bank statement that are not matched yet wait on "Unclear payments" (Q29) – also those
+        // imported before 0.41 or before their period was created.
+        $reconciliation = app(BankReconciliation::class);
+        $made += $reconciliation->backfill();
+        $this->failures = [...$this->failures, ...$reconciliation->failures];
         // Deposits for later events whose period has begun are moved into it (0.33).
         $deferrals = app(Deferrals::class);
         $made += $deferrals->run();
@@ -472,6 +477,9 @@ class DocumentBookings
         $receivables = Account::system('receivables')->id;
         $wanted = [];
         foreach ($rows as $row) {
+            if ($row->match === Payment::RETURNED) {
+                continue; // a payout that came back: in the books through the reversal of the payout (Q33)
+            }
             $key = match (true) {
                 $row->invoice_id !== null => self::key($receivables, self::party($row->invoice->payer_id ?? null, $row->invoice->organisation_id ?? null)),
                 in_array($row->match, ['credit', 'refunded'], true) => self::key(Account::system('credits')->id, 'c'), // a refunded credit leaves with the refund

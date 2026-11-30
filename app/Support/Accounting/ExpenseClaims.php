@@ -8,6 +8,9 @@ use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\ExpenseClaim;
 use App\Models\JournalEntry;
+use App\Models\JournalLine;
+use App\Models\OutgoingPayment;
+use App\Models\Payment;
 use App\Models\Period;
 use App\Models\Person;
 use App\Support\Audit\Audit;
@@ -267,7 +270,7 @@ class ExpenseClaims
      * @param  iterable<ExpenseClaim>  $claims
      * @return array{claims: list<ExpenseClaim>, sepa: string|null}
      */
-    public function pay(iterable $claims, Account $from, \DateTimeInterface|string $on, bool $perPerson = false, ?Person $by = null, bool $sepa = true): array
+    public function pay(iterable $claims, Account $from, \DateTimeInterface|string $on, bool $perPerson = false, ?Person $by = null, bool $sepa = true, ?string $way = null): array
     {
         $list = collect($claims)->values();
         if ($list->isEmpty() || $from->money === null || ! $from->active) {
@@ -306,10 +309,108 @@ class ExpenseClaims
 
             return $file ? $this->sepa($list, $from, $date, $perPerson, $entries, $by) : null;
         });
-        Audit::record('expense_claims.paid', null, null, ['count' => $list->count(), 'total' => $list->sum('amount_cents'), 'account' => $from->id]);
+        Audit::record('expense_claims.paid', null, null, ['count' => $list->count(), 'total' => $list->sum('amount_cents'), 'account' => $from->id,
+            'way' => $way ?? ($bank ? ($file ? 'sepa' : 'transferred') : 'cash')]);
         $list->each(fn (ExpenseClaim $c) => $this->mail($c, 'paid'));
 
         return ['claims' => array_values($list->all()), 'sepa' => $sepa];
+    }
+
+    /** How approved claims are paid out (Q34): a SEPA file, already transferred in online banking, or handed over in cash. */
+    public const WAYS = ['sepa', 'transferred', 'cash'];
+
+    /**
+     * Pays approved claims out in one of the WAYS (Q34): "sepa" from a bank account with the SEPA file, "transferred" from a
+     * bank account without a file (the money was transferred in online banking already; the bank reconciliation matches the
+     * line of the statement with the payout), "cash" from a cash account. Without a way it follows from the account (bank:
+     * SEPA file, cash: in cash). Already transferred or handed over means a day up to today. Otherwise as pay(): the same
+     * rights, the same bookings and mails, the claims locked and checked again.
+     *
+     * @param  iterable<ExpenseClaim>  $claims
+     * @return array{claims: list<ExpenseClaim>, sepa: string|null}
+     */
+    public function payOut(iterable $claims, Account $from, \DateTimeInterface|string $on, ?string $way = null, bool $perPerson = false, ?Person $by = null): array
+    {
+        $way ??= $from->money === 'cash' ? 'cash' : 'sepa';
+        if (! in_array($way, self::WAYS, true) || ($way === 'cash') !== ($from->money === 'cash') || $from->money === null) {
+            throw AccountingException::because('expense_way');
+        }
+        if ($way !== 'sepa' && Carbon::parse($on)->startOfDay()->gt(today())) {
+            throw AccountingException::because('expense_way_future');
+        }
+
+        return $this->pay($claims, $from, $on, $perPerson && $way === 'sepa', $by, $way === 'sepa', $way);
+    }
+
+    /**
+     * A payout that came back (Q33), as "Reverse" for a supplier payment: the bank did not carry it out (a SEPA file never
+     * uploaded, a transfer refused) or sent the money back (wrong IBAN, account closed). The payout is booked back – on the
+     * day of the money that came back, else of the payout, while that period is open, else today –, the claim is approved
+     * again (open, without the copied IBAN) and can be paid out anew, also to a corrected IBAN. Logged; the person gets a
+     * mail.
+     *
+     * If the statement shows the payout (a line confirms it), the money did leave the account and came back as an incoming
+     * payment: $returned is that payment (not assigned yet, the same amount, on the bank account of the payout, from the day
+     * of the payout on). It is taken off "Unclear payments" and kept as "came back" (a new import of the statement knows it),
+     * and the line keeps confirming the payout: both lines of the statement are in the books, the bank still follows the
+     * statement. Without it, such a payout is refused.
+     */
+    public function returnPayout(ExpenseClaim $claim, string $reason, ?Person $by = null, ?int $returned = null): ExpenseClaim
+    {
+        $reason = trim($reason);
+        if ($reason === '') {
+            throw AccountingException::because('reason');
+        }
+        $this->expect($claim, ['paid']);
+        $number = DB::transaction(function () use ($claim, $reason, $by, $returned) {
+            $this->lockAndExpect($claim, ['paid']);
+            // The booking locked first and the statement read with a lock: a line matched with it at the same moment is seen.
+            $entry = JournalEntry::query()->with('lines')->where('kind', 'expense_payout')->where('source_type', $claim->getMorphClass())->where('source_id', $claim->id)
+                ->whereNull('reverses_id')->whereDoesntHave('reversal')->lockForUpdate()->first() ?? throw AccountingException::because('expense_return_none');
+            $confirmed = BankReconciliation::confirms($entry, true);
+            $bank = $entry->lines->firstWhere('credit_cents', '>', 0)?->account_id;
+            if (Account::query()->whereKey($bank)->value('money') !== 'bank') {
+                throw AccountingException::because('expense_return_cash'); // cash does not come back from the bank: "Correcting mistakes"
+            }
+            // A line of the statement suggested for this payout: decided first – booked back now, the line (the money that
+            // left) could no longer be matched with it and would wait on "Unclear payments".
+            if (! $confirmed && OutgoingPayment::query()->where('status', 'suggested')->where('account_id', $bank)->get(['id', 'suggestion'])
+                ->contains(fn (OutgoingPayment $l) => in_array($entry->id, array_map('intval', (array) $l->suggestion), true))) {
+                throw AccountingException::because('expense_return_suggested');
+            }
+            $payment = null;
+            if ($returned !== null) {
+                $payment = Payment::query()->whereKey($returned)->lockForUpdate()->first();
+                if ($payment === null || $payment->invoice_id !== null || $payment->parent_id !== null || ! in_array($payment->match, Payment::UNCLEAR, true)
+                    || Payment::query()->where('parent_id', $payment->id)->exists() || $payment->amount_cents !== $claim->amount_cents || app(DocumentBookings::class)->moneyAccountOf($payment)->id !== $bank
+                    || ($claim->paid_on !== null && $payment->paid_on->lt($claim->paid_on))) {
+                    throw AccountingException::because('expense_return_payment', ['amount' => Money::format($claim->amount_cents)]);
+                }
+            } elseif ($confirmed) {
+                throw AccountingException::because('expense_return_confirmed');
+            }
+            $day = $payment !== null ? $payment->paid_on : ($claim->paid_on ?? today());
+            $day = Period::of($day)?->isClosed() === false ? $day->copy() : today();
+            $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
+                'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());
+            $reversal = $this->journal->post(['once' => false, 'reversal' => true, 'receipt' => $entry->receipt,
+                'text' => mb_substr(self::text('entry.payout_returned', ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose, 'reason' => $reason]), 0, 250)]
+                + $this->entry($claim, 'expense_payout', $day, 'paid', $by), $lines);
+            $reversal->forceFill(['reverses_id' => $entry->id])->save();
+            if ($payment !== null) {
+                // The money that came back: off "Unclear payments" again. The row stays, as "came back" (it is the money of
+                // the reversal now): deleted ("Ignore"), importing the statement again would bring it in a second time.
+                app(DocumentBookings::class)->removePayment($payment);
+                $payment->forceFill(['match' => Payment::RETURNED, 'suggested_invoice_id' => null])->save();
+            }
+            $claim->forceFill(['status' => 'approved', 'paid_on' => null, 'paid_at' => null, 'paid_from_account_id' => null, 'iban' => null, 'account_holder' => null])->save();
+
+            return $entry->number;
+        });
+        Audit::record('expense_claim.payout_returned', $claim, null, ['reason' => mb_substr($reason, 0, 250), 'booking' => $number, 'payment' => $returned]);
+        $this->mail($claim, 'returned');
+
+        return $claim;
     }
 
     /** The person waives the refund: "expenses to pay back" to donations, in the cost centre of the expense. */

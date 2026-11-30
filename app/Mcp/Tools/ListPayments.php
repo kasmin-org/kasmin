@@ -29,7 +29,7 @@ class ListPayments extends ApiTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'match' => $schema->string()->description('auto, manual, suggested, unmatched, credit, refunded or other (booked on another account)'),
+            'match' => $schema->string()->description('auto, manual, suggested, unmatched, credit, refunded, other (booked on another account) or returned (the money of a payout of an expense claim that came back)'),
             'page' => $schema->integer()->description('page number'),
             'per_page' => $schema->integer()->description('entries per page, up to 200 (default 50)'),
         ];

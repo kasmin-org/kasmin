@@ -6,6 +6,45 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.41.0] - 2026-11-30
+
+### Added
+
+- **Ignore an incoming payment via REST and MCP (Q27):** `POST /payments/{id}/ignore` and the MCP tool `ignore_payment` do
+  what *Ignore* on the page *Payments* does, with the same right (`finance:write`): a payment not assigned yet is booked back
+  from *Unclear payments* and removed, logged as `payment.ignored`; importing the statement again brings it back. Ignoring
+  an outgoing line of the statement is now logged as well (`bank_line.ignored`).
+- **Pay out expense claims without a SEPA file (Q34):** *Pay out* asks how – *Create a SEPA file*, *Already transferred
+  (online banking)* or *Paid in cash* – with the bank or cash account that fits and the day (up to today without a file).
+  Booked and mailed like every payout; the bank reconciliation matches the statement line with it. REST and MCP: `way` (`sepa`,
+  `transferred`, `cash`) on `POST /expense-claims/pay` and `pay_expense_claims`, with the same rights on both ways (Q41):
+  `approvals:decide` as every payout (Q43), `way` `sepa` also `finance:sepa` (403 without it); without `way` a token without
+  `finance:sepa` records a payout from a bank account as *already transferred*, so its day is today at the latest (before,
+  any day was taken).
+- **A payout of an expense claim that came back (Q33):** *Payout came back* (German *Rückläufer*) on a paid claim, with a
+  reason, books the payout back – on the day the money came back, else of the payout, while that period is open, else
+  today –; the claim is approved again and can be paid out anew, also to a corrected IBAN; the person gets a mail; logged as
+  `expense_claim.payout_returned`. If the statement shows the payout, the incoming payment with which the money came back
+  is chosen and taken off *Unclear payments* – kept as *Payout that came back* (`match` `returned`), so that importing the
+  statement again recognises it; the outgoing line keeps confirming the payout. REST
+  `POST /expense-claims/{id}/return`, MCP `return_expense_payout`, with `finance:write` like reversing a supplier payment
+  (it releases no money: paying the claim out anew needs `approvals:decide` again). A payout in cash (from a cash account) cannot come back
+  from the bank: refused, with a pointer to *Correcting mistakes* (counter-booking).
+
+### Changed
+
+- **BREAKING – outgoing lines not matched yet are booked on *Unclear payments* (Q29):** like incoming money not assigned yet
+  (R18), an outgoing line of the bank statement that is not matched at the import is booked at once (*Unclear payments* to
+  the bank, on the day of the line, new kind of booking *Outgoing payment on Unclear payments* / `bank_line`); matching,
+  booking or ignoring it books it back (on the day of the line while its period is open, else today), resetting it or
+  reversing the booking it confirmed books it there again. The bank in Kasmin follows the statement from the import on.
+  The report *Open items* shows these lines on their own row, *Bank and cash accounts* their number with a link. On an
+  existing installation the open lines of earlier imports are booked by the next nightly run or *Book missing documents* –
+  in open periods only; lines of closed periods stay as they are. Bank balances of open periods change accordingly.
+- **BREAKING – a line with the total of exactly one open SEPA file is matched automatically (Q30):** before, it was only a
+  suggestion. With several files of the same total (or a single booking of that amount), or when the line names somebody
+  else (the IBAN of a payee not in the file, another transfer or file of Kasmin), the nearest file is only suggested.
+
 ## [0.40.0] - 2026-11-30
 
 ### Changed
@@ -1781,7 +1820,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.40.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.41.0...develop
+[0.41.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.41.0
 [0.40.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.40.0
 [0.39.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.1
 [0.39.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.0

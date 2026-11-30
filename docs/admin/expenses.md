@@ -222,9 +222,21 @@ approval.
 
 ## 6. Paying out
 
-- **Pay out** a single claim or select several and **Pay out selected**: choose the bank or cash account and the day
-  (with its period shown next to it; it must lie in an open period). The claims are booked (*Expenses to pay back* to the bank
-  or cash account) and marked as paid.
+- **Pay out** a single claim or select several and **Pay out selected**: choose **how** (0.41), the bank or cash account and
+  the day (with its period shown next to it; it must lie in an open period). The claims are booked (*Expenses to pay back* to
+  the bank or cash account) and marked as paid.
+
+  | How | Account | Day | What Kasmin does |
+  |---|---|---|---|
+  | *Create a SEPA file* | a bank account | up to a month ahead (execution date) | books, downloads the SEPA file (below) |
+  | *Already transferred (online banking)* | a bank account | up to today | books, **no file**; the statement line is matched with the payout later (by IBAN and amount, or as a suggestion) |
+  | *Paid in cash* | a cash account | up to today | books from the cash box |
+
+  The same right as every payout (*Finance – Edit*), the same mail to the people, the same check: the claims are locked and
+  checked again, so a double click or two people at once pay a claim once. The four-eyes principle applies to the approval,
+  as for every payout. Example: Kim's claim of 61.70 was transferred in the banking app on 10 July → *Already transferred*,
+  *Bank*, 10 July: booked *Expenses to pay back (Kim) / Bank 61.70*; the statement line of 11 July with Kim's IBAN is matched
+  with it automatically.
 - From a **bank account** Kasmin downloads a **SEPA file** (pain.001.001.09) to upload in online banking: one transfer
   per claim, or with *One transfer per person* the sum per person. The debtor is the IBAN of the bank account (or the
   IBAN of the invoice settings) and the name of the organisation. Every person needs an IBAN for refunds; Kasmin names
@@ -234,7 +246,47 @@ approval.
 - From a **cash account** no IBAN is needed.
 - A payout **counts as paid as soon as it is triggered** – with the SEPA file, the payment code or the cash. The bank
   statement confirms it later without booking it again; a claim transferred in online banking only is paid out from the
-  line of the statement. See [Bank reconciliation](bank-reconciliation.md).
+  line of the statement (or beforehand with *Already transferred*). See [Bank reconciliation](bank-reconciliation.md).
+
+### A payout that came back
+
+The bank did not carry out a payout (a SEPA file never uploaded, a transfer refused) or sent the money back (wrong IBAN,
+account closed). **Payout came back** on the paid claim, with the reason, books it back – like *Reverse a payment* for
+supplier invoices (0.41):
+
+- the payout is booked back (*Bank / Expenses to pay back* of the person) – on the day the money came back, else the day of
+  the payout, while that period is open; otherwise today;
+- the claim is **approved** again: open, without the copied IBAN, ready to be paid out anew – correct the IBAN for refunds
+  of the person first if it was wrong; the new payout copies the new one;
+- the person gets a mail (*Your refund could not be transferred*), and the audit log has `expense_claim.payout_returned`.
+
+**If the statement shows the payout** (a line confirms it), the money did leave the account and came back as an incoming
+payment. Choose it in *Money that came back (incoming payment)* – offered are incoming payments not assigned yet with the
+amount of the claim, from the day of the payout on; without it the payout is refused. A line that is only **suggested**
+for the payout is decided first: confirm it if it is this payout (or match or ignore it otherwise) – until then Kasmin
+refuses, because a payout booked back can no longer be matched with its line. Kasmin takes that incoming payment
+off *Unclear payments* and keeps it in the list *Payments* as *Payout that came back* – not deleted, so that importing the
+statement again recognises it instead of bringing the money in twice; it can no longer be assigned. The outgoing line keeps
+confirming the first payout. Both lines of the statement are then in the books and the bank still matches the statement:
+
+```text
+                                   Bank      Expenses to pay back (Kim)   Unclear payments
+ 1 Jul  payout (SEPA file)        −61.70       0.00
+ 2 Jul  statement −61.70 matched     –           –
+ 6 Jul  statement +61.70 imported  +61.70                                   61.70 waiting
+ 7 Jul  Payout came back:
+        payout booked back (6 Jul) +61.70      61.70 owed again
+        incoming payment taken off −61.70                                    0.00
+        ────────────────────────────────────────────────────────────────────────────
+        balance                     0.00 = statement (−61.70 + 61.70)       0.00
+12 Jul  paid out anew (new IBAN)   −61.70       0.00          → confirmed by the next statement
+```
+
+Via REST `POST /expense-claims/{id}/return` with `reason` and `payment`, via MCP `return_expense_payout`. A payout from
+before the start of the accounting is not in the books: nothing to book back. A payout **in cash** (from a cash account)
+cannot come back from the bank: *Payout came back* is not offered and is refused (REST/MCP `422`); a cash payout recorded by
+mistake is corrected with a counter-booking, see [Correcting mistakes](correcting-mistakes.md). A claim paid out twice by mistake is not a
+payout that came back: see [Correcting mistakes](correcting-mistakes.md).
 
 ## 7. Waiving as a donation
 
@@ -361,8 +413,12 @@ masked. Since 0.40 the same token decides alike on both ways:
 - **Approving and paying out releases money** and needs `approvals:decide` in addition to `finance:write`, for every token
   (Q43). Assigning a flat rate with a token without it makes a claim that waits for the approval in the admin interface.
 - **The SEPA file** of a payout from a bank account comes back in `sepa_xml` only when the token has `finance:sepa`, which a
-  human gives it when creating it. Without it `pay_expense_claims` records the payout as a transfer (a human has paid it in
-  online banking) – a file nobody uploads would leave the claims paid in Kasmin and the money never sent.
+  human gives it when creating it (`way` `sepa`, 0.41: `403` without it). Without it and without `way`, a payout from a bank
+  account is recorded as *already transferred* (a human has paid it in online banking; a day up to today, 0.41) – a file
+  nobody uploads would leave the claims paid in Kasmin and the money never sent. `way` `transferred` and `cash` need no
+  `finance:sepa`.
+- **Booking back a payout that came back** (`return_expense_payout`, 0.41) needs `finance:write` only: it releases no money,
+  the claim is approved again and paying it out anew needs `approvals:decide` again.
 - A **new or other IBAN** of a person (`create_expense_claim` with `iban`) needs `approvals:decide` for a token for AI
   assistants.
 

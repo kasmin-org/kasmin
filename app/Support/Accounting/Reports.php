@@ -255,13 +255,28 @@ class Reports
             if ($account === null) {
                 continue;
             }
+            if ($key === 'suspense') {
+                // Incoming payments not assigned yet (R18) and outgoing lines of the statement not matched yet (Q29), each on its own.
+                foreach (['not_assigned' => fn ($e) => $e->where('kind', '!=', BankReconciliation::UNCLEAR), 'not_matched_out' => fn ($e) => $e->where('kind', BankReconciliation::UNCLEAR)] as $label => $kind) {
+                    // Sums first, then the difference: the columns are unsigned, "debit - credit" per line fails on MariaDB/MySQL
+                    // as soon as one line is negative.
+                    $lines = JournalLine::query()->where('account_id', $account->id)
+                        ->whereHas('entry', fn ($e) => $kind($e->whereDate('date', '<=', $day->toDateString())));
+                    $balance = ((int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents')) * $sign;
+                    if ($balance !== 0) {
+                        $rows[] = [$account->name, (string) __('accounting.reports.'.$label), Money::format($balance)];
+                    }
+                }
+
+                continue;
+            }
             // Per person, and per organisation of the address book on the receivables and credits (V11).
             $perPerson = JournalLine::query()->where('account_id', $account->id)->whereHas('entry', fn ($e) => $e->whereDate('date', '<=', $day->toDateString()))
                 ->selectRaw('person_id, organisation_id, SUM(debit_cents) - SUM(credit_cents) AS balance')->groupBy('person_id', 'organisation_id')->with('person', 'organisation')->get();
             foreach ($perPerson as $row) {
                 $balance = (int) $row->getAttribute('balance') * $sign;
                 if ($balance !== 0) {
-                    $rows[] = [$account->name, $key === 'suspense' ? (string) __('accounting.reports.not_assigned') : ($row->organisation->name ?? $row->person?->fullName() ?? '–'), Money::format($balance)];
+                    $rows[] = [$account->name, $row->organisation->name ?? $row->person?->fullName() ?? '–', Money::format($balance)];
                 }
             }
         }

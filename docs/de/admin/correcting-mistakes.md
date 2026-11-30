@@ -28,6 +28,10 @@ seine Korrektur (genau das prüft die Rechnungsprüfung). Ein Fehler wird mit ei
 | Ein Vorschuss irrtümlich ausgegeben (falsche Person oder falscher Betrag, z. B. *zu viel überwiesen* für die falsche Person gebucht) | **Vorschuss stornieren** – nur solange er keine Belege, Rückzahlungen oder Ausbuchung hat | *Buchhaltung → Vorschüsse → … → Vorschuss stornieren* (unten) |
 | Eine Ausbuchung eines Vorschusses, und der Beleg taucht doch auf | **Ausbuchung stornieren**, dann den Beleg eintragen und neu abrechnen | *Buchhaltung → Vorschüsse → … → Ausbuchung stornieren* (unten) |
 | Eine Zahlung einer Eingangsrechnung, die nicht stattgefunden hat | *Zahlung stornieren* (nicht mehr, sobald der Kontoauszug sie bestätigt) | *Buchhaltung → Eingangsrechnungen* ([Eingangsrechnungen](supplier-invoices.md)) |
+| Eine Auszahlung einer Auslage, die die Bank nicht ausgeführt hat (SEPA-Datei nie hochgeladen, Überweisung abgelehnt) | **Rückläufer: Auszahlung kam zurück** – die Auszahlung wird zurückgebucht, die Auslage ist wieder offen und wird neu ausbezahlt (0.41) | *Buchhaltung → Auslagen → … → Rückläufer* ([Auslagen](expenses.md#eine-auszahlung-kam-zurück-rückläufer)) |
+| Eine **Barauszahlung** einer Auslage irrtümlich erfasst (kein Geld übergeben) | nicht der *Rückläufer* – er wird bei Barauszahlungen abgelehnt, Bargeld kommt nicht von der Bank zurück (0.41); eine eingegebene **Gegenbuchung** *Kassa* an *Offene Auslagen* der Person mit dem Betrag der Auszahlung | *Buchhaltung → Buchungen → Neue Buchung* ([Buchhaltung](accounting.md#buchungen)) |
+| Ein Ausgang des Kontoauszugs, der keine Zahlung dieses Kontos ist (der falsche Auszug importiert) | *Ignorieren* mit Grund – er wird wieder von *Ungeklärte Zahlungen* gebucht; *Zurücksetzen* macht es rückgängig | *Buchhaltung → Zahlungsausgänge* ([Bankabgleich](bank-reconciliation.md)) |
+| Ein Eingang aus dem falschen Auszug | *Ignorieren* – von *Ungeklärte Zahlungen* zurückgebucht und entfernt (auch REST/MCP); ein neuer Import des Auszugs bringt ihn zurück | *Finanzen → Zahlungen* ([Rechnungen](invoices.md)) |
 | Eine Zeile des Kontoauszugs der falschen Buchung zugeordnet | *Zurücksetzen* – die Zeile ist wieder offen, ihre Buchungen bleiben | *Buchhaltung → Zahlungsausgänge* ([Bankabgleich](bank-reconciliation.md)) |
 | Eine Anlage irrtümlich ausgeschieden | *Ausscheiden rückgängig machen* | *Buchhaltung → Anlagen* ([Anlagen](fixed-assets.md)) |
 
@@ -88,6 +92,7 @@ oder abgerechnet wurde.
 |---|---|
 | **Zu viel an eine Person überwiesen** (Auslage über 50,00, überwiesen 80,00) | die Zeile des Kontoauszugs: *Buchen → zu viel an eine Person überwiesen*: die Auszahlung und der Unterschied von 30,00 als **Vorschuss** an die Person |
 | Eine Person hat auf eine Rechnung zu viel oder doppelt gezahlt | das Geld wird ein **Guthaben** der Person: für die nächste Rechnung verwendet oder als Rückzahlung zurücküberwiesen ([Rechnungen](invoices.md)) |
+| **Eine Auszahlung einer Auslage kam zurück** (falsche IBAN: −61,70 und ein paar Tage später +61,70 auf dem Auszug) | die Auszahlung hat stattgefunden und bleibt von ihrer Zeile bestätigt; **Rückläufer** mit dem Eingang über +61,70 bucht die Auszahlung an dem Tag zurück, an dem das Geld zurückkam, und nimmt den Eingang von *Ungeklärte Zahlungen*; die Auslage ist wieder offen und wird neu ausbezahlt ([Auslagen](expenses.md#eine-auszahlung-kam-zurück-rückläufer)) |
 | Doppelt an eine Lieferantin oder einen Lieferanten gezahlt | beim Buchen der Zeile das Geld, das zurückkommen muss, auf ein Konto für sonstige Forderungen buchen und die Rückzahlung, wenn sie kommt; oder eine Gutschrift für die nächste Rechnung |
 
 ### Zu viel an eine Person überwiesen: der Unterschied als Vorschuss
@@ -130,6 +135,6 @@ buchen.
   nicht ausbezahlt ist, braucht eine Buchung des Unterschieds von Hand; einer, der ausbezahlt ist, ist der Fall *zu viel überwiesen*
   oben.
 - **Eine Auszahlung, die der Kontoauszug bestätigt**, lässt sich nicht stornieren: Das Geld ist weg. Dann gelten die Wege aus
-  Abschnitt 2.
+  Abschnitt 2 – für eine Auszahlung einer Auslage, die von der Bank zurückkam, der *Rückläufer* mit dem Eingang.
 - Wenn unklar ist, welcher Weg passt, fragen Sie Ihre Steuerberatung – und schreiben Sie den Grund in den Text der Buchung: Die
   Rechnungsprüfung liest ihn.

@@ -14,7 +14,7 @@ use Laravel\Mcp\Server\Attributes\Version;
 #[Version('1.0.0')]
 #[Instructions(<<<'TXT'
 Kasmin manages the members, legal guardians and children, events, waitlists, invoices and automations of an organisation (e.g. a holiday camp).
-Areas of the tools: people with contact data, address, legal guardians and who pays, emergency contacts, memberships, custom fields (e.g. member number), roles, duplicates and groups; events with series, templates, registration rounds, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; suppliers and supplier invoices; fixed assets and their depreciation; deposits for later events (deferrals); the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings and the mail log; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
+Areas of the tools: people with contact data, address, legal guardians and who pays, emergency contacts, memberships, custom fields (e.g. member number), roles, duplicates and groups; events with series, templates, recurring dates, organisers, registration rounds, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; the address book of organisations (suppliers and customers) and supplier invoices; fixed assets and their depreciation; deposits for later events (deferrals); the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings, the mail log and the letters to print for people without e-mail; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
 Rules:
 - Use the wording "legal guardians", never "parents". Address adults formally, children informally.
 - Personal data: request only what the task needs. Health and safety data are not available unless the organisation allows it.
@@ -24,7 +24,7 @@ Rules:
 - Deleting and things that cannot be undone (merge_duplicates, anonymise_person, cancel_invoice, issue_invoice, reverse_booking, approve_expense_claim, pay_expense_claims, create_supplier_invoice, pay_supplier_invoice(s), cancel_supplier_invoice, reverse_supplier_payment, write_off_deferrals, create_fixed_asset, dispose_fixed_asset, book_outgoing_payment, delete_… tools) and everything that sends mails to families (offer_place, release_reserve_places, send_invoice, update_participation_status with cancelled, accept_public_submission): show the human exactly what will happen and act only after their approval. anonymise_person: always with preview first.
 - Roles give rights: assign_role and remove_role only on the explicit wish of the human; they need the permission approvals:decide, and the role administrator is never available.
 - Every person with a confirmed e-mail address may log in (get_login says why not). lock_login and unlock_login are an emergency action of administrators: only on the explicit wish of the human, with a reason; they need the permission approvals:decide. set_early_login (a child before the minimum age) only on the explicit wish of the human.
-- Money goes where an IBAN says: giving a supplier an IBAN or another one needs the permission approvals:decide, and only on the explicit wish of the human. You never make a SEPA file: pay_expense_claims and pay_supplier_invoice(s) only record what a human has paid.
+- Money goes where an IBAN says: giving an organisation (supplier) an IBAN or another one needs the permission approvals:decide, and only on the explicit wish of the human. You never make a SEPA file: pay_expense_claims and pay_supplier_invoice(s) only record what a human has paid.
 - Files (documents of an event, PDFs) cannot be read or uploaded here; webhooks are created in the admin interface.
 - Imports: import_preview first, review errors and family suggestions with the human, then import_people with a stable source name and source_id per row; rollback_import if something went wrong.
 TXT)]
@@ -51,6 +51,8 @@ class KasminServer extends Server
         // Events
         Tools\ListEvents::class, Tools\GetEvent::class, Tools\CreateEvent::class, Tools\UpdateEvent::class, Tools\GetEventSchedule::class,
         Tools\ListEventSeries::class, Tools\CreateEventSeries::class, Tools\UpdateEventSeries::class,
+        Tools\ListRecurrences::class, Tools\GetRecurrence::class, Tools\CreateRecurrence::class, Tools\UpdateRecurrence::class, Tools\ApplyToRecurrence::class, Tools\DeleteRecurrence::class, // recurring dates (0.36)
+        Tools\GetCalendarAddresses::class, Tools\GetCalendarLink::class, Tools\RevokeCalendarLink::class, // calendar feeds (0.36)
         Tools\ListEventTemplates::class, Tools\CreateEventTemplate::class, Tools\UpdateEventTemplate::class, Tools\DeleteEventTemplate::class,
         Tools\ListRegistrationRounds::class, Tools\SaveRegistrationRounds::class,
         Tools\ListEventDocuments::class, Tools\DeleteEventDocument::class,
@@ -73,7 +75,7 @@ class KasminServer extends Server
         Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class,
         Tools\ListAdvances::class, Tools\CreateAdvance::class, Tools\RecordAdvanceReturn::class, Tools\SettleAdvance::class, Tools\CancelAdvanceReturn::class, Tools\CancelAdvanceWriteOff::class, Tools\CancelAdvance::class,
         Tools\ListEventFlatRates::class, Tools\SaveEventFlatRates::class, Tools\CopyEventFlatRates::class, Tools\AssignFlatRate::class,
-        Tools\ListSuppliers::class, Tools\CreateSupplier::class, Tools\UpdateSupplier::class, Tools\DeleteSupplier::class,
+        Tools\ListOrganisations::class, Tools\GetOrganisation::class, Tools\CreateOrganisation::class, Tools\UpdateOrganisation::class, Tools\DeleteOrganisation::class,
         Tools\ListSupplierInvoices::class, Tools\CreateSupplierInvoice::class, Tools\PaySupplierInvoice::class, Tools\PaySupplierInvoices::class,
         Tools\CancelSupplierInvoice::class, Tools\ReverseSupplierPayment::class,
         Tools\ListFixedAssets::class, Tools\CreateFixedAsset::class, Tools\UpdateFixedAsset::class, Tools\DeleteFixedAsset::class, Tools\DisposeFixedAsset::class, Tools\UndoAssetDisposal::class,
@@ -92,7 +94,7 @@ class KasminServer extends Server
         Tools\ListMailTemplates::class, Tools\GetMailTemplate::class, Tools\UpdateMailTemplate::class, Tools\PreviewMailTemplate::class,
         Tools\ListMailTemplateVersions::class, Tools\RestoreMailTemplateVersion::class,
         Tools\ListMailings::class, Tools\GetMailing::class, Tools\CreateMailing::class, Tools\PrepareMailing::class, Tools\RequestMailingRelease::class,
-        Tools\ListOutgoingMails::class, Tools\ListBadAddresses::class, Tools\ClearBadAddress::class,
+        Tools\ListOutgoingMails::class, Tools\ListBadAddresses::class, Tools\ClearBadAddress::class, Tools\ListLetters::class, Tools\MarkLettersPrinted::class,
         Tools\ListSenderProfiles::class, Tools\CreateSenderProfile::class, Tools\UpdateSenderProfile::class,
         // Privacy, settings, webhooks, audit log
         Tools\ListConsents::class, Tools\ListDeletionRequests::class, Tools\ExportPersonData::class, Tools\AnonymisePerson::class,

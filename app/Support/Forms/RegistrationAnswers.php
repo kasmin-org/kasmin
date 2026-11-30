@@ -62,8 +62,13 @@ class RegistrationAnswers
         return null;
     }
 
-    /** @return list<int> the running legal guardians of a person, sorted */
-    private static function guardiansOf(int $personId): array
+    /**
+     * The running legal guardians of a person, sorted: answers "once per family" are shared only by children for whom this
+     * is the same (and not empty).
+     *
+     * @return list<int>
+     */
+    public static function guardiansOf(int $personId): array
     {
         $ids = Guardianships::guardianIds($personId);
         sort($ids);

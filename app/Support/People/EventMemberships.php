@@ -1,0 +1,182 @@
+<?php
+
+namespace App\Support\People;
+
+use App\Models\Event;
+use App\Models\EventRole;
+use App\Models\Membership;
+use App\Models\MembershipType;
+use App\Models\Participation;
+use App\Models\Person;
+use App\Support\Audit\Audit;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+
+/**
+ * Memberships for the duration of an event (V3/P2). A role of an event can name a membership type that is valid for the
+ * duration of an event: whoever is not a member on the first day (no running membership of a yearly type) becomes a member of
+ * that type from the first to the last day of the event.
+ *
+ * - The membership is made as soon as the registration is accepted (registered or confirmed; not on the waitlist, not as an
+ *   open request or an offer), but it begins only on the first day.
+ * - Cancelled before the first day it is deleted (it never applied); cancelled later it ends on the day of the cancellation.
+ * - When the event is moved, the membership moves with it.
+ * - Every event makes its own membership: who comes twice is a member twice and pays twice.
+ * - The fee is a line of its own on the invoice of the first instalment (Billing); none for members and for a place of 0.
+ */
+class EventMemberships
+{
+    /** Registrations that are accepted. */
+    public const ACCEPTED = ['registered', 'confirmed', 'attended', 'no_show'];
+
+    /** The membership type the role of the participation makes non-members a member of, or null. */
+    public static function typeOf(Participation $participation): ?MembershipType
+    {
+        $role = EventRole::query()->where('event_id', $participation->event_id)->where('role_key', $participation->role_key)->first();
+        $type = $role?->event_membership_type_id !== null ? MembershipType::query()->find($role->event_membership_type_id) : null;
+
+        return $type !== null && $type->validity === 'event' ? $type : null;
+    }
+
+    /** Whether the person is a member on that day: a running membership of a yearly type (also one without a fee, V3). */
+    public static function isMember(Person|int $person, Carbon $day): bool
+    {
+        $date = $day->toDateString();
+
+        return Membership::query()->where('person_id', $person instanceof Person ? $person->id : $person)
+            ->whereDate('starts_on', '<=', $date)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $date))
+            ->whereHas('type', fn ($q) => $q->where('validity', 'year'))->exists();
+    }
+
+    /** Whether the participation makes a membership for the duration of its event: a role with such a type and no member on the first day. */
+    public static function needed(Participation $participation, ?Event $event = null): bool
+    {
+        $event ??= $participation->event;
+
+        return $event !== null && ! $event->is_template && self::typeOf($participation) !== null && ! self::isMember($participation->person_id, $event->starts_at);
+    }
+
+    /**
+     * The fee of the membership as a line on the invoice of the first instalment (V3): the fee of the type, for who is no
+     * member on the first day, never for a place of 0; part of the price, never more than the price.
+     */
+    public static function fee(Event $event, Participation $participation, int $price): int
+    {
+        if ($price <= 0) {
+            return 0;
+        }
+        $type = self::typeOf($participation);
+        if ($type === null || ! (bool) $type->getAttribute('pays_fee') || self::isMember($participation->person_id, $event->starts_at)) {
+            return 0;
+        }
+        $fee = max(0, (int) $type->fee_cents);
+
+        // Part of the price: at most the price, e.g. a reduced place of 3.00 with a fee of 5.00 costs 3.00 (all of it the fee).
+        return $event->getAttribute('membership_fee') === 'extra' ? $fee : min($fee, $price);
+    }
+
+    /**
+     * The type a registration in the role would make the person a member of, to ask for the consent in the form (V3); null
+     * when the role names none or the person is a member on the first day. Unknown people (public forms) are asked.
+     */
+    public static function forRegistration(Event $event, string $roleKey, ?Person $person = null): ?MembershipType
+    {
+        $role = $event->roles->firstWhere('role_key', $roleKey);
+        $type = $role?->event_membership_type_id !== null ? MembershipType::query()->find($role->event_membership_type_id) : null;
+        if ($type === null || $type->validity !== 'event') {
+            return null;
+        }
+
+        return $person !== null && $person->exists && self::isMember($person, $event->starts_at) ? null : $type;
+    }
+
+    /**
+     * Keeps the consent with the registration (V3): when, by whom, and the text as it was shown – instead of a list on paper.
+     */
+    public static function recordConsent(Participation $participation, string $text, ?Person $by, ?Carbon $at = null): void
+    {
+        $participation->forceFill(['membership_consent_at' => $at ?? now(), 'membership_consent_text' => mb_substr($text, 0, 2000), 'membership_consent_by_id' => $by?->id])->save();
+    }
+
+    /** The membership the participation made, if any. */
+    public static function of(Participation $participation): ?Membership
+    {
+        return Membership::query()->where('participation_id', $participation->id)->first();
+    }
+
+    /**
+     * Makes, keeps, ends or deletes the membership of a participation after a change (status, role, a new type of the role,
+     * a membership of the person). Under a lock of the person: two changes at the same moment never make two memberships.
+     */
+    public function sync(Participation $participation): void
+    {
+        $participation = Participation::query()->with('event')->find($participation->id);
+        $event = $participation?->event;
+        if ($participation === null || $event === null || $event->is_template) {
+            return;
+        }
+        DB::transaction(function () use ($participation, $event) {
+            Person::query()->whereKey($participation->person_id)->lockForUpdate()->first();
+            $membership = self::of($participation);
+            $type = self::typeOf($participation);
+            $started = today()->gte($event->starts_at->copy()->startOfDay());
+            if (in_array($participation->status, self::ACCEPTED, true) && $type !== null && ! self::isMember($participation->person_id, $event->starts_at)) {
+                $dates = ['starts_on' => $event->starts_at->toDateString(), 'ends_on' => $event->ends_at->toDateString()];
+                if ($membership === null) {
+                    $person = Person::query()->find($participation->person_id);
+                    // Already a member of the type on these days (e.g. two events at the same time): no second membership.
+                    if ($person === null || Memberships::overlaps($person, $type->id, $dates['starts_on'], $dates['ends_on'])) {
+                        return;
+                    }
+                    $created = $person->memberships()->create($dates + ['membership_type_id' => $type->id, 'participation_id' => $participation->id, 'joining_fee_cents' => 0, 'joining_fee_installments' => 1]);
+                    Audit::record('membership.for_event', $created, null, ['event' => $event->id, 'participation' => $participation->id], 'system');
+                } elseif ((int) $membership->membership_type_id !== $type->id || $membership->getAttribute('starts_on')?->toDateString() !== $dates['starts_on']
+                    || $membership->getAttribute('ends_on')?->toDateString() !== $dates['ends_on']) {
+                    $membership->update($dates + ['membership_type_id' => $type->id]);
+                }
+
+                return;
+            }
+            if ($membership === null) {
+                return;
+            }
+            if (! $started) {
+                $membership->delete(); // before the first day it never applied
+            } elseif (in_array($participation->status, ['cancelled', 'declined'], true)) {
+                $day = ($participation->cancelled_at ?? now())->toDateString();
+                $ends = $membership->getAttribute('ends_on')?->toDateString();
+                if ($ends === null || $day < $ends) {
+                    $membership->update(['ends_on' => max($day, (string) $membership->getAttribute('starts_on')?->toDateString())]);
+                }
+            }
+        });
+    }
+
+    /** All registrations of a role again, e.g. after its membership type changed. */
+    public function syncRole(EventRole $role): void
+    {
+        Participation::query()->where('event_id', $role->event_id)->where('role_key', $role->role_key)->get()->each(fn (Participation $p) => $this->sync($p));
+    }
+
+    /**
+     * A membership of a yearly type changed: the registrations of the person for events that have not begun follow (who is
+     * a member on the first day needs no membership for the duration).
+     */
+    public function memberChanged(Membership $membership): void
+    {
+        if (MembershipType::query()->whereKey($membership->membership_type_id)->value('validity') === 'event') {
+            return;
+        }
+        Participation::query()->where('person_id', $membership->person_id)->whereIn('status', self::ACCEPTED)
+            ->whereHas('event', fn ($q) => $q->where('starts_at', '>', now()))->get()->each(fn (Participation $p) => $this->sync($p));
+    }
+
+    /** The event was moved: its memberships move with it, those that ended with a cancellation stay as they are. */
+    public function moved(Event $event): void
+    {
+        $memberships = Membership::query()->whereHas('participation', fn ($q) => $q->where('event_id', $event->id)->whereIn('status', self::ACCEPTED))->get();
+        foreach ($memberships as $membership) {
+            $membership->update(['starts_on' => $event->starts_at->toDateString(), 'ends_on' => $event->ends_at->toDateString()]);
+        }
+    }
+}

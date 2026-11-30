@@ -29,7 +29,8 @@ nothing. In the portal, everybody sees the invoices they pay.
 
 *Events → edit event*:
 
-- **Price per role** (e.g. child, junior counsellor) in the *Roles* section.
+- **Price per role** (e.g. child, junior counsellor, vision seeker – roles have free names, see
+  [Participant roles](participant-roles.md)) in the *Roles* section.
 - **Role discount** (optional), e.g. for junior counsellors. It *replaces* the sibling discount, but the person still
   counts as a sibling, so younger siblings keep their position.
 - **Counts as sibling**: whether registrations in this role count for the sibling discount (usually yes for
@@ -63,9 +64,49 @@ discounts by kind. Invoices issued before version 0.31 keep their old look (disc
   price from a date on. The first line that fits counts; without a fitting line the price of the role.
 - **Reduced place**: in the list of participants, *Reduced place* sets the total price of one person (0 = free) with a
   reason. Price and reason can only be set and seen by finance roles; a reduced place gets no sibling discount.
-- **Membership fee as instalment**: the kind *Membership fee* uses the yearly fee of a membership type; it is not
-  invoiced twice in a year.
+- **Membership fee as instalment**: the kind *Membership fee* uses the yearly fee of a membership type (types for a calendar
+  year only); it is not invoiced twice in a year.
+- **Membership for the duration of the event**: per role, people who are no members become members for the duration; the fee
+  is a line of its own on the invoice of the first instalment, part of the price or in addition – see
+  [Membership for the duration of an event](event-memberships.md#the-fee-on-the-invoice).
+- **Member discount** per role, see below.
 - **After payment** (per instalment): confirm the place, add the person to a group, remove the person from a group.
+
+### Member discount
+
+Per role of an event (*Roles* section), **Member discount (amount)** or **Member discount (%)** – one of them, not both. It is for
+everybody who has a **running membership of a yearly type on the day of the registration** (the date of the registration in the
+list of participants): not for people who are members only for the duration of an event, and not for who becomes a member after
+registering.
+
+- **Amount**: e.g. 20.00. **Percentage**: of the price of the person (the price of the role, or of the price by age or date that
+  fits), rounded to the cent – 10 % of 420.00 are 42.00.
+- It applies to the **same instalments as the other discounts** (*Apply discounts*, usually the balance), never more than is left
+  of the instalment, and not to a reduced place (its price is set by hand).
+- **Together with the sibling or the role discount both apply**, each as a **position of its own** below the line, the member
+  discount after the other one. In the invoice run, in corrections and in credit notes (with the opposite sign) alike.
+- It is booked like the other discounts: the income before the discounts, the discount on the account *Discounts granted*,
+  on the cost centre of the line. The statistics count it as *Member discount*.
+
+```
+Vision seekers: price 450.00, deposit 100.00 (no discounts), balance = the rest, member discount 20.00
+  Sky (member since 2026)            Rain (no member)
+  Balance – Sky Ash ...... 350.00    Balance – Rain Ash ..... 350.00
+  Member discount ........ −20.00
+                           ──────                            ──────
+                           330.00                            350.00
+
+Camp, children: price 420.00, deposit 100.00, balance = 320.00, sibling discount staggered 25.00, member discount 10 %
+  Balance – Ann Ash ..................... 320.00     (first child, no member)
+  Balance – Ben Ash ..................... 320.00     (second child, a member)
+  Sibling discount (child no. 2) ......... −25.00
+  Member discount (10 %) ................. −42.00
+                                          ──────
+  Total of the invoice                    573.00
+```
+
+REST/MCP: `member_discount` (amount) and `member_discount_percent` per role of an event (both given: 422); invoice lines show
+`member_discount`, `member_discount_label` and `gross` (before all discounts); `GET /statistics` counts `discounts.member`.
 
 ### Cancellation rules
 
@@ -100,9 +141,10 @@ IBAN, amount and reference automatically.
 ### Single invoices
 
 For anything that is not an instalment of an event – a camp T-shirt, a lost key, tents lent to another group –
-*Accounting → Invoices → Single invoice* writes a **draft** for one person: the recipient and any number of lines, each
-with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same through REST
-(`POST /invoices`) and MCP (`create_invoice`).
+*Accounting → Invoices → Single invoice* writes a **draft** for one person – or, with *Invoice to: an organisation*, for a
+firm, an organiser or a municipality of the [address book](organisations.md) (since 0.37) –: the recipient and any number
+of lines, each with a description and an amount. Check it, then use *Issue and send* as for every other invoice. The same
+through REST (`POST /invoices` with `payer` or `organisation`) and MCP (`create_invoice`).
 
 Every line also says **what it is booked on** in the accounting (section 7):
 

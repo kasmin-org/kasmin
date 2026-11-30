@@ -8,6 +8,7 @@ use App\Models\FormField;
 use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
+use App\Models\Organisation;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Forms\FormValue;
@@ -51,6 +52,31 @@ class Placeholders
         ];
 
         return $context;
+    }
+
+    /**
+     * The context of a mail to an organisation of the address book (V11): an invoice, a reminder or a payment confirmation.
+     * The recipient is the organisation – its name is the full and the last name, the contact person the first name –,
+     * the salutation is formal; there is no portal login and no link to the mail settings.
+     *
+     * @param  array{event?: Event|null, invoice?: Invoice|null}  $about
+     * @return array<string, mixed>
+     */
+    public function forOrganisation(Organisation $organisation, string $locale, array $about = []): array
+    {
+        return [
+            'recipient' => ['first_name' => (string) $organisation->contact_person, 'last_name' => $organisation->name, 'full_name' => $organisation->name, 'age' => null, 'fields' => []],
+            'salutation' => filled($organisation->contact_person)
+                ? trans('organisations.salutation_contact', ['name' => (string) $organisation->contact_person], $locale)
+                : trans('organisations.salutation', [], $locale),
+            'children' => [],
+            'organisation' => ['name' => self::organisationName()],
+            'group' => null,
+            'event' => isset($about['event']) ? $this->event($about['event'], $locale) : null,
+            'registration' => null,
+            'invoice' => isset($about['invoice']) ? $this->invoice($about['invoice'], $locale) : null,
+            'links' => ['portal' => route('portal'), 'login' => route('login'), 'preferences' => ''],
+        ];
     }
 
     /** @return array<string, mixed> */
@@ -119,7 +145,7 @@ class Placeholders
             'organisation' => ['name' => 'Example Camp'],
             'group' => ['name' => 'Junior team', 'offer_until' => '01.06.2027'],
             'event' => ['title' => 'Summer camp', 'starts_at' => '15.08.2027', 'ends_at' => '22.08.2027', 'location' => 'Example place', 'meeting_point' => 'Station'],
-            'registration' => ['status' => 'Waitlist', 'waitlist_position' => 3, 'waitlist_total' => 9, 'child' => 'Kim Example', 'answers' => array_map(fn (string $label) => '['.$label.']', self::answerFields()), 'by_payment' => false, 'offer_until' => '20.03.2027 23:59'],
+            'registration' => ['status' => 'Waitlist', 'waitlist_position' => 3, 'waitlist_total' => 9, 'child' => 'Kim Example', 'role' => 'Participant', 'answers' => array_map(fn (string $label) => '['.$label.']', self::answerFields()), 'by_payment' => false, 'offer_until' => '20.03.2027 23:59'],
             'invoice' => ['number' => 'R17', 'total' => '250,00 €', 'open' => '250,00 €', 'paid' => '0,00 €', 'due_on' => '01.06.2027', 'reference' => 'RF72R17', 'iban' => 'AT61 1904 3002 3457 3201', 'overdue' => false, 'children' => 'Kim Example'],
             'links' => ['portal' => 'https://example.org/portal', 'login' => 'https://example.org/login/link/x', 'preferences' => 'https://example.org/mail/preferences'],
         ];
@@ -211,6 +237,7 @@ class Placeholders
             'waitlist_position' => $p->waitlistPosition(),
             'waitlist_total' => $role?->waitlistLength(),
             'child' => $p->person?->fullName(),
+            'role' => $p->roleName(), // the name of the role (V4)
             'answers' => $this->answers($p),
             'by_payment' => $p->offer_mode === 'payment',
             'offer_until' => $p->offer_expires_at !== null ? $this->date($p->offer_expires_at, $locale, $locale === 'de' ? 'd.m.Y H:i' : 'j F Y, H:i') : '',

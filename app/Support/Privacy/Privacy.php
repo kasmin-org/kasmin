@@ -20,6 +20,7 @@ use App\Models\Refund;
 use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
+use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Notifier;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
@@ -65,6 +66,12 @@ class Privacy
                     'count' => Participation::query()->where('person_id', $person->id)->count(),
                     'reason' => __('privacy.reason_statistics'),
                 ],
+                // Proof of consents, like the consents to the newsletter: also those to a membership for the duration of an event (V3).
+                'consents' => [
+                    'count' => Consent::query()->where('person_id', $person->id)->count()
+                        + Participation::query()->where('person_id', $person->id)->whereNotNull('membership_consent_at')->count(),
+                    'reason' => __('privacy.reason_consents'),
+                ],
                 'audit' => ['count' => 1, 'reason' => __('privacy.reason_audit')],
             ],
         ];
@@ -101,6 +108,7 @@ class Privacy
             }
             $person->emergencyContacts()->delete();
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
+            DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
             $person->forceFill([
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,
                 'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'payer_id' => null,
@@ -118,8 +126,12 @@ class Privacy
     {
         $name = $person->fullName();
         $anonymous = __('privacy.anonymous').' #'.$person->id;
-        // Answers given once for the family and kept at this person go to another child of the family in the event (R2).
-        $family = array_values(array_diff(Families::members($person->id), [$person->id]));
+        // Answers given once for the family and kept at this person go to another child of the family in the event (R2) –
+        // one with exactly the same legal guardians, as they are shared (Q1): never to a half sibling, whose other legal
+        // guardians would then read them.
+        $guardians = RegistrationAnswers::guardiansOf($person->id);
+        $family = array_values(array_filter(array_diff(Families::members($person->id), [$person->id]),
+            fn (int $id) => $guardians !== [] && RegistrationAnswers::guardiansOf($id) === $guardians));
         foreach (RegistrationAnswer::query()->whereNull('participation_id')->where('person_id', $person->id)->get() as $answer) {
             $other = Participation::query()->where('event_id', $answer->event_id)->whereIn('person_id', $family)->orderBy('id')->value('person_id');
             $other !== null ? $answer->forceFill(['person_id' => (int) $other])->save() : $answer->delete();

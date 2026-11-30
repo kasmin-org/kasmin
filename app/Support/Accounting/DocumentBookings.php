@@ -41,7 +41,10 @@ use Throwable;
  * booked from there. A failure of the accounting never stops the finance part: it is logged and shown to the
  * administrators, and the backfill books what is missing.
  *
- * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, text?: string|null, event?: int|null}
+ * The receivables and credits of an invoice to an organisation of the address book (V11) are kept per organisation as they
+ * are per person: in the keys of a payment the organisation is "o" and its number.
+ *
+ * @phpstan-type Line array{account: Account|int, debit?: int, credit?: int, cost_center?: int|null, person_id?: int|null, organisation_id?: int|null, text?: string|null, event?: int|null}
  */
 class DocumentBookings
 {
@@ -211,7 +214,7 @@ class DocumentBookings
                 return null;
             }
 
-            return $this->postPayment($root, $rows, $delta, $money, $this->creditPerson($booked, $rows));
+            return $this->postPayment($root, $rows, $delta, $money, $this->creditParty($booked, $rows));
         });
     }
 
@@ -222,7 +225,7 @@ class DocumentBookings
      * @param  Collection<int, Payment>  $rows
      * @param  array<string, int>  $delta
      */
-    private function postPayment(Payment $root, Collection $rows, array $delta, Account $money, ?int $creditPerson): JournalEntry
+    private function postPayment(Payment $root, Collection $rows, array $delta, Account $money, string $creditParty): JournalEntry
     {
         $lines = [];
         // The event of the invoices it pays, when they are of one event (0.33) – on the money and the open items only: a part
@@ -232,10 +235,9 @@ class DocumentBookings
         $results = $this->resultAccounts();
         // Debit before credit, as an entry is read ("bank to receivables").
         foreach ([...array_filter($delta, fn (int $c) => $c > 0), ...array_filter($delta, fn (int $c) => $c < 0)] as $key => $cents) {
-            [$account, $person, $center] = array_pad(explode(':', $key, 3), 3, '');
-            $lines[] = $this->side((int) $account, $cents) + ['cost_center' => $center !== '' ? (int) $center : null, 'person_id' => match (true) {
-                $person === 'c' => $creditPerson, $person !== '' => (int) $person, default => null,
-            }, 'event' => in_array((int) $account, $results, true) ? null : $event];
+            [$account, $party, $center] = array_pad(explode(':', $key, 3), 3, '');
+            $lines[] = $this->side((int) $account, $cents) + ['cost_center' => $center !== '' ? (int) $center : null]
+                + self::partyFields($party === 'c' ? $creditParty : $party) + ['event' => in_array((int) $account, $results, true) ? null : $event];
         }
         $receipt = array_key_exists(self::key($money->id), $delta);
         $payer = $root->payer_name ?? $rows->first(fn (Payment $p) => $p->invoice !== null)->invoice->payer_name ?? '–';
@@ -285,7 +287,7 @@ class DocumentBookings
         $lines = $this->paymentLines($payment);
         $net = [];
         foreach ($lines as $line) {
-            $key = ($line->deferred_account_id ?? $line->account_id).':'.($line->person_id ?? '').':'.($line->cost_center_id ?? '');
+            $key = ($line->deferred_account_id ?? $line->account_id).':'.self::party($line->person_id, $line->organisation_id).':'.($line->cost_center_id ?? '');
             $net[$key] = ($net[$key] ?? 0) + $line->debit_cents - $line->credit_cents;
         }
         $net = array_filter($net);
@@ -296,8 +298,8 @@ class DocumentBookings
         $events = $lines->pluck('event_id')->filter()->unique();
         $results = $this->resultAccounts();
         foreach ([...array_filter($net, fn (int $c) => $c < 0), ...array_filter($net, fn (int $c) => $c > 0)] as $key => $cents) {
-            [$account, $person, $center] = array_pad(explode(':', $key, 3), 3, '');
-            $rows[] = $this->side((int) $account, -$cents) + ['person_id' => $person !== '' ? (int) $person : null, 'cost_center' => $center !== '' ? (int) $center : null,
+            [$account, $party, $center] = array_pad(explode(':', $key, 3), 3, '');
+            $rows[] = $this->side((int) $account, -$cents) + self::partyFields($party) + ['cost_center' => $center !== '' ? (int) $center : null,
                 'event' => $events->count() === 1 && ! in_array((int) $account, $results, true) ? (int) $events->first() : null];
         }
         $paidOn = $payment->paid_on->copy();
@@ -333,14 +335,15 @@ class DocumentBookings
         // Refunds are bank transfers: from the bank account of the payment, else the standard bank.
         $money = $this->bookedMoney($lines);
         $money = $money !== null && $money->money === 'bank' ? $money : Account::system('bank');
-        $person = $lines->firstWhere('account_id', Account::system('credits')->id)->person_id ?? $refund->payer_id;
+        $creditLine = $lines->firstWhere('account_id', Account::system('credits')->id);
+        $person = $creditLine?->organisation_id !== null ? null : ($creditLine->person_id ?? $refund->payer_id);
         $events = $lines->pluck('event_id')->filter()->unique(); // the event of the payment it pays back, if it has one
         $event = $events->count() === 1 ? (int) $events->first() : null;
 
         return $this->journal->post([
             'date' => $refund->done_on, 'text' => $this->text('refund', ['payer' => $refund->payer_name ?? '–']), 'kind' => 'refund', 'source' => $refund,
         ], [
-            ['account' => Account::system('credits'), 'debit' => $refund->amount_cents, 'person_id' => $person, 'text' => mb_substr($refund->reason, 0, 250), 'event' => $event],
+            ['account' => Account::system('credits'), 'debit' => $refund->amount_cents, 'person_id' => $person, 'organisation_id' => $creditLine?->organisation_id, 'text' => mb_substr($refund->reason, 0, 250), 'event' => $event],
             ['account' => $money, 'credit' => $refund->amount_cents, 'event' => $event],
         ]);
     }
@@ -360,12 +363,15 @@ class DocumentBookings
         $discounts = Account::system('discounts');
         // Every line names the event of the invoice (a reminder fee: the event of the invoice it is for), 0.33.
         $event = $invoice->event_id ?? $feeFor?->event_id;
-        $rows = [$this->side(Account::system('receivables'), $invoice->total_cents) + ['person_id' => $invoice->payer_id, 'text' => $invoice->payer_name, 'event' => $event]];
+        $rows = [$this->side(Account::system('receivables'), $invoice->total_cents) + ['person_id' => $invoice->payer_id, 'organisation_id' => $invoice->organisation_id, 'text' => $invoice->payer_name, 'event' => $event]];
         foreach ($invoice->lines as $line) {
             [$account, $center] = $this->revenue($invoice, $line, $installment, $types->get((int) $line->membership_type_id), $feeFor);
             $rows[] = $this->side($account, -$line->grossCents()) + ['cost_center' => $center, 'text' => $line->description, 'event' => $event];
             if ($line->discount_cents !== 0) {
                 $rows[] = $this->side($discounts, $line->discount_cents) + ['cost_center' => $center, 'text' => $line->discount_label ?? $line->description, 'event' => $event];
+            }
+            if ((int) $line->member_discount_cents !== 0) { // V5: on the account of the discounts, like the others
+                $rows[] = $this->side($discounts, (int) $line->member_discount_cents) + ['cost_center' => $center, 'text' => $line->member_discount_label ?? $line->description, 'event' => $event];
             }
         }
 
@@ -408,10 +414,12 @@ class DocumentBookings
     private function revenue(Invoice $invoice, InvoiceLine $line, ?EventInstallment $installment, ?MembershipType $type, ?Invoice $feeFor): array
     {
         $event = $invoice->event ?? $feeFor?->event;
+        // The fee of a membership for the duration of an event (V3): on the account and cost centre of its type, not of the instalment.
+        $member = $line->kind === 'event_membership';
         // Membership fees can belong to a project, e.g. as a fixed part of the costs of the camp (E1a, E1d.5).
-        $center = $line->cost_center_id ?? $installment->cost_center_id ?? $type->cost_center_id ?? $event?->costCenterId()
+        $center = $line->cost_center_id ?? ($member ? null : $installment?->cost_center_id) ?? $type->cost_center_id ?? $event?->costCenterId()
             ?? $feeFor?->lines->first()?->cost_center_id;
-        $configured = $line->revenue_account_id ?? $installment->revenue_account_id ?? $type?->revenue_account_id;
+        $configured = $line->revenue_account_id ?? ($member ? null : $installment?->revenue_account_id) ?? $type?->revenue_account_id;
         $configured = $configured !== null ? Account::query()->find($configured) : null; // an account deleted since: by the rules below
         $account = match (true) {
             $invoice->fee_for_id !== null => Account::system('reminder_fees'),
@@ -439,7 +447,7 @@ class DocumentBookings
             // A deferred line (an invoice for a later event) is mirrored on its real account: the credit note is deferred
             // again if the event is still in a later period, else it takes the income back where it is now.
             return array_values($entry->lines->map(fn (JournalLine $l) => [
-                'account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'text' => $l->text,
+                'account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id, 'person_id' => $l->person_id, 'organisation_id' => $l->organisation_id, 'text' => $l->text,
                 'event' => $l->event_id,
             ])->all());
         }
@@ -465,7 +473,7 @@ class DocumentBookings
         $wanted = [];
         foreach ($rows as $row) {
             $key = match (true) {
-                $row->invoice_id !== null => self::key($receivables, $row->invoice->payer_id ?? null),
+                $row->invoice_id !== null => self::key($receivables, self::party($row->invoice->payer_id ?? null, $row->invoice->organisation_id ?? null)),
                 in_array($row->match, ['credit', 'refunded'], true) => self::key(Account::system('credits')->id, 'c'), // a refunded credit leaves with the refund
                 $row->match === 'other' && $row->booked_account_id !== null => $this->otherKey($row),
                 default => self::key(Account::system('suspense')->id),
@@ -481,6 +489,26 @@ class DocumentBookings
     private static function key(int $account, int|string|null $person = null, ?int $center = null): string
     {
         return $account.':'.($person ?? '').':'.($center ?? '');
+    }
+
+    /** Whose open item a line is in a key: the number of a person, "o" and the number of an organisation (V11), or "". */
+    public static function party(?int $person, ?int $organisation): string
+    {
+        return $organisation !== null ? 'o'.$organisation : ($person !== null ? (string) $person : '');
+    }
+
+    /**
+     * The person or the organisation of a party in a key, as fields of a journal line.
+     *
+     * @return array{person_id: int|null, organisation_id: int|null}
+     */
+    public static function partyFields(string $party): array
+    {
+        return match (true) {
+            str_starts_with($party, 'o') => ['person_id' => null, 'organisation_id' => (int) substr($party, 1)],
+            $party !== '' => ['person_id' => (int) $party, 'organisation_id' => null],
+            default => ['person_id' => null, 'organisation_id' => null],
+        };
     }
 
     /** Where a payment booked elsewhere belongs: its account, for income and expenses with the cost centre that is booked. */
@@ -508,7 +536,7 @@ class DocumentBookings
             // A line deferred by Kasmin counts on its real account: that is the account the payment wants it on.
             $account = $line->deferred_account_id ?? $line->account_id;
             $key = self::key($account, match ($account) {
-                $receivables => $line->person_id, $credits => 'c', default => null,
+                $receivables => self::party($line->person_id, $line->organisation_id), $credits => 'c', default => null,
             }, $line->cost_center_id);
             $balances[$key] = ($balances[$key] ?? 0) + $line->debit_cents - $line->credit_cents;
         }
@@ -575,21 +603,19 @@ class DocumentBookings
      * How a payment with its parts would be booked as it is now – the start state of a payment from before the start of
      * the accounting (Opening): the money on its account and where it belongs.
      *
-     * @return list<array{account_id: int, person_id: int|null, cost_center_id: int|null, cents: int}>
+     * @return list<array{account_id: int, person_id: int|null, organisation_id: int|null, cost_center_id: int|null, cents: int}>
      */
     public function wouldBe(Payment $root): array
     {
         $rows = Payment::query()->where(fn ($q) => $q->whereKey($root->id)->orWhere('parent_id', $root->id))->with('invoice')->get();
-        $person = $this->creditPerson(collect(), $rows);
+        $credit = $this->creditParty(collect(), $rows);
         $lines = [];
         foreach ($this->wanted($rows, $this->moneyAccount($root)) as $key => $cents) {
             if ($cents === 0) {
                 continue;
             }
             [$account, $who, $center] = array_pad(explode(':', $key, 3), 3, '');
-            $lines[] = ['account_id' => (int) $account, 'person_id' => match (true) {
-                $who === 'c' => $person, $who !== '' => (int) $who, default => null,
-            }, 'cost_center_id' => $center !== '' ? (int) $center : null, 'cents' => $cents];
+            $lines[] = ['account_id' => (int) $account] + self::partyFields($who === 'c' ? $credit : $who) + ['cost_center_id' => $center !== '' ? (int) $center : null, 'cents' => $cents];
         }
 
         return $lines;
@@ -630,19 +656,29 @@ class DocumentBookings
     }
 
     /**
-     * Whose credit it is: who it was booked for, else the payer whose receivables it leaves, else the payer stored with the
-     * payment (R22), else the payer of the refund proposal or of an invoice of the payment.
+     * Whose credit it is, as a party of the keys: who it was booked for, else the payer whose receivables it leaves, else the
+     * payer stored with the payment (R22), else the payer of the refund proposal or of an invoice of the payment. An
+     * organisation (V11) the same way.
      *
      * @param  Collection<int, JournalLine>  $booked
      * @param  Collection<int, Payment>  $rows
      */
-    private function creditPerson(Collection $booked, Collection $rows): ?int
+    private function creditParty(Collection $booked, Collection $rows): string
     {
-        return $booked->first(fn (JournalLine $l) => $l->account_id === Account::system('credits')->id && $l->person_id !== null)->person_id
-            ?? $booked->first(fn (JournalLine $l) => $l->account_id === Account::system('receivables')->id && $l->person_id !== null)->person_id
-            ?? $rows->first(fn (Payment $p) => $p->payer_id !== null)->payer_id // whose credit it is (R22)
-            ?? Refund::query()->whereIn('payment_id', $rows->pluck('id')->all())->whereNotNull('payer_id')->orderByDesc('id')->value('payer_id')
-            ?? $rows->first(fn (Payment $p) => $p->invoice?->payer_id !== null)?->invoice?->payer_id;
+        $of = fn (?JournalLine $l) => $l !== null ? self::party($l->person_id, $l->organisation_id) : '';
+        $has = fn (JournalLine $l) => $l->person_id !== null || $l->organisation_id !== null;
+        $credit = $of($booked->first(fn (JournalLine $l) => $l->account_id === Account::system('credits')->id && $has($l)));
+        $receivable = $of($booked->first(fn (JournalLine $l) => $l->account_id === Account::system('receivables')->id && $has($l)));
+        $stored = $rows->first(fn (Payment $p) => $p->payer_id !== null || $p->organisation_id !== null); // whose credit it is (R22)
+        $invoice = $rows->first(fn (Payment $p) => $p->invoice !== null && ($p->invoice->payer_id !== null || $p->invoice->organisation_id !== null))?->invoice;
+
+        return match (true) {
+            $credit !== '' => $credit,
+            $receivable !== '' => $receivable,
+            $stored !== null => self::party($stored->payer_id, $stored->organisation_id),
+            default => (string) (Refund::query()->whereIn('payment_id', $rows->pluck('id')->all())->whereNotNull('payer_id')->orderByDesc('id')->value('payer_id')
+                ?? ($invoice !== null ? self::party($invoice->payer_id, $invoice->organisation_id) : '')),
+        };
     }
 
     /** @param  Collection<int, Payment>  $rows */

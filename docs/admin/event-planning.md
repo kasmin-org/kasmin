@@ -38,7 +38,7 @@ Without rounds, registration depends on the status only. With rounds for a role:
 | Round | What happens |
 |---|---|
 | Returning participants | people who were in this role at the previous event of the series get an offer (age must fit) |
-| Selection | people with at least *n* events as a child in the series get offers: previous year first, then number of events, then earliest registration; optionally only members of a group |
+| Selection | people with at least *n* events in the series in a role of the kind *participant* (before 0.38: as a child; see [Participant roles](participant-roles.md)) get offers: previous year first, then number of events, then earliest registration; optionally only members of a group |
 | Waitlist | from its start on, free places are offered to the waitlist |
 | Open for all | places are taken directly; before that, new registrations go to the waitlist |
 

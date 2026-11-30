@@ -17,9 +17,11 @@ use App\Models\Role;
 use App\Support\Automations\Engine;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
+use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -104,6 +106,22 @@ class InvoiceStepAccountsTest extends TestCase
         $sam = $this->participant('Sam');
         $this->start($this->own(['revenue_account_id' => $this->shirts->id]));
         $this->assertSame([$this->shirts->id, $this->camp->id], [$this->line($sam)->revenue_account_id, $this->line($sam)->cost_center_id]);
+    }
+
+    /** 0.34.1: the draft went to a legal guardian picked by the database, not to the one who pays for the child (R2). */
+    public function test_the_draft_goes_to_the_paying_legal_guardian(): void
+    {
+        $kim = $this->participant('Kim');
+        $alex = Person::factory()->create(['first_name' => 'Alex', 'locale' => 'en']);
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'locale' => 'en']);
+        app(Guardianships::class)->add($kim, $alex, 'admin');
+        app(Guardianships::class)->add($kim, $robin, 'admin');
+        app(Guardianships::class)->setPayer($kim, $robin, 'admin');
+        DB::table('guardianships')->where('guardian_id', $robin->id)->update(['id' => 1000]); // the database may give any of them first
+
+        $this->start($this->own([]));
+
+        $this->assertSame($robin->id, Invoice::query()->findOrFail($this->line($kim)->invoice_id)->payer_id);
     }
 
     public function test_what_the_form_hides_is_not_in_effect(): void

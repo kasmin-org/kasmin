@@ -18,8 +18,13 @@ use App\Support\Language;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
+use App\Support\People\Children;
+use App\Support\People\EventMemberships;
 use App\Support\People\GroupMembers;
+use App\Support\People\Guardians;
 use App\Support\People\Memberships;
+use App\Support\Settings;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Str;
@@ -104,10 +109,35 @@ class PublicForms
         return PublicSubmission::query()->where('status', 'unconfirmed')->where('expires_at', '<', now())->delete();
     }
 
+    /**
+     * Whether the form asks minors for a legal guardian (V9): forms with a date of birth and a person of their own (event,
+     * application), while children and legal guardians are used.
+     */
+    public static function asksGuardian(PublicForm $form): bool
+    {
+        return Children::used() && in_array($form->kind, ['event', 'application'], true);
+    }
+
+    /** Minors are born after this day: younger than the age at which guardianships end (by default 18). */
+    public static function minorsBornAfter(): Carbon
+    {
+        return today()->subYears(Settings::int('guardian_until_age'));
+    }
+
+    /** Whether a date of birth is the one of a minor. */
+    public static function isMinor(mixed $birthDate): bool
+    {
+        try {
+            return is_string($birthDate) && $birthDate !== '' && Carbon::parse($birthDate)->startOfDay()->gt(self::minorsBornAfter());
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
     private function carryOut(PublicSubmission $submission, PublicForm $form): void
     {
         $data = $submission->data ?? [];
-        $person = $this->person($data);
+        $person = $this->person($data, isset($data['guardian']));
         $values = (array) ($data['values'] ?? []);
         $submission->person_id = $person->id;
         if ($form->kind === 'event') {
@@ -122,6 +152,10 @@ class PublicForms
             $questions = $this->questions($form);
             if ($questions !== null) {
                 $this->answers->save($participation, $questions, $values, $person);
+            }
+            // The consent to the membership for the duration of the event, given when the form was sent (V3).
+            if (is_string($data['membership_consent'] ?? null) && EventMemberships::forRegistration($event, (string) $form->role_key, $person) !== null) {
+                EventMemberships::recordConsent($participation, $data['membership_consent'], $person, $submission->created_at);
             }
             $submission->setAttribute('participation_id', $participation->id);
         }
@@ -143,11 +177,17 @@ class PublicForms
         if ($form->kind === 'application') {
             // A member whose membership of the type still runs (also one that ends later, e.g. after giving notice) gets no
             // second one – and no second joining fee; otherwise a new one from today, checked like every other (V2).
-            $type = $form->membership_type_id !== null ? MembershipType::query()->find($form->membership_type_id) : null;
+            // Only a type for a calendar year: one for the duration of an event comes from registrations (V3).
+            $type = $form->membership_type_id !== null ? MembershipType::query()->whereKey($form->membership_type_id)->where('validity', 'year')->first() : null;
             if ($type !== null && ! Memberships::overlaps($person, $type->id, now()->toDateString(), null)) {
                 Memberships::add($person, $type);
             }
             app(Composer::class)->queue('application_welcome', $person);
+        }
+        // A minor named a legal guardian (V9): it is asked by mail; only its confirmation links the two. Only for a person this
+        // submission made: the link of the form proves a mailbox, not that its reader is a known person (F1, 0.36).
+        if (isset($data['guardian']) && is_array($data['guardian']) && Children::used()) {
+            app(Guardians::class)->requestConsent($person, $data['guardian'], $form, $person->wasRecentlyCreated);
         }
         $submission->forceFill(['status' => 'done', 'data' => null])->save();
         Audit::record('public_form.done', $person, null, ['form' => $form->slug], 'system');
@@ -155,19 +195,26 @@ class PublicForms
 
     /**
      * The person of a confirmed address, if the name fits; otherwise a new person, with the address confirmed (the link in
-     * the mail proved it) and – unless another person already logs in with it – as its login address (V17).
+     * the mail proved it) and – unless another person already logs in with it – as its login address (V17). The postal
+     * address of the form (V9) becomes the address of a new person and fills a missing one; it never replaces one. A minor
+     * gets its e-mail address without "login": often it is the mailbox of its legal guardians, and children get their own
+     * login from them (0.34).
      *
      * @param  array<string, mixed>  $data
      */
-    public function person(array $data): Person
+    public function person(array $data, bool $minor = false): Person
     {
         $email = Str::lower(trim((string) $data['email']));
         $same = fn (Person $p) => $p->getAttribute('anonymised_at') === null && Str::lower($p->fullName()) === Str::lower(trim($data['first_name'].' '.$data['last_name']));
         $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
         $person = Person::query()->whereIn('id', $ids)->get()->first($same);
+        $address = self::address($data);
         if ($person !== null) {
             if ($person->birth_date === null && filled($data['birth_date'] ?? null)) {
                 $person->update(['birth_date' => $data['birth_date']]); // missing, so nothing is overwritten
+            }
+            if ($address !== [] && ! $person->hasAddress()) {
+                $person->update($address); // missing, so nothing is overwritten
             }
             // The link proves the mailbox, not that its reader is this person: an address somebody else entered with "login" is
             // not confirmed by it while the person has a confirmed login address (Logins) – it would open that person's login.
@@ -178,12 +225,31 @@ class PublicForms
 
             return $person;
         }
-        $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'birth_date' => $data['birth_date'] ?? null]);
-        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => Logins::purposesFor($email, $person->id, ['login', 'information', 'invoices']), 'is_primary' => true, 'verified_at' => now()]);
+        $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'birth_date' => $data['birth_date'] ?? null] + $address);
+        $purposes = $minor ? ['information'] : Logins::purposesFor($email, $person->id, ['login', 'information', 'invoices']);
+        $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => $purposes, 'is_primary' => true, 'verified_at' => now()]);
         if (filled($data['phone'] ?? null)) {
             $person->contactPoints()->create(['type' => 'phone', 'value' => $data['phone'], 'is_primary' => true]);
         }
 
         return $person;
+    }
+
+    /**
+     * The postal address of the answers (V9): street, postal code and town together, the country in two capital letters.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, string>
+     */
+    private static function address(array $data): array
+    {
+        $street = trim((string) ($data['street'] ?? ''));
+        $city = trim((string) ($data['city'] ?? ''));
+        if ($street === '' || $city === '') {
+            return [];
+        }
+
+        return array_filter(['street' => mb_substr($street, 0, 200), 'postal_code' => mb_substr(trim((string) ($data['postal_code'] ?? '')), 0, 16), 'city' => mb_substr($city, 0, 120),
+            'country' => mb_strtoupper(mb_substr(trim((string) ($data['country'] ?? '')), 0, 2))], fn (string $v) => $v !== '');
     }
 }

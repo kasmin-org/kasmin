@@ -36,8 +36,9 @@ class CreateEvent extends ApiTool
             'ends_at' => $schema->string()->description('end, date and time (ISO 8601); required unless template or copy_of is given'),
             'template' => $schema->string()->description('id of an event template to copy (list_event_templates); only title and starts_at are used with it'),
             'copy_of' => $schema->string()->description('id of an event to copy; only title and starts_at are used with it'),
-            'status' => $schema->string()->description('draft, announced, open, closed, running, finished or archived'),
+            'status' => $schema->string()->description('draft, announced, open, closed, running, finished, archived or cancelled'),
             'series_id' => $schema->integer()->description('id of the event series'),
+            'organiser' => $schema->string()->description('id of the person who organises the event (V14)'),
             'location' => $schema->string()->description('place'),
             'address' => $schema->string()->description('address of the place'),
             'map_url' => $schema->string()->description('link to a map (https)'),
@@ -58,7 +59,7 @@ class CreateEvent extends ApiTool
             'safety_confirm_days' => $schema->integer()->description('days before the start in which the safety sheet has to be confirmed'),
             'reserve_auto_release' => $schema->boolean()->description('reserved places are released automatically'),
             'reserve_reminder_on' => $schema->string()->description('date of the reminder about reserved places'),
-            'roles' => $schema->array()->items($schema->object())->description('roles: objects with role (child, junior_counsellor, staff or guest), capacity, reserve_places, min_age, max_age, registered_by (guardian, self or admin), price, role_discount, counts_as_sibling, waitlist_order, registration_form (id or exact name of a form with questions)'),
+            'roles' => $schema->array()->items($schema->object())->description('roles with a free name (V4): objects with id (an existing role) or name, kind (participant, care or team), for_guests (guests register in this role; at most one), capacity, reserve_places, min_age, max_age, registered_by (guardian, self or admin), price, role_discount, counts_as_sibling, waitlist_order, registration_form (id or exact name of a form with questions), event_membership_type (id or exact name of a membership type for the duration of an event: who is no member at the start becomes one), member_discount (amount) or member_discount_percent (0–100) for members of a yearly type; a new role may name role: child, junior_counsellor, staff or guest to start from that template'),
             ...EventSchema::money($schema),
         ];
     }

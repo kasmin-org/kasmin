@@ -17,7 +17,7 @@ use Symfony\Component\HttpFoundation\Response;
 class SecurityHeaders
 {
     /** Routes that may be embedded with ?embed=1. */
-    public const EMBEDDABLE = ['public.form', 'public.form.store', 'public.event'];
+    public const EMBEDDABLE = ['public.form', 'public.form.store', 'public.event', 'public.calendar'];
 
     /** Features of the device that no page of Kasmin uses. */
     public const PERMISSIONS = 'accelerometer=(), camera=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), payment=(), usb=()';

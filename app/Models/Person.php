@@ -54,6 +54,7 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $early_login_allowed_at a child may log in before the minimum age (R26)
  * @property int|null $early_login_allowed_by_id
  * @property Carbon|null $logins_valid_from sessions that began before (a lock) are no longer logged in (PersonGuard)
+ * @property bool $postal_mail letters instead of mails: what Kasmin would mail goes to the print queue (V10)
  */
 class Person extends Model implements AuthenticatableContract, AuthorizableContract, FilamentUser, HasName
 {
@@ -101,6 +102,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
             'birth_date' => 'date', 'anonymised_at' => 'datetime', 'payout_iban' => 'encrypted',
             'two_factor_secret' => 'encrypted', 'two_factor_confirmed_at' => 'datetime', 'last_login_at' => 'datetime',
             'login_locked_at' => 'datetime', 'early_login_allowed_at' => 'datetime', 'logins_valid_from' => 'datetime',
+            'postal_mail' => 'boolean',
         ];
     }
 
@@ -208,9 +210,13 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
         return trim($this->first_name.' '.$this->last_name);
     }
 
+    /**
+     * Completed years on the day. PHP's own date_diff gives the same as Carbon's diffInYears rounded down, about a thousand
+     * times faster: invoice runs ask it for every participation of an event, once per paying person.
+     */
     public function ageAt(?Carbon $date = null): ?int
     {
-        return $this->birth_date !== null ? (int) floor($this->birth_date->diffInYears($date ?? now(), absolute: true)) : null;
+        return $this->birth_date !== null ? date_diff($this->birth_date, $date ?? now())->y : null;
     }
 
     /** @return HasMany<ContactPoint, $this> */
@@ -270,6 +276,15 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
     public function hasAddress(): bool
     {
         return trim((string) $this->street) !== '' && trim((string) $this->city) !== '';
+    }
+
+    /**
+     * Whether Kasmin suggests "by post" (V10): the person has no e-mail address and nobody else gets its mails – no
+     * running legal guardian (a child's mails go to its legal guardians).
+     */
+    public function suggestsPostalMail(): bool
+    {
+        return $this->getAttribute('anonymised_at') === null && $this->primaryEmail() === null && ! $this->guardians()->exists();
     }
 
     /** @return HasMany<Participation, $this> */

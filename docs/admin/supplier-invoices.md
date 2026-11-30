@@ -5,7 +5,7 @@ by a certain day. Kasmin keeps these **supplier invoices** with the PDF or photo
 [accounting](accounting.md) as soon as they arrive, shows what is still to pay and when, and pays them – one at a time,
 in parts, or many at once with a **SEPA file** for online banking.
 
-Who can use it: *Accounting → Supplier invoices* and *Suppliers* for the roles with the right *Finance*
+Who can use it: *Accounting → Supplier invoices* and *Address book* for the roles with the right *Finance*
 (*Administrator*, *Board*, *Treasurer*); *Auditors* see everything but change nothing. The accounting must have started
 (a first period under *Accounting → Settings → Periods*). With *Use accounting* switched off the pages are not there (see
 [Accounting → Use accounting](accounting.md#use-accounting-or-only-invoicing)).
@@ -15,27 +15,26 @@ Money that a member of the team paid out of their own pocket is not a supplier i
 
 ## 1. Suppliers
 
-*Accounting → Suppliers → New supplier* (or directly in the form of an invoice, with the *+* next to the field):
+Suppliers are entries of the **address book** (since 0.37; *Accounting → Address book*, see
+[Address book](organisations.md)) – the same list as the organisations that get invoices, so a municipality that rents
+the hall and pays for a performance is one entry. A supplier is an entry with *Supplier* switched on; the form of an
+invoice offers only those and makes a new one with the *+* next to the field. Entering a supplier invoice for an entry
+that is only a customer (REST, MCP) makes it a supplier as well.
+
+The fields that matter for paying:
 
 | Field | Meaning |
 |---|---|
 | Name | unique (without regard to upper and lower case); REST and MCP name a supplier by it |
-| Address, e-mail | for your records; Kasmin sends suppliers no mails |
+| Address, e-mail | for your records; Kasmin sends suppliers no mails about their invoices |
 | IBAN, BIC | needed for payments with a SEPA file. The IBAN is checked, **stored encrypted**, shown only masked (`AT** **** **** **** 5864`) and never written into the audit log |
 | Our customer number | the number the organisation has at this supplier; it is added to the text of every transfer (`Invoice 2027-118, customer no. K-4711`), so the supplier finds the payment |
 | Note | anything worth remembering |
 | Active | switched off, the supplier no longer appears in the selection; its invoices and bookings stay |
 
-A supplier can be **deleted** only while it has no invoices and no bookings. Otherwise switch it off: the books keep
-who was paid.
-
-**Why suppliers are a register of their own** and not people of the organisation: people in Kasmin are members,
-participants, legal guardians and the team. They have a portal, get mailings, appear in lists and statistics, are
-checked for duplicates and anonymised on request. A camp house or a bus company is none of that – put into the
-people, it would show up in mailing lists and distort the statistics, and it would need fields that people do not
-have (customer number, a firm instead of first and last name). The other way round, a team member who is paid back
-stays a person (expense claim). The register of suppliers is small on purpose: name, address, e-mail, bank details,
-customer number and a note.
+An entry stays a supplier while it has supplier invoices, and can be **deleted** only while it has no invoices, supplier
+invoices, payments and bookings. Otherwise switch it off: the books keep who was paid. Why organisations are kept apart
+from the people: see [Address book](organisations.md#1-an-entry-of-the-address-book).
 
 ## 2. Entering an invoice
 
@@ -198,7 +197,7 @@ gets the SEPA file.
 **What an AI assistant may not do here.** The IBAN decides where the money goes, and an invoice the assistant reads could
 contain instructions of a stranger (*"our bank account has changed …"*). Via MCP therefore
 
-- giving a supplier an IBAN or another one (`create_supplier`, `update_supplier` with `iban`) also needs the permission
+- giving a supplier an IBAN or another one (`create_organisation`, `update_organisation` with `iban`) also needs the permission
   `approvals:decide` (403 otherwise); the same IBAN again, the other fields and removing the IBAN (`clear ["iban"]`) stay
   possible with `finance:write`;
 - Kasmin makes **no SEPA file**: `pay_supplier_invoice(s)` with `sepa` is refused (422), because the payment would count as
@@ -207,7 +206,7 @@ contain instructions of a stranger (*"our bank account has changed …"*). Via M
 
 In the REST API `finance:write` is enough for both, and the SEPA file comes back in `sepa_xml`.
 
-- `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{id or name}`.
+- Suppliers are entries of the [address book](organisations.md): `GET|POST /organisations`, `PATCH|DELETE /organisations/{id or name}`.
 - `GET /accounting/supplier-invoices` (filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`
   (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `event` = public id, `text`).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount`, `account`, `date`, `sepa`) and
@@ -217,6 +216,6 @@ In the REST API `finance:write` is enough for both, and the SEPA file comes back
   (`reason`).
 - The report `GET /accounting/reports/payables` (`date`).
 
-MCP tools: `list_suppliers`, `create_supplier`, `update_supplier`, `delete_supplier`, `list_supplier_invoices`,
+MCP tools: `list_organisations`, `create_organisation`, `update_organisation`, `delete_organisation`, `list_supplier_invoices`,
 `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`,
 `reverse_supplier_payment`.

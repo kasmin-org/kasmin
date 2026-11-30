@@ -84,6 +84,11 @@ person (for a child its paying legal guardian, see [Families](families.md), othe
 that is due and not invoiced yet – two children with the same paying legal guardian are on one invoice. It can be run again
 at any time during the year: it only invoices what is still missing (e.g. members who joined since the last run).
 
+A type is **valid for** *a calendar year* (everything in this section) or *the duration of an event* (since 0.38): members of such
+a type come only from registrations, for the days of one event, never in the yearly run and without a joining fee – see
+[Membership for the duration of an event](event-memberships.md). *Valid for* cannot be changed once the type has memberships.
+The filter *Membership* of the list of people can leave them out (*Kind of membership*).
+
 ### The fee in the year of joining
 
 The rule of the type decides what somebody pays for the year in which the membership **begins** (its first day). All later years
@@ -104,7 +109,7 @@ explain at the general assembly and is what many statutes say. Both can be chose
 
 ### The joining fee
 
-A type can have a **joining fee**: an amount charged once when somebody joins, **in one or in several yearly instalments**. The
+A type can have a **joining fee**: an amount charged once when somebody joins, **in one or in up to 20 yearly instalments**. The
 instalments are equal; the cents that do not divide go into the first one:
 
 ```
@@ -129,8 +134,9 @@ joining fee 2,500.00 in 3 yearly instalments (first day of the membership: 1 Apr
   API) the amount can be changed for this membership or set to 0, e.g. for somebody who joins again or for an honorary member.
 - **Memberships from before version 0.34 and imported memberships owe no joining fee** – they joined before. A type without fee
   (*Pays a fee* off) charges no joining fee either.
-- Somebody who leaves before all instalments are invoiced does not get the remaining instalments automatically (only running
-  memberships are invoiced). Charge them with a single invoice if the statutes say so.
+- Somebody who leaves before all instalments are invoiced does not get the remaining instalments automatically: the run of a
+  year invoices the memberships that run on at least one day of that year – the year of leaving still gets its instalment, the
+  years after it none. Charge the rest with a single invoice if the statutes say so.
 
 ### Example of a whole year
 
@@ -147,8 +153,10 @@ In 2028 all four pay 40.00, Dana also the joining fee of 30.00.
 
 ### Limits
 
-- The fees of a year count **one membership per person**: the one that began first. Somebody who changes from *Child* to
-  *Member* in the middle of the year pays the fee of the first type for that year, and the new type from the next year on.
+- The fees of a year count **one yearly fee per person**: the one of the membership that began first among those whose type has
+  a yearly fee. Somebody who changes from *Child* to *Member* in the middle of the year pays the fee of the first type for that
+  year, and the new type from the next year on. A membership without a yearly fee (e.g. *paid for life*) never hides the fee of
+  another type. A **joining fee** is owed by each membership that has one, also by a second membership of the year.
 - The fee as an instalment of an event (*kind: membership fee* in the instalments of an event) is always the full yearly fee; the
   rule of the first year and the joining fee belong to the yearly run.
 - Kasmin does not end memberships by itself (e.g. after an unpaid fee); use *End membership on …*.

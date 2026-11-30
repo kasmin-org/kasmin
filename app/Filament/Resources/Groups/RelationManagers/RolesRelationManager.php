@@ -57,7 +57,7 @@ class RolesRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->description(__('roles.group_description'))->columns([
+        return $table->modelLabel(__('roles.group_role'))->pluralModelLabel(__('roles.group_roles'))->description(__('roles.group_description'))->columns([
             TextColumn::make('role.key')->label(__('roles.role'))->formatStateUsing(fn (GroupRoleAssignment $record) => $record->role?->label()),
             TextColumn::make('event.title')->label(__('admin.event.singular'))->placeholder('–'),
             TextColumn::make('created_at')->label(__('roles.from'))->date(),

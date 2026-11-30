@@ -9,7 +9,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 /**
- * Import of people and families (MI02–MI06, MI10): dry run, family suggestions, import batch, rollback.
+ * Import of people with their legal guardians (MI02–MI06, MI10; families are not stored since 0.34): dry run, suggestions
+ * of the same legal guardians without e-mail address (column family), import batch, rollback.
  * Scope: import:write. Recommended order: preview → show to a human → import → rollback if needed.
  */
 class ImportsController extends ApiController

@@ -22,13 +22,16 @@ use Illuminate\Validation\ValidationException;
  */
 class RolesController extends ApiController
 {
-    /** All roles; admin = the role may use the admin interface, own_events_only = it counts for the own events only. */
+    /**
+     * All roles; admin = the role may use the admin interface, own_events_only = it counts for the own events only,
+     * create_own_events = it may enter events with the person itself as organiser and edit these (V14).
+     */
     public function index(): JsonResponse
     {
         $this->scope('people:read');
 
         return response()->json(['data' => Role::query()->orderBy('id')->get()->map(fn (Role $r) => [
-            'id' => (int) $r->getKey(), 'name' => $r->label(), 'admin' => $r->is_admin, 'own_events_only' => $r->ownEventsOnly(), 'assignable' => $r->key !== 'administrator',
+            'id' => (int) $r->getKey(), 'name' => $r->label(), 'admin' => $r->is_admin, 'own_events_only' => $r->ownEventsOnly(), 'create_own_events' => $r->is_admin && $r->create_own_events && $r->key !== 'administrator', 'assignable' => $r->key !== 'administrator',
         ])->values()]);
     }
 

@@ -74,7 +74,7 @@ final class MembershipColumns
         return $m->type?->label().($status !== 'running' ? ' ('.__('memberships.statuses.'.$status).')' : '');
     }
 
-    /** Filter: membership of a type (or any), running, ended, beginning later or none, on a day (default today). */
+    /** Filter: membership of a type (or any, or of all types for a year or for the duration of an event), running, ended, beginning later or none, on a day (default today). */
     public static function filter(): Filter
     {
         return Filter::make('membership_state')->label(__('memberships.filter'))->schema([
@@ -82,9 +82,12 @@ final class MembershipColumns
                 ->options(fn () => MembershipType::query()->orderBy('sort')->orderBy('id')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
             Select::make('state')->label(__('memberships.filter_state'))->options(__('memberships.filter_states')),
             DatePicker::make('on')->label(__('memberships.filter_on')),
+            // Members for the duration of an event can be left out (V3).
+            Select::make('validity')->label(__('event_memberships.filter_validity'))->placeholder(__('memberships.all_types'))->options(__('event_memberships.filter_validities')),
         ])->query(fn (Builder $query, array $data) => self::apply($query, $data))
             ->indicateUsing(fn (array $data) => filled($data['state'] ?? null) ? __('memberships.filter').': '.__('memberships.filter_states.'.$data['state'])
                 .(filled($data['type'] ?? null) ? ' · '.MembershipType::query()->find((int) $data['type'])?->label() : '')
+                .(filled($data['validity'] ?? null) ? ' · '.__('event_memberships.filter_validities.'.$data['validity']) : '')
                 .(filled($data['on'] ?? null) ? ' · '.Carbon::parse((string) $data['on'])->isoFormat('L') : '') : null);
     }
 
@@ -101,7 +104,8 @@ final class MembershipColumns
         }
         $day = filled($data['on'] ?? null) ? Carbon::parse((string) $data['on'])->toDateString() : now()->toDateString();
         $type = filled($data['type'] ?? null) ? (int) $data['type'] : null;
-        $ofType = fn ($q) => $type !== null ? $q->where('membership_type_id', $type) : $q;
+        $validity = in_array($data['validity'] ?? null, MembershipType::VALIDITIES, true) ? $data['validity'] : null;
+        $ofType = fn ($q) => ($type !== null ? $q->where('membership_type_id', $type) : $q)->when($validity !== null, fn ($q) => $q->whereHas('type', fn ($t) => $t->where('validity', $validity)));
         $running = fn ($q) => $ofType($q)->whereDate('starts_on', '<=', $day)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day));
 
         return match ($state) {

@@ -66,7 +66,7 @@ class PeopleController extends ApiController
             'guardian1_email' => ['nullable', 'email'], 'guardian1_phone' => ['nullable', 'string', 'max:40'],
             'guardian2_first_name' => ['nullable', 'string', 'max:100'], 'guardian2_last_name' => ['nullable', 'string', 'max:100'],
             'guardian2_email' => ['nullable', 'email'], 'guardian2_phone' => ['nullable', 'string', 'max:40'],
-            'source_id' => ['nullable', 'string', 'max:120'],
+            'source_id' => ['nullable', 'string', 'max:120'], 'postal_mail' => ['sometimes', 'boolean'],
         ]);
         $importer = app(PeopleImporter::class);
         $plan = $importer->plan([$row], 'api');
@@ -81,7 +81,7 @@ class PeopleController extends ApiController
         return response()->json(['data' => $person ? Presenter::person($person->load('contactPoints', 'guardians', 'wards', 'groups', 'participations.event'), true) : null, 'import_batch' => $batch->id], 201);
     }
 
-    /** Change name, date of birth, gender or address (R2: every person has its own address). */
+    /** Change name, date of birth, gender, address (R2: every person has its own address) or "by post" (postal_mail, V10). */
     public function update(Request $request, string $person): JsonResponse
     {
         $this->scope('people:write');
@@ -91,6 +91,7 @@ class PeopleController extends ApiController
             'birth_date' => ['sometimes', 'nullable', 'date'], 'gender' => ['sometimes', 'nullable', 'string', 'max:32'],
             'street' => ['sometimes', 'nullable', 'string', 'max:200'], 'postal_code' => ['sometimes', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
             'city' => ['sometimes', 'nullable', 'string', 'max:120'], 'country' => ['sometimes', 'nullable', 'string', 'size:2', 'alpha'],
+            'postal_mail' => ['sometimes', 'boolean'],
         ]);
         if (isset($data['country'])) {
             $data['country'] = mb_strtoupper((string) $data['country']);

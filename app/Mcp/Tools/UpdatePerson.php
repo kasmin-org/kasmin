@@ -36,6 +36,7 @@ class UpdatePerson extends ApiTool
             'postal_code' => $schema->string()->description('postal code'),
             'city' => $schema->string()->description('city'),
             'country' => $schema->string()->description('country, two letters (ISO 3166), e.g. AT'),
+            'postal_mail' => $schema->boolean()->description('by post: letters (print queue) instead of mails, e.g. for people without e-mail'),
             'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: birth_date, gender, street, postal_code, city, country'),
         ];
     }

@@ -60,7 +60,7 @@ available):
 | `{{ recipient.fields.member_number\|default('') }}`, `{{ children[0].fields.… }}` | a [custom field](person-fields.md#6-in-mails) of the recipient or of a child, listed by name under *Insert placeholder* |
 | `{{ children }}` | list of the children the mail is about (`{% for child in children %}{{ child.first_name }}{% endfor %}`) |
 | `{{ event.title }}`, `.starts_at`, `.ends_at`, `.location`, `.meeting_point` | event |
-| `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child` | registration |
+| `{{ registration.status }}`, `.waitlist_position`, `.waitlist_total`, `.child`, `.role` | registration |
 | `{{ invoice.number }}`, `.total`, `.open`, `.paid`, `.due_on`, `.reference`, `.iban`, `.overdue`, `.children` | invoice (invoice, reminder and payment mails), see [Invoices](invoices.md) |
 | `{{ organisation.name }}` | your organisation |
 | `{{ links.login }}`, `{{ links.portal }}` | personal login link (limited, valid 30 days) and portal |
@@ -90,10 +90,15 @@ Allowed: `{% if %}`, `{% for %}`, `{% set %}` and the filters `upper`, `lower`, 
 
 *Communication → Mailings*: template (those of the group *General*; with the participants of an event as recipients
 also *Event and forms* – other groups need data a mailing does not have, and mails of the system are never offered), recipients (groups, event participants with status), send to legal
-guardians / the person / both (while *Use children and legal guardians* is off there is no such choice: every mail goes to
-the person), and *One mail per recipient*: each recipient gets one mail that lists its own children – a legal guardian
+guardians / the person / both (while *Use children and legal guardians* is off there is no such choice and no *One mail
+per recipient*: every mail goes to the person), and *One mail per recipient*: each recipient gets one mail that lists its own children – a legal guardian
 of two children one mail, two legal guardians of a child one each; switched off, one mail per child. *Prepare* renders all mails and holds them: page through them,
 edit single mails if wanted, then *Send*. People who opted out, have no address or a bad address are excluded and listed.
+People **by post** get a letter instead (also an invitation to the general meeting): it is held with the mailing and goes to
+*Communication → To print* when the mailing is sent – see [Letters for people without e-mail](letters.md).
+
+A prepared mailing that is changed afterwards (template, recipients, routing, newsletter, attachments) is a draft again: the held
+mails are deleted, and *Prepare* makes them anew.
 
 *Review* shows the finished mails one by one, who is left out, and the progress while sending. A mailing can be paused,
 continued and cancelled there.

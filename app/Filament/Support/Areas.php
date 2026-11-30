@@ -41,6 +41,7 @@ final class Areas
         Resources\EventSeries\EventSeriesResource::class => ['events', null, 20],
         Pages\SeasonWizardPage::class => ['events', null, 30],
         Pages\EventListsPage::class => ['events', null, 40],
+        Pages\CalendarPage::class => ['events', null, 45],
         Pages\StatisticsPage::class => ['events', null, 50],
         Resources\Forms\FormResource::class => ['events', 'forms', 10],
         Resources\PublicForms\PublicFormResource::class => ['events', 'forms', 20],
@@ -52,6 +53,7 @@ final class Areas
         Resources\Mailings\MailingResource::class => ['communication', null, 10],
         Resources\MailTemplates\MailTemplateResource::class => ['communication', null, 20],
         Resources\OutgoingMails\OutgoingMailResource::class => ['communication', null, 30],
+        Resources\Letters\LetterResource::class => ['communication', null, 35],
         Resources\BadAddresses\BadAddressResource::class => ['communication', null, 40],
         Resources\Consents\ConsentResource::class => ['communication', null, 50],
         Pages\NewsletterSettingsPage::class => ['communication', null, 60],
@@ -65,7 +67,7 @@ final class Areas
         Resources\ExpenseClaims\ExpenseClaimResource::class => ['finance', null, 60],
         Resources\Advances\AdvanceResource::class => ['finance', null, 65],
         Resources\SupplierInvoices\SupplierInvoiceResource::class => ['finance', null, 66],
-        Resources\Suppliers\SupplierResource::class => ['finance', null, 67],
+        Resources\Organisations\OrganisationResource::class => ['finance', null, 67],
         Resources\FixedAssets\FixedAssetResource::class => ['finance', null, 68],
         Pages\MoneyAccountsPage::class => ['finance', null, 70],
         Pages\DeferralsPage::class => ['finance', null, 75],
@@ -99,7 +101,7 @@ final class Areas
     public const NEEDS_ACCOUNTING = [
         Resources\OutgoingPayments\OutgoingPaymentResource::class, Resources\JournalEntries\JournalEntryResource::class,
         Resources\ExpenseClaims\ExpenseClaimResource::class, Resources\Advances\AdvanceResource::class, Resources\SupplierInvoices\SupplierInvoiceResource::class,
-        Resources\Suppliers\SupplierResource::class, Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,
+        Resources\FixedAssets\FixedAssetResource::class, Pages\MoneyAccountsPage::class, Pages\DeferralsPage::class,
         Pages\AccountingReportsPage::class, Resources\Accounts\AccountResource::class, Resources\CostCenters\CostCenterResource::class,
         Resources\Funds\FundResource::class, Resources\Periods\PeriodResource::class,
     ];

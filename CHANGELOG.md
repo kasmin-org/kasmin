@@ -61,6 +61,277 @@ All notable changes to Kasmin are documented in this file. The format is based o
   them on in the global settings when needed. `kasmin:install` in a terminal asks the new questions; scripts that run it in a
   terminal pass the new options (or `--no-interaction`).
 
+## [0.38.0] - 2026-11-30
+
+### Added
+
+- **Own participant roles (V4).** A role of an event has a **free name** (unique within the event), a **kind** – *participant*,
+  *care* or *team* –, the switch *Guests register in this role* and an order; an event has as many roles as it needs, each with
+  its own price, places, reserve places, ages, *Registered by*, waitlist order, questions and discounts. The four roles of
+  earlier versions (child, junior counsellor, team, guest) are **templates** that fill in the fields. Roles keep a hidden key
+  across copies, templates and the season wizard (and a new role takes the key of a role of the same name), so returning
+  participants, *Start season*, group rules and automations recognise the same role in every event of a series. The portal
+  offers every role that fits (with its name), lists, PDFs, mails (`{{ registration.role }}`), the public page, divisions,
+  statistics and the dashboard show the names. A role with registrations cannot be removed. Who registers in the portal, a public form or as a guest takes one role of an
+  event (a second registration in another role is refused; the team may register somebody in a second role). Documentation: *Participant roles*
+  (new page).
+- **Membership for the duration of an event (V3/P2, decisions a–d).** A membership type is *valid for* a calendar year or *the
+  duration of an event* (with the text of a consent); per role *Membership for the duration*: who is no member of a yearly type
+  on the first day becomes a member of that type from the first to the last day, made as soon as the registration is accepted
+  (not on the waitlist, as an offer or an open request), deleted when cancelled before the start, ended on the day of a later
+  cancellation, moved with the event, made anew at every event. Never in the yearly run of the fees, no joining fee, not the
+  *first membership* of an automatic member number. The fee is a line of its own on the invoice of the first instalment,
+  booked on the income account and cost centre of the type; per event *part of the price* (rest = price − fee; the fee never more than the price,
+  e.g. of a reduced place) or *in addition*; no line for members and for a place of 0. The **consent** is required in the portal, public forms, the form of a
+  guest and the public API, and kept with the registration (when, by whom, the text); the team records a consent given on
+  paper. New list *Members for the duration of the event*, the filter *Kind of membership* in the list of people and *Members on
+  a day* on the statistics page (members for the duration only when asked for). REST/MCP: `validity`, `consent_text` of
+  membership types; `membership_fee` of events and `event_membership_type` of roles; `validity`, `event` in the memberships of a
+  person; `membership_consent` when registering; the list `event_members`; `members_on`, `event_members` and `members` in
+  `GET /statistics`. The copy of the data (privacy) holds these consents with text, time and source; anonymising keeps them as
+  proof like the other consents. Documentation: *Membership for the duration of an event* (new page, with a time line and the
+  example of a vision quest).
+- **Member discount per event and role (V5).** An amount or a percentage of the price for everybody with a running membership
+  of a yearly type on the day of the registration (not for members only for the duration of an event, not for a reduced place);
+  on the same instalments as the other discounts, at most what is left, as a **position of its own** (*Member discount −20.00*,
+  *Member discount (10 %)*), together with a sibling or role discount (both apply, each its own position), in the invoice run,
+  corrections and credit notes, booked on *Discounts granted*, counted in the statistics. REST/MCP: `member_discount`,
+  `member_discount_percent` of roles; `member_discount`, `member_discount_label` of invoice lines. Documentation: *Invoices →
+  Member discount* with worked examples.
+
+### Changed
+
+- **BREAKING (V4):** what depended on the fixed roles now depends on the properties of a role: access to *own events* and the
+  flat rates of an event take roles of the kinds *care* and *team* (before: staff and junior counsellor); divisions divide
+  participant and care roles (groups) or participant roles (rooms, duties) by default and spread care and team first; the round
+  *Selection* counts events in roles of the kind *participant* (before: as a child); invited guests register in the role
+  marked for guests (before: the role guest); the statistics default to all roles of the kind participant (before: child). The
+  update names the existing roles in the language of the installation (child → *participant*, junior counsellor → *care*, staff →
+  *team*, guest → *participant*, for guests). The installation template *Club without children* names its roles *Participant*,
+  *Team* and *Member*.
+- **BREAKING (REST/MCP, V4):** roles are given by their **id or exact name** within the event (the old keys `child`,
+  `junior_counsellor`, `staff`, `guest` are still accepted for roles that have them); the roles of an event answer with `id`,
+  `name`, `kind`, `for_guests` instead of `role`; participations, webhooks (`participation.*`), prices, rounds, divisions,
+  public forms, the dashboard and the statistics answer with the **name** in `role` and the id in `role_id`. Automations and
+  groups take and show roles of all events by name. `POST /events/{id}/registrations`, offers and released reserve places accept
+  the id or the name.
+- An instalment of the kind *Membership fee*, an application form and the import of people only take membership types for a
+  calendar year.
+- With 0.36 and 0.37: the attendance list shows the name of the role, `GET /events/{id}/lists/{key}` and its export take the
+  role by id or name; recurring dates copy the own roles with name, kind, order, guests role, member discount and membership
+  for the duration (each date makes its own memberships for its day); invoices printed as letters show the member discount as
+  a position of its own; `validity` and `consent_text` of membership types are in the OpenAPI document.
+
+### Fixed
+
+- **CI:** merging the coverage of the parallel test processes needs more memory than PHP's default 512 MB; the tests run with 2 GB (`phpunit.xml`).
+- **Demo data:** two legal guardians of the same name in one family got the same login address, so generating the demo could fail (an address is the login of one person only since 0.34); the address now carries the number of the legal guardian.
+
+## [0.37.0] - 2026-11-30
+
+### Added
+
+- **Invoices to organisations (V11):** one **address book** of organisations (*Accounting → Address book*) – firms,
+  organisers, municipalities –, each a *customer*, a *supplier* or both, with contact person, address, e-mail, VAT number
+  (UID), *invoices by post*, IBAN (encrypted), BIC, customer number and note; also while *Use accounting* is off. A single
+  invoice goes to a person or to an organisation (*Invoice to*); name, address with *Attn.* the contact person and the VAT
+  number are copied onto the invoice (printed as *VAT number of the recipient*) and never change. Credit notes, reminders,
+  reminder fees and payment confirmations go to the organisation (its e-mail address; mails without portal links); payments
+  are assigned as for people, more than the open amount and the payments of a cancelled invoice become a **credit of the
+  organisation**. The accounting keeps receivables and credits per organisation (the organisation in the line, also in the
+  opening, the report *Open items* and typed bookings on receivables and credits). REST `GET|POST /organisations`,
+  `GET|PATCH|DELETE /organisations/{organisation}`, `organisation` in `POST /invoices` and `GET /invoices`, `organisation` and
+  `payer_vat_id` of invoices, `credit_of_organisation` of payments, `lines.*.organisation` of bookings; MCP
+  `list_organisations`, `get_organisation`, `create_organisation`, `update_organisation`, `delete_organisation`, `create_invoice`
+  with `organisation`. Documentation: *Address book* (new page).
+- **Letters for people without e-mail (V10):** *Letters by post* on a person (person page, REST/MCP `postal_mail`, import column
+  `postal_mail`; suggested for a new person without e-mail address – in the form while none is entered, in REST, MCP and the
+  import for new people without e-mail and legal guardians) and *Invoices by post* on an organisation. What Kasmin would mail
+  to them – invoices, reminders, payment confirmations, mailings and invitations, the mails of automations – becomes a
+  **letter** instead (also with an e-mail address; never a newsletter): an entry of the mail log with the address *by post*
+  and the status *To print*, never sent by the queue. The new page **Communication → To print** (with the number waiting in the
+  menu; for the permissions *Mailings and mail log* or *Finance* – with *Finance* alone, also via REST, only the letters about
+  invoices and to organisations) prints them as **one PDF** – every letter on its own pages
+  with the address field for window envelopes (DIN 5008 form B / ÖNORM A 1080: 20 mm from the left, 45 mm from the top, fold
+  and hole marks), the subject and the text of the mail with links written out and no personal login link, its invoices on
+  pages of their own behind it – and marks them as printed (or puts them back); the address is the one at the time of
+  printing, letters without an address stay in the queue. Mailings hold the letters with the mails and put them into the queue
+  when they are sent; an adult by post without legal guardians gets the mails meant for the person itself instead of nobody.
+  **Address labels** (A4 sheets 3 × 8, 3 × 7, 2 × 8, 2 × 7 without margins, starting at any label) for selected people, the
+  members of a group and the letters to print. At most **200 letters or labels in one PDF** (the limits of web hosts); more
+  are printed in parts (*Part* 1–200, 201–400 …; REST `part` with the headers `X-Letters-Parts` / `X-Labels-Parts`). The list of people filters *by post*, *no e-mail address and not by post* and
+  *by e-mail* and switches *by post* for a selection. REST `GET /letters`, `GET /letters/pdf`, `POST /letters/printed`,
+  `GET /labels`; MCP `list_letters`, `mark_letters_printed`; `postal_mail` of people. Documentation: *Letters for people
+  without e-mail* (new page).
+- **Public forms: address and minors (V9):** *Ask for the address* (*No*, *Optional*, *Required*) on forms for an event and
+  applications – the address becomes the address of a new person and fills a missing one (never replaced). While children and
+  legal guardians are used, a **minor** (younger than *Guardianship ends at age* on the day of sending) names a legal guardian:
+  first and last name, e-mail address and consent (shown by the date of birth, required for minors). After the minor confirmed
+  its address and is registered, the legal guardian gets a mail (double opt-in, 14 days); only its confirmation links the two –
+  the legal guardian is found by e-mail address and name or made new (never with the login address of somebody else), pays for
+  the minor from then on and gets its address if it has none. Both consents are saved with their text. The mail has a neutral subject with the name of the organisation (the name from the form only in
+  the text, without links); at most 3 such mails a day go to one address or come from one address of a form – above that
+  nothing is sent and the administration is notified. A minor that already
+  has legal guardians, was known before (found by e-mail address and name – the link proves the mailbox, not the person) or
+  cannot get another one gets none from a form; the administration is notified. The e-mail address of
+  a minor from a public form is never a login address. `ask_address` in `GET /public-forms`; address and `guardian` in the
+  answers of `GET /public-submissions`. Documentation: *Registration → Address and minors*.
+
+### Changed
+
+- **BREAKING – suppliers are part of the address book (V11):** the table `suppliers` is now `organisations`; every supplier of
+  before is an organisation that is a supplier (same number, name, IBAN, customer number; supplier invoices, payments and
+  bookings keep it). The page *Suppliers* is *Address book*; a supplier invoice for an entry that is only a customer makes it a
+  supplier. REST `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{supplier}` and the MCP tools
+  `list_suppliers`, `create_supplier`, `update_supplier`, `delete_supplier` are gone – use `/organisations` and the tools of the
+  address book (`POST /organisations` needs `is_supplier` or `is_customer`). An organisation stays a supplier while it has
+  supplier invoices and a customer while it has invoices; deleting needs no invoices, supplier invoices, payments and bookings.
+- The report *Open items* names its second column *Person, organisation or supplier*.
+- **BREAKING – public forms for an event or an application require the legal guardian of a minor** (name, e-mail
+  address, consent) while children and legal guardians are used; before, minors registered without one.
+- The mail log has the statuses *To print* and *Printed* and the filter *Way* (e-mail or by post); `GET /outgoing-mails` lists
+  letters with the status `print` or `printed`. The PDF of an invoice is built from two partial views (unchanged look), so a
+  letter can print it behind itself.
+
+## [0.36.0] - 2026-11-30
+
+### Added
+
+- **Recurring dates** (V14): *Repeat* on an event makes its further dates by a rule – every n days; every n weeks on chosen
+  weekdays; every n months on a day of the month or on the first, second, third, fourth or last weekday – until a day or for a
+  number of dates (at most 200, at most 5 years; a month without the day is left out). Every date is a copy of the event with
+  roles, prices, payment plan, questions, registration rounds, documents and flat rates at the same time of day, and an event
+  of its own: moved, changed or cancelled alone, with its own registrations; the status of a new date follows the event but not
+  before its own dates. *Save for other dates* carries the changes (or all details: title, place, times, texts, settings) to
+  *this and the following* or *all* dates, and on request roles, prices, payment plan and questions to the dates without
+  registrations; cancelled and finished dates and dates the person may not edit stay. *Change the rule* from a day on extends,
+  ends earlier or changes the pattern: dates that no longer fit are removed while nobody is registered and no invoice or booking
+  names them, the others stay and are named; new days are copied from the last date before. *Make single events* dissolves it.
+  Page *Recurring dates* with every date (moved, cancelled, registrations). REST `GET|POST /recurrences`,
+  `GET|PATCH|DELETE /recurrences/{id}`, `POST /recurrences/{id}/apply` (all with `dry_run`), `recurrence` of an event; MCP
+  `list_recurrences`, `get_recurrence`, `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence`.
+- **Cancelling an event**: the status *Cancelled* (*Cancel the event*, *Cancel this date*; *Take place after all*). The event
+  stays in the lists, on its public page (marked), in the list of dates and in the calendar feeds (`STATUS:CANCELLED`); nobody
+  can register, the status by date leaves it alone, registrations stay (the dialog says how many people to tell).
+- **Calendar feeds and the list of dates for websites** (V14): `/calendar.ics` – the events with a public page (not drafts or
+  archived; also cancelled ones), filters `series` and `recurrence`, times in UTC with the time zone of the settings
+  (`X-WR-TIMEZONE`), a stable `UID` per event, from 90 days back, at most 500. `/calendar` – the upcoming public events by month
+  with organiser and cancellations, to embed with `?embed=1` on the websites of the settings (like the public forms), the same
+  filters and `limit`. Page *Events → Calendar and website* with the addresses per series and the code to embed.
+  `GET /api/v1/public/events` has `organiser`, `series`, `series_id`, `recurrence` and the filters `series`, `recurrence`.
+- **Personal calendar feed** (V14): in the portal (*Profile → Calendar subscription*) every person makes a secret address
+  with its own registrations, those of its children, the events it organises and those it has a role for (tentative while
+  requested, offered or on the waitlist). Shown once, only its hash is stored; a new address ends the old one; the person ends it
+  in the portal, administrators and *People: edit* on the person page, REST `DELETE /people/{id}/calendar-link`, MCP
+  `revoke_calendar_link`; the emergency lock and anonymising end it. `GET /people/{id}/calendar-link`, `GET /calendar`; MCP
+  `get_calendar_link`, `get_calendar_addresses`. Every change in the audit log (category *Login and security*).
+- **Organiser of an event and delegation** (V14): the field *Organiser* (a person) in the event form, the list of events, the
+  public page, the list of dates, the calendar feeds and the attendance list. New right of a role **May create own events**: whoever
+  has it enters events (new, from a template, as a copy) only with itself as organiser and sees and edits only the events it
+  organises (with participants and lists), deletes them while nobody is registered; administrators and roles with *Events: edit*
+  for everything enter any person. Checked whenever an event is saved, also via REST/MCP (`organiser` on events, filters
+  `organiser` and `series` of `GET /events`, `create_own_events` in `GET /roles`). Also through roles of groups. New standard role
+  **Event organiser** (own events, *People: view*, *Events: edit*, may create own events), also added to existing installations.
+- **Attendance list to sign** (V12) for every event (*Lists → Attendance list (to sign)*): number, name, chosen columns – role,
+  status, date of birth, age, gender, legal guardians, phone, e-mail, address, custom fields with the rights of their area,
+  questions of the event (never confidential ones) – and a column *Signature*; by default the role and the questions marked
+  *Attendance list* in the form (e.g. a proxy for the general meeting). Optionally one part per group of people (members on the day
+  of the event) with the members who are not registered, and empty rows. PDF with a page per part, XLSX, CSV; REST
+  `GET /events/{id}/lists/attendance` (`columns`, `groups`, `members`, `blank`, `sections`) and
+  `GET /events/{id}/lists/{key}/export?format=pdf|xlsx|csv` for every list; MCP `get_event_list` with the choices.
+- Documentation: *Recurring dates, calendars and organisers* (new page, de/en, with examples and drawings), the attendance list
+  in *Lists*, the general meeting as an event in *Events*, delegation in *Roles*, the API.
+
+### Changed
+
+- Roles that count for the own events also count for the events the person **organises** (besides the events they were given
+  for and those it takes part in as team member) – for the areas *Events* and *People* only; *Safety*, *Finance* and the
+  other areas need the role for the event or a confirmed place in the team.
+- **Payment reminders of cancelled events**: while an event is cancelled, its invoices get no automatic payment reminders and
+  no reminder fees (the invoices stay; the cancel dialog names the open ones); with *Take place after all* they go on.
+- *Copy* and *Save as template* of a date of a recurring event make a single event.
+
+## [0.35.0] - 2026-11-30
+
+### Changed (development)
+
+- **Tests in parallel:** `php artisan test --parallel` (ParaTest, `brianium/paratest` as a development dependency) runs
+  the suite in one process per core – in the CI and as the recommended call locally (SQLite and MariaDB). On
+  MariaDB/MySQL every process has its own database `kasmin_test_<n>` (the CI gives the database user the right to create
+  them; locally a one-time `GRANT`, see `docs/development/ci.md`), and `tests/TestCase.php` gives every process its own
+  storage folder (locks, update files, backups, uploads, logs). Same tests, same results; coverage and badges as before.
+- **The CI runs once per change.** `ci.yml` runs on pushes to `main` and `develop`, on tags
+  `vX.Y.Z`, for pull requests, weekly and by hand – no longer for a push to any other branch, so a branch is tested
+  through its pull request (a draft is enough) and no longer twice. A new commit cancels the run of the pull request (or
+  of `develop`) before; runs of `main`, tags and the weekly run are never cancelled. The Docker image of a feature branch
+  (`:<branch>`) now comes from its pull request (not for forks); the development package `dev-<branch>` is still built
+  on every push.
+- **Smaller test matrix for pull requests to `develop`:** PHP 8.3 and 8.6, each with MariaDB and MySQL (4 jobs instead
+  of 7). The full matrix PHP 8.3–8.6 × MariaDB, MySQL (8 jobs; MySQL with PHP 8.6 is new) runs for pushes to `main` and
+  `develop`, tags, pull requests to `main` or from/to `release/*` and `hotfix/*`, the weekly and manual runs. PHP 8.6
+  stays experimental. All other jobs are unchanged.
+
+## [0.34.1] - 2026-11-30
+
+### Fixed
+
+- **Invoice runs of an event with many paying people are fast again.** 0.34.0 loaded all participations and families of the
+  event again for every paying person and worked out the age of every participant each time: 400 children with 162 paying
+  people took 115 s instead of 5 s (the button *Create invoice drafts* ran into the time limit of the web server).
+  Refreshing the drafts after a change of a registration (portal, list of participants, REST) took over 100 s, and the
+  invoice automation worked out every pending payer again for every item. Now the event is loaded once per run (10 s,
+  7 s for refreshing), with the same invoices and discounts.
+- The step *Create invoice draft* of an own automation made the draft out to any legal guardian of a child (the first the
+  database gave), not to its paying legal guardian (R2).
+- Portal *Emergency contacts*: saving the contacts again deleted the note the administration had written for a contact (the
+  page had no field for it; now it has), and a contact with a name but no phone number was left out without a word (now the
+  page says that the phone number is missing).
+- MCP `save_emergency_contacts` without the argument `contacts` removed all further emergency contacts of the person (which
+  also apply to its children); it is now refused like the REST call. An empty list still removes them.
+- `PUT /people/{id}/newsletter` (MCP `set_person_newsletter`) subscribed a person without an e-mail address (the person page
+  offers it only with one): now 422. `PATCH /newsletter` with only `ask` changed the setting without an entry in the audit
+  log.
+- The tabs *Memberships* and *Emergency contacts* of the person page and *Roles* of the group page named their records by the
+  class in the German interface (*Keine memberships*, *Group Role Assignment erstellen*); they have names in both languages
+  now.
+- With *Use children and legal guardians* switched off, some forms still offered choices about children: *What a child
+  registers itself* in the organisation settings (under the heading *Children and legal guardians*), forms *for children*,
+  *One mail per recipient (all children in one)* in mailings, *Legal guardians* as recipients of automations, the waitlist
+  priority *Sibling takes part* and *Register a child* on the public page of an event. A choice stored before stays
+  selectable.
+- The form builder now offers the list *Swimmers* under *Used in lists* of a question (0.34.0 described it, but only REST/MCP
+  could set it).
+- Documentation (de/en): the example of a payer change in *Families* (only a legal guardian of the child can pay for it), what
+  ordinary mailings with a newsletter template and changes after preparing do (*Newsletter*, *Mail*), the newsletter switch in
+  the portal while it is off, the yearly fee and joining fee of several memberships, the year of leaving and the limit of 20
+  instalments (*Memberships*), a child with an own login and the registrations of its legal guardians, further login addresses
+  from an import or the API, the MCP tools of memberships, roles of groups and the newsletter (*API*), the key backup in the
+  audit categories (*Data protection*).
+- The hint of the template editor for the group *General* still listed the placeholder *family*, which 0.34.0 removed.
+- OpenAPI: the request bodies of `POST /person-fields`, `PATCH /person-fields/{field}`, `POST|PATCH /membership-types` (with
+  the joining fee and the first year of 0.34) and `use_children` of `PATCH /settings` were missing from the document (the
+  validation lives in helpers Scramble does not read).
+- Texts of the API (OpenAPI and MCP): the import no longer speaks of families, a request acts for the person of the token,
+  `GET /people/{id}/login` and MCP `get_login` no longer promise a confirmation date, the refusal `anonymised` (an anonymised
+  person answers 404) or the reason of a lock to AI assistants.
+- Validation messages in German: a German installation showed every message of a form in English (*The name field is
+  required.*), as Laravel brings them only in English – in the admin interface, the portal, the public forms and the
+  installer. `lang/de/validation.php` has all rules now.
+- Import wizard with *Use children and legal guardians* off: the columns of legal guardians and *family* were still offered
+  and guessed from the file (every such row was then refused), and the section *Families* was shown.
+
+### Security
+
+- The list of public submissions in REST (`GET /public-submissions`, accept, reject) and MCP (`list_public_submissions`)
+  showed the answer to a question on a custom field of a protected area (e.g. *Safety*) to every token with `people:read`; it
+  is now listed under `hidden` unless the token has the scope of the field, as on the page of the submissions.
+- Anonymising a child moved the answers its legal guardians gave *once per family* to any sibling in the event, also to a half
+  sibling, whose other legal guardians could then read them (against the rule of 0.34.0 that only children with exactly the
+  same legal guardians share them). They now go only to such a child, otherwise they are deleted.
+- A token with `people:write` (REST, MCP, import through the API) could still give a login address to somebody whose role for
+  the admin interface – directly or through a group – begins later; on that day the address opened the admin interface. Such
+  people are now treated like those who have the role today.
+
 ## [0.34.0] - 2026-11-29
 
 ### Added
@@ -1414,7 +1685,12 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.34.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.38.0...develop
+[0.38.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.38.0
+[0.37.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.37.0
+[0.36.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.36.0
+[0.35.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.35.0
+[0.34.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.1
 [0.34.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.0
 [0.33.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.1
 [0.33.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.0

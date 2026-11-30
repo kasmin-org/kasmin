@@ -5,8 +5,8 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Event;
+use App\Models\Organisation;
 use App\Models\Person;
-use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Accounting\SupplierInvoices;
@@ -32,10 +32,10 @@ class SupplierInvoicesController extends AccountingController
         $data = $request->validate([
             'status' => ['sometimes', 'nullable', Rule::in(SupplierInvoice::STATUSES)], 'supplier' => ['sometimes', 'nullable'], 'overdue' => ['sometimes', 'boolean'],
         ]);
-        $supplier = $this->findOptional(Supplier::class, $data['supplier'] ?? null, 'supplier');
+        $supplier = $this->findOptional(Organisation::class, $data['supplier'] ?? null, 'supplier');
         $page = SupplierInvoice::query()->with('supplier', 'account', 'costCenter', 'payments.account')
             ->when($data['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
-            ->when($supplier, fn ($q, Supplier $s) => $q->where('supplier_id', $s->id))
+            ->when($supplier, fn ($q, Organisation $s) => $q->where('supplier_id', $s->id))
             ->when((bool) ($data['overdue'] ?? false), fn ($q) => $q->whereIn('status', SupplierInvoice::OPEN)->whereDate('due_on', '<', today()->toDateString()))
             ->orderBy('due_on')->orderBy('id')->paginate($this->perPage());
 
@@ -59,7 +59,7 @@ class SupplierInvoicesController extends AccountingController
             'event' => ['sometimes', 'nullable', 'string', 'max:40'], 'text' => ['required', 'string', 'max:250'], 'asset' => ['sometimes', 'nullable', 'array'], 'asset.name' => ['sometimes', 'nullable', 'string', 'max:120'],
             'asset.useful_life_years' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:100'], 'asset.depreciation_account' => ['sometimes', 'nullable'],
         ]);
-        $supplier = $this->find(Supplier::class, $data['supplier'], 'supplier');
+        $supplier = $this->find(Organisation::class, $data['supplier'], 'supplier');
         $asset = (array) ($data['asset'] ?? []);
         $event = filled($data['event'] ?? null) ? Event::query()->where('public_id', (string) $data['event'])->first() : null;
         if (filled($data['event'] ?? null) && $event === null) {

@@ -1,0 +1,26 @@
+<?php
+
+namespace App\Filament\Resources\Organisations\Pages;
+
+use App\Filament\Resources\CostCenters\CostCenterResource;
+use App\Filament\Resources\Organisations\OrganisationResource;
+use App\Filament\Support\ListTools;
+use App\Support\Finance\Organisations;
+use Filament\Actions\Action;
+use Filament\Resources\Pages\ManageRecords;
+
+class ManageOrganisations extends ManageRecords
+{
+    use ListTools;
+
+    protected static string $resource = OrganisationResource::class;
+
+    protected function getHeaderActions(): array
+    {
+        return [...$this->listTools(),
+            Action::make('create')->label(__('organisations.create'))->icon('heroicon-o-plus')->visible(fn () => OrganisationResource::canCreate())
+                ->schema(OrganisationResource::fields())
+                ->action(fn (array $data) => CostCenterResource::attemptOrStay(fn () => app(Organisations::class)->create(OrganisationResource::values($data)))),
+        ];
+    }
+}

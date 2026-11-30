@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Models\Concerns\Auditable;
 use App\Support\Events\Waitlist;
+use App\Support\People\EventMemberships;
 use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +33,9 @@ use Illuminate\Support\Carbon;
  * @property string|null $skip_reason
  * @property Carbon|null $cancelled_at
  * @property string|null $cancel_reason
+ * @property Carbon|null $membership_consent_at when the consent to the membership for the duration of the event was given (V3)
+ * @property string|null $membership_consent_text the consent as it was shown
+ * @property int|null $membership_consent_by_id who gave it (the person or a legal guardian)
  */
 class Participation extends Model
 {
@@ -41,9 +45,19 @@ class Participation extends Model
 
     protected $guarded = ['id'];
 
+    protected static function booted(): void
+    {
+        // A membership for the duration of the event follows the registration (V3).
+        static::saved(function (Participation $participation): void {
+            if ($participation->wasRecentlyCreated || $participation->wasChanged(['status', 'role_key'])) {
+                app(EventMemberships::class)->sync($participation);
+            }
+        });
+    }
+
     protected function casts(): array
     {
-        return ['registered_at' => 'datetime', 'reserve_place' => 'boolean', 'offer_expires_at' => 'datetime', 'cancelled_at' => 'datetime', 'waitlist_flags' => 'array', 'skipped_at' => 'datetime'];
+        return ['membership_consent_at' => 'datetime', 'registered_at' => 'datetime', 'reserve_place' => 'boolean', 'offer_expires_at' => 'datetime', 'cancelled_at' => 'datetime', 'waitlist_flags' => 'array', 'skipped_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Event, $this> */
@@ -56,6 +70,18 @@ class Participation extends Model
     public function person(): BelongsTo
     {
         return $this->belongsTo(Person::class);
+    }
+
+    /** The role of the participation in its event (V4), if the event still has it. */
+    public function eventRole(): ?EventRole
+    {
+        return $this->event?->roles->firstWhere('role_key', $this->role_key);
+    }
+
+    /** The name of the role, as it is shown. */
+    public function roleName(): string
+    {
+        return EventRole::nameIn($this->event, $this->role_key);
     }
 
     /** Registered by the person itself, not by a legal guardian. */

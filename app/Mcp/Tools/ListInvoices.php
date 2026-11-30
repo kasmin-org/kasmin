@@ -34,6 +34,7 @@ class ListInvoices extends ApiTool
         return [
             'status' => $schema->string()->description('issued, partially_paid, paid, overdue, cancelled'),
             'event' => $schema->string()->description('event id'),
+            'organisation' => $schema->integer()->description('id of an organisation of the address book: only its invoices'),
             'page' => $schema->integer()->description('page number'),
         ];
     }

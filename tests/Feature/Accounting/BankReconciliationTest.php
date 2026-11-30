@@ -24,8 +24,8 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
 use App\Support\Finance\Credits;
+use App\Support\Finance\Organisations;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Privacy\Privacy;
@@ -126,14 +126,14 @@ class BankReconciliationTest extends TestCase
         $kim = $this->claim($this->person('Kim', 'AT483200000012345864'), 6170, 'Craft material');
         $robin = $this->claim($this->person('Robin', 'DE89370400440532013000'), 1830, 'Postage');
         app(ExpenseClaims::class)->pay([$kim, $robin], Account::system('bank'), '2027-07-01', false, $this->treasurer);
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => '2027-118', 'issued_on' => '2027-06-25', 'amount_cents' => 100000, 'text' => 'Deposit']);
         app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-02');
         $twice = Payment::query()->create(['amount_cents' => 2000, 'paid_on' => '2027-06-20', 'method' => 'bank', 'match' => 'unmatched', 'iban' => 'AT131490022010010999', 'payer_name' => 'Ash family']);
         $refund = app(Credits::class)->makeCredit($twice, 'Paid twice');
         $this->assertInstanceOf(Refund::class, $refund);
         app(Credits::class)->markRefunded($refund, Carbon::parse('2027-07-03'));
-        $telco = app(Suppliers::class)->create(['name' => 'Telco', 'iban' => 'AT071100000012345678']);
+        $telco = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Telco', 'iban' => 'AT071100000012345678']);
         $phone = app(SupplierInvoices::class)->enter($telco, ['number' => 'T-0707', 'issued_on' => '2027-07-01', 'amount_cents' => 4500, 'text' => 'Phone',
             'account_id' => Account::query()->where('name', 'Other expenses')->value('id')]);
         $bookings = JournalEntry::query()->count();
@@ -211,8 +211,8 @@ class BankReconciliationTest extends TestCase
 
     public function test_a_line_with_the_total_of_a_sepa_file_is_suggested_and_one_with_its_identifier_is_certain(): void
     {
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
-        $coaches = app(Suppliers::class)->create(['name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $coaches = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
         $a = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-07-01', 'amount_cents' => 100000, 'text' => 'House']);
         $b = app(SupplierInvoices::class)->enter($coaches, ['number' => 'B-1', 'issued_on' => '2027-07-01', 'amount_cents' => 50000, 'text' => 'Bus']);
         $file = (string) app(SupplierInvoices::class)->pay([$a, $b], Account::system('bank'), '2027-07-05')['sepa'];
@@ -286,11 +286,11 @@ class BankReconciliationTest extends TestCase
      */
     public function test_a_long_transfer_keeps_whole_ids_and_is_matched_by_its_file_and_payee(): void
     {
-        $other = app(Suppliers::class)->create(['name' => 'Corner shop']);
+        $other = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Corner shop']);
         foreach (range(1, 9) as $n) { // payments 1 to 9, so that the transfer has two-digit ids
             app(SupplierInvoices::class)->pay([app(SupplierInvoices::class)->enter($other, ['number' => 'C-'.$n, 'issued_on' => '2027-07-01', 'amount_cents' => 500, 'text' => 'Milk'])], Account::system('cash'), '2027-07-01');
         }
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $invoices = array_map(fn (int $n) => app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-'.$n, 'issued_on' => '2027-07-01', 'amount_cents' => 1000, 'text' => 'Night '.$n]), range(1, 15));
         $paid = app(SupplierInvoices::class)->pay($invoices, Account::system('bank'), '2027-07-05', true, true);
         $ids = array_map(fn ($p) => 'S'.$p->id, $paid['payments']);
@@ -318,7 +318,7 @@ class BankReconciliationTest extends TestCase
      */
     public function test_reversing_a_supplier_payment_locks_its_booking_first(): void
     {
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-07-01', 'amount_cents' => 100000, 'text' => 'House']);
         $payment = app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-05')['payments'][0];
         $queries = [];
@@ -342,7 +342,7 @@ class BankReconciliationTest extends TestCase
 
     public function test_a_confirmed_supplier_payment_cannot_be_reversed_and_lines_before_the_start_are_ignored(): void
     {
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $house = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-07-01', 'amount_cents' => 100000, 'text' => 'House']);
         $payment = app(SupplierInvoices::class)->pay([$house], Account::system('bank'), '2027-07-05')['payments'][0];
         $this->import([
@@ -441,7 +441,7 @@ class BankReconciliationTest extends TestCase
         $this->assertSame(['KASMIN-20270705101530-K3X9QZ'], BankReconciliation::fileIds('Sammelauftrag KASMIN-20270705101530-K3X9QZ-1'));
 
         // Without the IBAN of the payee: the invoice numbers in the reference and the amount are certain.
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $a = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-2027-7', 'issued_on' => '2027-07-01', 'amount_cents' => 30000, 'text' => 'Rooms']);
         $b = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-2027-8', 'issued_on' => '2027-07-01', 'amount_cents' => 12000, 'text' => 'Kitchen']);
         app(SupplierInvoices::class)->pay([$a, $b], Account::system('bank'), '2027-07-02', false);
@@ -454,7 +454,7 @@ class BankReconciliationTest extends TestCase
         $bus = app(Journal::class)->post(['date' => '2027-07-07', 'text' => 'Deposit for the bus'], [
             ['account' => Account::query()->where('name', 'Travel')->value('id'), 'debit' => 50000], ['account' => 'bank', 'credit' => 50000],
         ]);
-        $coaches = app(Suppliers::class)->create(['name' => 'Rapid Coaches']);
+        $coaches = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Rapid Coaches']);
         $c = app(SupplierInvoices::class)->enter($coaches, ['number' => 'RC-1', 'issued_on' => '2027-07-01', 'amount_cents' => 50000, 'text' => 'Bus']);
         $paid = app(SupplierInvoices::class)->pay([$c], Account::system('bank'), '2027-07-05', false)['payments'][0];
         $this->import([['07.07.2027', '-500,00', 'Order 4711', 'RAPID COACHES LTD', '']]);

@@ -40,12 +40,16 @@ final class Memberships
     }
 
     /**
-     * A new membership; $startsOn defaults to today.
+     * A new membership; $startsOn defaults to today. Memberships of a type for the duration of an event only come from
+     * registrations (V3, EventMemberships), never by hand, from an application form or an import.
      *
      * @throws ValidationException
      */
     public static function add(Person $person, MembershipType $type, ?string $startsOn = null, ?string $endsOn = null, ?int $joiningFeeCents = null, ?int $installments = null): Membership
     {
+        if ($type->validity === 'event') {
+            throw ValidationException::withMessages(['type' => [(string) __('event_memberships.by_registration_only')]]);
+        }
         $startsOn = Carbon::parse($startsOn ?? now())->toDateString();
         $endsOn = $endsOn !== null && $endsOn !== '' ? Carbon::parse($endsOn)->toDateString() : null;
         // Without a joining fee of its own the membership takes the one of the type (Membership::booted).

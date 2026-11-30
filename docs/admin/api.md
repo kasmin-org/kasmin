@@ -98,10 +98,11 @@ Scopes `people:read` / `people:write`.
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. An e-mail address with `login` in `purposes` is a login address
   ([Login](login.md#who-may-log-in)); an address can be the login of one person only – a second one answers `422`. A
   **confirmed** login address cannot be removed (`422`): the person changes it in the portal; while its login is locked,
-  administrators replace it in the admin interface. A token never gives a person with a role for the admin interface a new
-  login address (`403`).
+  administrators replace it in the admin interface. A token never gives a person with a role for the admin interface (also one
+  that begins later) a new login address (`403`). Once a person has a confirmed login address, a further one added through the
+  API opens the login only after the person confirmed it in the portal.
 - Login of a person ([Login](login.md#login-status)): `GET /people/{id}/login` (`people:read`) – `may_log_in`, `refusal`
-  (`anonymised`, `locked`, `no_address` or `too_young`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
+  (`locked`, `no_address` or `too_young`; an anonymised person answers `404`), `addresses` (`address`, `confirmed`), `last_login_at`, `second_factor`,
   `locked` (`at`, `reason`, `by`, or `null`; the reason not via MCP), `early_login_allowed_at` and `minimum_age`. `POST /people/{id}/login/early`
   (`people:write`, `allowed` `true` or `false`) lets a child log in before the minimum age of the settings or withdraws it (the
   child is logged out everywhere); `422` if the person has reached the minimum age. The emergency lock needs the own scope
@@ -168,7 +169,8 @@ Example: `POST /people/{id}/memberships` with `{"type": "Regular member (team, b
 
 Reading with `people:read`, changing with the own scope `roles:write`.
 
-- `GET /roles` – all roles; `admin` says whether the role may use the admin interface.
+- `GET /roles` – all roles; `admin` says whether the role may use the admin interface, `own_events_only` whether it counts for
+  the own events only, `create_own_events` whether it may create own events (V14).
 - `GET /people/{id}/roles` – the roles of a person with their period.
 - `POST /people/{id}/roles` (`role` = id or name, `event` only for roles that count for the own events, `starts_on`,
   `ends_on`) and `DELETE /people/{id}/roles/{number}`.
@@ -187,8 +189,11 @@ Reading with `people:read`, changing with the own scope `roles:write`.
 Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` with the fields of the event form: basic data (title, dates,
-  status, `series_id`, registration window, place, contact, `bus_booked`, `bus_seats`) and `roles` (`role`,
-  `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `registration_form` = id or name of a form with questions …).
+  status – also `cancelled` –, `series_id`, `organiser` = the id of a person or `null`, registration window, place, contact,
+  `bus_booked`, `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `for_guests`, `capacity`, `reserve_places`,
+  `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
+  or name of a form with questions …; see [Participant roles](participant-roles.md#rest-api-and-mcp)). Everywhere else a role
+  is its id or exact name within the event.
   A booked bus needs its number of seats. The answer has `bus` with `riders`, `cars`, `free`, `over`,
   `adults_on_bus` and `children_by_car`. The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`
@@ -230,8 +235,23 @@ Scopes `events:read` / `events:write`.
   somebody on the waitlist; `POST /events/{id}/reserve-places/release` (`role`, `count`, `reason`) gives reserve
   places that are not needed to the waitlist.
 - `GET /events/{id}/schedule` – the dates of the event, the automations planned before and after it and their runs.
+- Organiser (V14): `GET /events?organiser={person}` and `?series={number}` filter the list; the answer has `organiser`
+  (`id`, `name`) and `recurrence` (`id`, `day`). A token acts for an administrator and may enter any person; the rules of
+  the right *May create own events* are checked when the event is saved ([details](calendar.md#the-organiser-of-an-event)).
+- Recurring dates (V14, [details](calendar.md#rest-api-and-mcp)): `GET|POST /recurrences` (`event`, `frequency`, `interval`,
+  `weekdays`, `monthly_by`, `month_day`, `week_of_month`, `weekday`, `until` or `count`, `dry_run`),
+  `GET|PATCH|DELETE /recurrences/{number}` (`PATCH`: `from` and the rule – answers `added`, `removed`, `kept`; `DELETE`: single
+  events again), `POST /recurrences/{number}/apply` (`event`, `scope` = `following` or `all`, `fields`, `configuration`,
+  `dry_run`).
+- Calendars (V14, [details](calendar.md#calendar-feeds)): `GET /calendar` – the addresses of the public feed and of the list of
+  dates, in all and per series; `GET /people/{id}/calendar-link` (`people:read`) – whether the person has a personal feed and
+  when it was last used; `DELETE /people/{id}/calendar-link` (`people:write`) ends it. The secret address is never shown and
+  only made by the person in the portal.
 
-Example: `POST /events/{id}/offers` with `{"person": "01J…", "role": "child", "until": "2027-05-31", "reason": "Sibling of a counsellor"}`.
+- `POST /events/{id}/registrations` also takes `membership_consent` (a consent to the membership for the duration given
+  elsewhere, see [Membership for the duration of an event](event-memberships.md)).
+
+Example: `POST /events/{id}/offers` with `{"person": "01J…", "role": "Child", "until": "2027-05-31", "reason": "Sibling of a counsellor"}`.
 
 ### Groups, rooms and duties of an event
 
@@ -251,14 +271,18 @@ Scopes `events:read` / `events:write`.
 ### Lists of an event
 
 - `GET /events/{id}/lists` – the lists the token may read, with titles.
-- `GET /events/{id}/lists/{key}` (`role` optional) – `headers` and `rows` as on the page *Lists*. `events:read` is
-  enough for `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` and `missing`.
+- `GET /events/{id}/lists/{key}` (`role` optional: the id or exact name of a role of the event) – `headers` and `rows` as on
+  the page *Lists*. `events:read` is enough for `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` and `missing`.
 - `fields` (ids or names of custom fields, `fields=Size,Rank` or `fields[]=…`) adds them as columns of `participants`.
   Each needs the scope of its area as well (*People* → `people:read`, *Safety* → `health:read` …): `403` otherwise,
   `422` for an unknown field or another list.
 - The lists from the safety sheet – `emergency`, `kitchen`, `medical`, `medication`, `insurance`, `swimmers`,
   `consents`, `changes` – are confidential: they need `health:read` in addition, and every read is recorded in the
   audit log (`list.viewed`), as in the admin interface.
+- The attendance list (`attendance`, V12, [details](lists.md#attendance-list-to-sign)) takes `columns` (the keys are in
+  `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
+- `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices (also `role`
+  as id or name); logged as `list.exported`.
 
 ### Groups
 
@@ -280,8 +304,9 @@ Scopes `finance:read` / `finance:write`.
   what it is for. Every line has `revenue_account` and `cost_center` (name and `…_id`) – what a line of a single
   invoice is booked on; `null` for lines that are booked by the rules of events and membership fees. The lines of a
   credit note mirror its invoice: `amount`, `gross` and `discount` with the opposite sign.
-- `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person)
-  and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
+- `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person) –
+  or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md), since 0.37;
+  exactly one of the two) – and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
   account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
   else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
   `create_invoice`.
@@ -476,10 +501,13 @@ Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank"
 Scopes `finance:read` / `finance:write`. See [Supplier invoices](supplier-invoices.md). Suppliers are named by id or exact
 name; IBANs are only shown masked.
 
-- `GET /accounting/suppliers` (`active`, `search`): with `open` (what is still owed) and `invoices` (their number),
-  `POST /accounting/suppliers` (`name`, `address`, `email`, `iban`, `bic`, `customer_number`, `note`, `active`),
-  `PATCH /accounting/suppliers/{id}` (only the fields sent; `iban` `null` removes it), `DELETE /accounting/suppliers/{id}` (only
-  without invoices and bookings – otherwise `active` `false`).
+- Suppliers are entries of the address book (since 0.37, also without the accounting; see [Address book](organisations.md)):
+  `GET /organisations` (`kind` = `supplier` or `customer`, `active`, `search`): with `receivable`, `payable` (`open`, as before:
+  what is still owed to it) and `invoices` (their number), `GET /organisations/{id or name}`, `POST /organisations` (`name`,
+  `is_supplier` and/or `is_customer`, `contact_person`, `address`, `email`, `postal_mail`, `vat_id`, `iban`, `bic`,
+  `customer_number`, `note`, `active`), `PATCH /organisations/{id}` (only the fields sent; `iban` `null` removes it),
+  `DELETE /organisations/{id}` (only without invoices, supplier invoices, payments and bookings – otherwise `active` `false`).
+  **BREAKING (0.37):** `/accounting/suppliers` is gone.
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in
   pages, the earliest due first, with the `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
   `due_on`, `amount`, `account`, `cost_center`, `event` = public id of the event it is for, `text`; booked at once, without the file).
@@ -571,6 +599,12 @@ Scopes `mail:read` / `mail:write`.
   `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – the mail log with the stored text. **Personal login and approval
   links are never part of the answer**: stored mails hold a placeholder, the link is only made when a mail is sent.
+- Letters for people without e-mail ([Letters](letters.md), since 0.37; `mail:*` or `finance:*`): `GET /letters` (`status` =
+  `print` (default), `printed`, `held`, `all`) – the print queue with the address each letter is printed with;
+  `GET /letters/pdf` (`ids`, default all waiting) – one PDF for window envelopes, marks nothing; `POST /letters/printed`
+  (`ids`, `printed` true/false) marks them as printed or puts them back. `GET /labels` (`people:read`: `people` = public ids,
+  `group`, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`) – address labels as PDF. The mail log lists
+  letters with the status `print` or `printed`; `postal_mail` of a person switches them on.
 - `GET /bad-addresses` – addresses that came back as not existing; `POST /bad-addresses/{number}/clear` when an
   address works again.
 - `GET /sender-profiles` – the one sender of the installation (name, from, reply-to, name of the mail account).
@@ -606,8 +640,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 
 ### Reports
 
-- `GET /statistics` (`event`, `role`, `groups`) – what the page *Statistics* shows: age distribution, age groups,
-  participants per year, and with `finance:read` income, discounts and the costs (`costs` = the expense lines booked for the event,
+- `GET /statistics` (`event`, `role` = `participants` (default), `all` or a role of the event, `groups`, `members_on`,
+  `event_members`) – what the page *Statistics* shows: age distribution, age groups, participants per year, with `people:read`
+  the members on a day by type (`members`), and with `finance:read` income, discounts (also `member`) and the costs (`costs` = the expense lines booked for the event,
   `costs_by_account` per expense account; `null` while the accounting is switched off; BREAKING 0.33: `costs_by_category` is gone).
   Scope `events:read`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – the members of the age groups, one row per person
@@ -677,7 +712,9 @@ the first one is still running you get 409.
 ## Public events and forms
 
 Without a token, for your own website: `GET /api/v1/public/events`, `GET /api/v1/public/forms/{name}` and
-`POST /api/v1/public/forms/{name}`. Only events with a public page and active forms are available. Sending a form only sends the
+`POST /api/v1/public/forms/{name}`. Only events with a public page and active forms are available. The events have
+`organiser`, `series`, `series_id` and `recurrence` and can be filtered with `?series=3,5` and `?recurrence=7`; the same events
+as a calendar feed and as a list to embed: [Calendars](calendar.md#calendar-feeds). Sending a form only sends the
 confirmation mail, and the answer is the same for known and unknown addresses. A question on a custom field is
 described like a question of the field's type (`text`, `number`, `date`, `select` with its `choices`, `multiselect`).
 
@@ -698,13 +735,15 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Login of a person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **and** `approvals:decide` |
 | Legal guardians, who pays | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (only with "All data") |
-| Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership` | `people:read` / `people:write` |
+| Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
 | Custom fields | `list_person_fields`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write`, via MCP only with "All data") |
-| Roles | `list_roles`, `list_person_roles` / `assign_role`, `remove_role` | `people:read` / `roles:write` **and** `approvals:decide` |
+| Roles | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **and** `approvals:decide` |
 | Duplicates | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Events | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (whole event form: bus, prices, payment plan) | `events:read` / `events:write` |
 | Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
+| Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
+| Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Registration rounds, documents | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
@@ -716,7 +755,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
 | Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
-| Suppliers, supplier invoices | `list_suppliers`, `list_supplier_invoices` / `create_supplier`, `update_supplier`, `delete_supplier`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
+| Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
 | Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
@@ -726,7 +765,9 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Public forms | `list_public_forms`, `list_public_submissions` / `accept_public_submission`, `reject_public_submission` | `people:read` / `people:write` |
 | Mail templates | `list_mail_templates`, `get_mail_template`, `preview_mail_template`, `list_mail_template_versions` / `update_mail_template`, `restore_mail_template_version` | `mail:read` / `mail:write` |
 | Mailings | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
+| Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
+| Letters for people without e-mail (the PDFs only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` / `mail:write` |
 | Privacy | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
 | Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` |
 | Audit log | `read_audit_log` | `audit:read` |
@@ -738,12 +779,15 @@ Not available via MCP, on purpose:
 
 - **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the receipt file of a booking,
   the files of an accounting report, of the report pack and of the export for the tax adviser (`get_report`, `get_report_pack` and
-  `export_journal` answer with the tables). A tool call carries JSON only; use the admin interface or the REST API.
+  `export_journal` answer with the tables), the files of the lists of an event (`get_event_list` answers with the table, also
+  the attendance list). A tool call carries JSON only; use the admin interface or the REST API.
 - **Creating a webhook, a new signing secret, a new address of a webhook**: the secret is shown once and belongs
   to the person who sets up the receiving system, and an assistant must not send data of the organisation to an
   address of its choice. `update_webhook` renames, changes the events and switches a webhook on or off.
 - Settings that the REST API does not offer either (bank data, public address, mail test mode, embedding, the AI
   setting itself), API tokens, and the own notification settings of a person (interface only).
+- **The secret address of a personal calendar feed**: only the person makes it in the portal; `get_calendar_link` says whether
+  there is one, `revoke_calendar_link` ends it.
 
 ### What an assistant cannot do
 
@@ -762,7 +806,7 @@ change the name, trigger and settings of an automation and to switch it on or of
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin
   interface. The two tools are only offered with `roles:write` **and** `approvals:decide`. The role
   *administrator* can never be given or taken with a token, as in the REST API;
-- give a supplier an IBAN or another one (`create_supplier`, `update_supplier`): the IBAN decides where money goes;
+- give a supplier an IBAN or another one (`create_organisation`, `update_organisation`): the IBAN decides where money goes;
 - lock a login or lift the lock (`lock_login`, `unlock_login`): an assistant must not lock somebody out on its own. The two
   tools are only offered with `logins:write` **and** `approvals:decide`, and the assistant is told to act only on the explicit
   wish of a human.
@@ -879,13 +923,16 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Groups, members | yes | yes | yes | – |
 | Group waitlist | yes | no | no | both |
 | Event series, event templates | yes | yes | yes | – |
+| Organiser, right to create own events | yes | yes (a token is an administrator: any person) | yes | the switch of a role only in the interface, like all of its permissions |
+| Recurring dates: repeat, change for several dates, new rule, single events | yes | yes | yes | – |
+| Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
 | Registration, participants, travel | yes | yes | yes | – |
 | Offers, reserve places, waitlist flags | yes | part (offers, reserve places) | part (as REST) | REST and MCP: waitlist flags and skipping |
 | Groups, rooms, duties of an event | yes | yes | yes | – |
-| Lists of an event (participants, bus, kitchen …) | yes | yes (JSON; health lists need health:read) | yes (health lists only with "All data") | files (PDF, XLSX) only in the interface |
+| Lists of an event (participants, attendance list, bus, kitchen …) | yes | yes (JSON and files; health lists need health:read) | yes (JSON; health lists only with "All data") | n/a for MCP: files |
 | Confirmation of participation (PDF) | yes | no | no | REST |
 | Forms: definition | yes | yes | yes | – |
 | Forms: answers of a person | yes | yes | yes (confidential answers only with "All data") | – |

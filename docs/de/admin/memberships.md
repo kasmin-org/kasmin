@@ -87,6 +87,11 @@ sonst das Mitglied) eine Rechnung mit allem, was fällig und noch nicht verrechn
 erziehungsberechtigten Person stehen auf einer Rechnung. Sie lässt sich im Lauf des Jahres beliebig oft wieder starten: Sie
 verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist).
 
+Eine Art **gilt für** *ein Kalenderjahr* (alles in diesem Abschnitt) oder *die Dauer einer Veranstaltung* (seit 0.38): Mitglieder
+einer solchen Art entstehen nur durch Anmeldungen, für die Tage einer Veranstaltung, nie im Jahreslauf und ohne Beitrittsgebühr –
+siehe [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md). *Gilt für* lässt sich nicht mehr ändern, sobald die
+Art Mitgliedschaften hat. Der Filter *Mitgliedschaft* der Personenliste kann sie ausblenden (*Art der Mitgliedschaft*).
+
 ### Der Beitrag im Eintrittsjahr
 
 Die Regel der Art entscheidet, was jemand für das Jahr zahlt, in dem die Mitgliedschaft **beginnt** (ihr erster Tag). Alle späteren
@@ -109,7 +114,7 @@ wählen.
 
 ### Die Beitrittsgebühr
 
-Eine Art kann eine **Beitrittsgebühr** haben: einen Betrag, der beim Eintritt einmal verrechnet wird, **in einer oder in mehreren
+Eine Art kann eine **Beitrittsgebühr** haben: einen Betrag, der beim Eintritt einmal verrechnet wird, **in einer oder in bis zu 20
 Jahresraten**. Die Raten sind gleich groß; Cent, die sich nicht teilen lassen, kommen in die erste Rate:
 
 ```
@@ -135,8 +140,9 @@ Beitrittsgebühr 2.500,00 in 3 Jahresraten (erster Tag der Mitgliedschaft: 1. Ap
   einem Wiedereintritt oder einem Ehrenmitglied.
 - **Mitgliedschaften von vor Version 0.34 und importierte Mitgliedschaften schulden keine Beitrittsgebühr** – sie sind früher
   eingetreten. Eine Art ohne Beitrag (*Zahlt Beitrag* aus) verrechnet auch keine Beitrittsgebühr.
-- Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch (verrechnet werden nur laufende
-  Mitgliedschaften). Wenn die Statuten es vorsehen, mit einer Einzelrechnung verrechnen.
+- Wer austritt, bevor alle Raten verrechnet sind, bekommt die restlichen Raten nicht automatisch: Der Lauf eines Jahres verrechnet
+  die Mitgliedschaften, die an mindestens einem Tag dieses Jahres laufen – das Jahr des Austritts bekommt noch seine Rate, die
+  Jahre danach keine. Wenn die Statuten es vorsehen, den Rest mit einer Einzelrechnung verrechnen.
 
 ### Beispiel eines ganzen Jahres
 
@@ -153,8 +159,10 @@ Art *Mitglied*: Jahresbeitrag 40,00, *50 % ab 01.07*, Beitrittsgebühr 30,00 in 
 
 ### Grenzen
 
-- Die Beiträge eines Jahres zählen **eine Mitgliedschaft je Person**: die zuerst begonnene. Wer mitten im Jahr von *Kind* zu
-  *Mitglied* wechselt, zahlt für dieses Jahr den Beitrag der ersten Art und ab dem nächsten Jahr den der neuen.
+- Die Beiträge eines Jahres zählen **einen Jahresbeitrag je Person**: den der Mitgliedschaft, die unter denen mit Jahresbeitrag
+  zuerst begonnen hat. Wer mitten im Jahr von *Kind* zu *Mitglied* wechselt, zahlt für dieses Jahr den Beitrag der ersten Art und
+  ab dem nächsten Jahr den der neuen. Eine Mitgliedschaft ohne Jahresbeitrag (z. B. *auf Lebenszeit bezahlt*) verdeckt nie den
+  Beitrag einer anderen Art. Eine **Beitrittsgebühr** schuldet jede Mitgliedschaft, die eine hat, auch eine zweite im selben Jahr.
 - Der Beitrag als Rate einer Veranstaltung (*Art: Mitgliedsbeitrag* in den Raten einer Veranstaltung) ist immer der volle
   Jahresbeitrag; Regel des Eintrittsjahres und Beitrittsgebühr gehören zum Jahreslauf.
 - Kasmin beendet Mitgliedschaften nicht von selbst (z. B. nach einem nicht bezahlten Beitrag); dafür gibt es *Mitgliedschaft beenden

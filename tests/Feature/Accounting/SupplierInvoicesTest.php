@@ -7,10 +7,10 @@ use App\Models\AuditEvent;
 use App\Models\CostCenter;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\Supplier;
 use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Accounting\AccountingException;
@@ -19,7 +19,7 @@ use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
 use App\Support\Accounting\SepaCreditTransfer;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
+use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -58,13 +58,13 @@ class SupplierInvoicesTest extends TestCase
         $this->treasurer = self::loginAddress($person->id, 'toni@example.org');
     }
 
-    private function supplier(string $name, ?string $iban = null, ?string $customer = null): Supplier
+    private function supplier(string $name, ?string $iban = null, ?string $customer = null): Organisation
     {
-        return app(Suppliers::class)->create(['name' => $name, 'iban' => $iban, 'customer_number' => $customer, 'address' => "Main road 1\n1234 Hilltown"]);
+        return app(Organisations::class)->create(['is_supplier' => true, 'name' => $name, 'iban' => $iban, 'customer_number' => $customer, 'address' => "Main road 1\n1234 Hilltown"]);
     }
 
     /** @param  array<string, mixed>  $data */
-    private function enter(Supplier $supplier, string $number, int $cents, string $date, array $data = []): SupplierInvoice
+    private function enter(Organisation $supplier, string $number, int $cents, string $date, array $data = []): SupplierInvoice
     {
         return $this->invoices->enter($supplier, $data + [
             'number' => $number, 'issued_on' => $date, 'amount_cents' => $cents, 'text' => 'Accommodation summer camp',
@@ -145,7 +145,7 @@ class SupplierInvoicesTest extends TestCase
         // On 20 March the lodge was still owed 1,400.00.
         $open = app(Reports::class)->openItems(Carbon::parse('2027-03-20'));
         $this->assertContains(['Payables to suppliers', 'Hillside Lodge', '1.400,00 €'], $open->rows);
-        $this->assertSame('Person or supplier', $open->headers[1]);
+        $this->assertSame('Person, organisation or supplier', $open->headers[1]);
         $payables = app(Reports::class)->payables(Carbon::parse('2027-04-05'))->rows;
         $this->assertSame([['Total open', '', '', '', '', '', '0,00 €', '']], $payables, 'paid on 28 March');
         $payables = app(Reports::class)->payables(Carbon::parse('2027-03-20'))->rows;
@@ -173,7 +173,7 @@ class SupplierInvoicesTest extends TestCase
         $this->assertSame('cancelled', $wrong->refresh()->status);
         $this->assertSame(5500, $this->enter($lodge, 'R-15', 5500, '2027-05-01')->amount_cents);
 
-        app(Suppliers::class)->update($lodge, ['active' => false]);
+        app(Organisations::class)->update($lodge, ['active' => false]);
         $this->refused(fn () => $this->enter($lodge->refresh(), 'R-18', 5000, '2027-05-02'), 'switched off');
 
         // Without a period the accounting has not started.
@@ -297,17 +297,17 @@ class SupplierInvoicesTest extends TestCase
         $lodge = $this->supplier('Hillside Lodge', 'at48 3200 0000 1234 5864');
         $this->assertSame('AT483200000012345864', $lodge->refresh()->iban);
         $this->assertSame('AT** **** **** **** 5864', $lodge->maskedIban());
-        $this->assertStringNotContainsString('3200', (string) DB::table('suppliers')->value('iban'), 'stored encrypted');
+        $this->assertStringNotContainsString('3200', (string) DB::table('organisations')->value('iban'), 'stored encrypted');
         $this->assertArrayNotHasKey('iban', $lodge->toArray());
         $house = $this->enter($lodge, '2027-118', 240000, '2027-06-01');
         $this->invoices->pay([$house], Account::system('bank'), '2027-06-05', true);
         $this->assertStringNotContainsString('3200', (string) DB::table('supplier_payments')->value('iban'));
         $this->assertStringNotContainsString('3200', AuditEvent::query()->get()->map(fn (AuditEvent $e) => json_encode($e->changes).json_encode($e->meta))->implode(' '));
-        $this->refused(fn () => app(Suppliers::class)->update($lodge, ['iban' => 'AT00 1234']), 'not valid');
-        $this->refused(fn () => app(Suppliers::class)->create(['name' => 'hillside lodge']), 'already has this name');
-        $this->refused(fn () => app(Suppliers::class)->delete($lodge), 'cannot be deleted');
+        $this->refused(fn () => app(Organisations::class)->update($lodge, ['iban' => 'AT00 1234']), 'not valid');
+        $this->refused(fn () => app(Organisations::class)->create(['is_supplier' => true, 'name' => 'hillside lodge']), 'already has this name');
+        $this->refused(fn () => app(Organisations::class)->delete($lodge), 'cannot be deleted');
         $unused = $this->supplier('Unused');
-        app(Suppliers::class)->delete($unused);
-        $this->assertFalse(Supplier::query()->whereKey($unused->id)->exists());
+        app(Organisations::class)->delete($unused);
+        $this->assertFalse(Organisation::query()->whereKey($unused->id)->exists());
     }
 }

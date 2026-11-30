@@ -2,7 +2,8 @@
 
 Questions when registering, public forms and guests: [Registration](registration.md). Lists: [Lists](lists.md).
 
-Templates, dates, public pages and rounds: [Event planning](event-planning.md).
+Templates, dates, public pages and rounds: [Event planning](event-planning.md). Recurring dates, the organiser, calendar
+feeds and the list of dates for the website: [Recurring dates, calendars and organisers](calendar.md).
 
 ## Event series and events
 
@@ -12,7 +13,8 @@ centre with its name) – every event of the series books on it, an event has no
 [Accounting → A cost centre per event series](accounting.md#a-cost-centre-per-event-series). An event that bookings, expense
 claims or supplier invoices name cannot be deleted – archive it instead. An event has dates,
 place, meeting point, a status (draft → announced → registration open → registration closed → running → finished
-→ archived) and one or more **participant roles** (child, junior counsellor, team, guest). Per role:
+→ archived) and one or more **participant roles** with free names – e.g. child, junior counsellor, team, guest, or vision
+seekers and supporters; see [Participant roles](participant-roles.md) for their kinds, templates and what depends on them. Per role:
 
 - **Places** (empty = unlimited) and **reserve places**
 - **Minimum and maximum age** – calculated at the start of the event, or at a different reference date
@@ -56,7 +58,8 @@ In the event, **Groups, rooms, duties** (button at the top) divides the people w
 *Groups* with five groups, one *Rooms* with the rooms of the house, one *Kitchen duty* with a shift per day.
 
 1. **New division**: choose the kind, a name, how many groups or rooms, and optionally the places in each (for rooms: the beds). Choose
-   who is divided (e.g. children and junior counsellors) and what the proposal looks at:
+   who is divided (by default the roles of the kinds participant and care for groups, participants for rooms and duties) and what
+   the proposal looks at:
    - *Mix the ages* and *Mix the genders* – for groups and duties: every group gets younger and older children, and about the same share
      of each gender.
    - *Separate the genders* – for rooms: nobody shares a room with another gender. Rooms put similar ages together.
@@ -106,3 +109,28 @@ add children, see the open events that match the child's age, register (or join 
 in the portal gets the address of the legal guardian who adds it, and this legal guardian pays for it; both can be changed
 on the child's page (see [Families](families.md)). While *Use children and legal guardians* is off, the portal has no
 children: everybody registers itself.
+
+## Example: the general meeting
+
+The general meeting of an association is an **ordinary event** – Kasmin has no module of its own for it:
+
+1. **Series with a template** (once): an [event series](#event-series-and-events) *General meeting* and a
+   [template](event-planning.md#templates-and-copies) in it with a role for the members (e.g. *Member*, kind *participant*, registered by
+   the person itself, price 0) and a registration form with the question **"I authorise … to vote for me"** (text, optional), marked for the
+   **Attendance list** under *Used in lists*. The installation template *Club without children* already has a template
+   *General meeting*. Every year *From template* makes the meeting of that year with role, form and settings.
+2. **Invitation**: a [mailing](mail.md) to a group – e.g. a group by rules *Membership: ordinary member* – with the link to the
+   public page of the meeting, where members register (and give a proxy). Members without e-mail get the invitation by letter.
+3. **Proxies**: the answers are in the registration; the list *Answers* and the attendance list show them.
+4. **At the meeting**: the [attendance list to sign](lists.md#attendance-list-to-sign) as PDF – optionally one part per group,
+   with the members who did not register and a few empty rows. The members sign when they arrive.
+
+```
+ template "General meeting"  ──From template──▶  General meeting 2027 (series General meeting)
+   role Member, price 0                            │
+   question "I authorise …" (Attendance list)      ├─ mailing to "ordinary members" → registrations with proxy
+                                                   └─ Lists → Attendance list (to sign) → PDF, signed on the day
+```
+
+The same works for every event with a list to sign, also the summer camp (e.g. with the column *Legal guardians*, who sign
+when they bring their children).

@@ -2,7 +2,9 @@
 
 Fragen bei der Anmeldung, öffentliche Formulare und Gäste: [Anmeldung](registration.md). Listen: [Listen](lists.md).
 
-Vorlagen, Termine, öffentliche Seiten und Runden: [Veranstaltungen planen](event-planning.md).
+Vorlagen, Termine, öffentliche Seiten und Runden: [Veranstaltungen planen](event-planning.md). Wiederkehrende Termine, die
+veranstaltende Person, Kalender-Feeds und die Terminliste für die Website: [Wiederkehrende Termine, Kalender und veranstaltende
+Personen](calendar.md).
 
 ## Veranstaltungsreihen und Veranstaltungen
 
@@ -12,7 +14,8 @@ Reihe schlägt eine neue Kostenstelle mit ihrem Namen vor) – jede Veranstaltun
 eigene; siehe [Buchhaltung → Eine Kostenstelle je Veranstaltungsreihe](accounting.md#eine-kostenstelle-je-veranstaltungsreihe). Eine
 Veranstaltung, die Buchungen, Auslagen oder Eingangsrechnungen nennen, lässt sich nicht löschen – archivieren Sie sie. Eine Veranstaltung
 hat Termine, Ort, Treffpunkt, einen Status (Entwurf → Angekündigt → Anmeldung offen → Anmeldung geschlossen → Läuft → Beendet
-→ Archiviert) und eine oder mehrere **Rollen für Teilnehmende** (Kind, Nachwuchs-Betreuung, Team, Gast). Pro Rolle:
+→ Archiviert) und eine oder mehrere **Rollen für Teilnehmende** mit freien Namen – z. B. Kind, Nachwuchs-Betreuung, Team, Gast oder
+Visionssuchende und Unterstützende; ihre Arten, Vorlagen und was davon abhängt: [Teilnehmerrollen](participant-roles.md). Pro Rolle:
 
 - **Plätze** (leer = unbegrenzt) und **Reserveplätze**
 - **Mindestalter und Höchstalter** – berechnet zum Beginn der Veranstaltung oder zu einem anderen Stichtag
@@ -57,7 +60,8 @@ In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Schaltfläche oben) die
 *Gruppen* mit fünf Gruppen, eine Einteilung *Zimmer* mit den Zimmern des Hauses, eine Einteilung *Küchendienst* mit einer Schicht pro Tag.
 
 1. **Neue Einteilung**: Wählen Sie die Art, einen Namen, wie viele Gruppen oder Zimmer und auf Wunsch die Plätze in jeder (bei Zimmern: die Betten). Wählen Sie,
-   wer eingeteilt wird (z. B. Kinder und Nachwuchs-Betreuung) und worauf der Vorschlag achtet:
+   wer eingeteilt wird (vorbelegt: bei Gruppen die Rollen der Arten Teilnahme und Betreuung, bei Zimmern und Diensten Teilnahme)
+   und worauf der Vorschlag achtet:
    - *Alter mischen* und *Geschlechter mischen* – für Gruppen und Dienste: Jede Gruppe bekommt jüngere und ältere Kinder und etwa denselben Anteil
      jedes Geschlechts.
    - *Geschlechter trennen* – für Zimmer: Niemand teilt ein Zimmer mit einem anderen Geschlecht. In einem Zimmer sind ähnliche Altersstufen zusammen.
@@ -107,3 +111,31 @@ legen sie Kinder an, sehen die offenen Veranstaltungen, die zum Alter des Kindes
 Ein Kind, das im Portal angelegt wird, bekommt die Adresse der erziehungsberechtigten Person, die es anlegt, und diese Person zahlt für
 es; beides lässt sich auf der Seite des Kindes ändern (siehe [Familien](families.md)). Solange *Kinder und Erziehungsberechtigte
 verwenden* aus ist, hat das Portal keine Kinder: Alle melden sich selbst an.
+
+## Beispiel: die Generalversammlung
+
+Die Generalversammlung eines Vereins ist eine **normale Veranstaltung** – ein eigenes Modul dafür hat Kasmin nicht:
+
+1. **Reihe mit Vorlage** (einmal): eine [Veranstaltungsreihe](#veranstaltungsreihen-und-veranstaltungen) *Generalversammlung*
+   und darin eine [Vorlage](event-planning.md#vorlagen-und-kopien) mit einer Rolle für die Mitglieder (z. B. *Mitglied*, Art
+   *Teilnahme*, meldet sich selbst an, Preis 0) und einem Anmeldeformular mit der Frage **„Ich bevollmächtige … für mich abzustimmen“** (Text, optional),
+   unter *In Listen verwendet* für die **Anwesenheitsliste** markiert. Die Installations-Vorlage *Verein ohne Kinder* hat schon
+   eine Vorlage *Generalversammlung*. Jedes Jahr legt *Aus Vorlage* die Versammlung dieses Jahres mit Rolle, Formular und
+   Einstellungen an.
+2. **Einladung**: eine [Aussendung](mail.md) an eine Gruppe – z. B. eine Gruppe nach Regeln *Mitgliedschaft: ordentliches
+   Mitglied* – mit dem Link auf die öffentliche Seite der Versammlung, wo sich die Mitglieder anmelden (und eine Vollmacht
+   geben). Mitglieder ohne E-Mail bekommen die Einladung per Brief.
+3. **Vollmachten**: Die Antworten stehen bei der Anmeldung; die Liste *Antworten* und die Anwesenheitsliste zeigen sie.
+4. **Bei der Versammlung**: die [Anwesenheitsliste zum Unterschreiben](lists.md#anwesenheitsliste-zum-unterschreiben) als PDF –
+   auf Wunsch ein Teil je Gruppe, mit den Mitgliedern, die sich nicht angemeldet haben, und ein paar leeren Zeilen. Die Mitglieder
+   unterschreiben beim Eintreffen.
+
+```
+ Vorlage „Generalversammlung“  ──Aus Vorlage──▶  Generalversammlung 2027 (Reihe Generalversammlung)
+   Rolle Mitglied, Preis 0                          │
+   Frage „Ich bevollmächtige …“ (Anwesenheitsliste) ├─ Aussendung an „ordentliche Mitglieder“ → Anmeldungen mit Vollmacht
+                                                    └─ Listen → Anwesenheitsliste → PDF, am Tag unterschrieben
+```
+
+Das geht genauso für jede Veranstaltung mit einer Liste zum Unterschreiben, auch fürs Sommerlager (z. B. mit der Spalte
+*Erziehungsberechtigte*, die beim Bringen der Kinder unterschreiben).

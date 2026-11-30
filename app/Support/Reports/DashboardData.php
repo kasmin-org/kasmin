@@ -7,6 +7,7 @@ use App\Models\BankImport;
 use App\Models\Consent;
 use App\Models\ContactPoint;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\Invoice;
@@ -56,7 +57,7 @@ class DashboardData
         $event->loadMissing('roles');
         $occupying = ['requested', 'registered', 'confirmed', 'offered', 'attended'];
         $roles = $event->roles->map(fn ($r) => [
-            'role' => $r->role_key, 'capacity' => $r->capacity, 'occupied' => $r->occupied(), 'bookable_left' => $r->bookableLeft(),
+            'role' => $r->label(), 'role_id' => $r->id, 'capacity' => $r->capacity, 'occupied' => $r->occupied(), 'bookable_left' => $r->bookableLeft(),
             'reserve_left' => $r->reserveLeft(), 'waitlist' => $r->waitlistLength(),
         ])->values()->all();
         $block = [
@@ -71,7 +72,7 @@ class DashboardData
             'bus_summary' => Bus::summary($event),
             'latest' => Participation::query()->where('event_id', $event->id)->whereNotIn('status', ['cancelled', 'declined'])->with('person')
                 ->orderByDesc('registered_at')->limit(3)->get()
-                ->map(fn (Participation $p) => ['name' => $p->person?->fullName(), 'at' => $p->registered_at, 'role' => $p->role_key, 'status' => $p->status])->all(),
+                ->map(fn (Participation $p) => ['name' => $p->person?->fullName(), 'at' => $p->registered_at, 'role' => EventRole::nameIn($event, $p->role_key), 'status' => $p->status])->all(),
         ];
         if ($withFinance) {
             $invoices = Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected'])->get();

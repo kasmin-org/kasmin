@@ -3,12 +3,14 @@
 namespace App\Http\Controllers\Api;
 
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Group;
 use App\Models\Person;
 use App\Support\People\GroupMembers;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Groups and their members. Scopes: people:read, people:write. The members of a group with roles (V17) are changed only
@@ -105,11 +107,21 @@ class GroupsController extends ApiController
             'filter.statuses' => ['nullable', 'array'],
             'filter.statuses.*' => ['string', 'max:20'],
             'filter.roles' => ['nullable', 'array'],
-            'filter.roles.*' => ['string', 'max:32'],
+            'filter.roles.*' => ['max:100'], // id or exact name of a role of the event (V4)
         ]);
         app(GroupMembers::class)->checkFieldRules((array) ($data['filter']['rules'] ?? []), 'filter.rules');
         if (array_key_exists('event', $data)) {
             $data['event_id'] = $data['event'] !== null ? Event::query()->where('public_id', $data['event'])->firstOrFail()->id : null;
+        }
+        // Participant roles (V4): of the event by id or name; in the rule "number of past events" of all events by name.
+        $event = isset($data['event_id']) ? Event::query()->whereKey((int) $data['event_id'])->first() : null;
+        foreach ((array) ($data['filter']['roles'] ?? []) as $i => $ref) {
+            $data['filter']['roles'][$i] = $event !== null ? EventRole::requireIn($event, $ref, "filter.roles.{$i}")->role_key : (EventRole::catalogueKey($ref) ?? $ref);
+        }
+        foreach ((array) ($data['filter']['rules'] ?? []) as $i => $rule) {
+            if (is_array($rule) && ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null) && $rule['value'] !== '') {
+                $data['filter']['rules'][$i]['value'] = EventRole::catalogueKey($rule['value']) ?? throw ValidationException::withMessages(["filter.rules.{$i}.value" => 'Unknown role: give its exact name.']);
+            }
         }
         if (array_key_exists('parent', $data)) {
             $data['parent_id'] = $data['parent'];
@@ -118,11 +130,36 @@ class GroupsController extends ApiController
         return array_diff_key($data, array_flip(['event', 'parent']));
     }
 
+    /**
+     * The filter with the names of participant roles instead of their internal keys (V4).
+     *
+     * @return array<string, mixed>|null
+     */
+    private static function filterWithNames(Group $g): ?array
+    {
+        $filter = $g->filter;
+        if (! is_array($filter)) {
+            return $filter;
+        }
+        $catalogue = EventRole::catalogue();
+        $event = is_array($filter['roles'] ?? null) && $g->event_id !== null ? Event::query()->with('roles')->find($g->event_id) : null;
+        if (is_array($filter['roles'] ?? null)) {
+            $filter['roles'] = array_map(fn ($k) => is_string($k) ? EventRole::nameIn($event, $k) : $k, $filter['roles']);
+        }
+        foreach ((array) ($filter['rules'] ?? []) as $i => $rule) {
+            if (is_array($rule) && ($rule['field'] ?? null) === 'events' && is_string($rule['value'] ?? null)) {
+                $filter['rules'][$i]['value'] = $catalogue[$rule['value']] ?? $rule['value'];
+            }
+        }
+
+        return $filter;
+    }
+
     /** @return array<string, mixed> */
     private function present(Group $g): array
     {
         return ['id' => $g->id, 'name' => $g->name, 'kind' => $g->kind, 'parent' => $g->getAttribute('parent_id'), 'event' => $g->event?->public_id,
-            'filter' => $g->filter, 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count'),
+            'filter' => self::filterWithNames($g), 'description' => $g->getAttribute('description'), 'members_count' => (int) $g->getAttribute('people_count'),
             'roles' => GroupRolesController::present($g)]; // V17: roles everybody in the group has
     }
 }

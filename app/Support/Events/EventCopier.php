@@ -29,7 +29,8 @@ class EventCopier
         return DB::transaction(function () use ($source, $title, $days, $asTemplate) {
             $event = new Event;
             // Raw values: casts must not encode JSON a second time.
-            $event->setRawAttributes(array_diff_key($source->getAttributes(), array_flip(['id', 'public_id', 'created_at', 'updated_at', 'status_checked_at', 'reserve_reminded_at', 'deferrals_held'])));
+            // A copy is a single event, not a date of the recurrence of its source (V14).
+            $event->setRawAttributes(array_diff_key($source->getAttributes(), array_flip(['id', 'public_id', 'created_at', 'updated_at', 'status_checked_at', 'reserve_reminded_at', 'deferrals_held', 'recurrence_id', 'recurrence_date'])));
             $event->forceFill(['title' => $title, 'status' => 'draft', 'is_template' => $asTemplate, 'public_page' => ! $asTemplate && $source->public_page]);
             foreach (self::DATES as $field) {
                 $date = $source->getAttribute($field);
@@ -37,16 +38,41 @@ class EventCopier
             }
             $event->save();
 
-            $source->roles()->get()->each(fn (EventRole $r) => $this->row($r, $event, []));
-            $source->prices()->get()->each(fn (EventPrice $p) => $this->row($p, $event, ['from_date' => $p->from_date?->copy()->addDays($days), 'until_date' => $p->until_date?->copy()->addDays($days)]));
-            $source->installments()->get()->each(fn (EventInstallment $i) => $this->row($i, $event, ['due_date' => $i->due_date?->copy()->addDays($days)]));
-            $source->rounds()->get()->each(fn (RegistrationRound $r) => $this->row($r, $event, ['opens_at' => $r->opens_at?->copy()->addDays($days), 'closes_at' => $r->closes_at?->copy()->addDays($days)]));
-            $source->documents()->get()->each(fn (EventDocument $d) => $this->row($d, $event, []));
-            $source->flatRates()->get()->each(fn (EventFlatRate $r) => $this->row($r, $event, [])); // the list, not who has a rate (R39)
+            $this->copyParts($source, $event, $days);
             Audit::record('event.copied', $event, null, ['from' => $source->id, 'days' => $days]);
 
             return $event;
         });
+    }
+
+    /**
+     * Replaces what is configured for an event – roles, prices, payment plan, registration rounds, documents and flat rates –
+     * by what another event has, its dates moved to the day of the event (V14, recurring dates). Only for an event nobody is
+     * registered for and without invoices: the caller checks that.
+     */
+    public function replaceParts(Event $source, Event $event): void
+    {
+        $days = (int) round($source->starts_at->copy()->startOfDay()->diffInDays($event->starts_at->copy()->startOfDay(), false));
+        DB::transaction(function () use ($source, $event, $days) {
+            // Documents go last: copies share the file, which is deleted with the last row that names it.
+            $documents = $event->documents()->pluck('id')->all();
+            foreach ([$event->roles(), $event->prices(), $event->installments(), $event->rounds(), $event->flatRates()] as $relation) {
+                $relation->get()->each->delete();
+            }
+            $this->copyParts($source, $event, $days);
+            EventDocument::query()->whereKey($documents)->get()->each->delete();
+        });
+    }
+
+    /** What is configured for an event, copied to another one with its dates moved by the days. */
+    private function copyParts(Event $source, Event $event, int $days): void
+    {
+        $source->roles()->get()->each(fn (EventRole $r) => $this->row($r, $event, []));
+        $source->prices()->get()->each(fn (EventPrice $p) => $this->row($p, $event, ['from_date' => $p->from_date?->copy()->addDays($days), 'until_date' => $p->until_date?->copy()->addDays($days)]));
+        $source->installments()->get()->each(fn (EventInstallment $i) => $this->row($i, $event, ['due_date' => $i->due_date?->copy()->addDays($days)]));
+        $source->rounds()->get()->each(fn (RegistrationRound $r) => $this->row($r, $event, ['opens_at' => $r->opens_at?->copy()->addDays($days), 'closes_at' => $r->closes_at?->copy()->addDays($days)]));
+        $source->documents()->get()->each(fn (EventDocument $d) => $this->row($d, $event, []));
+        $source->flatRates()->get()->each(fn (EventFlatRate $r) => $this->row($r, $event, [])); // the list, not who has a rate (R39)
     }
 
     /** @param  array<string, mixed>  $changes */

@@ -26,8 +26,8 @@ use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -138,7 +138,7 @@ class BookingDateFieldTest extends TestCase
 
     public function test_supplier_invoices_their_payments_and_cancellations_check_their_days(): void
     {
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $food = Account::query()->where('name', 'Food')->value('id');
         Livewire::test(ManageSupplierInvoices::class)->callAction('enter', ['supplier_id' => $lodge->id, 'number' => 'A-1', 'issued_on' => '2026-06-01', 'amount_cents' => '100.00',
             'account_id' => $food, 'text' => 'Bread'])->assertHasActionErrors(['issued_on' => $this->closed()]);

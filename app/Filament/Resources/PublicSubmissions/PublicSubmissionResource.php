@@ -106,6 +106,15 @@ class PublicSubmissionResource extends Resource
         foreach (['first_name' => __('admin.person.first_name'), 'last_name' => __('admin.person.last_name'), 'email' => __('lists.email'), 'birth_date' => __('admin.person.birth_date'), 'phone' => __('lists.phone')] as $key => $label) {
             $entries[] = TextEntry::make($key)->label($label)->state($data[$key] ?? null)->placeholder('–');
         }
+        // The address and the legal guardian a minor named (V9).
+        $address = trim(implode("\n", array_filter([(string) ($data['street'] ?? ''), trim(($data['postal_code'] ?? '').' '.($data['city'] ?? '')), (string) ($data['country'] ?? '')])));
+        if ($address !== '') {
+            $entries[] = TextEntry::make('address')->label(__('admin.person.address'))->state($address)->extraAttributes(['style' => 'white-space: pre-line']);
+        }
+        if (isset($data['guardian']['email'])) {
+            $entries[] = TextEntry::make('guardian')->label(__('public_minors.guardian'))
+                ->state(trim(($data['guardian']['first_name'] ?? '').' '.($data['guardian']['last_name'] ?? '')).' <'.$data['guardian']['email'].'>');
+        }
         $person = auth()->user();
         $safety = $person instanceof Person && EventLists::mayViewSafety($person);
         $form = $record->publicForm !== null ? app(PublicForms::class)->questions($record->publicForm) : null;

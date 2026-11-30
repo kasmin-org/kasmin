@@ -41,12 +41,14 @@ Health and safety data are not imported this way.
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`) |
 | `participations` | past participations: `Event title:role:status;…`, e.g. `Summer camp 2026:child:attended` (the event must exist) |
 | `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
+| `postal_mail` | letters instead of mails ([Letters](letters.md)): `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has (since 0.37) |
 
 The import follows the rules of the admin interface: a legal guardian too many (*Legal guardians per child (at most)*) is
 not linked, nor are the legal guardians of a person who has reached *Guardianship ends at age*; the row is imported and the
 result names them. While *Use children and legal guardians* is off, rows with legal guardian columns are refused with a
 message. Imported e-mail addresses count as *not confirmed yet* until the person logs in with one of them for the first time
-([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed.
+([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed. A person who already has a confirmed login
+address can log in with a further imported one only after confirming it in the portal.
 
 ### Custom fields
 

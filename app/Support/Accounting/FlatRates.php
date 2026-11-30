@@ -5,6 +5,7 @@ namespace App\Support\Accounting;
 use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventFlatRate;
+use App\Models\EventRole;
 use App\Models\ExpenseClaim;
 use App\Models\Participation;
 use App\Models\Person;
@@ -218,13 +219,13 @@ class FlatRates
     }
 
     /**
-     * The team of the event (registered, confirmed or attended in a team role), suggested when assigning.
+     * The team of the event (registered, confirmed or attended in a role of the kind care or team, V4), suggested when assigning.
      *
      * @return array<int, string>
      */
     public static function team(Event $event): array
     {
-        return Participation::query()->where('event_id', $event->id)->whereIn('role_key', ['staff', 'junior_counsellor'])->whereIn('status', EventLists::STATUSES)
+        return EventRole::whereKind(Participation::query(), EventRole::TEAM_KINDS)->where('event_id', $event->id)->whereIn('status', EventLists::STATUSES)
             ->with('person')->get()->map(fn (Participation $p) => $p->person)->filter(fn (?Person $p) => $p !== null && $p->getAttribute('anonymised_at') === null)
             ->unique('id')->sortBy(fn (Person $p) => mb_strtolower($p->fullName()))->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all();
     }

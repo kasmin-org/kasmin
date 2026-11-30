@@ -6,6 +6,8 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
+use App\Support\Events\Organisers;
+use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -46,23 +48,30 @@ use Illuminate\Support\Facades\DB;
  * @property int $sibling_min_children
  * @property string $sibling_order
  * @property list<int>|null $reminder_days_before
+ * @property string $membership_fee included or extra: the fee of a membership for the duration of the event (V3)
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
+ * @property int|null $organiser_id the person who organises the event (V14)
+ * @property int|null $recurrence_id the recurring dates the event is one of (V14)
+ * @property Carbon|null $recurrence_date its day by the rule of the recurrence; stays when the date is moved
  */
 class Event extends Model
 {
     use Auditable, HasUlids;
 
-    public const STATUSES = ['draft', 'announced', 'open', 'closed', 'running', 'finished', 'archived'];
+    /** cancelled (V14): the event does not take place; it stays in lists and calendars, marked as cancelled. */
+    public const STATUSES = ['draft', 'announced', 'open', 'closed', 'running', 'finished', 'archived', 'cancelled'];
 
     protected $guarded = ['id', 'public_id'];
 
     /** Defaults like in the database, also before the model is reloaded. */
-    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false];
+    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false, 'membership_fee' => 'included'];
 
     protected static function booted(): void
     {
         // Templates (ET01) are never shown or used as events.
         static::addGlobalScope('template', fn (Builder $query) => $query->where('events.is_template', static::class === EventTemplate::class));
+        // Who is entered as organiser (V14): only itself, unless the person may edit all events.
+        static::saving(fn (Event $event) => Organisers::guard($event));
         // A new date for the reserve places means a new reminder (WL06).
         static::updating(function (Event $event) {
             if ($event->isDirty('reserve_reminder_on')) {
@@ -87,6 +96,12 @@ class Event extends Model
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
             }
         });
+        // Memberships for the duration of the event move with it (V3).
+        static::updated(function (Event $event) {
+            if ($event->wasChanged(['starts_at', 'ends_at']) && ! $event->is_template) {
+                app(EventMemberships::class)->moved($event);
+            }
+        });
     }
 
     /** Whether bookings, supplier invoices or expense claims name the event: then it is archived, never deleted. */
@@ -108,7 +123,7 @@ class Event extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class, 'deferrals_held' => 'boolean'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class, 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */
@@ -117,10 +132,22 @@ class Event extends Model
         return $this->belongsTo(EventSeries::class, 'event_series_id');
     }
 
-    /** @return HasMany<EventRole, $this> */
+    /** @return BelongsTo<Person, $this> the person who organises the event (V14) */
+    public function organiser(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'organiser_id');
+    }
+
+    /** @return BelongsTo<EventRecurrence, $this> the recurring dates the event is one of (V14) */
+    public function recurrence(): BelongsTo
+    {
+        return $this->belongsTo(EventRecurrence::class, 'recurrence_id');
+    }
+
+    /** @return HasMany<EventRole, $this> in their order (V4) */
     public function roles(): HasMany
     {
-        return $this->hasMany(EventRole::class);
+        return $this->hasMany(EventRole::class)->orderBy('sort')->orderBy('id');
     }
 
     /** @return HasMany<EventInstallment, $this> */

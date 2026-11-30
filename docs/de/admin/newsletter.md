@@ -12,7 +12,7 @@ ein- und austragen.
 
 | Einstellung | Bedeutung |
 |---|---|
-| *Newsletter verwenden* | Aus: Niemand kann sich eintragen, keine Newsletter-Aussendung wird vorbereitet, das Portal zeigt keinen Schalter. Wer eingetragen ist, bleibt für später eingetragen. |
+| *Newsletter verwenden* | Aus: Niemand kann sich eintragen, keine Newsletter-Aussendung wird vorbereitet, und Newsletter-Mails, die noch warten, werden nicht versendet. Das Portal zeigt den Schalter nur Personen, die noch eingetragen sind, damit sie sich austragen können. Wer eingetragen ist, bleibt für später eingetragen. |
 | *Anmeldeformular* | Das öffentliche Formular der Art **Newsletter**, über das man sich einträgt. Zum Einschalten nötig; angeboten werden nur aktive Formulare dieser Art. |
 | *Auf anderen öffentlichen Formularen nach dem Newsletter fragen* | Öffentliche Formulare anderer Arten (Veranstaltung, Bewerbung, Registrierung von Erziehungsberechtigten) zeigen die Frage *Ich möchte den Newsletter per E-Mail erhalten. Ich kann mich jederzeit abmelden.*, wo ihr Schalter *Nach dem Newsletter fragen* an ist. |
 
@@ -72,8 +72,15 @@ Beispiel: In der Gruppe *Mitglieder* sind 240 Personen, 95 davon eingetragen. Ei
 Prüfung zeigt 145 Personen als *nicht eingetragen*. Ein Newsletter ohne Empfänger:innen geht an alle Eingetragenen, z. B. 95
 Mitglieder und 60 Personen von außen, die sich über das öffentliche Formular eingetragen haben: 155 Mails.
 
-Gewöhnliche Aussendungen (Schalter aus) betrifft der Newsletter nicht: Sie beachten *Keine weiteren Informationen zu Veranstaltungen erhalten* und die
-Abmeldungen je Veranstaltungsreihe und Gruppe, wie bisher.
+Gewöhnliche Aussendungen (Schalter aus) beachten *Keine weiteren Informationen zu Veranstaltungen erhalten* und die Abmeldungen je
+Veranstaltungsreihe und Gruppe, wie bisher – und mit einer Vorlage der Kategorie *Newsletter* auch eine Abmeldung vom Newsletter:
+Wer sich ausgetragen hat, bekommt sie nicht.
+
+**Änderungen nach dem Vorbereiten:** Ein Newsletter prüft die Eintragung beim Versand jeder Mail noch einmal. Wer sich austrägt,
+während die Mails in der Warteschlange stehen – oder alle, wenn der Newsletter inzwischen ausgeschaltet wird –, bekommt ihn nicht;
+die Mail wird storniert (*not subscribed to the newsletter (any more)*). Eine vorbereitete Aussendung, die geändert wird (z. B. zum
+Newsletter gemacht, andere Empfänger:innen oder Vorlage), ist wieder ein Entwurf: Die zurückgehaltenen Mails werden gelöscht, und
+sie wird neu vorbereitet.
 
 ## Der Link zum Abmelden
 

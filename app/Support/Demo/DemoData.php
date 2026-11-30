@@ -31,6 +31,15 @@ class DemoData
     private Generator $faker;
 
     /**
+     * The login address of a demo legal guardian: with the family and the guardian number, because two legal guardians of
+     * one family can have the same name, and an address is the login of one person only (0.34).
+     */
+    public static function guardianEmail(string $firstName, string $lastName, int $family, int $guardian, string $domain): string
+    {
+        return Str::lower(Str::ascii($firstName.'.'.$lastName)).$family.($guardian > 1 ? '-'.$guardian : '').'@'.$domain;
+    }
+
+    /**
      * @return array{families: int, people: int}
      */
     public function generate(string $locale = 'de', int $families = 30, int $staff = 15, int $seed = 2026, string $emailDomain = 'example.org'): array
@@ -58,7 +67,7 @@ class DemoData
             $guardians = [];
             foreach (range(1, $this->faker->numberBetween(1, 2)) as $g) {
                 $guardian = $this->person($g === 1 ? $lastName : $this->faker->randomElement([$lastName, $this->faker->lastName()]), $this->faker->dateTimeBetween('-55 years', '-30 years'), $locale);
-                $email = Str::lower(Str::ascii($guardian->first_name.'.'.$guardian->last_name)).$i.'@'.$emailDomain;
+                $email = self::guardianEmail($guardian->first_name, $guardian->last_name, $i, $g, $emailDomain);
                 // The address is the login (0.34); it counts as confirmed with the first login.
                 $guardian->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information', 'invoices'], 'is_primary' => true]);
                 $guardian->contactPoints()->create(['type' => 'phone', 'value' => $this->faker->phoneNumber(), 'purposes' => ['emergency']]);

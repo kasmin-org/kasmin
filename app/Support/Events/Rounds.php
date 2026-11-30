@@ -3,6 +3,7 @@
 namespace App\Support\Events;
 
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\RegistrationRound;
@@ -47,7 +48,7 @@ class Rounds
         }
         $past = Participation::query()->whereIn('status', EventLists::STATUSES)
             ->whereHas('event', fn ($q) => $q->where('event_series_id', $event->event_series_id)->where('ends_at', '<', $event->starts_at)->where('id', '!=', $event->id))
-            ->with('event', 'person.guardians')->get();
+            ->with('event.roles', 'person.guardians')->get();
         $previous = Event::query()->where('event_series_id', $event->event_series_id)->where('starts_at', '<', $event->starts_at)->whereKeyNot($event->id)->orderByDesc('starts_at')->first();
         // Everyone who already has a registration is left out, also those who declined; people on the waitlist get the offer.
         $known = Participation::query()->where('event_id', $event->id)->where(fn ($q) => $q->where('status', '!=', 'waitlist')->orWhere('role_key', '!=', $round->role_key))->pluck('person_id')->all();
@@ -59,7 +60,8 @@ class Rounds
                 continue;
             }
             $lastYear = $previous !== null && $history->contains(fn (Participation $p) => $p->event_id === $previous->id && ($round->kind === 'selection' || $p->role_key === $round->role_key));
-            $asChild = $history->where('role_key', 'child')->unique('event_id')->count();
+            // Events as a participant: in a role of the kind participant (V4; before, the role child).
+            $asChild = $history->filter(fn (Participation $p) => EventRole::kindIn($p->event, $p->role_key) === 'participant')->unique('event_id')->count();
             $fits = $round->kind === 'returning' ? $lastYear : $asChild >= $round->min_events;
             if (! $fits || ($round->group_id !== null && ! $person->groups()->whereKey($round->group_id)->exists())) {
                 continue;

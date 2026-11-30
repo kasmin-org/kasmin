@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Models\Event;
-use App\Models\EventRole;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
@@ -25,11 +24,11 @@ class StatisticsExportController extends Controller
         abort_unless($person instanceof Person && Permissions::allows($person, 'events') && Permissions::allows($person, 'people'), 403);
         $data = $request->validate([
             'groups' => ['sometimes', 'integer', 'between:2,8'],
-            'role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)],
+            'role' => ['sometimes', 'nullable', 'string', 'max:100'], // participants, all, or a role of the event (V4)
             'fields' => ['sometimes', 'array'], 'fields.*' => [Rule::in(Statistics::AGE_GROUP_FIELDS)],
         ]);
         $groups = (int) ($data['groups'] ?? 3);
-        $list = app(Statistics::class)->ageGroupList($event, $groups, filled($data['role'] ?? null) ? [(string) $data['role']] : [], array_values((array) ($data['fields'] ?? [])));
+        $list = app(Statistics::class)->ageGroupList($event, $groups, Statistics::roleKeys($event->load('roles'), $data['role'] ?? null), array_values((array) ($data['fields'] ?? [])));
         Audit::record('statistics.age_groups_exported', $event, null, ['format' => $format, 'groups' => $groups, 'fields' => $list->headers, 'rows' => count($list->rows)]);
 
         return response(app(ListExport::class)->render($list, $format, $event->title), 200, [

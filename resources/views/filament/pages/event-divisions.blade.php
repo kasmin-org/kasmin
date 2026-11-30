@@ -36,7 +36,7 @@
                             <p class="text-gray-500" style="margin-bottom:.3rem">{{ count($u['people']) }}{{ $u['model']->capacity ? ' / '.$u['model']->capacity : '' }}</p>
                             @foreach ($u['people'] as $p)
                                 <div style="display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:center;padding:.2rem 0;border-top:1px solid rgba(128,128,128,.15)">
-                                    <span style="flex:1 1 9rem;min-width:0;overflow-wrap:anywhere">{{ $p['name'] }} <span class="text-gray-500">{{ $short($p) }}{{ $p['role'] !== 'child' ? ' · '.__('events.roles.'.$p['role']) : '' }}</span></span>
+                                    <span style="flex:1 1 9rem;min-width:0;overflow-wrap:anywhere">{{ $p['name'] }} <span class="text-gray-500">{{ $short($p) }}{{ $p['role_name'] !== null ? ' · '.$p['role_name'] : '' }}</span></span>
                                     @if ($edit)
                                         <select wire:change="move({{ $d['model']->id }}, {{ $p['id'] }}, $event.target.value)" aria-label="{{ __('events.divisions.move') }}" style="{{ $input }}">
                                             @foreach ($d['units'] as $o)<option value="{{ $o['model']->id }}" @selected($o['model']->id === $u['model']->id)>{{ $o['model']->name }}</option>@endforeach
@@ -55,7 +55,7 @@
                     <h4 class="mt-4 mb-1 font-semibold">{{ __('events.divisions.open') }} ({{ count($d['open']) }})</h4>
                     @foreach ($d['open'] as $p)
                         <div style="display:flex;flex-wrap:wrap;gap:.25rem .5rem;align-items:center;padding:.2rem 0;border-top:1px solid rgba(128,128,128,.15)">
-                            <span style="flex:1 1 9rem;min-width:0;overflow-wrap:anywhere">{{ $p['name'] }} <span class="text-gray-500">{{ $short($p) }}{{ $p['role'] !== 'child' ? ' · '.__('events.roles.'.$p['role']) : '' }}</span></span>
+                            <span style="flex:1 1 9rem;min-width:0;overflow-wrap:anywhere">{{ $p['name'] }} <span class="text-gray-500">{{ $short($p) }}{{ $p['role_name'] !== null ? ' · '.$p['role_name'] : '' }}</span></span>
                             @if ($edit)
                                 <select wire:change="move({{ $d['model']->id }}, {{ $p['id'] }}, $event.target.value)" aria-label="{{ __('events.divisions.move') }}" style="{{ $input }}">
                                     <option value="">{{ __('events.divisions.none') }}</option>

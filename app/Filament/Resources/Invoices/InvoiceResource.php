@@ -77,7 +77,8 @@ class InvoiceResource extends Resource
                 TextEntry::make('type')->label(__('admin.finance.type'))->formatStateUsing(fn (string $state) => __('finance.type.'.$state)),
                 TextEntry::make('status')->label(__('admin.event.status'))->badge()->formatStateUsing(fn (string $state) => __('finance.status.'.$state))->color(fn (string $state) => InvoicesTable::statusColor($state)),
                 TextEntry::make('reference')->label(__('finance.reference'))->copyable()->placeholder('–'),
-                TextEntry::make('payer_name')->label(__('admin.finance.payer')),
+                TextEntry::make('payer_name')->label(__('admin.finance.payer'))
+                    ->helperText(fn (Invoice $record) => $record->organisation_id !== null ? __('organisations.singular').($record->payer_vat_id ? ' · '.__('organisations.vat_id').' '.$record->payer_vat_id : '') : null),
                 TextEntry::make('event.title')->label(__('finance.event'))->placeholder('–'),
                 TextEntry::make('issued_on')->label(__('finance.issued_on'))->date()->placeholder('–'),
                 TextEntry::make('due_on')->label(__('finance.due_on'))->date()->placeholder('–'),
@@ -91,8 +92,11 @@ class InvoiceResource extends Resource
                         ->formatStateUsing(fn (InvoiceLine $record, $state) => self::lineText($record, (string) $state)),
                     // A credit note mirrors its invoice: the amount before the discount, the discount with the opposite sign (R5).
                     TextEntry::make('amount_cents')->hiddenLabel()->alignEnd()
-                        ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasOwnDiscountLine()
-                            ? new HtmlString(e(Invoice::money($record->grossCents())).'<br><span class="text-gray-500">'.e($record->discountText()).'</span>')
+                        ->formatStateUsing(fn (InvoiceLine $record, $state) => $record->hasOwnDiscountLine() || $record->hasMemberDiscountLine()
+                            ? new HtmlString(e(Invoice::money($record->grossCents()))
+                                .($record->hasOwnDiscountLine() ? '<br><span class="text-gray-500">'.e($record->discountText()).'</span>' : '')
+                                // The member discount (V5), after the other discount.
+                                .($record->hasMemberDiscountLine() ? '<br><span class="text-gray-500">'.e((string) $record->member_discount_label).' '.e($record->memberDiscountText()).'</span>' : ''))
                             : Invoice::money((int) $state).($record->discount_cents !== 0 ? ' ('.__('finance.discount').' '.$record->discountText().')' : '')),
                 ]),
             ]),

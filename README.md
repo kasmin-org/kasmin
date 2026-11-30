@@ -41,7 +41,7 @@ not a condition.
 
 PHP 8.3–8.5 (only versions supported by php.net and by the dependencies), Laravel 13, Filament 5, Livewire 4,
 MariaDB/MySQL. Runs on ordinary shared hosting (release ZIP + installer) or as a Docker image
-(`ghcr.io/kasmin-org/kasmin`, one tag per release, branch and commit).
+(`ghcr.io/kasmin-org/kasmin`, one tag per release and per branch, and one per commit of `develop` and `main`).
 
 - Development setup: [docs/development/setup.md](docs/development/setup.md)
 - Versioning: [docs/development/versioning.md](docs/development/versioning.md) (Semantic Versioning, always `MAJOR.MINOR.PATCH`)

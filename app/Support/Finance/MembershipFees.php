@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Yearly membership fees (PR04), one invoice per paying person (R2: a child's paying legal guardian, else the member). A fee
+ * Yearly membership fees (PR04) of the types valid for a year (types for the duration of an event never, V3), one invoice per paying person (R2: a child's paying legal guardian, else the member). A fee
  * that was already invoiced as the deposit of an event of the same year is not invoiced again. In the year of joining the fee
  * follows the rule of the membership type, and the joining fee of the membership is charged in its yearly instalments as lines
  * of their own (V18, FirstYearFees).
@@ -29,7 +29,7 @@ class MembershipFees
         $people = $payer !== null ? [$payer, ...DB::table('guardianships')->where('guardian_id', $payer)->pluck('child_id')->map(fn ($id) => (int) $id)->all()] : null;
         $memberships = Membership::query()->with('type', 'person')->when($people !== null, fn ($q) => $q->whereIn('person_id', $people))
             ->whereDate('starts_on', '<=', $year.'-12-31')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $year.'-01-01'))
-            ->whereHas('type', fn ($q) => $q->where('pays_fee', true))->where(fn ($q) => $q->where('joining_fee_cents', '>', 0)->orWhereHas('type', fn ($q) => $q->where('fee_cents', '>', 0)))
+            ->whereHas('type', fn ($q) => $q->where('pays_fee', true)->where('validity', 'year'))->where(fn ($q) => $q->where('joining_fee_cents', '>', 0)->orWhereHas('type', fn ($q) => $q->where('fee_cents', '>', 0)))
             ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->orderBy('starts_on')->orderBy('id')->get()
             // One yearly fee per person and year (lines()); a joining fee is owed by each membership that has one.
             ->filter(fn (Membership $m) => $this->lines($m, $year) !== []);
@@ -106,7 +106,7 @@ class MembershipFees
     {
         $first = Membership::query()->where('person_id', $membership->person_id)
             ->whereDate('starts_on', '<=', $year.'-12-31')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $year.'-01-01'))
-            ->whereHas('type', fn ($q) => $q->where('pays_fee', true)->where('fee_cents', '>', 0))->orderBy('starts_on')->orderBy('id')->value('id');
+            ->whereHas('type', fn ($q) => $q->where('pays_fee', true)->where('validity', 'year')->where('fee_cents', '>', 0))->orderBy('starts_on')->orderBy('id')->value('id');
 
         return $first === null || (int) $first === (int) $membership->id;
     }

@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AccountsController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AutomationsController;
 use App\Http\Controllers\Api\BookingsController;
+use App\Http\Controllers\Api\CalendarController;
 use App\Http\Controllers\Api\ContactPointsController;
 use App\Http\Controllers\Api\CostCentersController;
 use App\Http\Controllers\Api\DeferralsController;
@@ -24,6 +25,7 @@ use App\Http\Controllers\Api\GroupRolesController;
 use App\Http\Controllers\Api\GroupsController;
 use App\Http\Controllers\Api\GuardiansController;
 use App\Http\Controllers\Api\ImportsController;
+use App\Http\Controllers\Api\LettersController;
 use App\Http\Controllers\Api\LoginsController;
 use App\Http\Controllers\Api\MailController;
 use App\Http\Controllers\Api\MailLogController;
@@ -31,6 +33,7 @@ use App\Http\Controllers\Api\MeController;
 use App\Http\Controllers\Api\MembershipsController;
 use App\Http\Controllers\Api\MembershipTypesController;
 use App\Http\Controllers\Api\NewsletterController;
+use App\Http\Controllers\Api\OrganisationsController;
 use App\Http\Controllers\Api\OutgoingPaymentsController;
 use App\Http\Controllers\Api\PeopleController;
 use App\Http\Controllers\Api\PeriodsController;
@@ -38,11 +41,11 @@ use App\Http\Controllers\Api\PersonFieldsController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\PublicController;
 use App\Http\Controllers\Api\PublicFormsController;
+use App\Http\Controllers\Api\RecurrencesController;
 use App\Http\Controllers\Api\ReportsController;
 use App\Http\Controllers\Api\RolesController;
 use App\Http\Controllers\Api\SettingsController;
 use App\Http\Controllers\Api\SupplierInvoicesController;
-use App\Http\Controllers\Api\SuppliersController;
 use App\Http\Controllers\Api\UnclearPaymentsController;
 use App\Http\Controllers\Api\WebhooksController;
 use App\Http\Middleware\AuthenticateApiToken;
@@ -149,8 +152,20 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/divisions/{division}/units', [DivisionsController::class, 'addUnit'])->whereNumber('division');
     Route::patch('/units/{unit}', [DivisionsController::class, 'updateUnit'])->whereNumber('unit');
     Route::delete('/units/{unit}', [DivisionsController::class, 'destroyUnit'])->whereNumber('unit');
+    // Recurring dates (V14, 0.35).
+    Route::get('/recurrences', [RecurrencesController::class, 'index']);
+    Route::post('/recurrences', [RecurrencesController::class, 'store']);
+    Route::get('/recurrences/{recurrence}', [RecurrencesController::class, 'show'])->whereNumber('recurrence');
+    Route::patch('/recurrences/{recurrence}', [RecurrencesController::class, 'update'])->whereNumber('recurrence');
+    Route::post('/recurrences/{recurrence}/apply', [RecurrencesController::class, 'apply'])->whereNumber('recurrence');
+    Route::delete('/recurrences/{recurrence}', [RecurrencesController::class, 'destroy'])->whereNumber('recurrence');
+    // Calendar feeds (V14, 0.35).
+    Route::get('/calendar', [CalendarController::class, 'addresses']);
+    Route::get('/people/{person}/calendar-link', [CalendarController::class, 'show']);
+    Route::delete('/people/{person}/calendar-link', [CalendarController::class, 'destroy']);
     Route::get('/events/{event}/lists', [EventListsController::class, 'index']);
     Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show'])->where('key', '[a-z_]+');
+    Route::get('/events/{event}/lists/{key}/export', [EventListsController::class, 'export'])->where('key', '[a-z_]+');
 
     Route::get('/invoices', [FinanceController::class, 'index']);
     Route::post('/invoices', [FinanceController::class, 'store']);
@@ -167,6 +182,12 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/refunds/{refund}/done', [FinanceController::class, 'refundDone'])->whereNumber('refund');
     Route::post('/refunds/{refund}/keep', [FinanceController::class, 'refundKeep'])->whereNumber('refund');
     Route::get('/invoice-archive', [FinanceController::class, 'archive']);
+    // The address book (V11): organisations as suppliers and customers, also without the accounting.
+    Route::get('/organisations', [OrganisationsController::class, 'index']);
+    Route::post('/organisations', [OrganisationsController::class, 'store']);
+    Route::get('/organisations/{organisation}', [OrganisationsController::class, 'show']);
+    Route::patch('/organisations/{organisation}', [OrganisationsController::class, 'update']);
+    Route::delete('/organisations/{organisation}', [OrganisationsController::class, 'destroy']);
     // Expense claims and advances belong to the accounting (0.33): refused while it is switched off.
     Route::middleware(RequiresAccounting::class)->group(function () {
         Route::get('/expense-claims', [ExpensesController::class, 'index']);
@@ -224,10 +245,6 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::get('/reports/{report}', [AccountingReportsController::class, 'show']);
         Route::get('/report-pack', [AccountingReportsController::class, 'pack']);
         Route::get('/journal-export', [AccountingReportsController::class, 'export']);
-        Route::get('/suppliers', [SuppliersController::class, 'index']);
-        Route::post('/suppliers', [SuppliersController::class, 'store']);
-        Route::patch('/suppliers/{supplier}', [SuppliersController::class, 'update']);
-        Route::delete('/suppliers/{supplier}', [SuppliersController::class, 'destroy']);
         Route::get('/supplier-invoices', [SupplierInvoicesController::class, 'index']);
         Route::post('/supplier-invoices', [SupplierInvoicesController::class, 'store']);
         Route::post('/supplier-invoices/pay', [SupplierInvoicesController::class, 'payMany']);
@@ -299,6 +316,11 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/mailings/{mailing}/prepare', [MailController::class, 'prepareMailing'])->whereNumber('mailing');
     Route::post('/mailings/{mailing}/release', [MailController::class, 'releaseMailing'])->whereNumber('mailing');
     Route::get('/outgoing-mails', [MailLogController::class, 'outgoing']);
+    // Letters for people without e-mail (V10): the print queue and address labels.
+    Route::get('/letters', [LettersController::class, 'index']);
+    Route::get('/letters/pdf', [LettersController::class, 'pdf']);
+    Route::post('/letters/printed', [LettersController::class, 'printed']);
+    Route::get('/labels', [LettersController::class, 'labels']);
     Route::get('/bad-addresses', [MailLogController::class, 'badAddresses']);
     Route::post('/bad-addresses/{address}/clear', [MailLogController::class, 'clearBadAddress'])->whereNumber('address');
     Route::get('/sender-profiles', [MailLogController::class, 'senderProfiles']);

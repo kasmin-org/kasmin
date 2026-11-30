@@ -1,0 +1,287 @@
+# Recurring dates, calendars and organisers
+
+This page is about events that take place again and again (a monthly open evening, weekly training), about the people who
+organise them, and about the calendars for subscribing and for the website of the organisation. The attendance list to sign
+is on [Lists](lists.md#attendance-list-to-sign); the general meeting as an event on [Events](events.md#example-the-general-meeting).
+
+## The organiser of an event
+
+Every event has the field **Organiser** (*Events → event*, next to the status): the person who organises it. It is shown
+
+- in the list of events (column *Organiser*, can be hidden),
+- on the public page of the event and in the [list of dates for the website](#list-of-dates-on-the-website),
+- in the [calendar feeds](#calendar-feeds) (in the text of the entry),
+- in the head of the [attendance list](lists.md#attendance-list-to-sign).
+
+Only the name is shown in public, never the e-mail address or phone number – for these there are the fields *Contact*,
+*E-mail* and *Phone* of the event. Events of earlier versions have no organiser; deleting the person keeps the event,
+without organiser.
+
+**Who may enter whom:**
+
+| Who saves the event | Organiser |
+|---|---|
+| Administrators, and roles with *Events: edit* that count for **everything** (e.g. board) | any person, also nobody; can change it at any time |
+| Roles with the right **May create own events** | always the person itself: a new event gets it, the field cannot be changed |
+| Roles for the own events (e.g. camp leader of an event) | may enter themselves while the event has no organiser; an organiser once entered stays |
+
+The rule is checked whenever an event is saved – in the form, by copying, from a template, for recurring dates and via the
+REST API or MCP – not only in the form. A token of the API acts for its person, an administrator, so it may enter anybody
+(`organiser` = the id of a person, `null` empties it).
+
+## Delegating: the right "May create own events"
+
+An organisation can let members enter their own events, e.g. the leaders of the evening circles, without giving them the
+events of everybody else. *Administration → Roles → role* has the switch **May create own events** (for roles with the
+admin interface). Whoever has such a role:
+
+| Can | Cannot |
+|---|---|
+| create events – with *New event*, *From template* or *Copy* –, always with itself as organiser | enter somebody else as organiser, or take its name away |
+| see and edit the events it organises, with participants, waitlist, lists and schedule | edit events of others (unless another role allows it) |
+| repeat its events ([recurring dates](#recurring-dates)) and change them for several dates | delete an event once somebody is registered for it |
+| delete an own event while nobody is registered and no booking names it | change templates, series, settings |
+
+Like every right it counts **for 180 days after the end of an event** (*Administration → Organisation → Own events: days of
+access after the end*), then the event is no longer one of its own.
+
+The installation has the standard role **Event organiser**: *counts for own events only*, *People: view*, *Events: edit*,
+*May create own events*. The update to 0.36 adds it to existing installations (an own role with the same name keeps its
+name, the new one gets a number). Like every role it can be changed or given through a [group](roles.md#roles-through-groups):
+
+```
+ group "Evening circles" (kept by hand)        role of the group: Event organiser
+ ┌──────────────────────────────┐
+ │ Alex  │ Bo  │ Cleo          │ ───────▶  everybody in the group enters events with
+ └──────────────────────────────┘            themselves as organiser and edits only these
+
+ Alex creates "Drum circle, 5 March"   → organiser Alex, Alex edits it, Bo does not see it
+ Bo creates "Story evening, 9 March"   → organiser Bo
+ board changes the organiser to Cleo   → Cleo edits it now, Bo no longer
+```
+
+Combinations:
+
+- *Counts for: everything* with *Events: view* and *May create own events*: the person **sees all events** (e.g. to avoid
+  clashes) and **edits only the own ones**.
+- *Counts for: own events only* (camp leader, event organiser): the events the person organises **count as its own events**,
+  together with the events the role was given for and the events it takes part in as team member – but for the areas
+  **Events** and **People** only (participants, lists, contact data). *Safety*, *Finance* and the other areas of such a role
+  count for an organised event only when the role is given for that event (*Person → Roles → Event*) or the person is a
+  confirmed team member: whoever may create own events must not get the health data of everybody who registers for an event
+  it entered itself.
+
+  ```
+  Lee: role "Camp safety" (own events: Events edit, People view, Safety view) + "Event organiser"
+                         Events   People   Safety
+  Lee creates "Hike"      yes      yes      no     (organised only)
+  Camp 2027, role for it  yes      yes      yes    (Person → Roles → Event: Camp 2027)
+  ```
+- *All events*: give *Events: edit* with *Counts for: everything* (board) – that is the right "edit all events".
+
+**Limits:** the right gives no access to people outside the own events; templates and series stay with the full rights; an
+organiser does not see the invoices of the event (that is the area *Finance*).
+
+## Recurring dates
+
+### Repeat an event
+
+Create the first date as a normal event – with roles, prices, payment plan, questions and everything else – and choose
+**Repeat** on its page. Then choose the rule:
+
+| Repeats | Choice | Example |
+|---|---|---|
+| every … days | the interval | every 3 days |
+| every … weeks | the interval and the weekdays | every week on Monday and Thursday; every second week on Wednesday |
+| every … months | a weekday (first, second, third, fourth or **last** Monday … Sunday) or a day of the month (1–31) | every first Tuesday; every month on the 15th; the last Friday of every second month |
+
+and the end: **a last day** or **a number of dates** (with the first one). The dialog shows the dates before anything is
+created. Examples, all starting with an event on Tuesday, 5 January 2027, 19:00–21:30:
+
+```
+ every month on the first Tuesday, 6 dates
+   5 Jan · 2 Feb · 2 Mar · 6 Apr · 4 May · 1 Jun 2027
+
+ every 2 weeks on Monday and Thursday, until 31 Jan 2027
+   Tue 5 Jan (the event itself) · Thu 7 Jan · Mon 18 Jan · Thu 21 Jan
+
+ every month on day 31 (an event on 31 Jan), 3 dates
+   31 Jan · 31 Mar · 31 May      ← February and April have no 31st: left out, as in calendar programs
+```
+
+- **The first date is always the event itself**, also when it does not fit the pattern (a Tuesday, repeated on Mondays).
+- At most **200 dates** in a recurrence – also when the rule is changed or extended later – and at most **5 years** ahead.
+  Need more? *Copy* the last date (a copy is a single event) and repeat the copy as a new recurrence.
+- Every further date is a **copy** of the event, as *Copy* makes it: roles, prices, payment plan, questions, registration
+  rounds, documents and flat rates, all dates (registration opens, closes, reminders) moved by the same number of days. The
+  time of day stays – 19:00 is 19:00 in winter and in summer. The [roles](participant-roles.md) keep their names, kinds,
+  order and the switch for guests (and their hidden key, so returning participants and statistics see the same role in every
+  date), their member discount and their [membership for the duration](event-memberships.md); so does *Membership fee: part
+  of the price / in addition*. A membership for the duration runs for the day of the date somebody registers for – every date
+  makes its own, like every other event.
+- **The status of a new date** is the status of the event while that is a draft, announced or open – but not earlier than
+  its own dates: a date whose registration opens later is *announced* and opens on its day (status by date); a date whose
+  announcement is later is a *draft*. An event that is closed, running or over gives *announced*.
+- People, registrations, invoices and bookings are never copied.
+
+### One date only: move, change, cancel
+
+Every date is an event of its own. Change it in its form as usual – **only this date** changes:
+
+- **Move**: change its start and end. Kasmin remembers the day by the rule; the page of the dates shows *moved from 2 Feb*.
+- **Cancel**: *Cancel this date* (see [Cancelling an event](#cancelling-an-event)). The other dates take place.
+- Registrations, waitlist, invoices and lists are per date: somebody who comes on 2 February is registered for 2 February.
+
+### This and the following dates, or all dates
+
+Change the date in its form and choose **Save for other dates** instead of *Save*:
+
+- **For**: *this and the following dates* (from this date on) or *all dates of the recurrence*.
+- **What**: *what I changed now* (e.g. only the place) or *all details of this date* – title, place, address, meeting point,
+  contact, description, time of day and length, public page, settings of the registration, cancellation terms. The day of
+  each date stays; dates such as *registration closes* move with the day of each date.
+- **Also roles, prices, payment plan, questions, registration rounds, documents and flat rates**: copied to the dates nobody
+  is registered for yet and without invoices. Dates with registrations keep theirs – the people registered with them.
+
+Cancelled and finished dates are never changed, and neither are dates the person may not edit (e.g. somebody else organises
+them now). The message says which dates were left as they are and why. Example: six monthly evenings, the evening of 4 May
+already has two registrations, 6 April is cancelled. On the date of 2 March the place changes to *Garden*, the time to
+18:30–22:00 and the price from 5.00 to 6.00, saved for *this and the following dates* with roles and prices:
+
+```
+ date      status      place        time          price   why
+ 5 Jan     finished    Club house   19:00–21:30   5.00    before 2 March: unchanged
+ 2 Feb     finished    Club house   19:00–21:30   5.00    before 2 March: unchanged
+ 2 Mar     open        Garden       18:30–22:00   6.00    the date that was changed
+ 6 Apr     cancelled   Club house   19:00–21:30   5.00    cancelled: left as it is
+ 4 May     open        Garden       18:30–22:00   5.00    registrations: details yes, price no
+ 1 Jun     announced   Garden       18:30–22:00   6.00
+```
+
+### Change the rule from a day on
+
+On the page of the dates (*Recurring dates* on the event), **Change the rule** takes a day and a new rule – to extend, to end
+earlier or to change the pattern. From that day on:
+
+- the new rule starts on its first day that fits ("from 1 April every second Wednesday" starts on 7 April);
+- dates that no longer fit are **removed while nobody is registered** and no invoice or booking names them;
+- dates with registrations, invoices or bookings **stay** – the message names them, so that they can be cancelled by hand and
+  the people told;
+- days without a date get one, copied from the **last date before** the day (with its changes).
+
+The dialog shows *Added*, *Removed* and *Kept* before anything happens. Example: the monthly evenings from above, from
+1 April every second Wednesday until 31 May; 4 May has registrations:
+
+```
+ before:  5 Jan · 2 Feb · 2 Mar · 6 Apr · 4 May · 1 Jun
+ after:   5 Jan · 2 Feb · 2 Mar · 7 Apr · 21 Apr · 4 May (kept) · 5 May · 19 May
+          added: 7 Apr, 21 Apr, 5 May, 19 May (copies of 2 Mar)   removed: 6 Apr, 1 Jun   kept: 4 May
+```
+
+**Make single events** ends the recurrence: the dates stay as they are, but nothing changes for several dates any more.
+
+### A series with a template
+
+For events that come back every year with the same set-up (the general meeting, a holiday week), use an
+[event series](events.md#event-series-and-events) and a [template](event-planning.md#templates-and-copies) of that series:
+*From template* creates the event of this year in the series, with its roles, prices and registration form. Recurring dates
+are for events that repeat within a season; both work together – create the first evening from the template, then repeat it.
+
+### REST API and MCP
+
+- `POST /api/v1/recurrences` with `event` (the id of the first date), `frequency` (`daily`, `weekly`, `monthly`),
+  `interval`, `weekdays` (ISO 1–7), `monthly_by` (`weekday` or `day`), `month_day`, `week_of_month` (1–4, −1 = last),
+  `weekday`, and `until` or `count`; `dry_run: true` answers with the days only.
+- `GET /api/v1/recurrences`, `GET /api/v1/recurrences/{id}` – the rule (also in words) and the dates with `day` (by the rule),
+  `moved` and `registrations`. `GET /events/{id}` names the recurrence of a date.
+- `POST /api/v1/recurrences/{id}/apply` with `event`, `scope` (`following` or `all`), `fields` (as `GET /events/{id}` names
+  them, `time` for the time of day and length, or `["*"]`), `configuration` and `dry_run`.
+- `PATCH /api/v1/recurrences/{id}` with `from` and the fields of the rule (what is not sent stays) – answers `added`,
+  `removed`, `kept`; `dry_run` first. `DELETE /api/v1/recurrences/{id}` makes single events.
+- A date alone: `PATCH /api/v1/events/{id}` (moved: `starts_at`, `ends_at`; cancelled: `status` `cancelled`).
+- MCP: `list_recurrences`, `get_recurrence` (`events:read`), `create_recurrence`, `update_recurrence`,
+  `apply_to_recurrence`, `delete_recurrence` (`events:write`).
+
+## Cancelling an event
+
+*Cancel the event* (on a date of a recurrence: *Cancel this date*) sets the status **Cancelled**:
+
+- the event stays in the lists, on its public page (with *This event is cancelled.*), in the list of dates (struck through)
+  and in the calendar feeds (`STATUS:CANCELLED`, so calendar programs mark or remove it);
+- registration is no longer possible, and the status by date no longer changes it;
+- **registrations stay as they are.** The dialog says how many people are registered: tell them, e.g. with a
+  [mailing](mail.md) to the participants of the event, and cancel registrations or refund as needed;
+- **invoices stay, but automatic payment reminders and reminder fees stop** for the invoices of the event while it is
+  cancelled; the dialog names the number of open invoices. With *Take place after all* they go on (a reminder that became
+  due meanwhile is sent then). Example: deposit due on 29 January, event cancelled on 2 February – no reminder on 5 February
+  (7 days) nor on 19 February (21 days, with fee); reinstated on 20 February, the reminder of 21 days goes out the next run.
+- *Take place after all* gives it a status again (e.g. *Registration open*).
+- Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
+  open every event for its prices, cannot change its status.
+
+Via the API: `PATCH /api/v1/events/{id}` with `status` `cancelled`.
+
+## Calendar feeds
+
+A calendar feed (iCal, `.ics`) is an address that calendar programs subscribe to: the phone, Outlook, Google Calendar, Apple
+Calendar and Thunderbird then show the dates and look for changes by themselves (Kasmin suggests every six hours; Google
+decides itself and can take up to a day).
+
+| | Public feed | Personal feed |
+|---|---|---|
+| Address | `https://your-kasmin.example/calendar.ics` | a secret address per person, made in the portal |
+| Shows | events with a public page – not drafts, not archived; also cancelled ones | own registrations, those of the own children, events the person organises or has a role for – also without a public page |
+| Filter | `?series=3` (several: `?series=3,5`), `?recurrence=7` | – |
+| Who | everybody | whoever has the address |
+
+The addresses of the public feed, for all events and per series, are on *Events → Calendar and website*.
+
+**What an entry shows:** title, place and address, the organiser, the description, the link to the public page (or to the
+portal), and for the personal feed what the person has to do with it (*Your registration: Registered*, *Registration of
+Kit: Confirmed*, *You organise this event.*, *Your role: Camp leader*). A registration that is only requested, offered or on
+the waitlist is *tentative*. Events that ended more than 90 days ago drop out; at most 500 events per feed.
+
+**Time zone:** Kasmin stores times in the time zone of the settings (*Administration → Global settings*). The feed writes
+them in UTC and names the time zone (`X-WR-TIMEZONE`), so every calendar program shows them right in its own time zone:
+
+```
+ event 5 Jan 2027 19:00 (Europe/Vienna, winter: UTC+1)   →  DTSTART:20270105T180000Z
+ event 6 Jul 2027 19:00 (Europe/Vienna, summer: UTC+2)   →  DTSTART:20270706T170000Z
+ shown in Vienna: 19:00 both times; in London: 18:00 both times
+```
+
+Each event keeps its entry (its id is the `UID`): a moved date moves in the calendar, a cancelled one is marked – nothing is
+added twice.
+
+### Personal feed
+
+In the portal, *Profile → Calendar subscription → Make a calendar address*. The address is shown **only once** – copy it into
+the calendar program (*Add calendar → From URL*). Kasmin stores only a fingerprint (hash) of it, like a password.
+
+- **Make a new address** ends the old one (e.g. a lost phone); **End the calendar address** ends it without a new one.
+- The page shows since when the address exists and when a calendar program last used it.
+- Administrators and *People: edit* end it on the person page (*End the calendar address*), e.g. when it was passed on;
+  REST `DELETE /api/v1/people/{id}/calendar-link`, MCP `revoke_calendar_link`. `GET /api/v1/people/{id}/calendar-link`
+  (MCP `get_calendar_link`) says whether there is one and when it was last used.
+- The [emergency lock](login.md#emergency-lock) of the login and anonymising end it at once.
+- Every making and ending is in the audit log (category *Login and security*), never the address itself.
+
+**Why the API cannot make one:** whoever has the address reads the registrations of the person and its children without
+logging in. Only the person decides who gets it, so it is made only in the portal and never shown again.
+
+## List of dates on the website
+
+`https://your-kasmin.example/calendar` is a page with the upcoming public events by month – date and time, title (linked to the
+public page), place, organiser, *Registration open*, cancelled ones struck through – and a link to subscribe to the feed.
+Filters as for the feed (`?series=3`, `?recurrence=7`) and `?limit=20` (up to 200, default 50).
+
+To show it on the website of the organisation, add the website under *Administration → Global settings → Websites that may
+embed public pages* (as for [public forms](event-planning.md#public-page-and-embedding)) and insert the code from *Events →
+Calendar and website*:
+
+```html
+<iframe src="https://your-kasmin.example/calendar?series=3&embed=1" style="width:100%;height:700px;border:0"></iframe>
+```
+
+The links of the list open in the whole window (`target="_top"`), as the registration does. For an own layout, the same data
+come as JSON without a token: `GET /api/v1/public/events?series=3` with `organiser`, `series`, `recurrence` and `status`.

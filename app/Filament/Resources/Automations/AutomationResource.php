@@ -13,6 +13,7 @@ use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\Automation;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\Group;
@@ -25,6 +26,7 @@ use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
 use App\Support\Finance\Invoices;
+use App\Support\People\Children;
 use App\Support\Records\UniqueName;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -111,7 +113,7 @@ class AutomationResource extends Resource
                 TextInput::make('trigger_config.day')->label(__('automations.month_day'))->numeric()->minValue(1)->maxValue(31)->default(1)->visible(fn (Get $get) => $get('trigger') === 'monthly'),
                 DatePicker::make('trigger_config.date')->label(__('lists.date'))->visible(fn (Get $get) => $get('trigger') === 'once')->required(fn (Get $get) => $get('trigger') === 'once'),
                 Select::make('trigger_config.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->visible(fn (Get $get) => $get('trigger') === 'on_status')->required(fn (Get $get) => $get('trigger') === 'on_status'),
-                Select::make('trigger_config.roles')->label(__('admin.event.role'))->multiple()->options(__('events.roles'))->visible(fn (Get $get) => $get('trigger') === 'on_status'),
+                Select::make('trigger_config.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('trigger') === 'on_status'),
                 Select::make('trigger_config.group')->label(__('admin.group.singular'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true))->required(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true)),
                 Select::make('trigger_config.fields')->label(__('automations.fields_label'))->multiple()->options(__('automations.fields'))->visible(fn (Get $get) => $get('trigger') === 'on_person_changed')->required(fn (Get $get) => $get('trigger') === 'on_person_changed'),
                 TextInput::make('trigger_config.days')->label(__('automations.days'))->numeric()->minValue(0)
@@ -131,7 +133,7 @@ class AutomationResource extends Resource
                         }
                     }),
                 Select::make('config.target.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->visible(fn (Get $get) => $get('config.target.source') === 'event'),
-                Select::make('config.target.roles')->label(__('admin.event.role'))->multiple()->options(__('events.roles'))->visible(fn (Get $get) => $get('config.target.source') === 'event'),
+                Select::make('config.target.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('config.target.source') === 'event'),
                 Select::make('config.target.group_id')->label(__('admin.group.singular'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('config.target.source') === 'group')->required(fn (Get $get) => $get('config.target.source') === 'group'),
                 Select::make('config.conditions.match')->label(__('admin.group.match'))->options(__('admin.group.matches'))->default('all'),
                 Toggle::make('config.once')->label(__('automations.once'))->inline(false),
@@ -143,7 +145,7 @@ class AutomationResource extends Resource
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
                 CheckboxList::make('config.statuses')->label(__('automations.participant_statuses'))->visible($is('send_template'))
                     ->options(collect(['registered', 'confirmed', 'offered', 'waitlist', 'attended'])->mapWithKeys(fn ($s) => [$s => __('events.status.'.$s)])->all()),
-                Select::make('config.to')->label(__('automations.to'))->options(__('automations.to_options'))->visible($is('send_template')),
+                Select::make('config.to')->label(__('automations.to'))->options(fn ($state) => self::recipients('automations.to_options', $state))->visible($is('send_template')),
                 Select::make('config.installment')->label(__('automations.installment_position'))->visible($is('invoice_run'))->selectablePlaceholder(false)->default(InstallmentPosition::DEFAULT)
                     ->options(fn (?Automation $record) => InstallmentPosition::options($record?->setting('installment')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.installment_position_hint')),
                 Toggle::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_run', 'invoice_corrections', 'membership_invoices')),
@@ -156,8 +158,8 @@ class AutomationResource extends Resource
                 TextInput::make('config.max')->label(__('automations.max'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder')),
                 TextInput::make('config.window_days')->label(__('automations.window_days'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder', 'age_notice')),
                 TextInput::make('config.age')->label(__('automations.age'))->numeric()->minValue(1)->visible($is('age_notice')),
-                Select::make('config.role')->label(__('automations.role'))->options(__('events.roles'))->visible($is('start_season')),
-                Select::make('config.next_role')->label(__('automations.next_role'))->options(__('events.roles'))->visible($is('start_season')),
+                Select::make('config.role')->label(__('automations.role'))->options(fn () => EventRole::catalogue())->visible($is('start_season')),
+                Select::make('config.next_role')->label(__('automations.next_role'))->options(fn () => EventRole::catalogue())->visible($is('start_season')),
             ]),
         ]);
     }
@@ -182,6 +184,19 @@ class AutomationResource extends Resource
             ], RecordActionsPosition::BeforeColumns);
     }
 
+    /**
+     * Who a mail of an automation goes to; without children and legal guardians (V6) only the person itself (a choice made
+     * before stays, so that the automation can still be saved).
+     *
+     * @return array<string, string>
+     */
+    private static function recipients(string $key, mixed $current = null): array
+    {
+        $options = array_map('strval', (array) __($key));
+
+        return Children::used() ? $options : array_filter($options, fn (string $value) => ! in_array($value, ['guardians', 'both'], true) || $value === $current, ARRAY_FILTER_USE_KEY);
+    }
+
     private static function steps(): Repeater
     {
         $is = fn (string ...$types) => fn (Get $get) => in_array($get('type'), $types, true);
@@ -194,7 +209,7 @@ class AutomationResource extends Resource
                     ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $value === 'invoice' && ! Permissions::current('finance', 'edit') ? $fail(__('automations.invoice_rights')) : null),
                 Select::make('template')->label(__('automations.template'))->visible($is('send_mail'))->required($is('send_mail'))
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
-                Select::make('to')->label(__('automations.to'))->visible($is('send_mail'))->options(__('automations.step_to'))->default('template'),
+                Select::make('to')->label(__('automations.to'))->visible($is('send_mail'))->options(fn ($state) => self::recipients('automations.step_to', $state))->default('template'),
                 Select::make('group_id')->label(__('admin.group.singular'))->visible($is('add_group', 'remove_group'))->required($is('add_group', 'remove_group'))
                     // An automation never adds anybody to a group with roles (V17); it may remove.
                     ->options(fn ($get) => Group::query()->where('kind', 'manual')->when($get('type') === 'add_group', fn ($q) => $q->whereDoesntHave('roleAssignments'))->orderBy('name')->pluck('name', 'id')->all()),

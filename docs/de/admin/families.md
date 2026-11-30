@@ -116,7 +116,8 @@ Kontakte und die eigenen von Lou – nicht die von Alex, denn Alex ist nicht erz
 Wo: im Portal unter *Notfallkontakte* (eigene Kontakte und die Reihenfolge der Erziehungsberechtigten jedes eigenen Kindes), in der
 Verwaltung auf der Personenseite (Abschnitt *Notfallkontakte*, mit dem Recht für Sicherheitsdaten – wie die Notfallliste), per
 REST `GET/PUT /people/{id}/emergency-contacts` oder MCP `get_emergency_contacts` / `save_emergency_contacts` (Scopes
-`people:read` / `people:write` und `health:read` / `health:write`; über MCP nur, wenn die KI-Verarbeitung aller Daten erlaubt ist).
+`people:read` / `people:write` und `health:read` / `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens;
+ein Token für KI-Assistenten nur, wenn die KI-Verarbeitung aller Daten erlaubt ist).
 Die Liste *Notfallkontakte*, die Lagermappe und die Sicherheitsblätter zeigen dieselbe Reihenfolge.
 
 ## Wie viele Erziehungsberechtigte

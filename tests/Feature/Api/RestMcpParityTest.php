@@ -424,4 +424,31 @@ class RestMcpParityTest extends TestCase
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.retention_receipt_years', 7)->assertJsonPath('data.retention_iban_days', 60);
         $this->assertSame([null, '0'], [DB::table('system_meta')->where('key', 'retention_receipt_years')->value('value'), Settings::get('expense_four_eyes')]);
     }
+
+    public function test_the_migration_keeps_what_existing_tokens_could_do(): void
+    {
+        $make = function (array $scopes, bool $ai): int {
+            return ApiToken::issue($this->admin, 'old', $scopes, $ai)['token']->id;
+        };
+        $restHealth = $make(['people:read', 'health:read', 'finance:write'], false);
+        $aiHealth = $make(['people:read', 'health:read', 'finance:write'], true);
+        $plain = $make(['people:read'], false);
+        foreach ([['non_confidential', false], ['all', true]] as [$setting, $aiKeepsHealth]) {
+            \Illuminate\Support\Facades\Schema::table('api_tokens', fn (\Illuminate\Database\Schema\Blueprint $table) => $table->dropColumn('safety_data'));
+            foreach ([$restHealth, $aiHealth] as $id) {
+                DB::table('api_tokens')->where('id', $id)->update(['scopes' => json_encode(['people:read', 'health:read', 'finance:write'])]);
+            }
+            DB::table('system_meta')->updateOrInsert(['key' => 'ai_processing'], ['value' => $setting]);
+            (require database_path('migrations/2027_08_10_000100_token_rights_for_api_parity.php'))->up();
+            (require database_path('migrations/2027_08_10_000100_token_rights_for_api_parity.php'))->up(); // runs once
+            $tokens = ApiToken::query()->whereIn('id', [$restHealth, $aiHealth, $plain])->get()->keyBy('id');
+            // A token without the switch for AI assistants keeps health data and SEPA files (as before via REST).
+            $this->assertTrue($tokens[$restHealth]->safety_data);
+            $this->assertEquals(['people:read', 'health:read', 'finance:write', 'finance:sepa'], $tokens[$restHealth]->scopes);
+            // A token for AI assistants keeps what it could do via MCP: health data only with "All data", never SEPA files.
+            $this->assertSame($aiKeepsHealth, $tokens[$aiHealth]->safety_data, $setting);
+            $this->assertEquals(['people:read', 'health:read', 'finance:write'], $tokens[$aiHealth]->scopes);
+            $this->assertEquals([false, ['people:read']], [$tokens[$plain]->safety_data, $tokens[$plain]->scopes]);
+        }
+    }
 }

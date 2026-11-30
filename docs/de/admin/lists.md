@@ -92,15 +92,15 @@ einer Generalversammlung jedes stimmberechtigte Mitglied, und die Anmeldung brin
  Generalversammlung 2027 · 20. März 2027 18:00 · Vereinshaus · Veranstaltet von: Robin Birch
 
  Gruppe Nord
- Nr.  Name          Rolle   Ich bevollmächtige …   Unterschrift
- 1    Example Ash   Gast    Bo Birch               ______________
- 2    Example Bo    Gast                           ______________
- 3    Absent Fay            (nicht angemeldet)     ______________
- 4                                                 ______________   ← leere Zeile
+ Nr.  Name          Rolle     Ich bevollmächtige …   Unterschrift
+ 1    Example Ash   Mitglied  Bo Birch               ______________
+ 2    Example Bo    Mitglied                         ______________
+ 3    Absent Fay              (nicht angemeldet)     ______________
+ 4                                                   ______________   ← leere Zeile
  3 Personen
                                          ─── Seitenumbruch ───
  Gruppe Süd
- 1    Example Cy    Gast                           ______________
+ 1    Example Cy    Mitglied                         ______________
 ```
 
 Downloads stehen im Protokoll (`list.exported`). REST: `GET /api/v1/events/{id}/lists/attendance` mit `columns` (`role`,

@@ -117,8 +117,8 @@ verwenden* aus ist, hat das Portal keine Kinder: Alle melden sich selbst an.
 Die Generalversammlung eines Vereins ist eine **normale Veranstaltung** – ein eigenes Modul dafür hat Kasmin nicht:
 
 1. **Reihe mit Vorlage** (einmal): eine [Veranstaltungsreihe](#veranstaltungsreihen-und-veranstaltungen) *Generalversammlung*
-   und darin eine [Vorlage](event-planning.md#vorlagen-und-kopien) mit einer Rolle für die Mitglieder (z. B. *Gast*, meldet sich
-   selbst an, Preis 0) und einem Anmeldeformular mit der Frage **„Ich bevollmächtige … für mich abzustimmen“** (Text, optional),
+   und darin eine [Vorlage](event-planning.md#vorlagen-und-kopien) mit einer Rolle für die Mitglieder (z. B. *Mitglied*, Art
+   *Teilnahme*, meldet sich selbst an, Preis 0) und einem Anmeldeformular mit der Frage **„Ich bevollmächtige … für mich abzustimmen“** (Text, optional),
    unter *In Listen verwendet* für die **Anwesenheitsliste** markiert. Die Installations-Vorlage *Verein ohne Kinder* hat schon
    eine Vorlage *Generalversammlung*. Jedes Jahr legt *Aus Vorlage* die Versammlung dieses Jahres mit Rolle, Formular und
    Einstellungen an.
@@ -132,7 +132,7 @@ Die Generalversammlung eines Vereins ist eine **normale Veranstaltung** – ein 
 
 ```
  Vorlage „Generalversammlung“  ──Aus Vorlage──▶  Generalversammlung 2027 (Reihe Generalversammlung)
-   Rolle Gast, Preis 0                              │
+   Rolle Mitglied, Preis 0                          │
    Frage „Ich bevollmächtige …“ (Anwesenheitsliste) ├─ Aussendung an „ordentliche Mitglieder“ → Anmeldungen mit Vollmacht
                                                     └─ Listen → Anwesenheitsliste → PDF, am Tag unterschrieben
 ```

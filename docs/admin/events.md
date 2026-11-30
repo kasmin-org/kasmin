@@ -115,8 +115,8 @@ children: everybody registers itself.
 The general meeting of an association is an **ordinary event** – Kasmin has no module of its own for it:
 
 1. **Series with a template** (once): an [event series](#event-series-and-events) *General meeting* and a
-   [template](event-planning.md#templates-and-copies) in it with a role for the members (e.g. *Guest*, registered by the person
-   itself, price 0) and a registration form with the question **"I authorise … to vote for me"** (text, optional), marked for the
+   [template](event-planning.md#templates-and-copies) in it with a role for the members (e.g. *Member*, kind *participant*, registered by
+   the person itself, price 0) and a registration form with the question **"I authorise … to vote for me"** (text, optional), marked for the
    **Attendance list** under *Used in lists*. The installation template *Club without children* already has a template
    *General meeting*. Every year *From template* makes the meeting of that year with role, form and settings.
 2. **Invitation**: a [mailing](mail.md) to a group – e.g. a group by rules *Membership: ordinary member* – with the link to the
@@ -127,7 +127,7 @@ The general meeting of an association is an **ordinary event** – Kasmin has no
 
 ```
  template "General meeting"  ──From template──▶  General meeting 2027 (series General meeting)
-   role Guest, price 0                             │
+   role Member, price 0                            │
    question "I authorise …" (Attendance list)      ├─ mailing to "ordinary members" → registrations with proxy
                                                    └─ Lists → Attendance list (to sign) → PDF, signed on the day
 ```

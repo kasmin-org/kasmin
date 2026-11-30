@@ -92,14 +92,14 @@ gets the list of its participants.
 
  Group north
  No.  Name          Role    I authorise … to vote for me   Signature
- 1    Example Ash   Guest   Bo Birch                       ______________
- 2    Example Bo    Guest                                  ______________
+ 1    Example Ash   Member  Bo Birch                       ______________
+ 2    Example Bo    Member                                 ______________
  3    Absent Fay            (not registered)               ______________
  4                                                         ______________   ← empty row
  3 people
                                          ─── page break ───
  Group south
- 1    Example Cy    Guest                                  ______________
+ 1    Example Cy    Member                                 ______________
 ```
 
 Downloads are in the audit log (`list.exported`). REST: `GET /api/v1/events/{id}/lists/attendance` with `columns`

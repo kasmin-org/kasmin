@@ -379,7 +379,7 @@ class ExpenseClaims
             } elseif ($confirmed) {
                 throw AccountingException::because('expense_return_confirmed');
             }
-            $day = $payment?->paid_on ?? $claim->paid_on ?? today();
+            $day = $payment !== null ? $payment->paid_on : ($claim->paid_on ?? today());
             $day = Period::of($day)?->isClosed() === false ? $day->copy() : today();
             $lines = array_values($entry->lines->map(fn (JournalLine $l) => ['account' => $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents,
                 'person_id' => $l->person_id, 'text' => $l->text, 'event' => $l->event_id])->all());

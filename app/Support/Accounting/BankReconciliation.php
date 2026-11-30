@@ -260,11 +260,13 @@ class BankReconciliation
         $files = $candidates->filter(fn (array $c) => $c['batch'] !== null)->groupBy('batch')
             ->filter(fn (Collection $file, int|string $batch) => $sum($file) === $amount && $file->count() === (int) TransferBatch::query()->whereKey((int) $batch)->value('count'));
         if ($files->isNotEmpty()) {
+            // The nearest: the day of its payouts closest to the line (the candidates come nearest first), the newer file first.
+            $nearest = $files->map(fn (Collection $file) => $file->values()->all())
+                ->sortBy(fn (array $file, int|string $batch) => [abs((int) $file[0]['entry']->date->diffInDays($line->booked_on, false)), -(int) $batch]);
+            $batch = (int) $nearest->keys()->first();
             /** @var Collection<int, array{entry: JournalEntry, cents: int, iban: string|null, tokens: list<string>, batch: int|null, numbers: list<string>, names: list<string>}> $file */
-            $days = TransferBatch::query()->whereKey($files->keys()->map(fn ($id) => (int) $id)->all())->pluck('execution_on', 'id')
-                ->map(fn ($day) => abs((int) Carbon::parse((string) $day)->diffInDays($line->booked_on, false)));
-            $file = $files->sortBy(fn (Collection $file, int|string $batch) => [$days[(int) $batch] ?? PHP_INT_MAX, (int) $batch])->first();
-            $single = $candidates->contains(fn (array $c) => $c['cents'] === $amount && $c['batch'] !== $file->first()['batch']);
+            $file = $files->get($batch);
+            $single = $candidates->contains(fn (array $c) => $c['cents'] === $amount && $c['batch'] !== $batch);
 
             return [$ids($file), $files->count() === 1 && ! $single];
         }
@@ -473,7 +475,8 @@ class BankReconciliation
         }
         $bank = Account::query()->findOrFail($line->account_id);
         $day = Period::of($line->booked_on)?->isClosed() === false ? $line->booked_on->copy() : today();
-        $date = $line->booked_on->copy()->locale(self::locale());
+        $date = $line->booked_on->copy();
+        $date->locale(self::locale());
         $text = self::text($delta > 0 ? 'entry.unclear' : ($line->status === 'ignored' ? 'entry.ignored' : 'entry.cleared')).': '.self::defaultText($line);
         $cents = abs($delta);
 

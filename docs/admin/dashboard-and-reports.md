@@ -7,10 +7,10 @@ The admin interface has five **areas**, shown at the top next to the logo: **Peo
 
 | Area | Pages |
 |---|---|
-| People | People, Groups, Membership types; *Maintenance:* Duplicates, Import people, Imports |
-| Events | Events, Event series, New season, Lists, Statistics; *Forms:* Forms, Public forms, Submissions; *Automations:* Automations, Runs and approvals; *Templates:* Event templates |
-| Communication | Mailings, Mail templates, Mail log, Bad addresses, Consents and opt-outs |
-| Accounting | Invoices, Payments, Outgoing payments, Refunds, Invoice archive, Bookings, Expense claims, Advances, Supplier invoices, Suppliers, Fixed assets, Bank and cash accounts, Deposits, Reports; *Settings:* Chart of accounts, Cost centres, Funds, Periods, Invoice settings, Accounting settings. With *Use accounting* off only Invoices, Payments, Refunds, Invoice archive and the two settings pages (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
+| People | People, Groups, Membership types, Custom fields; *Maintenance:* Duplicates, Import people, Imports |
+| Events | Events, Event series, New season, Lists, Calendar and website, Statistics; *Forms:* Forms, Public forms, Submissions; *Automations:* Automations, Runs and approvals; *Templates:* Event templates |
+| Communication | Mailings, Mail templates, Mail log, To print, Bad addresses, Consents and opt-outs, Newsletter |
+| Accounting | Invoices, Payments, Outgoing payments, Refunds, Invoice archive, Bookings, Expense claims, Advances, Supplier invoices, Address book, Fixed assets, Bank and cash accounts, Deposits, Reports; *Settings:* Chart of accounts, Cost centres, Funds, Periods, Invoice settings, Accounting settings. With *Use accounting* off only Invoices, Payments, Refunds, Invoice archive, Address book and the two settings pages (see [Accounting](accounting.md#use-accounting-or-only-invoicing)) |
 | Administration | Global settings, Organisation, Roles, E-mail sending, Deletion and retention, Audit log, API tokens, Webhooks; *System:* System status, Backups, Update |
 
 The logo or **Dashboard** at the top left opens the start page. An area is shown only to people who may open at least

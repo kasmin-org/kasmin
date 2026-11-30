@@ -7,10 +7,10 @@ Die Verwaltung hat fünf **Bereiche**, oben neben dem Logo: **Personen**, **Vera
 
 | Bereich | Seiten |
 |---|---|
-| Personen | Personen, Gruppen, Mitgliedsarten; *Pflege:* Doppelte Einträge, Personen importieren, Importe |
-| Veranstaltungen | Veranstaltungen, Veranstaltungsreihen, Neue Saison, Listen, Statistik; *Formulare:* Formulare, Öffentliche Formulare, Einsendungen; *Automatisierungen:* Automatisierungen, Läufe und Freigaben; *Vorlagen:* Veranstaltungsvorlagen |
-| Kommunikation | Aussendungen, Mailvorlagen, Mailprotokoll, Unzustellbare Adressen, Einwilligungen und Abmeldungen |
-| Buchhaltung | Rechnungen, Zahlungen, Zahlungsausgänge, Rückzahlungen, Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, Lieferant:innen, Anlagen, Bank- und Kassakonten, Anzahlungen, Berichte; *Einstellungen:* Kontenplan, Kostenstellen, Fonds, Buchungsperioden, Rechnungseinstellungen, Buchhaltungseinstellungen. Mit *Buchhaltung verwenden* aus nur Rechnungen, Zahlungen, Rückzahlungen, Rechnungsarchiv und die beiden Einstellungsseiten (siehe [Buchhaltung](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) |
+| Personen | Personen, Gruppen, Mitgliedsarten, Stammdatenfelder; *Pflege:* Doppelte Einträge, Personen importieren, Importe |
+| Veranstaltungen | Veranstaltungen, Veranstaltungsreihen, Neue Saison, Listen, Kalender und Website, Statistik; *Formulare:* Formulare, Öffentliche Formulare, Einsendungen; *Automatisierungen:* Automatisierungen, Läufe und Freigaben; *Vorlagen:* Veranstaltungsvorlagen |
+| Kommunikation | Aussendungen, Mailvorlagen, Mailprotokoll, Zu drucken, Unzustellbare Adressen, Einwilligungen und Abmeldungen, Newsletter |
+| Buchhaltung | Rechnungen, Zahlungen, Zahlungsausgänge, Rückzahlungen, Rechnungsarchiv, Buchungen, Auslagen, Vorschüsse, Eingangsrechnungen, Adressbuch, Anlagen, Bank- und Kassakonten, Anzahlungen, Berichte; *Einstellungen:* Kontenplan, Kostenstellen, Fonds, Buchungsperioden, Rechnungseinstellungen, Buchhaltungseinstellungen. Mit *Buchhaltung verwenden* aus nur Rechnungen, Zahlungen, Rückzahlungen, Rechnungsarchiv, Adressbuch und die beiden Einstellungsseiten (siehe [Buchhaltung](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) |
 | Administration | Globale Einstellungen, Organisation, Rollen, E-Mail-Versand, Löschung und Aufbewahrung, Audit-Protokoll, API-Tokens, Webhooks; *System:* Systemstatus, Datensicherungen, Aktualisierung |
 
 Das Logo oder **Dashboard** oben links öffnet die Startseite. Einen Bereich sehen nur Personen, die mindestens eine seiner Seiten öffnen

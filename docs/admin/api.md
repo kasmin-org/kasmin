@@ -13,10 +13,10 @@ each token was last used. Every write via the API is recorded in the audit log w
 
 | Scope | Allows |
 |---|---|
-| `people:read` / `people:write` | read / create and change people, contact data, legal guardians and who pays, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions |
-| `events:read` / `events:write` | read events, participants, rounds, documents, templates, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan), series, templates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event; read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, suppliers and supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices, issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices and change suppliers, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement |
-| `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses and sender profiles / change and restore templates, create, prepare and release mailings |
+| `people:read` / `people:write` | read / create and change people, contact data, legal guardians and who pays, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions; whether a person has a personal calendar link / revoke it; address labels as PDF (labels of the letters also need `mail:read` or `finance:read`) |
+| `events:read` / `events:write` | read events, participants, rounds, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates, rounds and documents, register, change participations, offer places, groups and rooms |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement |
+| `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses, sender profiles and the letters to print (incl. PDF) / change and restore templates, create, prepare and release mailings, mark letters as printed |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. Via MCP, changes to an approval also need `approvals:decide` |
 | `automations:run` | start runs – **as approval requests** (the approvers decide) |
@@ -29,6 +29,10 @@ each token was last used. Every write via the API is recorded in the audit log w
 | `roles:write` | give and take roles – never the role administrator. Give it only to tokens a person controls |
 | `privacy:write` | anonymise people (cannot be undone). Give it only to tokens a person controls |
 | `logins:write` | lock the login of a person and lift the lock (emergency action). Via MCP also `approvals:decide`. Give it only to tokens a person controls |
+
+The letters (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`) need `mail:*` or `finance:*`; with `finance:*` alone
+only the letters about invoices and to organisations. Via MCP (`list_letters`, `mark_letters_printed`) the same since 0.39.1
+(up to 0.39.0 only with `mail:*`).
 
 Rate limit: 120 requests per minute per token.
 
@@ -730,7 +734,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 
 | Area | Tools | Scopes |
 |---|---|---|
-| Token | `who_am_i` | – |
+| Token | `whoami` | – |
 | People | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Contact data | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
 | Login of a person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **and** `approvals:decide` |
@@ -750,11 +754,11 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
 | Invoices | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
-| Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
+| Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
-| Accounting: periods, keys, closing | `list_periods`, `get_allocation_keys`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `close_period`, `reopen_period`, `copy_budgets` | `finance:read` / `finance:write` |
-| Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking` | `finance:read` / `finance:write` |
-| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance` | `finance:read` / `finance:write` |
+| Accounting: periods, keys, budgets, closing | `list_periods`, `check_booking_date`, `get_allocation_keys`, `get_budgets`, `close_period_preview` / `create_period`, `update_period`, `save_allocation_key`, `save_budgets`, `copy_budgets`, `close_period`, `reopen_period` | `finance:read` / `finance:write` |
+| Accounting: bookings, reports | `list_bookings`, `get_booking`, `get_report`, `get_report_pack`, `export_journal` / `create_booking`, `reverse_booking`, `book_documents` | `finance:read` / `finance:write` |
+| Expense claims, advances | `list_expense_claims`, `list_advances` / `create_expense_claim`, `approve_expense_claim`, `reject_expense_claim`, `donate_expense_claim`, `pay_expense_claims`, `create_advance`, `record_advance_return`, `settle_advance`, `cancel_advance_return`, `cancel_advance_write_off`, `cancel_advance` | `finance:read` / `finance:write` |
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
@@ -768,7 +772,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Mailings | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
-| Letters for people without e-mail (the PDFs only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` / `mail:write` |
+| Letters for people without e-mail (the PDFs only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
 | Privacy | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
 | Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` |
 | Audit log | `read_audit_log` | `audit:read` |
@@ -915,6 +919,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Who pays, address, emergency contacts | yes | yes (emergency contacts need health:read) | yes (emergency contacts only with "All data") | – |
 | Duplicates: list, merge, dismiss | yes | yes | yes | – |
 | Memberships of a person (assign type) | yes | yes | yes | – |
+| Membership for the duration of an event (type per role, consent), member discount of a role | yes | yes | yes | – |
 | Membership types | yes | yes | yes | – |
 | Custom fields: fields, values, filter, automatic numbers | yes | yes | yes | – |
 | Saving the key of the installation | yes | no | no | n/a: deliberately interface only (see [System](system.md#why-not-in-the-rest-api-or-mcp)) |
@@ -928,6 +933,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Recurring dates: repeat, change for several dates, new rule, single events | yes | yes | yes | – |
 | Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
+| Events: cancel, take place after all | yes | yes (`PATCH /events/{id}` with `status` `cancelled` or another status) | yes (`update_event`) | – |
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
 | Registration, participants, travel | yes | yes | yes | – |
@@ -940,6 +946,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Public forms and their submissions | yes | part (read, accept, reject) | part (as REST) | REST and MCP: creating and changing a public form |
 | Invoices: list, read, PDF, record payment | yes | yes | yes (no PDF) | n/a for MCP: files |
 | Invoices: issue, send, cancel/credit note, single invoice, reduced place | yes | part (single invoice, issue, send, cancel) | part (as REST) | REST and MCP: reduced place |
+| Invoices to organisations of the address book (single invoice, its invoices and credits) | yes | yes | yes | – |
 | Payments: list, bank import, assign | yes | part (list, assign) | part (as REST) | REST and MCP: bank import, split, use a credit |
 | Refunds, credits | yes | yes | yes | – |
 | Invoice archive | yes | yes (read; import in the interface) | yes (read) | – |
@@ -954,13 +961,14 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Payments not assigned yet: book on another account, ignore | yes | part (book on another account) | part (as REST) | REST and MCP: ignore a row |
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text) | yes (no SEPA file, IBAN masked; a new IBAN only with `approvals:decide`) | MCP: no files |
 | Flat rates of an event: list, change, copy, assign | yes | yes | yes | – |
-| Suppliers, supplier invoices | yes | yes (no invoice files; SEPA file as text) | yes (no SEPA file, IBAN masked) | REST and MCP: invoice file, changing the due date |
+| Address book (organisations), supplier invoices | yes | yes (no invoice files; SEPA file as text) | yes (no SEPA file, IBAN masked; a new IBAN only with `approvals:decide`) | REST and MCP: invoice file, changing the due date |
 | Fixed assets, depreciation | yes | yes | yes | – |
 | Outgoing payments of the bank statement: match, book, ignore, not on the statement | yes | yes (the statement is imported in the interface) | yes | REST and MCP: bank import (a file) |
 | Mail templates: read, preview, change | yes | yes | yes | – |
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |
 | Sent mails, bad addresses | yes | yes | yes | – |
+| Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF) | part (list, mark as printed) | n/a for MCP: files (PDF of the letters, labels) |
 | Mail accounts, sender profiles | yes | part (sender profiles) | part (sender profiles) | n/a for accounts and passwords |
 | Automations: read, change, preview, run, approvals | yes | yes | yes | – |
 | Own automations: create, delete | yes | yes | yes (approval settings need approvals:decide) | – |

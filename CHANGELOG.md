@@ -20,6 +20,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **REST/MCP: a member discount is an amount or a percentage, never both (0.38):** sending one to a role that had the other
   stored both (the invoice took the amount, the event form could not be saved any more); now the one sent replaces the
   other, and `null` empties it.
+- **MCP: `list_letters` and `mark_letters_printed` with the finance scopes alone (0.37):** as REST and the page *To print*
+  let the treasurer print the letters about invoices, the tools are now offered with `finance:read`/`finance:write` too
+  (showing only those letters), not only with `mail:read`/`mail:write`.
 
 ## [0.39.0] - 2026-11-30
 

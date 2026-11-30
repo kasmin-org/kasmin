@@ -38,7 +38,7 @@ final class AuditCategories
     /** The part of the action before the first dot. */
     private const PREFIXES = [
         'login' => 'security', 'two_factor' => 'security', 'reconfirm' => 'security', 'api' => 'security', 'address' => 'security',
-        'child_login' => 'security', 'role' => 'security', 'portal' => 'security',
+        'child_login' => 'security', 'role' => 'security', 'portal' => 'security', 'calendar' => 'security',
         'person' => 'people', 'guardian' => 'people', 'guardianship' => 'people', 'guest' => 'people', 'group' => 'people', 'membership' => 'people',
         'import' => 'people', 'payer' => 'people',
         'event' => 'events', 'participation' => 'events', 'registration' => 'events', 'waitlist' => 'events', 'list' => 'events', 'statistics' => 'events',
@@ -60,7 +60,7 @@ final class AuditCategories
         'Person' => 'people', 'ContactPoint' => 'people', 'Membership' => 'people', 'MembershipType' => 'people', 'Group' => 'people',
         'GroupWaitlistEntry' => 'people', 'PersonField' => 'people',
         'Event' => 'events', 'EventSeries' => 'events', 'EventRole' => 'events', 'EventPrice' => 'events', 'EventInstallment' => 'events',
-        'EventDocument' => 'events', 'EventTemplate' => 'events', 'RegistrationRound' => 'events', 'Participation' => 'events',
+        'EventDocument' => 'events', 'EventTemplate' => 'events', 'RegistrationRound' => 'events', 'Participation' => 'events', 'EventRecurrence' => 'events',
         'Form' => 'forms', 'FormField' => 'forms', 'PublicForm' => 'forms',
         'EmergencyContact' => 'safety',
         'Invoice' => 'finance', 'Payment' => 'finance', 'Refund' => 'finance', 'Account' => 'finance', 'Budget' => 'finance', 'CostCenter' => 'finance',

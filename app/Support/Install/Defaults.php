@@ -17,7 +17,7 @@ use Illuminate\Support\Facades\DB;
  */
 class Defaults
 {
-    /** @var array<string, array{de: string, en: string, admin: bool, own?: bool, audit?: list<string>}> */
+    /** @var array<string, array{de: string, en: string, admin: bool, own?: bool, audit?: list<string>, create?: bool}> */
     public const ROLES = [
         'administrator' => ['de' => 'Administration', 'en' => 'Administrator', 'admin' => true],
         'board' => ['de' => 'Vorstand', 'en' => 'Board', 'admin' => true],
@@ -28,6 +28,8 @@ class Defaults
         'auditor' => ['de' => 'Rechnungsprüfung', 'en' => 'Auditor', 'admin' => true],
         // The auditor with the part of the audit log about the accounting (Q6): its permission "Audit log" counts for that category only.
         'auditor_with_log' => ['de' => 'Rechnungsprüfung mit Protokoll', 'en' => 'Auditor with audit log', 'admin' => true, 'audit' => ['finance']],
+        // Enters own events and edits only these, with itself as organiser (V14).
+        'event_organiser' => ['de' => 'Veranstalter:in', 'en' => 'Event organiser', 'admin' => true, 'own' => true, 'create' => true],
     ];
 
     /** @var array<string, array{de: string, en: string, fee: bool}> */
@@ -70,6 +72,7 @@ class Defaults
                 'requires_second_factor' => $role['admin'],
                 'scope' => ($role['own'] ?? false) ? 'own' : 'all',
                 'audit_categories' => $role['audit'] ?? null,
+                'create_own_events' => $role['create'] ?? false,
             ]);
         }
     }

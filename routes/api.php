@@ -5,6 +5,7 @@ use App\Http\Controllers\Api\AccountsController;
 use App\Http\Controllers\Api\AuditController;
 use App\Http\Controllers\Api\AutomationsController;
 use App\Http\Controllers\Api\BookingsController;
+use App\Http\Controllers\Api\CalendarController;
 use App\Http\Controllers\Api\ContactPointsController;
 use App\Http\Controllers\Api\CostCentersController;
 use App\Http\Controllers\Api\DeferralsController;
@@ -38,6 +39,7 @@ use App\Http\Controllers\Api\PersonFieldsController;
 use App\Http\Controllers\Api\PrivacyController;
 use App\Http\Controllers\Api\PublicController;
 use App\Http\Controllers\Api\PublicFormsController;
+use App\Http\Controllers\Api\RecurrencesController;
 use App\Http\Controllers\Api\ReportsController;
 use App\Http\Controllers\Api\RolesController;
 use App\Http\Controllers\Api\SettingsController;
@@ -149,8 +151,20 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/divisions/{division}/units', [DivisionsController::class, 'addUnit'])->whereNumber('division');
     Route::patch('/units/{unit}', [DivisionsController::class, 'updateUnit'])->whereNumber('unit');
     Route::delete('/units/{unit}', [DivisionsController::class, 'destroyUnit'])->whereNumber('unit');
+    // Recurring dates (V14, 0.35).
+    Route::get('/recurrences', [RecurrencesController::class, 'index']);
+    Route::post('/recurrences', [RecurrencesController::class, 'store']);
+    Route::get('/recurrences/{recurrence}', [RecurrencesController::class, 'show'])->whereNumber('recurrence');
+    Route::patch('/recurrences/{recurrence}', [RecurrencesController::class, 'update'])->whereNumber('recurrence');
+    Route::post('/recurrences/{recurrence}/apply', [RecurrencesController::class, 'apply'])->whereNumber('recurrence');
+    Route::delete('/recurrences/{recurrence}', [RecurrencesController::class, 'destroy'])->whereNumber('recurrence');
+    // Calendar feeds (V14, 0.35).
+    Route::get('/calendar', [CalendarController::class, 'addresses']);
+    Route::get('/people/{person}/calendar-link', [CalendarController::class, 'show']);
+    Route::delete('/people/{person}/calendar-link', [CalendarController::class, 'destroy']);
     Route::get('/events/{event}/lists', [EventListsController::class, 'index']);
     Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show'])->where('key', '[a-z_]+');
+    Route::get('/events/{event}/lists/{key}/export', [EventListsController::class, 'export'])->where('key', '[a-z_]+');
 
     Route::get('/invoices', [FinanceController::class, 'index']);
     Route::post('/invoices', [FinanceController::class, 'store']);

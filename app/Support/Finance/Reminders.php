@@ -2,6 +2,7 @@
 
 namespace App\Support\Finance;
 
+use App\Models\Event;
 use App\Models\Invoice;
 use App\Support\Mail\Composer;
 use App\Support\Settings;
@@ -10,9 +11,28 @@ use Illuminate\Support\Facades\DB;
 /**
  * Payment reminders (RM01–RM04): a friendly reminder some days before the due date (default 3) and reminders
  * after the due date (default after 7 and 21 days). Each reminder is sent once per invoice; paid invoices are skipped.
+ * Invoices of a cancelled event get no reminder and no reminder fee while it is cancelled (V14); the invoices stay, and
+ * the reminders go on when it takes place after all.
  */
 class Reminders
 {
+    /** Whether reminders of the invoice wait because its event – or that of the invoice its fee is for – is cancelled. */
+    public static function held(Invoice $invoice): bool
+    {
+        if ($invoice->event_id !== null && $invoice->relationLoaded('event') && $invoice->event !== null) {
+            return $invoice->event->status === 'cancelled';
+        }
+        $eventId = $invoice->event_id ?? ($invoice->fee_for_id !== null ? Invoice::query()->whereKey($invoice->fee_for_id)->value('event_id') : null);
+
+        return $eventId !== null && Event::query()->whereKey($eventId)->where('status', 'cancelled')->exists();
+    }
+
+    /** @return int open invoices of the event whose reminders wait while it is cancelled */
+    public static function heldFor(Event $event): int
+    {
+        return Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->count();
+    }
+
     /** @return int number of reminders queued (everything that is due) */
     public function run(): int
     {
@@ -30,7 +50,7 @@ class Reminders
         $invoices = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->whereNotNull('due_on')->with('event', 'payer')->get();
         foreach ($invoices as $invoice) {
             $due = $this->due($invoice);
-            if ($due !== null && $invoice->payer !== null
+            if ($due !== null && $invoice->payer !== null && ! self::held($invoice)
                 && ! DB::table('invoice_reminders')->where('invoice_id', $invoice->id)->where('kind', $due[0])->where('days', $due[1])->exists()) {
                 $result[] = ['invoice' => $invoice, 'kind' => $due[0], 'days' => $due[1]];
             }
@@ -42,7 +62,7 @@ class Reminders
     public function send(Invoice $invoice, string $kind, int $days): bool
     {
         $payer = $invoice->payer;
-        if ($payer === null || ! in_array($invoice->status, ['issued', 'partially_paid'], true)) {
+        if ($payer === null || ! in_array($invoice->status, ['issued', 'partially_paid'], true) || self::held($invoice)) {
             return false;
         }
         if (DB::table('invoice_reminders')->insertOrIgnore(['invoice_id' => $invoice->id, 'kind' => $kind, 'days' => $days, 'sent_at' => now()]) === 0) {

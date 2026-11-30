@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\People\Pages;
 
 use App\Filament\Resources\People\PersonResource;
+use App\Filament\Support\CalendarLinkAction;
 use App\Filament\Support\LoginActions;
 use App\Filament\Support\NewsletterAction;
 use App\Models\Person;
@@ -41,6 +42,7 @@ class ViewPerson extends ViewRecord
                     $this->redirect(route('portal'));
                 }),
             NewsletterAction::make(), // R26
+            CalendarLinkAction::make(), // V14: end the link of the personal calendar feed
             Action::make('timeline')->label(__('people.timeline'))->icon('heroicon-o-clock')->color('gray')->url(fn () => PersonResource::getUrl('timeline', ['record' => $this->getRecord()])),
             // Login link, links in mails, child before the minimum age, emergency lock (0.34).
             ...LoginActions::all(),

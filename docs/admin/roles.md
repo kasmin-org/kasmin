@@ -162,9 +162,11 @@ are set to own events, also in existing installations; an administrator can chan
 
 Own events are events
 
-- the role was assigned for (*Person → Roles → Event*), and
+- the role was assigned for (*Person → Roles → Event*),
 - the person takes part in as team member or junior counsellor. Somebody who only registered itself does not count until the team
-  confirms it.
+  confirms it, and
+- the person **organises** (field *Organiser* of the event, 0.35) – for the areas *Events* and *People* only; *Safety*,
+  *Finance* and the others need the role for the event or a confirmed place in the team.
 
 They count until 180 days after the end (*Administration → Organisation → Own events: days of access after the end*). People with such a role see these events, their participants and the legal guardians of these,
 the lists, and the schedule. Registrations a child made itself do not show its legal guardians. Everything else is closed: other events,
@@ -173,3 +175,11 @@ groups, imports, statistics, mailings, the to-do list, and searching for other p
 
 **Counsellors** have no admin interface. They find *My events (team)* in the portal, with participants, contacts, bus list and
 birthdays. Every view is logged, and a link in a mail is not enough to open it.
+
+## Create own events (delegation)
+
+The switch **May create own events** of a role (*Administration → Roles*) lets people enter events with themselves as
+organiser and edit only these – e.g. the leaders of groups or circles. The standard role **Event organiser** has it (own events
+only, *People: view*, *Events: edit*). Editing **all** events stays *Events: edit* with *Counts for: everything*; administrators
+and these roles enter any person as organiser. The right can also be given through a group. Details, examples and the REST/MCP
+rules: [Recurring dates, calendars and organisers](calendar.md#delegating-the-right-may-create-own-events).

@@ -66,6 +66,7 @@ class McpParityTest extends TestCase
         // A tool answer is text; a file would have to go through the assistant and its provider.
         'GET /event-documents/{document}/download' => 'binary file download',
         'GET /invoices/{invoice}/pdf' => 'binary PDF; the data of the invoice is in get_invoice',
+        'GET /events/{event}/lists/{key}/export' => 'binary file (PDF, XLSX, CSV); the rows of the list are in get_event_list',
         'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
         // The signing secret is shown exactly once and belongs to the human who sets up the receiving system; an
         // assistant must also not be able to send data of the organisation to an address of its choice.
@@ -130,6 +131,16 @@ class McpParityTest extends TestCase
         'people:read' => ['get_login'],
         'people:write' => ['set_early_login'],
         'logins:write,approvals:decide' => ['lock_login', 'unlock_login'],
+    ];
+
+    /**
+     * The tools of 0.35 for recurring dates and calendar feeds (V14), by the scopes they need via MCP.
+     */
+    private const CALENDAR_TOOLS = [
+        'events:read' => ['list_recurrences', 'get_recurrence', 'get_calendar_addresses'],
+        'events:write' => ['create_recurrence', 'update_recurrence', 'apply_to_recurrence', 'delete_recurrence'],
+        'people:read' => ['get_calendar_link'],
+        'people:write' => ['revoke_calendar_link'],
     ];
 
     private Person $user;
@@ -342,7 +353,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(82, $new);
-        $this->assertCount(233, $names);
+        $this->assertCount(242, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -714,6 +725,24 @@ class McpParityTest extends TestCase
         // Locking also needs approvals:decide via MCP.
         $this->assertNotContains('lock_login', $this->listed($this->token(['people:read', 'logins:write'])));
         $this->assertNull($this->user->refresh()->login_locked_at);
+    }
+
+    public function test_tools_of_the_calendar_are_listed_by_scope(): void
+    {
+        $scopes = array_values(array_unique(explode(',', implode(',', array_keys(self::CALENDAR_TOOLS)))));
+        $all = $this->listed($this->token($scopes));
+        $without = $this->listed($this->token(['automations:run']));
+        $reader = $this->listed($this->token(['events:read']));
+        $none = $this->token(['automations:run']);
+        foreach (self::CALENDAR_TOOLS as $needed => $tools) {
+            foreach ($tools as $name) {
+                $this->assertContains($name, $all, "{$name} is offered with its scopes");
+                $this->assertNotContains($name, $without, "{$name} is hidden without {$needed}");
+                $this->assertSame($needed === 'events:read', in_array($name, $reader, true), "{$name} with events:read only");
+                $this->assertNotContains($name, $needed === 'people:write' ? $this->listed($this->token(['people:read'])) : [], "{$name} needs people:write");
+                $this->refused($none, $name, ['id' => 1, 'event' => 'x', 'person' => 'x', 'frequency' => 'weekly', 'count' => 2, 'scope' => 'all', 'from' => '2027-01-01'], 'refused without its scope');
+            }
+        }
     }
 
     public function test_accounting_tools_by_scope_and_a_year_through_them(): void

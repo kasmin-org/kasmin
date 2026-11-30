@@ -169,7 +169,8 @@ Example: `POST /people/{id}/memberships` with `{"type": "Regular member (team, b
 
 Reading with `people:read`, changing with the own scope `roles:write`.
 
-- `GET /roles` – all roles; `admin` says whether the role may use the admin interface.
+- `GET /roles` – all roles; `admin` says whether the role may use the admin interface, `own_events_only` whether it counts for
+  the own events only, `create_own_events` whether it may create own events (V14).
 - `GET /people/{id}/roles` – the roles of a person with their period.
 - `POST /people/{id}/roles` (`role` = id or name, `event` only for roles that count for the own events, `starts_on`,
   `ends_on`) and `DELETE /people/{id}/roles/{number}`.
@@ -188,7 +189,8 @@ Reading with `people:read`, changing with the own scope `roles:write`.
 Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` with the fields of the event form: basic data (title, dates,
-  status, `series_id`, registration window, place, contact, `bus_booked`, `bus_seats`) and `roles` (`role`,
+  status – also `cancelled` –, `series_id`, `organiser` = the id of a person or `null`, registration window, place, contact,
+  `bus_booked`, `bus_seats`) and `roles` (`role`,
   `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `registration_form` = id or name of a form with questions …).
   A booked bus needs its number of seats. The answer has `bus` with `riders`, `cars`, `free`, `over`,
   `adults_on_bus` and `children_by_car`. The image is set in the admin interface.
@@ -231,6 +233,18 @@ Scopes `events:read` / `events:write`.
   somebody on the waitlist; `POST /events/{id}/reserve-places/release` (`role`, `count`, `reason`) gives reserve
   places that are not needed to the waitlist.
 - `GET /events/{id}/schedule` – the dates of the event, the automations planned before and after it and their runs.
+- Organiser (V14): `GET /events?organiser={person}` and `?series={number}` filter the list; the answer has `organiser`
+  (`id`, `name`) and `recurrence` (`id`, `day`). A token acts for an administrator and may enter any person; the rules of
+  the right *May create own events* are checked when the event is saved ([details](calendar.md#the-organiser-of-an-event)).
+- Recurring dates (V14, [details](calendar.md#rest-api-and-mcp)): `GET|POST /recurrences` (`event`, `frequency`, `interval`,
+  `weekdays`, `monthly_by`, `month_day`, `week_of_month`, `weekday`, `until` or `count`, `dry_run`),
+  `GET|PATCH|DELETE /recurrences/{number}` (`PATCH`: `from` and the rule – answers `added`, `removed`, `kept`; `DELETE`: single
+  events again), `POST /recurrences/{number}/apply` (`event`, `scope` = `following` or `all`, `fields`, `configuration`,
+  `dry_run`).
+- Calendars (V14, [details](calendar.md#calendar-feeds)): `GET /calendar` – the addresses of the public feed and of the list of
+  dates, in all and per series; `GET /people/{id}/calendar-link` (`people:read`) – whether the person has a personal feed and
+  when it was last used; `DELETE /people/{id}/calendar-link` (`people:write`) ends it. The secret address is never shown and
+  only made by the person in the portal.
 
 Example: `POST /events/{id}/offers` with `{"person": "01J…", "role": "child", "until": "2027-05-31", "reason": "Sibling of a counsellor"}`.
 
@@ -260,6 +274,10 @@ Scopes `events:read` / `events:write`.
 - The lists from the safety sheet – `emergency`, `kitchen`, `medical`, `medication`, `insurance`, `swimmers`,
   `consents`, `changes` – are confidential: they need `health:read` in addition, and every read is recorded in the
   audit log (`list.viewed`), as in the admin interface.
+- The attendance list (`attendance`, V12, [details](lists.md#attendance-list-to-sign)) takes `columns` (the keys are in
+  `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
+- `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices; logged as
+  `list.exported`.
 
 ### Groups
 
@@ -659,7 +677,9 @@ the first one is still running you get 409.
 ## Public events and forms
 
 Without a token, for your own website: `GET /api/v1/public/events`, `GET /api/v1/public/forms/{name}` and
-`POST /api/v1/public/forms/{name}`. Only events with a public page and active forms are available. Sending a form only sends the
+`POST /api/v1/public/forms/{name}`. Only events with a public page and active forms are available. The events have
+`organiser`, `series`, `series_id` and `recurrence` and can be filtered with `?series=3,5` and `?recurrence=7`; the same events
+as a calendar feed and as a list to embed: [Calendars](calendar.md#calendar-feeds). Sending a form only sends the
 confirmation mail, and the answer is the same for known and unknown addresses. A question on a custom field is
 described like a question of the field's type (`text`, `number`, `date`, `select` with its `choices`, `multiselect`).
 
@@ -687,6 +707,8 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Events | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (whole event form: bus, prices, payment plan) | `events:read` / `events:write` |
 | Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
+| Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
+| Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Registration rounds, documents | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
@@ -721,12 +743,15 @@ Not available via MCP, on purpose:
 
 - **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the receipt file of a booking,
   the files of an accounting report, of the report pack and of the export for the tax adviser (`get_report`, `get_report_pack` and
-  `export_journal` answer with the tables). A tool call carries JSON only; use the admin interface or the REST API.
+  `export_journal` answer with the tables), the files of the lists of an event (`get_event_list` answers with the table, also
+  the attendance list). A tool call carries JSON only; use the admin interface or the REST API.
 - **Creating a webhook, a new signing secret, a new address of a webhook**: the secret is shown once and belongs
   to the person who sets up the receiving system, and an assistant must not send data of the organisation to an
   address of its choice. `update_webhook` renames, changes the events and switches a webhook on or off.
 - Settings that the REST API does not offer either (bank data, public address, mail test mode, embedding, the AI
   setting itself), API tokens, and the own notification settings of a person (interface only).
+- **The secret address of a personal calendar feed**: only the person makes it in the portal; `get_calendar_link` says whether
+  there is one, `revoke_calendar_link` ends it.
 
 ### What an assistant cannot do
 
@@ -862,13 +887,16 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Groups, members | yes | yes | yes | – |
 | Group waitlist | yes | no | no | both |
 | Event series, event templates | yes | yes | yes | – |
+| Organiser, right to create own events | yes | yes (a token is an administrator: any person) | yes | the switch of a role only in the interface, like all of its permissions |
+| Recurring dates: repeat, change for several dates, new rule, single events | yes | yes | yes | – |
+| Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
 | Registration, participants, travel | yes | yes | yes | – |
 | Offers, reserve places, waitlist flags | yes | part (offers, reserve places) | part (as REST) | REST and MCP: waitlist flags and skipping |
 | Groups, rooms, duties of an event | yes | yes | yes | – |
-| Lists of an event (participants, bus, kitchen …) | yes | yes (JSON; health lists need health:read) | yes (health lists only with "All data") | files (PDF, XLSX) only in the interface |
+| Lists of an event (participants, attendance list, bus, kitchen …) | yes | yes (JSON and files; health lists need health:read) | yes (JSON; health lists only with "All data") | n/a for MCP: files |
 | Confirmation of participation (PDF) | yes | no | no | REST |
 | Forms: definition | yes | yes | yes | – |
 | Forms: answers of a person | yes | yes | yes (confidential answers only with "All data") | – |

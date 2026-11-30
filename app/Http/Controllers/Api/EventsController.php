@@ -11,6 +11,7 @@ use App\Models\Form;
 use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Participation;
+use App\Models\Person;
 use App\Support\Api\Presenter;
 use App\Support\Automations\Schedule;
 use App\Support\Events\Bus;
@@ -34,11 +35,14 @@ use Illuminate\Validation\ValidationException;
  */
 class EventsController extends ApiController
 {
-    /** Events, newest first; filter by status. In pages (page, per_page up to 200, default 50). */
+    /** Events, newest first; filter by status, organiser (id of a person) and series (id). In pages (page, per_page up to 200, default 50). */
     public function index(Request $request): JsonResponse
     {
         $this->scope('events:read');
-        $page = Event::query()->with('series')->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+        $organiser = $request->query('organiser');
+        $page = Event::query()->with('series', 'organiser')->when($request->query('status'), fn ($q, $s) => $q->where('status', $s))
+            ->when(is_string($organiser) && $organiser !== '', fn ($q) => $q->whereIn('organiser_id', Person::query()->select('id')->where('public_id', (string) $organiser)))
+            ->when(is_numeric($request->query('series')), fn ($q) => $q->where('event_series_id', (int) $request->query('series')))
             ->orderByDesc('starts_at')->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Event $e) => Presenter::event($e))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
@@ -53,7 +57,7 @@ class EventsController extends ApiController
     }
 
     /**
-     * Creates an event with the fields of the event form: basic data (incl. bus_booked and bus_seats), roles
+     * Creates an event with the fields of the event form: basic data (incl. bus_booked and bus_seats, organiser – the id of a person), roles
      * (capacity, ages, price, registration_form), the sibling discount, cancellation fee and text, reminder days,
      * prices by age or date (prices) and the payment plan (installments). With "template" (id of an event
      * template) or "copy_of" (id of an event), "title" and "starts_at" the event is a copy with everything that is
@@ -296,6 +300,7 @@ class EventsController extends ApiController
         $data = $request->validate([
             'title' => [$need, 'string', 'max:200'],
             'series_id' => ['sometimes', 'nullable', 'integer', 'exists:event_series,id'],
+            'organiser' => ['sometimes', 'nullable', 'string', 'max:40'], // id of a person (V14)
             'status' => $template ? ['sometimes', Rule::in(['draft'])] : ['sometimes', Rule::in(Event::STATUSES)],
             'starts_at' => [$need, 'date'],
             'ends_at' => [$need, 'date'],
@@ -380,6 +385,15 @@ class EventsController extends ApiController
         if (array_key_exists('series_id', $data)) {
             $data['event_series_id'] = $data['series_id'];
             unset($data['series_id']);
+        }
+        if (array_key_exists('organiser', $data)) {
+            // Who may be entered is checked when the event is saved (App\Support\Events\Organisers).
+            $organiser = $data['organiser'] !== null ? Person::query()->where('public_id', (string) $data['organiser'])->whereNull('anonymised_at')->value('id') : null;
+            if ($data['organiser'] !== null && $organiser === null) {
+                throw ValidationException::withMessages(['organiser' => ['Unknown person: give the id of a person.']]);
+            }
+            $data['organiser_id'] = $organiser;
+            unset($data['organiser']);
         }
         if (array_key_exists('cost_center', $data)) {
             // BREAKING (0.33): an event books on the cost centre of its series.

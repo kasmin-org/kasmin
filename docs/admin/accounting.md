@@ -1012,9 +1012,18 @@ income and expenditure account shows the deposits on the cost centre of their se
 pays it back after a cancellation) is money that comes back: it reduces the expenditure of the year it comes in.
 
 **Have your tax adviser confirm this treatment** when checking the export (see [Export for the tax adviser](#export-for-the-tax-adviser)):
-it is our reading of the cash principle for associations in Austria. Before 0.42 deposits stood under *other receipts and payments*
-(a supplier invoice as *Payables to suppliers*, a typed booking as *Prepaid expenses*); the report of every year, also of a closed
-one, now shows them as expenditure or income – the bookings themselves are unchanged.
+it is our reading of the cash principle for associations in Austria.
+
+**Closed periods stay as they were presented.** Before 0.42 deposits stood under *other receipts and payments* (a supplier invoice
+as *Payables to suppliers*, a typed booking as *Prepaid expenses*). A period that was already **closed** when the update to 0.42 ran
+keeps exactly that view – a closing that was presented never changes. Periods that were open then, and every period created later,
+show deposits as expenditure or income. The bookings themselves are the same either way; a closed period reopened later keeps its
+earlier view.
+
+| Period at the update to 0.42 | Deposit of 1,000.00 paid in it |
+|---|---|
+| closed (e.g. 2026) | *other receipts and payments*: *Payables to suppliers* −1,000.00 – as presented |
+| open (e.g. 2027) or created later | *Accommodation* 1,000.00 expenditure |
 
 ### Statement of assets
 

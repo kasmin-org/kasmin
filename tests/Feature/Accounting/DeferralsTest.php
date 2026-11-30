@@ -34,8 +34,10 @@ use App\Support\Install\Defaults;
 use App\Support\Reports\Statistics;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -389,6 +391,17 @@ class DeferralsTest extends TestCase
         $this->assertSame([100000, -40000], [$this->expense('Accommodation', '2029'), $this->expense('Income from events', '2029')], 'the income statement of 2029 has them');
         $this->assertSame(['Accommodation' => 100000, 'Food' => 20000], app(Statistics::class)->costs($this->camp)['costs_by_account']);
         $this->assertSame((int) JournalLine::query()->sum('debit_cents'), (int) JournalLine::query()->sum('credit_cents'), 'debit = credit');
+
+        // A period closed before the update to 0.42 keeps the view it was presented with: the migration marks it, its report
+        // shows the deposits under other receipts and payments; open periods and later ones use the new view.
+        Schema::table('periods', fn (Blueprint $table) => $table->dropColumn('deposits_cash_basis'));
+        (require database_path('migrations/2027_08_30_100100_add_deposits_cash_basis_to_periods.php'))->up();
+        $this->assertSame(['2027' => false, '2028' => true, '2029' => true], Period::query()->orderBy('starts_on')->pluck('deposits_cash_basis', 'name')->map(fn ($v) => (bool) $v)->all());
+        $old = $rows($y2027);
+        $this->assertSame([0, 0, -100000, -20000, 0], [$old['Total expenditure'], $old['Total income'], $old['Payables to suppliers'], $old['Prepaid expenses'], $old['Check (must be 0)']]);
+        $this->assertArrayNotHasKey('Accommodation', $old);
+        $this->assertSame([0, 0], [$rows(Period::query()->where('name', '2029')->firstOrFail())['Total expenditure'], $rows(Period::query()->where('name', '2029')->firstOrFail())['Check (must be 0)']]);
+        $this->assertSame(true, Period::query()->create(['name' => '2030', 'starts_on' => '2030-01-01', 'ends_on' => '2030-12-31'])->refresh()->deposits_cash_basis, 'a new period uses the new view');
     }
 
     public function test_the_page_rest_and_mcp(): void

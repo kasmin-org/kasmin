@@ -20,6 +20,7 @@ use Illuminate\Support\Carbon;
  * @property Carbon|null $closed_at
  * @property int|null $closed_by_id
  * @property string|null $reopened_reason
+ * @property bool|null $deposits_cash_basis deposits count on their real account in the income and expenditure account (Q37, 0.42); false for periods closed before
  */
 class Period extends Model
 {
@@ -29,7 +30,7 @@ class Period extends Model
 
     protected function casts(): array
     {
-        return ['starts_on' => 'date', 'ends_on' => 'date', 'closed_at' => 'datetime'];
+        return ['starts_on' => 'date', 'ends_on' => 'date', 'closed_at' => 'datetime', 'deposits_cash_basis' => 'boolean'];
     }
 
     public function isClosed(): bool

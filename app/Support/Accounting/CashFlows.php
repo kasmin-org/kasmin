@@ -72,11 +72,12 @@ final class CashFlows
 
     /**
      * The movements of the money accounts from $from to $to (inclusive) and their balances at the start and the end.
-     * The start includes the opening bookings dated in the period.
+     * The start includes the opening bookings dated in the period. $depositsCashBasis: deposits count on their real account
+     * (Q37, 0.42) – false for a period closed before 0.42, whose report stays as it was presented.
      *
      * @return array{flows: list<Flow>, start: array<int, int>, end: array<int, int>}
      */
-    public function between(Carbon $from, Carbon $to): array
+    public function between(Carbon $from, Carbon $to, bool $depositsCashBasis = true): array
     {
         $this->pools = [];
         $this->known = [];
@@ -101,7 +102,7 @@ final class CashFlows
                 'journal_lines.account_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents', 'journal_lines.cost_center_id', 'journal_lines.fund_id', 'journal_lines.person_id',
                 'journal_lines.deferred_account_id'])
             ->cursor();
-        $deferral = array_flip(Deferrals::accountIds());
+        $deferral = $depositsCashBasis ? array_flip(Deferrals::accountIds()) : [];
         foreach ($rows as $row) {
             $date = substr((string) $row->date, 0, 10);
             // A deposit (Q37, 0.42): on a cash basis a line on "Prepaid expenses" or "Deferred income" counts on its real account

@@ -1041,9 +1041,18 @@ Lagerhaus sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermind
 
 **Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn sie den Export prüft (siehe
 [Export für die Steuerberatung](#export-für-die-steuerberatung)): Sie ist unser Verständnis des Zufluss-Prinzips für Vereine in
-Österreich. Vor 0.42 standen Anzahlungen unter *sonstige Ein- und Auszahlungen* (eine Eingangsrechnung als *Verbindlichkeiten aus
-Lieferungen*, eine eingegebene Buchung als *Geleistete Anzahlungen*); der Bericht jedes Jahres, auch eines abgeschlossenen, zeigt sie jetzt
-als Ausgabe oder Einnahme – die Buchungen selbst sind unverändert.
+Österreich.
+
+**Abgeschlossene Perioden bleiben, wie sie vorgelegt wurden.** Vor 0.42 standen Anzahlungen unter *sonstige Ein- und Auszahlungen* (eine
+Eingangsrechnung als *Verbindlichkeiten aus Lieferungen*, eine eingegebene Buchung als *Geleistete Anzahlungen*). Eine Periode, die beim
+Update auf 0.42 schon **abgeschlossen** war, zeigt genau das weiter – ein vorgelegter Abschluss ändert sich nie. Perioden, die damals offen
+waren, und jede später angelegte zeigen Anzahlungen als Ausgabe oder Einnahme. Die Buchungen selbst sind in beiden Fällen dieselben; eine
+später wiedereröffnete alte Periode behält ihre frühere Darstellung.
+
+| Periode beim Update auf 0.42 | Darin bezahlte Anzahlung von 1.000,00 |
+|---|---|
+| abgeschlossen (z. B. 2026) | *sonstige Ein- und Auszahlungen*: *Verbindlichkeiten aus Lieferungen* −1.000,00 – wie vorgelegt |
+| offen (z. B. 2027) oder später angelegt | *Unterkunft* 1.000,00 Ausgabe |
 
 ### Vermögensübersicht
 

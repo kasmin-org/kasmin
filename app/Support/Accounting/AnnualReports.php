@@ -28,7 +28,7 @@ class AnnualReports
      */
     public function incomeAndExpenditure(Period $period, ?CostCenter $center = null): ListTable
     {
-        $data = $this->cash->between($period->starts_on, $period->ends_on);
+        $data = $this->cash->between($period->starts_on, $period->ends_on, $period->deposits_cash_basis !== false);
         $totals = $this->totals($data['flows'], $center);
         $accounts = Account::query()->orderBy('sort')->orderBy('name')->get()->keyBy('id');
         $rows = [];
@@ -86,7 +86,7 @@ class AnnualReports
      */
     public function figures(Period $period): array
     {
-        $data = $this->cash->between($period->starts_on, $period->ends_on);
+        $data = $this->cash->between($period->starts_on, $period->ends_on, $period->deposits_cash_basis !== false);
         $types = Account::query()->pluck('type', 'id')->all();
         $figures = ['income' => 0, 'expense' => 0, 'other' => 0];
         foreach ($this->totals($data['flows']) as $key => $cents) {

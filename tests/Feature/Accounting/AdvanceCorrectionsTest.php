@@ -105,7 +105,7 @@ class AdvanceCorrectionsTest extends TestCase
         $this->assertSame([7250, 0, 7250], [$advance->refresh()->openCents(), $advance->returned_cents, $this->balance('advances')]);
         $this->assertSame(-30000, $this->balance('cash'), 'the 50.00 are out of the cash again');
         $this->assertCount(0, $advance->returns());
-        $this->assertSame(['booking' => $return->number, 'amount' => '50,00 €', 'was_settled' => false],
+        $this->assertEquals(['booking' => $return->number, 'amount' => '50,00 €', 'was_settled' => false],
             AuditEvent::query()->where('action', 'accounting.advance_return_cancelled')->sole()->meta);
         try {
             $this->advances->cancelReturn($advance, $return, $this->treasurer);

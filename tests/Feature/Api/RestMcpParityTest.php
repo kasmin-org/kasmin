@@ -456,7 +456,8 @@ class RestMcpParityTest extends TestCase
         $restHealth = $make(['people:read', 'health:read', 'finance:write'], false);
         $aiHealth = $make(['people:read', 'health:read', 'finance:write'], true);
         $plain = $make(['people:read'], false);
-        foreach ([['non_confidential', false], ['all', true]] as [$setting, $aiKeepsHealth]) {
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        foreach (['non_confidential', 'all'] as $setting) {
             Schema::table('api_tokens', fn (Blueprint $table) => $table->dropColumn('safety_data'));
             foreach ([$restHealth, $aiHealth] as $id) {
                 DB::table('api_tokens')->where('id', $id)->update(['scopes' => json_encode(['people:read', 'health:read', 'finance:write'])]);
@@ -468,10 +469,17 @@ class RestMcpParityTest extends TestCase
             // A token without the switch for AI assistants keeps health data and SEPA files (as before via REST).
             $this->assertTrue($tokens[$restHealth]->safety_data);
             $this->assertEquals(['people:read', 'health:read', 'finance:write', 'finance:sepa'], $tokens[$restHealth]->scopes);
-            // A token for AI assistants keeps what it could do via MCP: health data only with "All data", never SEPA files.
-            $this->assertSame($aiKeepsHealth, $tokens[$aiHealth]->safety_data, $setting);
+            // A token for AI assistants keeps what it could do via MCP: health data while the setting is "All data" – also when
+            // it is changed to "All data" only after the update –, never SEPA files.
+            $this->assertTrue($tokens[$aiHealth]->safety_data, $setting);
             $this->assertEquals(['people:read', 'health:read', 'finance:write'], $tokens[$aiHealth]->scopes);
             $this->assertEquals([false, ['people:read']], [$tokens[$plain]->safety_data, $tokens[$plain]->scopes]);
+        }
+        // The AI token with health:read reads health and safety data exactly while the setting is "All data".
+        DB::table('api_tokens')->where('id', $aiHealth)->update(['token_hash' => hash('sha256', 'kas_old-assistant')]);
+        foreach (['non_confidential' => 403, 'all' => 200] as $setting => $status) {
+            Settings::set('ai_processing', $setting);
+            $this->withToken('kas_old-assistant')->getJson("/api/v1/people/{$robin->public_id}/emergency-contacts")->assertStatus($status);
         }
     }
 }

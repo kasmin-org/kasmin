@@ -68,10 +68,10 @@ verwendet wird (REST und MCP gleich, seit 0.40):
 
 Scopes und Schalter werden beim Erstellen gewählt; um sie zu ändern, erstellen Sie ein neues Token und widerrufen das alte.
 `GET /me` (MCP `whoami`) zeigt `scopes`, `mcp` und `safety_data`. Tokens aus einer Version vor 0.40 hat das Update so
-eingestellt, dass sie können, was sie vorher konnten: Ein Token ohne KI-Schalter bekam den Schalter *Gesundheits- und
-Sicherheitsdaten*, wenn es `health:read` oder `health:write` hatte, und `finance:sepa`, wenn es `finance:write` hatte; ein Token
-für KI-Assistenten bekam den Schalter nur, wenn die KI-Einstellung auf „Alle Daten“ stand, und nie `finance:sepa` (über MCP
-machte es keine SEPA-Dateien).
+eingestellt, dass sie können, was sie vorher konnten: Jedes Token bekam den Schalter *Gesundheits- und Sicherheitsdaten*, wenn
+es `health:read` oder `health:write` hatte (ein Token für KI-Assistenten liest solche Daten weiter nur, solange die
+KI-Einstellung auf „Alle Daten“ steht, wie bisher über MCP), und ein Token ohne KI-Schalter bekam `finance:sepa`, wenn es
+`finance:write` hatte; ein Token für KI-Assistenten bekam kein `finance:sepa` (über MCP machte es keine SEPA-Dateien).
 
 ## REST-API v1
 

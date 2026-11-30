@@ -67,9 +67,10 @@ Besides the scopes, the dialog **Create token** has two switches. They belong to
 
 Scopes and switches are chosen when the token is created; to change them, create a new token and revoke the old one.
 `GET /me` (MCP `whoami`) shows `scopes`, `mcp` and `safety_data`. Tokens of a version before 0.40 were set by the update so
-that they can do what they could before: a token without the AI switch got the switch *Health and safety data* when it
-had `health:read` or `health:write`, and `finance:sepa` when it had `finance:write`; a token for AI assistants got the switch
-only while the AI setting was "All data", and never `finance:sepa` (it made no SEPA files via MCP).
+that they can do what they could before: every token got the switch *Health and safety data* when it had `health:read` or
+`health:write` (a token for AI assistants still reads such data only while the AI setting is "All data", as before via MCP),
+and a token without the AI switch got `finance:sepa` when it had `finance:write`; a token for AI assistants got no
+`finance:sepa` (it made no SEPA files via MCP).
 
 ## REST API v1
 

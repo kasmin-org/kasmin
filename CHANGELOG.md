@@ -20,7 +20,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **BREAKING – Health and safety data are a switch of the token:** `health:read` and `health:write` count only with the new
   switch *Health and safety data* (dialog *Create token*, column in the list, `safety_data` in `GET /me`), for a token for AI
   assistants also only while *AI processing allowed* is "All data" – on REST as on MCP. The update keeps what existing tokens
-  could do (without the AI switch: on when they have a health scope; with it: on only when the setting is "All data").
+  could do: the switch is on when they have a health scope (a token for AI assistants still needs "All data" at the time of
+  the request, also when the setting is changed after the update).
 - **BREAKING – SEPA files need the new scope `finance:sepa`:** `sepa_xml` of `POST /expense-claims/pay` and `sepa` of the
   supplier payments only with it (without it the payout is only recorded, `sepa` is refused with 403), on REST as on MCP.
   Only a human gives it, when creating a token. The update gives it to existing tokens with `finance:write` and without the

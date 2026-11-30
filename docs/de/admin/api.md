@@ -860,7 +860,7 @@ den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern 
   nur auf ausdrücklichen Wunsch eines Menschen zu handeln.
 
 Über MCP erstellt Kasmin außerdem keine SEPA-Datei: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), und
-`pay_expense_claims` von einem Bankkonto erfasst nur die Auszahlung – der Assistent erfasst, was ein Mensch bezahlt hat, denn eine
+`pay_expense_claims` von einem Bankkonto erfasst nur die Auszahlung als *bereits überwiesen* (ein Tag bis heute, 0.41) – der Assistent erfasst, was ein Mensch bezahlt hat, denn eine
 dafür erstellte Datei bekäme niemand.
 
 Diese Grenzen gelten nur für MCP; in der REST-API genügen `automations:write`, `settings:write`, `roles:write`, `logins:write` und

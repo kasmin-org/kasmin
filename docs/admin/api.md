@@ -832,7 +832,8 @@ change the name, trigger and settings of an automation and to switch it on or of
   wish of a human.
 
 Kasmin also makes no SEPA file via MCP: `pay_supplier_invoice(s)` with `sepa` is refused (422), and `pay_expense_claims` from a
-bank account only records the payout – the assistant records what a human has paid, as nobody would get a file made for it.
+bank account only records the payout as *already transferred* (a day up to today, 0.41) – the assistant records what a human
+has paid, as nobody would get a file made for it.
 
 These limits apply to MCP only; in the REST API `automations:write`, `settings:write`, `roles:write`, `logins:write` and
 `finance:write` are enough.

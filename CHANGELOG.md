@@ -15,7 +15,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **Pay out expense claims without a SEPA file (Q34):** *Pay out* asks how – *Create a SEPA file*, *Already transferred
   (online banking)* or *Paid in cash* – with the bank or cash account that fits and the day (up to today without a file).
   Booked and mailed like every payout; the bank reconciliation matches the statement line with it. REST: `way` (`sepa`,
-  `transferred`, `cash`) on `POST /expense-claims/pay`; MCP: `way` on `pay_expense_claims`.
+  `transferred`, `cash`) on `POST /expense-claims/pay`; MCP: `way` on `pay_expense_claims` – via MCP a payout from a bank
+  account is recorded as *already transferred*, so its day is today at the latest (before, any day was taken).
 - **A payout of an expense claim that came back (Q33):** *Payout came back* (German *Rückläufer*) on a paid claim, with a
   reason, books the payout back – on the day the money came back, else of the payout, while that period is open, else
   today –; the claim is approved again and can be paid out anew, also to a corrected IBAN; the person gets a mail; logged as

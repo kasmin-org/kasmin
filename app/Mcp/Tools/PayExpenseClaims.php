@@ -31,7 +31,7 @@ class PayExpenseClaims extends ApiTool
         return [
             'claims' => $schema->array()->items($schema->integer())->description('ids of approved expense claims')->required(),
             'account' => $schema->string()->description('id of a bank or cash account, or "bank" or "cash"')->required(),
-            'date' => $schema->string()->description('day of the payout YYYY-MM-DD')->required(),
+            'date' => $schema->string()->description('day of the payout YYYY-MM-DD, today at the latest (the money was already transferred or handed over)')->required(),
             'way' => $schema->string()->description('transferred (already transferred in online banking, from a bank account) or cash (handed over, from a cash account); default from the account. No SEPA file is made via MCP.'),
         ];
     }

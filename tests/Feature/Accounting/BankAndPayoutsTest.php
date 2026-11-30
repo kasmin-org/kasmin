@@ -351,6 +351,20 @@ class BankAndPayoutsTest extends TestCase
         $this->assertSame(0, TransferBatch::query()->count());
     }
 
+    /** Via MCP a payout from a bank account is recorded as already transferred – with the same rules as over REST. */
+    public function test_via_mcp_a_payout_is_recorded_with_the_rules_of_already_transferred(): void
+    {
+        $kim = $this->claim();
+        $mcp = $this->token(mcp: true);
+        $this->assertStringContainsString('today at the latest', $this->tool($mcp, 'pay_expense_claims', ['claims' => [$kim->id], 'account' => 'bank', 'date' => '2027-07-20'], error: true)['message']);
+        $this->assertStringContainsString('only from a cash account', $this->tool($mcp, 'pay_expense_claims', ['claims' => [$kim->id], 'account' => 'cash', 'date' => '2027-07-10', 'way' => 'sepa'], error: true)['message']);
+        $this->withToken($this->token())->postJson('/api/v1/expense-claims/pay', ['claims' => [$kim->id], 'account' => 'cash', 'date' => '2027-07-10', 'way' => 'sepa'])->assertStatus(422);
+        $this->assertSame('approved', $kim->refresh()->status);
+        $this->assertSame('paid', $this->tool($mcp, 'pay_expense_claims', ['claims' => [$kim->id], 'account' => 'bank', 'date' => '2027-07-14'])['data'][0]['status'] ?? null);
+        $this->assertSame(['2027-07-14', 0], [$kim->refresh()->paid_on?->toDateString(), TransferBatch::query()->count()]);
+        $this->assertSame('transferred', AuditEvent::query()->where('action', 'expense_claims.paid')->latest('id')->firstOrFail()->meta['way'] ?? null);
+    }
+
     // ---------------------------------------------------------------- Q33
 
     public function test_a_payout_that_never_reached_the_bank_is_booked_back_and_paid_anew(): void

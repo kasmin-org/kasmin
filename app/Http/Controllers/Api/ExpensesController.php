@@ -115,7 +115,8 @@ class ExpensesController extends ApiController
      * sepa (from a bank account; the answer has the SEPA file, pain.001, as text in sepa_xml), transferred (from a bank
      * account, already transferred in online banking: no file, a day up to today) or cash (from a cash account, a day up
      * to today); without it, it follows from the account. No money is moved here; the file is uploaded in online banking
-     * by a human. Via MCP no file is made: the payout is only recorded (paid by transfer), as nobody would get the file.
+     * by a human. Via MCP no file is made: the payout is only recorded as already transferred (a day up to today), as
+     * nobody would get the file.
      */
     public function pay(Request $request): JsonResponse
     {
@@ -128,10 +129,11 @@ class ExpensesController extends ApiController
         $claims = ExpenseClaim::query()->whereIn('id', $data['claims'])->get();
         abort_unless($claims->count() === count(array_unique($data['claims'])), 404, 'Unknown expense claim.');
         $way = $data['way'] ?? null;
+        if (ApiContext::viaMcp() && ($way ?? ($account->money === 'cash' ? 'cash' : 'sepa')) === 'sepa') {
+            $way = 'transferred'; // via MCP no file is made: only recorded, with the rules of "already transferred" (Q34)
+        }
         try {
-            $result = ApiContext::viaMcp() && ($way ?? ($account->money === 'cash' ? 'cash' : 'sepa')) === 'sepa'
-                ? app(ExpenseClaims::class)->pay($claims, $account, (string) $data['date'], false, $this->user(), false, 'transferred')
-                : app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['date'], $way, (bool) ($data['per_person'] ?? false), $this->user());
+            $result = app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['date'], $way, (bool) ($data['per_person'] ?? false), $this->user());
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

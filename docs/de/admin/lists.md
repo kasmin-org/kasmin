@@ -33,9 +33,10 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 
 Vereine ohne Sicherheitsblatt – oder Lager, die etwas nur für eine Veranstaltung fragen – fragen *Ernährung* oder
 *Allergien* als Frage der Veranstaltung. Im Formular der Fragen sagt *Verwendung in Listen*, auf welcher Liste eine Frage
-erscheint (*Küche*, *Medizinisches*, *Versicherung*); sie ist dann eine Spalte dieser Liste, nach den Spalten des
+erscheint (*Küche*, *Medizin*, *Versicherung*, *Schwimmen*); sie ist dann eine Spalte dieser Liste, nach den Spalten des
 Sicherheitsblatts, für die Rollen, deren Anmeldung sie fragt (andere zeigen „–“). Die Küchenliste führt eine Person an,
-wenn eine ihrer Spalten etwas sagt – „keine Einschränkung“ und „keine“ zählen nicht:
+wenn eine ihrer Spalten etwas sagt – eine leere Antwort und die Auswahl *Keine* (die Antwort „nichts zu sagen“ einer Auswahl, z. B.
+*Alles* oder *Keine Einschränkung*) zählen nicht:
 
 ```
   Küche – Klausur 2027                  Sicherheitsblatt      Fragen der Veranstaltung

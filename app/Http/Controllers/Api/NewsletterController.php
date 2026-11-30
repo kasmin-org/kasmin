@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Consent;
 use App\Models\Person;
+use App\Support\Audit\Audit;
 use App\Support\Mail\Newsletter;
 use App\Support\Settings;
 use Illuminate\Http\JsonResponse;
@@ -39,8 +40,10 @@ class NewsletterController extends ApiController
         } catch (ValidationException $e) {
             throw ValidationException::withMessages(['form' => $e->errors()[Newsletter::FORM] ?? []]);
         }
-        if (array_key_exists('ask', $data)) {
+        if (array_key_exists('ask', $data) && Settings::bool('newsletter_ask') !== (bool) $data['ask']) {
             Settings::set('newsletter_ask', $data['ask'] ? '1' : '0');
+            // As the newsletter page: every change of the settings is in the audit log.
+            Audit::record('settings.updated', null, ['newsletter_ask' => ['old' => ! $data['ask'], 'new' => (bool) $data['ask']]], ['section' => 'newsletter', 'source' => 'api']);
         }
 
         return $this->settings();
@@ -74,6 +77,10 @@ class NewsletterController extends ApiController
         $on = (bool) $request->validate(['subscribed' => ['required', 'boolean']])['subscribed'];
         if ($on && ! Newsletter::enabled()) {
             throw ValidationException::withMessages(['subscribed' => [(string) __('newsletter.off')]]);
+        }
+        // As on the person page: only a person with an e-mail address can get the newsletter.
+        if ($on && $model->primaryEmail() === null) {
+            throw ValidationException::withMessages(['subscribed' => [(string) __('newsletter.no_email')]]);
         }
         Newsletter::set($model, $on, 'api');
 

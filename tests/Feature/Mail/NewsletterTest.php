@@ -299,6 +299,12 @@ class NewsletterTest extends TestCase
         $this->withToken($read)->putJson('/api/v1/people/'.$ann->public_id.'/newsletter', ['subscribed' => true])->assertForbidden();
         $this->withToken($write)->putJson('/api/v1/people/'.$ann->public_id.'/newsletter', ['subscribed' => true])->assertOk()->assertJsonPath('data.subscribed', true);
         $this->assertSame('api', Consent::query()->where('kind', 'newsletter')->latest('id')->value('source'));
+        // 0.34.1: as on the person page, not for a person without an e-mail address; changing "ask" alone is in the audit log.
+        $nobody = Person::factory()->create(['first_name' => 'Noel']);
+        $this->withToken($write)->putJson('/api/v1/people/'.$nobody->public_id.'/newsletter', ['subscribed' => true])->assertUnprocessable()->assertJsonValidationErrors('subscribed');
+        $this->assertFalse(Newsletter::subscribed($nobody));
+        $this->withToken($write)->patchJson('/api/v1/newsletter', ['ask' => false])->assertOk()->assertJsonPath('data.ask', false);
+        $this->assertSame(1, AuditEvent::query()->where('action', 'settings.updated')->where('actor_type', 'api')->count());
         $this->withToken($read)->getJson('/api/v1/newsletter/subscribers')->assertOk()->assertJsonPath('data.0.id', $ann->public_id)->assertJsonPath('data.0.since', '2027-03-01');
         $this->withToken($read)->getJson('/api/v1/people/'.$ann->public_id.'/newsletter')->assertOk()->assertJsonPath('data.subscribed', true);
         $template = MailTemplate::query()->where('key', 'newsletter')->firstOrFail();

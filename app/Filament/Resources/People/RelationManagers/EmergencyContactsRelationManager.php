@@ -52,7 +52,7 @@ class EmergencyContactsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->reorderable('sort')->defaultSort('sort')->columns([
+        return $table->modelLabel(__('people.emergency.singular'))->pluralModelLabel(__('people.emergency.plural'))->reorderable('sort')->defaultSort('sort')->columns([
             TextColumn::make('name')->label(__('forms.contact_name')),
             TextColumn::make('relation')->label(__('forms.contact_relation'))->placeholder('–'),
             TextColumn::make('phone')->label(__('forms.contact_phone')),

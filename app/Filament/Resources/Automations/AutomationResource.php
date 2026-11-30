@@ -25,6 +25,7 @@ use App\Support\Automations\Actions\Custom;
 use App\Support\Automations\Engine;
 use App\Support\Automations\InstallmentPosition;
 use App\Support\Finance\Invoices;
+use App\Support\People\Children;
 use App\Support\Records\UniqueName;
 use BackedEnum;
 use Filament\Actions\Action;
@@ -143,7 +144,7 @@ class AutomationResource extends Resource
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
                 CheckboxList::make('config.statuses')->label(__('automations.participant_statuses'))->visible($is('send_template'))
                     ->options(collect(['registered', 'confirmed', 'offered', 'waitlist', 'attended'])->mapWithKeys(fn ($s) => [$s => __('events.status.'.$s)])->all()),
-                Select::make('config.to')->label(__('automations.to'))->options(__('automations.to_options'))->visible($is('send_template')),
+                Select::make('config.to')->label(__('automations.to'))->options(fn ($state) => self::recipients('automations.to_options', $state))->visible($is('send_template')),
                 Select::make('config.installment')->label(__('automations.installment_position'))->visible($is('invoice_run'))->selectablePlaceholder(false)->default(InstallmentPosition::DEFAULT)
                     ->options(fn (?Automation $record) => InstallmentPosition::options($record?->setting('installment')))->hintIcon('heroicon-m-question-mark-circle', tooltip: __('automations.installment_position_hint')),
                 Toggle::make('config.send')->label(__('automations.send'))->inline(false)->visible($is('invoice_run', 'invoice_corrections', 'membership_invoices')),
@@ -182,6 +183,19 @@ class AutomationResource extends Resource
             ], RecordActionsPosition::BeforeColumns);
     }
 
+    /**
+     * Who a mail of an automation goes to; without children and legal guardians (V6) only the person itself (a choice made
+     * before stays, so that the automation can still be saved).
+     *
+     * @return array<string, string>
+     */
+    private static function recipients(string $key, mixed $current = null): array
+    {
+        $options = array_map('strval', (array) __($key));
+
+        return Children::used() ? $options : array_filter($options, fn (string $value) => ! in_array($value, ['guardians', 'both'], true) || $value === $current, ARRAY_FILTER_USE_KEY);
+    }
+
     private static function steps(): Repeater
     {
         $is = fn (string ...$types) => fn (Get $get) => in_array($get('type'), $types, true);
@@ -194,7 +208,7 @@ class AutomationResource extends Resource
                     ->rule(fn () => fn (string $attribute, mixed $value, \Closure $fail) => $value === 'invoice' && ! Permissions::current('finance', 'edit') ? $fail(__('automations.invoice_rights')) : null),
                 Select::make('template')->label(__('automations.template'))->visible($is('send_mail'))->required($is('send_mail'))
                     ->options(fn () => MailTemplate::query()->get()->mapWithKeys(fn (MailTemplate $t) => [$t->key => $t->label()])->sort(SORT_NATURAL | SORT_FLAG_CASE)->all()),
-                Select::make('to')->label(__('automations.to'))->visible($is('send_mail'))->options(__('automations.step_to'))->default('template'),
+                Select::make('to')->label(__('automations.to'))->visible($is('send_mail'))->options(fn ($state) => self::recipients('automations.step_to', $state))->default('template'),
                 Select::make('group_id')->label(__('admin.group.singular'))->visible($is('add_group', 'remove_group'))->required($is('add_group', 'remove_group'))
                     // An automation never adds anybody to a group with roles (V17); it may remove.
                     ->options(fn ($get) => Group::query()->where('kind', 'manual')->when($get('type') === 'add_group', fn ($q) => $q->whereDoesntHave('roleAssignments'))->orderBy('name')->pluck('name', 'id')->all()),

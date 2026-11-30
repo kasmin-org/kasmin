@@ -31,6 +31,7 @@
                     </table>
                 </div>
             </x-filament::section>
+            @if (\App\Support\People\Children::used())
             <x-filament::section :heading="__('import.families')" :description="__('import.families_hint')">
                 @forelse ($plan['families'] as $family)
                     <div class="border-t border-gray-200 py-2 text-sm dark:border-white/10">
@@ -41,6 +42,7 @@
                     <p class="text-sm">{{ __('import.no_families') }}</p>
                 @endforelse
             </x-filament::section>
+            @endif
         @endif
     </div>
 </x-filament-panels::page>

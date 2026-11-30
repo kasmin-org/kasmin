@@ -24,6 +24,67 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `develop`, tags, pull requests to `main` or from/to `release/*` and `hotfix/*`, the weekly and manual runs. PHP 8.6
   stays experimental. All other jobs are unchanged.
 
+## [0.34.1] - 2026-11-30
+
+### Fixed
+
+- **Invoice runs of an event with many paying people are fast again.** 0.34.0 loaded all participations and families of the
+  event again for every paying person and worked out the age of every participant each time: 400 children with 162 paying
+  people took 115 s instead of 5 s (the button *Create invoice drafts* ran into the time limit of the web server).
+  Refreshing the drafts after a change of a registration (portal, list of participants, REST) took over 100 s, and the
+  invoice automation worked out every pending payer again for every item. Now the event is loaded once per run (10 s,
+  7 s for refreshing), with the same invoices and discounts.
+- The step *Create invoice draft* of an own automation made the draft out to any legal guardian of a child (the first the
+  database gave), not to its paying legal guardian (R2).
+- Portal *Emergency contacts*: saving the contacts again deleted the note the administration had written for a contact (the
+  page had no field for it; now it has), and a contact with a name but no phone number was left out without a word (now the
+  page says that the phone number is missing).
+- MCP `save_emergency_contacts` without the argument `contacts` removed all further emergency contacts of the person (which
+  also apply to its children); it is now refused like the REST call. An empty list still removes them.
+- `PUT /people/{id}/newsletter` (MCP `set_person_newsletter`) subscribed a person without an e-mail address (the person page
+  offers it only with one): now 422. `PATCH /newsletter` with only `ask` changed the setting without an entry in the audit
+  log.
+- The tabs *Memberships* and *Emergency contacts* of the person page and *Roles* of the group page named their records by the
+  class in the German interface (*Keine memberships*, *Group Role Assignment erstellen*); they have names in both languages
+  now.
+- With *Use children and legal guardians* switched off, some forms still offered choices about children: *What a child
+  registers itself* in the organisation settings (under the heading *Children and legal guardians*), forms *for children*,
+  *One mail per recipient (all children in one)* in mailings, *Legal guardians* as recipients of automations, the waitlist
+  priority *Sibling takes part* and *Register a child* on the public page of an event. A choice stored before stays
+  selectable.
+- The form builder now offers the list *Swimmers* under *Used in lists* of a question (0.34.0 described it, but only REST/MCP
+  could set it).
+- Documentation (de/en): the example of a payer change in *Families* (only a legal guardian of the child can pay for it), what
+  ordinary mailings with a newsletter template and changes after preparing do (*Newsletter*, *Mail*), the newsletter switch in
+  the portal while it is off, the yearly fee and joining fee of several memberships, the year of leaving and the limit of 20
+  instalments (*Memberships*), a child with an own login and the registrations of its legal guardians, further login addresses
+  from an import or the API, the MCP tools of memberships, roles of groups and the newsletter (*API*), the key backup in the
+  audit categories (*Data protection*).
+- The hint of the template editor for the group *General* still listed the placeholder *family*, which 0.34.0 removed.
+- OpenAPI: the request bodies of `POST /person-fields`, `PATCH /person-fields/{field}`, `POST|PATCH /membership-types` (with
+  the joining fee and the first year of 0.34) and `use_children` of `PATCH /settings` were missing from the document (the
+  validation lives in helpers Scramble does not read).
+- Texts of the API (OpenAPI and MCP): the import no longer speaks of families, a request acts for the person of the token,
+  `GET /people/{id}/login` and MCP `get_login` no longer promise a confirmation date, the refusal `anonymised` (an anonymised
+  person answers 404) or the reason of a lock to AI assistants.
+- Validation messages in German: a German installation showed every message of a form in English (*The name field is
+  required.*), as Laravel brings them only in English – in the admin interface, the portal, the public forms and the
+  installer. `lang/de/validation.php` has all rules now.
+- Import wizard with *Use children and legal guardians* off: the columns of legal guardians and *family* were still offered
+  and guessed from the file (every such row was then refused), and the section *Families* was shown.
+
+### Security
+
+- The list of public submissions in REST (`GET /public-submissions`, accept, reject) and MCP (`list_public_submissions`)
+  showed the answer to a question on a custom field of a protected area (e.g. *Safety*) to every token with `people:read`; it
+  is now listed under `hidden` unless the token has the scope of the field, as on the page of the submissions.
+- Anonymising a child moved the answers its legal guardians gave *once per family* to any sibling in the event, also to a half
+  sibling, whose other legal guardians could then read them (against the rule of 0.34.0 that only children with exactly the
+  same legal guardians share them). They now go only to such a child, otherwise they are deleted.
+- A token with `people:write` (REST, MCP, import through the API) could still give a login address to somebody whose role for
+  the admin interface – directly or through a group – begins later; on that day the address opened the admin interface. Such
+  people are now treated like those who have the role today.
+
 ## [0.34.0] - 2026-11-29
 
 ### Added
@@ -1377,7 +1438,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.34.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.34.1...develop
+[0.34.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.1
 [0.34.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.0
 [0.33.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.1
 [0.33.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.33.0

@@ -11,7 +11,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **BREAKING – Parity of REST and MCP (Q41):** a token decides the same on both ways. Every check that only the MCP layer
   made now sits in the REST API and depends on the token; MCP tools only pass the call on. A token with the switch *May be
   used by AI assistants (MCP)* needs `approvals:decide` in the REST API as well to give or take roles (also through groups),
-  to lock a login or lift the lock, to give a supplier or a person an IBAN or another one, to change who approves an
+  to lock a login or lift the lock, to give a supplier or a person an IBAN or another one (also by merging a duplicate that has
+  one into a person without), to change who approves an
   automation or one that runs without approval, and to change `mailing_approval_above` or `expense_four_eyes`; it cannot
   create webhooks or change their address or secret, does not see the reason of a login lock, and is refused (403) while
   *AI processing allowed* is "None". New test `RestMcpParityTest`: every tool is called via MCP and the same request directly

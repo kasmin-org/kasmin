@@ -204,7 +204,9 @@ Scopes `people:read` / `people:write`.
   `POST /duplicates/merge` (`keep`, `duplicate` und `fields` wie `{"birth_date": "duplicate"}` für die Werte,
   die vom doppelten Eintrag kommen sollen) verschiebt alles zur Person, die bleibt, und löscht den doppelten Eintrag – das
   kann nicht rückgängig gemacht werden. Es wird abgelehnt, wenn das Zusammenführen jemandem mehr Rechte gäbe oder beide eine verrechnete
-  Anmeldung zur selben Veranstaltung haben. `POST /duplicates/dismiss` (`first`, `second`) markiert zwei Personen als verschieden.
+  Anmeldung zur selben Veranstaltung haben. Die Person, die bleibt, übernimmt die IBAN für Auszahlungen des doppelten Eintrags,
+  wenn sie keine hat: Ein Token für KI-Assistenten braucht für ein solches Zusammenführen `approvals:decide` (0.40).
+  `POST /duplicates/dismiss` (`first`, `second`) markiert zwei Personen als verschieden.
 - Formulare: `GET /forms`, `GET /people/{id}/forms`, `GET|PATCH /people/{id}/forms/{form}` (`{form}` = ID oder Name).
   Vertrauliche Werte brauchen `health:read` / `health:write`. `GET|PUT /forms/{form}/definition` liest und ersetzt die
   Definition eines Formulars (`settings:write` zum Ersetzen); `PUT` mit einem Namen, den kein Formular hat, legt ein neues
@@ -919,7 +921,7 @@ KI-Assistenten ohne `approvals:decide` wird abgelehnt (403), wenn es versucht,
   Gruppe mit Rollen): Eine Rolle kann jemanden zur Freigabe berechtigen oder die Verwaltung öffnen. Die Tools werden nur mit
   `roles:write` **und** `approvals:decide` angeboten. Die Rolle *administrator* kann mit einem Token nie gegeben oder genommen werden;
 - einer Lieferant:in oder einer Person eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation`,
-  `create_expense_claim`): Die IBAN entscheidet, wohin Geld geht;
+  `create_expense_claim` und `merge_duplicates`, wenn die Person, die bleibt, die IBAN des doppelten Eintrags übernimmt): Die IBAN entscheidet, wohin Geld geht;
 - eine Anmeldung zu sperren oder die Sperre aufzuheben (`lock_login`, `unlock_login`): Ein Assistent darf niemanden von sich aus
   aussperren. Die zwei Tools werden nur mit `logins:write` **und** `approvals:decide` angeboten, und der Assistent wird angewiesen,
   nur auf ausdrücklichen Wunsch eines Menschen zu handeln.
@@ -1020,7 +1022,7 @@ Was mehr braucht als den Scope des Bereichs:
 | Schalter „Buchhaltung verwenden“ | `settings:write` **oder** `finance:write` | – | 0.40 (Q47) |
 | Rollen geben oder nehmen (auch über eine Gruppe mit Rollen) | `roles:write` | `approvals:decide` | 0.34, in REST seit 0.40 |
 | Anmeldung sperren, Sperre aufheben | `logins:write` | `approvals:decide` | 0.34, in REST seit 0.40 |
-| Lieferant:in oder Person eine IBAN oder eine andere geben | `finance:write` | `approvals:decide` | 0.33, in REST seit 0.40 |
+| Lieferant:in oder Person eine IBAN oder eine andere geben | `finance:write` (Zusammenführen: `people:write`) | `approvals:decide` | 0.33, in REST seit 0.40 (Zusammenführen: 0.40) |
 | Ändern, wer eine Automatisierung freigibt, oder eine, die ohne Freigabe läuft | `automations:write` | `approvals:decide` | in REST seit 0.40 |
 | `mailing_approval_above`, `expense_four_eyes` ändern | `settings:write` | `approvals:decide` | in REST seit 0.40 |
 | Webhook anlegen, neue Adresse oder neues Geheimnis | `settings:write` | nicht möglich | in REST seit 0.40 |

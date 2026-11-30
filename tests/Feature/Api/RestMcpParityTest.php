@@ -283,6 +283,9 @@ class RestMcpParityTest extends TestCase
         $robin->contactPoints()->create(['type' => 'email', 'value' => 'robin@example.org', 'is_primary' => true]);
         $robin = self::loginAddress($robin->id, 'robin@example.org');
         Organisation::query()->create(['name' => 'Hillside Lodge', 'is_supplier' => true]);
+        // A sign-up with the name of a team member and an IBAN: merging it must not give the team member that IBAN.
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01']);
+        $copy = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en', 'birth_date' => '1990-01-01', 'payout_iban' => 'DE89370400440532013000']);
         $automation = Automation::query()->where('mode', '!=', 'automatic')->firstOrFail();
         $mode = $automation->mode === 'confirm' ? 'automatic' : 'confirm';
         $cases = [
@@ -292,6 +295,7 @@ class RestMcpParityTest extends TestCase
             ['update_automation', ['automation' => $automation->id, 'mode' => $mode]],
             ['update_settings', ['expense_four_eyes' => true]],
             ['update_settings', ['mailing_approval_above' => 0]],
+            ['merge_duplicates', ['keep' => $kim->public_id, 'duplicate' => $copy->public_id]],
         ];
         // Without approvals:decide: refused with the same status and reason on both ways.
         $without = $this->allScopesBut('approvals:decide');

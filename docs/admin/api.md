@@ -197,7 +197,9 @@ Scopes `people:read` / `people:write`.
   `POST /duplicates/merge` (`keep`, `duplicate`, and `fields` such as `{"birth_date": "duplicate"}` for the values
   that should come from the duplicate) moves everything to the person to keep and deletes the duplicate – this
   cannot be undone. It is refused when the merge would give somebody more rights or both have an invoiced
-  registration for the same event. `POST /duplicates/dismiss` (`first`, `second`) marks two people as different.
+  registration for the same event. The person to keep takes the IBAN for payouts of the duplicate when it has none: a token for
+  AI assistants needs `approvals:decide` for such a merge (0.40). `POST /duplicates/dismiss` (`first`, `second`) marks two
+  people as different.
 - Forms: `GET /forms`, `GET /people/{id}/forms`, `GET|PATCH /people/{id}/forms/{form}` (`{form}` = id or name).
   Confidential values need `health:read` / `health:write`. `GET|PUT /forms/{form}/definition` reads and replaces
   the definition of a form (`settings:write` to replace); `PUT` with a name that no form has creates a new form. The
@@ -886,7 +888,8 @@ change the name, trigger and settings of an automation and to switch it on or of
 - give or take a role (`assign_role`, `remove_role`, `assign_group_role`, `remove_group_role`, members of a group with
   roles): a role can make somebody an approver or open the admin interface. The tools are only offered with `roles:write`
   **and** `approvals:decide`. The role *administrator* can never be given or taken with a token;
-- give a supplier or a person an IBAN or another one (`create_organisation`, `update_organisation`, `create_expense_claim`):
+- give a supplier or a person an IBAN or another one (`create_organisation`, `update_organisation`, `create_expense_claim`, and
+  `merge_duplicates` when the kept person takes the IBAN of the duplicate):
   the IBAN decides where money goes;
 - lock a login or lift the lock (`lock_login`, `unlock_login`): an assistant must not lock somebody out on its own. The two
   tools are only offered with `logins:write` **and** `approvals:decide`, and the assistant is told to act only on the explicit
@@ -988,7 +991,7 @@ What needs more than the scope of the area:
 | Switch "Use accounting" | `settings:write` **or** `finance:write` | – | 0.40 (Q47) |
 | Give or take roles (also through a group with roles) | `roles:write` | `approvals:decide` | 0.34, on REST since 0.40 |
 | Lock a login, lift the lock | `logins:write` | `approvals:decide` | 0.34, on REST since 0.40 |
-| Give a supplier or a person an IBAN or another one | `finance:write` | `approvals:decide` | 0.33, on REST since 0.40 |
+| Give a supplier or a person an IBAN or another one | `finance:write` (merging duplicates: `people:write`) | `approvals:decide` | 0.33, on REST since 0.40 (merging: 0.40) |
 | Change who approves an automation, or one that runs without approval | `automations:write` | `approvals:decide` | on REST since 0.40 |
 | Change `mailing_approval_above`, `expense_four_eyes` | `settings:write` | `approvals:decide` | on REST since 0.40 |
 | Create a webhook, give it a new address or secret | `settings:write` | not possible | on REST since 0.40 |

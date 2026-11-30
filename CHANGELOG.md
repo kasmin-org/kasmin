@@ -23,12 +23,18 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **MCP: `list_letters` and `mark_letters_printed` with the finance scopes alone (0.37):** as REST and the page *To print*
   let the treasurer print the letters about invoices, the tools are now offered with `finance:read`/`finance:write` too
   (showing only those letters), not only with `mail:read`/`mail:write`.
-- **Security: the public API of the forms asks for the legal guardian of a minor and the address (0.37):**
+- **OpenAPI: the choices of the attendance list (0.36):** `columns`, `groups`, `members` and `blank` of
+  `GET /events/{event}/lists/{key}` and `…/export` are now in the document.
+- **Documentation:** the tables of the API documentation name every MCP tool (also `cancel_advance*` of 0.39 and
+  `whoami`), the scopes and the parity of recurrences, calendar links, letters and the address book; the menu table has
+  *Address book*, *To print* and *Calendar and website*.
+
+### Security
+
+- **The public API of the forms asks for the legal guardian of a minor and the address (0.37):**
   `POST /api/v1/public/forms/{slug}` (for websites) took a minor's registration without a legal guardian and a form with a
   required address without one, which the page of the form refuses. It now checks the same answers (422 otherwise);
   `GET /api/v1/public/forms/{slug}` names `ask_address` and `minors_born_after`.
-- **OpenAPI: the choices of the attendance list (0.36):** `columns`, `groups`, `members` and `blank` of
-  `GET /events/{event}/lists/{key}` and `…/export` are now in the document.
 
 ## [0.39.0] - 2026-11-30
 

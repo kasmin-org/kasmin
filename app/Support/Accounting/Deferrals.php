@@ -118,7 +118,8 @@ final class Deferrals
                 SUM(journal_lines.debit_cents) - SUM(journal_lines.credit_cents) AS balance,
                 SUM(CASE WHEN journal_entries.kind = 'deferral' THEN journal_lines.credit_cents ELSE 0 END) - SUM(CASE WHEN journal_entries.kind = 'deferral' THEN journal_lines.debit_cents ELSE 0 END) AS moved,
                 MAX(journal_entries.date) AS last")
-            ->orderBy('journal_lines.event_id')->get();
+            // In the order they were booked, on every database (MariaDB returns groups in no fixed order).
+            ->orderBy('journal_lines.event_id')->orderByRaw('MIN(journal_lines.id)')->get();
         /** @var array<int, list<Key>> $result */
         $result = [];
         foreach ($rows as $row) {

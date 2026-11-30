@@ -11,6 +11,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **A cancelled event offers no place (0.36):** a registration cancelled after the event was cancelled no longer makes the
   automation *Offer free places to the waitlist* offer its place, and a place offered before the cancellation cannot be
   accepted while the event is cancelled. The proposal to release the places of unpaid invoices waits like the reminders.
+- **The legal guardian a minor named on a public form pays from the confirmation on (0.37):** the registration the minor
+  made through the form stayed the minor's own – later invoices still went to the minor and the legal guardian did not see
+  it in the portal, although the documentation said otherwise. With the confirmation it counts as made by the legal guardian.
 
 ## [0.39.0] - 2026-11-30
 

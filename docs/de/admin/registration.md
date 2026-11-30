@@ -107,7 +107,11 @@ Regeln, damit niemand erziehungsberechtigt für ein fremdes Kind wird:
   warum nichts verknüpft wird.
 - Die Anmeldung einer minderjährigen Person wartet nicht auf die erziehungsberechtigte Person: Sie entsteht, wenn die
   minderjährige Person bestätigt, nach den Regeln der Rolle (Mindestalter, Plätze). Rechnungen von davor gehen an die
-  minderjährige Person, spätere an die erziehungsberechtigte.
+  minderjährige Person, spätere an die erziehungsberechtigte: Mit der Bestätigung gelten die Anmeldungen, die die
+  minderjährige Person über ein Formular gemacht hat, als von der erziehungsberechtigten Person gemacht (seit 0.39.1) – Sam
+  sieht sie im Portal, und der nächste Rechnungslauf verrechnet sie an Sam, auch mit Geschwisterrabatt, wie jede Anmeldung
+  eines Kindes durch seine Erziehungsberechtigten. Beispiel: Mias Anzahlungsrechnung wurde vor Sams Bestätigung ausgestellt
+  und bleibt bei Mia; die Restzahlung geht an Sam.
 
 Anträge, die auf eine Freigabe warten, zeigen Adresse und genannte erziehungsberechtigte Person unter *Veranstaltungen →
 Formulare → Einsendungen* und in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` hat `ask_address`.

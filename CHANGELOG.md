@@ -35,7 +35,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   existing installation the open lines of earlier imports are booked by the next nightly run or *Book missing documents* –
   in open periods only; lines of closed periods stay as they are. Bank balances of open periods change accordingly.
 - **BREAKING – a line with the total of exactly one open SEPA file is matched automatically (Q30):** before, it was only a
-  suggestion. With several files of the same total (or a single booking of that amount) the nearest file is suggested.
+  suggestion. With several files of the same total (or a single booking of that amount), or when the line names somebody
+  else (the IBAN of a payee not in the file, another transfer or file of Kasmin), the nearest file is only suggested.
 
 ## [0.39.1] - 2026-11-30
 

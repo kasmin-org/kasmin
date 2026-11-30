@@ -280,6 +280,29 @@ class BankAndPayoutsTest extends TestCase
         $this->assertBalanced();
     }
 
+    /** The total of a file is certain only when nothing in the line speaks against it: another payee, transfer or file. */
+    public function test_a_line_with_the_total_of_a_file_that_names_somebody_else_is_only_a_suggestion(): void
+    {
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
+        $coaches = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
+        $invoice = fn ($who, string $number, int $cents) => app(SupplierInvoices::class)->enter($who, ['number' => $number, 'issued_on' => '2027-07-01', 'amount_cents' => $cents, 'text' => 'Camp']);
+        app(SupplierInvoices::class)->pay([$invoice($lodge, 'L-1', 20000), $invoice($coaches, 'B-1', 10000)], Account::system('bank'), '2027-07-03');
+        // A direct debit of the insurance with the same amount, the day after.
+        $this->import(['04.07.2027;-300,00;Policy 2027;Example Insurance;DE02120300000000202051']);
+        $this->assertSame('suggested', $this->line(30000)->status, 'the IBAN of somebody who is not in the file');
+        $this->bank->ignore($this->line(30000), 'Insurance, booked separately');
+        $this->import(['05.07.2027;-300,00;KASMIN-S9999 Refund;;']);
+        $this->assertSame('suggested', $this->line(30000, '2027-07-05')->status, 'a transfer of Kasmin that is not in the file');
+        $this->bank->ignore($this->line(30000, '2027-07-05'), 'Test');
+        $this->import(['06.07.2027;-300,00;KASMIN-20270101000000-ABC123;;']);
+        $this->assertSame('suggested', $this->line(30000, '2027-07-06')->status, 'another file');
+        $this->bank->ignore($this->line(30000, '2027-07-06'), 'Test');
+        // The collective booking of the file itself, without a payee: matched.
+        $this->import(['07.07.2027;-300,00;Collective order;;']);
+        $this->assertSame(['matched', 'auto'], [$this->line(30000, '2027-07-07')->status, $this->line(30000, '2027-07-07')->match]);
+        $this->assertBalanced();
+    }
+
     // ---------------------------------------------------------------- Q34
 
     public function test_pay_out_already_transferred_or_in_cash_without_a_sepa_file(): void

@@ -41,8 +41,8 @@ use RuntimeException;
  * 2. the IBAN of the payee and the amount are the same as of one payout (or of the payouts to that IBAN on one day,
  *    one transfer per person or supplier) – certain;
  * 3. the reference names the numbers of supplier invoices whose payments add up to the amount – certain;
- * 4. the amount is the total of one SEPA file whose payouts are all still open – certain when it is the only one (and no
- *    single booking has the amount), else the nearest file is a suggestion (Q30);
+ * 4. the amount is the total of one SEPA file whose payouts are all still open – certain when it is the only one (no single
+ *    booking has the amount, and the line names no other payee, transfer or file), else the nearest file is a suggestion (Q30);
  * 5. only the amount is the same as of one booking – a suggestion (the payee named in the line first, else the nearest).
  * Each booking is confirmed by one line only. A line that was reset is never matched by itself again, only suggested.
  *
@@ -267,8 +267,14 @@ class BankReconciliation
             /** @var Collection<int, array{entry: JournalEntry, cents: int, iban: string|null, tokens: list<string>, batch: int|null, numbers: list<string>, names: list<string>}> $file */
             $file = $files->get($batch);
             $single = $candidates->contains(fn (array $c) => $c['cents'] === $amount && $c['batch'] !== $batch);
+            // Only the amount speaks for the file: a line that names somebody else – the IBAN of a payee who is not in the
+            // file (e.g. a direct debit of the same amount), Kasmin's transfers of none of its payouts, or another file – is
+            // only a suggestion.
+            $other = ($iban !== '' && ! $file->contains(fn (array $c) => $c['iban'] !== null && Iban::normalise($c['iban']) === $iban))
+                || ($tokens !== [] && ! $file->contains(fn (array $c) => array_intersect($c['tokens'], $tokens) !== []))
+                || self::fileIds($reference) !== [];
 
-            return [$ids($file), $files->count() === 1 && ! $single];
+            return [$ids($file), $files->count() === 1 && ! $single && ! $other];
         }
 
         // 5. The amount alone.

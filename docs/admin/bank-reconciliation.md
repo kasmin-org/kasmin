@@ -129,7 +129,7 @@ order:
 | 1. The reference names a transfer or a SEPA file of Kasmin | `EREF: KASMIN-A12`, `KASMIN-S7-8`, `KASMIN-20270705101530-K3X9QZ` | matched automatically, if the amounts add up |
 | 2. IBAN of the payee and amount | `AT48 3200 0000 1234 5864`, −61.70 | matched automatically; also several payouts to that IBAN on one day (one transfer per person or supplier) |
 | 3. The numbers of supplier invoices in the reference | `Invoice 2027-118`, −1,000.00 | matched automatically, if their payments add up |
-| 4. The total of one SEPA file whose payouts are all still open | −1,500.00, the total of the file of 5 July | matched automatically if it is the **only** such file and no single booking has the same amount; otherwise the nearest file is a **suggestion** (0.41) |
+| 4. The total of one SEPA file whose payouts are all still open | −1,500.00, the total of the file of 5 July | matched automatically if it is the **only** such file, no single booking has the same amount and the line names nobody else (the IBAN of a payee who is not in the file – e.g. a direct debit of the same amount –, a Kasmin transfer of none of its payouts, another file); otherwise the nearest file is a **suggestion** (0.41) |
 | 5. Only the amount | −99.00 | **suggestion**: the booking whose payee the line names, else the nearest in time |
 
 - Every transfer in a SEPA file of Kasmin has its own reference (end-to-end id): `KASMIN-A` plus the number of the

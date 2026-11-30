@@ -133,7 +133,7 @@ Reihenfolge:
 | 1. Der Verwendungszweck nennt eine Überweisung oder SEPA-Datei von Kasmin | `EREF: KASMIN-A12`, `KASMIN-S7-8`, `KASMIN-20270705101530-K3X9QZ` | automatisch zugeordnet, wenn die Beträge aufgehen |
 | 2. IBAN der Empfänger:in und Betrag | `AT48 3200 0000 1234 5864`, −61,70 | automatisch zugeordnet; auch mehrere Auszahlungen an diese IBAN an einem Tag (eine Überweisung je Person oder Lieferant:in) |
 | 3. Die Nummern von Eingangsrechnungen im Verwendungszweck | `Rechnung 2027-118`, −1.000,00 | automatisch zugeordnet, wenn ihre Zahlungen aufgehen |
-| 4. Die Summe einer SEPA-Datei, deren Auszahlungen alle noch offen sind | −1.500,00, die Summe der Datei vom 5. Juli | automatisch zugeordnet, wenn es die **einzige** solche Datei ist und keine einzelne Buchung denselben Betrag hat; sonst ist die nächstgelegene Datei ein **Vorschlag** (0.41) |
+| 4. Die Summe einer SEPA-Datei, deren Auszahlungen alle noch offen sind | −1.500,00, die Summe der Datei vom 5. Juli | automatisch zugeordnet, wenn es die **einzige** solche Datei ist, keine einzelne Buchung denselben Betrag hat und die Zeile niemand anderen nennt (die IBAN eines Empfängers, der nicht in der Datei ist – z. B. eine Lastschrift über denselben Betrag –, eine Kasmin-Überweisung, die zu keiner ihrer Auszahlungen gehört, eine andere Datei); sonst ist die nächstgelegene Datei ein **Vorschlag** (0.41) |
 | 5. Nur der Betrag | −99,00 | **Vorschlag**: die Buchung, deren Empfänger:in die Zeile nennt, sonst die zeitlich nächste |
 
 - Jede Überweisung in einer SEPA-Datei von Kasmin hat eine eigene Referenz (End-to-End-ID): `KASMIN-A` und die Nummer der

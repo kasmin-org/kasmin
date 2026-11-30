@@ -419,6 +419,13 @@ class RestMcpParityTest extends TestCase
         $this->assertSameDecision($decider, 'pay_expense_claims', $pay, 200);
         $withFile = $this->token(['finance:read', 'finance:write', 'approvals:decide', 'finance:sepa']);
         $this->assertSameDecision($withFile, 'pay_expense_claims', $pay, 200);
+        // way (0.41): sepa needs finance:sepa; without it and without way the payout counts as already transferred (a day up
+        // to today); transferred and cash need no finance:sepa – alike on both ways.
+        $this->assertSameDecision($decider, 'pay_expense_claims', [...$pay, 'way' => 'sepa'], 403);
+        $this->assertSameDecision($decider, 'pay_expense_claims', [...$pay, 'date' => '2027-06-20'], 422);
+        $this->assertSameDecision($withFile, 'pay_expense_claims', [...$pay, 'date' => '2027-06-20'], 200);
+        $this->assertSameDecision($decider, 'pay_expense_claims', [...$pay, 'way' => 'transferred'], 200);
+        $this->assertSameDecision($decider, 'pay_expense_claims', [...$pay, 'account' => 'cash', 'way' => 'cash'], 200);
         $this->inner = [];
         $answer = $this->withToken($withFile)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'pay_expense_claims', 'arguments' => $pay]])->assertOk();

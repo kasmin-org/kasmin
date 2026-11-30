@@ -47,7 +47,7 @@ final class CostCenterSwitch
             $existing = $series->cost_center_id !== null ? CostCenter::query()->find($series->cost_center_id)
                 : ($chosen ? CostCenter::query()->whereRaw('LOWER(name) = ?', [mb_strtolower(mb_substr(trim($series->name), 0, 120))])->first() : null);
             // A cost centre that does not exist yet is a placeholder in the preview: minus the id of the series.
-            $target = $existing?->id ?? ($chosen ? -$series->id : null);
+            $target = $existing !== null ? $existing->id : ($chosen ? -$series->id : null);
             if ($target !== null) {
                 $targets[$series->id] = $target;
             }

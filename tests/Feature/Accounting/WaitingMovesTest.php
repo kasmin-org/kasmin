@@ -79,7 +79,7 @@ class WaitingMovesTest extends TestCase
         // The nightly run on 08.01. changes nothing: the period is still missing, the day stays.
         $this->travelTo(Carbon::parse('2028-01-08 02:00'));
         app(DocumentBookings::class)->backfill();
-        $this->assertSame('2028-01-05', $payment->refresh()->move_due_on?->toDateString());
+        $this->assertSame('2028-01-05', Payment::query()->find($payment->id)?->move_due_on?->toDateString());
 
         // 12.01.2028: the period is created – the move is booked on 05.01., the day of the assignment.
         $this->travelTo(Carbon::parse('2028-01-12 10:00'));

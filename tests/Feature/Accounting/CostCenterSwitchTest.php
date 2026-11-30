@@ -136,7 +136,7 @@ class CostCenterSwitchTest extends TestCase
         $this->example();
         $before = JournalEntry::query()->count();
         $preview = app(CostCenterSwitch::class)->preview([$this->camps->id]);
-        $rows = collect($preview['series'])->keyBy(fn (array $r) => $r['series']->name);
+        $rows = collect($preview['series'])->keyBy(fn (array $r) => $r['series']->name)->all();
         $this->assertSame([true, 'Summer camp', 3], [$rows['Summer camp']['create'], $rows['Summer camp']['cost_center'], $rows['Summer camp']['events']]);
         $this->assertSame([false, null], [$rows['Alumni weekend']['create'], $rows['Alumni weekend']['cost_center']]);
         // 2027: the invoice of the camp (income 400.00), the food (100.00), the deposit for 2028 (200.00) – 2026 is closed.

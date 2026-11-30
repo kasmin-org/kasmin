@@ -2,9 +2,6 @@
 
 namespace App\Http\Controllers\Api;
 
-use App\Support\Api\AccountingPresenter;
-use App\Support\Accounting\Deferrals;
-use App\Support\Events\Cancellation;
 use App\Casts\OneText;
 use App\Models\Event;
 use App\Models\EventInstallment;
@@ -15,9 +12,12 @@ use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Accounting\Deferrals;
+use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Presenter;
 use App\Support\Automations\Schedule;
 use App\Support\Events\Bus;
+use App\Support\Events\Cancellation;
 use App\Support\Events\EventCopier;
 use App\Support\Events\Offers;
 use App\Support\Events\RegistrationException;

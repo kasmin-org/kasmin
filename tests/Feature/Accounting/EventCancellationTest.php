@@ -12,7 +12,6 @@ use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
-use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;

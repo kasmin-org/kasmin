@@ -127,7 +127,7 @@ final class RecurrenceActions
                 $person = auth()->user();
                 $done = CostCenterResource::attempt(fn () => app(Cancellation::class)->cancel($event(), $keys, $data['date'] ?? null, (string) ($data['reason'] ?? ''), $person instanceof Person ? $person : null));
                 if ($done !== null) {
-                    Notification::make()->title(__('calendar.recurrence.cancelled_done'))->body($done['held'] ? __('calendar.recurrence.deposits_held') : null)->success()->send();
+                    Notification::make()->title(__('calendar.recurrence.cancelled_done'))->body($done['held'] ? (string) __('calendar.recurrence.deposits_held') : null)->success()->send();
                 }
             });
     }

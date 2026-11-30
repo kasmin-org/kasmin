@@ -427,7 +427,83 @@ still tell the events of a series apart (see [The event of a booking](#the-event
 **Limits:** the field is only there while the accounting and cost centres are used; a series created before (or while they were
 switched off) has none – choose one when editing it. Renaming a series does not rename its cost centre. **BREAKING (0.33):** the
 cost centre of a single event is gone; the update gave a series without a cost centre the one of its latest event that had one.
-REST and MCP refuse `cost_center` on an event and show the one of its series.
+REST and MCP refuse `cost_center` on an event and show the one of its series. Switched on later, Kasmin creates the cost centres
+of the series for you (next section).
+
+### Switching cost centres on later
+
+While *Use cost centres* is off, everything is booked on the standard cost centre and a new series gets no cost centre. Switching
+them on later is an action of its own since 0.42: *Global settings → Switch on cost centres …* (administrators; the toggle in the
+settings is only there to switch them off again). The dialog shows
+
+1. **the series without a cost centre**, each with a tick *Create a cost centre for these series* (all ticked) – with the name of
+   the series, or the cost centre that already has that name;
+2. **the preview:** per cost centre how many booking lines move and their sums – income, expenses and deposits still deferred.
+
+Switching on then
+
+- creates the cost centres ticked (they carry their result into the general fund and are active in every open period) and gives
+  them to their series;
+- **moves the booking lines with an event** of a series with a cost centre – from invoices, payments, expense claims, supplier
+  invoices and typed bookings with an event – from the standard cost centre onto the cost centre of the series, in **open periods**,
+  by one booking per period of the kind *Moved to another cost centre*, dated today (or on the last day of the period, never before
+  the latest line it moves);
+- leaves **lines without an event** (e.g. the insurance of the organisation) on the standard cost centre, and **closed periods**
+  unchanged: their result and the funds stay as they were closed;
+- writes the audit log (*cost centres switched on*, with the series, the bookings and the number of lines).
+
+Example – period 2026 closed, 2027 open, two series without a cost centre; *Summer camp* is ticked, *Alumni weekend* not:
+
+```text
+ 2027, all on "General" before                      after switching on (04.03.2027)
+   Income from events  Summer camp 2027  −400.00      Income from events  Summer camp     −400.00
+   Income from events  Alumni weekend     −50.00      Income from events  General          −50.00   (no cost centre: stays)
+   Food                Summer camp 2027    100.00     Food                Summer camp       100.00
+   Insurance           (no event)           50.00     Insurance           General            50.00   (no event: stays)
+   Prepaid → Accommodation Summer camp 2028 200.00    Prepaid → Accommodation Summer camp 200.00   (deposit, moved later)
+ 2026 (closed): Income from events Summer camp 2026 −300.00 stays on "General"
+
+ Preview: "Summer camp": 3 lines – income 400.00, expenses 100.00, deposits still deferred 200.00
+ Booking 04.03.2027 "Moved to another cost centre":
+   Income from events (General) 400.00 to Income from events (Summer camp) 400.00
+   Food (Summer camp) 100.00 to Food (General) 100.00
+   Prepaid → Accommodation (Summer camp) 200.00 to Prepaid → Accommodation (General) 200.00
+```
+
+Debit and credit stay equal on every account: the bank, the open items and the total result do not change, only the cost centre.
+When the period of the camp of 2028 begins, the deposit goes into the result on *Summer camp*.
+
+**Limits:** lines whose cost centre is not the standard one are left alone. A series not ticked keeps no cost centre: its events
+book on the standard cost centre until you choose one when editing it – the lines booked until then are **not** moved later (book
+a correction by hand if needed). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
+`POST /accounting/cost-centers/switch-on`, scope `settings:write`; MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
+`PATCH /settings` with `use_cost_centers` `true` only works while there is nothing to create or move (otherwise `422`).
+
+### Deleting a series
+
+A series whose events book on its cost centre can be deleted since 0.42 (Q45) – with a dialog on its page (*Delete*), not in the list
+with several at once. There is no cost centre per event, so the dialog asks **where the events go**:
+
+| Choice | The events then | Their booking lines in open periods |
+|---|---|---|
+| *No series* (preselected) | have no series | move to the standard cost centre |
+| another series, e.g. *Alumni weekend – cost centre "Alumni weekend"* | belong to that series | move to its cost centre |
+
+The dialog shows the number of events and the lines that move with their sums, e.g. *3 events. In open periods 3 booking lines move
+from "Summer camp" to "Alumni weekend" (income 400.00, expenses 100.00, deposits still deferred 200.00). Closed periods stay as they
+are.* Deleting books one booking per open period (kind *Moved to another cost centre*), as switching on does, and writes the audit
+log. The cost centre of the series stays – with its bookings of closed years and its fund; delete or deactivate it on its own if it
+is no longer needed.
+
+```text
+ series "Summer camp" ─── deleted, events into "Alumni weekend"
+   Summer camp 2026 (closed period) ── lines stay on "Summer camp"
+   Summer camp 2027 (open period) ──── Income, Food: "Summer camp" ──► "Alumni weekend"
+   Summer camp 2028 (deposit) ──────── Prepaid → Accommodation: "Summer camp" ──► "Alumni weekend"
+```
+
+REST: `GET /event-series/{id}/deletion` (preview) and `DELETE /event-series/{id}`, both with `into`; scope `events:write`; MCP
+`preview_event_series_deletion`, `delete_event_series`.
 
 ## Funds
 

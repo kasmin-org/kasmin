@@ -441,7 +441,87 @@ Zeilen einer Buchung unterscheiden die Veranstaltungen einer Reihe trotzdem (sie
 ausgeschaltet waren) angelegt wurde, hat keine – wählen Sie eine beim Bearbeiten. Eine Reihe umzubenennen benennt ihre Kostenstelle
 nicht um. **BREAKING (0.33):** Die Kostenstelle einer einzelnen Veranstaltung gibt es nicht mehr; das Update hat einer Reihe ohne
 Kostenstelle die ihrer letzten Veranstaltung gegeben, die eine hatte. REST und MCP lehnen `cost_center` bei einer Veranstaltung ab und
-zeigen die ihrer Reihe.
+zeigen die ihrer Reihe. Werden Kostenstellen später eingeschaltet, legt Kasmin die Kostenstellen der Reihen für Sie an (nächster
+Abschnitt).
+
+### Kostenstellen nachträglich einschalten
+
+Solange *Kostenstellen verwenden* aus ist, wird alles auf die Standard-Kostenstelle gebucht, und eine neue Reihe bekommt keine
+Kostenstelle. Das spätere Einschalten ist seit 0.42 eine eigene Aktion: *Globale Einstellungen → Kostenstellen einschalten …*
+(Administration; den Schalter in den Einstellungen gibt es nur noch zum Ausschalten). Der Dialog zeigt
+
+1. **die Reihen ohne Kostenstelle**, jede mit einem Häkchen *Kostenstelle anlegen für diese Reihen* (alle angehakt) – mit dem Namen
+   der Reihe oder der Kostenstelle, die diesen Namen schon hat;
+2. **die Vorschau:** je Kostenstelle, wie viele Buchungszeilen umgebucht werden, und ihre Summen – Erträge, Aufwände und noch
+   abgegrenzte Anzahlungen.
+
+Das Einschalten
+
+- legt die angehakten Kostenstellen an (sie tragen ihr Ergebnis in den Allgemeinen Fonds und sind in jeder offenen Periode aktiv) und
+  gibt sie ihren Reihen;
+- **bucht die Buchungszeilen mit Veranstaltung** einer Reihe mit Kostenstelle – aus Rechnungen, Zahlungen, Auslagen,
+  Eingangsrechnungen und eingegebenen Buchungen mit Veranstaltung – von der Standard-Kostenstelle auf die Kostenstelle der Reihe um,
+  in **offenen Perioden**, mit einer Buchung je Periode der Art *Auf andere Kostenstelle umgebucht*, datiert heute (oder am letzten Tag
+  der Periode, nie vor der letzten Zeile, die sie umbucht);
+- lässt **Zeilen ohne Veranstaltung** (z. B. die Versicherung des Vereins) auf der Standard-Kostenstelle und **abgeschlossene
+  Perioden** unverändert: Ihr Ergebnis und die Fonds bleiben, wie sie abgeschlossen wurden;
+- schreibt das Änderungsprotokoll (*Kostenstellen eingeschaltet*, mit den Reihen, den Buchungen und der Zahl der Zeilen).
+
+Beispiel – Periode 2026 abgeschlossen, 2027 offen, zwei Reihen ohne Kostenstelle; *Sommerlager* ist angehakt, *Ehemaligentreffen*
+nicht:
+
+```text
+ 2027, vorher alles auf „Allgemein“                       nach dem Einschalten (04.03.2027)
+   Einnahmen aus Veranst.  Sommerlager 2027     −400,00     Einnahmen aus Veranst.  Sommerlager     −400,00
+   Einnahmen aus Veranst.  Ehemaligentreffen     −50,00     Einnahmen aus Veranst.  Allgemein        −50,00  (keine KSt: bleibt)
+   Verpflegung             Sommerlager 2027      100,00     Verpflegung             Sommerlager      100,00
+   Versicherung            (ohne Veranstaltung)   50,00     Versicherung            Allgemein         50,00  (ohne V.: bleibt)
+   Geleistete Anz. → Unterkunft  Sommerlager 2028 200,00    Geleistete Anz. → Unterkunft Sommerlager 200,00 (Anzahlung)
+ 2026 (abgeschlossen): Einnahmen aus Veranstaltungen Sommerlager 2026 −300,00 bleibt auf „Allgemein“
+
+ Vorschau: „Sommerlager“: 3 Zeilen – Erträge 400,00, Aufwände 100,00, noch abgegrenzte Anzahlungen 200,00
+ Buchung 04.03.2027 „Auf andere Kostenstelle umgebucht“:
+   Einnahmen aus Veranstaltungen (Allgemein) 400,00 an Einnahmen aus Veranstaltungen (Sommerlager) 400,00
+   Verpflegung (Sommerlager) 100,00 an Verpflegung (Allgemein) 100,00
+   Geleistete Anzahlungen → Unterkunft (Sommerlager) 200,00 an Geleistete Anzahlungen → Unterkunft (Allgemein) 200,00
+```
+
+Soll und Haben bleiben auf jedem Konto gleich: Bank, offene Posten und das Gesamtergebnis ändern sich nicht, nur die Kostenstelle.
+Beginnt die Periode des Lagers 2028, geht die Anzahlung auf *Sommerlager* ins Ergebnis.
+
+**Grenzen:** Zeilen, deren Kostenstelle nicht die Standard-Kostenstelle ist, bleiben unberührt. Eine nicht angehakte Reihe bekommt
+keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – die bis dahin
+gebuchten Zeilen werden später **nicht** umgebucht (bei Bedarf von Hand korrigieren). REST: `GET /accounting/cost-centers/switch-on`
+(Vorschau, `create` = IDs der Reihen) und `POST /accounting/cost-centers/switch-on`, Scope `settings:write`; MCP
+`cost_centers_switch_on_preview`, `switch_on_cost_centers`. `PATCH /settings` mit `use_cost_centers` `true` geht nur, solange nichts
+anzulegen oder umzubuchen ist (sonst `422`).
+
+### Eine Reihe löschen
+
+Eine Reihe, deren Veranstaltungen auf ihre Kostenstelle buchen, lässt sich seit 0.42 (Q45) löschen – mit einem Dialog auf ihrer Seite
+(*Löschen*), nicht in der Liste mit mehreren auf einmal. Es gibt keine Kostenstelle je Veranstaltung, daher fragt der Dialog, **wohin
+die Veranstaltungen kommen**:
+
+| Auswahl | Die Veranstaltungen dann | Ihre Buchungszeilen in offenen Perioden |
+|---|---|---|
+| *Keine Reihe* (vorbelegt) | haben keine Reihe | auf die Standard-Kostenstelle |
+| eine andere Reihe, z. B. *Ehemaligentreffen – Kostenstelle „Ehemaligentreffen“* | gehören zu dieser Reihe | auf deren Kostenstelle |
+
+Der Dialog zeigt die Zahl der Veranstaltungen und die umgebuchten Zeilen mit ihren Summen, z. B. *3 Veranstaltungen. In offenen Perioden
+werden 3 Buchungszeilen von „Sommerlager“ auf „Ehemaligentreffen“ umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
+Anzahlungen 200,00). Abgeschlossene Perioden bleiben unverändert.* Das Löschen bucht wie das Einschalten eine Buchung je offene Periode
+(Art *Auf andere Kostenstelle umgebucht*) und schreibt das Änderungsprotokoll. Die Kostenstelle der Reihe bleibt – mit ihren Buchungen
+abgeschlossener Jahre und ihrem Fonds; löschen oder deaktivieren Sie sie eigens, wenn sie nicht mehr gebraucht wird.
+
+```text
+ Reihe „Sommerlager“ ─── gelöscht, Veranstaltungen in „Ehemaligentreffen“
+   Sommerlager 2026 (abgeschlossene Periode) ── Zeilen bleiben auf „Sommerlager“
+   Sommerlager 2027 (offene Periode) ────────── Einnahmen, Verpflegung: „Sommerlager“ ──► „Ehemaligentreffen“
+   Sommerlager 2028 (Anzahlung) ─────────────── Geleistete Anzahlungen → Unterkunft: „Sommerlager“ ──► „Ehemaligentreffen“
+```
+
+REST: `GET /event-series/{id}/deletion` (Vorschau) und `DELETE /event-series/{id}`, beide mit `into`; Scope `events:write`; MCP
+`preview_event_series_deletion`, `delete_event_series`.
 
 ## Fonds
 

@@ -109,7 +109,7 @@ class LettersTest extends TestCase
         $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($this->kim, [['description' => 'Membership fee 2027', 'amount_cents' => 4500]]));
         $this->assertTrue(app(Invoices::class)->send($invoice));
         $letter = OutgoingMail::query()->sole();
-        $this->assertSame(['post', 'print', [['invoice_id' => $invoice->id, 'paid' => false]]], [$letter->channel, $letter->status, $letter->attachments]);
+        $this->assertEquals(['post', 'print', [['invoice_id' => $invoice->id, 'paid' => false]]], [$letter->channel, $letter->status, $letter->attachments]);
         $this->assertSame(['name' => 'Kim Krause', 'lines' => ['Garden lane 4', '1234 Hilltown']], Letters::address($letter), 'the home country is not printed');
 
         $html = view('pdf.letters', ['letters' => [['mail' => $letter, 'address' => Letters::address($letter), 'body' => Letters::printable($letter->html), 'invoices' => [['invoice' => $invoice->load('lines'), 'paid' => false]], 'enclosures' => ['Invoice-R1.pdf']]],

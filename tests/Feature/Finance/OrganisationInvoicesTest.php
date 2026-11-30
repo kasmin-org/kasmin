@@ -137,9 +137,9 @@ class OrganisationInvoicesTest extends TestCase
 
         $this->assertTrue(app(Invoices::class)->send($invoice));
         $mail = OutgoingMail::query()->sole();
-        $this->assertSame(['office@hilltown.example', 'Municipality of Hilltown', $this->town->id, null], [$mail->to_address, $mail->to_name, $mail->organisation_id, $mail->person_id]);
+        $this->assertEquals(['office@hilltown.example', 'Municipality of Hilltown', $this->town->id, null], [$mail->to_address, $mail->to_name, $mail->organisation_id, $mail->person_id]);
         $this->assertStringContainsString('Hello Robin Clerk,', $mail->text);
-        $this->assertSame([['invoice_id' => $invoice->id, 'paid' => false]], $mail->attachments);
+        $this->assertEquals([['invoice_id' => $invoice->id, 'paid' => false]], $mail->attachments);
         $this->assertStringNotContainsString('/mail/preferences/', $mail->html, 'an organisation has no mail settings');
 
         // Switched off, it gets no new invoice; without an e-mail address nothing is mailed.

@@ -25,6 +25,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   (showing only those letters), not only with `mail:read`/`mail:write`.
 - **OpenAPI: the choices of the attendance list (0.36):** `columns`, `groups`, `members` and `blank` of
   `GET /events/{event}/lists/{key}` and `…/export` are now in the document.
+- **A person with a phone number such as "(02133) 40421" can be saved in the admin interface again (older):** the portal,
+  forms, the import and REST take any phone number up to 40 characters, the person form refused those that did not fit its
+  pattern – even when only the name was changed (also people of the demo data).
 - **Documentation:** the tables of the API documentation name every MCP tool (also `cancel_advance*` of 0.39 and
   `whoami`), the scopes and the parity of recurrences, calendar links, letters and the address book; the menu table has
   *Address book*, *To print* and *Calendar and website*.

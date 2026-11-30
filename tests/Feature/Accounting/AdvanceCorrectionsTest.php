@@ -197,6 +197,111 @@ class AdvanceCorrectionsTest extends TestCase
         $this->assertSame(Money::format(5000), AuditEvent::query()->where('action', 'accounting.advance_write_off_cancelled')->sole()->meta['amount'] ?? null);
     }
 
+    /** F8: with the four-eyes principle on, a return is cancelled by a second person – not the one who has the advance or recorded it. */
+    public function test_cancelling_a_return_with_the_four_eyes_principle(): void
+    {
+        $advance = $this->advance();
+        $this->advances->giveBack($advance, 5000, Account::system('cash'), '2027-07-12', $this->treasurer);
+        $return = $advance->returns()->sole();
+        Settings::set(FourEyes::SETTING, '1');
+        $this->sam->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
+        foreach ([$this->treasurer, $this->sam, null] as $who) {
+            try {
+                $this->advances->cancelReturn($advance, $return, $who);
+                $this->fail('cancelled by '.($who !== null ? $who->first_name : 'nobody'));
+            } catch (AccountingException $e) {
+                $this->assertSame(__('accounting.errors.four_eyes_cancel_return'), $e->getMessage());
+            }
+        }
+        $this->assertSame(2250, $advance->refresh()->openCents());
+        $this->advances->cancelReturn($advance, $return, $this->login('board', 'Bo'));
+        $this->assertSame(7250, $advance->refresh()->openCents());
+    }
+
+    /** F6: an open rest claim of the person (the receipts were more) – the return is cancelled only when confirmed. */
+    public function test_cancelling_a_return_while_a_rest_claim_is_open_needs_a_confirmation(): void
+    {
+        $advance = $this->advance(); // 72.50 open
+        $this->advances->giveBack($advance, 5000, Account::system('cash'), '2027-07-12', $this->treasurer);
+        $receipt = $this->claims->submit($this->sam, ['date' => '2027-07-09', 'amount_cents' => 4000, 'purpose' => 'Gas', 'advance_id' => $advance->id, 'cost_center_id' => $this->camp->id]);
+        $this->claims->approve($receipt, $this->treasurer);
+        $this->advances->settle($advance->refresh(), 0, null, '2027-07-14', $this->treasurer); // receipts 17.50 more: a rest claim
+        $this->assertSame(1750, Advances::openRest($advance));
+        $return = $advance->returns()->sole();
+        $admin = $this->login('administrator', 'Ada');
+        try {
+            $this->advances->cancelReturn($advance, $return, $this->treasurer);
+            $this->fail('cancelled without confirmation');
+        } catch (AccountingException $e) {
+            $this->assertStringContainsString(Money::format(1750), $e->getMessage());
+        }
+        $this->assertTrue($advance->refresh()->isSettled());
+
+        // The admin interface says it and needs the box; REST and MCP need confirm.
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageAdvances::class)->removeTableFilter('settled')->mountTableAction('cancel_return', $advance)
+            ->setTableActionData(['return' => $return->id])->callMountedTableAction()->assertHasTableActionErrors(['confirm']);
+        $token = ApiToken::issue($admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($token)->postJson("/api/v1/advances/{$advance->id}/returns/{$return->id}/cancel")->assertStatus(422)
+            ->assertJsonPath('message', fn (string $m) => str_contains($m, Money::format(1750)));
+        $this->withToken($token)->postJson("/api/v1/advances/{$advance->id}/returns/{$return->id}/cancel", ['confirm' => true])->assertOk()->assertJsonPath('data.open', 50);
+        $this->assertSame([5000, null], [$advance->refresh()->openCents(), $advance->settled_on]);
+    }
+
+    /** F7: an advance handed out by mistake – here "paid too much" for the wrong person – is cancelled; the bank line is open again. */
+    public function test_an_advance_handed_out_by_mistake_is_cancelled(): void
+    {
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en']);
+        $admin = $this->login('administrator', 'Ada');
+        $line = OutgoingPayment::query()->create(['account_id' => Account::system('bank')->id, 'booked_on' => '2027-07-08', 'amount_cents' => 3000,
+            'name' => 'Kim Lee', 'hash' => 'kim-1', 'status' => 'unmatched', 'auto_match' => true]);
+        app(BankReconciliation::class)->book($line, ['kind' => 'overpaid', 'person_id' => $this->sam->id, 'text' => 'wrong person'], $this->treasurer);
+        $advance = Advance::query()->where('person_id', $this->sam->id)->sole();
+        $this->assertSame('matched', $line->refresh()->status);
+
+        $this->travelTo('2027-07-12 10:00');
+        $this->advances->cancel($advance, $this->treasurer);
+        $this->assertSame(['2027-07-12', '2027-07-12', 0], [$advance->refresh()->cancelled_on?->toDateString(), $advance->settled_on?->toDateString(), $advance->openCents()]);
+        $this->assertSame([0, 0], [$this->balance('advances'), $this->balance('bank')]);
+        $this->assertSame('unmatched', $line->refresh()->status, 'the line is open again');
+        $this->assertSame(1, AuditEvent::query()->where('action', 'accounting.advance_cancelled')->count());
+        try {
+            $this->advances->cancel($advance, $this->treasurer);
+            $this->fail('cancelled twice');
+        } catch (AccountingException) {
+        }
+        try {
+            $this->claims->submit($this->sam, ['date' => '2027-07-11', 'amount_cents' => 1000, 'purpose' => 'x', 'advance_id' => $advance->id]);
+            $this->fail('a receipt against a cancelled advance');
+        } catch (AccountingException) {
+        }
+        // Now booked for Kim, the right person.
+        app(BankReconciliation::class)->book($line->refresh(), ['kind' => 'overpaid', 'person_id' => $kim->id], $this->treasurer);
+        $this->assertSame([3000, 'matched'], [$this->balance('advances'), $line->refresh()->status]);
+
+        // Not with receipts or returns; REST and MCP; the button only while it can be cancelled.
+        $used = $this->advance();
+        try {
+            $this->advances->cancel($used, $this->treasurer);
+            $this->fail('cancelled with receipts');
+        } catch (AccountingException $e) {
+            $this->assertSame(__('accounting.errors.advance_cancel_used'), $e->getMessage());
+        }
+        $fresh = $this->advances->handOut($kim, 1000, Account::system('cash'), '2027-07-12', 'Stamps', $this->treasurer);
+        $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ManageAdvances::class)->assertTableActionHidden('cancel_advance', $used)->callTableAction('cancel_advance', $fresh)->assertHasNoTableActionErrors();
+        $this->assertNotNull($fresh->refresh()->cancelled_on);
+        Settings::set('ai_processing', 'non_confidential');
+        $token = ApiToken::issue($admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($token)->postJson("/api/v1/advances/{$used->id}/cancel")->assertStatus(422);
+        $other = $this->advances->handOut($kim, 500, Account::system('cash'), '2027-07-12', 'Bus', $this->treasurer);
+        $mcp = ApiToken::issue($admin, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
+        $answer = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'cancel_advance', 'arguments' => ['id' => $other->id]]])->assertOk();
+        $this->assertFalse((bool) $answer->json('result.isError'), (string) $answer->json('result.content.0.text'));
+        $this->assertSame('2027-07-12', $other->refresh()->cancelled_on?->toDateString());
+    }
+
     public function test_the_buttons_in_the_admin_interface(): void
     {
         $advance = $this->advance();

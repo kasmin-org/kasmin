@@ -24,6 +24,7 @@ use Illuminate\Support\Carbon;
  * @property int $written_off_cents the rest booked as an expense at the settlement
  * @property string|null $write_off_reason
  * @property Carbon|null $settled_on
+ * @property Carbon|null $cancelled_on handed out by mistake and cancelled (F7): closed, nothing open
  * @property int|null $created_by_id
  */
 class Advance extends Model
@@ -34,7 +35,7 @@ class Advance extends Model
 
     protected function casts(): array
     {
-        return ['paid_on' => 'date', 'settled_on' => 'date', 'returned_cents' => 'integer', 'written_off_cents' => 'integer'];
+        return ['paid_on' => 'date', 'settled_on' => 'date', 'cancelled_on' => 'date', 'returned_cents' => 'integer', 'written_off_cents' => 'integer'];
     }
 
     /** @return BelongsTo<Person, $this> */
@@ -62,6 +63,9 @@ class Advance extends Model
      */
     public function openCents(): int
     {
+        if ($this->cancelled_on !== null) {
+            return 0; // cancelled (F7): the handing out is booked the other way round
+        }
         $rest = (int) $this->claims()->where('advance_rest', true)->whereNot('status', 'rejected')->sum('amount_cents');
 
         // A new advance has the defaults of the columns only after it is read again.

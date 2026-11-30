@@ -21,12 +21,14 @@ use App\Support\Accounting\Money;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
+use Filament\Forms\Components\Checkbox;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Notifications\Notification;
 use Filament\Resources\Resource;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Text;
 use Filament\Schemas\Components\Utilities\Get;
 use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\TextColumn;
@@ -89,11 +91,12 @@ class AdvanceResource extends Resource
             TextColumn::make('open')->label(__('accounting.expenses.admin.open'))->alignEnd()->state(fn (Advance $record) => Money::format($record->openCents()))
                 ->description(fn (Advance $record) => $record->written_off_cents > 0 ? __('accounting.expenses.admin.written_off_amount', ['amount' => Money::format($record->written_off_cents)]) : null)
                 ->tooltip(fn (Advance $record) => $record->write_off_reason),
-            TextColumn::make('settled_on')->label(__('accounting.expenses.admin.settled_on'))->date()->placeholder('–'),
+            TextColumn::make('settled_on')->label(__('accounting.expenses.admin.settled_on'))->date()->placeholder('–')
+                ->description(fn (Advance $record) => $record->cancelled_on !== null ? __('accounting.expenses.admin.cancelled_on', ['date' => $record->cancelled_on->isoFormat('L')]) : null),
         ])->filters([
             TernaryFilter::make('settled')->label(__('accounting.expenses.admin.settled_on'))->nullable()->attribute('settled_on')->default(false),
         ])->recordActions([
-            ActionGroup::make([self::giveBackAction(), self::settleAction(), self::cancelReturnAction(), self::cancelWriteOffAction()]),
+            ActionGroup::make([self::giveBackAction(), self::settleAction(), self::cancelReturnAction(), self::cancelWriteOffAction(), self::cancelAdvanceAction()]),
         ], RecordActionsPosition::BeforeColumns);
     }
 
@@ -168,11 +171,31 @@ class AdvanceResource extends Resource
             ->visible(fn (Advance $record) => self::canCreate() && $record->returns()->isNotEmpty())
             ->modalDescription(__('accounting.expenses.admin.cancel_return_hint'))
             ->fillForm(fn (Advance $record) => ['return' => $record->returns()->last()?->id])
-            ->schema([Select::make('return')->label(__('accounting.expenses.admin.cancel_return_which'))->required()->options($options)->selectablePlaceholder(false)])
+            ->schema(fn (Advance $record) => [
+                Select::make('return')->label(__('accounting.expenses.admin.cancel_return_which'))->required()->options($options)->selectablePlaceholder(false),
+                // F6: an open rest claim of the person stays – said with its amount, cancelled only with the box ticked.
+                Text::make(__('accounting.expenses.admin.cancel_return_rest', ['amount' => Money::format(Advances::openRest($record))]))->color('danger')
+                    ->visible(Advances::openRest($record) > 0),
+                Checkbox::make('confirm')->label(__('accounting.expenses.admin.cancel_return_rest_confirm'))->accepted()->visible(Advances::openRest($record) > 0),
+            ])
             ->action(function (Advance $record, array $data) {
-                $done = CostCenterResource::attempt(fn () => app(Advances::class)->cancelReturn($record, (int) $data['return'], self::user()));
+                $done = CostCenterResource::attempt(fn () => app(Advances::class)->cancelReturn($record, (int) $data['return'], self::user(), (bool) ($data['confirm'] ?? false)));
                 if ($done !== null) {
                     Notification::make()->title(__('accounting.expenses.admin.return_cancelled', ['amount' => Money::format($done->openCents())]))->success()->send();
+                }
+            });
+    }
+
+    /** Cancels an advance handed out by mistake (F7) while it has no receipts, returns or write-off. */
+    private static function cancelAdvanceAction(): Action
+    {
+        return Action::make('cancel_advance')->label(__('accounting.expenses.admin.cancel_advance'))->icon('heroicon-o-x-circle')->color('danger')
+            ->visible(fn (Advance $record) => self::canCreate() && Advances::cancellable($record))
+            ->requiresConfirmation()
+            ->modalDescription(fn (Advance $record) => __('accounting.expenses.admin.cancel_advance_hint', ['amount' => Money::format($record->amount_cents)]))
+            ->action(function (Advance $record) {
+                if (CostCenterResource::attempt(fn () => app(Advances::class)->cancel($record, self::user())) !== null) {
+                    Notification::make()->title(__('accounting.expenses.admin.advance_cancelled'))->success()->send();
                 }
             });
     }

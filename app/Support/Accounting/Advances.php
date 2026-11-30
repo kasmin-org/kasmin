@@ -139,13 +139,22 @@ class Advances
     /**
      * Cancels a return that was recorded by mistake (Q15): a counter-booking today (in an open period; the original stays
      * in the books), the advance open again by the amount – also a settled one, which is open again then. In the audit log.
+     * With the four-eyes principle on, a second person decides it: not the person who has the advance, not the one who
+     * recorded the return. While the person has an open rest claim of the advance (the receipts were more), only with
+     * $confirmed: the claim stays and would be paid out although the person owes the return again.
      */
-    public function cancelReturn(Advance $advance, JournalEntry|int $return, ?Person $by = null): Advance
+    public function cancelReturn(Advance $advance, JournalEntry|int $return, ?Person $by = null, bool $confirmed = false): Advance
     {
-        return DB::transaction(function () use ($advance, $return, $by) {
+        return DB::transaction(function () use ($advance, $return, $by, $confirmed) {
             $fresh = Advance::query()->whereKey($advance->id)->lockForUpdate()->firstOrFail();
             $id = $return instanceof JournalEntry ? $return->id : $return;
             $entry = $fresh->returns()->firstWhere('id', $id) ?? throw AccountingException::because('advance_cancel_none');
+            if (! FourEyes::mayCancelReturn($fresh, $entry, $by)) {
+                throw AccountingException::because('four_eyes_cancel_return');
+            }
+            if (($rest = self::openRest($fresh)) > 0 && ! $confirmed) {
+                throw AccountingException::because('advance_cancel_rest', ['amount' => Money::format($rest)]);
+            }
             $cents = $entry->totalCents();
             $this->counter($fresh, $entry, 'advance_return_cancelled', $by);
             $fresh->forceFill(['returned_cents' => max(0, (int) $fresh->returned_cents - $cents), 'settled_on' => null])->save();
@@ -183,6 +192,45 @@ class Advances
 
             return $advance;
         });
+    }
+
+    /**
+     * Cancels an advance handed out by mistake (F7) – e.g. one of "paid too much" for the wrong person – while it has no
+     * receipts, returns or write-off: the handing out is booked the other way round today, a line of the bank statement it
+     * confirmed is open again, and the advance is closed (cancelled). The rights are those of handing out; in the audit log.
+     */
+    public function cancel(Advance $advance, ?Person $by = null): Advance
+    {
+        return DB::transaction(function () use ($advance, $by) {
+            $fresh = Advance::query()->whereKey($advance->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->cancelled_on !== null) {
+                throw AccountingException::because('advance_cancel_none');
+            }
+            if (! self::cancellable($fresh)) {
+                throw AccountingException::because('advance_cancel_used');
+            }
+            $entry = JournalEntry::query()->where('kind', 'advance')->where('source_type', $fresh->getMorphClass())->where('source_id', $fresh->id)
+                ->whereNull('reverses_id')->whereDoesntHave('reversal')->with('lines')->first() ?? throw AccountingException::because('advance_cancel_none');
+            $this->counter($fresh, $entry, 'advance_cancelled', $by);
+            $fresh->forceFill(['cancelled_on' => today()->toDateString(), 'settled_on' => today()->toDateString()])->save();
+            Audit::record('accounting.advance_cancelled', $fresh, null, ['booking' => $entry->number, 'amount' => Money::format((int) $fresh->amount_cents)]);
+            $advance->setRawAttributes($fresh->getAttributes(), true);
+
+            return $advance;
+        });
+    }
+
+    /** Whether the advance can be cancelled: not settled, no receipts (other than rejected ones), no returns, no write-off. */
+    public static function cancellable(Advance $advance): bool
+    {
+        return $advance->cancelled_on === null && ! $advance->isSettled() && (int) $advance->written_off_cents === 0
+            && ! $advance->claims()->whereNot('status', 'rejected')->exists() && $advance->returns()->isEmpty();
+    }
+
+    /** What the organisation still owes the person on the advance: its rest claims not paid out, waived or rejected (cents). */
+    public static function openRest(Advance $advance): int
+    {
+        return (int) $advance->claims()->where('advance_rest', true)->whereIn('status', ['submitted', 'approved'])->sum('amount_cents');
     }
 
     /** The counter-booking of a return or write-off: its lines the other way round, today. */

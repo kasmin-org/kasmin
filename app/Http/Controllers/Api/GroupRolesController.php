@@ -55,9 +55,7 @@ class GroupRolesController extends ApiController
     /** @throws AuthorizationException */
     private function protect(): void
     {
-        if (ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
-            throw new AuthorizationException('Via MCP, giving and taking roles needs the scope approvals:decide.');
-        }
+        ApiContext::requireApprovalRightForAi('give or take roles');
     }
 
     private function list(Group $group, int $status = 200): JsonResponse

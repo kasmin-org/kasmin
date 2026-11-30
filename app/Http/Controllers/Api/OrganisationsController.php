@@ -100,8 +100,8 @@ class OrganisationsController extends AccountingController
     }
 
     /**
-     * Via MCP without approvals:decide an organisation gets no IBAN and no other one (a prompt injection must not send the
-     * next payment elsewhere); the same IBAN again and removing it are fine.
+     * A token for AI assistants without approvals:decide gives an organisation no IBAN and no other one, on REST as on MCP
+     * (a prompt injection must not send the next payment elsewhere); the same IBAN again and removing it are fine.
      *
      * @param  array<string, mixed>  $data
      *
@@ -109,12 +109,12 @@ class OrganisationsController extends AccountingController
      */
     private static function guardIban(?Organisation $organisation, array $data): void
     {
-        if (! array_key_exists('iban', $data) || ! ApiContext::viaMcp() || ApiContext::allows('approvals:decide')) {
+        if (! array_key_exists('iban', $data)) {
             return;
         }
         $iban = Iban::normalise((string) $data['iban']);
         if ($iban !== '' && $iban !== Iban::normalise((string) $organisation?->iban)) {
-            throw new AuthorizationException('Via MCP, giving an organisation an IBAN or another one needs the scope approvals:decide.');
+            ApiContext::requireApprovalRightForAi('give an organisation an IBAN or another one');
         }
     }
 

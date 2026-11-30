@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\Account;
 use App\Models\Period;
+use App\Support\Api\Amount;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\ModelNotFoundException;
@@ -69,7 +70,7 @@ abstract class AccountingController extends ApiController
     /** An amount in the currency of the installation (decimal) as cents. */
     protected function cents(mixed $amount): int
     {
-        return (int) round(((float) $amount) * 100);
+        return Amount::cents($amount); // checked by the rule Amount (Q40)
     }
 
     /** The period of today, else the latest one – what the report page starts with. */

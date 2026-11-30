@@ -7,7 +7,6 @@ use App\Support\Api\ApiContext;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Logins;
 use App\Support\People\Overview;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -80,8 +79,8 @@ class LoginsController extends ApiController
             'may_log_in' => $login['allowed'], 'refusal' => $login['refusal'],
             'addresses' => array_map(fn (array $a) => ['address' => $a['address'], 'confirmed' => $a['confirmed']], $login['addresses']),
             'last_login_at' => $login['last']?->toIso8601String(), 'second_factor' => $login['second_factor'],
-            // The reason is free text of an administrator: not to AI assistants (MCP).
-            'locked' => $login['locked'] !== null ? ['at' => $login['locked']['at']->toIso8601String(), 'reason' => ApiContext::viaMcp() ? null : $login['locked']['reason'], 'by' => $login['locked']['by']] : null,
+            // The reason is free text of an administrator: not to a token for AI assistants (on REST as on MCP).
+            'locked' => $login['locked'] !== null ? ['at' => $login['locked']['at']->toIso8601String(), 'reason' => ApiContext::forAi() ? null : $login['locked']['reason'], 'by' => $login['locked']['by']] : null,
             'early_login_allowed_at' => $login['early']?->toIso8601String(), 'minimum_age' => Logins::minimumAge(),
         ]]);
     }
@@ -95,8 +94,6 @@ class LoginsController extends ApiController
 
     private function protect(): void
     {
-        if (ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
-            throw new AuthorizationException('Via MCP, locking a login and lifting the lock need the scope approvals:decide.');
-        }
+        ApiContext::requireApprovalRightForAi('lock a login or lift the lock');
     }
 }

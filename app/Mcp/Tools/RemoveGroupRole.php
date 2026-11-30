@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('remove_group_role')]
-#[Description('Takes a role from a group; all its members lose the rights of the role at once (unless they have it otherwise). Via MCP this needs the permission approvals:decide in addition to roles:write. Ask the human first.')]
+#[Description('Takes a role from a group; all its members lose the rights of the role at once (unless they have it otherwise). A token for AI assistants needs the permission approvals:decide in addition to roles:write (in the REST API as well). Ask the human first.')]
 #[IsDestructive]
 class RemoveGroupRole extends ApiTool
 {

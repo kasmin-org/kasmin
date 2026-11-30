@@ -88,16 +88,15 @@ class RolesController extends ApiController
     }
 
     /**
-     * Roles decide who may approve (approver roles of automations) and who may use the admin interface, so via
-     * MCP they are protected like the approval settings of an automation (AutomationInput::protect).
+     * Roles decide who may approve (approver roles of automations) and who may use the admin interface, so for a token
+     * of AI assistants they are protected like the approval settings of an automation (AutomationInput::protect), on
+     * REST as on MCP (Q41).
      *
      * @throws AuthorizationException
      */
     private function protect(): void
     {
-        if (ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')) {
-            throw new AuthorizationException('Via MCP, giving and taking roles needs the scope approvals:decide.');
-        }
+        ApiContext::requireApprovalRightForAi('give or take roles');
     }
 
     private function notAdministrator(Role $role): void

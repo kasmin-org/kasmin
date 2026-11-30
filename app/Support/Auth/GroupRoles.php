@@ -23,7 +23,7 @@ use Illuminate\Validation\ValidationException;
  * at once, because every check reads the memberships of today. The role administrator is never given to a group.
  *
  * Who is in such a group decides who has the role, so its members are protected like roles: only administrators add and remove
- * them (by hand, in bulk, by an import, or by the API with roles:write; via MCP also approvals:decide). Automations, public
+ * them (by hand, in bulk, by an import, or by the API with roles:write; a token for AI assistants also approvals:decide). Automations, public
  * forms, payments and waitlists never add anybody to a group with roles. Every change is in the audit log.
  */
 final class GroupRoles
@@ -181,7 +181,7 @@ final class GroupRoles
 
     /**
      * Whether this source may change the members of the group now. Groups without roles: always. Groups with roles: an
-     * administrator by hand, in bulk, by import or API (with roles:write, via MCP also approvals:decide); the system may
+     * administrator by hand, in bulk, by import or API (with roles:write, a token for AI assistants also approvals:decide); the system may
      * end memberships (e.g. an automation "remove from group") but never add one. Refused by hand, in bulk or by the API:
      * an exception; refused otherwise: false, and the person is not added.
      *
@@ -219,7 +219,7 @@ final class GroupRoles
             return true;
         }
 
-        return ApiContext::allows('roles:write') && (! ApiContext::viaMcp() || ApiContext::allows('approvals:decide'));
+        return ApiContext::allows('roles:write') && (! ApiContext::forAi() || ApiContext::allows('approvals:decide'));
     }
 
     /** After a member joined or left a group with roles: audit log, login for the admin interface, approvers (R34). */

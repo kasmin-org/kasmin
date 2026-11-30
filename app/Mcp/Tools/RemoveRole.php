@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('remove_role')]
-#[Description('Takes a role from a person; the assignment is deleted and the person loses the rights of the role at once. The role administrator is always refused. Via MCP this needs the permission approvals:decide in addition to roles:write. Ask the human first.')]
+#[Description('Takes a role from a person; the assignment is deleted and the person loses the rights of the role at once. The role administrator is always refused. A token for AI assistants needs the permission approvals:decide in addition to roles:write (in the REST API as well). Ask the human first.')]
 #[IsDestructive]
 class RemoveRole extends ApiTool
 {

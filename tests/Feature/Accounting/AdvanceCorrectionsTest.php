@@ -194,7 +194,7 @@ class AdvanceCorrectionsTest extends TestCase
         $this->advances->cancelWriteOff($advance, $this->treasurer);
         $this->assertSame([2250, 'Receipt lost', 5000, 5000], [$advance->refresh()->written_off_cents, $advance->write_off_reason, $advance->openCents(), $this->balance('advances')]);
         $this->assertSame('accounting.advance_write_off_cancelled', AuditEvent::query()->latest('id')->value('action'));
-        $this->assertSame(Money::format(5000), AuditEvent::query()->where('action', 'accounting.advance_write_off_cancelled')->sole()->meta['amount']);
+        $this->assertSame(Money::format(5000), AuditEvent::query()->where('action', 'accounting.advance_write_off_cancelled')->sole()->meta['amount'] ?? null);
     }
 
     public function test_the_buttons_in_the_admin_interface(): void

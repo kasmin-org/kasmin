@@ -176,9 +176,9 @@ final class CashFlows
             if (substr((string) $e->date, 0, 10) > $to->toDateString()) {
                 continue;
             }
-            $numbers = Invoice::query()->whereNotNull('number')->whereIn('id', Payment::query()->whereNotNull('invoice_id')
+            $numbers = array_values(Invoice::query()->whereNotNull('number')->whereIn('id', Payment::query()->whereNotNull('invoice_id')
                 ->where(fn ($q) => $q->whereKey((int) $e->source_id)->orWhere('parent_id', (int) $e->source_id))->select('invoice_id'))
-                ->orderBy('id')->pluck('number')->map(fn ($n) => (string) $n)->all();
+                ->orderBy('id')->pluck('number')->map(fn ($n) => (string) $n)->all());
             if ($numbers !== []) {
                 $this->added[(int) $e->id] = $numbers;
             }

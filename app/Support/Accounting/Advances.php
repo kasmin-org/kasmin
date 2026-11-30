@@ -174,7 +174,9 @@ class Advances
             $this->counter($fresh, $entry, 'write_off_cancelled', $by);
             $left = max(0, (int) $fresh->written_off_cents - $cents);
             // The reason of the write-off that is left, from its expense line.
-            $reason = $left > 0 ? ($fresh->writeOffEntry()?->lines->firstWhere('debit_cents', '>', 0)?->text ?? $fresh->write_off_reason) : null;
+            $remaining = $left > 0 ? $fresh->writeOffEntry() : null;
+            $text = $remaining === null ? null : $remaining->lines->where('debit_cents', '>', 0)->pluck('text')->first();
+            $reason = $left > 0 ? (is_string($text) && $text !== '' ? $text : $fresh->write_off_reason) : null;
             $fresh->forceFill(['written_off_cents' => $left, 'write_off_reason' => $reason, 'settled_on' => null])->save();
             Audit::record('accounting.advance_write_off_cancelled', $fresh, null, ['booking' => $entry->number, 'amount' => Money::format($cents)]);
             $advance->setRawAttributes($fresh->getAttributes(), true);

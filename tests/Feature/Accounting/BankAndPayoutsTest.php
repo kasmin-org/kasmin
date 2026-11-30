@@ -50,6 +50,9 @@ class BankAndPayoutsTest extends TestCase
 
     private const MAPPING = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4, 'skip_rows' => 1, 'delimiter' => ';', 'date_format' => 'd.m.Y'];
 
+    /** Paying out releases money: finance:write and approvals:decide (Q43). */
+    private const PAYOUT = ['finance:read', 'finance:write', 'approvals:decide'];
+
     private BankReconciliation $bank;
 
     private ExpenseClaims $claims;
@@ -341,29 +344,44 @@ class BankAndPayoutsTest extends TestCase
             ->assertHasNoTableActionErrors()->assertNoFileDownloaded();
         $this->assertSame(['paid', '2027-07-10'], [$kim->refresh()->status, $kim->paid_on?->toDateString()]);
 
-        $token = $this->token();
+        $token = $this->token(self::PAYOUT);
         $this->withToken($this->token(['finance:read']))->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'transferred'])->assertForbidden();
+        // Paying out releases money, also without a file (Q43): finance:write alone is not enough.
+        $this->withToken($this->token())->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'transferred'])->assertForbidden();
         $this->withToken($token)->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'cash', 'date' => '2027-07-10', 'way' => 'transferred'])->assertStatus(422);
         $this->withToken($token)->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'wire'])->assertStatus(422);
         $paid = $this->withToken($token)->postJson('/api/v1/expense-claims/pay', ['claims' => [$robin->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'transferred'])->assertOk();
         $this->assertSame('paid', $paid->json('data.0.status'));
         $this->assertNull($paid->json('sepa_xml'));
-        $this->assertSame('paid', $this->tool($this->token(mcp: true), 'pay_expense_claims', ['claims' => [$sam->id], 'account' => 'cash', 'date' => '2027-07-11', 'way' => 'cash'])['data'][0]['status'] ?? null);
+        $this->assertSame('paid', $this->tool($this->token(self::PAYOUT, mcp: true), 'pay_expense_claims', ['claims' => [$sam->id], 'account' => 'cash', 'date' => '2027-07-11', 'way' => 'cash'])['data'][0]['status'] ?? null);
         $this->assertSame(0, TransferBatch::query()->count());
     }
 
-    /** Via MCP a payout from a bank account is recorded as already transferred – with the same rules as over REST. */
-    public function test_via_mcp_a_payout_is_recorded_with_the_rules_of_already_transferred(): void
+    /**
+     * Without finance:sepa a payout from a bank account is recorded as already transferred, and way sepa is refused – the
+     * token decides, on REST as on MCP (Q34, Q41). With finance:sepa the SEPA file comes back on both ways.
+     */
+    public function test_without_finance_sepa_a_payout_is_recorded_with_the_rules_of_already_transferred(): void
     {
         $kim = $this->claim();
-        $mcp = $this->token(mcp: true);
+        $mcp = $this->token(self::PAYOUT, mcp: true);
+        $rest = $this->token(self::PAYOUT);
         $this->assertStringContainsString('today at the latest', $this->tool($mcp, 'pay_expense_claims', ['claims' => [$kim->id], 'account' => 'bank', 'date' => '2027-07-20'], error: true)['message']);
-        $this->assertStringContainsString('only from a cash account', $this->tool($mcp, 'pay_expense_claims', ['claims' => [$kim->id], 'account' => 'cash', 'date' => '2027-07-10', 'way' => 'sepa'], error: true)['message']);
-        $this->withToken($this->token())->postJson('/api/v1/expense-claims/pay', ['claims' => [$kim->id], 'account' => 'cash', 'date' => '2027-07-10', 'way' => 'sepa'])->assertStatus(422);
+        $this->assertStringContainsString('today at the latest', (string) $this->withToken($rest)->postJson('/api/v1/expense-claims/pay', ['claims' => [$kim->id], 'account' => 'bank', 'date' => '2027-07-20'])->assertStatus(422)->json('message'));
+        $this->assertStringContainsString('HTTP 403', $this->tool($mcp, 'pay_expense_claims', ['claims' => [$kim->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'sepa'], error: true)['message']);
+        $this->withToken($rest)->postJson('/api/v1/expense-claims/pay', ['claims' => [$kim->id], 'account' => 'bank', 'date' => '2027-07-10', 'way' => 'sepa'])->assertForbidden();
+        $sepa = $this->token([...self::PAYOUT, 'finance:sepa']);
+        $this->assertStringContainsString('only from a cash account', (string) $this->withToken($sepa)->postJson('/api/v1/expense-claims/pay', ['claims' => [$kim->id], 'account' => 'cash', 'date' => '2027-07-10', 'way' => 'sepa'])->assertStatus(422)->json('message'));
         $this->assertSame('approved', $kim->refresh()->status);
         $this->assertSame('paid', $this->tool($mcp, 'pay_expense_claims', ['claims' => [$kim->id], 'account' => 'bank', 'date' => '2027-07-14'])['data'][0]['status'] ?? null);
         $this->assertSame(['2027-07-14', 0], [$kim->refresh()->paid_on?->toDateString(), TransferBatch::query()->count()]);
         $this->assertSame('transferred', AuditEvent::query()->where('action', 'expense_claims.paid')->latest('id')->firstOrFail()->meta['way'] ?? null);
+
+        // With finance:sepa the default from a bank account is the SEPA file, via MCP as via REST.
+        $robin = $this->claim('Robin', 'DE89370400440532013000', 1830);
+        $answer = $this->tool($this->token([...self::PAYOUT, 'finance:sepa'], mcp: true), 'pay_expense_claims', ['claims' => [$robin->id], 'account' => 'bank', 'date' => '2027-07-20']);
+        $this->assertStringContainsString('pain.001', (string) ($answer['sepa_xml'] ?? ''));
+        $this->assertSame(1, TransferBatch::query()->count());
     }
 
     // ---------------------------------------------------------------- Q33

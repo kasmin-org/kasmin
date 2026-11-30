@@ -15,6 +15,7 @@ use App\Models\Role;
 use App\Support\Automations\Approvals;
 use App\Support\Automations\Engine;
 use App\Support\Automations\Families;
+use App\Support\Events\RegistrationException;
 use App\Support\Events\Registrations;
 use App\Support\Install\AutomationDefaults;
 use App\Support\Install\Defaults;
@@ -408,7 +409,7 @@ class AutomationsTest extends TestCase
         try {
             app(Registrations::class)->answerOffer($c->refresh(), true);
             $this->fail('accepted an offer of a cancelled event');
-        } catch (\App\Support\Events\RegistrationException) {
+        } catch (RegistrationException) {
             $this->assertSame('offered', $c->refresh()->status);
         }
 

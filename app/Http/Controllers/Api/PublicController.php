@@ -9,13 +9,13 @@ use App\Models\EventRole;
 use App\Models\FormField;
 use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
-use Dedoc\Scramble\Attributes\BodyParameter;
 use App\Support\Events\Organisers;
 use App\Support\Events\PublicForms;
 use App\Support\Language;
 use App\Support\Mail\Newsletter;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 

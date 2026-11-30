@@ -61,7 +61,7 @@ der wartenden Briefe steht neben dem Menüpunkt.
 
 | Aktion | Was sie tut |
 |---|---|
-| **Alle drucken** | ein PDF aller wartenden Briefe – höchstens **200**, mehr in Teilen (*Teil* 1–200, 201–400 …); *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie aus der Liste |
+| **Alle drucken** | ein PDF aller wartenden Briefe – höchstens **40**, mehr in Teilen (*Teil* 1–40, 41–80 …; vor 0.39.1: 200); *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie aus der Liste |
 | **Briefe als PDF** (gewählte Zeilen) | dasselbe für die gewählten Briefe |
 | **PDF** (eine Zeile) | ein Brief, markiert nichts – z. B. um ihn vorher anzusehen |
 | **Als gedruckt markieren** | ohne PDF, z. B. nach dem Druck aus einem anderen Download |
@@ -157,11 +157,16 @@ Mitgliedsbeiträge:
 | mit E-Mail-Adresse | 64 | 64 Mails mit der Rechnung als PDF |
 | per Post | 120 | 120 Briefe unter *Zu drucken* |
 
-*Zu drucken → Alle drucken* macht ein PDF mit 240 Seiten (je Brief + Rechnung). Gedruckt, gefaltet, in DL-Fensterkuverts, und
-*Als gedruckt markieren* leert die Liste. (Bei 250 Briefen fragt *Alle drucken* nach dem Teil: zuerst *1–200*, als gedruckt
-markiert, dann noch einmal *Alle drucken* – jetzt warten nur noch die 50 übrigen. Höchstens 200 Briefe oder Etiketten kommen
-in ein PDF, damit das PDF in der Zeit und dem Speicher bleibt, die ein Webhoster erlaubt; eine Auswahl von mehr als 200 Zeilen
-wird mit einem Hinweis abgelehnt, und die Etiketten einer großen Gruppe gibt es ebenfalls in Teilen.) Vier Wochen später legt die Automation *Zahlungserinnerungen* die Mahnungen der 9
+*Zu drucken → Alle drucken* fragt nach dem Teil: Höchstens **40 Briefe** kommen in ein PDF (seit 0.39.1; vorher 200). Die
+120 Briefe sind also drei PDFs mit je 80 Seiten (Brief + Rechnung): *1–40* mit *Danach als gedruckt markieren*, dann noch
+einmal *Alle drucken* – jetzt sind *1–40* die nächsten 40 wartenden –, und ein drittes Mal. Gedruckt, gefaltet, in
+DL-Fensterkuverts; die Liste ist leer. Warum 40: DomPDF arbeitet im Speicher und in der Zeit einer Anfrage – 200 Briefe mit
+Rechnung brauchten auf einem schnellen Rechner 70 s und 140 MB, mehr als ein Webhoster erlaubt (oft 30 s und 128 MB), 40
+etwa 8 s. Eine Auswahl von mehr als 40 Briefen wird mit einem Hinweis abgelehnt. **Adressetiketten** sind leicht: bis zu
+**200** in einem PDF; die Etiketten einer großen Gruppe gibt es in Teilen zu 200, die der wartenden Briefe in den Teilen der
+Briefe, damit sie zu den Briefen des Teils passen.)
+
+Vier Wochen später legt die Automation *Zahlungserinnerungen* die Mahnungen der 9
 Mitglieder per Post, die noch nicht gezahlt haben, unter *Zu drucken* – die Zahl im Menü zeigt 9.
 
 Für die Generalversammlung macht der Vorstand eine Aussendung an die Gruppe *Mitglieder*: 64 Mails und 120 Briefe (mit der
@@ -174,9 +179,9 @@ die 120 Briefe: fünf Bögen.
 |---|---|---|---|
 | per Post bei einer Person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
 | die Briefe | `GET /letters` (`status` = `print` (Vorgabe), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` oder `finance:read` (MCP ebenso seit 0.39.1) |
-| das PDF | `GET /letters/pdf` (`ids`, Vorgabe: alle wartenden; höchstens 200, `part` = 1, 2 … für mehr; Kopfzeilen `X-Letters-Total`, `X-Letters-Parts`; markiert nichts) | – (eine Datei) | `mail:read` oder `finance:read` |
+| das PDF | `GET /letters/pdf` (`ids`, Vorgabe: alle wartenden; höchstens 40, `part` = 1, 2 … für mehr; Kopfzeilen `X-Letters-Total`, `X-Letters-Parts`; markiert nichts) | – (eine Datei) | `mail:read` oder `finance:read` |
 | als gedruckt markieren / zurücklegen | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` oder `finance:write` (MCP ebenso seit 0.39.1) |
-| Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; höchstens 200, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (eine Datei) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
+| Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; höchstens 200 – mit `letters` die Teile der Briefe, 40 –, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (eine Datei) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
 
 Das Mail-Protokoll (`GET /outgoing-mails`) listet Briefe mit dem Status `print` oder `printed`.
 

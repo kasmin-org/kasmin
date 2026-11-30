@@ -28,10 +28,11 @@ use RuntimeException;
 class Letters
 {
     /**
-     * At most this many letters in one PDF, and as many labels (F10): DomPDF on a web host has limits of time and memory.
-     * More are printed in parts ("1–200", "201–400" …). A property, so that tests can lower it.
+     * At most this many letters in one PDF (F10): DomPDF on a web host has limits of time and memory. More are printed in
+     * parts ("1–40", "41–80" …). 200 letters, most with an invoice, took 70 s and 140 MB (0.39.1: 40, about 8 s). Address
+     * labels have their own limit (Labels::$perPdf). A property, so that tests can lower it.
      */
-    public static int $perPdf = 200;
+    public static int $perPdf = 40;
 
     /** The mail templates about invoices (IN06, DU01, PY04): their letters belong to the finance – the treasurer prints them. */
     public const FINANCE_TEMPLATES = ['invoice', 'payment_reminder', 'payment_overdue', 'payment_confirmation'];
@@ -168,11 +169,12 @@ class Letters
      *
      * @return array<int, string>
      */
-    public static function parts(int $count): array
+    public static function parts(int $count, ?int $per = null): array
     {
+        $per = max(1, $per ?? self::$perPdf);
         $parts = [];
-        for ($part = 1, $from = 1; $from <= $count; $part++, $from += self::$perPdf) {
-            $parts[$part] = $from.'–'.min($count, $from + self::$perPdf - 1);
+        for ($part = 1, $from = 1; $from <= $count; $part++, $from += $per) {
+            $parts[$part] = $from.'–'.min($count, $from + $per - 1);
         }
 
         return $parts;
@@ -187,16 +189,19 @@ class Letters
      * @param  Collection<TKey, TValue>  $items
      * @return Collection<int, TValue>
      */
-    public static function part(Collection $items, int $part): Collection
+    public static function part(Collection $items, int $part, ?int $per = null): Collection
     {
-        return $items->values()->slice((max(1, $part) - 1) * self::$perPdf, self::$perPdf)->values();
+        $per = max(1, $per ?? self::$perPdf);
+
+        return $items->values()->slice((max(1, $part) - 1) * $per, $per)->values();
     }
 
-    /** Refuses more than $perPdf letters or labels in one PDF (F10). */
-    public static function fits(int $count): void
+    /** Refuses more than $perPdf letters (or $per labels) in one PDF (F10). */
+    public static function fits(int $count, ?int $per = null): void
     {
-        if ($count > self::$perPdf) {
-            throw new RuntimeException((string) __('letters.too_many', ['max' => self::$perPdf]));
+        $per ??= self::$perPdf;
+        if ($count > $per) {
+            throw new RuntimeException((string) __('letters.too_many', ['max' => $per]));
         }
     }
 

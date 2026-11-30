@@ -65,9 +65,9 @@ class PostalActions
     {
         return Action::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->color('gray')
             ->visible(fn () => Permissions::current('people'))
-            ->schema(fn (Group $record) => LetterResource::labelFields(Labels::membersOf($record)->count()))
+            ->schema(fn (Group $record) => LetterResource::labelFields(Labels::membersOf($record)->count(), Labels::$perPdf))
             // A big group in parts (F10): "1–200", "201–400" …
-            ->action(fn (Group $record, array $data) => self::labels(Letters::part(Labels::membersOf($record), (int) ($data['part'] ?? 1)), $data, 'group '.$record->id));
+            ->action(fn (Group $record, array $data) => self::labels(Letters::part(Labels::membersOf($record), (int) ($data['part'] ?? 1), Labels::$perPdf), $data, 'group '.$record->id));
     }
 
     /**

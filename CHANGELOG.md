@@ -32,6 +32,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   an organiser or a leader were worked out again for every date, field and row – the page *Dates of the recurrence* with 200
   dates took 75–97 s (over 15 000 queries), the event form of a date 22 s. They are now worked out once per request (and
   again after a change of events, registrations or roles): about 1 s.
+- **At most 40 letters in one PDF (0.37):** 200 letters with invoices took 70 s and 140 MB in DomPDF – more than a web host
+  allows (the request broke off with 128 MB). *Print all* and `GET /letters/pdf` now offer parts of 40 (`X-Letters-Parts`);
+  address labels of people and groups keep parts of 200, those of the letters follow the parts of the letters.
 - **Documentation:** the tables of the API documentation name every MCP tool (also `cancel_advance*` of 0.39 and
   `whoami`), the scopes and the parity of recurrences, calendar links, letters and the address book; the menu table has
   *Address book*, *To print* and *Calendar and website*.

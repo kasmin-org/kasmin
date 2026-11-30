@@ -156,18 +156,18 @@ class LetterResource extends Resource
      *
      * @return list<Field>
      */
-    public static function partField(int $count): array
+    public static function partField(int $count, ?int $per = null): array
     {
-        $parts = Letters::parts($count);
+        $parts = Letters::parts($count, $per);
 
-        return count($parts) > 1 ? [Select::make('part')->label(__('letters.part'))->helperText(__('letters.part_hint', ['max' => Letters::$perPdf]))
+        return count($parts) > 1 ? [Select::make('part')->label(__('letters.part'))->helperText(__('letters.part_hint', ['max' => $per ?? Letters::$perPdf]))
             ->options($parts)->default(1)->required()] : [];
     }
 
     /** @return list<Field> the choice of the sheet of labels (and of the part, for more than fit in one PDF) */
-    public static function labelFields(int $count = 0): array
+    public static function labelFields(int $count = 0, ?int $per = null): array
     {
-        return [...self::partField($count),
+        return [...self::partField($count, $per),
             Select::make('layout')->label(__('letters.labels.sheet'))->options(Labels::options())->default('3x8')->required(),
             TextInput::make('start')->label(__('letters.labels.start'))->helperText(__('letters.labels.start_hint'))->integer()->minValue(1)->maxValue(24)->default(1),
         ];

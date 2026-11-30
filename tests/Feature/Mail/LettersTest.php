@@ -284,16 +284,20 @@ class LettersTest extends TestCase
 
     protected function tearDown(): void
     {
-        Letters::$perPdf = 200;
+        Letters::$perPdf = 40;
+        Labels::$perPdf = 200;
         parent::tearDown();
     }
 
     /** F10 (0.36): at most $perPdf letters or labels in one PDF; more are printed in parts – on the page and via REST. */
     public function test_more_letters_than_fit_in_one_pdf_are_printed_in_parts(): void
     {
-        $this->assertSame(200, Letters::$perPdf);
-        $this->assertSame([1 => '1–200', 2 => '201–400', 3 => '401–450'], Letters::parts(450));
+        // 200 letters with invoices took 70 s and 140 MB in DomPDF (0.39.1): 40 letters per PDF; labels are light, 200.
+        $this->assertSame([40, 200], [Letters::$perPdf, Labels::$perPdf]);
+        $this->assertSame([1 => '1–40', 2 => '41–80', 3 => '81–90'], Letters::parts(90));
+        $this->assertSame([1 => '1–200', 2 => '201–400', 3 => '401–450'], Letters::parts(450, Labels::$perPdf));
         Letters::$perPdf = 2;
+        Labels::$perPdf = 2;
         $ids = [];
         foreach (range(1, 3) as $i) {
             $ids[] = (int) app(Composer::class)->queue('application_welcome', $this->kim)?->id;

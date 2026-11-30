@@ -4,13 +4,15 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\AuditEvent;
 use App\Models\Person;
+use App\Support\Api\ApiContext;
 use App\Support\Audit\AuditCategories;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
- * Audit log, read only (AU05). Scope: audit:read. Only the categories the person of the token may see (Q6).
+ * Audit log, read only (AU05). Scope: audit:read. Only the categories the person of the token may see (Q6). The reason of a
+ * login lock is free text of an administrator and not for a token for AI assistants (Q41), here as in GET /people/{id}/login.
  */
 class AuditController extends ApiController
 {
@@ -37,6 +39,23 @@ class AuditController extends ApiController
             ->when($data['to'] ?? null, fn ($q, $t) => $q->where('occurred_at', '<=', $t))
             ->orderByDesc('id')->paginate($this->perPage(), ['id', 'occurred_at', 'actor_type', 'actor_id', 'action', 'category', 'subject_type', 'subject_id', 'meta']);
 
-        return response()->json(['data' => $page->items(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
+        $items = ApiContext::forAi() ? array_map(self::withoutLockReason(...), $page->items()) : $page->items();
+
+        return response()->json(['data' => $items, 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
+    }
+
+    /** The entry without the reason of a login lock (login.locked: reason; login.unlocked: the lock before, with its reason). */
+    private static function withoutLockReason(AuditEvent $event): AuditEvent
+    {
+        $meta = $event->meta;
+        if (is_array($meta) && $event->action === 'login.locked' && array_key_exists('reason', $meta)) {
+            $meta['reason'] = null;
+        }
+        if (is_array($meta) && $event->action === 'login.unlocked' && is_array($meta['locked'] ?? null) && array_key_exists('reason', $meta['locked'])) {
+            $meta['locked']['reason'] = null;
+        }
+        $event->meta = $meta;
+
+        return $event;
     }
 }

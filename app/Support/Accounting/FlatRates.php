@@ -239,10 +239,11 @@ class FlatRates
 
     /**
      * Assigns a flat rate to a person with a quantity (1 for a rate "once"): an expense claim of rate × quantity on the
-     * account and cost centre of the rate, without a receipt. Approved at once when $by may approve it; otherwise it waits
-     * for the approval like a claim from the portal (and the finance roles are notified).
+     * account and cost centre of the rate, without a receipt. Approved at once when $by may approve it (and $approve: an API
+     * token without approvals:decide never approves, Q43); otherwise it waits for the approval like a claim from the portal
+     * (and the finance roles are notified).
      */
-    public function assign(EventFlatRate $rate, Person $person, mixed $quantity, Person $by, ?string $note = null, \DateTimeInterface|string|null $date = null): ExpenseClaim
+    public function assign(EventFlatRate $rate, Person $person, mixed $quantity, Person $by, ?string $note = null, \DateTimeInterface|string|null $date = null, bool $approve = true): ExpenseClaim
     {
         $event = $rate->event;
         if (! self::mayManage($by, $event)) {
@@ -287,7 +288,7 @@ class FlatRates
                 'event_flat_rate_id' => $rate->id, 'quantity' => $amount, 'status' => 'submitted',
             ]);
         });
-        if ($this->claims->mayApprove($claim, $by)) {
+        if ($approve && $this->claims->mayApprove($claim, $by)) {
             try {
                 return $this->claims->approve($claim, $by);
             } catch (AccountingException) {

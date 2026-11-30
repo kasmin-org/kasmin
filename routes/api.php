@@ -181,6 +181,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/payments', [FinanceController::class, 'payments']);
     Route::post('/payments/{payment}/assign', [FinanceController::class, 'assignPayment'])->whereNumber('payment');
     Route::post('/payments/{payment}/book-elsewhere', [UnclearPaymentsController::class, 'bookElsewhere'])->whereNumber('payment')->middleware(RequiresAccounting::class);
+    Route::post('/payments/{payment}/ignore', [UnclearPaymentsController::class, 'ignore'])->whereNumber('payment'); // Q27, as "Ignore" in the admin interface
     Route::get('/refunds', [FinanceController::class, 'refunds']);
     Route::post('/refunds/{refund}/done', [FinanceController::class, 'refundDone'])->whereNumber('refund');
     Route::post('/refunds/{refund}/keep', [FinanceController::class, 'refundKeep'])->whereNumber('refund');
@@ -199,6 +200,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::post('/expense-claims/{claim}/approve', [ExpensesController::class, 'approve'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/reject', [ExpensesController::class, 'reject'])->whereNumber('claim');
         Route::post('/expense-claims/{claim}/donate', [ExpensesController::class, 'donate'])->whereNumber('claim');
+        Route::post('/expense-claims/{claim}/return', [ExpensesController::class, 'returnPayout'])->whereNumber('claim'); // Q33
         Route::get('/advances', [ExpensesController::class, 'advances']);
         Route::post('/advances', [ExpensesController::class, 'storeAdvance']);
         Route::post('/advances/{advance}/returns', [ExpensesController::class, 'giveBack'])->whereNumber('advance');

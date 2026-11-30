@@ -43,8 +43,8 @@ Belegen, also auch ohne Buchhaltung. Filter: *Ist* (Kund:innen, Lieferant:innen)
 - Eine Organisation bleibt Lieferant:in, solange sie Eingangsrechnungen hat, und Kund:in, solange sie Rechnungen hat.
 - **Löschen** geht nur, solange sie weder Rechnungen noch Eingangsrechnungen, Zahlungen oder Buchungen hat. Sonst ausschalten:
   Die Bücher behalten, wer gezahlt hat und wer bezahlt wurde.
-- Über MCP braucht es zusätzlich das Recht `approvals:decide`, um einer Organisation eine IBAN oder eine andere zu geben (die
-  IBAN entscheidet, wohin Geld geht; Entfernen geht immer).
+- Ein Token für KI-Assistenten braucht zusätzlich das Recht `approvals:decide`, um einer Organisation eine IBAN oder eine
+  andere zu geben, in der REST-API wie über MCP (die IBAN entscheidet, wohin Geld geht; Entfernen geht immer).
 
 **Warum Organisationen keine Personen sind:** Personen sind in Kasmin Mitglieder, Teilnehmende, Erziehungsberechtigte und das
 Team. Sie haben ein Portal, bekommen Aussendungen, stehen in Listen und Statistiken, werden auf Dubletten geprüft und auf

@@ -15,6 +15,7 @@ use App\Support\Accounting\Closing;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Api\AccountingPresenter;
+use App\Support\Api\Amount;
 use Illuminate\Http\Exceptions\HttpResponseException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -150,7 +151,7 @@ class PeriodsController extends AccountingController
         $source = $this->find(CostCenter::class, $center, 'cost_center', true);
         $data = $request->validate([
             'rules' => ['present', 'array', 'max:100'], 'rules.*.target' => ['required'], 'rules.*.kind' => ['required', Rule::in(Allocation::KINDS)],
-            'rules.*.amount' => ['nullable', 'numeric', 'min:0', 'max:100000000'], 'rules.*.percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
+            'rules.*.amount' => ['nullable', 'numeric', Amount::rule(), 'min:0', 'max:100000000'], 'rules.*.percent' => ['nullable', 'numeric', 'min:0', 'max:100'],
         ]);
         if ($model->isClosed()) {
             throw AccountingException::because('closed', ['period' => $model->name]);
@@ -222,7 +223,7 @@ class PeriodsController extends AccountingController
         $model = $this->find(Period::class, $period, 'period', true);
         $data = $request->validate([
             'budgets' => ['required', 'array', 'max:500'], 'budgets.*.cost_center' => ['required'], 'budgets.*.account' => ['sometimes', 'nullable'],
-            'budgets.*.amount' => ['required', 'numeric', 'min:-1000000', 'max:1000000'],
+            'budgets.*.amount' => ['required', 'numeric', Amount::rule(), 'min:-1000000', 'max:1000000'],
         ]);
         $results = [];
         $accounts = [];

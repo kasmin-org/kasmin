@@ -43,8 +43,8 @@ so also without the accounting. Filters: *Is* (customers, suppliers) and *Active
 - An organisation stays a supplier while it has supplier invoices, and a customer while it has invoices.
 - **Deleting** is possible only while it has no invoices, supplier invoices, payments and bookings. Otherwise switch it
   off: the books keep who paid and who was paid.
-- Via MCP, giving an organisation an IBAN or another one needs the permission `approvals:decide` in addition (the IBAN
-  decides where money goes; removing it is always possible).
+- A token for AI assistants needs the permission `approvals:decide` in addition to give an organisation an IBAN or another
+  one, in the REST API as via MCP (the IBAN decides where money goes; removing it is always possible).
 
 **Why organisations are not people:** people in Kasmin are members, participants, legal guardians and the team. They
 have a portal, get mailings, are in lists and statistics, are checked for duplicates and anonymised on request. A

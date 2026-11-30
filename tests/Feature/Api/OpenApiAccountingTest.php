@@ -23,8 +23,12 @@ class OpenApiAccountingTest extends TestCase
         foreach ([['/event-series', 'post'], ['/event-series/{series}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'cost_center'], $body($path, $method), "{$method} {$path}");
         }
-        foreach (['use_accounting', 'expense_four_eyes', 'retention_receipt_years', 'retention_iban_days', 'confirm_receipt_files', 'confirm_iban_copies'] as $field) {
+        foreach (['use_accounting', 'expense_four_eyes'] as $field) {
             $this->assertContains($field, $body('/settings', 'patch'));
+        }
+        // Q42: the retention periods are changed only in the admin interface.
+        foreach (['retention_receipt_years', 'retention_iban_days', 'confirm_receipt_files', 'confirm_iban_copies'] as $field) {
+            $this->assertNotContains($field, $body('/settings', 'patch'));
         }
         $this->assertArrayHasKey('409', $paths['/accounting/periods']['get']['responses'] ?? []);
         $this->assertArrayHasKey('409', $paths['/expense-claims']['post']['responses'] ?? []);

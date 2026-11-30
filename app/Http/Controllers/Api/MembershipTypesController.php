@@ -7,6 +7,7 @@ use App\Models\Account;
 use App\Models\CostCenter;
 use App\Models\Membership;
 use App\Models\MembershipType;
+use App\Support\Api\Amount;
 use App\Support\Finance\FirstYearFees;
 use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
@@ -86,10 +87,10 @@ class MembershipTypesController extends ApiController
         $data = $request->validate([
             'name' => [$need, 'string', 'max:150', new UniqueName(MembershipType::query(), $model?->getKey())],
             'pays_fee' => ['sometimes', 'boolean'],
-            'fee' => ['sometimes', 'numeric', 'min:0', 'max:100000'],
+            'fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:100000'],
             'revenue_account' => ['sometimes', 'nullable'], 'cost_center' => ['sometimes', 'nullable'], // id or exact name
             // V18: joining fee (once or in yearly instalments) and the fee of the year of joining
-            'joining_fee' => ['sometimes', 'numeric', 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
+            'joining_fee' => ['sometimes', 'numeric', Amount::rule(), 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
             'first_year' => ['sometimes', Rule::in(FirstYearFees::RULES)], 'first_year_from' => ['sometimes', 'date_format:m-d'],
             'first_year_percent' => ['sometimes', 'integer', 'min:0', 'max:100'],
             // V3: a calendar year or the duration of an event, with the text of the consent (null = the standard text)
@@ -99,10 +100,10 @@ class MembershipTypesController extends ApiController
             throw ValidationException::withMessages(['validity' => [(string) __('event_memberships.validity_locked')]]);
         }
         if (array_key_exists('fee', $data)) {
-            $data['fee_cents'] = (int) round(((float) $data['fee']) * 100);
+            $data['fee_cents'] = Amount::cents($data['fee']);
         }
         if (array_key_exists('joining_fee', $data)) {
-            $data['joining_fee_cents'] = (int) round(((float) $data['joining_fee']) * 100);
+            $data['joining_fee_cents'] = Amount::cents($data['joining_fee']);
         }
         if (array_key_exists('revenue_account', $data)) {
             $data['revenue_account_id'] = $this->revenueAccountRef($data['revenue_account'], 'revenue_account');

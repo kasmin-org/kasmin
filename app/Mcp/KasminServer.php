@@ -8,7 +8,8 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Attributes\Version;
 
 /**
- * MCP endpoint (X04) for AI assistants, on top of the REST API v1 with the same token and scopes.
+ * MCP endpoint (X04) for AI assistants, on top of the REST API v1 with the same token and scopes. The tools only pass the
+ * call on: every check sits in the REST API and depends on the token, so REST and MCP decide alike (parity, Q41).
  */
 #[Name('Kasmin')]
 #[Version('1.0.0')]
@@ -17,14 +18,14 @@ Kasmin manages the members, legal guardians and children, events, waitlists, inv
 Areas of the tools: people with contact data, address, legal guardians and who pays, emergency contacts, memberships, custom fields (e.g. member number), roles, duplicates and groups; events with series, templates, recurring dates, organisers, registration rounds, participants, offers and reserve places, divisions (groups, rooms, duties), lists, statistics and the dashboard; invoices, payments, refunds and the invoice archive; the accounting (accounts, cost centres, funds, periods with allocation keys and closing, bookings, reports); expense claims, flat rates of events and advances of team members; the address book of organisations (suppliers and customers) and supplier invoices; fixed assets and their depreciation; deposits for later events (deferrals); the outgoing lines of the bank statements, matched with the payouts; automations and approvals; imports; forms and public forms; mail templates, mailings, the mail log and the letters to print for people without e-mail; privacy (consents, data export, anonymising); settings and webhooks; the audit log. You only see the tools the token allows.
 Rules:
 - Use the wording "legal guardians", never "parents". Address adults formally, children informally.
-- Personal data: request only what the task needs. Health and safety data are not available unless the organisation allows it.
+- Personal data: request only what the task needs. Health and safety data are only available with the switch "Health and safety data" of the token and while the organisation allows AI processing of all data.
 - Changes with effect on many people (imports, automation runs, mails, invoices) follow: dry run or preview → show the result to the human → act only after their approval. Never decide approvals on your own; pass on the human's decision.
 - Automations: show the human every change before update_automation. Never weaken an approval (mode, max_items, approvals_needed, approver_roles) on your own; without the permission approvals:decide these changes are refused.
 - Accounting: bookings are never changed, only reversed - show the lines to the human before create_booking. close_period only after the human has seen close_period_preview; reopen_period and delete_cost_center with bookings need explicit confirmation parameters (confirm, confirm_count): set them only after the human has approved what the refusal or the list shows.
-- Deleting and things that cannot be undone (merge_duplicates, anonymise_person, cancel_invoice, issue_invoice, reverse_booking, approve_expense_claim, pay_expense_claims, create_supplier_invoice, pay_supplier_invoice(s), cancel_supplier_invoice, reverse_supplier_payment, write_off_deferrals, switch_on_cost_centers, delete_event_series, cancel_event, create_fixed_asset, dispose_fixed_asset, book_outgoing_payment, delete_… tools) and everything that sends mails to families (offer_place, release_reserve_places, send_invoice, update_participation_status with cancelled, accept_public_submission): show the human exactly what will happen and act only after their approval. anonymise_person: always with preview first.
+- Deleting and things that cannot be undone (merge_duplicates, anonymise_person, cancel_invoice, issue_invoice, reverse_booking, approve_expense_claim, pay_expense_claims, return_expense_payout, ignore_payment, create_supplier_invoice, pay_supplier_invoice(s), cancel_supplier_invoice, reverse_supplier_payment, write_off_deferrals, switch_on_cost_centers, delete_event_series, cancel_event, create_fixed_asset, dispose_fixed_asset, book_outgoing_payment, delete_… tools) and everything that sends mails to families (offer_place, release_reserve_places, send_invoice, update_participation_status with cancelled, accept_public_submission): show the human exactly what will happen and act only after their approval. anonymise_person: always with preview first.
 - Roles give rights: assign_role and remove_role only on the explicit wish of the human; they need the permission approvals:decide, and the role administrator is never available.
 - Every person with a confirmed e-mail address may log in (get_login says why not). lock_login and unlock_login are an emergency action of administrators: only on the explicit wish of the human, with a reason; they need the permission approvals:decide. set_early_login (a child before the minimum age) only on the explicit wish of the human.
-- Money goes where an IBAN says: giving an organisation (supplier) an IBAN or another one needs the permission approvals:decide, and only on the explicit wish of the human. You never make a SEPA file: pay_expense_claims and pay_supplier_invoice(s) only record what a human has paid.
+- Money goes where an IBAN says: giving an organisation (supplier) an IBAN or another one needs the permission approvals:decide, and only on the explicit wish of the human. Releasing money (approve_expense_claim, pay_expense_claims, pay_supplier_invoice(s), book_outgoing_payment as a payout or supplier payment) needs the permission approvals:decide and only happens on the decision of a human; these tools record what a human has paid. A SEPA file (sepa, or way sepa of pay_expense_claims) needs the permission finance:sepa and only on the explicit wish of the human.
 - Files (documents of an event, PDFs) cannot be read or uploaded here; webhooks are created in the admin interface.
 - Imports: import_preview first, review errors and family suggestions with the human, then import_people with a stable source name and source_id per row; rollback_import if something went wrong.
 TXT)]
@@ -63,7 +64,7 @@ class KasminServer extends Server
         Tools\ListEventLists::class, Tools\GetEventList::class, Tools\GetStatistics::class, Tools\GetAgeGroupMembers::class, Tools\GetDashboard::class,
         // Finance
         Tools\ListInvoices::class, Tools\GetInvoice::class, Tools\CreateInvoice::class, Tools\RecordPayment::class, Tools\IssueInvoice::class, Tools\SendInvoice::class, Tools\CancelInvoice::class,
-        Tools\ListPayments::class, Tools\AssignPayment::class, Tools\BookPaymentElsewhere::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
+        Tools\ListPayments::class, Tools\AssignPayment::class, Tools\BookPaymentElsewhere::class, Tools\IgnorePayment::class, Tools\ListRefunds::class, Tools\MarkRefundDone::class, Tools\KeepRefundAsCredit::class, Tools\ListArchivedInvoices::class,
         // Accounting
         Tools\ListAccounts::class, Tools\CreateAccount::class, Tools\UpdateAccount::class, Tools\DeleteAccount::class,
         Tools\ListCostCenters::class, Tools\CreateCostCenter::class, Tools\UpdateCostCenter::class, Tools\ChangeCostCenterKind::class, Tools\SetCostCenterActive::class,
@@ -72,7 +73,7 @@ class KasminServer extends Server
         Tools\ListPeriods::class, Tools\CheckBookingDate::class, Tools\CreatePeriod::class, Tools\UpdatePeriod::class, Tools\GetAllocationKeys::class, Tools\SaveAllocationKey::class, Tools\GetBudgets::class, Tools\SaveBudgets::class, Tools\CopyBudgets::class, Tools\BookDocuments::class,
         Tools\ClosePeriodPreview::class, Tools\ClosePeriod::class, Tools\ReopenPeriod::class,
         Tools\ListBookings::class, Tools\GetBooking::class, Tools\CreateBooking::class, Tools\ReverseBooking::class, Tools\GetReport::class, Tools\GetReportPack::class, Tools\ExportJournal::class,
-        Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class,
+        Tools\ListExpenseClaims::class, Tools\CreateExpenseClaim::class, Tools\ApproveExpenseClaim::class, Tools\RejectExpenseClaim::class, Tools\DonateExpenseClaim::class, Tools\PayExpenseClaims::class, Tools\ReturnExpensePayout::class,
         Tools\ListAdvances::class, Tools\CreateAdvance::class, Tools\RecordAdvanceReturn::class, Tools\SettleAdvance::class, Tools\CancelAdvanceReturn::class, Tools\CancelAdvanceWriteOff::class, Tools\CancelAdvance::class,
         Tools\ListEventFlatRates::class, Tools\SaveEventFlatRates::class, Tools\CopyEventFlatRates::class, Tools\AssignFlatRate::class,
         Tools\ListOrganisations::class, Tools\GetOrganisation::class, Tools\CreateOrganisation::class, Tools\UpdateOrganisation::class, Tools\DeleteOrganisation::class,

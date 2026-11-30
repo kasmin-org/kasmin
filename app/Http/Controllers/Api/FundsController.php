@@ -9,6 +9,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Journal;
 use App\Support\Api\AccountingPresenter;
+use App\Support\Api\Amount;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -56,7 +57,7 @@ class FundsController extends AccountingController
         $this->scope('finance:write');
         $from = $this->find(Fund::class, $fund, 'fund', true);
         $data = $request->validate([
-            'to' => ['required'], 'amount' => ['required', 'numeric', 'min:0.01', 'max:100000000'], 'date' => ['sometimes', 'date'], 'text' => ['required', 'string', 'max:200'],
+            'to' => ['required'], 'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000000'], 'date' => ['sometimes', 'date'], 'text' => ['required', 'string', 'max:200'],
         ]);
         $to = $this->find(Fund::class, $data['to'], 'to');
         abort_if($to->is($from), 422, 'Choose another fund to move the money to.');

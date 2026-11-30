@@ -10,16 +10,16 @@ use App\Models\Person;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Advances;
 use App\Support\Accounting\ExpenseClaims;
+use App\Support\Api\Amount;
 use App\Support\Api\ApiContext;
 use App\Support\Finance\Iban;
-use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 
 /**
  * Expense claims and advances (E1d.3). Scopes: finance:read, finance:write. IBANs are shown masked; the SEPA file of a
- * payout comes back via REST only, never to an AI assistant.
+ * payout comes back only to a token with the scope finance:sepa (on REST as on MCP).
  */
 class ExpensesController extends ApiController
 {
@@ -46,7 +46,7 @@ class ExpensesController extends ApiController
         $this->scope('finance:write');
         $data = $request->validate([
             'person' => ['required', 'string', 'max:40'], 'date' => ['required', 'date', 'before_or_equal:today'],
-            'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'purpose' => ['required', 'string', 'max:250'],
+            'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'], 'purpose' => ['required', 'string', 'max:250'],
             'flat_rate' => ['prohibited'], 'quantity' => ['prohibited'],
             'account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer'], 'event' => ['nullable', 'string', 'max:40'], 'advance' => ['nullable', 'integer'],
             'waived' => ['sometimes', 'boolean'], 'iban' => ['nullable', 'string', 'max:42'],
@@ -55,18 +55,17 @@ class ExpensesController extends ApiController
         $person = $this->person((string) $data['person']);
         $event = isset($data['event']) ? $this->event((string) $data['event']) : null;
         $claims = app(ExpenseClaims::class);
-        // Via MCP without approvals:decide a person gets no IBAN and no other one: a prompt injection must not send the next
-        // payout elsewhere (as for suppliers); the same IBAN again is fine.
-        if (filled($data['iban'] ?? null) && ApiContext::viaMcp() && ! ApiContext::allows('approvals:decide')
-            && Iban::normalise((string) $data['iban']) !== Iban::normalise((string) $person->payout_iban)) {
-            throw new AuthorizationException('Via MCP, giving a person an IBAN for refunds or another one needs the scope approvals:decide.');
+        // A token for AI assistants without approvals:decide gives a person no IBAN and no other one, on REST as on MCP: a
+        // prompt injection must not send the next payout elsewhere (as for suppliers); the same IBAN again is fine.
+        if (filled($data['iban'] ?? null) && Iban::normalise((string) $data['iban']) !== Iban::normalise((string) $person->payout_iban)) {
+            ApiContext::requireApprovalRightForAi('give a person an IBAN for refunds or another one');
         }
         try {
             if (filled($data['iban'] ?? null)) {
                 $claims->setIban($person, (string) $data['iban']);
             }
             $claim = $claims->submit($person, [
-                'date' => (string) $data['date'], 'amount_cents' => (int) round(((float) $data['amount']) * 100), 'purpose' => (string) $data['purpose'],
+                'date' => (string) $data['date'], 'amount_cents' => Amount::cents($data['amount']), 'purpose' => (string) $data['purpose'],
                 'account_id' => $data['account'] ?? null, 'cost_center_id' => $data['cost_center'] ?? null, 'event_id' => $event?->id,
                 'advance_id' => $data['advance'] ?? null, 'waived' => (bool) ($data['waived'] ?? false),
             ], $this->user());
@@ -80,11 +79,12 @@ class ExpensesController extends ApiController
     /**
      * Approves a submitted claim; account and cost centre (ids) can be corrected. With the four-eyes setting not by the one
      * who entered it. date: the day of the booking, by default the date of the receipt (today when its period is closed);
-     * it must lie in an open period (else 422 with the period and its dates).
+     * it must lie in an open period (else 422 with the period and its dates). Releases money: also needs approvals:decide (Q43).
      */
     public function approve(Request $request, int $claim): JsonResponse
     {
         $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('approving an expense claim');
         $model = ExpenseClaim::query()->findOrFail($claim);
         $data = $request->validate(['account' => ['nullable', 'integer'], 'cost_center' => ['nullable', 'integer'], 'date' => ['sometimes', 'nullable', 'date']]);
 
@@ -111,32 +111,57 @@ class ExpensesController extends ApiController
     }
 
     /**
-     * Pays approved claims out of a bank or cash account (id, or "bank"/"cash" for the standard ones) on a day. From a
-     * bank account the answer has the SEPA file (pain.001) as text in sepa_xml. No money is moved here; the file is
-     * uploaded in online banking by a human. Via MCP no file is made: the payout is only recorded (paid by transfer), as
-     * nobody would get the file.
+     * Pays approved claims out of a bank or cash account (id, or "bank"/"cash" for the standard ones) on a day. way (Q34):
+     * sepa (from a bank account; the answer has the SEPA file, pain.001, as text in sepa_xml), transferred (from a bank
+     * account, already transferred in online banking: no file, a day up to today) or cash (from a cash account, a day up
+     * to today); without it, it follows from the account. No money is moved here; the file is uploaded in online banking
+     * by a human. The SEPA file needs the scope finance:sepa (Q41): way sepa without it is refused (403); without a way, a
+     * payout from a bank account is then only recorded as already transferred (a day up to today) – on REST as on MCP.
+     * Releases money: also needs approvals:decide (Q43).
      */
     public function pay(Request $request): JsonResponse
     {
         $this->scope('finance:write');
+        ApiContext::requireMoneyRelease('paying out expense claims');
         $data = $request->validate([
             'claims' => ['required', 'array', 'min:1', 'max:500'], 'claims.*' => ['integer'], 'account' => ['required'],
-            'date' => ['required', 'date'], 'per_person' => ['sometimes', 'boolean'],
+            'date' => ['required', 'date'], 'per_person' => ['sometimes', 'boolean'], 'way' => ['sometimes', 'nullable', Rule::in(ExpenseClaims::WAYS)],
         ]);
         $account = $this->moneyAccount($data['account']);
         $claims = ExpenseClaim::query()->whereIn('id', $data['claims'])->get();
         abort_unless($claims->count() === count(array_unique($data['claims'])), 404, 'Unknown expense claim.');
+        $way = $data['way'] ?? null;
+        if ($way === 'sepa') {
+            ApiContext::require('finance:sepa'); // the SEPA file only for a token a human gave finance:sepa (Q41)
+        } elseif ($way === null && $account->money !== 'cash' && ! ApiContext::allows('finance:sepa')) {
+            $way = 'transferred'; // no file without finance:sepa: only recorded, with the rules of "already transferred" (Q34)
+        }
         try {
-            $result = app(ExpenseClaims::class)->pay($claims, $account, (string) $data['date'], (bool) ($data['per_person'] ?? false), $this->user(), ! ApiContext::viaMcp());
+            $result = app(ExpenseClaims::class)->payOut($claims, $account, (string) $data['date'], $way, (bool) ($data['per_person'] ?? false), $this->user());
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
         $answer = ['data' => array_map(fn (ExpenseClaim $c) => self::claim($c), $result['claims'])];
-        if ($result['sepa'] !== null && ! ApiContext::viaMcp()) {
+        if ($result['sepa'] !== null) {
             $answer['sepa_xml'] = $result['sepa'];
         }
 
         return response()->json($answer);
+    }
+
+    /**
+     * A payout that came back (Q33): the bank did not carry it out or sent the money back. reason (required); payment: the
+     * id of the incoming payment with which the money came back (not assigned yet, the same amount, on the bank account
+     * of the payout) – needed when the statement shows the payout, it is then taken off Unclear payments. The payout is
+     * booked back, the claim is approved again and can be paid out anew (also to a corrected IBAN). 422 otherwise. Logged.
+     */
+    public function returnPayout(Request $request, int $claim): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = ExpenseClaim::query()->findOrFail($claim);
+        $data = $request->validate(['reason' => ['required', 'string', 'max:250'], 'payment' => ['sometimes', 'nullable', 'integer']]);
+
+        return $this->attempt(fn () => app(ExpenseClaims::class)->returnPayout($model, (string) $data['reason'], $this->user(), isset($data['payment']) ? (int) $data['payment'] : null));
     }
 
     /** Advances, newest first; settled true/false and person. In pages. */
@@ -157,13 +182,13 @@ class ExpensesController extends ApiController
     {
         $this->scope('finance:write');
         $data = $request->validate([
-            'person' => ['required', 'string', 'max:40'], 'amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'account' => ['required'],
+            'person' => ['required', 'string', 'max:40'], 'amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'], 'account' => ['required'],
             'date' => ['required', 'date'], 'purpose' => ['nullable', 'string', 'max:250'],
         ]);
         $person = $this->person((string) $data['person']);
         $account = $this->moneyAccount($data['account']);
         try {
-            $advance = app(Advances::class)->handOut($person, (int) round(((float) $data['amount']) * 100), $account, (string) $data['date'], $data['purpose'] ?? null, $this->user());
+            $advance = app(Advances::class)->handOut($person, Amount::cents($data['amount']), $account, (string) $data['date'], $data['purpose'] ?? null, $this->user());
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -180,11 +205,11 @@ class ExpensesController extends ApiController
     {
         $this->scope('finance:write');
         $model = Advance::query()->findOrFail($advance);
-        $data = $request->validate(['amount' => ['required', 'numeric', 'min:0.01', 'max:100000'], 'account' => ['required'], 'date' => ['required', 'date'],
+        $data = $request->validate(['amount' => ['required', 'numeric', Amount::rule(), 'min:0.01', 'max:100000'], 'account' => ['required'], 'date' => ['required', 'date'],
             'reference' => ['nullable', 'string', 'max:80']]);
         $into = $this->moneyAccount($data['account']);
         try {
-            app(Advances::class)->giveBack($model, (int) round(((float) $data['amount']) * 100), $into, (string) $data['date'], $this->user(), $data['reference'] ?? null);
+            app(Advances::class)->giveBack($model, Amount::cents($data['amount']), $into, (string) $data['date'], $this->user(), $data['reference'] ?? null);
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }
@@ -203,7 +228,7 @@ class ExpensesController extends ApiController
         $this->scope('finance:write');
         $model = Advance::query()->findOrFail($advance);
         $data = $request->validate([
-            'returned' => ['required', 'numeric', 'min:0', 'max:100000'], 'account' => ['nullable'], 'date' => ['required', 'date'],
+            'returned' => ['required', 'numeric', Amount::rule(), 'min:0', 'max:100000'], 'account' => ['nullable'], 'date' => ['required', 'date'],
             'write_off_reason' => ['nullable', 'string', 'max:1000'], 'write_off_account' => ['nullable'], 'write_off_cost_center' => ['nullable'],
         ]);
         $into = isset($data['account']) ? $this->moneyAccount($data['account']) : null;
@@ -211,7 +236,7 @@ class ExpensesController extends ApiController
             'account_id' => $this->expenseAccountRef($data['write_off_account'] ?? null, 'write_off_account'),
             'cost_center_id' => $this->costCenterRef($data['write_off_cost_center'] ?? null, 'write_off_cost_center')] : null;
         try {
-            app(Advances::class)->settle($model, (int) round(((float) $data['returned']) * 100), $into, (string) $data['date'], $this->user(), $writeOff);
+            app(Advances::class)->settle($model, Amount::cents($data['returned']), $into, (string) $data['date'], $this->user(), $writeOff);
         } catch (AccountingException $e) {
             return response()->json(['message' => $e->getMessage()], 422);
         }

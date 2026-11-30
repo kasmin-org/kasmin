@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('update_settings')]
-#[Description('Changes settings of the organisation; only the fields that are sent change. They apply to everybody at once (e.g. the name and legal footer on all invoices and mails). Via MCP, changing mailing_approval_above (from how many recipients a mailing needs an approval) or expense_four_eyes (expense claims approved by a second person) also needs the permission approvals:decide. A shorter retention of receipt files or IBAN copies that deletes something is refused with the numbers until confirm_receipt_files and confirm_iban_copies repeat them. Show the human the change and ask first.')]
+#[Description('Changes settings of the organisation; only the fields that are sent change. They apply to everybody at once (e.g. the name and legal footer on all invoices and mails). Changing mailing_approval_above (from how many recipients a mailing needs an approval) or expense_four_eyes (expense claims approved by a second person) also needs the permission approvals:decide. use_accounting alone also works with finance:write. Retention periods, bank data and other settings that delete something or redirect money or data are changed only in the admin interface (refused here). Show the human the change and ask first.')]
 #[IsDestructive]
 class UpdateSettings extends ApiTool
 {
@@ -20,10 +20,12 @@ class UpdateSettings extends ApiTool
 
     protected string $scope = 'settings:write';
 
+    /** use_accounting alone also with finance:write (Q47). */
+    protected string $orScope = 'finance:write';
+
     public function handle(Request $request): Response
     {
-        return $this->callEndpoint($this->argsWithClear($request, ['organisation_address', 'organisation_email', 'organisation_website', 'organisation_legal_footer', 'digest_time', 'approval_days', 'approval_summary_time',
-            'retention_receipt_years', 'retention_iban_days']));
+        return $this->callEndpoint($this->argsWithClear($request, ['organisation_address', 'organisation_email', 'organisation_website', 'organisation_legal_footer', 'digest_time', 'approval_days', 'approval_summary_time']));
     }
 
     /** @return array<string, Type> */
@@ -45,16 +47,12 @@ class UpdateSettings extends ApiTool
             'digest_time' => $schema->string()->description('time of the daily digest HH:MM'),
             'approval_days' => $schema->integer()->description('days an approval request stays open'),
             'approval_summary_time' => $schema->string()->description('time(s) of day HH:MM, comma separated, at which approvers get one mail with all open approvals; empty = each request at once'),
-            'use_accounting' => $schema->boolean()->description('use the accounting: false = only invoices, payments and refunds (no periods, bookings, expense claims, reports); switched off only while nothing is booked'),
+            'use_accounting' => $schema->boolean()->description('use the accounting: false = only invoices, payments and refunds (no periods, bookings, expense claims, reports); switched off only while nothing is booked; with finance:write alone send only this field'),
             'use_cost_centers' => $schema->boolean()->description('use cost centres; switched off only with one cost centre that carries its result and without funds'),
             'use_funds' => $schema->boolean()->description('use funds (needs cost centres); switched off only with the general fund alone'),
             'use_budgets' => $schema->boolean()->description('use budgets of the periods: false = no budgets, no report budget and no budget columns (the budget tools answer HTTP 409); stored budgets stay and are back when switched on'),
             'expense_four_eyes' => $schema->boolean()->description('expense claims are approved by a second person (not the one who entered it, not the person it is for); switched on only with at least two people who can approve. Needs approvals:decide'),
-            'retention_receipt_years' => $schema->integer()->description('years receipt files of expense claims and typed bookings are kept, 1-30, counted from the end of the calendar year in which the period of the booking ends; put the name in clear to keep them for good'),
-            'retention_iban_days' => $schema->integer()->description('IBAN copies of paid expense claims are deleted once the bank statement confirms the payout, at the latest these days after the payout (0 = the night after; default 60); put the name in clear to keep them for good'),
-            'confirm_receipt_files' => $schema->integer()->description('with a shorter retention: the number of receipt files the refusal named, only after the human has seen it'),
-            'confirm_iban_copies' => $schema->integer()->description('with a shorter retention: the number of IBAN copies the refusal named, only after the human has seen it'),
-            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, organisation_legal_footer, digest_time, approval_days, approval_summary_time; retention_receipt_years and retention_iban_days: kept for good'),
+            'clear' => $schema->array()->items($schema->string())->description('names of fields to empty: organisation_address, organisation_email, organisation_website, organisation_legal_footer, digest_time, approval_days, approval_summary_time'),
         ];
     }
 }

@@ -39,6 +39,84 @@ All notable changes to Kasmin are documented in this file. The format is based o
   period is created – no longer with the day the period was created. A day in a period closed meanwhile books today. The
   payment shows the day as `move_due_on` in REST (`GET /payments`) and MCP (`list_payments`).
 
+## [0.41.0] - 2026-11-30
+
+### Added
+
+- **Ignore an incoming payment via REST and MCP (Q27):** `POST /payments/{id}/ignore` and the MCP tool `ignore_payment` do
+  what *Ignore* on the page *Payments* does, with the same right (`finance:write`): a payment not assigned yet is booked back
+  from *Unclear payments* and removed, logged as `payment.ignored`; importing the statement again brings it back. Ignoring
+  an outgoing line of the statement is now logged as well (`bank_line.ignored`).
+- **Pay out expense claims without a SEPA file (Q34):** *Pay out* asks how – *Create a SEPA file*, *Already transferred
+  (online banking)* or *Paid in cash* – with the bank or cash account that fits and the day (up to today without a file).
+  Booked and mailed like every payout; the bank reconciliation matches the statement line with it. REST and MCP: `way` (`sepa`,
+  `transferred`, `cash`) on `POST /expense-claims/pay` and `pay_expense_claims`, with the same rights on both ways (Q41):
+  `approvals:decide` as every payout (Q43), `way` `sepa` also `finance:sepa` (403 without it); without `way` a token without
+  `finance:sepa` records a payout from a bank account as *already transferred*, so its day is today at the latest (before,
+  any day was taken).
+- **A payout of an expense claim that came back (Q33):** *Payout came back* (German *Rückläufer*) on a paid claim, with a
+  reason, books the payout back – on the day the money came back, else of the payout, while that period is open, else
+  today –; the claim is approved again and can be paid out anew, also to a corrected IBAN; the person gets a mail; logged as
+  `expense_claim.payout_returned`. If the statement shows the payout, the incoming payment with which the money came back
+  is chosen and taken off *Unclear payments* – kept as *Payout that came back* (`match` `returned`), so that importing the
+  statement again recognises it; the outgoing line keeps confirming the payout. REST
+  `POST /expense-claims/{id}/return`, MCP `return_expense_payout`, with `finance:write` like reversing a supplier payment
+  (it releases no money: paying the claim out anew needs `approvals:decide` again). A payout in cash (from a cash account) cannot come back
+  from the bank: refused, with a pointer to *Correcting mistakes* (counter-booking).
+
+### Changed
+
+- **BREAKING – outgoing lines not matched yet are booked on *Unclear payments* (Q29):** like incoming money not assigned yet
+  (R18), an outgoing line of the bank statement that is not matched at the import is booked at once (*Unclear payments* to
+  the bank, on the day of the line, new kind of booking *Outgoing payment on Unclear payments* / `bank_line`); matching,
+  booking or ignoring it books it back (on the day of the line while its period is open, else today), resetting it or
+  reversing the booking it confirmed books it there again. The bank in Kasmin follows the statement from the import on.
+  The report *Open items* shows these lines on their own row, *Bank and cash accounts* their number with a link. On an
+  existing installation the open lines of earlier imports are booked by the next nightly run or *Book missing documents* –
+  in open periods only; lines of closed periods stay as they are. Bank balances of open periods change accordingly.
+- **BREAKING – a line with the total of exactly one open SEPA file is matched automatically (Q30):** before, it was only a
+  suggestion. With several files of the same total (or a single booking of that amount), or when the line names somebody
+  else (the IBAN of a payee not in the file, another transfer or file of Kasmin), the nearest file is only suggested.
+
+## [0.40.0] - 2026-11-30
+
+### Changed
+
+- **BREAKING – Parity of REST and MCP (Q41):** a token decides the same on both ways. Every check that only the MCP layer
+  made now sits in the REST API and depends on the token; MCP tools only pass the call on. A token with the switch *May be
+  used by AI assistants (MCP)* needs `approvals:decide` in the REST API as well to give or take roles (also through groups),
+  to lock a login or lift the lock, to give a supplier or a person an IBAN or another one (also by merging a duplicate that has
+  one into a person without), to change who approves an
+  automation or one that runs without approval, and to change `mailing_approval_above` or `expense_four_eyes`; it cannot
+  create webhooks or change their address or secret, does not see the reason of a login lock (also not in `GET /audit`), and is refused (403) while
+  *AI processing allowed* is "None". New test `RestMcpParityTest`: every tool is called via MCP and the same request directly
+  via REST with the same token – status and reason must be the same; new tools are covered without a change.
+- **BREAKING – Health and safety data are a switch of the token:** `health:read` and `health:write` count only with the new
+  switch *Health and safety data* (dialog *Create token*, column in the list, `safety_data` in `GET /me`), for a token for AI
+  assistants also only while *AI processing allowed* is "All data" – on REST as on MCP. The update keeps what existing tokens
+  could do: the switch is on when they have a health scope (a token for AI assistants still needs "All data" at the time of
+  the request, also when the setting is changed after the update).
+- **BREAKING – SEPA files need the new scope `finance:sepa`:** `sepa_xml` of `POST /expense-claims/pay` and `sepa` of the
+  supplier payments only with it (without it the payout is only recorded, `sepa` is refused with 403), on REST as on MCP.
+  Only a human gives it, when creating a token. The update gives it to existing tokens with `finance:write` and without the
+  AI switch. `pay_supplier_invoice(s)` take `sepa` (and `per_supplier`), `pay_expense_claims` takes `per_person`.
+- **BREAKING – Releasing money needs `approvals:decide` (Q43):** approving expense claims, paying them out and paying supplier
+  invoices need `approvals:decide` in addition to `finance:write`, for every token (REST and MCP), also when an outgoing line
+  of the bank statement is booked as the payout of expense claims or the payment of a supplier invoice
+  (`POST /accounting/outgoing-payments/{id}/book` with `kind` `expense_claims` or `supplier_invoice`); a flat rate assigned
+  with a token without it waits for the approval.
+- **BREAKING – Amounts with more than two decimal places are refused (Q40):** every field of the REST API and MCP that takes
+  money answers `422` with a clear message for e.g. `120.005` instead of rounding to whole cents (one central rule; zeros at the end such as `"120.500"` are fine).
+- **BREAKING – Retention periods only in the admin interface (Q42):** `retention_receipt_years` and `retention_iban_days` are
+  read only in `GET /settings`; `PATCH /settings` with them (or with any other setting of the new list *Settings only in the
+  admin interface*: bank data, the other retention periods, backups, public address, test mode, embedding, time zone, AI
+  setting) answers `422` with `interface_only`. `confirm_receipt_files` and `confirm_iban_copies` are gone.
+- **"Use accounting" with `finance:write` (Q47):** a `PATCH /settings` that only changes `use_accounting` also works with
+  `finance:write`, as treasurers switch it in the admin interface; MCP offers `update_settings` to such a token.
+- Documentation: new sections *Switches of a token*, *Settings only in the admin interface* and *Parity of REST and MCP:
+  special rights* (table of all special rights, examples) in the API documentation (en, de); expenses, supplier invoices,
+  organisations, login, roles, families, custom fields and accounting follow.
+
 ## [0.39.1] - 2026-11-30
 
 ### Fixed
@@ -89,6 +167,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `POST /api/v1/public/forms/{slug}` (for websites) took a minor's registration without a legal guardian and a form with a
   required address without one, which the page of the form refuses. It now checks the same answers (422 otherwise);
   `GET /api/v1/public/forms/{slug}` names `ask_address` and `minors_born_after`.
+- **Filament 5.12.3:** the update closes GHSA-qvqf-qc49-v7f8 (the authorization of an open action could be bypassed),
+  GHSA-fr8x-76r5-v8vj and GHSA-qv43-q4qj-j3gv of Filament before 5.12.1; Laravel (13.44.1), Livewire (4.4.10) and other
+  dependencies are updated with it. Filament now checks the type of text fields: the version shown in the editor of forms and
+  mail templates is marked as a number, so saving them keeps working.
 
 ## [0.39.0] - 2026-11-30
 
@@ -1771,7 +1853,9 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.39.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.41.0...develop
+[0.41.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.41.0
+[0.40.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.40.0
 [0.39.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.1
 [0.39.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.0
 [0.38.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.38.0

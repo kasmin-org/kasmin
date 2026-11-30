@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('assign_flat_rate')]
-#[Description('Assigns a flat rate of an event to a person with a quantity (e.g. 230 km); a person gets each rate once. This makes an expense claim of rate x quantity, paid out or donated like every other; it is approved at once when the owner of the token may approve it (not with the four-eyes principle on), and then booked. Show the human person, rate and quantity and ask first.')]
+#[Description('Assigns a flat rate of an event to a person with a quantity (e.g. 230 km); a person gets each rate once. This makes an expense claim of rate x quantity, paid out or donated like every other; it is approved at once when the token has approvals:decide and its owner may approve it (not with the four-eyes principle on), otherwise it waits for an approval, and then booked. Show the human person, rate and quantity and ask first.')]
 #[IsDestructive]
 class AssignFlatRate extends ApiTool
 {

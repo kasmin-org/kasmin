@@ -118,25 +118,26 @@ class AutomationInput
     }
 
     /**
-     * An AI assistant must not switch an approval off (X05, MI12): via MCP, a token without the scope
+     * An AI assistant must not switch an approval off (X05, MI12): a token for AI assistants without the scope
      * approvals:decide cannot change who approves and when (mode, max_items, approvals_needed, approver_roles), and
-     * cannot change what an automation does or switch it on while it runs without approval (mode automatic).
+     * cannot change what an automation does or switch it on while it runs without approval (mode automatic) – on REST
+     * as on MCP (Q41).
      * Call it with the changes filled in and not yet saved.
      *
      * @throws AuthorizationException
      */
     public static function protect(Automation $automation): void
     {
-        if (! ApiContext::viaMcp() || ApiContext::allows('approvals:decide')) {
+        if (! ApiContext::forAi() || ApiContext::allows('approvals:decide')) {
             return;
         }
         if ($automation->isDirty(self::APPROVAL_FIELDS)) {
-            throw new AuthorizationException('Via MCP, changing '.implode(', ', self::APPROVAL_FIELDS).' needs the scope approvals:decide.');
+            ApiContext::requireApprovalRightForAi('change '.implode(', ', self::APPROVAL_FIELDS));
         }
         $unapproved = $automation->getOriginal('mode') === 'automatic'
             && ($automation->isDirty(['trigger', 'trigger_config', 'config']) || ($automation->isDirty('active') && $automation->active));
         if ($unapproved) {
-            throw new AuthorizationException('This automation runs without approval. Via MCP, changing its trigger or settings or switching it on needs the scope approvals:decide.');
+            throw new AuthorizationException('This automation runs without approval. A token for AI assistants needs the scope approvals:decide to change its trigger or settings or to switch it on.');
         }
     }
 
@@ -276,7 +277,7 @@ class AutomationInput
             'steps.*.text' => ['nullable', 'string', 'max:250'],
             'steps.*.name' => ['nullable', 'string', 'alpha_dash', 'max:60'],
             'steps.*.description' => ['nullable', 'string', 'max:250'],
-            'steps.*.amount' => ['nullable', 'numeric', 'min:0.01'],
+            'steps.*.amount' => ['nullable', 'numeric', Amount::rule(), 'min:0.01'],
             'steps.*.revenue_account' => ['nullable', 'integer'],
             'steps.*.cost_center' => ['nullable', 'integer'],
         ]);

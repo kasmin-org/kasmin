@@ -272,7 +272,8 @@ the values need and the placeholder), changing fields with `settings:write`, the
 `assign_person_numbers`, `create_person_field`, `update_person_field`, `delete_person_field` (with `portal`). The other
 places take fields as well: `get_event_list` (`fields`), `create_group` / `update_group` (rules), `import_preview` /
 `import_people` (columns `field:…`), `save_form_definition` (questions of the type `person_field`). A field of the area
-*Safety* needs `health:read` / `health:write` and, via MCP, the AI setting "All data".
+*Safety* needs `health:read` / `health:write` with the switch *Health and safety data* of the token, and for a token for AI
+assistants also the AI setting "All data" (REST and MCP alike, since 0.40).
 
 ## Limits
 

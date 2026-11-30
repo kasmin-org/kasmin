@@ -209,6 +209,7 @@ class AttendanceListTest extends TestCase
     {
         $admin = $this->login('administrator');
         $token = ApiToken::issue($admin, 'test', ['events:read', 'people:read'], mcp: true)['plain'];
+        Settings::set('ai_processing', 'non_confidential'); // a token for AI assistants is refused on REST too while AI processing is off (0.40)
         $events = ApiToken::issue($admin, 'events', ['events:read'])['plain'];
         $auth = ['Authorization' => 'Bearer '.$token];
         $id = $this->meeting->public_id;

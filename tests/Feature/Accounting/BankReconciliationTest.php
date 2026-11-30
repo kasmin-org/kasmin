@@ -149,7 +149,9 @@ class BankReconciliationTest extends TestCase
             ['11.07.2027', '150,00', 'Donation', 'Friend', 'AT611904300234573201'],
         ]);
         $this->assertSame(['imported' => 1, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 6, 'outgoing_matched' => 4], $result);
-        $this->assertSame($bookings + 1, JournalEntry::query()->count(), 'matching books nothing; only the incoming donation is booked, on Unclear payments (R18)');
+        $this->assertSame($bookings + 3, JournalEntry::query()->count(), 'matching books nothing; the incoming donation and the two lines not matched are booked on Unclear payments (R18, Q29)');
+        $this->assertSame(2, JournalEntry::query()->where('kind', BankReconciliation::UNCLEAR)->count());
+        $this->assertSame($bankBefore + 15000 - 1240 - 4500, app(Balances::class)->account(Account::system('bank'), '2027-12-31'), 'the bank follows the statement at once (Q29)');
         $this->assertSame(['auto', 'auto', 'auto', 'auto'], [$this->line('61,70')->match, $this->line('18,30')->match, $this->line('1.000,00')->match, $this->line('20,00')->match]);
         $this->assertSame([JournalEntry::query()->where('kind', 'refund')->value('number')], $this->numbers($this->line('20,00')));
         $this->assertSame(['unmatched', 'unmatched'], [$this->line('12,40')->status, $this->line('45,00')->status]);
@@ -209,7 +211,7 @@ class BankReconciliationTest extends TestCase
         $this->assertSame([], $this->bank->unconfirmed()->all());
     }
 
-    public function test_a_line_with_the_total_of_a_sepa_file_is_suggested_and_one_with_its_identifier_is_certain(): void
+    public function test_a_line_with_the_total_of_one_sepa_file_is_matched_and_one_with_its_identifier_is_certain(): void
     {
         $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge', 'iban' => 'AT026000000001349870']);
         $coaches = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Rapid Coaches', 'iban' => 'DE89370400440532013000']);
@@ -218,11 +220,9 @@ class BankReconciliationTest extends TestCase
         $file = (string) app(SupplierInvoices::class)->pay([$a, $b], Account::system('bank'), '2027-07-05')['sepa'];
         $this->import([['06.07.2027', '-1.500,00', 'SEPA collective order', '', '']]);
         $line = $this->line('1.500,00');
-        $this->assertSame('suggested', $line->status);
-        $this->assertCount(2, (array) $line->suggestion);
-        $this->bank->match($line, [], $this->treasurer);
-        $this->assertSame(['matched', 'confirmed'], [$line->refresh()->status, $line->match]);
+        $this->assertSame(['matched', 'auto'], [$line->status, $line->match], 'the total of exactly one open SEPA file (Q30)');
         $this->assertCount(2, $this->numbers($line));
+        $this->assertSame(0, JournalEntry::query()->where('kind', BankReconciliation::UNCLEAR)->count(), 'matched at once: nothing on Unclear payments');
 
         // The identifier of the file in the reference: certain.
         $c = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-2', 'issued_on' => '2027-07-01', 'amount_cents' => 7000, 'text' => 'Wood']);
@@ -483,6 +483,7 @@ class BankReconciliationTest extends TestCase
         $this->bank->book($this->line('15,00'), ['kind' => 'expense_claims', 'expense_claim_ids' => [$glue->id, $tape->id]], $this->treasurer);
         $this->assertSame(['paid', '2027-07-08', 'paid'], [$glue->refresh()->status, $glue->paid_on?->toDateString(), $tape->refresh()->status]);
         $this->assertSame(['matched', 'booked'], [$this->line('15,00')->status, $this->line('15,00')->match]);
+        $this->assertSame($bankBefore, app(Balances::class)->account(Account::system('bank'), '2027-12-31'), 'the line left the bank at the import (Q29); booking it moves it off Unclear payments');
         $this->assertCount(2, $this->numbers($this->line('15,00')));
         $this->assertSame(0, TransferBatch::query()->count(), 'no SEPA file for money that is already gone');
         $this->refused(fn () => $this->bank->book($this->line('15,00'), ['kind' => 'expense_claims', 'expense_claim_ids' => [$glue->id]]), 'already matched');
@@ -491,7 +492,9 @@ class BankReconciliationTest extends TestCase
         $this->assertSame(['done', '2027-07-09'], [$refund->refresh()->status, $refund->done_on?->toDateString()]);
         $this->assertSame([JournalEntry::query()->where('kind', 'refund')->value('number')], $this->numbers($this->line('20,00')));
         $this->assertSame(1, JournalEntry::query()->where('kind', 'refund')->count(), 'booked once, also after the transaction');
-        $this->assertSame($bankBefore - 1500 - 2000, app(Balances::class)->account(Account::system('bank'), '2027-12-31'));
+        $this->assertSame($bankBefore, app(Balances::class)->account(Account::system('bank'), '2027-12-31'));
+        $this->assertSame(2000 - 3500, $bankBefore, 'the payment of 20.00 that came in twice, and both lines in the bank since the import (Q29)');
+        $this->assertSame(0, app(Balances::class)->account(Account::system('suspense'), '2027-12-31'), 'nothing left on Unclear payments');
     }
 
     public function test_a_booking_deleted_with_its_cost_centre_no_longer_confirms_the_line(): void

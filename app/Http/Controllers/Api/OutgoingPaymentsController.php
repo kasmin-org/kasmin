@@ -9,6 +9,7 @@ use App\Models\OutgoingPayment;
 use App\Models\Person;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Api\AccountingPresenter;
+use App\Support\Api\ApiContext;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -72,6 +73,8 @@ class OutgoingPaymentsController extends AccountingController
      * claims transferred in online banking, together the amount; no SEPA file), refund (the id of a proposed refund) or
      * overpaid (Q15: more went to a person than booked – bookings: ids of the bookings that are part of the line, e.g. the
      * payout, may be empty; person: public id; the difference becomes an advance to the person, text its purpose).
+     * supplier_invoice and expense_claims mark money as paid out like the payments of supplier invoices and the payout of
+     * expense claims: they also need approvals:decide (Q43), for every token.
      */
     public function book(Request $request, int $line): JsonResponse
     {
@@ -86,6 +89,12 @@ class OutgoingPaymentsController extends AccountingController
             'person' => ['required_if:kind,overpaid', 'nullable', 'string'], 'bookings' => ['sometimes', 'nullable', 'array', 'max:50'], 'bookings.*' => ['integer'],
         ]);
         $kind = (string) $data['kind'];
+        // Q43: marking claims as paid out or a supplier invoice as paid releases money, on this way as on the others.
+        match ($kind) {
+            'expense_claims' => ApiContext::requireMoneyRelease('booking an outgoing line as the payout of expense claims'),
+            'supplier_invoice' => ApiContext::requireMoneyRelease('booking an outgoing line as the payment of a supplier invoice'),
+            default => null,
+        };
 
         return response()->json(['data' => self::line(app(BankReconciliation::class)->book($model, [
             'kind' => $kind,

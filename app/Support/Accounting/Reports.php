@@ -3,7 +3,9 @@
 namespace App\Support\Accounting;
 
 use App\Models\Account;
+use App\Models\Advance;
 use App\Models\CostCenter;
+use App\Models\ExpenseClaim;
 use App\Models\FixedAsset;
 use App\Models\Fund;
 use App\Models\JournalLine;
@@ -275,6 +277,43 @@ class Reports
         }
 
         return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('accounting.reports.person_or_supplier'), __('accounting.amount')]), $rows, confidential: true);
+    }
+
+    /**
+     * The advances open on a day (0.35): per advance handed out by then the person, the day, the purpose, the amount and what
+     * is open on that day – from the books (the advance, its receipts, returns and write-off up to the day), so the report of
+     * a past day stays the same. Oldest first, with the total; names are confidential.
+     */
+    public function advances(Carbon $day): ListTable
+    {
+        $account = Account::system('advances');
+        $date = $day->toDateString();
+        $advanceType = (new Advance)->getMorphClass();
+        $claimType = (new ExpenseClaim)->getMorphClass();
+        $claims = ExpenseClaim::query()->whereNotNull('advance_id')->pluck('advance_id', 'id')->map(fn ($id) => (int) $id)->all();
+        $open = [];
+        $lines = JournalLine::query()->where('journal_lines.account_id', $account->id)->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->whereDate('journal_entries.date', '<=', $date)->whereIn('journal_entries.source_type', [$advanceType, $claimType])
+            ->get(['journal_entries.source_type', 'journal_entries.source_id', 'journal_lines.debit_cents', 'journal_lines.credit_cents']);
+        foreach ($lines as $line) {
+            $source = (int) $line->getAttribute('source_id');
+            $advance = $line->getAttribute('source_type') === $advanceType ? $source : ($claims[$source] ?? null);
+            if ($advance !== null) {
+                $open[$advance] = ($open[$advance] ?? 0) + (int) $line->debit_cents - (int) $line->credit_cents;
+            }
+        }
+        $rows = [];
+        $total = 0;
+        foreach (Advance::query()->with('person')->whereIn('id', array_keys(array_filter($open)))->whereDate('paid_on', '<=', $date)->orderBy('paid_on')->orderBy('id')->get() as $advance) {
+            $cents = $open[$advance->id];
+            $total += $cents;
+            $rows[] = [$advance->person->fullName(), $advance->paid_on->isoFormat('L'), (string) $advance->purpose, Money::format($advance->amount_cents), Money::format($cents)];
+        }
+        $rows[] = [(string) __('accounting.reports.total', ['what' => __('accounting.reports.open')]), '', '', '', Money::format($total)];
+
+        return new ListTable((string) __('accounting.reports.advances', ['date' => $day->isoFormat('L')]), array_map('strval', [
+            __('accounting.reports.person'), __('accounting.reports.handed_out_on'), __('accounting.reports.purpose'), __('accounting.amount'), __('accounting.reports.open'),
+        ]), $rows, confidential: true);
     }
 
     /**

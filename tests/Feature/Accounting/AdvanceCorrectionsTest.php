@@ -19,11 +19,15 @@ use App\Support\Accounting\Balances;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\FourEyes;
+use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
+use App\Support\Accounting\ReportPack;
+use App\Support\Accounting\Reports;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -253,5 +257,43 @@ class AdvanceCorrectionsTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/accounting/outgoing-payments/{$second->id}/book", ['kind' => 'overpaid', 'person' => $kim->public_id, 'text' => 'twice'])
             ->assertOk()->assertJsonPath('data.status', 'matched');
         $this->assertSame(2, Advance::query()->where('person_id', $kim->id)->count());
+    }
+
+    /** 0.35: the report "Open advances on a day" – from the books, also in the report pack and through REST and MCP. */
+    public function test_the_report_of_the_advances_open_on_a_day(): void
+    {
+        $advance = $this->advance(); // 300.00 on 1 July, receipts 227.50 approved on 10 July
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Lee', 'locale' => 'en']);
+        $settled = $this->advances->handOut($kim, 2000, Account::system('cash'), '2027-07-02', 'Stamps', $this->treasurer);
+        $this->travelTo('2027-07-20 10:00');
+        $this->advances->giveBack($advance, 5000, Account::system('cash'), '2027-07-12', $this->treasurer);
+        $this->advances->settle($settled, 2000, Account::system('cash'), '2027-07-15', $this->treasurer);
+
+        $rows = fn (string $day) => app(Reports::class)->advances(Carbon::parse($day))->rows;
+        $this->assertSame([['Total open', '', '', '', Money::format(0)]], $rows('2027-06-30'));
+        $this->assertSame([
+            ['Sam Stone', Carbon::parse('2027-07-01')->isoFormat('L'), 'Camp shopping', Money::format(30000), Money::format(30000)],
+            ['Kim Lee', Carbon::parse('2027-07-02')->isoFormat('L'), 'Stamps', Money::format(2000), Money::format(2000)],
+            ['Total open', '', '', '', Money::format(32000)],
+        ], $rows('2027-07-05'));
+        $this->assertSame([
+            ['Sam Stone', Carbon::parse('2027-07-01')->isoFormat('L'), 'Camp shopping', Money::format(30000), Money::format(2250)],
+            ['Total open', '', '', '', Money::format(2250)],
+        ], $rows('2027-07-31'), 'receipts 227.50 and the return 50.00; Kim gave everything back');
+        $this->assertTrue(app(Reports::class)->advances(Carbon::parse('2027-07-31'))->confidential);
+
+        // In the report pack of the period (open on its last day) and through REST and MCP.
+        $this->assertArrayHasKey('advances', app(ReportPack::class)->build(Period::query()->sole())['tables']);
+        $admin = $this->login('administrator', 'Ada');
+        Settings::set('ai_processing', 'all');
+        $token = ApiToken::issue($admin, 'test', ['finance:read'])['plain'];
+        $this->withToken($token)->getJson('/api/v1/accounting/reports/advances?date=2027-07-31')->assertOk()->assertJsonPath('data.rows.0.4', Money::format(2250));
+        $mcp = ApiToken::issue($admin, 'assistant', ['finance:read'], true)['plain'];
+        $text = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'get_report', 'arguments' => ['report' => 'advances', 'date' => '2027-07-31']]])
+            ->assertOk()->json('result.content.0.text');
+        $this->assertStringContainsString('Sam Stone', $text);
+        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        $this->get('/admin/accounting/reports?report=advances')->assertOk()->assertSee('Open advances');
     }
 }

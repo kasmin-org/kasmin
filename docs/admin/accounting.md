@@ -730,6 +730,7 @@ unclear and how many payments wait, with a link to the payments. Nothing is type
 | Statement of funds | opening, result, transfers, end – provisional while the period is open | a period |
 | Ledger | all lines of an account with the running balance | from – to |
 | Open items | what people owe and what is owed to them, per person (confidential), with the unclear payments as *not assigned yet* | a day |
+| **Open advances** | every advance handed out by the day with what is still open of it on that day: person (confidential), handed out on, purpose, amount, open, and the total – from the books (receipts, returns and write-offs up to the day) | a day |
 | **Journal** | every booking of the period with its lines (confidential) | a period |
 
 Every report can be downloaded as Excel, CSV or PDF; every download is recorded in the audit log. The journal comes as a PDF in
@@ -917,7 +918,7 @@ your organisation needs (see the table above).
    expenditure account, statement of assets, journal: debit = credit) and the contents;
 2. the income and expenditure account, the statement of assets at the start and at the end of the period, the balance sheet, the
    income statement, the cost centres (when switched on), the **budget** (when budgets are used and the period has one), the statement of funds (when
-   switched on), the **fixed assets** (when there are any), the open items, the **open supplier invoices** on the last day (when there
+   switched on), the **fixed assets** (when there are any), the open items, the **open advances** on the last day (when there are any), the **open supplier invoices** on the last day (when there
    are supplier invoices) and the journal.
 
 A report without anything in it is left out, so the pack of a small organisation stays short; the contents on the cover say what is

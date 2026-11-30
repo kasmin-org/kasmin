@@ -271,7 +271,8 @@ return [
         'budgets_off_api' => 'Budgets are switched off (“Use budgets” in the global settings, use_budgets in PATCH /settings). The budgets stored are kept; switched on, they are back.',
     ],
     'reports' => [
-        'title' => 'Reports', 'report' => 'Report', 'kinds' => ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres', 'budget' => 'Budget (plan and actual)', 'funds' => 'Statement of funds', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'],
+        'title' => 'Reports', 'report' => 'Report', 'kinds' => ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres', 'budget' => 'Budget (plan and actual)', 'funds' => 'Statement of funds', 'ledger' => 'Ledger of an account', 'open_items' => 'Open items', 'advances' => 'Open advances', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'],
+        'advances' => 'Open advances on :date', 'handed_out_on' => 'Handed out on', 'purpose' => 'Purpose',
         'all' => 'All', 'on_day' => 'On', 'choose' => 'Choose a period or an account.', 'empty' => 'Nothing to show.',
         'balance_sheet' => 'Balance sheet on :date', 'income_statement' => 'Income statement :period', 'cost_centers' => 'Cost centres :period', 'funds' => 'Statement of funds :period',
         'ledger' => 'Ledger :account', 'open_items' => 'Open items on :date', 'total' => 'Total :what', 'check' => 'Check (must be 0)', 'open_result' => 'Result not yet closed',

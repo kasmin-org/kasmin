@@ -752,6 +752,7 @@ eingegeben.
 | Fondsspiegel | Anfang, Ergebnis, Umbuchungen, Ende – vorläufig, solange die Periode offen ist | eine Periode |
 | Kontoblatt | alle Zeilen eines Kontos mit laufendem Stand | von – bis |
 | Offene Posten | was Personen schulden und was ihnen geschuldet wird, je Person (vertraulich), mit den ungeklärten Zahlungen als *noch nicht zugeordnet* | einen Tag |
+| **Offene Vorschüsse** | jeder bis zum Tag ausgegebene Vorschuss mit dem, was an dem Tag davon noch offen ist: Person (vertraulich), ausgegeben am, Zweck, Betrag, offen, und die Summe – aus den Büchern (Belege, Rückzahlungen und Ausbuchungen bis zum Tag) | ein Tag |
 | **Journal** | jede Buchung der Periode mit ihren Zeilen (vertraulich) | eine Periode |
 
 Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen; jeder Download wird im Protokoll vermerkt. Das Journal kommt als PDF in
@@ -941,7 +942,7 @@ Organisation braucht (siehe Tabelle oben).
    (Einnahmen-Ausgaben-Rechnung, Vermögensübersicht, Journal: Soll = Haben), und dem Inhalt;
 2. der Einnahmen-Ausgaben-Rechnung, der Vermögensübersicht am Anfang und am Ende der Periode, der Bilanz, der Erfolgsrechnung, den
    Kostenstellen (wenn eingeschaltet), dem **Budget** (wenn Budgets verwendet werden und die Periode eines hat), dem Fondsspiegel (wenn eingeschaltet), dem
-   **Anlagenspiegel** (wenn es Anlagen gibt), den offenen Posten, den **offenen Eingangsrechnungen** am letzten Tag (wenn es
+   **Anlagenspiegel** (wenn es Anlagen gibt), den offenen Posten, den **offenen Vorschüssen** am letzten Tag (wenn es welche gibt), den **offenen Eingangsrechnungen** am letzten Tag (wenn es
    Eingangsrechnungen gibt) und dem Journal.
 
 Ein Bericht ohne Inhalt bleibt weg, damit das Paket eines kleinen Vereins kurz bleibt; der Inhalt auf dem Deckblatt sagt, was drin ist.

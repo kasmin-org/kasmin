@@ -4,6 +4,7 @@ namespace App\Support\Lists;
 
 use App\Models\Event;
 use App\Models\EventRole;
+use App\Models\Form;
 use App\Models\FormField;
 use App\Models\Group;
 use App\Models\Participation;
@@ -171,7 +172,9 @@ final class AttendanceList
             return PersonFields::display($field, $values[$person->id][$field->id] ?? null);
         };
         // Shared by the closures of all question columns: objects, as the arrow function below copies arrays.
+        /** @var \ArrayObject<string, Form|null> $forms */
         $forms = new \ArrayObject;
+        /** @var \ArrayObject<int, array<string, mixed>> $answers */
         $answers = new \ArrayObject;
 
         return array_map(fn (string $column) => match (true) {

@@ -2,7 +2,6 @@
 
 namespace App\Support\Privacy;
 
-use App\Support\Auth\Permissions;
 use App\Models\AutomationRun;
 use App\Models\Consent;
 use App\Models\ContactPoint;
@@ -21,6 +20,7 @@ use App\Models\Refund;
 use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
+use App\Support\Auth\Permissions;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Notifier;
 use App\Support\People\Families;

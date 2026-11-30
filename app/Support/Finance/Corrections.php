@@ -8,8 +8,8 @@ use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\Participation;
 use App\Models\Payment;
-use App\Support\People\Families;
 use App\Support\People\EventMemberships;
+use App\Support\People\Families;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 

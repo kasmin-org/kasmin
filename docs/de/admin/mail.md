@@ -95,6 +95,9 @@ und *Eine Mail pro Empfänger:in* nicht: Jede Mail geht an die Person) und *Eine
 eigenen Kindern – eine erziehungsberechtigte Person mit zwei Kindern eine Mail, zwei Erziehungsberechtigte eines Kindes je eine;
 ausgeschaltet eine Mail pro Kind. *Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch,
 bearbeiten Sie auf Wunsch einzelne Mails, dann *Senden*. Wer sich abgemeldet hat, keine Adresse oder eine unzustellbare Adresse hat, wird ausgenommen und angeführt.
+Personen **per Post** bekommen stattdessen einen Brief (auch eine Einladung zur Generalversammlung): Er wird mit der Aussendung
+zurückgehalten und kommt beim Senden unter *Kommunikation → Zu drucken* – siehe [Briefe für Personen ohne E-Mail](letters.md).
+
 Wird eine vorbereitete Aussendung danach geändert (Vorlage, Empfängerkreis, Senden an, Newsletter, Anhänge), ist sie wieder ein
 Entwurf: Die zurückgehaltenen Mails werden gelöscht, und *Vorbereiten* erstellt sie neu.
 

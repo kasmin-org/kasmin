@@ -15,6 +15,7 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
  * @property int $source_id
  * @property int $account_id
  * @property int|null $person_id
+ * @property int|null $organisation_id an organisation of the address book instead of a person (V11)
  * @property int|null $cost_center_id
  * @property int $cents debit positive, credit negative
  * @property string|null $text
@@ -27,7 +28,7 @@ class OpeningItem extends Model
 
     protected function casts(): array
     {
-        return ['cents' => 'integer', 'source_id' => 'integer', 'account_id' => 'integer', 'person_id' => 'integer', 'cost_center_id' => 'integer'];
+        return ['cents' => 'integer', 'source_id' => 'integer', 'account_id' => 'integer', 'person_id' => 'integer', 'organisation_id' => 'integer', 'cost_center_id' => 'integer'];
     }
 
     /** @return BelongsTo<Account, $this> */

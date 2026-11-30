@@ -54,6 +54,7 @@ use Illuminate\Support\Facades\DB;
  * @property Carbon|null $early_login_allowed_at a child may log in before the minimum age (R26)
  * @property int|null $early_login_allowed_by_id
  * @property Carbon|null $logins_valid_from sessions that began before (a lock) are no longer logged in (PersonGuard)
+ * @property bool $postal_mail letters instead of mails: what Kasmin would mail goes to the print queue (V10)
  */
 class Person extends Model implements AuthenticatableContract, AuthorizableContract, FilamentUser, HasName
 {
@@ -101,6 +102,7 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
             'birth_date' => 'date', 'anonymised_at' => 'datetime', 'payout_iban' => 'encrypted',
             'two_factor_secret' => 'encrypted', 'two_factor_confirmed_at' => 'datetime', 'last_login_at' => 'datetime',
             'login_locked_at' => 'datetime', 'early_login_allowed_at' => 'datetime', 'logins_valid_from' => 'datetime',
+            'postal_mail' => 'boolean',
         ];
     }
 
@@ -274,6 +276,15 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
     public function hasAddress(): bool
     {
         return trim((string) $this->street) !== '' && trim((string) $this->city) !== '';
+    }
+
+    /**
+     * Whether Kasmin suggests "by post" (V10): the person has no e-mail address and nobody else gets its mails – no
+     * running legal guardian (a child's mails go to its legal guardians).
+     */
+    public function suggestsPostalMail(): bool
+    {
+        return $this->getAttribute('anonymised_at') === null && $this->primaryEmail() === null && ! $this->guardians()->exists();
     }
 
     /** @return HasMany<Participation, $this> */

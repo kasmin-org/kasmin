@@ -8,6 +8,7 @@ use App\Models\FormField;
 use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
+use App\Models\Organisation;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Forms\FormValue;
@@ -51,6 +52,31 @@ class Placeholders
         ];
 
         return $context;
+    }
+
+    /**
+     * The context of a mail to an organisation of the address book (V11): an invoice, a reminder or a payment confirmation.
+     * The recipient is the organisation – its name is the full and the last name, the contact person the first name –,
+     * the salutation is formal; there is no portal login and no link to the mail settings.
+     *
+     * @param  array{event?: Event|null, invoice?: Invoice|null}  $about
+     * @return array<string, mixed>
+     */
+    public function forOrganisation(Organisation $organisation, string $locale, array $about = []): array
+    {
+        return [
+            'recipient' => ['first_name' => (string) $organisation->contact_person, 'last_name' => $organisation->name, 'full_name' => $organisation->name, 'age' => null, 'fields' => []],
+            'salutation' => filled($organisation->contact_person)
+                ? trans('organisations.salutation_contact', ['name' => (string) $organisation->contact_person], $locale)
+                : trans('organisations.salutation', [], $locale),
+            'children' => [],
+            'organisation' => ['name' => self::organisationName()],
+            'group' => null,
+            'event' => isset($about['event']) ? $this->event($about['event'], $locale) : null,
+            'registration' => null,
+            'invoice' => isset($about['invoice']) ? $this->invoice($about['invoice'], $locale) : null,
+            'links' => ['portal' => route('portal'), 'login' => route('login'), 'preferences' => ''],
+        ];
     }
 
     /** @return array<string, mixed> */

@@ -13,12 +13,12 @@ use App\Filament\Resources\Funds\Pages\ManageFunds;
 use App\Filament\Resources\Invoices\Pages\ListInvoices;
 use App\Filament\Resources\Invoices\Pages\ViewInvoice;
 use App\Filament\Resources\JournalEntries\Pages\ManageJournalEntries;
+use App\Filament\Resources\Organisations\Pages\ManageOrganisations;
 use App\Filament\Resources\OutgoingPayments\Pages\ManageOutgoingPayments;
 use App\Filament\Resources\Payments\Pages\ListPayments;
 use App\Filament\Resources\Periods\Pages\ManagePeriods;
 use App\Filament\Resources\Refunds\Pages\ListRefunds;
 use App\Filament\Resources\SupplierInvoices\Pages\ManageSupplierInvoices;
-use App\Filament\Resources\Suppliers\Pages\ManageSuppliers;
 use App\Models\Account;
 use App\Models\Advance;
 use App\Models\ApiToken;
@@ -115,7 +115,7 @@ class AuditorTest extends TestCase
         $invoice = Invoice::query()->firstOrFail();
         $this->actingAs($this->auditor)->withSession(['two_factor_passed' => true]);
         foreach (['invoices', 'invoices/'.$invoice->id, 'payments', 'refunds', 'archived-invoices', 'journal-entries', 'expense-claims', 'advances', 'accounting/money', 'accounting/reports',
-            'accounts', 'cost-centers', 'funds', 'periods', 'suppliers', 'supplier-invoices', 'fixed-assets', 'outgoing-payments'] as $page) {
+            'accounts', 'cost-centers', 'funds', 'periods', 'organisations', 'supplier-invoices', 'fixed-assets', 'outgoing-payments'] as $page) {
             $this->get('/admin/'.$page)->assertOk();
         }
         $this->get('/admin/journal-entries')->assertSee('Shop')->assertDontSee('New booking');
@@ -170,7 +170,7 @@ class AuditorTest extends TestCase
         Livewire::test(ListPayments::class)->assertActionHidden('import')->assertTableActionHidden('refund', $payment)->assertTableActionHidden('assign', $payment);
         Livewire::test(ListRefunds::class)->assertTableActionHidden('done', $refund)->assertTableActionHidden('keep', $refund);
         Livewire::test(ListArchivedInvoices::class)->assertActionHidden('import');
-        Livewire::test(ManageSuppliers::class)->assertActionHidden('create');
+        Livewire::test(ManageOrganisations::class)->assertActionHidden('create');
         Livewire::test(ManageSupplierInvoices::class)->assertActionHidden('enter');
         Livewire::test(ManageFixedAssets::class)->assertActionHidden('register');
         Livewire::test(ManageOutgoingPayments::class)->assertActionHidden('rematch');

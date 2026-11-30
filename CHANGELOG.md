@@ -6,6 +6,72 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.37.0] - 2026-11-30
+
+### Added
+
+- **Invoices to organisations (V11):** one **address book** of organisations (*Accounting → Address book*) – firms,
+  organisers, municipalities –, each a *customer*, a *supplier* or both, with contact person, address, e-mail, VAT number
+  (UID), *invoices by post*, IBAN (encrypted), BIC, customer number and note; also while *Use accounting* is off. A single
+  invoice goes to a person or to an organisation (*Invoice to*); name, address with *Attn.* the contact person and the VAT
+  number are copied onto the invoice (printed as *VAT number of the recipient*) and never change. Credit notes, reminders,
+  reminder fees and payment confirmations go to the organisation (its e-mail address; mails without portal links); payments
+  are assigned as for people, more than the open amount and the payments of a cancelled invoice become a **credit of the
+  organisation**. The accounting keeps receivables and credits per organisation (the organisation in the line, also in the
+  opening, the report *Open items* and typed bookings on receivables and credits). REST `GET|POST /organisations`,
+  `GET|PATCH|DELETE /organisations/{organisation}`, `organisation` in `POST /invoices` and `GET /invoices`, `organisation` and
+  `payer_vat_id` of invoices, `credit_of_organisation` of payments, `lines.*.organisation` of bookings; MCP
+  `list_organisations`, `get_organisation`, `create_organisation`, `update_organisation`, `delete_organisation`, `create_invoice`
+  with `organisation`. Documentation: *Address book* (new page).
+- **Letters for people without e-mail (V10):** *Letters by post* on a person (person page, REST/MCP `postal_mail`, import column
+  `postal_mail`; suggested for a new person without e-mail address – in the form while none is entered, in REST, MCP and the
+  import for new people without e-mail and legal guardians) and *Invoices by post* on an organisation. What Kasmin would mail
+  to them – invoices, reminders, payment confirmations, mailings and invitations, the mails of automations – becomes a
+  **letter** instead (also with an e-mail address; never a newsletter): an entry of the mail log with the address *by post*
+  and the status *To print*, never sent by the queue. The new page **Communication → To print** (with the number waiting in the
+  menu; for the permissions *Mailings and mail log* or *Finance* – with *Finance* alone, also via REST, only the letters about
+  invoices and to organisations) prints them as **one PDF** – every letter on its own pages
+  with the address field for window envelopes (DIN 5008 form B / ÖNORM A 1080: 20 mm from the left, 45 mm from the top, fold
+  and hole marks), the subject and the text of the mail with links written out and no personal login link, its invoices on
+  pages of their own behind it – and marks them as printed (or puts them back); the address is the one at the time of
+  printing, letters without an address stay in the queue. Mailings hold the letters with the mails and put them into the queue
+  when they are sent; an adult by post without legal guardians gets the mails meant for the person itself instead of nobody.
+  **Address labels** (A4 sheets 3 × 8, 3 × 7, 2 × 8, 2 × 7 without margins, starting at any label) for selected people, the
+  members of a group and the letters to print. At most **200 letters or labels in one PDF** (the limits of web hosts); more
+  are printed in parts (*Part* 1–200, 201–400 …; REST `part` with the headers `X-Letters-Parts` / `X-Labels-Parts`). The list of people filters *by post*, *no e-mail address and not by post* and
+  *by e-mail* and switches *by post* for a selection. REST `GET /letters`, `GET /letters/pdf`, `POST /letters/printed`,
+  `GET /labels`; MCP `list_letters`, `mark_letters_printed`; `postal_mail` of people. Documentation: *Letters for people
+  without e-mail* (new page).
+- **Public forms: address and minors (V9):** *Ask for the address* (*No*, *Optional*, *Required*) on forms for an event and
+  applications – the address becomes the address of a new person and fills a missing one (never replaced). While children and
+  legal guardians are used, a **minor** (younger than *Guardianship ends at age* on the day of sending) names a legal guardian:
+  first and last name, e-mail address and consent (shown by the date of birth, required for minors). After the minor confirmed
+  its address and is registered, the legal guardian gets a mail (double opt-in, 14 days); only its confirmation links the two –
+  the legal guardian is found by e-mail address and name or made new (never with the login address of somebody else), pays for
+  the minor from then on and gets its address if it has none. Both consents are saved with their text. The mail has a neutral subject with the name of the organisation (the name from the form only in
+  the text, without links); at most 3 such mails a day go to one address or come from one address of a form – above that
+  nothing is sent and the administration is notified. A minor that already
+  has legal guardians, was known before (found by e-mail address and name – the link proves the mailbox, not the person) or
+  cannot get another one gets none from a form; the administration is notified. The e-mail address of
+  a minor from a public form is never a login address. `ask_address` in `GET /public-forms`; address and `guardian` in the
+  answers of `GET /public-submissions`. Documentation: *Registration → Address and minors*.
+
+### Changed
+
+- **BREAKING – suppliers are part of the address book (V11):** the table `suppliers` is now `organisations`; every supplier of
+  before is an organisation that is a supplier (same number, name, IBAN, customer number; supplier invoices, payments and
+  bookings keep it). The page *Suppliers* is *Address book*; a supplier invoice for an entry that is only a customer makes it a
+  supplier. REST `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{supplier}` and the MCP tools
+  `list_suppliers`, `create_supplier`, `update_supplier`, `delete_supplier` are gone – use `/organisations` and the tools of the
+  address book (`POST /organisations` needs `is_supplier` or `is_customer`). An organisation stays a supplier while it has
+  supplier invoices and a customer while it has invoices; deleting needs no invoices, supplier invoices, payments and bookings.
+- The report *Open items* names its second column *Person, organisation or supplier*.
+- **BREAKING – public forms for an event or an application require the legal guardian of a minor** (name, e-mail
+  address, consent) while children and legal guardians are used; before, minors registered without one.
+- The mail log has the statuses *To print* and *Printed* and the filter *Way* (e-mail or by post); `GET /outgoing-mails` lists
+  letters with the status `print` or `printed`. The PDF of an invoice is built from two partial views (unchanged look), so a
+  letter can print it behind itself.
+
 ## [0.36.0] - 2026-11-30
 
 ### Added
@@ -1498,7 +1564,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.36.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.37.0...develop
+[0.37.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.37.0
 [0.36.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.36.0
 [0.35.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.35.0
 [0.34.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.34.1

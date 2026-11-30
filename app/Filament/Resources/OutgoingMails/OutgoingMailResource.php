@@ -64,7 +64,8 @@ class OutgoingMailResource extends Resource
     public static function infolist(Schema $schema): Schema
     {
         return $schema->components([
-            TextEntry::make('to_address')->label(__('admin.mail.to')),
+            TextEntry::make('to_address')->label(__('admin.mail.to'))->state(fn (OutgoingMail $record) => $record->isLetter() ? __('letters.by_post') : $record->to_address),
+            TextEntry::make('printed_at')->label(__('letters.printed_at'))->dateTime()->visible(fn (OutgoingMail $record) => $record->printed_at !== null),
             TextEntry::make('status')->label(__('admin.event.status'))->formatStateUsing(fn ($state) => __('admin.mail.statuses.'.$state)),
             TextEntry::make('sent_at')->label(__('admin.mail.sent_at'))->dateTime()->placeholder('–'),
             TextEntry::make('last_error')->label(__('admin.mail.error'))->placeholder('–')->columnSpanFull(),

@@ -136,7 +136,7 @@ class Opening
     {
         return OpeningItem::query()->where('source_type', $document->getMorphClass())->where('source_id', $document->getKey())
             ->when($fresh, fn ($q) => $q->sharedLock())->orderBy('id')->get()
-            ->map(fn (OpeningItem $i) => new JournalLine(['account_id' => $i->account_id, 'person_id' => $i->person_id, 'cost_center_id' => $i->cost_center_id,
+            ->map(fn (OpeningItem $i) => new JournalLine(['account_id' => $i->account_id, 'person_id' => $i->person_id, 'organisation_id' => $i->organisation_id, 'cost_center_id' => $i->cost_center_id,
                 'debit_cents' => max(0, $i->cents), 'credit_cents' => max(0, -$i->cents), 'text' => $i->text]))->values()->toBase();
     }
 
@@ -173,13 +173,13 @@ class Opening
         $this->lock();
         $net = [];
         foreach ($lines as $line) {
-            $key = $line->account_id.':'.($line->person_id ?? '');
+            $key = $line->account_id.':'.DocumentBookings::party($line->person_id, $line->organisation_id);
             $net[$key] = ($net[$key] ?? 0) + $line->debit_cents - $line->credit_cents;
         }
         $items = [];
         foreach (array_filter($net) as $key => $cents) {
-            [$account, $person] = explode(':', (string) $key, 2);
-            $items[] = ['account_id' => (int) $account, 'person_id' => $person !== '' ? (int) $person : null, 'cost_center_id' => null, 'cents' => -$cents, 'text' => null];
+            [$account, $party] = explode(':', (string) $key, 2);
+            $items[] = ['account_id' => (int) $account] + DocumentBookings::partyFields($party) + ['cost_center_id' => null, 'cents' => -$cents, 'text' => null];
         }
         $entry = $this->correct($document, $this->openItems($items), 'removed', today());
         OpeningItem::query()->where('source_type', $document->getMorphClass())->where('source_id', $document->getKey())->delete();
@@ -193,7 +193,7 @@ class Opening
      */
     public function rejected(ExpenseClaim $claim): ?JournalEntry
     {
-        return $this->correct($claim, [['account_id' => Account::system('open_expenses')->id, 'person_id' => $claim->person_id, 'cost_center_id' => null, 'cents' => $claim->amount_cents, 'text' => $claim->purpose]],
+        return $this->correct($claim, [['account_id' => Account::system('open_expenses')->id, 'person_id' => $claim->person_id, 'organisation_id' => null, 'cost_center_id' => null, 'cents' => $claim->amount_cents, 'text' => $claim->purpose]],
             'claim_rejected', today(), ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]);
     }
 
@@ -206,7 +206,7 @@ class Opening
     {
         $start = $this->start() ?? today();
 
-        return $this->correct($claim, [['account_id' => Account::system('open_expenses')->id, 'person_id' => $claim->person_id, 'cost_center_id' => null, 'cents' => $claim->amount_cents, 'text' => $claim->purpose]],
+        return $this->correct($claim, [['account_id' => Account::system('open_expenses')->id, 'person_id' => $claim->person_id, 'organisation_id' => null, 'cost_center_id' => null, 'cents' => $claim->amount_cents, 'text' => $claim->purpose]],
             'claim_paid_before', Period::of($start)?->isClosed() === false ? $start : today(), ['name' => $claim->person->fullName(), 'purpose' => $claim->purpose]);
     }
 
@@ -249,7 +249,7 @@ class Opening
     {
         $day = $start->toDateString();
         Invoice::query()->where('status', '!=', 'draft')->whereNotNull('issued_on')->whereDate('issued_on', '<', $day)->where('total_cents', '!=', 0)
-            ->orderBy('id')->lazy(500)->each(fn (Invoice $i) => $this->store($i, [$this->item('receivables', $i->payer_id, $i->total_cents, $this->label($i))]));
+            ->orderBy('id')->lazy(500)->each(fn (Invoice $i) => $this->store($i, [$this->item('receivables', $i->payer_id, $i->total_cents, $this->label($i), $i->organisation_id)]));
         Payment::query()->whereNull('parent_id')->whereDate('paid_on', '<', $day)->orderBy('id')->lazy(500)->each(fn (Payment $p) => $this->store($p, $this->paymentItems($p)));
         Refund::query()->where('status', 'done')->whereNotNull('done_on')->whereDate('done_on', '<', $day)->orderBy('id')->lazy(500)->each(fn (Refund $r) => $this->store($r, $this->refundItems($r)));
         // A claim whose expense is booked already (approved after an earlier opening, or before 0.33) is in the books, not in
@@ -271,15 +271,19 @@ class Opening
         $accounts = Account::query()->whereIn('system_key', self::OPEN_ITEMS)->orderBy('sort')->get();
         $lines = [];
         foreach ($accounts as $account) {
-            $sums = OpeningItem::query()->where('account_id', $account->id)->selectRaw('person_id, SUM(cents) AS total')->groupBy('person_id')->orderBy('person_id')->get();
+            $sums = OpeningItem::query()->where('account_id', $account->id)->selectRaw('person_id, organisation_id, SUM(cents) AS total')
+                ->groupBy('person_id', 'organisation_id')->orderBy('person_id')->orderBy('organisation_id')->get();
             foreach ($sums as $sum) {
                 $cents = (int) $sum->getAttribute('total');
                 if ($cents === 0) {
                     continue;
                 }
                 $person = $sum->getAttribute('person_id');
-                $texts = OpeningItem::query()->where('account_id', $account->id)->where('person_id', $person)->where('cents', '!=', 0)->orderBy('id')->pluck('text')->filter()->unique()->implode(', ');
-                $lines[] = ['account' => $account, 'person_id' => $person !== null ? (int) $person : null, 'text' => mb_substr($texts, 0, 250)] + $this->side($cents);
+                $organisation = $sum->getAttribute('organisation_id'); // an organisation of the address book (V11)
+                $texts = OpeningItem::query()->where('account_id', $account->id)->where('person_id', $person)->where('organisation_id', $organisation)
+                    ->where('cents', '!=', 0)->orderBy('id')->pluck('text')->filter()->unique()->implode(', ');
+                $lines[] = ['account' => $account, 'person_id' => $person !== null ? (int) $person : null, 'organisation_id' => $organisation !== null ? (int) $organisation : null,
+                    'text' => mb_substr($texts, 0, 250)] + $this->side($cents);
             }
         }
         if ($lines === []) {
@@ -296,7 +300,7 @@ class Opening
     /**
      * A booking against the opening: the open items given against the general fund.
      *
-     * @param  list<array{account_id: int, person_id: int|null, cost_center_id: int|null, cents: int, text: string|null}>  $items
+     * @param  list<array{account_id: int, person_id: int|null, organisation_id?: int|null, cost_center_id: int|null, cents: int, text: string|null}>  $items
      * @param  array<string, string>  $values
      */
     private function correct(Model $document, array $items, string $text, Carbon $day, array $values = []): ?JournalEntry
@@ -305,7 +309,7 @@ class Opening
         $net = 0;
         foreach ($items as $item) {
             if ($item['cents'] !== 0) {
-                $lines[] = ['account' => $item['account_id'], 'person_id' => $item['person_id'], 'text' => $item['text']] + $this->side($item['cents']);
+                $lines[] = ['account' => $item['account_id'], 'person_id' => $item['person_id'], 'organisation_id' => $item['organisation_id'] ?? null, 'text' => $item['text']] + $this->side($item['cents']);
                 $net += $item['cents'];
             }
         }
@@ -321,8 +325,8 @@ class Opening
     }
 
     /**
-     * @param  list<array{account_id: int, person_id: int|null, cost_center_id: int|null, cents: int, text: string|null}>  $items
-     * @return list<array{account_id: int, person_id: int|null, cost_center_id: int|null, cents: int, text: string|null}>
+     * @param  list<array{account_id: int, person_id: int|null, organisation_id?: int|null, cost_center_id: int|null, cents: int, text: string|null}>  $items
+     * @return list<array{account_id: int, person_id: int|null, organisation_id?: int|null, cost_center_id: int|null, cents: int, text: string|null}>
      */
     private function openItems(array $items): array
     {
@@ -331,7 +335,7 @@ class Opening
         return array_values(array_filter($items, fn (array $i) => in_array($i['account_id'], $open, true)));
     }
 
-    /** @return list<array{account_id: int, person_id: int|null, cost_center_id: int|null, cents: int, text: string|null}> */
+    /** @return list<array{account_id: int, person_id: int|null, organisation_id?: int|null, cost_center_id: int|null, cents: int, text: string|null}> */
     private function paymentItems(Payment $payment): array
     {
         $label = $this->label($payment);
@@ -342,27 +346,30 @@ class Opening
     /**
      * The credit paid back, of the person whose credit it was.
      *
-     * @return list<array{account_id: int, person_id: int|null, cost_center_id: int|null, cents: int, text: string|null}>
+     * @return list<array{account_id: int, person_id: int|null, organisation_id?: int|null, cost_center_id: int|null, cents: int, text: string|null}>
      */
     private function refundItems(Refund $refund): array
     {
         $credits = Account::system('credits')->id;
         $payment = $refund->payment_id !== null ? Payment::query()->find($refund->payment_id) : null;
         $root = $payment !== null && $payment->parent_id !== null ? Payment::query()->find($payment->parent_id) : $payment;
-        $person = $root !== null ? OpeningItem::query()->where('source_type', $root->getMorphClass())->where('source_id', $root->id)->where('account_id', $credits)->value('person_id') : null;
+        $item = $root !== null ? OpeningItem::query()->where('source_type', $root->getMorphClass())->where('source_id', $root->id)->where('account_id', $credits)->first() : null;
+        if ($item?->organisation_id !== null) {
+            return [$this->item('credits', null, $refund->amount_cents, $this->label($refund), $item->organisation_id)];
+        }
 
-        return [$this->item('credits', $person ?? $refund->payer_id, $refund->amount_cents, $this->label($refund))];
+        return [$this->item('credits', $item->person_id ?? $refund->payer_id, $refund->amount_cents, $this->label($refund))];
     }
 
     /**
-     * @param  list<array{account_id: int, person_id: int|null, cost_center_id: int|null, cents: int, text: string|null}>  $items
+     * @param  list<array{account_id: int, person_id: int|null, organisation_id?: int|null, cost_center_id: int|null, cents: int, text: string|null}>  $items
      */
     private function store(Model $document, array $items): void
     {
         $rows = [];
         foreach ($items as $item) {
             if ($item['cents'] !== 0) {
-                $rows[] = $item + ['source_type' => $document->getMorphClass(), 'source_id' => $document->getKey(), 'created_at' => now()];
+                $rows[] = $item + ['organisation_id' => null, 'source_type' => $document->getMorphClass(), 'source_id' => $document->getKey(), 'created_at' => now()];
             }
         }
         if ($rows !== []) {
@@ -370,10 +377,10 @@ class Opening
         }
     }
 
-    /** @return array{account_id: int, person_id: int|null, cost_center_id: null, cents: int, text: string} */
-    private function item(string $account, ?int $person, int $cents, string $text): array
+    /** @return array{account_id: int, person_id: int|null, organisation_id: int|null, cost_center_id: null, cents: int, text: string} */
+    private function item(string $account, ?int $person, int $cents, string $text, ?int $organisation = null): array
     {
-        return ['account_id' => Account::system($account)->id, 'person_id' => $person, 'cost_center_id' => null, 'cents' => $cents, 'text' => $text];
+        return ['account_id' => Account::system($account)->id, 'person_id' => $organisation !== null ? null : $person, 'organisation_id' => $organisation, 'cost_center_id' => null, 'cents' => $cents, 'text' => $text];
     }
 
     /** @return array{debit: int}|array{credit: int} */

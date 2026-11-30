@@ -57,8 +57,13 @@ class GuardianController extends Controller
     {
         $invitation = $this->guardians->find($token);
 
-        return $invitation === null ? view('public.confirm', ['token' => $token, 'form' => null])
-            : view('public.guardian', ['token' => $token, 'host' => $invitation->invitedBy?->fullName(), 'done' => false]);
+        if ($invitation === null) {
+            return view('public.confirm', ['token' => $token, 'form' => null]);
+        }
+        // A minor named this legal guardian on a public form (V9): the page says whose and asks for the confirmation.
+        $child = ($invitation->data['source'] ?? null) === 'public_form' ? Person::query()->find((int) (($invitation->data['child_ids'] ?? [])[0] ?? 0)) : null;
+
+        return view('public.guardian', ['token' => $token, 'host' => $invitation->invitedBy?->fullName(), 'done' => false, 'child' => $child?->fullName()]);
     }
 
     public function accept(string $token): View
@@ -69,11 +74,14 @@ class GuardianController extends Controller
         }
         try {
             $this->guardians->accept($invitation);
-        } catch (RuntimeException) {
-            return view('public.confirm', ['token' => $token, 'form' => null]);
+        } catch (RuntimeException $e) {
+            // A link of a public form (V9) that cannot be linked says why (e.g. the most legal guardians); others as before.
+            return ($invitation->data['source'] ?? null) === 'public_form' && $e->getMessage() !== __('public.invalid')
+                ? view('public.guardian', ['token' => $token, 'host' => null, 'done' => false, 'child' => null, 'error' => $e->getMessage()])
+                : view('public.confirm', ['token' => $token, 'form' => null]);
         }
 
-        return view('public.guardian', ['token' => $token, 'host' => null, 'done' => true]);
+        return view('public.guardian', ['token' => $token, 'host' => null, 'done' => true, 'child' => null]);
     }
 
     public function childLogin(Request $request, string $child): RedirectResponse

@@ -22,7 +22,8 @@ class Routing
         $audience = MailTemplate::query()->where('key', $templateKey)->value('audience') ?? 'guardians';
 
         return array_values(match ($audience) {
-            'person' => $person->primaryEmail() !== null ? [$person] : $guardians,
+            // By post (V10): a person without legal guardians gets a letter instead.
+            'person' => $person->primaryEmail() !== null || ($person->postal_mail && $guardians === []) ? [$person] : $guardians,
             'both' => $guardians === [] ? [$person] : ($person->primaryEmail() !== null ? [...$guardians, $person] : $guardians),
             default => $guardians === [] ? [$person] : $guardians,
         });

@@ -240,7 +240,7 @@ class Reports
     }
 
     /**
-     * What people owe (receivables) and what the organisation owes people (open expenses, credits), per person; what
+     * What people and organisations owe (receivables) and what the organisation owes people (open expenses, credits), per person or organisation; what
      * it owes suppliers (payables), per supplier; and the payments that came in but are not assigned yet (unclear
      * payments, R18), which belong to nobody yet.
      */
@@ -252,12 +252,13 @@ class Reports
             if ($account === null) {
                 continue;
             }
+            // Per person, and per organisation of the address book on the receivables and credits (V11).
             $perPerson = JournalLine::query()->where('account_id', $account->id)->whereHas('entry', fn ($e) => $e->whereDate('date', '<=', $day->toDateString()))
-                ->selectRaw('person_id, SUM(debit_cents) - SUM(credit_cents) AS balance')->groupBy('person_id')->with('person')->get();
+                ->selectRaw('person_id, organisation_id, SUM(debit_cents) - SUM(credit_cents) AS balance')->groupBy('person_id', 'organisation_id')->with('person', 'organisation')->get();
             foreach ($perPerson as $row) {
                 $balance = (int) $row->getAttribute('balance') * $sign;
                 if ($balance !== 0) {
-                    $rows[] = [$account->name, $key === 'suspense' ? (string) __('accounting.reports.not_assigned') : ($row->person?->fullName() ?? '–'), Money::format($balance)];
+                    $rows[] = [$account->name, $key === 'suspense' ? (string) __('accounting.reports.not_assigned') : ($row->organisation->name ?? $row->person?->fullName() ?? '–'), Money::format($balance)];
                 }
             }
         }
@@ -273,7 +274,7 @@ class Reports
             }
         }
 
-        return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('accounting.reports.person_or_supplier'), __('accounting.amount')]), $rows, confidential: true);
+        return new ListTable((string) __('accounting.reports.open_items', ['date' => $day->isoFormat('L')]), array_map('strval', [__('accounting.account'), __('organisations.person_or_organisation'), __('accounting.amount')]), $rows, confidential: true);
     }
 
     /**

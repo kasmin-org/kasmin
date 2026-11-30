@@ -6,6 +6,7 @@ use App\Models\Event;
 use App\Models\Group;
 use App\Models\Invoice;
 use App\Models\MailTemplate;
+use App\Models\Organisation;
 use App\Models\OutgoingMail;
 use App\Models\Participation;
 use App\Models\Person;
@@ -28,14 +29,21 @@ class Composer
     {
         $template = is_string($template) ? MailTemplate::query()->where('key', $template)->where('active', true)->with('contents')->first() : $template;
         $address = $recipient->primaryEmail();
-        if ($template === null || $address === null) {
+        // By post (V10): the mail becomes a letter of the print queue instead – also without an e-mail address. A newsletter is
+        // never a letter (it is subscribed to with an address and unsubscribed by its link).
+        $letter = $recipient->postal_mail && $kind !== 'newsletter' && $recipient->getAttribute('anonymised_at') === null;
+        if ($template === null || ($address === null && ! $letter)) {
             return null;
         }
         $static = array_map(fn (string $path) => ['file' => $path, 'name' => basename($path)], array_values($template->attachments ?? []));
         $attachments = [...$static, ...($attachments ?? [])] ?: null;
         $locale = $recipient->locale;
-        $context = $this->placeholders->for($recipient, $locale, $about);
+        $context = $this->placeholders->for($recipient, $locale, $letter ? ['login' => false] + $about : $about); // no personal link on paper
         $rendered = $this->renderer->render($template, $locale, $context);
+        if ($letter) {
+            return $this->letter($template, $rendered, ['person_id' => $recipient->id, 'to_name' => $recipient->fullName(),
+                'event_id' => $about['event']->id ?? $about['participation']->event_id ?? $about['invoice']->event_id ?? null], $kind, $status, $mailingId, $attachments);
+        }
         // A personal link says how long it is valid; the date is set when the mail is sent (B14).
         if (MailLinks::has($rendered['html'].$rendered['text'])) {
             $until = __('mail.link_valid_until', ['date' => MailLinks::UNTIL_PLACEHOLDER], $locale);
@@ -61,6 +69,61 @@ class Composer
             'kind' => $kind,
             'status' => $status,
             'attachments' => $attachments,
+            'created_by_id' => auth()->id(),
+        ]);
+    }
+
+    /**
+     * A mail to an organisation of the address book (V11): an invoice, a reminder or a payment confirmation, to its
+     * e-mail address – or a letter of the print queue when it gets them by post or has no address (V10). Null without an
+     * active template.
+     *
+     * @param  array{event?: Event|null, invoice?: Invoice|null}  $about
+     * @param  list<array<string, mixed>>|null  $attachments
+     */
+    public function queueToOrganisation(string $template, Organisation $recipient, array $about = [], ?array $attachments = null): ?OutgoingMail
+    {
+        $model = MailTemplate::query()->where('key', $template)->where('active', true)->with('contents')->first();
+        $address = trim((string) $recipient->email);
+        if ($model === null) {
+            return null;
+        }
+        $static = array_map(fn (string $path) => ['file' => $path, 'name' => basename($path)], array_values($model->attachments ?? []));
+        $attachments = [...$static, ...($attachments ?? [])] ?: null;
+        $locale = app()->getLocale();
+        $rendered = $this->renderer->render($model, $locale, $this->placeholders->forOrganisation($recipient, $locale, $about));
+        // By post, or without an e-mail address: a letter of the print queue (V10).
+        if ($recipient->postal_mail || $address === '') {
+            return $this->letter($model, $rendered, ['organisation_id' => $recipient->id, 'to_name' => $recipient->name,
+                'event_id' => $about['event']->id ?? $about['invoice']->event_id ?? null], 'transactional', 'queued', null, $attachments);
+        }
+
+        return OutgoingMail::query()->create([
+            'sender_profile_id' => $model->sender_profile_id, 'mail_template_id' => $model->id, 'template_version' => $model->version,
+            'event_id' => $about['event']->id ?? $about['invoice']->event_id ?? null, 'organisation_id' => $recipient->id,
+            'to_address' => $address, 'to_name' => $recipient->name, 'subject' => $rendered['subject'],
+            'html' => $this->layout($rendered['subject'], $rendered['html'], $locale, null),
+            'text' => $rendered['text']."\n\n-- \n".rtrim(self::textFooter()),
+            'kind' => 'transactional', 'status' => 'queued', 'attachments' => $attachments, 'created_by_id' => auth()->id(),
+        ]);
+    }
+
+    /**
+     * A letter instead of a mail (V10): an entry of the mail log on the channel "post", waiting on the page "To print"
+     * (held with its mailing until the mailing is sent). Its body is the body of the mail, without the frame, the links of
+     * the footer and the link to unsubscribe – paper has none.
+     *
+     * @param  array{subject: string, html: string, text: string}  $rendered
+     * @param  array{person_id?: int, organisation_id?: int, to_name: string, event_id: int|null}  $to
+     * @param  list<array<string, mixed>>|null  $attachments
+     */
+    private function letter(MailTemplate $template, array $rendered, array $to, string $kind, string $status, ?int $mailingId, ?array $attachments): OutgoingMail
+    {
+        return OutgoingMail::query()->create($to + [
+            'sender_profile_id' => $template->sender_profile_id, 'mail_template_id' => $template->id, 'template_version' => $template->version,
+            'mailing_id' => $mailingId, 'to_address' => '', 'subject' => $rendered['subject'],
+            'html' => TemplateHtml::buttons($rendered['html'], self::colour()), 'text' => $rendered['text'],
+            'kind' => $kind, 'status' => $status === 'held' ? 'held' : 'print', 'channel' => 'post', 'attachments' => $attachments,
             'created_by_id' => auth()->id(),
         ]);
     }

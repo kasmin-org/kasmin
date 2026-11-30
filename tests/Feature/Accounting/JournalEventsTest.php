@@ -23,9 +23,9 @@ use App\Support\Accounting\JournalExport;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
 use App\Support\Finance\Credits;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\Organisations;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
@@ -118,7 +118,7 @@ class JournalEventsTest extends TestCase
         $this->assertSame($this->center->id, JournalLine::query()->whereHas('entry', fn ($q) => $q->where('kind', 'expense'))->whereNotNull('cost_center_id')->value('cost_center_id'));
 
         // A supplier invoice names its event: the expense books on the cost centre of the event.
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $food = Account::query()->where('name', 'Food')->firstOrFail();
         $bill = app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-1', 'issued_on' => '2027-03-02', 'amount_cents' => 30000, 'account_id' => $food->id,
             'cost_center_id' => CostCenter::default()->id, 'event_id' => $this->camp->id, 'text' => 'Bread']);
@@ -225,7 +225,7 @@ class JournalEventsTest extends TestCase
         $this->assertSame(1, (int) $this->withToken($token)->getJson('/api/v1/accounting/bookings?event='.$this->camp->public_id)->assertOk()->json('meta.total'));
         $this->assertSame(0, (int) $this->withToken($token)->getJson('/api/v1/accounting/bookings?event='.$this->weekend->public_id)->assertOk()->json('meta.total'));
 
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         $this->withToken($token)->postJson('/api/v1/accounting/supplier-invoices', ['supplier' => $lodge->id, 'number' => 'L-1', 'issued_on' => '2027-03-02', 'amount' => 300,
             'account' => 'Food', 'event' => $this->camp->public_id, 'text' => 'Bread'])->assertCreated()->assertJsonPath('data.event.title', 'Summer camp 2027')
             ->assertJsonPath('data.cost_center.name', 'Summer camp');
@@ -257,7 +257,7 @@ class JournalEventsTest extends TestCase
     {
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         // Before the start of the accounting: entered, not booked.
         $invoice = app(SupplierInvoices::class)->enter($lodge, ['number' => 'H-1', 'issued_on' => '2026-12-20', 'amount_cents' => 5000, 'text' => 'House',
             'account_id' => Account::query()->where('name', 'Accommodation')->value('id'), 'event_id' => $this->weekend->id]);

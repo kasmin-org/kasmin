@@ -4,7 +4,6 @@ namespace App\Support\Finance;
 
 use App\Models\Event;
 use App\Models\Invoice;
-use App\Support\Mail\Composer;
 use App\Support\Settings;
 use Illuminate\Support\Facades\DB;
 
@@ -50,7 +49,7 @@ class Reminders
         $invoices = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->whereNotNull('due_on')->with('event', 'payer')->get();
         foreach ($invoices as $invoice) {
             $due = $this->due($invoice);
-            if ($due !== null && $invoice->payer !== null && ! self::held($invoice)
+            if ($due !== null && InvoiceMail::hasRecipient($invoice) && ! self::held($invoice)
                 && ! DB::table('invoice_reminders')->where('invoice_id', $invoice->id)->where('kind', $due[0])->where('days', $due[1])->exists()) {
                 $result[] = ['invoice' => $invoice, 'kind' => $due[0], 'days' => $due[1]];
             }
@@ -61,8 +60,7 @@ class Reminders
 
     public function send(Invoice $invoice, string $kind, int $days): bool
     {
-        $payer = $invoice->payer;
-        if ($payer === null || ! in_array($invoice->status, ['issued', 'partially_paid'], true) || self::held($invoice)) {
+        if (! InvoiceMail::hasRecipient($invoice) || ! in_array($invoice->status, ['issued', 'partially_paid'], true) || self::held($invoice)) {
             return false;
         }
         if (DB::table('invoice_reminders')->insertOrIgnore(['invoice_id' => $invoice->id, 'kind' => $kind, 'days' => $days, 'sent_at' => now()]) === 0) {
@@ -75,9 +73,7 @@ class Reminders
             $attachments[] = ['invoice_id' => $fee->id, 'paid' => false];
         }
 
-        return app(Composer::class)->queue($kind === 'before_due' ? 'payment_reminder' : 'payment_overdue', $payer, [
-            'event' => $invoice->event, 'invoice' => $invoice,
-        ], attachments: $attachments) !== null;
+        return InvoiceMail::queue($invoice, $kind === 'before_due' ? 'payment_reminder' : 'payment_overdue', $attachments);
     }
 
     /** Reminder fee of a level in cents; the fees are listed in the same order as the days (DU01a, off by default). */
@@ -104,6 +100,7 @@ class Reminders
             $fee = Invoice::query()->create([
                 'payer_id' => $invoice->payer_id, 'currency' => $invoice->currency, 'total_cents' => $cents,
                 'payer_name' => $invoice->payer_name, 'payer_address' => $invoice->payer_address, 'fee_for_id' => $invoice->id, 'created_by_id' => auth()->id(),
+                'organisation_id' => $invoice->organisation_id, 'payer_vat_id' => $invoice->payer_vat_id,
             ]);
             $fee->lines()->create(['description' => trans('finance.reminder_fee', ['number' => $invoice->number], $locale), 'amount_cents' => $cents, 'discount_cents' => 0, 'sort' => 0]);
 

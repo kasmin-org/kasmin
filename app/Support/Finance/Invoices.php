@@ -8,11 +8,11 @@ use App\Models\Event;
 use App\Models\EventInstallment;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
+use App\Models\Organisation;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Api\Presenter;
-use App\Support\Mail\Composer;
 use App\Support\People\Families;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
@@ -138,26 +138,46 @@ class Invoices
     }
 
     /**
-     * A draft for one person, independent of events (AD24). Every line is booked on its own income account and cost
-     * centre (R20).
+     * A draft for one person or one organisation of the address book (V11), independent of events (AD24). Every line is
+     * booked on its own income account and cost centre (R20). An organisation must be active; it becomes a customer.
      *
      * @param  list<array{description: string, amount_cents: int, person_id?: int|null, revenue_account_id?: int|null, cost_center_id?: int|null}>  $lines
      */
-    public function single(Person $payer, array $lines): Invoice
+    public function single(Person|Organisation $payer, array $lines): Invoice
     {
         $lines = array_map(fn (array $line) => self::accountsOf($line), $lines);
 
         return DB::transaction(function () use ($payer, $lines) {
-            $invoice = Invoice::query()->create([
-                'payer_id' => $payer->id, 'payer_name' => $payer->fullName(), 'created_by_id' => auth()->id(), 'total_cents' => array_sum(array_column($lines, 'amount_cents')),
-                'payer_address' => $payer->addressLines() ?: null,
-            ]);
+            $recipient = $payer instanceof Organisation ? $this->customer($payer) : [
+                'payer_id' => $payer->id, 'payer_name' => $payer->fullName(), 'payer_address' => $payer->addressLines() ?: null,
+            ];
+            $invoice = Invoice::query()->create($recipient + ['created_by_id' => auth()->id(), 'total_cents' => array_sum(array_column($lines, 'amount_cents'))]);
             foreach ($lines as $sort => $line) {
                 $invoice->lines()->create($line + ['discount_cents' => 0, 'sort' => $sort]);
             }
 
             return $invoice;
         });
+    }
+
+    /**
+     * What an invoice to an organisation says of its recipient (V11): name, address with the contact person and the VAT
+     * number, as they are now – an issued invoice keeps them. Under a lock of the organisation: one switched off at the
+     * same moment gets no invoice.
+     *
+     * @return array{organisation_id: int, payer_id: null, payer_name: string, payer_address: string|null, payer_vat_id: string|null}
+     */
+    private function customer(Organisation $organisation): array
+    {
+        $locked = Organisation::query()->whereKey($organisation->id)->lockForUpdate()->firstOrFail();
+        if (! $locked->active) {
+            throw new RuntimeException((string) __('organisations.errors.inactive'));
+        }
+        if (! $locked->is_customer) {
+            $locked->forceFill(['is_customer' => true])->save(); // who gets an invoice is a customer
+        }
+
+        return ['organisation_id' => $locked->id, 'payer_id' => null, 'payer_name' => $locked->name, 'payer_address' => $locked->addressLines() ?: null, 'payer_vat_id' => $locked->vat_id];
     }
 
     /**
@@ -220,16 +240,14 @@ class Invoices
         });
     }
 
-    /** Queues the invoice mail with the PDF to the payer (IN06). */
+    /** Queues the invoice mail with the PDF to the payer (IN06) or the organisation it is to (V11). */
     public function send(Invoice $invoice): bool
     {
-        if ($invoice->payer === null || $invoice->status === 'draft') {
+        if ($invoice->status === 'draft') {
             return false;
         }
 
-        return app(Composer::class)->queue('invoice', $invoice->payer, [
-            'event' => $invoice->event, 'invoice' => $invoice,
-        ], attachments: [['invoice_id' => $invoice->id, 'paid' => false]]) !== null;
+        return InvoiceMail::queue($invoice, 'invoice', [['invoice_id' => $invoice->id, 'paid' => false]]);
     }
 
     /**
@@ -279,7 +297,7 @@ class Invoices
     private function release(Invoice $invoice, ?string $refundReason): void
     {
         foreach ($invoice->payments()->get() as $payment) {
-            $payment->forceFill(['invoice_id' => null, 'payer_id' => $invoice->payer_id ?? $payment->payer_id, 'match' => 'credit'])->save();
+            $payment->forceFill(['invoice_id' => null, 'payer_id' => $invoice->payer_id ?? $payment->payer_id, 'organisation_id' => $invoice->organisation_id ?? $payment->organisation_id, 'match' => 'credit'])->save();
             $this->bookings->paymentChanged($payment);
             if ($refundReason !== null) {
                 app(Credits::class)->proposeRefund($payment, $refundReason, $invoice->payer_id);

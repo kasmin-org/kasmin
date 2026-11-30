@@ -17,7 +17,7 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\ReportPack;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
+use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -91,7 +91,7 @@ class ReportPackTest extends TestCase
         $period = Period::query()->where('name', '2027')->firstOrFail();
         $food = Account::query()->where('name', 'Food')->firstOrFail();
         Budget::query()->create(['period_id' => $period->id, 'cost_center_id' => CostCenter::default()->id, 'account_id' => $food->id, 'amount_cents' => -5000]);
-        $lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
         app(SupplierInvoices::class)->enter($lodge, ['number' => 'L-7', 'issued_on' => '2027-11-02', 'amount_cents' => 30000, 'account_id' => $food->id, 'text' => 'Bread']);
         app(FixedAssets::class)->register(['name' => 'Tent', 'account_id' => Account::system('fixed_assets')->id, 'acquired_on' => '2027-03-01', 'cost_cents' => 120000,
             'useful_life_years' => 4, 'acquisition' => 'booking', 'paid_from_account_id' => Account::system('bank')->id]);

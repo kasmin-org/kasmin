@@ -11,6 +11,7 @@ use App\Models\OutgoingPayment;
 use App\Models\Payment;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Balances;
+use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\Money;
 use App\Support\Auth\Permissions;
 use BackedEnum;
@@ -82,7 +83,10 @@ class MoneyAccountsPage extends Page
         }
         $balance = -app(Balances::class)->account($account, now());
         $count = Payment::query()->whereNull('invoice_id')->whereIn('match', Payment::UNCLEAR)->count();
-        $outgoing = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->count();
+        // Only the lines that are on "Unclear payments": not those of a closed period or from before the start (never booked).
+        $outgoing = OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->whereExists(fn ($query) => $query->selectRaw('1')->from('journal_entries')
+            ->where('journal_entries.kind', BankReconciliation::UNCLEAR)->where('journal_entries.source_type', (new OutgoingPayment)->getMorphClass())
+            ->whereColumn('journal_entries.source_id', 'outgoing_payments.id'))->count();
         if ($balance === 0 && $count === 0 && $outgoing === 0) {
             return null;
         }

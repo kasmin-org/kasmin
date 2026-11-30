@@ -41,6 +41,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **The attendance list reads the answers once per registration (0.36):** every question column read all answers of the
   registration again, every person its custom fields; 300 people with all columns took 6 s and 7 600 queries on each click
   of the page *Lists* – now 2 s and 1 500.
+- **Invoice runs look up the membership type of a role and who is a member once per run (0.38):** a run for 300
+  registrations asked for the role and its type 1 400 times; the deposit run now takes about 5.5 s instead of 9 s,
+  recalculating the drafts (after every cancellation in the portal) about 8 s instead of 12.
 - **Documentation:** the tables of the API documentation name every MCP tool (also `cancel_advance*` of 0.39 and
   `whoami`), the scopes and the parity of recurrences, calendar links, letters and the address book; the menu table has
   *Address book*, *To print* and *Calendar and website*.

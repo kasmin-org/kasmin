@@ -23,6 +23,8 @@ use App\Support\Reports\Statistics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Livewire\Livewire;
+use App\Support\Finance\Corrections;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -204,5 +206,27 @@ class MemberDiscountTest extends TestCase
         $this->assertSame([0, 20], [(int) $role->refresh()->member_discount_cents, (int) $role->member_discount_percent]);
         $this->withToken($token)->patchJson($url, ['roles' => [['id' => $role->id, 'member_discount_percent' => null]]])->assertOk();
         $this->assertSame([0, 0], [(int) $role->refresh()->member_discount_cents, (int) $role->member_discount_percent]);
+    }
+
+    /**
+     * A run of the invoices looks up the membership type of a role once (0.39.1): 300 registrations made 1 400 queries of
+     * roles and membership types each time.
+     */
+    public function test_a_run_of_the_invoices_looks_up_the_type_of_a_role_once(): void
+    {
+        $quest = MembershipType::query()->create(['name' => 'Quest member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->event->roles()->where('role_key', 'child')->update(['event_membership_type_id' => $quest->id]);
+        foreach (['Ben', 'Cleo', 'Dan', 'Eli', 'Fay', 'Gus'] as $i => $name) {
+            $this->join($name, '201'.$i.'-03-01', member: $i % 2 === 0);
+        }
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+        $balance = $this->invoice('balance');
+        $this->assertNotEmpty($balance->lines);
+        $types = count(array_filter($queries, fn (string $sql) => preg_match('/^select \* from \W?membership_types\W/', $sql) === 1));
+        $this->assertLessThanOrEqual(2, $types, 'the type of the role once, not for every registration and step');
+        app(Corrections::class)->refreshDrafts(Event::query()->findOrFail($this->event->id));
     }
 }

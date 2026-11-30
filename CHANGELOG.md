@@ -93,6 +93,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   `POST /api/v1/public/forms/{slug}` (for websites) took a minor's registration without a legal guardian and a form with a
   required address without one, which the page of the form refuses. It now checks the same answers (422 otherwise);
   `GET /api/v1/public/forms/{slug}` names `ask_address` and `minors_born_after`.
+- **Filament 5.12.3:** the update closes GHSA-qvqf-qc49-v7f8 (the authorization of an open action could be bypassed),
+  GHSA-fr8x-76r5-v8vj and GHSA-qv43-q4qj-j3gv of Filament before 5.12.1; Laravel (13.44.1), Livewire (4.4.10) and other
+  dependencies are updated with it. Filament now checks the type of text fields: the version shown in the editor of forms and
+  mail templates is marked as a number, so saving them keeps working.
 
 ## [0.39.0] - 2026-11-30
 

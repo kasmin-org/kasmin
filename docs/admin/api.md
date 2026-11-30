@@ -230,6 +230,15 @@ Scopes `events:read` / `events:write`.
 - Event series: `GET|POST /event-series` (`name`, `cost_center` = id or exact name of the cost centre its events are
   booked on), `PATCH /event-series/{number}`. While the accounting and cost centres are used, `POST` without `cost_center`
   creates a cost centre with the name of the series (or takes the one with that name); `null` is refused.
+  Deleting (0.42): `GET /event-series/{number}/deletion` shows what happens – `events`, `from` and `to` (the cost centres), `lines`,
+  `income`, `expense`, `deferred` – and `DELETE /event-series/{number}` deletes; both take `into` = the id of another series its
+  events go into (default none: they book on the standard cost centre). The booking lines of its events in open periods are moved
+  onto that cost centre (bookings of the kind `cost_center_move`), closed periods stay
+  ([Accounting → Deleting a series](accounting.md#deleting-a-series)). MCP `preview_event_series_deletion`, `delete_event_series`.
+- `POST /events/{id}/cancel` (0.42) cancels an event: Kasmin holds its deferred deposits; `deposits_into_result` = `"all"` or a list
+  of `{account, cost_center}` (the `real_account` and `cost_center` ids of `GET /accounting/deferrals`) books those into the result
+  now, with `reason` and `date` (needs `finance:write` as well); one step – a deposit that cannot be booked leaves the event as it
+  was. The answer has `event`, `deposits_held` and `booking`. MCP `cancel_event`. See [Calendar → Cancel an event](calendar.md#cancelling-an-event).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` changes `status` or `travel` (`bus`, `car`). With `status` `cancelled` an
   optional `reason` is stored; the family is told, the place goes to the waitlist and draft invoices are
@@ -363,7 +372,11 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   is active in all open periods), `PATCH /accounting/cost-centers/{id}` (`name`, `fund`, `sort`),
   `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`), `PUT /accounting/cost-centers/{id}/periods/{period}` with
   `active` `true` or `false` (the answer has `warnings`, e.g. money left in its fund), `POST /accounting/cost-centers/{id}/default`
-  makes it the standard one. `DELETE /accounting/cost-centers/{id}` with `move_to` (the cost centre that gets the bookings) or
+  makes it the standard one. Switching them on later (0.42, `settings:write`): `GET /accounting/cost-centers/switch-on` (preview:
+  `series` with `create` and `cost_center`, `moves` per series, `total`, `bookings`; `create` = ids of the series that get a cost
+  centre, default all without) and `POST /accounting/cost-centers/switch-on` with `create` (MCP `cost_centers_switch_on_preview`,
+  `switch_on_cost_centers`), see [Accounting → Switching cost centres on later](accounting.md#switching-cost-centres-on-later).
+  `DELETE /accounting/cost-centers/{id}` with `move_to` (the cost centre that gets the bookings) or
   with `delete_bookings` `true` and `confirm_count` – the number of its bookings (`bookings` in the list) instead of the sentence
   typed in the admin interface; only typed-in bookings in open periods can be deleted, and a backup is made before.
   `cannot_delete` in the list gives the reasons why a cost centre cannot be deleted.
@@ -435,7 +448,8 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   those of expense claims, advances, flat rates and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
   error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
 - **Switches:** `use_cost_centers`, `use_funds` and `use_budgets` in `GET|PATCH /settings` (`settings:write`, MCP
-  `update_settings`), with the rules of the global settings (`use_budgets` can always be changed; with the old and the new value
+  `update_settings`), with the rules of the global settings (since 0.42 `use_cost_centers` `true` answers `422` while a series has
+  no cost centre or a booking line would move – switch them on with `POST /accounting/cost-centers/switch-on`) (`use_budgets` can always be changed; with the old and the new value
   in the audit log); `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
 - **Retention:** `retention_receipt_years` (1–30) and `retention_iban_days` (0–3650; `null` = kept for good) in
@@ -746,7 +760,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Duplicates | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Events | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (whole event form: bus, prices, payment plan) | `events:read` / `events:write` |
-| Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
+| Event series and templates | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `preview_event_series_deletion`, `delete_event_series`, `cancel_event`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Recurring dates | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Calendars | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Registration rounds, documents | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
@@ -763,6 +777,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
+| Switching cost centres on later | `cost_centers_switch_on_preview` / `switch_on_cost_centers` | `settings:write` |
 | Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
@@ -933,7 +948,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Recurring dates: repeat, change for several dates, new rule, single events | yes | yes | yes | – |
 | Calendar feeds, list of dates for websites | yes | yes (addresses; the personal link: status and revoke) | yes (as REST) | n/a: the personal address is made only by the person in the portal |
 | Events: basic data, roles | yes | yes | yes | – |
-| Events: cancel, take place after all | yes | yes (`PATCH /events/{id}` with `status` `cancelled` or another status) | yes (`update_event`) | – |
+| Events: cancel, take place after all | yes | yes (`POST /events/{id}/cancel` with the deposits; `PATCH /events/{id}` with `status` `cancelled` or another status) | yes (`cancel_event`, `update_event`) | – |
 | Events: bus booked, seats | yes | yes | yes | – |
 | Events: prices, instalments, rounds, documents | yes | yes (image in the interface) | part (documents: list and delete) | MCP: no files (upload, download) |
 | Registration, participants, travel | yes | yes | yes | – |

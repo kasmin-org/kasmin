@@ -43,6 +43,8 @@ return [
         'accounting_off' => 'Die Buchhaltung ist ausgeschaltet: Es wird nichts gebucht. Schalten Sie zuerst „Buchhaltung verwenden“ in den Buchhaltungseinstellungen ein.',
         'budgets_off' => 'Budgets sind ausgeschaltet. Schalten Sie zuerst „Budgets verwenden“ in den Globalen Einstellungen ein.',
         'deferral_nothing' => 'Für „:event“ ist nichts abgegrenzt.',
+        'deferral_unknown' => 'Keine für „:event“ abgegrenzte Anzahlung – wählen Sie aus den aufgelisteten (Buchhaltung → Anzahlungen, GET /accounting/deferrals).',
+        'event_cancelled_already' => '„:event“ ist schon abgesagt.',
         'deferral_date' => 'Der Tag darf nicht vor dem :date liegen, der letzten Buchung der Anzahlung.',
         'deferral_pending' => 'Anzahlungen für Veranstaltungen dieser Periode ließen sich noch nicht in sie umbuchen. Versuchen Sie es noch einmal, oder sehen Sie in die Systemmeldungen.',
         'opening_closed' => 'Der Start der Buchhaltung lässt sich nicht verschieben, solange eine Periode abgeschlossen ist: Öffnen Sie zuerst die erste Periode wieder.',

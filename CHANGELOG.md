@@ -6,8 +6,27 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Cancelling an event asks about its deposits (Q36):** the dialog lists the deposits deferred for the event with a tick each –
+  *Book deposits into the result now?* The ticked ones are booked into the result on their account and cost centre (day and
+  reason), the others stay deferred and are held; *Take place after all* takes the hold back. Cancelling holds the deposits also
+  via `PATCH /events/{id}`. REST `POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`.
+- **Switching cost centres on later (Q38):** *Global settings → Switch on cost centres …* lists the series without a cost centre
+  with a tick *create a cost centre* and previews the booking lines with an event in open periods that move from the standard cost
+  centre onto the cost centre of their series (number and sums per cost centre); switching on books the moves (kind
+  `cost_center_move`), lines without an event stay, closed periods stay unchanged; audit log. REST
+  `GET|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
+- **Deleting an event series whose events book on its cost centre (Q45):** with confirmation; the dialog asks where the events go
+  – no series (standard cost centre, preselected) or another series – and previews the lines of open periods that move onto that
+  cost centre; closed periods stay; audit log. REST `GET /event-series/{id}/deletion`, `DELETE /event-series/{id}` with `into`;
+  MCP `preview_event_series_deletion`, `delete_event_series`.
+
 ### Changed
 
+- **BREAKING (API): `PATCH /settings` with `use_cost_centers` `true`** answers 422 while a series has no cost centre or booking
+  lines would move – use `POST /accounting/cost-centers/switch-on` (Q38). In the global settings the toggle is only shown to
+  switch them off; switching on is the new action.
 - **BREAKING (report): deposits in the income and expenditure account by the cash principle (Q37):** a deposit for a later event
   is expenditure or income of the year the money moves, on the account and cost centre it goes into the result on – no longer
   under *other receipts and payments*. The report of every year, also of a closed one, shows it that way; the bookings, the

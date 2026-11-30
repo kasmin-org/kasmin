@@ -43,6 +43,8 @@ return [
         'accounting_off' => 'The accounting is switched off: nothing is booked. Switch on “Use accounting” in the accounting settings first.',
         'budgets_off' => 'Budgets are switched off. Switch on “Use budgets” in the global settings first.',
         'deferral_nothing' => 'Nothing is deferred for “:event”.',
+        'deferral_unknown' => 'Not a deposit deferred for “:event” – choose among those listed (Accounting → Deposits, GET /accounting/deferrals).',
+        'event_cancelled_already' => '“:event” is cancelled already.',
         'deferral_date' => 'The day must not be before :date, the latest booking of the deposit.',
         'deferral_pending' => 'Deposits for events of this period could not be moved into it yet. Try again, or look at the system notifications.',
         'opening_closed' => 'The start of the accounting cannot move while a period is closed: reopen the first period first.',

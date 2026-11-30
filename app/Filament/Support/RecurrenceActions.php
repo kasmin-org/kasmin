@@ -2,12 +2,20 @@
 
 namespace App\Filament\Support;
 
+use App\Filament\Pages\DeferralsPage;
+use App\Filament\Resources\CostCenters\CostCenterResource;
 use App\Filament\Resources\Events\EventResource;
+use App\Models\Account;
+use App\Models\CostCenter;
 use App\Models\Event;
 use App\Models\EventRecurrence;
+use App\Models\Person;
+use App\Support\Accounting\Accounting;
+use App\Support\Accounting\Money;
 use App\Support\Auth\Permissions;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
+use App\Support\Events\Cancellation;
 use App\Support\Finance\Reminders;
 use Carbon\CarbonImmutable;
 use Filament\Actions\Action;
@@ -110,11 +118,65 @@ final class RecurrenceActions
                 return __('calendar.recurrence.cancel_hint').($people > 0 ? ' '.trans_choice('calendar.recurrence.cancel_people', $people, ['count' => $people]) : '')
                     .($invoices > 0 ? ' '.trans_choice('calendar.recurrence.cancel_invoices', $invoices, ['count' => $invoices]) : '');
             })
-            ->action(function () use ($event) {
+            // 0.42 (Q36): "Book deposits into the result now?" – the deposits deferred for the event with a tick each (finance:
+            // edit); the others stay deferred and held.
+            ->schema(fn () => self::depositFields($event()))
+            ->action(function (array $data) use ($event) {
                 abort_unless(self::mayEdit($event()), 403);
-                $event()->update(['status' => 'cancelled']);
-                Notification::make()->title(__('calendar.recurrence.cancelled_done'))->success()->send();
+                $keys = DeferralsPage::canEdit() ? array_values(array_map('strval', (array) ($data['deposits'] ?? []))) : [];
+                $person = auth()->user();
+                $done = CostCenterResource::attempt(fn () => app(Cancellation::class)->cancel($event(), $keys, $data['date'] ?? null, (string) ($data['reason'] ?? ''), $person instanceof Person ? $person : null));
+                if ($done !== null) {
+                    Notification::make()->title(__('calendar.recurrence.cancelled_done'))->body($done['held'] ? __('calendar.recurrence.deposits_held') : null)->success()->send();
+                }
             });
+    }
+
+    /**
+     * The deposits of the event for the dialog of cancelling: a list with ticks, the day and the reason of the booking – or
+     * only a hint for somebody without Finance: edit.
+     *
+     * @return list<Component|Field>
+     */
+    private static function depositFields(Event $event): array
+    {
+        $options = self::depositOptions($event);
+        if ($options === []) {
+            return [];
+        }
+        if (! DeferralsPage::canEdit()) {
+            return [Text::make(__('calendar.recurrence.deposits_no_right', ['list' => implode('; ', $options)]))];
+        }
+        $ticked = fn ($get) => filled($get('deposits'));
+
+        return [
+            CheckboxList::make('deposits')->label(__('calendar.recurrence.deposits'))->helperText(__('calendar.recurrence.deposits_hint'))->options($options)->live(),
+            BookingDate::make('date', __('accounting.deferrals.date'))->default(now())->visible($ticked)->required($ticked),
+            TextInput::make('reason')->label(__('accounting.deferrals.reason'))->maxLength(200)->default(__('calendar.recurrence.deposits_reason', ['event' => mb_substr($event->title, 0, 150)]))
+                ->visible($ticked)->required($ticked),
+        ];
+    }
+
+    /**
+     * The deposits deferred for the event as the dialog lists them: key => "Prepaid expenses → Accommodation (Summer camp): 1,000.00".
+     *
+     * @return array<string, string>
+     */
+    public static function depositOptions(Event $event): array
+    {
+        $deposits = app(Cancellation::class)->deposits($event);
+        if ($deposits === []) {
+            return [];
+        }
+        $accounts = Account::query()->whereIn('id', array_merge(array_column($deposits, 'deferral_id'), array_column($deposits, 'account_id')))->pluck('name', 'id');
+        $centers = CostCenter::query()->pluck('name', 'id');
+        $options = [];
+        foreach ($deposits as $d) {
+            $options[$d['key']] = $accounts[$d['deferral_id']].' → '.$accounts[$d['account_id']].($d['cost_center_id'] !== null && Accounting::costCenters() ? ' ('.$centers[$d['cost_center_id']].')' : '')
+                .': '.Money::format(abs($d['balance']));
+        }
+
+        return $options;
     }
 
     /** @param  \Closure(): Event  $event */

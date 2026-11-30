@@ -2,6 +2,9 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Support\Api\AccountingPresenter;
+use App\Support\Accounting\Deferrals;
+use App\Support\Events\Cancellation;
 use App\Casts\OneText;
 use App\Models\Event;
 use App\Models\EventInstallment;
@@ -97,6 +100,52 @@ class EventsController extends ApiController
         $model = $this->change($request, $this->event($event));
 
         return response()->json(['data' => Presenter::event($model->load('series', 'roles', 'installments', 'prices'), true)]);
+    }
+
+    /**
+     * Cancels the event (status cancelled; 0.42, Q36): Kasmin holds the deposits deferred for it, and books those named in
+     * deposits_into_result into the result now – "all", or a list of {account, cost_center}: the real account (id) and cost
+     * centre (id, null for none) of a deposit as GET /accounting/deferrals lists it – on date (default today, in an open
+     * period) with reason. The others stay deferred and held. Booking deposits needs finance:write as well. One step: a
+     * deposit that cannot be booked leaves the event as it was (422). PATCH with status cancelled holds them too.
+     */
+    public function cancel(Request $request, string $event): JsonResponse
+    {
+        $this->scope('events:write');
+        $model = $this->event($event);
+        $data = $request->validate([
+            'deposits_into_result' => ['sometimes', 'nullable'],
+            'date' => ['sometimes', 'nullable', 'date'], 'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
+        ]);
+        $wanted = $data['deposits_into_result'] ?? [];
+        $deposits = app(Cancellation::class)->deposits($model);
+        $wrong = ValidationException::withMessages(['deposits_into_result' => ['Send "all" (or ["all"]) or a list of {account, cost_center}: the real account and cost centre of a deposit as GET /accounting/deferrals lists it.']]);
+        if ($wanted === 'all' || $wanted === ['all']) {
+            $keys = array_column($deposits, 'key');
+        } elseif (is_array($wanted)) {
+            $keys = [];
+            foreach ($wanted as $d) {
+                if (! is_array($d) || ! is_numeric($d['account'] ?? null) || (isset($d['cost_center']) && ! is_numeric($d['cost_center']))) {
+                    throw $wrong;
+                }
+                $keys[] = Deferrals::key(['account_id' => (int) $d['account'], 'cost_center_id' => isset($d['cost_center']) ? (int) $d['cost_center'] : null]);
+            }
+        } else {
+            throw $wrong;
+        }
+        if ($keys !== []) {
+            $this->scope('finance:write');
+            if (trim((string) ($data['reason'] ?? '')) === '') {
+                throw ValidationException::withMessages(['reason' => ['A reason is needed to book deposits into the result.']]);
+            }
+        }
+        $person = auth()->user();
+        $done = app(Cancellation::class)->cancel($model, $keys, $data['date'] ?? null, $data['reason'] ?? null, $person instanceof Person ? $person : null);
+
+        return response()->json(['data' => [
+            'event' => Presenter::event($done['event']->load('series', 'roles', 'installments', 'prices'), true), 'deposits_held' => $done['held'],
+            'booking' => $done['booking'] !== null ? AccountingPresenter::booking($done['booking']->load(AccountingPresenter::BOOKING_WITH), true) : null,
+        ]]);
     }
 
     /** Event templates: events that are never shown or registered for, only the source of new events. */

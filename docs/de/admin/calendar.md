@@ -244,7 +244,46 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
 - Absagen und *Findet doch statt* brauchen *Veranstaltungen: bearbeiten* für die Veranstaltung (auch für die eigenen); Rollen
   der Finanzen, die jede Veranstaltung für ihre Preise öffnen, ändern ihren Status nicht.
 
-Über die API: `PATCH /api/v1/events/{id}` mit `status` `cancelled`.
+Über die API: `PATCH /api/v1/events/{id}` mit `status` `cancelled`, oder `POST /api/v1/events/{id}/cancel` mit den Anzahlungen
+(unten).
+
+### Anzahlungen einer abgesagten Veranstaltung
+
+Mit der Buchhaltung wartet Geld, das für eine spätere Veranstaltung bezahlt oder verrechnet wurde, als **Anzahlung** (siehe
+[Buchhaltung → Anzahlungen für spätere Veranstaltungen](accounting.md#anzahlungen-für-spätere-veranstaltungen)). Seit 0.42 listet
+der Dialog beim Absagen die Anzahlungen der Veranstaltung und fragt **Anzahlungen sofort ins Ergebnis buchen?** – ein Häkchen je
+Anzahlung (keines gesetzt):
+
+```text
+ Veranstaltung absagen „Sommerlager 2028“
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │ Anzahlungen sofort ins Ergebnis buchen?                                      │
+ │ [x] Geleistete Anzahlungen → Unterkunft (Sommerlager): 1.000,00              │
+ │ [ ] Erhaltene Anzahlungen → Einnahmen aus Veranstaltungen (Sommerlager): 400,00 │
+ │ Buchungsdatum: 01.04.2027   Grund: Veranstaltung abgesagt: Sommerlager 2028  │
+ └──────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Anzahlung | Was geschieht |
+|---|---|
+| angehakt | wird **jetzt** ins Ergebnis gebucht, auf ihr eigentliches Konto und ihre Kostenstelle, am gewählten Tag (offene Periode) – z. B. die 1.000,00 für das Lagerhaus, die verloren sind: *Unterkunft* (Sommerlager) 1.000,00 an *Geleistete Anzahlungen* 1.000,00, ein Aufwand von 2027 |
+| nicht angehakt | bleibt abgegrenzt und wird **angehalten**: Kasmin bucht sie nicht mehr ins Ergebnis der Periode der Veranstaltung um – z. B. die 400,00 der Familien, die erstattet werden; die mit der Veranstaltung gebuchte Rückzahlung nimmt die Anzahlung von selbst zurück |
+| keine vorhanden | der Dialog zeigt nichts zu Anzahlungen |
+
+Was angehalten ist, lässt sich später unter *Buchhaltung → Anzahlungen* ins Ergebnis buchen (*Jetzt ins Ergebnis buchen*). Häkchen,
+Tag und Grund gibt es nur für Personen, die die Finanzen bearbeiten dürfen (*Finanzen: bearbeiten*); ohne dieses Recht nennt der
+Dialog die Anzahlungen, Kasmin hält sie an, und die Kassierin entscheidet unter *Buchhaltung → Anzahlungen*. Absagen und Buchung sind
+ein Schritt: Hat der Tag keine offene Periode, ändert sich nichts – auch die Veranstaltung bleibt, wie sie war.
+
+**Findet doch statt:** Das Anhalten wird aufgehoben, die noch nicht gebuchten Anzahlungen werden wie üblich in die Periode der
+Veranstaltung umgebucht (sofort, wenn diese Periode begonnen hat). Was ins Ergebnis gebucht wurde, bleibt dort – es war eine
+Entscheidung mit eigener Buchung. War die Anzahlung doch nicht verloren, korrigieren Sie das mit dem Lagerhaus (z. B. eine Gutschrift
+der Lieferant:in) – Kasmin nimmt eine solche Buchung nie von selbst zurück.
+
+REST: `POST /api/v1/events/{id}/cancel` mit `deposits_into_result` = `"all"` oder einer Liste von `{account, cost_center}` (die IDs von
+`real_account` und `cost_center` aus `GET /api/v1/accounting/deferrals`), `date` und `reason` – braucht `events:write`, für Anzahlungen
+auch `finance:write`; MCP `cancel_event`. `PATCH /api/v1/events/{id}` mit `status` `cancelled` hält die Anzahlungen ebenfalls an, ein
+anderer Status hebt das Anhalten auf.
 
 ## Kalender-Feeds
 

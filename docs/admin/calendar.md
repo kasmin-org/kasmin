@@ -227,7 +227,44 @@ are for events that repeat within a season; both work together – create the fi
 - Cancelling and *Take place after all* need *Events: edit* for the event (also for the own events); finance roles, which
   open every event for its prices, cannot change its status.
 
-Via the API: `PATCH /api/v1/events/{id}` with `status` `cancelled`.
+Via the API: `PATCH /api/v1/events/{id}` with `status` `cancelled`, or `POST /api/v1/events/{id}/cancel` with the deposits (below).
+
+### Deposits of a cancelled event
+
+With the accounting, money paid or invoiced for a later event waits as a **deposit** (see
+[Accounting → Deposits for later events](accounting.md#deposits-for-later-events)). Since 0.42 the dialog of cancelling lists the
+deposits of the event and asks **Book deposits into the result now?** – one tick per deposit (none ticked):
+
+```text
+ Cancel the event "Summer camp 2028"
+ ┌──────────────────────────────────────────────────────────────────────────────┐
+ │ Book deposits into the result now?                                           │
+ │ [x] Prepaid expenses → Accommodation (Summer camp): 1,000.00                 │
+ │ [ ] Deferred income → Income from events (Summer camp): 400.00               │
+ │ Booking date: 01.04.2027        Reason: Event cancelled: Summer camp 2028    │
+ └──────────────────────────────────────────────────────────────────────────────┘
+```
+
+| Deposit | What happens |
+|---|---|
+| ticked | booked into the result **now**, on its real account and cost centre, on the day chosen (an open period) – e.g. the 1,000.00 for the camp house that is lost: *Accommodation* (Summer camp) 1,000.00 to *Prepaid expenses* 1,000.00, an expense of 2027 |
+| not ticked | stays deferred and is **held**: Kasmin no longer moves it into the result of the period of the event – e.g. the 400.00 the families paid, which are refunded; the refund booked with the event takes the deposit back by itself |
+| none at all | the dialog shows nothing about deposits |
+
+What is held can be booked into the result later on *Accounting → Deposits* (*Book into the result now*). The tick, the day and the
+reason are only there for people who may edit the finances (*Finance: edit*); without that right the dialog names the deposits, Kasmin
+holds them, and the treasurer decides on *Accounting → Deposits*. Cancelling and the booking are one step: if the day has no open
+period, nothing changes – also the event stays as it was.
+
+**Take place after all:** the hold is taken back, so the deposits not booked yet are moved into the period of the event as usual (at
+once if that period has begun). What was booked into the result stays there – it was a decision with its own booking. If the event
+takes place after all and the deposit was not lost, correct it with the camp house (e.g. a credit note of the supplier) – Kasmin
+never takes such a booking back by itself.
+
+REST: `POST /api/v1/events/{id}/cancel` with `deposits_into_result` = `"all"` or a list of `{account, cost_center}` (the ids of
+`real_account` and `cost_center` in `GET /api/v1/accounting/deferrals`), `date` and `reason` – needs `events:write`, and
+`finance:write` for deposits; MCP `cancel_event`. `PATCH /api/v1/events/{id}` with `status` `cancelled` holds the deposits too, another
+status takes the hold back.
 
 ## Calendar feeds
 

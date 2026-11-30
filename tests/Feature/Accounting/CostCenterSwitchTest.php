@@ -19,6 +19,7 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\CostCenterMoves;
+use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\CostCenterSwitch;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
@@ -243,7 +244,7 @@ class CostCenterSwitchTest extends TestCase
         $this->example();
         app(CostCenterSwitch::class)->switchOn();
         $stale = $this->alumni->refresh(); // as the dialog loaded it: cost centre "Alumni weekend"
-        $projects = app(\App\Support\Accounting\CostCenters::class)->forSeries('Projects');
+        $projects = app(CostCenters::class)->forSeries('Projects');
         EventSeries::query()->whereKey($this->alumni->id)->update(['cost_center_id' => $projects->id]); // changed meanwhile
 
         $gone = EventSeries::query()->create(['name' => 'Gone']);

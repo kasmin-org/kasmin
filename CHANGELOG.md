@@ -25,8 +25,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   Only a human gives it, when creating a token. The update gives it to existing tokens with `finance:write` and without the
   AI switch. `pay_supplier_invoice(s)` take `sepa` (and `per_supplier`), `pay_expense_claims` takes `per_person`.
 - **BREAKING – Releasing money needs `approvals:decide` (Q43):** approving expense claims, paying them out and paying supplier
-  invoices need `approvals:decide` in addition to `finance:write`, for every token (REST and MCP); a flat rate assigned with a
-  token without it waits for the approval.
+  invoices need `approvals:decide` in addition to `finance:write`, for every token (REST and MCP), also when an outgoing line
+  of the bank statement is booked as the payout of expense claims or the payment of a supplier invoice
+  (`POST /accounting/outgoing-payments/{id}/book` with `kind` `expense_claims` or `supplier_invoice`); a flat rate assigned
+  with a token without it waits for the approval.
 - **BREAKING – Amounts with more than two decimal places are refused (Q40):** every field of the REST API and MCP that takes
   money answers `422` with a clear message for e.g. `120.005` instead of rounding to whole cents (one central rule).
 - **BREAKING – Retention periods only in the admin interface (Q42):** `retention_receipt_years` and `retention_iban_days` are

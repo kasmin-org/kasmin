@@ -15,7 +15,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 |---|---|
 | `people:read` / `people:write` | Personen, Kontaktdaten, Erziehungsberechtigte und wer zahlt, Mitgliedschaften, Gruppen, Mitgliedsarten und die Werte von Stammdatenfeldern lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden; ob eine Person einen persönlichen Kalender-Link hat / ihn widerrufen; Adressetiketten als PDF (Etiketten der Briefe brauchen zusätzlich `mail:read` oder `finance:read`) |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Runden, Dokumente, Vorlagen, Wiederholungen, die Adressen der Kalender-Feeds, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan, Absagen), Reihen, Vorlagen, Wiederholungen, Runden und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
-| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Pauschalen einer Veranstaltung, die Organisationen des Adressbuchs, die Briefe zu Rechnungen und an Organisationen (inkl. PDF) lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben (auch an eine Organisation), Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen, Organisationen des Adressbuchs anlegen, ändern und löschen, diese Briefe als gedruckt markieren; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen. Geld freigeben (Auslagen freigeben und auszahlen, Eingangsrechnungen bezahlen) braucht zusätzlich `approvals:decide` (0.40) |
+| `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Pauschalen einer Veranstaltung, die Organisationen des Adressbuchs, die Briefe zu Rechnungen und an Organisationen (inkl. PDF) lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben (auch an eine Organisation), Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen, Organisationen des Adressbuchs anlegen, ändern und löschen, diese Briefe als gedruckt markieren; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen. Geld freigeben (Auslagen freigeben und auszahlen, Eingangsrechnungen bezahlen, auch durch Buchen eines Zahlungsausgangs als ihre Zahlung) braucht zusätzlich `approvals:decide` (0.40) |
 | `finance:sepa` | SEPA-Dateien (pain.001) für Auszahlungen von Auslagen und Zahlungen an Lieferant:innen, in `sepa_xml` (0.40). Ohne den Scope wird die Auszahlung nur erfasst. Geben Sie ihn nur Tokens, über die ein Mensch bestimmt |
 | `mail:read` / `mail:write` | Mailvorlagen und ihre Versionen, Aussendungen, das Mailprotokoll, unzustellbare Adressen, Absenderprofile und die Briefe zum Drucken (inkl. PDF) lesen / Vorlagen ändern und wiederherstellen, Aussendungen anlegen, vorbereiten und freigeben, Briefe als gedruckt markieren |
 | `automations:read` | Automatisierungen und Läufe lesen, Probeläufe |
@@ -647,7 +647,9 @@ IBANs werden nur maskiert gezeigt.
 - `POST /accounting/outgoing-payments/{id}/book` bucht eine Zeile, für die Kasmin keine Buchung hat, mit ihrem Tag und von ihrem
   Bankkonto: `kind` = `account` (`account`, `cost_center`, `text`), `supplier_invoice` (ID einer offenen Eingangsrechnung, z. B.
   eine Lastschrift), `expense_claims` (IDs genehmigter Auslagen, die im Online-Banking überwiesen wurden, zusammen der Betrag;
-  keine SEPA-Datei) oder `refund` (ID einer vorgeschlagenen Rückzahlung mit demselben Betrag).
+  keine SEPA-Datei) oder `refund` (ID einer vorgeschlagenen Rückzahlung mit demselben Betrag). `supplier_invoice` und
+  `expense_claims` markieren Geld als ausbezahlt und brauchen daher zusätzlich `approvals:decide` (0.40, Q43; ohne den Scope 403,
+  bei jedem Token).
 - `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) und `POST /accounting/outgoing-payments/{id}/reset` (wieder offen;
   die Buchungen bleiben, die Zeile bekommt ab dann nur Vorschläge).
 - `POST /accounting/outgoing-payments/match` (`account`): jede offene Zeile noch einmal; die Antwort hat `matched`.
@@ -927,7 +929,7 @@ Begründung einer Anmeldesperre nicht (Freitext einer Administratorin oder eines
 
 **Geld wird nur mit `approvals:decide` freigegeben** – bei jedem Token (0.40, Q43): `approve_expense_claim`,
 `pay_expense_claims` und `pay_supplier_invoice(s)` werden nur mit `finance:write` **und** `approvals:decide` angeboten und
-erlaubt; `assign_flat_rate` macht ohne den Scope eine Auslage, die auf die Freigabe wartet. **SEPA-Dateien brauchen
+erlaubt; `book_outgoing_payment` mit `kind` `supplier_invoice` oder `expense_claims` braucht den Scope ebenso; `assign_flat_rate` macht ohne den Scope eine Auslage, die auf die Freigabe wartet. **SEPA-Dateien brauchen
 `finance:sepa`**, den ein Mensch einem Token beim Erstellen gibt: Ohne den Scope erfasst `pay_expense_claims` nur die Auszahlung,
 und `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (403). Der Assistent wird angewiesen, eine Datei nur auf ausdrücklichen
 Wunsch des Menschen zu erstellen.
@@ -1011,7 +1013,7 @@ Was mehr braucht als den Scope des Bereichs:
 
 | Aktion | Scopes für jedes Token | Zusätzlich für ein Token für KI-Assistenten | Seit |
 |---|---|---|---|
-| Auslage freigeben, Auslagen auszahlen, Eingangsrechnungen bezahlen | `finance:write` **und** `approvals:decide` | – | 0.40 (Q43) |
+| Auslage freigeben, Auslagen auszahlen, Eingangsrechnungen bezahlen (auch durch Buchen eines Zahlungsausgangs des Kontoauszugs als ihre Zahlung) | `finance:write` **und** `approvals:decide` | – | 0.40 (Q43) |
 | Pauschale zuweisen, sofort freigegeben | `finance:write` **und** `approvals:decide` (ohne: die Auslage wartet auf die Freigabe) | – | 0.40 (Q43) |
 | SEPA-Datei (`sepa_xml`) einer Auszahlung oder Zahlung an Lieferant:innen | `finance:write`, `approvals:decide` **und** `finance:sepa` | – | 0.40 |
 | Gesundheits- und Sicherheitsdaten lesen oder ändern | `health:read` / `health:write` **und** der Schalter *Gesundheits- und Sicherheitsdaten* | „KI-Verarbeitung erlaubt“ = „Alle Daten“ | 0.40 |

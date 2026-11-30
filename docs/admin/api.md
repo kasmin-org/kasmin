@@ -15,7 +15,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, contact data, legal guardians and who pays, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions; whether a person has a personal calendar link / revoke it; address labels as PDF (labels of the letters also need `mail:read` or `finance:read`) |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices) also needs `approvals:decide` (0.40) |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide` (0.40) |
 | `finance:sepa` | SEPA files (pain.001) of payouts of expense claims and of supplier payments, in `sepa_xml` (0.40). Without it the payout is only recorded. Give it only to tokens a person controls |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses, sender profiles and the letters to print (incl. PDF) / change and restore templates, create, prepare and release mailings, mark letters as printed |
 | `automations:read` | read automations and runs, dry runs |
@@ -621,7 +621,8 @@ triggered, a matched line only confirms its booking. Bookings are named by their
 - `POST /accounting/outgoing-payments/{id}/book` books a line Kasmin has no booking for, on its day and from its bank account:
   `kind` = `account` (`account`, `cost_center`, `text`), `supplier_invoice` (id of an open supplier invoice, e.g. a direct
   debit), `expense_claims` (ids of approved claims transferred in online banking, together the amount; no SEPA file) or `refund`
-  (id of a proposed refund with the same amount).
+  (id of a proposed refund with the same amount). `supplier_invoice` and `expense_claims` mark money as paid out, so they also
+  need `approvals:decide` (0.40, Q43; 403 without it, for every token).
 - `POST /accounting/outgoing-payments/{id}/ignore` (`reason`) and `POST /accounting/outgoing-payments/{id}/reset` (open again;
   the bookings stay, the line is only suggested from then on).
 - `POST /accounting/outgoing-payments/match` (`account`): every open line once more; the answer has `matched`.
@@ -896,6 +897,7 @@ of a login lock (free text of an administrator).
 
 **Money is released only with `approvals:decide`** – for every token (0.40, Q43): `approve_expense_claim`,
 `pay_expense_claims`, `pay_supplier_invoice(s)` are offered and allowed only with `finance:write` **and** `approvals:decide`;
+`book_outgoing_payment` with `kind` `supplier_invoice` or `expense_claims` needs it as well;
 `assign_flat_rate` without it makes a claim that waits for an approval. **SEPA files need `finance:sepa`**, which a human
 gives a token when creating it: without it `pay_expense_claims` only records the payout, and `pay_supplier_invoice(s)` with
 `sepa` is refused (403). The assistant is told to make a file only on the explicit wish of the human.
@@ -979,7 +981,7 @@ What needs more than the scope of the area:
 
 | Action | Scopes for every token | In addition for a token for AI assistants | Since |
 |---|---|---|---|
-| Approve an expense claim, pay out expense claims, pay supplier invoices | `finance:write` **and** `approvals:decide` | – | 0.40 (Q43) |
+| Approve an expense claim, pay out expense claims, pay supplier invoices (also by booking an outgoing line of the bank statement as their payment) | `finance:write` **and** `approvals:decide` | – | 0.40 (Q43) |
 | Assign a flat rate approved at once | `finance:write` **and** `approvals:decide` (without: the claim waits for an approval) | – | 0.40 (Q43) |
 | SEPA file (`sepa_xml`) of a payout or supplier payment | `finance:write`, `approvals:decide` **and** `finance:sepa` | – | 0.40 |
 | Read or change health and safety data | `health:read` / `health:write` **and** the switch *Health and safety data* | "AI processing allowed" = "All data" | 0.40 |

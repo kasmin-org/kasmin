@@ -41,8 +41,8 @@ final class Deferrals
     /** The system account a line is deferred on, by the type of its real account. */
     public const ACCOUNTS = ['expense' => 'prepaid_expenses', 'income' => 'deferred_income'];
 
-    /** Kinds that are never deferred: the opening, Kasmin's year-end and its own moves. */
-    public const NOT_DEFERRED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'deferral_postponed', 'opening'];
+    /** Kinds that are never deferred: the opening, Kasmin's year-end and its own moves (also between cost centres, 0.42). */
+    public const NOT_DEFERRED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'deferral_postponed', 'opening', CostCenterMoves::KIND];
 
     /** Kinds whose result lines stay where they are when an event is postponed: Kasmin's year-end and its moves of deposits. */
     private const NOT_POSTPONED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'opening'];

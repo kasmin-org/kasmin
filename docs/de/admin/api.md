@@ -816,7 +816,7 @@ den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern 
 - eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
   Verwaltung öffnen. Die zwei Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle
   *administrator* kann mit einem Token nie gegeben oder genommen werden, wie in der REST-API;
-- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier`): Die IBAN entscheidet, wohin Geld geht;
+- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation`): Die IBAN entscheidet, wohin Geld geht;
 - eine Anmeldung zu sperren oder die Sperre aufzuheben (`lock_login`, `unlock_login`): Ein Assistent darf niemanden von sich aus
   aussperren. Die zwei Tools werden nur mit `logins:write` **und** `approvals:decide` angeboten, und der Assistent wird angewiesen,
   nur auf ausdrücklichen Wunsch eines Menschen zu handeln.

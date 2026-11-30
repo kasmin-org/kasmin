@@ -787,7 +787,7 @@ change the name, trigger and settings of an automation and to switch it on or of
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin
   interface. The two tools are only offered with `roles:write` **and** `approvals:decide`. The role
   *administrator* can never be given or taken with a token, as in the REST API;
-- give a supplier an IBAN or another one (`create_supplier`, `update_supplier`): the IBAN decides where money goes;
+- give a supplier an IBAN or another one (`create_organisation`, `update_organisation`): the IBAN decides where money goes;
 - lock a login or lift the lock (`lock_login`, `unlock_login`): an assistant must not lock somebody out on its own. The two
   tools are only offered with `logins:write` **and** `approvals:decide`, and the assistant is told to act only on the explicit
   wish of a human.

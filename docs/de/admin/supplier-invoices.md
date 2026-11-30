@@ -205,7 +205,7 @@ bekommt die SEPA-Datei nie.
 **Was ein KI-Assistent hier nicht darf.** Die IBAN entscheidet, wohin das Geld geht, und eine Rechnung, die der Assistent liest,
 könnte Anweisungen Fremder enthalten (*„unser Bankkonto hat sich geändert …“*). Über MCP gilt daher:
 
-- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier` mit `iban`), braucht zusätzlich
+- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation` mit `iban`), braucht zusätzlich
   die Berechtigung `approvals:decide` (sonst 403); dieselbe IBAN noch einmal, die anderen Felder und das Entfernen der IBAN
   (`clear ["iban"]`) gehen weiter mit `finance:write`;
 - Kasmin erstellt **keine SEPA-Datei**: `pay_supplier_invoice(s)` mit `sepa` wird abgelehnt (422), weil die Zahlung als
@@ -214,7 +214,7 @@ könnte Anweisungen Fremder enthalten (*„unser Bankkonto hat sich geändert �
 
 In der REST-API genügt für beides `finance:write`, und die SEPA-Datei kommt in `sepa_xml` zurück.
 
-- `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{ID oder Name}`.
+- Lieferant:innen sind Einträge im [Adressbuch](organisations.md): `GET|POST /organisations`, `PATCH|DELETE /organisations/{ID oder Name}`.
 - `GET /accounting/supplier-invoices` (Filter `status`, `supplier`, `overdue`), `POST /accounting/supplier-invoices`
   (`supplier`, `number`, `issued_on`, `due_on`, `amount`, `account`, `cost_center`, `event` = öffentliche ID, `text`).
 - `POST /accounting/supplier-invoices/{id}/payments` (`amount`, `account`, `date`, `sepa`) und
@@ -224,6 +224,6 @@ In der REST-API genügt für beides `finance:write`, und die SEPA-Datei kommt in
   (`reason`).
 - Der Bericht `GET /accounting/reports/payables` (`date`).
 
-MCP-Werkzeuge: `list_suppliers`, `create_supplier`, `update_supplier`, `delete_supplier`, `list_supplier_invoices`,
+MCP-Werkzeuge: `list_organisations`, `create_organisation`, `update_organisation`, `delete_organisation`, `list_supplier_invoices`,
 `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`,
 `reverse_supplier_payment`.

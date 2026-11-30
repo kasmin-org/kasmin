@@ -60,6 +60,10 @@ All notable changes to Kasmin are documented in this file. The format is based o
   the id or the name.
 - An instalment of the kind *Membership fee*, an application form and the import of people only take membership types for a
   calendar year.
+- With 0.36 and 0.37: the attendance list shows the name of the role, `GET /events/{id}/lists/{key}` and its export take the
+  role by id or name; recurring dates copy the own roles with name, kind, order, guests role, member discount and membership
+  for the duration (each date makes its own memberships for its day); invoices printed as letters show the member discount as
+  a position of its own; `validity` and `consent_text` of membership types are in the OpenAPI document.
 
 ## [0.37.0] - 2026-11-30
 

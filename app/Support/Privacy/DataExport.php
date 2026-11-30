@@ -32,7 +32,8 @@ class DataExport
             'children' => $person->wards()->get()->map(fn (Person $c) => $this->person($c, $person))->values()->all(),
             'legal_guardians' => $person->guardians()->get()->map(fn (Person $g) => $g->fullName())->values()->all(),
             'invoices' => $invoices->map(fn (Invoice $i) => ['number' => $i->number, 'type' => $i->type, 'status' => $i->status, 'issued_on' => $i->issued_on?->toDateString(), 'due_on' => $i->due_on?->toDateString(), 'total' => $i->total_cents / 100, 'paid' => $i->paid_cents / 100, 'currency' => $i->currency,
-                'lines' => $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'discount' => $l->discount_cents / 100, 'discount_label' => $l->discount_label])->values()->all(),
+                'lines' => $i->lines->map(fn ($l) => ['description' => $l->description, 'amount' => $l->amount_cents / 100, 'discount' => $l->discount_cents / 100, 'discount_label' => $l->discount_label,
+                    'member_discount' => (int) $l->member_discount_cents / 100, 'member_discount_label' => $l->member_discount_label])->values()->all(),
                 'payments' => $i->payments->map(fn ($p) => ['paid_on' => $p->paid_on->toDateString(), 'amount' => $p->amount_cents / 100])->values()->all()])->values()->all(),
             'mails' => OutgoingMail::query()->where('person_id', $person->id)->where('kind', '!=', 'notification')->latest('id')->get()->map(fn (OutgoingMail $m) => ['sent_at' => $m->sent_at?->toIso8601String(), 'to' => $m->to_address, 'subject' => $m->subject])->values()->all(),
         ];
@@ -65,13 +66,24 @@ class DataExport
             'registrations' => $person->participations()->with('event', 'person')->get()->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(function (Participation $p) use ($answers) {
                 $form = $p->event !== null ? $answers->form($p->event, $p->role_key) : null;
 
-                return ['event' => $p->event?->title, 'role' => $p->role_key, 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(), 'answers' => $form !== null ? $answers->values($p, $form) : []];
+                return ['event' => $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status, 'registered_at' => $p->registered_at->toIso8601String(), 'answers' => $form !== null ? $answers->values($p, $form) : []];
             })->values()->all(),
             // Only forms that still apply; from the age limit on, legal guardians no longer see the safety sheet (SF20a).
             'forms' => FormResponse::query()->where('person_id', $person->id)->with('form')->orderBy('id')->get()
                 ->filter(fn (FormResponse $r) => $r->form !== null && ($person->is($viewer) || $forms->status($r->form, $person) !== 'not_applicable'))
                 ->map(fn (FormResponse $r) => ['form' => $r->form?->label(), 'saved_at' => $r->created_at->toIso8601String(), 'confirmed_at' => $r->confirmed_at?->toIso8601String(), 'values' => $r->values])->values()->all(),
-            'consents' => Consent::query()->where('person_id', $person->id)->orderBy('id')->get()->map(fn (Consent $c) => ['kind' => $c->kind, 'granted' => $c->granted, 'at' => $c->created_at?->toIso8601String(), 'source' => $c->getAttribute('source'), 'text' => $c->getAttribute('text')])->values()->all(),
+            'consents' => [
+                ...Consent::query()->where('person_id', $person->id)->orderBy('id')->get()->map(fn (Consent $c) => ['kind' => $c->kind, 'granted' => $c->granted, 'at' => $c->created_at?->toIso8601String(), 'source' => $c->getAttribute('source'), 'text' => $c->getAttribute('text')])->values()->all(),
+                // The consents to a membership for the duration of an event (V3), kept with the registration: the text as it was
+                // shown, when, and whether the person or somebody else (a legal guardian, the team) gave it.
+                ...$person->participations()->whereNotNull('membership_consent_at')->with('event')->orderBy('membership_consent_at')->get()
+                    ->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(fn (Participation $p) => [
+                        'kind' => 'event_membership', 'granted' => true, 'at' => $p->membership_consent_at?->toIso8601String(),
+                        'source' => $p->membership_consent_by_id === null || (int) $p->membership_consent_by_id === $person->id ? 'self' : 'other',
+                        'given_by' => Person::query()->whereKey((int) $p->membership_consent_by_id)->first()?->fullName(), 'event' => $p->event?->title,
+                        'text' => $p->membership_consent_text,
+                    ])->values()->all(),
+            ],
         ];
     }
 }

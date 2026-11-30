@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Api;
 
+use App\Models\EventRole;
 use App\Models\FormField;
 use App\Models\PublicForm;
 use App\Models\PublicSubmission;
@@ -23,8 +24,9 @@ class PublicFormsController extends ApiController
     {
         $this->scope('people:read');
 
-        return response()->json(['data' => PublicForm::query()->with('event')->orderBy('slug')->get()->map(fn (PublicForm $f) => [
-            'id' => $f->id, 'slug' => $f->slug, 'kind' => $f->kind, 'title' => $f->title, 'event' => $f->event?->public_id, 'role' => $f->role_key, 'group' => $f->group_id,
+        return response()->json(['data' => PublicForm::query()->with('event.roles')->orderBy('slug')->get()->map(fn (PublicForm $f) => [
+            'id' => $f->id, 'slug' => $f->slug, 'kind' => $f->kind, 'title' => $f->title, 'event' => $f->event?->public_id,
+            'role' => $f->role_key !== null ? EventRole::nameIn($f->event, $f->role_key) : null, 'role_id' => $f->event?->roles->firstWhere('role_key', $f->role_key)?->id, 'group' => $f->group_id,
             'needs_approval' => $f->needs_approval, 'ask_address' => $f->ask_address, 'active' => $f->active, 'opens_at' => $f->opens_at?->toIso8601String(), 'closes_at' => $f->closes_at?->toIso8601String(),
             'url' => route('public.form', $f->slug),
         ])->values()]);

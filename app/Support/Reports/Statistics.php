@@ -4,15 +4,18 @@ namespace App\Support\Reports;
 
 use App\Models\Account;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Invoice;
 use App\Models\InvoiceLine;
 use App\Models\JournalLine;
+use App\Models\Membership;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Lists\ListTable;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
 /**
@@ -21,6 +24,24 @@ use Illuminate\Support\Collection;
  */
 class Statistics
 {
+    /**
+     * The roles a choice of the statistics means (V4): "participants" (the default) the roles of the kind participant,
+     * "all" or empty every role, else one role of the event by its key, id or exact name.
+     *
+     * @return list<string> keys; empty = every role
+     */
+    public static function roleKeys(Event $event, mixed $choice): array
+    {
+        if ($choice === null || $choice === '' || $choice === 'all') {
+            return [];
+        }
+        if ($choice === 'participants') {
+            return array_values($event->roles->where('kind', 'participant')->pluck('role_key')->map(fn ($k) => (string) $k)->all());
+        }
+
+        return [$event->roles->firstWhere('role_key', $choice)->role_key ?? EventRole::requireIn($event, $choice)->role_key];
+    }
+
     /**
      * Occupying participations of an event, optionally limited to roles.
      *
@@ -106,7 +127,7 @@ class Statistics
                     'age' => (string) ($person->ageAt($reference) ?? ''),
                     'birth_date' => (string) $person->birth_date?->isoFormat('L'),
                     'gender' => $person->getAttribute('gender') ? (string) __('admin.genders.'.$person->getAttribute('gender')) : '',
-                    'role' => (string) __('events.roles.'.$participation->role_key),
+                    'role' => EventRole::nameIn($event, $participation->role_key),
                 ];
                 $rows[] = array_map(fn (string $field) => (string) $values[$field], $fields);
             }
@@ -159,7 +180,7 @@ class Statistics
     {
         $invoices = Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected'])->get();
         $income = (int) $invoices->sum('total_cents');
-        $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->sum('discount_cents');
+        $discounts = (int) InvoiceLine::query()->whereIn('invoice_id', $invoices->pluck('id'))->selectRaw('COALESCE(SUM(discount_cents + member_discount_cents), 0) AS cents')->value('cents'); // V5 too
         $participants = $this->participants($event)->count();
         $byAccount = Accounting::used() ? $this->costsByAccount($event) : null;
         $costs = $byAccount !== null ? (int) array_sum($byAccount) : null;
@@ -204,14 +225,15 @@ class Statistics
     }
 
     /**
-     * Sibling and role discounts of an event (AD65): how many lines got which discount, and the sums.
+     * Sibling, role and member discounts of an event (AD65, V5): how many lines got which discount, and the sums.
      *
-     * @return array{sibling: array<int, array{count: int, cents: int}>, role: array{count: int, cents: int}}
+     * @return array{sibling: array<int, array{count: int, cents: int}>, role: array{count: int, cents: int}, member: array{count: int, cents: int}}
      */
     public function discounts(Event $event): array
     {
-        $lines = InvoiceLine::query()->whereHas('invoice', fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']))
-            ->where('discount_cents', '>', 0)->get();
+        $valid = fn ($q) => $q->where('event_id', $event->id)->where('type', 'invoice')->whereNotIn('status', ['draft', 'cancelled', 'corrected']);
+        $members = InvoiceLine::query()->whereHas('invoice', $valid)->where('member_discount_cents', '>', 0)->get();
+        $lines = InvoiceLine::query()->whereHas('invoice', $valid)->where('discount_cents', '>', 0)->get();
         $sibling = [];
         foreach ($lines->where('discount_kind', 'sibling') as $line) {
             $position = $line->discount_position ?? (preg_match('/(\d+)\./', $line->description, $m) === 1 ? (int) $m[1] : (preg_match('/no\. (\d+)/', $line->description, $m) === 1 ? (int) $m[1] : 0));
@@ -221,7 +243,30 @@ class Statistics
         ksort($sibling);
         $role = $lines->where('discount_kind', 'role');
 
-        return ['sibling' => $sibling, 'role' => ['count' => $role->count(), 'cents' => (int) $role->sum('discount_cents')]];
+        return ['sibling' => $sibling, 'role' => ['count' => $role->count(), 'cents' => (int) $role->sum('discount_cents')],
+            'member' => ['count' => $members->count(), 'cents' => (int) $members->sum('member_discount_cents')]];
+    }
+
+    /**
+     * Members on a day by membership type (V3): running memberships, each person once per type. Members for the duration of an
+     * event can be left out.
+     *
+     * @return array{on: string, types: list<array{type: string, validity: string, count: int}>, total: int}
+     */
+    public function members(?Carbon $on = null, bool $withEventMembers = false): array
+    {
+        $day = ($on ?? now())->toDateString();
+        $rows = Membership::query()->whereDate('starts_on', '<=', $day)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $day))
+            ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))
+            ->when(! $withEventMembers, fn ($q) => $q->whereHas('type', fn ($t) => $t->where('validity', 'year')))->with('type')->get();
+        $types = [];
+        foreach ($rows->groupBy('membership_type_id') as $group) {
+            $type = $group->first()?->type;
+            $types[] = ['type' => (string) $type?->label(), 'validity' => (string) ($type->validity ?? 'year'), 'count' => $group->unique('person_id')->count()];
+        }
+        usort($types, fn (array $a, array $b) => [$a['validity'] === 'event', $a['type']] <=> [$b['validity'] === 'event', $b['type']]);
+
+        return ['on' => $day, 'types' => $types, 'total' => $rows->unique('person_id')->count()];
     }
 
     /**

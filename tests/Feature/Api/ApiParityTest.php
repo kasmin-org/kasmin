@@ -315,7 +315,7 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->postJson($url, ['kind' => 'groups', 'name' => 'Groups', 'units' => 2, 'options' => ['colour' => 'red']])->assertUnprocessable();
         $division = $this->withToken($token)->postJson($url, ['kind' => 'groups', 'name' => 'Groups', 'units' => 2, 'capacity' => 2, 'options' => ['separate_gender' => true, 'siblings' => 'any']])
             ->assertCreated()->assertJsonCount(2, 'data.units')->assertJsonCount(4, 'data.not_placed')->assertJsonPath('data.options.separate_gender', true)
-            ->assertJsonPath('data.options.balance_gender', false)->assertJsonPath('data.options.roles', ['child', 'junior_counsellor'])->json('data');
+            ->assertJsonPath('data.options.balance_gender', false)->assertJsonPath('data.options.roles', ['Child'])->json('data'); // V4: the participant and care roles of the event, by name
         $this->assertNotEmpty($division['warnings']);
         $id = $division['id'];
         [$one, $two] = array_column($division['units'], 'id');

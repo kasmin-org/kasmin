@@ -41,7 +41,7 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 | `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Kind (außerordentliches Mitglied)`) |
 | `participations` | frühere Teilnahmen: `Titel der Veranstaltung:role:status;…`, z. B. `Summer camp 2026:child:attended` (die Veranstaltung muss es geben) |
 | `field:<Feld>` | ein [Stammdatenfeld](person-fields.md), mit seinem internen Schlüssel, seiner ID oder seinem Namen: `field:mitgliedsnummer`, `field:Eintrittsdatum` |
-| `postal_mail` | Briefe statt Mails ([Briefe](letters.md)): `ja`/`nein` (auch `yes`/`no`, `1`/`0`). Leer: Eine neue Person ohne E-Mail-Adresse und ohne Erziehungsberechtigte bekommt *per Post*, eine bestehende behält, was sie hat (seit 0.35) |
+| `postal_mail` | Briefe statt Mails ([Briefe](letters.md)): `ja`/`nein` (auch `yes`/`no`, `1`/`0`). Leer: Eine neue Person ohne E-Mail-Adresse und ohne Erziehungsberechtigte bekommt *per Post*, eine bestehende behält, was sie hat (seit 0.37) |
 
 Der Import folgt den Regeln der Verwaltung: Eine erziehungsberechtigte Person zu viel (*Erziehungsberechtigte pro Kind
 (höchstens)*) wird nicht verknüpft, ebenso wenig die Erziehungsberechtigten einer Person, die *Erziehungsberechtigung endet mit

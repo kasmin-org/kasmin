@@ -3,7 +3,7 @@
 Nicht jede, die dem Verein etwas zahlt oder ihm eine Rechnung schickt, ist eine Person. Eine Firma bucht den Reitverein für
 ihr Sommerfest, ein Veranstalter zahlt den Chor für ein Konzert, die Gemeinde zahlt das Kinderprogramm beim Stadtfest – und
 das Lagerhaus, das Busunternehmen und das Geschäft für Zelte schicken Rechnungen. Kasmin führt sie alle in **einem
-Adressbuch** der Organisationen (seit 0.35; vorher hatten die Lieferant:innen der Eingangsrechnungen eine eigene Liste).
+Adressbuch** der Organisationen (seit 0.37; vorher hatten die Lieferant:innen der Eingangsrechnungen eine eigene Liste).
 
 Ein Eintrag im Adressbuch ist
 
@@ -147,7 +147,7 @@ Berechtigungen `finance:read` / `finance:write`, auch ohne Buchhaltung. Felder e
 `customer_number`, `note`, `active`; Antworten haben zusätzlich `receivable`, `payable` (und `open` = `payable`, wie bisher),
 `invoices` (Eingangsrechnungen), `customer_invoices` und `deletable`.
 
-**Geändert in 0.35 (BREAKING):** `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{supplier}` und die
+**Geändert in 0.37 (BREAKING):** `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{supplier}` und die
 MCP-Werkzeuge `list_suppliers`, `create_supplier`, `update_supplier`, `delete_supplier` gibt es nicht mehr – verwenden Sie die
 Endpunkte und Werkzeuge des Adressbuchs. `POST /organisations` braucht `is_supplier` oder `is_customer`. Das Update hat jede
 bisherige Lieferant:in zu einer Organisation gemacht, die Lieferant:in ist (gleiche Nummer, Name, IBAN und Kundennummer);

@@ -10,6 +10,7 @@ use App\Support\Reports\Statistics;
 use BackedEnum;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
+use Illuminate\Support\Carbon;
 
 /**
  * Reports per event (AD60, AD62–AD65): age distribution, age groups for activities, costs and income, discounts,
@@ -29,7 +30,12 @@ class StatisticsPage extends Page
 
     public int $groups = 3;
 
-    public string $role = 'child';
+    public string $role = 'participants';
+
+    /** Members on a day (V3); members for the duration of an event are left out unless asked for. */
+    public ?string $membersOn = null;
+
+    public bool $eventMembers = false;
 
     public static function getNavigationLabel(): string
     {
@@ -62,17 +68,18 @@ class StatisticsPage extends Page
         $stats = app(Statistics::class);
         $event = $this->event !== null ? Event::query()->with('roles')->find($this->event) : null;
         $person = auth()->user();
-        $roles = $this->role === '' ? [] : [$this->role];
+        $roles = $event !== null && ($this->role === 'participants' || $event->roles->contains('role_key', $this->role)) ? Statistics::roleKeys($event, $this->role) : [];
 
         return [
             'events' => Event::query()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
             'model' => $event,
-            'roleOptions' => $event?->roles->pluck('role_key')->all() ?? [],
+            'roleOptions' => $event?->roles->mapWithKeys(fn ($r) => [$r->role_key => $r->label()])->all() ?? [],
             'ages' => $event ? $stats->ageDistribution($event, $roles) : [],
             'ageGroups' => $event && Permissions::current('events') ? $stats->ageGroups($event, $this->groups, $roles) : [],
             'costs' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->costs($event) : null,
             'discounts' => $event && $person instanceof Person && $person->canViewFinance() ? $stats->discounts($event) : null,
             'years' => $stats->years(),
+            'members' => Permissions::current('people') ? $stats->members(filled($this->membersOn) ? Carbon::parse((string) $this->membersOn) : null, $this->eventMembers) : null,
             'mayExport' => Permissions::current('events') && Permissions::current('people'),
             'exportFields' => Statistics::AGE_GROUP_FIELDS,
         ];

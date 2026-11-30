@@ -6,6 +6,7 @@ use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\Event;
 use App\Models\EventInstallment;
+use App\Models\EventRole;
 use App\Models\RegistrationRound;
 use Illuminate\Support\Carbon;
 
@@ -36,7 +37,7 @@ class Schedule
         $add($event->ends_at, (string) __('automations.schedule.end'));
         foreach ($event->rounds()->get() as $round) {
             /** @var RegistrationRound $round */
-            $add($round->opens_at, __('automations.schedule.round').': '.__('admin.event.round_kinds.'.$round->kind).' ('.__('events.roles.'.$round->role_key).')');
+            $add($round->opens_at, __('automations.schedule.round').': '.__('admin.event.round_kinds.'.$round->kind).' ('.EventRole::nameIn($event, $round->role_key).')');
         }
         foreach ($event->installments()->get() as $installment) {
             /** @var EventInstallment $installment */

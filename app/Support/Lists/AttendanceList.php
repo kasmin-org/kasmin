@@ -3,6 +3,7 @@
 namespace App\Support\Lists;
 
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\FormField;
 use App\Models\Group;
 use App\Models\Participation;
@@ -164,7 +165,7 @@ final class AttendanceList
         $forms = [];
 
         return array_map(fn (string $column) => match (true) {
-            $column === 'role' => fn (Person $p, ?Participation $r) => $r !== null ? (string) __('events.roles.'.$r->role_key) : '',
+            $column === 'role' => fn (Person $p, ?Participation $r) => $r !== null ? EventRole::nameIn($event, $r->role_key) : '', // its name (V4)
             $column === 'status' => fn (Person $p, ?Participation $r) => $r !== null ? (string) __('events.status.'.$r->status) : (string) __('calendar.attendance.not_registered'),
             $column === 'birth_date' => fn (Person $p) => $p->birth_date?->isoFormat('L') ?? '',
             $column === 'age' => fn (Person $p) => (string) ($p->ageAt($event->ageReferenceDate()) ?? ''),

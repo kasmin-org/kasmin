@@ -44,11 +44,14 @@ class DivisionsController extends ApiController
             'kind' => ['required', Rule::in(EventDivision::KINDS)], 'name' => ['required', 'string', 'max:120'],
             'units' => ['required', 'integer', 'between:1,100'], 'capacity' => ['sometimes', 'nullable', 'integer', 'between:1,500'],
             'options' => ['sometimes', 'array:roles,balance_age,balance_gender,separate_gender,siblings'],
-            'options.roles' => ['sometimes', 'array', 'min:1'], 'options.roles.*' => ['string', 'distinct', Rule::in(EventRole::KEYS)],
+            'options.roles' => ['sometimes', 'array', 'min:1'], 'options.roles.*' => ['distinct'], // id or exact name of a role of the event (V4)
             'options.balance_age' => ['sometimes', 'boolean'], 'options.balance_gender' => ['sometimes', 'boolean'], 'options.separate_gender' => ['sometimes', 'boolean'],
             'options.siblings' => ['sometimes', Rule::in(['apart', 'together', 'any'])],
         ]);
-        $given = ($data['options'] ?? []) + EventDivision::DEFAULTS[$data['kind']];
+        $given = ($data['options'] ?? []) + ['roles' => EventDivision::defaultRoles($model, $data['kind'])] + EventDivision::DEFAULTS[$data['kind']];
+        if (isset($data['options']['roles'])) {
+            $given['roles'] = array_map(fn ($ref, $i) => EventRole::requireIn($model, $ref, "options.roles.{$i}")->role_key, $data['options']['roles'], array_keys($data['options']['roles']));
+        }
         // As in the form: genders cannot be mixed evenly and separated at the same time.
         $options = ['balance_age' => (bool) $given['balance_age'], 'balance_gender' => (bool) $given['balance_gender'] && ! $given['separate_gender'],
             'separate_gender' => (bool) $given['separate_gender'], 'siblings' => (string) $given['siblings'], 'roles' => array_values((array) $given['roles'])];
@@ -138,12 +141,13 @@ class DivisionsController extends ApiController
         $placed = $this->divisions->placed($division);
         $row = fn (Participation $p) => [
             'participation' => $p->id, 'person' => $p->person?->public_id, 'name' => $p->person?->fullName(), 'age' => $p->person?->ageAt($event->starts_at),
-            'gender' => $p->person?->getAttribute('gender'), 'role' => $p->role_key,
+            'gender' => $p->person?->getAttribute('gender'), 'role' => EventRole::nameIn($event, $p->role_key), 'role_id' => $event->roles->firstWhere('role_key', $p->role_key)?->id,
         ];
 
         return [
             'id' => $division->id, 'event' => $event->public_id, 'name' => $division->name, 'kind' => $division->kind,
-            'options' => array_map(fn (string $key) => $division->option($key), array_combine(array_keys(EventDivision::DEFAULTS[$division->kind]), array_keys(EventDivision::DEFAULTS[$division->kind]))),
+            'options' => array_map(fn (string $key) => $key === 'roles' ? array_map(fn ($k) => EventRole::nameIn($event, (string) $k), (array) $division->option($key)) : $division->option($key),
+                array_combine(array_keys(EventDivision::DEFAULTS[$division->kind]), array_keys(EventDivision::DEFAULTS[$division->kind]))),
             'units' => $division->units->map(fn (EventUnit $u) => [
                 'id' => $u->id, 'name' => $u->name, 'capacity' => $u->capacity, 'note' => $u->note,
                 'people' => $people->filter(fn (Participation $p) => ($placed[$p->id] ?? null) === $u->id)->map($row)->values()->all(),

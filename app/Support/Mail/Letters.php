@@ -18,7 +18,7 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Letters for people without e-mail (V10, 0.35). What Kasmin would mail to a person or an organisation "by post" – an
+ * Letters for people without e-mail (V10, 0.37). What Kasmin would mail to a person or an organisation "by post" – an
  * invoice, a reminder, an invitation, a mailing, a mail of an automation – is an entry of the mail log on the channel
  * "post" with the status "print": the page "To print" collects them. They are printed together as one PDF – every letter
  * on its own pages with the address in the window of a window envelope (DIN 5008 form B / ÖNORM A 1080: 20 mm from the

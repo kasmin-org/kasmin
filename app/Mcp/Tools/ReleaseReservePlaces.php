@@ -28,7 +28,7 @@ class ReleaseReservePlaces extends ApiTool
     {
         return [
             'id' => $schema->string()->description('event id')->required(),
-            'role' => $schema->string()->description('child, junior_counsellor, staff or guest')->required(),
+            'role' => $schema->string()->description('role of the event: its id or exact name')->required(),
             'count' => $schema->integer()->description('number of places')->required(),
             'reason' => $schema->string()->description('reason, recorded')->required(),
         ];

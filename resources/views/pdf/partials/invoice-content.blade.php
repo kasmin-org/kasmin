@@ -69,6 +69,13 @@
                 <td class="r">{{ $line->discountText($invoice->currency) }}</td>
             </tr>
         @endif
+        @if ($line->hasMemberDiscountLine())
+            {{-- The member discount, a position of its own after the sibling or role discount (V5). --}}
+            <tr class="discount">
+                <td>{{ $line->member_discount_label }}</td>
+                <td class="r">{{ $line->memberDiscountText($invoice->currency) }}</td>
+            </tr>
+        @endif
     @endforeach
     <tr class="total"><td>{{ __('finance.total') }}</td><td class="r">{{ $money($invoice->total_cents) }}</td></tr>
     @if ($invoice->paid_cents > 0 && ! $paid)

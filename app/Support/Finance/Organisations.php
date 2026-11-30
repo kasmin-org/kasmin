@@ -10,7 +10,7 @@ use App\Support\Accounting\AccountingException;
 use Illuminate\Support\Facades\DB;
 
 /**
- * The address book of organisations (V11, 0.35; the suppliers of 0.33 are part of it): name, address, contact person,
+ * The address book of organisations (V11, 0.37; the suppliers of 0.33 are part of it): name, address, contact person,
  * e-mail, VAT number (UID), IBAN (encrypted), BIC, the customer number of the organisation at a supplier, a note, and
  * what the entry is – supplier, customer or both. Names are unique without regard to case (MariaDB/MySQL compare them so),
  * so REST and MCP can name an organisation by it. An organisation with invoices, supplier invoices, payments or bookings

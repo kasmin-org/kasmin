@@ -3,6 +3,7 @@
 namespace App\Support\Events;
 
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Participation;
 use Illuminate\Support\Collection;
 
@@ -55,13 +56,13 @@ class Bus
         return $participation->getAttribute('travel') === 'car' ? 'car' : 'bus';
     }
 
-    /** Adult at the start of the event (without a date of birth: team roles count as adults). Used for the hint who could go by car. */
+    /** Adult at the start of the event (without a date of birth: who is not registered by legal guardians, V4). Used for the hint who could go by car. */
     public static function adult(Participation $participation, ?Event $event = null): bool
     {
         $event ??= $participation->event;
         $age = $participation->person?->ageAt($event?->starts_at);
 
-        return $age !== null ? $age >= self::ADULT_AGE : ! in_array($participation->role_key, ['child', 'junior_counsellor'], true);
+        return $age !== null ? $age >= self::ADULT_AGE : ($event?->roles->firstWhere('role_key', $participation->role_key)->registered_by ?? EventRole::TEMPLATES[$participation->role_key]['registered_by'] ?? 'self') !== 'guardian';
     }
 
     /** Sets how somebody travels: by bus, or by car (adults in cars of the team, children brought by their legal guardians). */

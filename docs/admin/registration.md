@@ -46,7 +46,7 @@ Submitted data is encrypted and deleted once it is carried out, declined or expi
 ### Address and minors
 
 **Address** (*Ask for the address*: *No* – the default –, *Optional* or *Required*; for forms of the kinds *Register for an
-event* and *Application*, since 0.35). The form then asks for street, postal code and town (and a country in two letters,
+event* and *Application*, since 0.37). The form then asks for street, postal code and town (and a country in two letters,
 empty for the own country). Optional means: all three or none. The address becomes the **address of the person**: a new
 person gets it, a known person (e-mail address and name) without an address gets it, a known person with an address keeps
 its own – a public form never overwrites data. With the address, invoices of people who registered through a form have the
@@ -106,7 +106,13 @@ and in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` has `
 ## Adults and guests
 
 Roles that are registered by *the person itself* appear in the portal under *My registrations*. With **Guests** in the event, a
-participant can invite that many guests: each gets a personal link, registers personally and gets an own invoice.
+participant can invite that many guests: each gets a personal link, registers personally and gets an own invoice. Guests are
+registered in the role marked *Guests register in this role*; without such a role nobody can invite guests
+([Participant roles](participant-roles.md)).
+
+When a role makes non-members members for the duration of the event, the portal, public forms and the form of a guest ask
+for the **consent** to that membership (required) and keep it with the registration – see
+[Membership for the duration of an event](event-memberships.md#the-consent).
 
 ## Children and legal guardians
 

@@ -68,7 +68,7 @@ class ReservePlaces
                 continue;
             }
             $locale = $person->locale;
-            $list = implode('', array_map(fn (EventRole $r) => '<li>'.e(__('events.roles.'.$r->role_key, [], $locale)).': '.e(__('events.reserve_free', ['free' => $r->reserveLeft(), 'waiting' => $r->waitlistLength()], $locale)).'</li>', $roles));
+            $list = implode('', array_map(fn (EventRole $r) => '<li>'.e($r->label()).': '.e(__('events.reserve_free', ['free' => $r->reserveLeft(), 'waiting' => $r->waitlistLength()], $locale)).'</li>', $roles));
             app(Composer::class)->queueRaw($address, $person->fullName(), (string) __('events.reserve_reminder_subject', ['event' => $event->title], $locale),
                 '<p>'.e(__('events.reserve_reminder_text', ['event' => $event->title], $locale)).'</p><ul>'.$list.'</ul><p><a href="'.e(url('/admin/events/'.$event->id.'/edit')).'">'.e($event->title).'</a></p>', $locale);
         }

@@ -1,6 +1,6 @@
 <?php
 
-// Recurring dates, calendar feeds, the list of dates for websites, organisers and the attendance list (V14, V12; 0.35).
+// Recurring dates, calendar feeds, the list of dates for websites, organisers and the attendance list (V14, V12; 0.36).
 return [
     'organiser' => [
         'label' => 'Organiser',

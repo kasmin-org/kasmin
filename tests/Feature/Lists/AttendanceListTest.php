@@ -187,6 +187,24 @@ class AttendanceListTest extends TestCase
         $this->assertArrayHasKey('address', app(AttendanceList::class)->columns($this->meeting), 'people of the own event');
     }
 
+    public function test_the_role_is_the_own_role_of_the_event_by_its_name(): void
+    {
+        // Own participant roles (V4): the column shows the name; the REST API takes the role by id or name.
+        $this->meeting->roles()->update(['name' => 'Voting member']);
+        $this->meeting->roles()->create(['name' => 'Observers', 'registered_by' => 'self']);
+        $this->login('board');
+        $this->assertSame('Voting member', app(AttendanceList::class)->build($this->meeting)->rows[0][2]);
+        $admin = $this->login('administrator');
+        $auth = ['Authorization' => 'Bearer '.ApiToken::issue($admin, 'test', ['events:read'])['plain']];
+        $id = $this->meeting->public_id;
+        $this->getJson('/api/v1/events/'.$id.'/lists/attendance?role=Voting%20member', $auth)->assertOk()->assertJsonCount(4, 'data.rows')->assertJsonPath('data.rows.0.2', 'Voting member');
+        $this->getJson('/api/v1/events/'.$id.'/lists/attendance?role=Observers', $auth)->assertOk()->assertJsonCount(0, 'data.rows');
+        $this->getJson('/api/v1/events/'.$id.'/lists/attendance?role=guest', $auth)->assertOk()->assertJsonCount(4, 'data.rows'); // the key of older versions
+        $this->getJson('/api/v1/events/'.$id.'/lists/attendance?role=Nobody', $auth)->assertUnprocessable()->assertJsonValidationErrors('role');
+        $this->get('/api/v1/events/'.$id.'/lists/participants/export?format=csv&role=Observers', $auth)->assertOk();
+        $this->getJson('/api/v1/events/'.$id.'/lists/participants/export?format=csv&role=Nobody', $auth)->assertUnprocessable()->assertJsonValidationErrors('role');
+    }
+
     public function test_rest_and_mcp(): void
     {
         $admin = $this->login('administrator');

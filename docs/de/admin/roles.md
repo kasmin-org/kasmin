@@ -173,9 +173,9 @@ Administrator kann das ändern.
 Eigene Veranstaltungen sind Veranstaltungen,
 
 - für die die Rolle zugewiesen wurde (*Person → Rollen → Veranstaltung*),
-- an denen die Person im Team oder als Nachwuchs-Betreuung teilnimmt. Wer sich nur selbst angemeldet hat, zählt erst, wenn das Team
-  die Anmeldung bestätigt, und
-- die die Person **veranstaltet** (Feld *Veranstaltet von* der Veranstaltung, 0.35) – nur für die Bereiche *Veranstaltungen*
+- an denen die Person in einer Rolle der Art *Betreuung* oder *Team* teilnimmt ([Teilnehmerrollen](participant-roles.md)), z. B.
+  im Team oder als Nachwuchs-Betreuung. Wer sich nur selbst angemeldet hat, zählt erst, wenn das Team die Anmeldung bestätigt, und
+- die die Person **veranstaltet** (Feld *Veranstaltet von* der Veranstaltung, 0.36) – nur für die Bereiche *Veranstaltungen*
   und *Personen*; *Sicherheit*, *Finanzen* und die anderen brauchen die Rolle für die Veranstaltung oder einen bestätigten Platz
   im Team.
 

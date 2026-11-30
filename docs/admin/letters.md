@@ -5,7 +5,7 @@ invitation to the general meeting and the club news by post; in a club of older 
 leave them out: a person marked **by post** gets everything Kasmin would mail to it **as a letter** – the invoices,
 the reminders, the invitations, the mailings and the mails of automations. The letters wait on one page, *Communication
 → To print*, and are printed together as **one PDF for window envelopes**. **Address labels** for a selection of people,
-a group or the letters complete it (since 0.35).
+a group or the letters complete it (since 0.37).
 
 Who can use it: the page *To print* and the PDF for the roles with the permission *Mailings and mail log* or *Finance*
 (view) – the treasurer prints the invoices, the board the invitations; marking letters as printed for those who may change

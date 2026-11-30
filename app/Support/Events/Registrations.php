@@ -44,6 +44,16 @@ class Registrations
             if ($existing !== null && ! in_array($existing->status, ['cancelled', 'declined'], true)) {
                 throw RegistrationException::because('already');
             }
+            // Who registers in the portal, a public form or as a guest takes one role of the event (V4: several roles can fit),
+            // never a second place, invoice and membership fee; under a lock of the person, also for two requests at once.
+            // The team may register somebody in a second role on purpose.
+            if ($registeredBy !== null && ! $force) {
+                Person::query()->whereKey($person->id)->lockForUpdate()->first();
+                if (Participation::query()->where('event_id', $event->id)->where('person_id', $person->id)->where('role_key', '!=', $role->role_key)
+                    ->whereNotIn('status', ['cancelled', 'declined'])->exists()) {
+                    throw RegistrationException::because('already');
+                }
+            }
 
             $left = $role->bookableLeft();
             // In registration rounds, places are taken directly only in an open round (RR01); the team always can.
@@ -163,7 +173,7 @@ class Registrations
     }
 
     /**
-     * Events a person can register for now, with the role that fits (age and who registers).
+     * Events a person can register for now, with every role that fits (age and who registers), in the order of the roles (V4).
      *
      * @return list<array{event: Event, role: EventRole}>
      */
@@ -174,7 +184,6 @@ class Registrations
             foreach ($event->roles as $role) {
                 if ($role->registered_by === $registeredBy && $role->allowsAge($person->ageAt($event->ageReferenceDate()))) {
                     $result[] = ['event' => $event, 'role' => $role];
-                    break;
                 }
             }
         }

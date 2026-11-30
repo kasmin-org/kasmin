@@ -9,6 +9,7 @@ return [
         'groups' => 'Gruppen, Zimmer, Dienste', 'cars' => 'Anreise mit dem Auto', 'figures' => 'Kennzahlen für die Teambesprechung', 'participants' => 'Teilnehmende', 'attendance' => 'Anwesenheitsliste (zum Unterschreiben)', 'contacts' => 'Kontakte', 'bus' => 'Busliste', 'birthdays' => 'Geburtstage während der Veranstaltung', 'answers' => 'Antworten (z. B. T-Shirt-Größen)',
         'missing' => 'Fehlende Sicherheitsblätter', 'emergency' => 'Notfallkontakte', 'kitchen' => 'Küche', 'medical' => 'Medizinisches', 'medication' => 'Medikamente',
         'insurance' => 'Versicherung', 'swimmers' => 'Schwimmen', 'consents' => 'Einwilligungen', 'changes' => 'Änderungen seit der letzten Veranstaltung',
+        'event_members' => 'Mitglieder für die Dauer der Veranstaltung', // V3: who became a member for the duration and who consented when
     ],
     'remind' => 'Erinnerung senden', 'remind_families' => 'Ausgewählte Familien erinnern', 'remind_confirm' => 'Den ausgewählten Familien eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
     'total' => 'Gesamt', 'returning' => 'Schon dabei gewesen', 'new' => 'Neu',

@@ -19,6 +19,7 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
 use App\Support\People\Children;
+use App\Support\People\EventMemberships;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardians;
 use App\Support\People\Memberships;
@@ -152,6 +153,10 @@ class PublicForms
             if ($questions !== null) {
                 $this->answers->save($participation, $questions, $values, $person);
             }
+            // The consent to the membership for the duration of the event, given when the form was sent (V3).
+            if (is_string($data['membership_consent'] ?? null) && EventMemberships::forRegistration($event, (string) $form->role_key, $person) !== null) {
+                EventMemberships::recordConsent($participation, $data['membership_consent'], $person, $submission->created_at);
+            }
             $submission->setAttribute('participation_id', $participation->id);
         }
         // Questions on custom fields (V8), for every kind of form: they fill fields that are still empty, never overwrite.
@@ -172,7 +177,8 @@ class PublicForms
         if ($form->kind === 'application') {
             // A member whose membership of the type still runs (also one that ends later, e.g. after giving notice) gets no
             // second one – and no second joining fee; otherwise a new one from today, checked like every other (V2).
-            $type = $form->membership_type_id !== null ? MembershipType::query()->find($form->membership_type_id) : null;
+            // Only a type for a calendar year: one for the duration of an event comes from registrations (V3).
+            $type = $form->membership_type_id !== null ? MembershipType::query()->whereKey($form->membership_type_id)->where('validity', 'year')->first() : null;
             if ($type !== null && ! Memberships::overlaps($person, $type->id, now()->toDateString(), null)) {
                 Memberships::add($person, $type);
             }

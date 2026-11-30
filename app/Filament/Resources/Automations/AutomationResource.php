@@ -13,6 +13,7 @@ use App\Filament\Support\InArea;
 use App\Models\Account;
 use App\Models\Automation;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\Group;
@@ -112,7 +113,7 @@ class AutomationResource extends Resource
                 TextInput::make('trigger_config.day')->label(__('automations.month_day'))->numeric()->minValue(1)->maxValue(31)->default(1)->visible(fn (Get $get) => $get('trigger') === 'monthly'),
                 DatePicker::make('trigger_config.date')->label(__('lists.date'))->visible(fn (Get $get) => $get('trigger') === 'once')->required(fn (Get $get) => $get('trigger') === 'once'),
                 Select::make('trigger_config.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->visible(fn (Get $get) => $get('trigger') === 'on_status')->required(fn (Get $get) => $get('trigger') === 'on_status'),
-                Select::make('trigger_config.roles')->label(__('admin.event.role'))->multiple()->options(__('events.roles'))->visible(fn (Get $get) => $get('trigger') === 'on_status'),
+                Select::make('trigger_config.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('trigger') === 'on_status'),
                 Select::make('trigger_config.group')->label(__('admin.group.singular'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true))->required(fn (Get $get) => in_array($get('trigger'), ['on_group_joined', 'on_group_left'], true)),
                 Select::make('trigger_config.fields')->label(__('automations.fields_label'))->multiple()->options(__('automations.fields'))->visible(fn (Get $get) => $get('trigger') === 'on_person_changed')->required(fn (Get $get) => $get('trigger') === 'on_person_changed'),
                 TextInput::make('trigger_config.days')->label(__('automations.days'))->numeric()->minValue(0)
@@ -132,7 +133,7 @@ class AutomationResource extends Resource
                         }
                     }),
                 Select::make('config.target.statuses')->label(__('admin.event.status'))->multiple()->options(__('events.status'))->visible(fn (Get $get) => $get('config.target.source') === 'event'),
-                Select::make('config.target.roles')->label(__('admin.event.role'))->multiple()->options(__('events.roles'))->visible(fn (Get $get) => $get('config.target.source') === 'event'),
+                Select::make('config.target.roles')->label(__('admin.event.role'))->multiple()->options(fn () => EventRole::catalogue())->visible(fn (Get $get) => $get('config.target.source') === 'event'),
                 Select::make('config.target.group_id')->label(__('admin.group.singular'))->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())->visible(fn (Get $get) => $get('config.target.source') === 'group')->required(fn (Get $get) => $get('config.target.source') === 'group'),
                 Select::make('config.conditions.match')->label(__('admin.group.match'))->options(__('admin.group.matches'))->default('all'),
                 Toggle::make('config.once')->label(__('automations.once'))->inline(false),
@@ -157,8 +158,8 @@ class AutomationResource extends Resource
                 TextInput::make('config.max')->label(__('automations.max'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder')),
                 TextInput::make('config.window_days')->label(__('automations.window_days'))->numeric()->minValue(1)->visible($is('safety_sheet_reminder', 'age_notice')),
                 TextInput::make('config.age')->label(__('automations.age'))->numeric()->minValue(1)->visible($is('age_notice')),
-                Select::make('config.role')->label(__('automations.role'))->options(__('events.roles'))->visible($is('start_season')),
-                Select::make('config.next_role')->label(__('automations.next_role'))->options(__('events.roles'))->visible($is('start_season')),
+                Select::make('config.role')->label(__('automations.role'))->options(fn () => EventRole::catalogue())->visible($is('start_season')),
+                Select::make('config.next_role')->label(__('automations.next_role'))->options(fn () => EventRole::catalogue())->visible($is('start_season')),
             ]),
         ]);
     }

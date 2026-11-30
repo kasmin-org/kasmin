@@ -134,10 +134,12 @@
 
     <h2 class="mb-2 text-lg font-semibold">{{ __('portal.open_events') }}</h2>
     <div class="grid gap-3">
+        @php($rolesPerEvent = collect($open)->countBy(fn ($i) => $i['event']->id))
         @forelse ($open as $item)
             @continue(in_array($item['event']->id, $registeredIds, true))
             <article class="rounded-xl border border-kasmin-100 p-4">
-                <h3 class="font-semibold">{{ $item['event']->title }}</h3>
+                {{-- Several roles fit (V4): each is its own offer with its name. --}}
+                <h3 class="font-semibold">{{ $item['event']->title }}@if (($rolesPerEvent[$item['event']->id] ?? 1) > 1) · {{ $item['role']->label() }}@endif</h3>
                 <p class="text-sm text-kasmin-700">{{ $item['event']->starts_at->isoFormat('LL') }} – {{ $item['event']->ends_at->isoFormat('LL') }}@if ($item['event']->location) · {{ $item['event']->location }}@endif</p>
                 @php($left = $item['role']->directLeft())
                 <p class="mt-1 text-sm">{{ $left === null || $left > 0 ? __('events.places_left', ['count' => $left ?? '∞']) : __('events.waitlist_only') }}</p>

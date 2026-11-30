@@ -9,6 +9,7 @@ use App\Support\People\Memberships;
 use App\Support\Records\Records;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Validation\ValidationException;
 
 /**
  * Memberships of a person: which membership type from when to when (V2). Scopes: people:read, people:write. Two memberships
@@ -39,6 +40,9 @@ class MembershipsController extends ApiController
             'joining_fee' => ['sometimes', 'numeric', 'min:0', 'max:1000000'], 'joining_fee_installments' => ['sometimes', 'integer', 'min:1', 'max:20'],
         ]);
         $type = Records::require(MembershipType::query(), $data['type'], 'type');
+        if ($type->validity === 'event') {
+            throw ValidationException::withMessages(['type' => [(string) __('event_memberships.by_registration_only')]]);
+        }
         Memberships::add($model, $type, $data['starts_on'] ?? null, $data['ends_on'] ?? null,
             isset($data['joining_fee']) ? (int) round(((float) $data['joining_fee']) * 100) : null, isset($data['joining_fee_installments']) ? (int) $data['joining_fee_installments'] : null);
 
@@ -84,12 +88,14 @@ class MembershipsController extends ApiController
 
     private function list(Person $person, int $status = 200): JsonResponse
     {
-        $items = $person->memberships()->with('type')->orderByDesc('starts_on')->orderByDesc('id')->get();
+        $items = $person->memberships()->with('type', 'participation.event')->orderByDesc('starts_on')->orderByDesc('id')->get();
 
         return response()->json(['data' => $items->map(fn (Membership $m) => [
             'id' => (int) $m->getKey(), 'type' => $m->getAttribute('membership_type_id'), 'name' => $m->type?->label(),
             'starts_on' => $m->getAttribute('starts_on')?->toDateString(), 'ends_on' => $m->getAttribute('ends_on')?->toDateString(),
             'status' => Memberships::status($m), 'joining_fee' => $m->joining_fee_cents / 100, 'joining_fee_installments' => $m->joining_fee_installments,
+            // For the duration of an event (V3): the type says so, the registration names the event.
+            'validity' => $m->type->validity ?? 'year', 'participation' => $m->participation_id, 'event' => $m->participation?->event?->public_id, 'event_title' => $m->participation?->event?->title,
         ])->values()], $status);
     }
 }

@@ -41,7 +41,7 @@ class EventPartsController extends ApiController
         $data = $request->validate([
             'rounds' => ['present', 'array', 'max:50'],
             'rounds.*.id' => ['sometimes', 'nullable', 'integer', 'distinct'],
-            'rounds.*.role' => ['required', Rule::in(EventRole::KEYS)],
+            'rounds.*.role' => ['required'], // id or exact name of a role of the event (V4)
             'rounds.*.kind' => ['required', Rule::in(RegistrationRound::KINDS)],
             'rounds.*.mode' => ['sometimes', 'nullable', Rule::in(['accept', 'payment'])],
             'rounds.*.opens_at' => ['required', 'date'],
@@ -53,6 +53,7 @@ class EventPartsController extends ApiController
         $errors = [];
         $known = $model->rounds()->pluck('id')->all();
         foreach ($rounds as $i => $round) {
+            $rounds[$i]['role'] = EventRole::requireIn($model, $round['role'], "rounds.{$i}.role")->role_key;
             $offers = in_array($round['kind'], ['returning', 'selection'], true);
             if (isset($round['id']) && ! in_array((int) $round['id'], $known, true)) {
                 $errors["rounds.{$i}.id"][] = 'This round does not belong to the event.';
@@ -143,7 +144,7 @@ class EventPartsController extends ApiController
     private function roundList(Event $event): JsonResponse
     {
         return response()->json(['data' => $event->rounds()->get()->map(fn (RegistrationRound $r) => [
-            'id' => $r->id, 'role' => $r->role_key, 'kind' => $r->kind, 'mode' => $r->mode, 'opens_at' => $r->opens_at?->toIso8601String(), 'closes_at' => $r->closes_at?->toIso8601String(),
+            'id' => $r->id, 'role' => EventRole::nameIn($event, $r->role_key), 'role_id' => $event->roles->firstWhere('role_key', $r->role_key)?->id, 'kind' => $r->kind, 'mode' => $r->mode, 'opens_at' => $r->opens_at?->toIso8601String(), 'closes_at' => $r->closes_at?->toIso8601String(),
             'min_events' => $r->min_events, 'group' => $r->group_id, 'active' => $r->active(),
         ])->values()]);
     }

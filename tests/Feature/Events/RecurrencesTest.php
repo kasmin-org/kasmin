@@ -9,14 +9,20 @@ use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\EventRecurrence;
+use App\Models\EventRole;
 use App\Models\Form;
+use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
 use App\Support\Events\EventCopier;
+use App\Support\Events\Registrations;
+use App\Support\Finance\Billing;
 use App\Support\Install\Defaults;
+use App\Support\People\EventMemberships;
+use App\Support\People\Memberships;
 use App\Support\Settings;
 use Carbon\CarbonImmutable;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -142,6 +148,40 @@ class RecurrencesTest extends TestCase
 
         $this->expectException(ValidationException::class);
         app(Recurrences::class)->create($second, ['frequency' => 'weekly', 'count' => 2]);
+    }
+
+    public function test_the_dates_keep_the_own_roles_the_membership_for_the_duration_and_the_member_discount(): void
+    {
+        $this->admin();
+        // Own roles (V4), a membership for the duration of the event (V3) and a member discount (V5) on the first date.
+        $type = MembershipType::query()->create(['name' => 'Evening member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 100]);
+        $yearly = MembershipType::query()->create(['name' => 'Member', 'pays_fee' => true, 'fee_cents' => 3000]);
+        $this->evening->update(['membership_fee' => 'extra']);
+        $this->evening->roles()->update(['name' => 'Visitor', 'for_guests' => true, 'sort' => 2, 'member_discount_percent' => 10, 'event_membership_type_id' => $type->id]);
+        $this->evening->roles()->create(['name' => 'Hosts', 'kind' => 'care', 'registered_by' => 'self', 'sort' => 1, 'member_discount_cents' => 200]);
+        $dates = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 3])->events()->get()->all();
+        $roles = fn (Event $e) => $e->roles()->get()->map(fn (EventRole $r) => [$r->role_key, $r->name, $r->kind, $r->for_guests, $r->member_discount_cents, $r->member_discount_percent, $r->event_membership_type_id])->all();
+        $this->assertSame([['hosts', 'Hosts', 'care', false, 200, 0, null], ['guest', 'Visitor', 'participant', true, 0, 10, $type->id]], $roles($dates[1]), 'names, kinds, order and keys');
+        $this->assertSame('extra', $dates[1]->refresh()->membership_fee);
+
+        // A registration for a date makes a member for that date, not for the first one.
+        $guest = Person::factory()->create(['birth_date' => '1990-01-01']);
+        $participation = app(Registrations::class)->register($dates[1], $guest, 'guest', $guest, true);
+        $membership = EventMemberships::of($participation) ?? $this->fail('no membership for the duration');
+        $this->assertSame([$type->id, '2027-02-02', '2027-02-02'], [(int) $membership->membership_type_id, $membership->getAttribute('starts_on')?->toDateString(), $membership->getAttribute('ends_on')?->toDateString()]);
+        // The member discount of the date: 10 % of its price for a member of the yearly type.
+        $member = Person::factory()->create(['birth_date' => '1985-01-01']);
+        Memberships::add($member, $yearly, '2026-01-01');
+        $host = app(Registrations::class)->register($dates[2], $member, 'guest', $member, true);
+        $this->assertSame(50, app(Billing::class)->memberDiscount(Event::query()->findOrFail($dates[2]->id), $host));
+
+        // The configuration carried over: the date with a registration keeps its roles, the others take the new ones.
+        Participation::query()->whereKey($host->id)->delete();
+        $this->evening->roles()->where('role_key', 'guest')->update(['name' => 'Guest of the evening', 'member_discount_percent' => 20]);
+        app(Recurrences::class)->apply($this->evening->refresh(), 'all', [], configuration: true);
+        $this->assertSame(['Visitor', 10], [$dates[1]->roles()->where('role_key', 'guest')->value('name'), (int) $dates[1]->roles()->where('role_key', 'guest')->value('member_discount_percent')]);
+        $this->assertSame(['Guest of the evening', 20, $type->id], [$dates[2]->roles()->where('role_key', 'guest')->value('name'), (int) $dates[2]->roles()->where('role_key', 'guest')->value('member_discount_percent'),
+            (int) $dates[2]->roles()->where('role_key', 'guest')->value('event_membership_type_id')]);
     }
 
     public function test_status_of_new_dates_follows_their_own_dates(): void

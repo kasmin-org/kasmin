@@ -13,7 +13,8 @@ centre with its name) – every event of the series books on it, an event has no
 [Accounting → A cost centre per event series](accounting.md#a-cost-centre-per-event-series). An event that bookings, expense
 claims or supplier invoices name cannot be deleted – archive it instead. An event has dates,
 place, meeting point, a status (draft → announced → registration open → registration closed → running → finished
-→ archived) and one or more **participant roles** (child, junior counsellor, team, guest). Per role:
+→ archived) and one or more **participant roles** with free names – e.g. child, junior counsellor, team, guest, or vision
+seekers and supporters; see [Participant roles](participant-roles.md) for their kinds, templates and what depends on them. Per role:
 
 - **Places** (empty = unlimited) and **reserve places**
 - **Minimum and maximum age** – calculated at the start of the event, or at a different reference date
@@ -57,7 +58,8 @@ In the event, **Groups, rooms, duties** (button at the top) divides the people w
 *Groups* with five groups, one *Rooms* with the rooms of the house, one *Kitchen duty* with a shift per day.
 
 1. **New division**: choose the kind, a name, how many groups or rooms, and optionally the places in each (for rooms: the beds). Choose
-   who is divided (e.g. children and junior counsellors) and what the proposal looks at:
+   who is divided (by default the roles of the kinds participant and care for groups, participants for rooms and duties) and what
+   the proposal looks at:
    - *Mix the ages* and *Mix the genders* – for groups and duties: every group gets younger and older children, and about the same share
      of each gender.
    - *Separate the genders* – for rooms: nobody shares a room with another gender. Rooms put similar ages together.
@@ -113,8 +115,8 @@ children: everybody registers itself.
 The general meeting of an association is an **ordinary event** – Kasmin has no module of its own for it:
 
 1. **Series with a template** (once): an [event series](#event-series-and-events) *General meeting* and a
-   [template](event-planning.md#templates-and-copies) in it with a role for the members (e.g. *Guest*, registered by the person
-   itself, price 0) and a registration form with the question **"I authorise … to vote for me"** (text, optional), marked for the
+   [template](event-planning.md#templates-and-copies) in it with a role for the members (e.g. *Member*, kind *participant*, registered by
+   the person itself, price 0) and a registration form with the question **"I authorise … to vote for me"** (text, optional), marked for the
    **Attendance list** under *Used in lists*. The installation template *Club without children* already has a template
    *General meeting*. Every year *From template* makes the meeting of that year with role, form and settings.
 2. **Invitation**: a [mailing](mail.md) to a group – e.g. a group by rules *Membership: ordinary member* – with the link to the
@@ -125,7 +127,7 @@ The general meeting of an association is an **ordinary event** – Kasmin has no
 
 ```
  template "General meeting"  ──From template──▶  General meeting 2027 (series General meeting)
-   role Guest, price 0                             │
+   role Member, price 0                            │
    question "I authorise …" (Attendance list)      ├─ mailing to "ordinary members" → registrations with proxy
                                                    └─ Lists → Attendance list (to sign) → PDF, signed on the day
 ```

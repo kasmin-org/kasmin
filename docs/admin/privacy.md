@@ -14,6 +14,9 @@ be kept, with the reason:
 
 - invoices within the legal retention period (setting, default 7 years) – the name stays on the invoice;
 - participations, anonymised, for statistics (year of birth, role, year);
+- consents as proof (newsletter, deletion request, and the consent to a
+  [membership for the duration of an event](event-memberships.md#the-consent) with its text, time and who gave it) – they stay
+  with the anonymised person;
 - the audit log, which cannot be changed and records the anonymisation. **Older entries can still contain the previous
   name** (e.g. a name change); database backups contain the data until they are deleted.
 
@@ -31,7 +34,9 @@ sibling –, otherwise they are deleted (see [Families](families.md)).
 The **copy of the data** (*People → (person) → Download data*, in the portal *Copy of my data*) holds the person and the children
 it is a legal guardian of, each with address and paying legal guardian, its legal guardians, the emergency contacts it
 entered and the invoices it pays. Its section `login` holds the login addresses with the time of their confirmation, the last
-login, whether a second factor is used, a lock with its time and reason, and an early login of a child.
+login, whether a second factor is used, a lock with its time and reason, and an early login of a child. Its section `consents`
+holds every consent with kind, time, source and text – also the consents to a membership for the duration of an event (kind
+`event_membership`, with the event, `source` *self* or *other* and who gave it, e.g. a legal guardian).
 
 ## Retention of confidential data
 

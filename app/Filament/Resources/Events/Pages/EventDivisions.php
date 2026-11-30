@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Events\Pages;
 use App\Filament\Resources\Events\EventResource;
 use App\Models\Event;
 use App\Models\EventDivision;
+use App\Models\EventRole;
 use App\Models\EventUnit;
 use App\Models\Participation;
 use App\Support\Audit\Audit;
@@ -50,7 +51,7 @@ class EventDivisions extends Page
 
     protected function getHeaderActions(): array
     {
-        $defaults = fn (string $key) => fn ($get) => EventDivision::DEFAULTS[$get('kind') ?: 'groups'][$key];
+        $defaults = fn (string $key) => fn ($get) => $key === 'roles' ? EventDivision::defaultRoles($this->event(), $get('kind') ?: 'groups') : EventDivision::DEFAULTS[$get('kind') ?: 'groups'][$key];
 
         return [
             Action::make('create')->label(__('events.divisions.new'))->icon('heroicon-o-plus')->visible(fn () => $this->mayEdit())
@@ -58,13 +59,13 @@ class EventDivisions extends Page
                     Select::make('kind')->label(__('events.divisions.kind'))->options(__('events.divisions.kinds'))->default('groups')->required()->live()
                         ->afterStateUpdated(function ($state, $set) {
                             foreach (EventDivision::DEFAULTS[$state ?: 'groups'] as $key => $value) {
-                                $set($key, $value);
+                                $set($key, $key === 'roles' ? EventDivision::defaultRoles($this->event(), $state ?: 'groups') : $value);
                             }
                         }),
                     TextInput::make('name')->label(__('events.divisions.name'))->required()->maxLength(120)->placeholder(__('events.divisions.name_example')),
                     TextInput::make('units')->label(__('events.divisions.units'))->numeric()->minValue(1)->maxValue(100)->default(4)->required(),
                     TextInput::make('capacity')->label(__('events.divisions.capacity'))->numeric()->minValue(1)->maxValue(500)->helperText(__('events.divisions.capacity_hint')),
-                    CheckboxList::make('roles')->label(__('events.divisions.roles'))->options(__('events.roles'))->default($defaults('roles'))->columns(2)->required(),
+                    CheckboxList::make('roles')->label(__('events.divisions.roles'))->options(fn () => EventRole::optionsOf($this->event()->id))->default($defaults('roles'))->columns(2)->required(),
                     Toggle::make('balance_age')->label(__('events.divisions.balance_age'))->default($defaults('balance_age')),
                     Toggle::make('balance_gender')->label(__('events.divisions.balance_gender'))->default($defaults('balance_gender'))->disabled(fn ($get) => (bool) $get('separate_gender')),
                     Toggle::make('separate_gender')->label(__('events.divisions.separate_gender'))->default($defaults('separate_gender'))->live(),
@@ -148,7 +149,9 @@ class EventDivisions extends Page
         foreach (EventDivision::query()->where('event_id', $event->id)->orderBy('sort')->with('units')->get() as $division) {
             $people = $service->people($division);
             $placed = $service->placed($division);
-            $row = fn (Participation $p) => ['id' => $p->id, 'name' => $p->person?->fullName(), 'age' => $p->person?->ageAt($event->starts_at), 'gender' => (string) $p->person?->getAttribute('gender'), 'role' => $p->role_key, 'unit' => $placed[$p->id] ?? null];
+            $row = fn (Participation $p) => ['id' => $p->id, 'name' => $p->person?->fullName(), 'age' => $p->person?->ageAt($event->starts_at), 'gender' => (string) $p->person?->getAttribute('gender'), 'role' => $p->role_key,
+                // The role is named for care and team (V4).
+                'role_name' => EventRole::kindIn($event, $p->role_key) !== 'participant' ? EventRole::nameIn($event, $p->role_key) : null, 'unit' => $placed[$p->id] ?? null];
             $divisions[] = [
                 'model' => $division,
                 'units' => $division->units->map(fn (EventUnit $u) => ['model' => $u, 'people' => $people->filter(fn (Participation $p) => ($placed[$p->id] ?? null) === $u->id)->map($row)->values()->all()])->all(),

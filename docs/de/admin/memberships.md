@@ -87,6 +87,11 @@ sonst das Mitglied) eine Rechnung mit allem, was fällig und noch nicht verrechn
 erziehungsberechtigten Person stehen auf einer Rechnung. Sie lässt sich im Lauf des Jahres beliebig oft wieder starten: Sie
 verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist).
 
+Eine Art **gilt für** *ein Kalenderjahr* (alles in diesem Abschnitt) oder *die Dauer einer Veranstaltung* (seit 0.38): Mitglieder
+einer solchen Art entstehen nur durch Anmeldungen, für die Tage einer Veranstaltung, nie im Jahreslauf und ohne Beitrittsgebühr –
+siehe [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md). *Gilt für* lässt sich nicht mehr ändern, sobald die
+Art Mitgliedschaften hat. Der Filter *Mitgliedschaft* der Personenliste kann sie ausblenden (*Art der Mitgliedschaft*).
+
 ### Der Beitrag im Eintrittsjahr
 
 Die Regel der Art entscheidet, was jemand für das Jahr zahlt, in dem die Mitgliedschaft **beginnt** (ihr erster Tag). Alle späteren

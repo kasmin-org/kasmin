@@ -47,6 +47,12 @@ class EventListsController extends ApiController
         return $fields;
     }
 
+    /** The key of the role a list is limited to: its id, exact name or internal key (V4); null for all roles. */
+    private function role(Event $event, mixed $ref): ?string
+    {
+        return filled($ref) ? EventRole::requireIn($event, $ref)->role_key : null;
+    }
+
     /** The lists this token may read, with their titles. */
     public function index(string $event): JsonResponse
     {
@@ -76,8 +82,8 @@ class EventListsController extends ApiController
         if (EventLists::LISTS[$key]) {
             $this->scope('health:read');
         }
-        $data = $request->validate(['role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)], 'fields' => ['sometimes', 'nullable']]);
-        $role = $data['role'] ?? null;
+        $data = $request->validate(['role' => ['sometimes', 'nullable', 'string', 'max:100'], 'fields' => ['sometimes', 'nullable']]);
+        $role = $this->role($model, $data['role'] ?? null);
         $fields = $this->fields($request, $key);
         $list = $this->build($request, $model, $key, $role, $fields);
         if (EventLists::LISTS[$key]) {
@@ -103,8 +109,8 @@ class EventListsController extends ApiController
         if (EventLists::LISTS[$key]) {
             $this->scope('health:read');
         }
-        $data = $request->validate(['format' => ['required', Rule::in(ListExport::FORMATS)], 'role' => ['sometimes', 'nullable', Rule::in(EventRole::KEYS)]]);
-        $role = $data['role'] ?? null;
+        $data = $request->validate(['format' => ['required', Rule::in(ListExport::FORMATS)], 'role' => ['sometimes', 'nullable', 'string', 'max:100']]);
+        $role = $this->role($model, $data['role'] ?? null);
         $list = $this->build($request, $model, $key, $role, $key === 'participants' ? $this->fields($request, $key) : []);
         Audit::record('list.exported', $model, null, ['list' => $key, 'format' => $data['format'], 'role' => $role, 'confidential' => $list->confidential, 'channel' => 'api']);
         $name = ListExport::fileName(str($model->title.'-'.$list->title)->ascii()->toString(), (string) $data['format']);

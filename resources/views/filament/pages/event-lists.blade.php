@@ -16,6 +16,25 @@
                 @foreach ($roleOptions as $key => $name)<option value="{{ $key }}">{{ $name }}</option>@endforeach
             </select>
         </label>
+        @if ($attendance)
+            {{-- The attendance list (V12): columns, one part per group, members not registered, empty rows. --}}
+            <label class="text-sm" data-attendance-columns>{{ __('calendar.attendance.choose') }}<br>
+                <select wire:model.live="columns" multiple size="{{ min(5, count($attendance['columns'])) }}" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%;min-width:12rem" title="{{ __('calendar.attendance.choose_hint') }}">
+                    @foreach ($attendance['columns'] as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
+                </select>
+            </label>
+            @if ($attendance['groups'] !== [])
+                <label class="text-sm" data-attendance-groups>{{ __('calendar.attendance.groups') }}<br>
+                    <select wire:model.live="groups" multiple size="{{ min(5, count($attendance['groups'])) }}" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%;min-width:12rem" title="{{ __('calendar.attendance.groups_hint') }}">
+                        @foreach ($attendance['groups'] as $id => $name)<option value="{{ $id }}">{{ $name }}</option>@endforeach
+                    </select>
+                </label>
+                <label class="text-sm" style="display:flex;gap:.4rem;align-items:center"><input type="checkbox" wire:model.live="members"> {{ __('calendar.attendance.members') }}</label>
+            @endif
+            <label class="text-sm">{{ __('calendar.attendance.blank') }}<br>
+                <input type="number" min="0" max="{{ \App\Support\Lists\AttendanceList::MAX_BLANK }}" wire:model.live.debounce.500ms="blank" class="rounded-lg border-gray-300 dark:bg-white/5" style="width:6rem">
+            </label>
+        @endif
         @if ($fieldOptions !== [])
             <label class="text-sm" data-list-fields>{{ __('lists.custom_fields') }}<br>
                 <select wire:model.live="fields" multiple size="{{ min(4, count($fieldOptions)) }}" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%;min-width:12rem">
@@ -30,7 +49,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:1rem">
                 @foreach (\App\Support\Lists\ListExport::FORMATS as $format)
                     <x-filament::button tag="a" target="_blank" size="sm" color="gray" icon="heroicon-o-arrow-down-tray"
-                        :href="route('admin.lists.export', ['event' => $model->id, 'key' => $key, 'format' => $format, 'role' => $role ?: null, 'fields' => $chosenFields ?: null])">{{ strtoupper($format) }}</x-filament::button>
+                        :href="route('admin.lists.export', ['event' => $model->id, 'key' => $key, 'format' => $format, 'role' => $role ?: null, 'fields' => $chosenFields ?: null, ...($attendance['query'] ?? [])])">{{ strtoupper($format) }}</x-filament::button>
                 @endforeach
                 @if ($safety)
                     <x-filament::button tag="a" target="_blank" size="sm" color="warning" icon="heroicon-o-folder"

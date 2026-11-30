@@ -33,6 +33,7 @@ class Presenter
         $data = [
             'id' => $p->public_id, 'first_name' => $p->first_name, 'last_name' => $p->last_name,
             'birth_date' => $p->birth_date?->toDateString(), 'age' => $p->ageAt(), 'gender' => $p->gender,
+            'postal_mail' => (bool) $p->postal_mail, // letters instead of mails (V10)
             'updated_at' => $p->updated_at?->toIso8601String(),
         ];
         if ($details) {
@@ -56,6 +57,9 @@ class Presenter
         $data = [
             'id' => $e->public_id, 'title' => $e->title, 'status' => $e->status, 'series' => $e->series?->name, 'series_id' => $e->getAttribute('event_series_id'),
             'starts_at' => $e->starts_at->toIso8601String(), 'ends_at' => $e->ends_at->toIso8601String(), 'location' => $e->getAttribute('location'),
+            // V14: the organiser, and the recurrence the event is a date of.
+            'organiser' => $e->organiser !== null && $e->organiser->getAttribute('anonymised_at') === null ? ['id' => $e->organiser->public_id, 'name' => $e->organiser->fullName()] : null,
+            'recurrence' => $e->getAttribute('recurrence_id') !== null ? ['id' => (int) $e->getAttribute('recurrence_id'), 'day' => $e->recurrence_date?->toDateString()] : null,
         ];
         if ($details) {
             foreach (['meeting_point', 'return_point', 'address', 'map_url', 'contact_name', 'contact_email', 'contact_phone', 'description', 'safety_confirm_days'] as $key) {
@@ -122,6 +126,8 @@ class Presenter
             'total' => $i->total_cents / 100, 'paid' => $i->paid_cents / 100, 'open' => $i->openCents() / 100,
             'reference' => $i->reference, 'issued_on' => $i->issued_on?->toDateString(), 'due_on' => $i->due_on?->toDateString(),
             'payer' => $i->payer_name, 'event' => $i->event?->public_id, 'installment' => $i->installment_id, 'installment_name' => $i->installmentName(),
+            // An invoice to an organisation of the address book (V11): its id, and its VAT number as on the invoice.
+            'organisation' => $i->organisation_id, 'payer_vat_id' => $i->payer_vat_id,
         ];
         if ($details) {
             // What a line of a single invoice is booked on (R20); null for lines booked by the rules of events and membership fees.

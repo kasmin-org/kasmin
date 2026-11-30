@@ -42,6 +42,9 @@ class Journal
     /** Accounts kept per supplier (open items): the payables of supplier invoices. */
     public const PER_SUPPLIER = ['supplier_payables'];
 
+    /** Accounts kept per organisation of the address book as a customer (V11): its receivables and its credits. */
+    public const PER_ORGANISATION = ['receivables', 'credits'];
+
     /** The folders of receipt files: typed bookings, expense claims and supplier invoices. */
     public const RECEIPT_FOLDERS = ['receipts', ExpenseClaims::RECEIPTS, SupplierInvoices::RECEIPTS];
 
@@ -88,7 +91,7 @@ class Journal
 
     /**
      * @param  array{date: \DateTimeInterface|string, text: string, receipt?: string|null, receipt_path?: string|null, kind?: string, source?: Model|null, once?: bool, reversal?: bool, period_closing_id?: int|null, created_by_id?: int|null}  $entry  once: false for a document that gets several entries of a kind (the money of a payment moving between receivables and credits); reversal: the counter-entry of a booking, which may use accounts and cost centres that are no longer active
-     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves)
+     * @param  list<array{account: Account|string|int, debit?: int, credit?: int, cost_center?: CostCenter|int|null, fund?: Fund|int|null, person_id?: int|null, supplier_id?: int|null, organisation_id?: int|null, text?: string|null, event?: Event|int|null, deferred_account?: Account|int|null}>  $lines  deferred_account: the real account of a line on a deferral account (only Kasmin's moves)
      */
     public function post(array $entry, array $lines, bool $closing = false): JournalEntry
     {
@@ -175,7 +178,7 @@ class Journal
         foreach ($entry->lines as $l) {
             // A deferred line goes back to its real account: the rule of the deferral applies again on the day of the reversal.
             $lines[] = ['account' => $l->deferred_account_id ?? $l->account_id, 'debit' => $l->credit_cents, 'credit' => $l->debit_cents, 'cost_center' => $l->cost_center_id,
-                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'text' => $l->text, 'event' => $l->event_id];
+                'fund' => $l->fund_id, 'person_id' => $l->person_id, 'supplier_id' => $l->supplier_id, 'organisation_id' => $l->organisation_id, 'text' => $l->text, 'event' => $l->event_id];
         }
         $reversal = DB::transaction(function () use ($entry, $text, $date, $lines) {
             // Locked and checked again inside the transaction: two clicks at once give one reversal.
@@ -200,7 +203,7 @@ class Journal
 
     /**
      * @param  list<array<string, mixed>>  $lines
-     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, text: string|null, event_id: int|null, deferred_account_id: int|null}>
+     * @return list<array{account_id: int, debit_cents: int, credit_cents: int, cost_center_id: int|null, fund_id: int|null, person_id: int|null, supplier_id: int|null, organisation_id: int|null, text: string|null, event_id: int|null, deferred_account_id: int|null}>
      */
     private function lines(array $lines, Period $period, bool $manual, string $kind): array
     {
@@ -267,10 +270,15 @@ class Journal
                 $fund = $id instanceof Fund ? $id : ($id !== null ? Fund::query()->find((int) $id) : null);
                 $fund ??= Fund::default();
             }
+            if (isset($line['person_id'], $line['organisation_id'])) {
+                throw new AccountingException((string) __('organisations.errors.person_and_organisation')); // one open item has one owner
+            }
             $rows[] = [
                 'account_id' => $account->id, 'debit_cents' => $debit, 'credit_cents' => $credit, 'cost_center_id' => $costCenter?->id,
                 'fund_id' => $fund?->id, 'person_id' => isset($line['person_id']) ? (int) $line['person_id'] : null,
                 'supplier_id' => isset($line['supplier_id']) ? (int) $line['supplier_id'] : null,
+                // An organisation of the address book on the receivables and credits (V11), instead of a person.
+                'organisation_id' => isset($line['organisation_id']) && in_array($account->system_key, self::PER_ORGANISATION, true) ? (int) $line['organisation_id'] : null,
                 'text' => isset($line['text']) ? mb_substr((string) $line['text'], 0, 250) : null,
                 'event_id' => $event?->id, 'deferred_account_id' => $real?->id,
             ];

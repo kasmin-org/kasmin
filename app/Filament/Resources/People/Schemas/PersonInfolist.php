@@ -30,6 +30,10 @@ class PersonInfolist
                 TextEntry::make('address')->label(__('admin.person.address'))->state(fn (Person $record) => $record->addressLines() ?: null)->placeholder('–')
                     ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
                 TextEntry::make('contactPoints.value')->label(__('admin.person.section_contacts'))->listWithLineBreaks()->placeholder('–'),
+                // Letters instead of mails (V10); a hint where neither an e-mail address nor "by post" reaches the person.
+                TextEntry::make('postal')->label(__('letters.postal_mail'))->badge()
+                    ->state(fn (Person $record) => $record->postal_mail ? __('letters.by_post') : ($record->suggestsPostalMail() ? __('letters.unreachable') : null))
+                    ->color(fn (Person $record) => $record->postal_mail ? 'info' : 'warning')->placeholder('–'),
             ]),
             Section::make(__('admin.overview.title'))->collapsible()->schema([ViewEntry::make('overview')->hiddenLabel()->view('filament.person-overview')]),
         ];

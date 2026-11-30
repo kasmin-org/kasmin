@@ -30,6 +30,50 @@
                 <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('lists.phone') }}</span>
                     <input type="tel" name="phone" maxlength="40" value="{{ old('phone') }}" autocomplete="tel" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
             @endif
+            @if ($askAddress ?? null)
+                {{-- The address of the person (V9): optional or required, as the form says. --}}
+                <fieldset class="space-y-4">
+                    <legend class="mb-1 text-sm font-medium">{{ __('admin.person.address') }}@if ($askAddress === 'optional') <span class="font-normal text-kasmin-700">({{ __('public_minors.optional') }})</span>@endif</legend>
+                    <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.street') }}</span>
+                        <input name="street" @required($askAddress === 'required') maxlength="200" value="{{ old('street') }}" autocomplete="street-address" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+                    <div class="grid gap-4 sm:grid-cols-3">
+                        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.postal_code') }}</span>
+                            <input name="postal_code" @required($askAddress === 'required') maxlength="16" value="{{ old('postal_code') }}" autocomplete="postal-code" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+                        <label class="block sm:col-span-2"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.city') }}</span>
+                            <input name="city" @required($askAddress === 'required') maxlength="120" value="{{ old('city') }}" autocomplete="address-level2" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+                    </div>
+                    <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.country') }} <span class="font-normal text-kasmin-700">({{ __('public_minors.country_hint') }})</span></span>
+                        <input name="country" maxlength="2" value="{{ old('country') }}" autocomplete="country" class="w-24 rounded-lg border border-kasmin-200 px-3 py-3 uppercase"></label>
+                </fieldset>
+            @endif
+            @if ($minorsFrom ?? null)
+                {{-- Minors name a legal guardian, who confirms by mail (V9). Shown by the date of birth; without JavaScript always, with the hint. --}}
+                <fieldset class="space-y-4 rounded-lg border border-kasmin-200 p-4" data-minors-from="{{ $minorsFrom }}">
+                    <legend class="px-1 text-sm font-medium">{{ __('public_minors.guardian_title', ['age' => $guardianAge]) }}</legend>
+                    <p class="text-sm text-kasmin-700">{{ __('public_minors.guardian_hint', ['age' => $guardianAge]) }}</p>
+                    <div class="grid gap-4 sm:grid-cols-2">
+                        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.first_name') }}</span>
+                            <input name="guardian_first_name" maxlength="120" value="{{ old('guardian_first_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+                        <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.last_name') }}</span>
+                            <input name="guardian_last_name" maxlength="120" value="{{ old('guardian_last_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+                    </div>
+                    <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('auth_link.email') }}</span>
+                        <input type="email" name="guardian_email" maxlength="254" value="{{ old('guardian_email') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+                    <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="guardian_consent" value="1" @checked(old('guardian_consent')) class="mt-1"> <span>{{ __('public_minors.consent_label') }}</span></label>
+                </fieldset>
+                <script>
+                    (() => {
+                        const box = document.querySelector('[data-minors-from]'), birth = document.querySelector('input[name=birth_date]');
+                        const from = box.dataset.minorsFrom, inputs = box.querySelectorAll('input');
+                        const show = () => {
+                            const minor = birth && birth.value !== '' && birth.value > from;
+                            box.hidden = birth !== null && birth.value !== '' && ! minor;
+                            inputs.forEach((input) => { input.required = minor; });
+                        };
+                        if (birth) { birth.addEventListener('change', show); birth.addEventListener('input', show); show(); }
+                    })();
+                </script>
+            @endif
             @foreach ($fields as $field)
                 @include('portal.forms.field', ['field' => $field, 'values' => old('values', [])])
             @endforeach

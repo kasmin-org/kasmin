@@ -4,6 +4,7 @@ namespace App\Filament\Resources\Events\Schemas;
 
 use App\Filament\Support\AccountingFields;
 use App\Filament\Support\Money;
+use App\Filament\Support\OrganiserField;
 use App\Models\Event;
 use App\Models\EventDocument;
 use App\Models\EventRole;
@@ -45,6 +46,7 @@ class EventForm
                     TextInput::make('name')->label(__('admin.form.name'))->required()->maxLength(200),
                 ]),
                 Select::make('status')->label(__('admin.event.status'))->options(__('events.event_status'))->default('draft')->required(),
+                OrganiserField::make(),
                 DateTimePicker::make('starts_at')->label(__('admin.event.starts_at'))->required()->seconds(false),
                 DateTimePicker::make('ends_at')->label(__('admin.event.ends_at'))->required()->seconds(false)->afterOrEqual('starts_at'),
                 TextInput::make('location')->label(__('admin.event.location'))->maxLength(200),
@@ -306,7 +308,7 @@ class EventForm
 
     private static function mayEdit(?Event $event): bool
     {
-        return $event?->exists ? Permissions::currentEvent($event->id, 'edit') : Permissions::current('events', 'edit');
+        return $event?->exists ? Permissions::currentEvent($event->id, 'edit') : Permissions::currentCreatesEvents();
     }
 
     private static function invoiced(mixed $installmentId): bool

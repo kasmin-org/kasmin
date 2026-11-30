@@ -12,10 +12,10 @@ use App\Models\EventSeries;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
-use App\Models\Supplier;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
@@ -26,8 +26,8 @@ use App\Support\Accounting\Money;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\ReportPack;
 use App\Support\Accounting\SupplierInvoices;
-use App\Support\Accounting\Suppliers;
 use App\Support\Finance\Invoices;
+use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use App\Support\Reports\Statistics;
 use App\Support\Settings;
@@ -50,7 +50,7 @@ class DeferralsTest extends TestCase
 
     private Event $camp;
 
-    private Supplier $lodge;
+    private Organisation $lodge;
 
     private Person $admin;
 
@@ -69,7 +69,7 @@ class DeferralsTest extends TestCase
         Period::query()->each(fn (Period $p) => $p->costCenters()->syncWithoutDetaching([$this->center->id]));
         $series = EventSeries::query()->create(['name' => 'Summer camps', 'cost_center_id' => $this->center->id]);
         $this->camp = Event::query()->create(['title' => 'Summer camp 2029', 'starts_at' => '2029-07-22 10:00', 'ends_at' => '2029-07-29 16:00', 'event_series_id' => $series->id, 'status' => 'draft']);
-        $this->lodge = app(Suppliers::class)->create(['name' => 'Hillside Lodge']);
+        $this->lodge = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Hillside Lodge']);
     }
 
     private function balance(string $key, string $day, ?int $center = null): int

@@ -15,7 +15,6 @@ use App\Support\Accounting\DocumentBookings;
 use App\Support\Accounting\Periods;
 use App\Support\Api\Presenter;
 use App\Support\Audit\Audit;
-use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\People\GroupMembers;
 use App\Support\Settings;
@@ -68,10 +67,10 @@ class Payments
             $over = $payment->amount_cents - $invoice->openCents();
             if ($over > 0) {
                 $credit = $this->part($payment, $over);
-                $credit->forceFill(['match' => 'credit', 'payer_id' => $invoice->payer_id])->save();
+                $credit->forceFill(['match' => 'credit', 'payer_id' => $invoice->payer_id, 'organisation_id' => $invoice->organisation_id])->save();
                 app(Credits::class)->proposeRefund($credit, $refundReason ?? __('finance.overpaid', ['number' => $invoice->number]), $invoice->payer_id);
             }
-            $payment->forceFill(['invoice_id' => $invoice->id, 'payer_id' => $invoice->payer_id, 'match' => $match, 'suggested_invoice_id' => null]
+            $payment->forceFill(['invoice_id' => $invoice->id, 'payer_id' => $invoice->payer_id, 'organisation_id' => $invoice->organisation_id, 'match' => $match, 'suggested_invoice_id' => null]
                 + self::NOT_ELSEWHERE)->save();
             $this->apply($invoice, $quiet);
             $this->bookings->paymentChanged($payment); // with the part that became a credit
@@ -394,11 +393,7 @@ class Payments
 
     private function confirm(Invoice $invoice): void
     {
-        $payer = $invoice->payer;
-        if ($payer !== null) {
-            app(Composer::class)->queue('payment_confirmation', $payer, ['event' => $invoice->event, 'invoice' => $invoice],
-                attachments: Settings::bool('invoice_attach_paid') ? [['invoice_id' => $invoice->id, 'paid' => true]] : null);
-        }
+        InvoiceMail::queue($invoice, 'payment_confirmation', Settings::bool('invoice_attach_paid') ? [['invoice_id' => $invoice->id, 'paid' => true]] : null);
         app(Notifier::class)->event('payments', trans('finance.notify_paid', ['number' => $invoice->number, 'amount' => Invoice::money($invoice->total_cents, $invoice->currency)]), url('/admin/invoices/'.$invoice->id));
     }
 

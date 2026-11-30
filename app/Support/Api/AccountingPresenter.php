@@ -21,7 +21,7 @@ use Illuminate\Support\Carbon;
 final class AccountingPresenter
 {
     /** What booking() shows, to load with the bookings. */
-    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.event', 'lines.deferredAccount', 'reversal'];
+    public const BOOKING_WITH = ['lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount', 'reversal'];
 
     /** @return array{id: int, name: string}|null */
     public static function ref(Account|CostCenter|Fund|Period|null $model): ?array
@@ -112,7 +112,8 @@ final class AccountingPresenter
                 'account' => self::ref($l->account), 'debit' => self::amount($l->debit_cents), 'credit' => self::amount($l->credit_cents),
                 'cost_center' => self::ref($l->costCenter), 'fund' => self::ref($l->fund),
                 'person' => $l->person !== null ? ['id' => $l->person->public_id, 'name' => $l->person->fullName()] : null,
-                'supplier' => $l->supplier !== null ? ['id' => $l->supplier->id, 'name' => $l->supplier->name] : null, 'text' => $l->text,
+                'supplier' => $l->supplier !== null ? ['id' => $l->supplier->id, 'name' => $l->supplier->name] : null,
+                'organisation' => $l->organisation !== null ? ['id' => $l->organisation->id, 'name' => $l->organisation->name] : null, 'text' => $l->text,
                 'event' => $l->event !== null ? ['id' => $l->event->public_id, 'title' => $l->event->title] : null,
                 'real_account' => self::ref($l->deferredAccount), // a deposit: the account it is moved to when the period of the event starts
             ])->values()->all(),

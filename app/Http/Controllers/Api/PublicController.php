@@ -8,6 +8,7 @@ use App\Models\EventRole;
 use App\Models\FormField;
 use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
+use App\Support\Events\Organisers;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
@@ -25,16 +26,22 @@ class PublicController extends Controller
     public function __construct(private readonly PublicForms $forms, private readonly RegistrationAnswers $answers, private readonly SignUps $signUps) {}
 
     /**
-     * Events with a public page.
+     * Events with a public page, upcoming, also cancelled ones (status cancelled); filter by series (ids, comma-separated)
+     * and recurrence (id), as the list of dates for websites (V14).
      *
      * @unauthenticated
      */
-    public function events(): JsonResponse
+    public function events(Request $request): JsonResponse
     {
-        $events = Event::query()->where('public_page', true)->whereNotIn('status', ['draft', 'archived'])->where('ends_at', '>=', now())->with('roles')->orderBy('starts_at')->limit(50)->get();
+        $series = array_values(array_map('intval', array_filter(explode(',', (string) (is_string($request->query('series')) ? $request->query('series') : '')), fn (string $id) => ctype_digit(trim($id)))));
+        $recurrence = is_string($request->query('recurrence')) && ctype_digit((string) $request->query('recurrence')) ? (int) $request->query('recurrence') : null;
+        $events = Event::query()->where('public_page', true)->whereNotIn('status', ['draft', 'archived'])->where('ends_at', '>=', now())->with('roles', 'organiser', 'series')
+            ->when($series !== [], fn ($q) => $q->whereIn('event_series_id', $series))->when($recurrence !== null, fn ($q) => $q->where('recurrence_id', $recurrence))
+            ->orderBy('starts_at')->limit(50)->get();
 
         return response()->json(['data' => $events->map(fn (Event $e) => [
             'id' => $e->public_id, 'title' => $e->title, 'status' => $e->status, 'starts_at' => $e->starts_at->toIso8601String(), 'ends_at' => $e->ends_at->toIso8601String(), 'location' => $e->getAttribute('location'), 'url' => route('public.event', $e->public_id),
+            'organiser' => Organisers::name($e), 'series' => $e->series?->name, 'series_id' => $e->getAttribute('event_series_id'), 'recurrence' => $e->getAttribute('recurrence_id'),
             'roles' => $e->roles->where('registered_by', '!=', 'admin')->map(fn (EventRole $r) => ['role' => $r->label(), 'role_id' => $r->id, 'min_age' => $r->min_age, 'max_age' => $r->max_age, 'price' => $r->price_cents / 100, 'places_left' => $r->directLeft()])->values()->all(),
         ])->values()]);
     }

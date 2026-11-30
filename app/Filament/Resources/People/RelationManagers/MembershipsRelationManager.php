@@ -77,7 +77,7 @@ class MembershipsRelationManager extends RelationManager
 
     public function table(Table $table): Table
     {
-        return $table->description(__('memberships.history_hint'))->defaultSort('starts_on', 'desc')->modifyQueryUsing(fn ($query) => $query->with('type', 'participation.event'))->columns([
+        return $table->modelLabel(__('memberships.singular'))->pluralModelLabel(__('memberships.plural'))->description(__('memberships.history_hint'))->defaultSort('starts_on', 'desc')->modifyQueryUsing(fn ($query) => $query->with('type', 'participation.event'))->columns([
             TextColumn::make('membership_type_id')->label(__('memberships.type'))->formatStateUsing(fn (Membership $record) => $record->type?->label())
                 // For the duration of an event (V3): which event.
                 ->description(fn (Membership $record) => $record->participation?->event !== null ? __('event_memberships.for_event', ['event' => $record->participation->event->title]) : null),

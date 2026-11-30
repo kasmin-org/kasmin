@@ -78,7 +78,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(64, $routes);
+        $this->assertCount(60, $routes);
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {

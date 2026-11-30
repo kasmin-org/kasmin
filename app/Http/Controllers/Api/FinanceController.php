@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Models\Account;
 use App\Models\ArchivedInvoice;
 use App\Models\Invoice;
+use App\Models\Organisation;
 use App\Models\Payment;
 use App\Models\Refund;
 use App\Support\Api\Presenter;
@@ -26,7 +27,7 @@ use Symfony\Component\HttpFoundation\Response;
  */
 class FinanceController extends ApiController
 {
-    /** Invoices; filter by status (issued, partially_paid, paid, overdue …) and event. */
+    /** Invoices; filter by status (issued, partially_paid, paid, overdue …), event and organisation (id, V11). */
     public function index(Request $request): JsonResponse
     {
         $this->scope('finance:read');
@@ -35,6 +36,7 @@ class FinanceController extends ApiController
                 ? $q->whereIn('status', ['issued', 'partially_paid'])->whereDate('due_on', '<', now()->toDateString())
                 : $q->where('status', $s))
             ->when($request->query('event'), fn ($q, $e) => $q->whereHas('event', fn ($q) => $q->where('public_id', $e)))
+            ->when($request->query('organisation'), fn ($q, $o) => $q->where('organisation_id', is_numeric($o) ? (int) $o : 0))
             ->orderByDesc('id')->paginate($this->perPage());
 
         return response()->json(['data' => $page->getCollection()->map(fn (Invoice $i) => Presenter::invoice($i))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
@@ -49,19 +51,22 @@ class FinanceController extends ApiController
 
     /**
      * A single invoice (AD24, R20), as "Single invoice" in the admin interface: a draft for one person (payer = public
-     * id), independent of events. Every line has a description, an amount and what it is booked on: revenue_account (id
-     * or exact name of an income account; default "Other income") and cost_center (id or exact name; default the
-     * standard cost centre of the account, else the standard cost centre). Check it, then POST /invoices/{id}/issue.
+     * id) or for one organisation of the address book (organisation = id or exact name, V11; it becomes a customer),
+     * independent of events – exactly one of the two. Every line has a description, an amount and what it is booked on:
+     * revenue_account (id or exact name of an income account; default "Other income") and cost_center (id or exact name;
+     * default the standard cost centre of the account, else the standard cost centre). Check it, then
+     * POST /invoices/{id}/issue.
      */
     public function store(Request $request): JsonResponse
     {
         $this->scope('finance:write');
         $data = $request->validate([
-            'payer' => ['required', 'string', 'max:40'], 'lines' => ['required', 'array', 'min:1', 'max:50'],
+            'payer' => ['required_without:organisation', 'prohibits:organisation', 'nullable', 'string', 'max:40'], 'organisation' => ['required_without:payer', 'nullable'],
+            'lines' => ['required', 'array', 'min:1', 'max:50'],
             'lines.*.description' => ['required', 'string', 'max:250'], 'lines.*.amount' => ['required', 'numeric', 'min:0.01', 'max:1000000'],
             'lines.*.revenue_account' => ['sometimes', 'nullable'], 'lines.*.cost_center' => ['sometimes', 'nullable'],
         ]);
-        $payer = $this->person((string) $data['payer']);
+        $payer = filled($data['payer'] ?? null) ? $this->person((string) $data['payer']) : $this->organisation($data['organisation'] ?? null);
         $lines = [];
         foreach (array_values($data['lines']) as $i => $line) {
             $account = $this->revenueAccountRef($line['revenue_account'] ?? null, "lines.{$i}.revenue_account");
@@ -74,9 +79,27 @@ class FinanceController extends ApiController
                 'revenue_account_id' => $account, 'cost_center_id' => $this->costCenterRef($line['cost_center'] ?? null, "lines.{$i}.cost_center"),
             ];
         }
-        $invoice = app(Invoices::class)->single($payer, $lines);
+        try {
+            $invoice = app(Invoices::class)->single($payer, $lines);
+        } catch (QueryException $e) {
+            throw $e;
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
 
         return response()->json(['data' => Presenter::invoice($invoice->refresh()->load('event', 'lines', 'payments'), true)], 201);
+    }
+
+    /** An organisation of the address book by its id or exact name; 422 on the field "organisation" when there is none. */
+    private function organisation(mixed $reference): Organisation
+    {
+        $text = is_scalar($reference) ? trim((string) $reference) : '';
+        $found = $text === '' ? collect() : Organisation::query()->where(fn ($q) => $q->where('name', $text)->when(ctype_digit($text), fn ($q) => $q->orWhere('id', (int) $text)))->limit(2)->get();
+        if ($found->count() !== 1) {
+            throw ValidationException::withMessages(['organisation' => [$found->isEmpty() ? 'Unknown organisation.' : 'This name is ambiguous: use the id.']]);
+        }
+
+        return $found->first();
     }
 
     /** The invoice as PDF. */
@@ -131,7 +154,7 @@ class FinanceController extends ApiController
         $this->scope('finance:write');
         $model = Invoice::query()->findOrFail($invoice);
         abort_if($model->status === 'draft', 422, 'A draft cannot be sent. Issue it first.');
-        abort_unless(app(Invoices::class)->send($model), 422, 'The invoice has no payer with an e-mail address.');
+        abort_unless(app(Invoices::class)->send($model), 422, 'The invoice has no payer or organisation with an e-mail address.');
 
         return response()->json(['data' => Presenter::invoice($model->load('event')), 'sent' => true], 202);
     }
@@ -258,6 +281,7 @@ class FinanceController extends ApiController
             'reference' => $p->reference, 'note' => $p->note, 'match' => $p->match, 'unclear' => $p->invoice_id === null && in_array($p->match, Payment::UNCLEAR, true),
             'invoice' => $p->invoice_id, 'invoice_number' => $p->invoice?->number,
             'suggested_invoice' => $p->suggested_invoice_id, 'suggested_invoice_number' => $p->suggestedInvoice?->number, 'credit_of' => $p->payer?->public_id,
+            'credit_of_organisation' => $p->organisation_id, // the organisation of the address book whose credit it is (V11)
             'booked_elsewhere' => $p->match === 'other' && $p->bookedAccount !== null ? [
                 'account' => ['id' => $p->bookedAccount->id, 'name' => $p->bookedAccount->name], 'cost_center' => $p->booked_cost_center_id,
                 'date' => $p->booked_on?->toDateString(), 'text' => $p->booked_text,

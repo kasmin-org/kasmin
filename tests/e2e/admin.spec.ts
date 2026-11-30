@@ -5,7 +5,7 @@ import { test, expect } from '@playwright/test';
 const pages = ['', '/reports', '/privacy', '/audit-events', '/consents', '/api-tokens', '/webhooks/create', '/import/people',
     '/people', '/events', '/invoices', '/payments', '/mailings', '/automations', '/automation-runs', '/settings/organisation', '/settings/invoices', '/settings/accounting', '/settings/global', '/system', '/backups', '/updates',
     '/lists', '/duplicates', '/notifications', '/mail-templates', '/outgoing-mails', '/bad-addresses', '/archived-invoices', '/refunds', '/groups', '/forms', '/roles', '/membership-types', '/season',
-    '/journal-entries', '/periods', '/suppliers', '/supplier-invoices', '/fixed-assets', '/outgoing-payments', '/accounting/reports', '/accounting/reports?report=cash',
+    '/journal-entries', '/periods', '/organisations', '/supplier-invoices', '/fixed-assets', '/outgoing-payments', '/accounting/reports', '/accounting/reports?report=cash',
     '/accounting/reports?report=assets', '/accounting/reports?report=budget', '/accounting/reports?report=payables', '/accounting/reports?report=fixed_assets', '/accounting/reports?report=journal'];
 
 test('admin pages load without errors, styled and without horizontal scrolling', async ({ page }, testInfo) => {

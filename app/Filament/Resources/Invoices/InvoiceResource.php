@@ -77,7 +77,8 @@ class InvoiceResource extends Resource
                 TextEntry::make('type')->label(__('admin.finance.type'))->formatStateUsing(fn (string $state) => __('finance.type.'.$state)),
                 TextEntry::make('status')->label(__('admin.event.status'))->badge()->formatStateUsing(fn (string $state) => __('finance.status.'.$state))->color(fn (string $state) => InvoicesTable::statusColor($state)),
                 TextEntry::make('reference')->label(__('finance.reference'))->copyable()->placeholder('–'),
-                TextEntry::make('payer_name')->label(__('admin.finance.payer')),
+                TextEntry::make('payer_name')->label(__('admin.finance.payer'))
+                    ->helperText(fn (Invoice $record) => $record->organisation_id !== null ? __('organisations.singular').($record->payer_vat_id ? ' · '.__('organisations.vat_id').' '.$record->payer_vat_id : '') : null),
                 TextEntry::make('event.title')->label(__('finance.event'))->placeholder('–'),
                 TextEntry::make('issued_on')->label(__('finance.issued_on'))->date()->placeholder('–'),
                 TextEntry::make('due_on')->label(__('finance.due_on'))->date()->placeholder('–'),

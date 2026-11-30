@@ -25,7 +25,10 @@ class ListExport
         }
 
         return match ($format) {
-            'pdf' => Pdf::loadView('pdf.list', ['list' => $list, 'subtitle' => $subtitle])->setPaper('a4', count($list->headers) > 5 ? 'landscape' : 'portrait')->output(),
+            // The attendance list (V12): one part per group, with a column to sign.
+            'pdf' => $list instanceof AttendanceTable
+                ? Pdf::loadView('pdf.attendance', ['list' => $list])->setPaper('a4', count($list->sectionHeaders) > 5 ? 'landscape' : 'portrait')->output()
+                : Pdf::loadView('pdf.list', ['list' => $list, 'subtitle' => $subtitle])->setPaper('a4', count($list->headers) > 5 ? 'landscape' : 'portrait')->output(),
             'xlsx' => $this->xlsx($list),
             'csv' => $this->csv($list),
             default => throw new RuntimeException('Unknown format '.$format),

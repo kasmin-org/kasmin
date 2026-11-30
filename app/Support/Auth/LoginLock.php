@@ -4,6 +4,7 @@ namespace App\Support\Auth;
 
 use App\Models\ApiToken;
 use App\Models\AutomationApprovalToken;
+use App\Models\CalendarLink;
 use App\Models\EmailChange;
 use App\Models\GuardianInvitation;
 use App\Models\LoginToken;
@@ -100,11 +101,12 @@ final class LoginLock
         $approvals = AutomationApprovalToken::query()->where('person_id', $person->id)->whereNull('used_at')->delete();
         EmailChange::query()->where('person_id', $person->id)->delete();
         $tokens = ApiToken::query()->where('person_id', $person->id)->whereNull('revoked_at')->update(['revoked_at' => now()]);
+        $calendar = CalendarLink::query()->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
         // Invitations of further legal guardians the person sent: whoever read the mailbox must not become one.
         $invitations = GuardianInvitation::query()->where('invited_by_id', $person->id)->whereNull('used_at')->where('expires_at', '>', now())
             ->update(['expires_at' => now(), 'data' => null]);
 
-        return ['sessions' => $sessions, 'links' => $links, 'approval_links' => $approvals, 'api_tokens' => $tokens, 'invitations' => $invitations];
+        return ['sessions' => $sessions, 'links' => $links, 'approval_links' => $approvals, 'api_tokens' => $tokens, 'invitations' => $invitations, 'calendar_links' => $calendar];
     }
 
     private function ensureAdministrator(Person $by): void

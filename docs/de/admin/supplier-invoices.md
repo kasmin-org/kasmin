@@ -5,7 +5,7 @@ bis zu einem bestimmten Tag bezahlt sein. Kasmin führt diese **Eingangsrechnung
 bucht sie in der [Buchhaltung](accounting.md), sobald sie eintreffen, zeigt, was bis wann zu zahlen ist, und bezahlt
 sie – einzeln, in Teilen oder viele auf einmal mit einer **SEPA-Datei** fürs Online-Banking.
 
-Wer es nutzen kann: *Buchhaltung → Eingangsrechnungen* und *Lieferant:innen* für die Rollen mit dem Recht *Finanzen*
+Wer es nutzen kann: *Buchhaltung → Eingangsrechnungen* und *Adressbuch* für die Rollen mit dem Recht *Finanzen*
 (*Administration*, *Vorstand*, *Finanzen*); die *Rechnungsprüfung* sieht alles, ändert aber nichts. Die Buchhaltung muss
 begonnen haben (eine erste Periode unter *Buchhaltung → Einstellungen → Buchungsperioden*). Ist *Buchhaltung verwenden* ausgeschaltet, gibt
 es die Seiten nicht (siehe [Buchhaltung → Buchhaltung verwenden](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)).
@@ -15,27 +15,26 @@ Geld, das jemand aus dem Team aus eigener Tasche ausgelegt hat, ist keine Eingan
 
 ## 1. Lieferant:innen
 
-*Buchhaltung → Lieferant:innen → Neue Lieferant:in* (oder direkt im Formular einer Rechnung, mit dem *+* neben dem Feld):
+Lieferant:innen sind Einträge im **Adressbuch** (seit 0.35; *Buchhaltung → Adressbuch*, siehe [Adressbuch](organisations.md)) –
+dieselbe Liste wie die Organisationen, die Rechnungen bekommen; eine Gemeinde, die den Saal vermietet und einen Auftritt
+bezahlt, ist also ein Eintrag. Eine Lieferant:in ist ein Eintrag mit eingeschaltetem *Lieferant:in*; das Formular einer
+Rechnung bietet nur diese an und legt mit dem *+* neben dem Feld eine neue an. Wird für einen Eintrag, der nur Kund:in ist,
+eine Eingangsrechnung eingetragen (REST, MCP), wird er auch Lieferant:in.
+
+Die Felder, auf die es beim Bezahlen ankommt:
 
 | Feld | Bedeutung |
 |---|---|
 | Name | eindeutig (ohne Rücksicht auf Groß- und Kleinschreibung); REST und MCP nennen eine Lieferant:in damit |
-| Adresse, E-Mail | für die eigenen Unterlagen; Kasmin schickt Lieferant:innen keine Mails |
+| Adresse, E-Mail | für die eigenen Unterlagen; Kasmin schickt Lieferant:innen keine Mails zu ihren Rechnungen |
 | IBAN, BIC | nötig für Zahlungen mit SEPA-Datei. Die IBAN wird geprüft, **verschlüsselt gespeichert**, nur maskiert angezeigt (`AT** **** **** **** 5864`) und nie ins Protokoll geschrieben |
 | Unsere Kundennummer | die Nummer, die der Verein bei dieser Lieferant:in hat; sie kommt in den Text jeder Überweisung (`Rechnung 2027-118, Kundennr. K-4711`), damit die Lieferant:in die Zahlung findet |
 | Notiz | was man sich merken will |
 | Aktiv | ausgeschaltet erscheint die Lieferant:in nicht mehr in der Auswahl; Rechnungen und Buchungen bleiben |
 
-**Löschen** lässt sich eine Lieferant:in nur, solange sie weder Rechnungen noch Buchungen hat. Sonst ausschalten: Die
-Bücher behalten, wer bezahlt wurde.
-
-**Warum Lieferant:innen ein eigenes Verzeichnis sind** und keine Personen des Vereins: Personen sind in Kasmin
-Mitglieder, Teilnehmende, Erziehungsberechtigte und das Team. Sie haben ein Portal, bekommen Aussendungen, stehen in
-Listen und Statistiken, werden auf Dubletten geprüft und auf Wunsch anonymisiert. Ein Lagerhaus oder ein Busunternehmen
-ist nichts davon – als Person angelegt, stünde es in Verteilerlisten, verfälschte die Statistik und bräuchte Felder, die
-Personen nicht haben (Kundennummer, eine Firma statt Vor- und Nachname). Umgekehrt bleibt jemand aus dem Team, der Geld
-zurückbekommt, eine Person (Auslage). Das Verzeichnis ist absichtlich klein: Name, Adresse, E-Mail, Bankverbindung,
-Kundennummer und eine Notiz.
+Ein Eintrag bleibt Lieferant:in, solange er Eingangsrechnungen hat, und lässt sich nur **löschen**, solange er weder
+Rechnungen noch Eingangsrechnungen, Zahlungen oder Buchungen hat. Sonst ausschalten: Die Bücher behalten, wer bezahlt wurde.
+Warum Organisationen von den Personen getrennt sind: siehe [Adressbuch](organisations.md#1-ein-eintrag-im-adressbuch).
 
 ## 2. Rechnung eintragen
 

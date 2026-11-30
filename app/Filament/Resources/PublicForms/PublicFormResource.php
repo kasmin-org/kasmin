@@ -93,6 +93,10 @@ class PublicFormResource extends Resource
             DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false),
             DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at'),
             Toggle::make('ask_newsletter')->label(__('public.ask_newsletter'))->visible($is('event', 'application', 'signup')),
+            // The address of the person (V9): it becomes the address of the person; minors name a legal guardian anyway.
+            Select::make('ask_address')->label(__('public_minors.ask_address'))->helperText(__('public_minors.ask_address_hint'))->visible($is('event', 'application'))
+                ->options(['no' => __('public_minors.address.no'), 'optional' => __('public_minors.address.optional'), 'required' => __('public_minors.address.required')])
+                ->default('no')->selectablePlaceholder(false),
             Toggle::make('active')->label(__('admin.form.active'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_active_hint') : null),
             Toggle::make('on_start_page')->label(__('public.on_start_page'))->visible(fn ($get) => $get('kind') !== 'signup'),
         ]);

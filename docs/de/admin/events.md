@@ -2,7 +2,9 @@
 
 Fragen bei der Anmeldung, öffentliche Formulare und Gäste: [Anmeldung](registration.md). Listen: [Listen](lists.md).
 
-Vorlagen, Termine, öffentliche Seiten und Runden: [Veranstaltungen planen](event-planning.md).
+Vorlagen, Termine, öffentliche Seiten und Runden: [Veranstaltungen planen](event-planning.md). Wiederkehrende Termine, die
+veranstaltende Person, Kalender-Feeds und die Terminliste für die Website: [Wiederkehrende Termine, Kalender und veranstaltende
+Personen](calendar.md).
 
 ## Veranstaltungsreihen und Veranstaltungen
 
@@ -109,3 +111,31 @@ legen sie Kinder an, sehen die offenen Veranstaltungen, die zum Alter des Kindes
 Ein Kind, das im Portal angelegt wird, bekommt die Adresse der erziehungsberechtigten Person, die es anlegt, und diese Person zahlt für
 es; beides lässt sich auf der Seite des Kindes ändern (siehe [Familien](families.md)). Solange *Kinder und Erziehungsberechtigte
 verwenden* aus ist, hat das Portal keine Kinder: Alle melden sich selbst an.
+
+## Beispiel: die Generalversammlung
+
+Die Generalversammlung eines Vereins ist eine **normale Veranstaltung** – ein eigenes Modul dafür hat Kasmin nicht:
+
+1. **Reihe mit Vorlage** (einmal): eine [Veranstaltungsreihe](#veranstaltungsreihen-und-veranstaltungen) *Generalversammlung*
+   und darin eine [Vorlage](event-planning.md#vorlagen-und-kopien) mit einer Rolle für die Mitglieder (z. B. *Gast*, meldet sich
+   selbst an, Preis 0) und einem Anmeldeformular mit der Frage **„Ich bevollmächtige … für mich abzustimmen“** (Text, optional),
+   unter *In Listen verwendet* für die **Anwesenheitsliste** markiert. Die Installations-Vorlage *Verein ohne Kinder* hat schon
+   eine Vorlage *Generalversammlung*. Jedes Jahr legt *Aus Vorlage* die Versammlung dieses Jahres mit Rolle, Formular und
+   Einstellungen an.
+2. **Einladung**: eine [Aussendung](mail.md) an eine Gruppe – z. B. eine Gruppe nach Regeln *Mitgliedschaft: ordentliches
+   Mitglied* – mit dem Link auf die öffentliche Seite der Versammlung, wo sich die Mitglieder anmelden (und eine Vollmacht
+   geben). Mitglieder ohne E-Mail bekommen die Einladung per Brief.
+3. **Vollmachten**: Die Antworten stehen bei der Anmeldung; die Liste *Antworten* und die Anwesenheitsliste zeigen sie.
+4. **Bei der Versammlung**: die [Anwesenheitsliste zum Unterschreiben](lists.md#anwesenheitsliste-zum-unterschreiben) als PDF –
+   auf Wunsch ein Teil je Gruppe, mit den Mitgliedern, die sich nicht angemeldet haben, und ein paar leeren Zeilen. Die Mitglieder
+   unterschreiben beim Eintreffen.
+
+```
+ Vorlage „Generalversammlung“  ──Aus Vorlage──▶  Generalversammlung 2027 (Reihe Generalversammlung)
+   Rolle Gast, Preis 0                              │
+   Frage „Ich bevollmächtige …“ (Anwesenheitsliste) ├─ Aussendung an „ordentliche Mitglieder“ → Anmeldungen mit Vollmacht
+                                                    └─ Listen → Anwesenheitsliste → PDF, am Tag unterschrieben
+```
+
+Das geht genauso für jede Veranstaltung mit einer Liste zum Unterschreiben, auch fürs Sommerlager (z. B. mit der Spalte
+*Erziehungsberechtigte*, die beim Bringen der Kinder unterschreiben).

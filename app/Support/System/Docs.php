@@ -27,6 +27,8 @@ class Docs
         'pages.season' => 'admin/event-planning',
         'resources.events.schedule' => 'admin/event-planning',
         'resources.events.groups' => 'admin/events',
+        'resources.events.recurrence' => 'admin/calendar',
+        'pages.calendar' => 'admin/calendar',
         'resources.event-templates' => 'admin/event-planning',
         'pages.settings.invoices' => 'admin/invoices',
         'pages.settings.accounting' => 'admin/accounting',
@@ -49,6 +51,7 @@ class Docs
         'resources.expense-claims' => 'admin/expenses',
         'resources.advances' => 'admin/expenses',
         'resources.supplier' => 'admin/supplier-invoices',
+        'resources.organisations' => 'admin/organisations',
         'resources.fixed-assets' => 'admin/fixed-assets',
         'resources.accounts' => 'admin/accounting',
         'resources.cost-centers' => 'admin/accounting',
@@ -63,6 +66,7 @@ class Docs
         'resources.roles' => 'admin/roles',
         'resources.mail' => 'admin/mail',
         'resources.outgoing-mails' => 'admin/mail',
+        'resources.letters' => 'admin/letters',
         'resources.bad-addresses' => 'admin/mail',
     ];
 

@@ -8,6 +8,7 @@ use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Support\Events\PublicForms;
 use App\Support\Forms\FormValue;
+use App\Support\Lists\EventLists;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -26,7 +27,7 @@ class PublicFormsController extends ApiController
         return response()->json(['data' => PublicForm::query()->with('event.roles')->orderBy('slug')->get()->map(fn (PublicForm $f) => [
             'id' => $f->id, 'slug' => $f->slug, 'kind' => $f->kind, 'title' => $f->title, 'event' => $f->event?->public_id,
             'role' => $f->role_key !== null ? EventRole::nameIn($f->event, $f->role_key) : null, 'role_id' => $f->event?->roles->firstWhere('role_key', $f->role_key)?->id, 'group' => $f->group_id,
-            'needs_approval' => $f->needs_approval, 'active' => $f->active, 'opens_at' => $f->opens_at?->toIso8601String(), 'closes_at' => $f->closes_at?->toIso8601String(),
+            'needs_approval' => $f->needs_approval, 'ask_address' => $f->ask_address, 'active' => $f->active, 'opens_at' => $f->opens_at?->toIso8601String(), 'closes_at' => $f->closes_at?->toIso8601String(),
             'url' => route('public.form', $f->slug),
         ])->values()]);
     }
@@ -75,11 +76,16 @@ class PublicFormsController extends ApiController
         $answers = null;
         $hidden = [];
         if ($s->data !== null) {
-            $answers = array_intersect_key($data, array_flip(['first_name', 'last_name', 'email', 'birth_date', 'phone']));
+            $answers = array_intersect_key($data, array_flip(['first_name', 'last_name', 'email', 'birth_date', 'phone', 'street', 'postal_code', 'city', 'country']));
+            // A minor names a legal guardian (V9): who it is and that the consent was given in the form.
+            if (isset($data['guardian'])) {
+                $answers['guardian'] = array_intersect_key((array) $data['guardian'], array_flip(['first_name', 'last_name', 'email']));
+            }
             $form = $s->publicForm !== null ? app(PublicForms::class)->questions($s->publicForm) : null;
             foreach ($form->fields ?? [] as $field) {
                 /** @var FormField $field */
-                if ($field->isConfidential()) {
+                // As on the page of the submissions: a question that is a custom field only for a token that may see the field.
+                if ($field->isConfidential() || ! EventLists::visibleQuestion($field, $s->publicForm?->event_id)) {
                     $hidden[] = $field->key;
                 } else {
                     $answers['values'][$field->key] = FormValue::text($field, $data['values'][$field->key] ?? null);

@@ -16,7 +16,7 @@ use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\FixedAssets;
 use App\Support\Accounting\Periods;
-use App\Support\Accounting\Suppliers;
+use App\Support\Finance\Organisations;
 use App\Support\Install\Defaults;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -112,7 +112,7 @@ class FixedAssetsAdminTest extends TestCase
 
     public function test_a_supplier_invoice_on_an_asset_account_registers_the_asset_and_the_closing_preview_and_report_show_it(): void
     {
-        $rental = app(Suppliers::class)->create(['name' => 'Tent Rental Ltd']);
+        $rental = app(Organisations::class)->create(['is_supplier' => true, 'name' => 'Tent Rental Ltd']);
         $this->actingAs($this->treasurer)->withSession(['two_factor_passed' => true]);
         Livewire::test(ManageSupplierInvoices::class)->callAction('enter', [
             'supplier_id' => $rental->id, 'number' => 'T-15', 'issued_on' => '2027-03-15', 'due_on' => '2027-04-15', 'amount_cents' => '1200.00',

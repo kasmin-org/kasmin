@@ -11,12 +11,90 @@ use App\Support\Auth\Logins;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Filesystem\Filesystem;
+use Illuminate\Foundation\Application;
+use Illuminate\Foundation\Testing\DatabaseMigrations;
+use Illuminate\Foundation\Testing\DatabaseTransactions;
+use Illuminate\Foundation\Testing\DatabaseTruncation;
+use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Testing\ParallelTesting;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** The storage folder of this test process when the tests run in parallel (null: not yet prepared). */
+    private static ?string $parallelStorage = null;
+
+    /**
+     * With `php artisan test --parallel` every process gets its own storage folder (storage/framework/testing/parallel/<n>):
+     * locks (upgrade), update files, backups, uploads on the local disk, logs and compiled views of one process never meet
+     * those of another. The folder is emptied when the process starts, so no run sees what the run before left behind.
+     */
+    public function createApplication()
+    {
+        self::useOwnStorageInParallel();
+        $app = parent::createApplication();
+        $this->useOwnDatabaseInParallel($app);
+
+        return $app;
+    }
+
+    /**
+     * Laravel gives a process of a parallel run its own database (<DB_DATABASE>_test_<n>) only for test classes with a
+     * database trait (RefreshDatabase, ...). The classes without one build or empty the database themselves (installer,
+     * restore, hooks: dropAllTables, migrate:fresh) and would do so on the shared database at the same time as other
+     * processes. So they use the database of their process too, created when it is missing – as in a serial run, where
+     * they share the one database with the other tests of the process.
+     */
+    private function useOwnDatabaseInParallel(Application $app): void
+    {
+        $parallel = $app->make(ParallelTesting::class);
+        if (empty($_SERVER['LARAVEL_PARALLEL_TESTING']) || $parallel->token() === false || $parallel->option('without_databases')) {
+            return;
+        }
+        $traits = class_uses_recursive(static::class);
+        foreach ([RefreshDatabase::class, DatabaseMigrations::class, DatabaseTransactions::class, DatabaseTruncation::class] as $trait) {
+            if (isset($traits[$trait])) {
+                return; // Laravel switches these itself
+            }
+        }
+        $config = $app->make('config');
+        $connection = (string) $config->get('database.default');
+        $key = 'database.connections.'.$connection.'.database';
+        $database = (string) $config->get($key);
+        if ($database === ':memory:' || $config->get('database.connections.'.$connection.'.driver') === 'sqlite') {
+            return; // SQLite in memory belongs to the process anyway
+        }
+        $own = $database.'_test_'.$parallel->token();
+        $db = $app->make('db');
+        $db->purge($connection);
+        $base = $db->connection($connection);
+        if ($base->selectOne('SELECT SCHEMA_NAME FROM information_schema.SCHEMATA WHERE SCHEMA_NAME = ?', [$own]) === null) {
+            $base->getSchemaBuilder()->createDatabase($own);
+        }
+        $db->purge($connection);
+        $config->set($key, $own);
+    }
+
+    private static function useOwnStorageInParallel(): void
+    {
+        $token = $_SERVER['TEST_TOKEN'] ?? null;
+        if (empty($_SERVER['LARAVEL_PARALLEL_TESTING']) || ! is_scalar($token) || ! ctype_digit((string) $token)) {
+            return;
+        }
+        if (self::$parallelStorage === null) {
+            $root = dirname(__DIR__).'/storage/framework/testing/parallel/'.$token;
+            (new Filesystem)->deleteDirectory($root);
+            foreach (['app/private', 'app/public', 'framework/cache/data', 'framework/sessions', 'framework/testing', 'framework/views', 'logs'] as $dir) {
+                @mkdir($root.'/'.$dir, 0775, true);
+            }
+            self::$parallelStorage = $root;
+        }
+        $_ENV['LARAVEL_STORAGE_PATH'] = self::$parallelStorage;
+    }
+
     protected function setUp(): void
     {
         parent::setUp();

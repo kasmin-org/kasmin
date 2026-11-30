@@ -11,10 +11,25 @@ use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
 use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Components\Utilities\Set;
 use Filament\Schemas\Schema;
 
 class PersonForm
 {
+    /**
+     * "By post" follows the e-mail addresses of a new person until it is saved: on without one, off with one (V10). The
+     * page of an existing person never changes it by itself.
+     */
+    private static function suggestPost(mixed $contacts, Set $set, ?Person $record, string $path = ''): void
+    {
+        if ($record !== null) {
+            return;
+        }
+        $hasEmail = collect(is_array($contacts) ? $contacts : [])->contains(fn ($row) => is_array($row) && ($row['type'] ?? null) === 'email' && filled($row['value'] ?? null));
+        $set($path.'postal_mail', ! $hasEmail);
+    }
+
     public static function configure(Schema $schema): Schema
     {
         return $schema->components([
@@ -34,6 +49,7 @@ class PersonForm
             ]),
             Section::make(__('admin.person.section_contacts'))->schema([
                 Repeater::make('contactPoints')->relationship()->disabled(fn (?Person $record) => Permissions::administrative($record) && ! Permissions::administrator())->label('')->columns(3)->defaultItems(0)
+                    ->live()->afterStateUpdated(fn (Get $get, Set $set, ?Person $record) => self::suggestPost($get('contactPoints'), $set, $record))
                     ->addActionLabel(__('admin.person.add_contact'))
                     // A confirmed login address cannot be taken away here; the person changes it in the portal with a confirmation (as
                     // in the API). Only while the login is locked, administrators may (e.g. the mailbox was taken over, V17).
@@ -52,13 +68,18 @@ class PersonForm
                         }
                     })
                     ->schema([
-                        Select::make('type')->label(__('admin.person.contact_type'))->options(['email' => __('admin.person.email'), 'phone' => __('admin.person.phone')])->required()->live(),
-                        TextInput::make('value')->label(__('admin.person.contact_value'))->required()->maxLength(254)
+                        Select::make('type')->label(__('admin.person.contact_type'))->options(['email' => __('admin.person.email'), 'phone' => __('admin.person.phone')])->required()->live()
+                            ->afterStateUpdated(fn (Get $get, Set $set, ?Person $record) => self::suggestPost($get('../../contactPoints'), $set, $record, '../../')),
+                        TextInput::make('value')->label(__('admin.person.contact_value'))->required()->maxLength(254)->live(onBlur: true)
+                            ->afterStateUpdated(fn (Get $get, Set $set, ?Person $record) => self::suggestPost($get('../../contactPoints'), $set, $record, '../../'))
                             ->email(fn ($get) => $get('type') === 'email')->tel(fn ($get) => $get('type') === 'phone'),
                         Select::make('purposes')->label(__('admin.person.purposes'))->multiple()->options(__('admin.purposes'))
                             ->default(['login', 'information', 'invoices'])->helperText(__('admin.person.purposes_hint')),
                         Toggle::make('is_primary')->label(__('admin.person.primary')),
                     ]),
+                // Letters instead of mails (V10); suggested for a new person as long as it has no e-mail address.
+                Toggle::make('postal_mail')->label(__('letters.postal_mail'))->helperText(__('letters.postal_mail_hint'))
+                    ->default(true),
             ]),
             PersonFieldsSchema::form(), // own fields (V8)
         ]);

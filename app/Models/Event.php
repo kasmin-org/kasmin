@@ -6,6 +6,7 @@ use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
+use App\Support\Events\Organisers;
 use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
@@ -49,12 +50,16 @@ use Illuminate\Support\Facades\DB;
  * @property list<int>|null $reminder_days_before
  * @property string $membership_fee included or extra: the fee of a membership for the duration of the event (V3)
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
+ * @property int|null $organiser_id the person who organises the event (V14)
+ * @property int|null $recurrence_id the recurring dates the event is one of (V14)
+ * @property Carbon|null $recurrence_date its day by the rule of the recurrence; stays when the date is moved
  */
 class Event extends Model
 {
     use Auditable, HasUlids;
 
-    public const STATUSES = ['draft', 'announced', 'open', 'closed', 'running', 'finished', 'archived'];
+    /** cancelled (V14): the event does not take place; it stays in lists and calendars, marked as cancelled. */
+    public const STATUSES = ['draft', 'announced', 'open', 'closed', 'running', 'finished', 'archived', 'cancelled'];
 
     protected $guarded = ['id', 'public_id'];
 
@@ -65,6 +70,8 @@ class Event extends Model
     {
         // Templates (ET01) are never shown or used as events.
         static::addGlobalScope('template', fn (Builder $query) => $query->where('events.is_template', static::class === EventTemplate::class));
+        // Who is entered as organiser (V14): only itself, unless the person may edit all events.
+        static::saving(fn (Event $event) => Organisers::guard($event));
         // A new date for the reserve places means a new reminder (WL06).
         static::updating(function (Event $event) {
             if ($event->isDirty('reserve_reminder_on')) {
@@ -116,13 +123,25 @@ class Event extends Model
 
     protected function casts(): array
     {
-        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class, 'deferrals_held' => 'boolean'];
+        return ['starts_at' => 'datetime', 'ends_at' => 'datetime', 'registration_binding' => 'boolean', 'bus_booked' => 'boolean', 'bus_seats' => 'integer', 'age_reference_date' => 'date', 'is_template' => 'boolean', 'public_page' => 'boolean', 'announce_at' => 'datetime', 'registration_opens_at' => 'datetime', 'registration_closes_at' => 'datetime', 'status_checked_at' => 'datetime', 'answers_until' => 'date', 'reserve_reminder_on' => 'date', 'reserve_auto_release' => 'boolean', 'reserve_reminded_at' => 'datetime', 'reminder_days_before' => 'array', 'cancellation_text' => OneText::class, 'deferrals_held' => 'boolean', 'recurrence_date' => 'date'];
     }
 
     /** @return BelongsTo<EventSeries, $this> */
     public function series(): BelongsTo
     {
         return $this->belongsTo(EventSeries::class, 'event_series_id');
+    }
+
+    /** @return BelongsTo<Person, $this> the person who organises the event (V14) */
+    public function organiser(): BelongsTo
+    {
+        return $this->belongsTo(Person::class, 'organiser_id');
+    }
+
+    /** @return BelongsTo<EventRecurrence, $this> the recurring dates the event is one of (V14) */
+    public function recurrence(): BelongsTo
+    {
+        return $this->belongsTo(EventRecurrence::class, 'recurrence_id');
     }
 
     /** @return HasMany<EventRole, $this> in their order (V4) */

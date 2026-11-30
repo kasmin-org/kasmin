@@ -14,9 +14,9 @@ use App\Models\CostCenter;
 use App\Models\Fund;
 use App\Models\JournalEntry;
 use App\Models\JournalLine;
+use App\Models\Organisation;
 use App\Models\Period;
 use App\Models\Person;
-use App\Models\Supplier;
 use App\Support\Accounting\Accounting;
 use App\Support\Accounting\Deferrals;
 use App\Support\Accounting\Journal;
@@ -91,6 +91,7 @@ class JournalEntryResource extends Resource
         $isFund = fn ($get) => Account::query()->whereKey((int) $get('account'))->value('system_key') === 'funds';
         $isPersonal = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PERSONAL, true);
         $isPerSupplier = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PER_SUPPLIER, true);
+        $isPerOrganisation = fn ($get) => in_array(Account::query()->whereKey((int) $get('account'))->value('system_key'), Journal::PER_ORGANISATION, true);
 
         return [
             BookingDate::make('date', __('accounting.date'))->required()->default(now()),
@@ -116,7 +117,10 @@ class JournalEntryResource extends Resource
                     ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($query) => $query->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
                     ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
                 Select::make('supplier_id')->label(__('accounting.suppliers.singular'))->visible($isPerSupplier)->searchable()
-                    ->options(fn () => Supplier::query()->orderBy('name')->pluck('name', 'id')->all()),
+                    ->options(fn () => Organisation::query()->suppliers()->orderBy('name')->pluck('name', 'id')->all()),
+                // Instead of a person: an organisation of the address book on its receivables and credits (V11).
+                Select::make('organisation_id')->label(__('organisations.singular'))->visible($isPerOrganisation)->searchable()
+                    ->options(fn () => Organisation::query()->customers()->orderBy('name')->pluck('name', 'id')->all()),
                 TextInput::make('text')->label(__('accounting.line_text'))->maxLength(250)->columnSpan(['md' => 2]),
             ]),
             Text::make(__('accounting.entry_hint')),
@@ -142,7 +146,7 @@ class JournalEntryResource extends Resource
                 ->query(fn (Builder $query, array $data) => filled($data['value'] ?? null) ? $query->whereHas('lines', fn ($l) => $l->where('account_id', $data['value'])) : $query),
         ])->recordActions([
             Action::make('lines')->label(__('accounting.show'))->icon('heroicon-o-eye')->color('gray')->modalSubmitAction(false)
-                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.event', 'lines.deferredAccount'),
+                ->modalContent(fn (JournalEntry $record) => new HtmlString(view('filament.accounting.entry', ['entry' => $record->load('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.supplier', 'lines.organisation', 'lines.event', 'lines.deferredAccount'),
                     'by' => Person::query()->find($record->created_by_id)])->render())),
             // Auditors too: the receipt belongs to the booking (the view is logged).
             Action::make('receipt')->label(__('statements.receipt.show'))->icon('heroicon-o-paper-clip')->color('gray')

@@ -91,7 +91,7 @@ class FixedAssetsApiTest extends TestCase
         $this->assertSame(['Big tent', '1.200,00 €', '250,00 €', '950,00 €'], [$report['rows'][0][0], $report['rows'][0][6], $report['rows'][0][7], $report['rows'][0][9]]);
 
         // An invoice on the asset account registers the asset.
-        $this->withToken($token)->postJson($this->url('/suppliers'), ['name' => 'Tent Rental Ltd'])->assertCreated();
+        $this->withToken($token)->postJson('/api/v1/organisations', ['is_supplier' => true, 'name' => 'Tent Rental Ltd'])->assertCreated();
         $this->withToken($token)->postJson($this->url('/supplier-invoices'), ['supplier' => 'Tent Rental Ltd', 'number' => 'T-15', 'issued_on' => '2027-04-01', 'amount' => 600,
             'account' => 'Equipment (fixed assets)', 'text' => 'Kitchen tent', 'asset' => ['useful_life_years' => 3]])->assertCreated();
         $kitchen = FixedAsset::query()->where('name', 'Kitchen tent')->firstOrFail();

@@ -48,7 +48,7 @@ Eingesendete Daten werden verschlüsselt und gelöscht, sobald sie ausgeführt, 
 ### Adresse und Minderjährige
 
 **Adresse** (*Adresse abfragen*: *Nein* – die Vorgabe –, *Optional* oder *Pflicht*; für Formulare der Arten *Für eine
-Veranstaltung anmelden* und *Antrag*, seit 0.35). Das Formular fragt dann nach Straße, Postleitzahl und Ort (und einem Land in
+Veranstaltung anmelden* und *Antrag*, seit 0.37). Das Formular fragt dann nach Straße, Postleitzahl und Ort (und einem Land in
 zwei Buchstaben, leer für das eigene Land). Optional heißt: alle drei oder keines. Die Adresse wird zur **Adresse der Person**:
 Eine neue Person bekommt sie, eine bekannte Person (E-Mail-Adresse und Name) ohne Adresse bekommt sie, eine bekannte Person mit
 Adresse behält ihre – ein öffentliches Formular überschreibt nie Daten. Mit der Adresse stehen Rechnungen von Personen, die sich

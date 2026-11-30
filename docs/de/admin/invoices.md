@@ -144,7 +144,7 @@ IBAN, Betrag und Referenz automatisch aus.
 
 Für alles, was keine Rate einer Veranstaltung ist – ein Lager-T-Shirt, ein verlorener Schlüssel, Zelte, die eine andere Gruppe
 ausborgt –, schreibt *Buchhaltung → Rechnungen → Einzelrechnung* einen **Entwurf** für eine Person – oder, mit *Rechnung an: eine
-Organisation*, für eine Firma, einen Veranstalter oder eine Gemeinde aus dem [Adressbuch](organisations.md) (seit 0.35) –: die
+Organisation*, für eine Firma, einen Veranstalter oder eine Gemeinde aus dem [Adressbuch](organisations.md) (seit 0.37) –: die
 Empfängerin bzw. den Empfänger und beliebig viele Positionen mit Beschreibung und Betrag. Prüfen Sie ihn und verwenden Sie dann
 *Ausstellen und senden* wie bei jeder anderen Rechnung. Dasselbe geht über REST (`POST /invoices` mit `payer` oder `organisation`)
 und MCP (`create_invoice`).

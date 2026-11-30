@@ -15,7 +15,7 @@ Money that a member of the team paid out of their own pocket is not a supplier i
 
 ## 1. Suppliers
 
-Suppliers are entries of the **address book** (since 0.35; *Accounting → Address book*, see
+Suppliers are entries of the **address book** (since 0.37; *Accounting → Address book*, see
 [Address book](organisations.md)) – the same list as the organisations that get invoices, so a municipality that rents
 the hall and pays for a performance is one entry. A supplier is an entry with *Supplier* switched on; the form of an
 invoice offers only those and makes a new one with the *+* next to the field. Entering a supplier invoice for an entry

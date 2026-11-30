@@ -316,7 +316,7 @@ Scopes `finance:read` / `finance:write`.
   wird; `null` bei Positionen, die nach den Regeln für Veranstaltungen und Mitgliedsbeiträge gebucht werden. Die Positionen einer
   Gutschrift spiegeln ihre Rechnung: `amount`, `gross` und `discount` mit umgekehrtem Vorzeichen.
 - `POST /invoices` schreibt eine **Einzelrechnung** als Entwurf, wie *Einzelrechnung*: `payer` (öffentliche ID der Person) –
-  oder stattdessen `organisation` (Nummer oder genauer Name einer Organisation aus dem [Adressbuch](organisations.md), seit 0.35;
+  oder stattdessen `organisation` (Nummer oder genauer Name einer Organisation aus dem [Adressbuch](organisations.md), seit 0.37;
   genau eines der beiden) – und `lines` (1 bis 50) mit `description`, `amount` und optional `revenue_account` (ID oder genauer Name eines Ertragskontos;
   Vorgabe *Sonstige Einnahmen*) und `cost_center` (ID oder genauer Name; Vorgabe die Standard-Kostenstelle des Kontos, sonst die
   Standard-Kostenstelle). Die Antwort ist der Entwurf; ausgestellt wird er mit `POST /invoices/{number}/issue`. MCP: `create_invoice`.
@@ -504,13 +504,13 @@ Beispiel: `POST /expense-claims/pay` mit `{"claims": [12, 13], "account": "bank"
 Scopes `finance:read` / `finance:write`. Siehe [Eingangsrechnungen](supplier-invoices.md). Lieferant:innen werden mit ID oder
 genauem Namen angesprochen; IBANs erscheinen nur maskiert.
 
-- Lieferant:innen sind Einträge im Adressbuch (seit 0.35, auch ohne Buchhaltung; siehe [Adressbuch](organisations.md)):
+- Lieferant:innen sind Einträge im Adressbuch (seit 0.37, auch ohne Buchhaltung; siehe [Adressbuch](organisations.md)):
   `GET /organisations` (`kind` = `supplier` oder `customer`, `active`, `search`): mit `receivable`, `payable` (`open`, wie bisher:
   was ihr noch geschuldet wird) und `invoices` (ihre Anzahl), `GET /organisations/{Nummer oder Name}`, `POST /organisations`
   (`name`, `is_supplier` und/oder `is_customer`, `contact_person`, `address`, `email`, `postal_mail`, `vat_id`, `iban`, `bic`,
   `customer_number`, `note`, `active`), `PATCH /organisations/{id}` (nur die gesendeten Felder; `iban` `null` entfernt sie),
   `DELETE /organisations/{id}` (nur ohne Rechnungen, Eingangsrechnungen, Zahlungen und Buchungen – sonst `active` `false`).
-  **BREAKING (0.35):** `/accounting/suppliers` gibt es nicht mehr.
+  **BREAKING (0.37):** `/accounting/suppliers` gibt es nicht mehr.
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in Seiten,
   die früheste Fälligkeit zuerst, mit den `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
   `due_on`, `amount`, `account`, `cost_center`, `event` = öffentliche ID der Veranstaltung, für die sie ist, `text`; sofort gebucht, ohne Datei).
@@ -605,7 +605,7 @@ Scopes `mail:read` / `mail:write`.
   `POST /mailings/{number}/release` (bittet um die Freigabe, außer das Token hat `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – das Mailprotokoll mit dem gespeicherten Text. **Persönliche Links zur Anmeldung und zur
   Freigabe sind nie Teil der Antwort**: Gespeicherte Mails enthalten einen Platzhalter, der Link entsteht erst beim Senden einer Mail.
-- Briefe für Personen ohne E-Mail ([Briefe](letters.md), seit 0.35; `mail:*` oder `finance:*`): `GET /letters` (`status` =
+- Briefe für Personen ohne E-Mail ([Briefe](letters.md), seit 0.37; `mail:*` oder `finance:*`): `GET /letters` (`status` =
   `print` (Vorgabe), `printed`, `held`, `all`) – der Druckstapel mit der Anschrift, mit der jeder Brief gedruckt wird;
   `GET /letters/pdf` (`ids`, Vorgabe alle wartenden) – ein PDF fürs Fensterkuvert, markiert nichts; `POST /letters/printed`
   (`ids`, `printed` true/false) markiert sie als gedruckt oder legt sie zurück. `GET /labels` (`people:read`: `people` = öffentliche

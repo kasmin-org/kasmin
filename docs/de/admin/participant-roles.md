@@ -3,7 +3,7 @@
 *Veranstaltungen → Veranstaltung bearbeiten → Rollen, Plätze und Altersgrenzen.* Wer an einer Veranstaltung teilnimmt, nimmt
 **in einer Rolle** teil. Eine Rolle hat einen **freien Namen** – *Kind*, *Visionssuchende*, *Unterstützende*, *Reiter:in*,
 *Zu Fuß*, *Küche* –, und eine Veranstaltung hat so viele Rollen, wie sie braucht, jede mit eigenem Preis, eigenen Plätzen und
-Altersgrenzen. Seit Version 0.35 sind die Rollen nicht mehr die vier festen Rollen früherer Versionen; diese vier sind jetzt
+Altersgrenzen. Seit Version 0.38 sind die Rollen nicht mehr die vier festen Rollen früherer Versionen; diese vier sind jetzt
 **Vorlagen**.
 
 ```
@@ -94,7 +94,7 @@ kennt: die Vorlagen und die Rollen aller Veranstaltungen und Vorlagen, jede einm
 
 ## Installationen früherer Versionen
 
-Das Update auf 0.35 benennt die Rollen jeder Veranstaltung und Vorlage in der Sprache der Installation und gibt ihnen ihre Art:
+Das Update auf 0.38 benennt die Rollen jeder Veranstaltung und Vorlage in der Sprache der Installation und gibt ihnen ihre Art:
 
 | Rolle vorher | Name (Deutsch / Englisch) | Art | Gäste melden sich darin an |
 |---|---|---|---|
@@ -127,5 +127,5 @@ Alles andere bleibt: Preise, Plätze, Runden, die Automation *Saison starten* un
   `list_participants`, `get_event_list`, `save_registration_rounds`, `create_division`, `get_statistics` und
   `get_age_group_members`.
 
-**Breaking (0.35):** Rollen antworten nicht mehr mit `role` = `child` usw.: Die Veranstaltung nennt `id` und `name`, Teilnahmen,
+**Breaking (0.38):** Rollen antworten nicht mehr mit `role` = `child` usw.: Die Veranstaltung nennt `id` und `name`, Teilnahmen,
 Webhooks (`participation.*`) und Listen nennen die Rolle mit ihrem Namen.

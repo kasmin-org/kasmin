@@ -41,7 +41,7 @@ Ohne Runden hängt die Anmeldung nur vom Status ab. Mit Runden für eine Rolle:
 | Runde | Was passiert |
 |---|---|
 | Wiederkehrende | Personen, die bei der vorigen Veranstaltung der Reihe in dieser Rolle dabei waren, bekommen ein Angebot (das Alter muss passen) |
-| Auswahl | Personen mit mindestens *n* Teilnahmen in der Reihe in einer Rolle der Art *Teilnahme* (vor 0.35: als Kind; siehe [Teilnehmerrollen](participant-roles.md)) bekommen Angebote: zuerst das Vorjahr, dann die Anzahl der Teilnahmen, dann die früheste Anmeldung; auf Wunsch nur Mitglieder einer Gruppe |
+| Auswahl | Personen mit mindestens *n* Teilnahmen in der Reihe in einer Rolle der Art *Teilnahme* (vor 0.38: als Kind; siehe [Teilnehmerrollen](participant-roles.md)) bekommen Angebote: zuerst das Vorjahr, dann die Anzahl der Teilnahmen, dann die früheste Anmeldung; auf Wunsch nur Mitglieder einer Gruppe |
 | Warteliste | ab ihrem Beginn werden freie Plätze der Warteliste angeboten |
 | Offen für alle | Plätze werden direkt vergeben; davor kommen neue Anmeldungen auf die Warteliste |
 

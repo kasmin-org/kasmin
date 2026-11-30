@@ -3,7 +3,7 @@
 Not everybody who pays the organisation or sends it an invoice is a person. A firm books the riding club for its summer
 party, an organiser pays the choir for a concert, the municipality pays for the children's programme at the town
 festival – and the camp house, the bus company and the shop for tents send invoices. Kasmin keeps all of them in **one
-address book** of organisations (since 0.35; before, the suppliers of the supplier invoices had a list of their own).
+address book** of organisations (since 0.37; before, the suppliers of the supplier invoices had a list of their own).
 
 An entry of the address book is
 
@@ -148,7 +148,7 @@ Scopes `finance:read` / `finance:write`, also without the accounting. Fields of 
 `customer_number`, `note`, `active`; answers also have `receivable`, `payable` (and `open` = `payable`, as before),
 `invoices` (supplier invoices), `customer_invoices` and `deletable`.
 
-**Changed in 0.35 (BREAKING):** `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{supplier}` and the MCP
+**Changed in 0.37 (BREAKING):** `GET|POST /accounting/suppliers`, `PATCH|DELETE /accounting/suppliers/{supplier}` and the MCP
 tools `list_suppliers`, `create_supplier`, `update_supplier`, `delete_supplier` are gone – use the endpoints and tools of
 the address book. `POST /organisations` needs `is_supplier` or `is_customer`. The update made every supplier of before an
 organisation that is a supplier (same number, name, IBAN and customer number); supplier invoices, their payments and

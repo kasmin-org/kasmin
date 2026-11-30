@@ -12,7 +12,7 @@ use Illuminate\Support\Collection;
 use RuntimeException;
 
 /**
- * Address labels (V10, 0.35): name and address of chosen people, of the members of a group or of the letters to print, on
+ * Address labels (V10, 0.37): name and address of chosen people, of the members of a group or of the letters to print, on
  * A4 sheets of common labels without margins. A sheet that was used in part goes on from a start label. People without
  * an address are left out and counted.
  */

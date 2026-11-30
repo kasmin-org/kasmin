@@ -2,7 +2,7 @@
 
 *Events → edit event → Roles, places and age limits.* Everybody who takes part in an event takes part **in a role**. A role
 has a **free name** – *Child*, *Vision seeker*, *Supporter*, *Rider*, *On foot*, *Kitchen* –, and an event has as many roles as
-it needs, each with its own price, places and age limits. Since version 0.35 the roles are no longer the four fixed ones of
+it needs, each with its own price, places and age limits. Since version 0.38 the roles are no longer the four fixed ones of
 earlier versions; those four are **templates** now.
 
 ```
@@ -89,7 +89,7 @@ and the roles of all events and event templates, each once with its newest name.
 
 ## Installations of earlier versions
 
-The update to 0.35 names the roles of every event and template in the language of the installation and gives them their kind:
+The update to 0.38 names the roles of every event and template in the language of the installation and gives them their kind:
 
 | Role before | Name (German / English) | Kind | Guests register in it |
 |---|---|---|---|
@@ -122,5 +122,5 @@ Everything else stays as it was: prices, places, rounds, the automation *Start s
   `list_participants`, `get_event_list`, `save_registration_rounds`, `create_division`, `get_statistics` and
   `get_age_group_members`.
 
-**Breaking (0.35):** roles no longer answer with `role` = `child` etc.: the event lists `id` and `name`, participations,
+**Breaking (0.38):** roles no longer answer with `role` = `child` etc.: the event lists `id` and `name`, participations,
 webhooks (`participation.*`) and lists name the role by its name.

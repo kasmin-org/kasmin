@@ -46,7 +46,7 @@ Submitted data is encrypted and deleted once it is carried out, declined or expi
 ### Address and minors
 
 **Address** (*Ask for the address*: *No* – the default –, *Optional* or *Required*; for forms of the kinds *Register for an
-event* and *Application*, since 0.35). The form then asks for street, postal code and town (and a country in two letters,
+event* and *Application*, since 0.37). The form then asks for street, postal code and town (and a country in two letters,
 empty for the own country). Optional means: all three or none. The address becomes the **address of the person**: a new
 person gets it, a known person (e-mail address and name) without an address gets it, a known person with an address keeps
 its own – a public form never overwrites data. With the address, invoices of people who registered through a form have the

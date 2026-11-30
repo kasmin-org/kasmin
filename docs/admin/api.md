@@ -305,7 +305,7 @@ Scopes `finance:read` / `finance:write`.
   invoice is booked on; `null` for lines that are booked by the rules of events and membership fees. The lines of a
   credit note mirror its invoice: `amount`, `gross` and `discount` with the opposite sign.
 - `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person) –
-  or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md), since 0.35;
+  or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md), since 0.37;
   exactly one of the two) – and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
   account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
   else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
@@ -482,13 +482,13 @@ Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank"
 Scopes `finance:read` / `finance:write`. See [Supplier invoices](supplier-invoices.md). Suppliers are named by id or exact
 name; IBANs are only shown masked.
 
-- Suppliers are entries of the address book (since 0.35, also without the accounting; see [Address book](organisations.md)):
+- Suppliers are entries of the address book (since 0.37, also without the accounting; see [Address book](organisations.md)):
   `GET /organisations` (`kind` = `supplier` or `customer`, `active`, `search`): with `receivable`, `payable` (`open`, as before:
   what is still owed to it) and `invoices` (their number), `GET /organisations/{id or name}`, `POST /organisations` (`name`,
   `is_supplier` and/or `is_customer`, `contact_person`, `address`, `email`, `postal_mail`, `vat_id`, `iban`, `bic`,
   `customer_number`, `note`, `active`), `PATCH /organisations/{id}` (only the fields sent; `iban` `null` removes it),
   `DELETE /organisations/{id}` (only without invoices, supplier invoices, payments and bookings – otherwise `active` `false`).
-  **BREAKING (0.35):** `/accounting/suppliers` is gone.
+  **BREAKING (0.37):** `/accounting/suppliers` is gone.
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in
   pages, the earliest due first, with the `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
   `due_on`, `amount`, `account`, `cost_center`, `event` = public id of the event it is for, `text`; booked at once, without the file).
@@ -580,7 +580,7 @@ Scopes `mail:read` / `mail:write`.
   `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – the mail log with the stored text. **Personal login and approval
   links are never part of the answer**: stored mails hold a placeholder, the link is only made when a mail is sent.
-- Letters for people without e-mail ([Letters](letters.md), since 0.35; `mail:*` or `finance:*`): `GET /letters` (`status` =
+- Letters for people without e-mail ([Letters](letters.md), since 0.37; `mail:*` or `finance:*`): `GET /letters` (`status` =
   `print` (default), `printed`, `held`, `all`) – the print queue with the address each letter is printed with;
   `GET /letters/pdf` (`ids`, default all waiting) – one PDF for window envelopes, marks nothing; `POST /letters/printed`
   (`ids`, `printed` true/false) marks them as printed or puts them back. `GET /labels` (`people:read`: `people` = public ids,

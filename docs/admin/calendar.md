@@ -46,7 +46,7 @@ Like every right it counts **for 180 days after the end of an event** (*Administ
 access after the end*), then the event is no longer one of its own.
 
 The installation has the standard role **Event organiser**: *counts for own events only*, *People: view*, *Events: edit*,
-*May create own events*. The update to 0.35 adds it to existing installations (an own role with the same name keeps its
+*May create own events*. The update to 0.36 adds it to existing installations (an own role with the same name keeps its
 name, the new one gets a number). Like every role it can be changed or given through a [group](roles.md#roles-through-groups):
 
 ```

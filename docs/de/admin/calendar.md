@@ -48,7 +48,7 @@ Wie jedes Recht gilt es **bis 180 Tage nach dem Ende einer Veranstaltung** (*Adm
 Veranstaltungen: Tage Zugriff nach dem Ende*), danach ist die Veranstaltung keine eigene mehr.
 
 Die Installation hat die Standardrolle **Veranstalter:in**: *gilt nur für eigene Veranstaltungen*, *Personen: Ansehen*,
-*Veranstaltungen: Bearbeiten*, *Darf eigene Veranstaltungen anlegen*. Das Update auf 0.35 legt sie in bestehenden
+*Veranstaltungen: Bearbeiten*, *Darf eigene Veranstaltungen anlegen*. Das Update auf 0.36 legt sie in bestehenden
 Installationen an (eine eigene Rolle mit demselben Namen behält ihn, die neue bekommt eine Nummer). Wie jede Rolle lässt sie
 sich ändern oder über eine [Gruppe](roles.md#rollen-über-gruppen) vergeben:
 

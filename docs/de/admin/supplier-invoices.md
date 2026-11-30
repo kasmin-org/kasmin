@@ -15,7 +15,7 @@ Geld, das jemand aus dem Team aus eigener Tasche ausgelegt hat, ist keine Eingan
 
 ## 1. Lieferant:innen
 
-Lieferant:innen sind Einträge im **Adressbuch** (seit 0.35; *Buchhaltung → Adressbuch*, siehe [Adressbuch](organisations.md)) –
+Lieferant:innen sind Einträge im **Adressbuch** (seit 0.37; *Buchhaltung → Adressbuch*, siehe [Adressbuch](organisations.md)) –
 dieselbe Liste wie die Organisationen, die Rechnungen bekommen; eine Gemeinde, die den Saal vermietet und einen Auftritt
 bezahlt, ist also ein Eintrag. Eine Lieferant:in ist ein Eintrag mit eingeschaltetem *Lieferant:in*; das Formular einer
 Rechnung bietet nur diese an und legt mit dem *+* neben dem Feld eine neue an. Wird für einen Eintrag, der nur Kund:in ist,

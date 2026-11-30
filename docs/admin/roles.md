@@ -165,7 +165,7 @@ Own events are events
 - the role was assigned for (*Person → Roles → Event*),
 - the person takes part in in a role of the kind *care* or *team* ([Participant roles](participant-roles.md)), e.g. as team
   member or junior counsellor. Somebody who only registered itself does not count until the team confirms it, and
-- the person **organises** (field *Organiser* of the event, 0.35) – for the areas *Events* and *People* only; *Safety*,
+- the person **organises** (field *Organiser* of the event, 0.36) – for the areas *Events* and *People* only; *Safety*,
   *Finance* and the others need the role for the event or a confirmed place in the team.
 
 They count until 180 days after the end (*Administration → Organisation → Own events: days of access after the end*). People with such a role see these events, their participants and the legal guardians of these,

@@ -478,7 +478,12 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   `POST /advances/{id}/write-off/cancel` die Ausbuchung einer Abrechnung (Vier-Augen wie beim Ausbuchen; MCP
   `cancel_advance_write_off`). Beide buchen heute in die Gegenrichtung, in einer offenen Periode, und der Vorschuss ist wieder um
   den Betrag offen – auch ein abgerechneter. Protokolliert (`accounting.advance_return_cancelled`,
-  `accounting.advance_write_off_cancelled`); `422`, wenn es nichts zu stornieren gibt. **Zu viel** an eine Person überwiesen:
+  `accounting.advance_write_off_cancelled`); `422`, wenn es nichts zu stornieren gibt. Rückzahlung stornieren: mit eingeschaltetem
+  Vier-Augen-Prinzip nicht durch die Person mit dem Vorschuss oder die, die die Rückzahlung erfasst hat (`422`); solange die Person
+  eine offene Rest-Auslage aus dem Vorschuss hat, nur mit `confirm: true` (sonst `422` mit ihrem Betrag).
+  `POST /advances/{id}/cancel` (MCP `cancel_advance`) storniert einen irrtümlich ausgegebenen Vorschuss, solange er keine Belege,
+  Rückzahlungen oder Ausbuchung hat: heute in die Gegenrichtung gebucht, eine Zeile des Kontoauszugs, die er bestätigt hat, ist wieder
+  offen, der Vorschuss ist geschlossen (`cancelled_on`; protokolliert als `accounting.advance_cancelled`; sonst `422`). **Zu viel** an eine Person überwiesen:
   `POST /accounting/outgoing-payments/{id}/book` mit `kind` `overpaid`, `person` (öffentliche ID), `bookings` (IDs der Buchungen,
   die zur Zeile gehören, z. B. die Auszahlung; auch leer) und `text` – der Unterschied wird ein Vorschuss an die Person, die Zeile
   ist zugeordnet.

@@ -25,6 +25,7 @@ seine Korrektur (genau das prüft die Rechnungsprüfung). Ein Fehler wird mit ei
 | Eine Rechnung mit falschem Betrag oder falscher zahlender Person | *Stornieren* – eine Gutschrift mit eigener Nummer, die die Rechnung nennt – und eine neue Rechnung; ein einmal versendetes PDF bleibt, wie es ist | *Finanzen → Rechnungen → Stornieren* ([Rechnungen](invoices.md)) |
 | Eine Zahlung der falschen Rechnung zugeordnet | der richtigen zuordnen: Kasmin bucht die Umbuchung am Tag der Änderung | *Finanzen → Zahlungen* ([Rechnungen](invoices.md)) |
 | Eine Rückzahlung eines Vorschusses irrtümlich erfasst (es kam kein Geld zurück) | **Rückzahlung stornieren** | *Buchhaltung → Vorschüsse → … → Rückzahlung stornieren* (unten) |
+| Ein Vorschuss irrtümlich ausgegeben (falsche Person oder falscher Betrag, z. B. *zu viel überwiesen* für die falsche Person gebucht) | **Vorschuss stornieren** – nur solange er keine Belege, Rückzahlungen oder Ausbuchung hat | *Buchhaltung → Vorschüsse → … → Vorschuss stornieren* (unten) |
 | Eine Ausbuchung eines Vorschusses, und der Beleg taucht doch auf | **Ausbuchung stornieren**, dann den Beleg eintragen und neu abrechnen | *Buchhaltung → Vorschüsse → … → Ausbuchung stornieren* (unten) |
 | Eine Zahlung einer Eingangsrechnung, die nicht stattgefunden hat | *Zahlung stornieren* (nicht mehr, sobald der Kontoauszug sie bestätigt) | *Buchhaltung → Eingangsrechnungen* ([Eingangsrechnungen](supplier-invoices.md)) |
 | Eine Zeile des Kontoauszugs der falschen Buchung zugeordnet | *Zurücksetzen* – die Zeile ist wieder offen, ihre Buchungen bleiben | *Buchhaltung → Zahlungsausgänge* ([Bankabgleich](bank-reconciliation.md)) |
@@ -41,14 +42,22 @@ steht in der laufenden.
 
 - **Rückzahlung stornieren** – die Rückzahlung wählen (Datum, Betrag, Belegnummer). Kasmin bucht sie heute in die Gegenrichtung:
   *Vorschüsse* der Person an *Kassa* (oder *Bank*). Der Vorschuss ist wieder um den Betrag offen, auch wenn er schon abgerechnet
-  war; die Belegnummer lässt sich für die echte Rückzahlung wieder verwenden.
+  war; die Belegnummer lässt sich für die echte Rückzahlung wieder verwenden. Mit eingeschaltetem Vier-Augen-Prinzip storniert eine
+  zweite Person: nicht die Person mit dem Vorschuss und nicht die, die die Rückzahlung erfasst hat. Waren die Belege mehr als der
+  Vorschuss und hat die Person die **Rest-Auslage** noch offen (freigegeben, nicht ausgezahlt), sagt das der Dialog mit dem Betrag
+  und verlangt das Häkchen *Ja, die Rückzahlung trotzdem stornieren*: Die Auslage bleibt und würde ausgezahlt, obwohl die Person die
+  Rückzahlung wieder schuldet – lehnen Sie sie zuerst ab, wenn sie nicht mehr geschuldet ist.
+- **Vorschuss stornieren** – für einen irrtümlich ausgegebenen Vorschuss, solange er keine Belege, Rückzahlungen oder Ausbuchung hat.
+  Die Ausgabe wird heute in die Gegenrichtung gebucht (*Kassa* oder *Bank* / *Vorschüsse* der Person); eine Zeile des Kontoauszugs,
+  die sie bestätigt hat (z. B. von *zu viel überwiesen*), ist wieder offen und lässt sich für die richtige Person neu buchen. Der
+  Vorschuss ist geschlossen (*storniert am*) und nimmt keine Belege mehr an. Dieselben Rechte wie beim Ausgeben eines Vorschusses.
 - **Ausbuchung stornieren** – die Ausbuchung der Abrechnung (ein Aufwand) wird heute in die Gegenrichtung gebucht; der Vorschuss ist
   wieder um den Betrag offen und kann neu abgerechnet werden, z. B. mit dem aufgetauchten Beleg. Mit eingeschaltetem
   [Vier-Augen-Prinzip](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip) wie beim Ausbuchen selbst: nicht durch die
   Person, die den Vorschuss hat, und nicht durch die, die ihn ausgegeben hat. Wurde ein Vorschuss nach einer stornierten Rückzahlung
   ein zweites Mal ausgebucht, zählen beide Ausbuchungen zusammen; *Ausbuchung stornieren* nimmt die letzte zurück.
 
-Beides nur für die Rollen, die *Finanzen* bearbeiten dürfen, und beides steht im Änderungsprotokoll (Kategorie *Finanzen und
+Alle drei nur für die Rollen, die *Finanzen* bearbeiten dürfen, und alle stehen im Änderungsprotokoll (Kategorie *Finanzen und
 Buchhaltung*).
 
 Beispiel (erfundene Zahlen, ein Test von Kasmin): Sam bekommt am 1. Juli 300,00 bar, Belege über 227,50 sind freigegeben – 72,50
@@ -65,7 +74,8 @@ ist −250,00 (227,50 + 22,50). Am 25. Juli taucht der Beleg auf: *Ausbuchung st
 Ausgaben 22,50*, das Ergebnis ist wieder −227,50 und der Vorschuss mit 22,50 offen; der Beleg über 22,50 wird eingetragen und
 freigegeben, und der Vorschuss wird ohne Rest abgerechnet.
 
-Über REST und MCP: `POST /advances/{id}/returns/{entry}/cancel` (`cancel_advance_return`) und
+Über REST und MCP: `POST /advances/{id}/returns/{entry}/cancel` (`cancel_advance_return`; mit offener Rest-Auslage nur mit
+`confirm: true`, sonst `422` mit ihrem Betrag), `POST /advances/{id}/cancel` (`cancel_advance`) und
 `POST /advances/{id}/write-off/cancel` (`cancel_advance_write_off`), siehe [API](api.md).
 
 ## 2. Geld ist wirklich falsch geflossen: Die Buchung bleibt, der Unterschied ist offen
@@ -106,6 +116,9 @@ wird mit Grund ausgebucht.
 
 Über REST und MCP: `POST /accounting/outgoing-payments/{id}/book` mit `kind` `overpaid`, `person`, `bookings` und `text`
 (`book_outgoing_payment`).
+
+Für die **falsche Person** oder mit den falschen Buchungen gebucht: *Vorschuss stornieren* (oben) – die Zeile ist wieder offen – und neu
+buchen.
 
 ## 3. Gut zu wissen – und die Grenzen
 

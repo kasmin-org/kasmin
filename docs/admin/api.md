@@ -460,6 +460,11 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   the write-off of a settlement (four-eyes as for the write-off; MCP `cancel_advance_write_off`). Both book the other way round
   today, in an open period, and the advance is open again by the amount – also a settled one. Logged
   (`accounting.advance_return_cancelled`, `accounting.advance_write_off_cancelled`); `422` when there is nothing to cancel.
+  Cancelling a return: with the four-eyes principle on not by the person who has the advance or who recorded the return (`422`);
+  while the person has an open rest claim of the advance only with `confirm: true` (otherwise `422` with its amount).
+  `POST /advances/{id}/cancel` (MCP `cancel_advance`) cancels an advance handed out by mistake while it has no receipts, returns or
+  write-off: booked the other way round today, a line of the bank statement it confirmed is open again, the advance is closed
+  (`cancelled_on`; logged as `accounting.advance_cancelled`; `422` otherwise).
   Money paid **too much** to a person: `POST /accounting/outgoing-payments/{id}/book` with `kind` `overpaid`, `person` (public id),
   `bookings` (ids of the bookings that are part of the line, e.g. the payout; may be empty) and `text` – the difference becomes an
   advance to the person and the line is matched.

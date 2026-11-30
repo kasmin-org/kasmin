@@ -27,7 +27,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **Correcting mistakes with advances (Q15):** *Cancel a return* and *Cancel the write-off* in the menu of an advance book the
   other way round today; the advance is open again by the amount (also a settled one), with the rights and the four-eyes principle
   as when recording; logged. REST `POST /advances/{id}/returns/{entry}/cancel` and `POST /advances/{id}/write-off/cancel`, MCP
-  `cancel_advance_return` and `cancel_advance_write_off`; `returns` of an advance name their `id`.
+  `cancel_advance_return` and `cancel_advance_write_off`; `returns` of an advance name their `id`. With the four-eyes principle on,
+  a return is cancelled by a second person (not the person who has the advance, not the one who recorded the return); while the
+  person has an open rest claim of the advance, only after confirming it (box in the dialog; REST/MCP `confirm: true`).
+- **Cancel an advance handed out by mistake:** *Cancel the advance* while it has no receipts, returns or write-off – booked the other
+  way round today, a line of the bank statement it confirmed (e.g. *paid too much* for the wrong person) is open again, the advance
+  is closed (`cancelled_on`). REST `POST /advances/{id}/cancel`, MCP `cancel_advance`.
 - **Money paid too much to a person (Q15):** a line of the bank statement is booked as *paid too much to a person*: the bookings
   that are part of it (e.g. the payout) and the difference as an advance to the person, given back or settled with the next
   receipts (REST/MCP `kind` `overpaid` of `book_outgoing_payment`).

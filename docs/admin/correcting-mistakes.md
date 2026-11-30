@@ -25,6 +25,7 @@ note or a booking of the difference. Which one depends on one question:
 | An invoice with a wrong amount or payer | *Cancel* – a credit note with its own number that names the invoice – and a new invoice; a PDF once sent stays as it is | *Finance → Invoices → Cancel* ([Invoices](invoices.md)) |
 | A payment assigned to the wrong invoice | assign it to the right one: Kasmin books the move on the day of the change | *Finance → Payments* ([Invoices](invoices.md)) |
 | A return of an advance recorded by mistake (no money came back) | **Cancel a return** | *Accounting → Advances → … → Cancel a return* (below) |
+| An advance handed out by mistake (wrong person or amount, e.g. *paid too much* booked for the wrong person) | **Cancel the advance** – only while it has no receipts, returns or write-off | *Accounting → Advances → … → Cancel the advance* (below) |
 | A write-off of an advance, and the receipt is found after all | **Cancel the write-off**, then enter the receipt and settle anew | *Accounting → Advances → … → Cancel the write-off* (below) |
 | A payment of a supplier invoice that did not happen | *Reverse payment* (not once the bank statement confirms it) | *Accounting → Supplier invoices* ([Supplier invoices](supplier-invoices.md)) |
 | A line of the bank statement matched with the wrong booking | *Reset* – the line is open again, its bookings stay | *Accounting → Outgoing payments* ([Bank reconciliation](bank-reconciliation.md)) |
@@ -40,14 +41,21 @@ period; the report of the closed period stays as it was, and the correction show
 
 - **Cancel a return** – choose the return (date, amount, receipt number). Kasmin books it the other way round today: *Advances*
   of the person to *Cash* (or *Bank*). The advance is open again by the amount, also when it was settled already; the receipt
-  number can be used again for the real return.
+  number can be used again for the real return. With the four-eyes principle on, a second person cancels it: not the person who has
+  the advance, not the one who recorded the return. If the receipts were more than the advance and the person still has the **rest
+  claim** open (approved, not paid out), the dialog says so with the amount and needs the box *Yes, cancel the return anyway*: the
+  claim stays and would be paid out although the person owes the return again – reject it first when it is no longer owed.
+- **Cancel the advance** – for an advance handed out by mistake, while it has no receipts, returns or write-off. The handing out
+  is booked the other way round today (*Cash* or *Bank* / *Advances* of the person); a line of the bank statement it confirmed (e.g.
+  of *paid too much*) is open again and can be booked anew for the right person. The advance is closed (*cancelled on*) and takes
+  no receipts any more. The same rights as for handing out an advance.
 - **Cancel the write-off** – the write-off of the settlement (an expense) is booked the other way round today; the advance is open
   again by the amount and can be settled anew, e.g. with the receipt that was found. With the [four-eyes
   principle](expenses.md#approval-by-a-second-person-four-eyes-principle) on, as for the write-off itself: not by the person who
   has the advance or the one who handed it out. If an advance was written off a second time after a return was cancelled, both
   write-offs count together; *Cancel the write-off* takes back the last one.
 
-Both are only for the roles that may edit *Finance*, and both are in the audit log (category *Finance and accounting*).
+All three are only for the roles that may edit *Finance*, and all are in the audit log (category *Finance and accounting*).
 
 Example (invented numbers, a test of Kasmin): Sam gets 300.00 in cash on 1 July, receipts of 227.50 are approved – 72.50 are
 open. On 12 July a return of 50.00 is recorded for Sam, but it was somebody else's money.
@@ -63,8 +71,9 @@ With the write-off: settled on 20 July with 50.00 back and 22.50 written off (*R
 22.50*, the result is −227.50 again and the advance is open with 22.50; the receipt of 22.50 is entered and approved, and the
 advance is settled with nothing left.
 
-Through REST and MCP: `POST /advances/{id}/returns/{entry}/cancel` (`cancel_advance_return`) and
-`POST /advances/{id}/write-off/cancel` (`cancel_advance_write_off`), see [API](api.md).
+Through REST and MCP: `POST /advances/{id}/returns/{entry}/cancel` (`cancel_advance_return`; with an open rest claim only with
+`confirm: true`, otherwise `422` with its amount), `POST /advances/{id}/write-off/cancel` (`cancel_advance_write_off`) and
+`POST /advances/{id}/cancel` (`cancel_advance`), see [API](api.md).
 
 ## 2. Money really flowed wrongly: the booking stays, the difference is open
 
@@ -103,6 +112,8 @@ reason.
 
 Through REST and MCP: `POST /accounting/outgoing-payments/{id}/book` with `kind` `overpaid`, `person`, `bookings` and `text`
 (`book_outgoing_payment`).
+
+Booked for the **wrong person** or with the wrong bookings: *Cancel the advance* (above) – the line is open again – and book it anew.
 
 ## 3. Good to know – and the limits
 

@@ -8,6 +8,7 @@ use App\Models\NotificationSubscription;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Auth\Permissions;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Notifier;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -66,6 +67,7 @@ class NotificationsTest extends TestCase
         $notifier->event('safety_updates', 'x');
         $this->assertSame(0, $this->mails($treasurer));
         $treasurer->roleAssignments()->toBase()->update(['ends_on' => now()->subDay()->toDateString()]);
+        Permissions::forget(); // rights are worked out once per request (0.39.1); a write past the models counts from the next one
         $notifier->event('payments', 'x');
         $this->assertSame(0, $this->mails($treasurer), 'the role has ended');
     }

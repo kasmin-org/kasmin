@@ -234,6 +234,33 @@ class CostCenterSwitchTest extends TestCase
         $this->assertSame(0, EventSeries::query()->whereIn('name', ['Empty', 'No events'])->count());
     }
 
+    /**
+     * Review 0.42 (F1): the series the events go into is locked and read again when deleting – a cost centre changed since the
+     * preview is the one the lines move onto, a series deleted meanwhile stops the deletion.
+     */
+    public function test_deleting_a_series_takes_the_target_series_as_it_is_now(): void
+    {
+        $this->example();
+        app(CostCenterSwitch::class)->switchOn();
+        $stale = $this->alumni->refresh(); // as the dialog loaded it: cost centre "Alumni weekend"
+        $projects = app(\App\Support\Accounting\CostCenters::class)->forSeries('Projects');
+        EventSeries::query()->whereKey($this->alumni->id)->update(['cost_center_id' => $projects->id]); // changed meanwhile
+
+        $gone = EventSeries::query()->create(['name' => 'Gone']);
+        $staleGone = $gone->refresh();
+        $gone->delete();
+        $this->assertThrows(fn () => app(SeriesDeletion::class)->delete($this->camps->refresh(), $staleGone), AccountingException::class, 'no longer exists');
+        $this->assertNotNull(EventSeries::query()->find($this->camps->id), 'nothing deleted');
+        $this->assertSame($this->camps->id, $this->camp2027->refresh()->event_series_id);
+
+        $done = app(SeriesDeletion::class)->delete($this->camps->refresh(), $stale);
+        $this->assertSame('Projects', $done['cost_center']);
+        $this->assertSame($projects->id, $this->camp2027->refresh()->costCenterId());
+        $this->assertSame(-40000, $this->lines('2027')['Income from events/Projects'] ?? null, 'the lines follow the cost centre the events book on now');
+        $this->assertArrayNotHasKey('Income from events/Summer camp', $this->lines('2027'));
+        $this->assertBalanced();
+    }
+
     /** @param  list<string>  $scopes */
     private function mcp(array $scopes): \Closure
     {

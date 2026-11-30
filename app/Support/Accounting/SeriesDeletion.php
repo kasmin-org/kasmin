@@ -7,6 +7,7 @@ use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Person;
 use App\Support\Audit\Audit;
+use Illuminate\Database\Eloquent\ModelNotFoundException;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -50,7 +51,13 @@ final class SeriesDeletion
     {
         $this->check($series, $into);
         $done = DB::transaction(function () use ($series, $into) {
-            $locked = EventSeries::query()->whereKey($series->id)->lockForUpdate()->firstOrFail();
+            // Both series locked (in the order of their ids, so two deletions at once wait for each other) and read again: the
+            // cost centre of the series the events go into is the one it has now, and that series still exists.
+            $rows = EventSeries::query()->whereKey(array_values(array_filter([$series->id, $into?->id])))->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $locked = $rows->get($series->id) ?? throw (new ModelNotFoundException)->setModel(EventSeries::class, [$series->id]);
+            if ($into !== null) {
+                $into = $rows->get($into->id) ?? throw AccountingException::because('series_into_gone');
+            }
             $to = $this->target($into);
             $from = $locked->cost_center_id !== null ? (int) $locked->cost_center_id : null;
             $moves = $from !== null ? $this->moves->plan($this->events($locked, $from, $to->id)) : [];

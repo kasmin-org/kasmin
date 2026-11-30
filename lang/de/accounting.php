@@ -61,6 +61,7 @@ return [
         'event_cost_center' => '„:event“ bucht auf die Kostenstelle ihrer Reihe, nicht auf :name. Wählen Sie eine Veranstaltung der Kostenstelle der Zeile, oder lassen Sie die Kostenstelle leer.',
         'cost_centers_on' => 'Kostenstellen sind schon eingeschaltet.',
         'series_into_itself' => 'Wählen Sie eine andere Reihe für die Veranstaltungen, oder keine.',
+        'series_into_gone' => 'Die Reihe, in die die Veranstaltungen wechseln sollten, gibt es nicht mehr – bitte neu wählen.',
         'series_in_use' => 'Die Veranstaltungen von „:series“ buchen auf ihre Kostenstelle :center – ordnen Sie sie zuerst einer anderen Reihe zu, dann lässt sie sich löschen.',
         'event_documents' => '„:event“ wird von Eingangsrechnungen oder Auslagen genannt und kann nicht gelöscht werden – sie buchen mit ihr. Lassen Sie sie, oder archivieren Sie sie.',
         'event_booked' => '„:event“ wird von Buchungen genannt und lässt sich nicht löschen – ihre Statistik und Anzahlungen brauchen sie. Lassen Sie sie stehen, oder archivieren Sie sie.',

@@ -62,6 +62,7 @@ return [
         'event_booked' => '“:event” is named by bookings and cannot be deleted – their statistics and deposits need it. Leave it, or archive it.',
         'cost_centers_on' => 'Cost centres are switched on already.',
         'series_into_itself' => 'Choose another series for the events, or none.',
+        'series_into_gone' => 'The series the events should go into no longer exists – choose again.',
         'series_in_use' => 'The events of “:series” book on its cost centre :center – move them to another series first, then delete it.',
         'event_documents' => '“:event” is named by supplier invoices or expense claims and cannot be deleted – they book with it. Leave it, or archive it.',
         'reversed' => 'This booking has already been reversed or is itself a reversal.',

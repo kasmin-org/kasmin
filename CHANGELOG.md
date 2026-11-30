@@ -23,6 +23,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **MCP: `list_letters` and `mark_letters_printed` with the finance scopes alone (0.37):** as REST and the page *To print*
   let the treasurer print the letters about invoices, the tools are now offered with `finance:read`/`finance:write` too
   (showing only those letters), not only with `mail:read`/`mail:write`.
+- **OpenAPI: the choices of the attendance list (0.36):** `columns`, `groups`, `members` and `blank` of
+  `GET /events/{event}/lists/{key}` and `…/export` are now in the document.
 
 ## [0.39.0] - 2026-11-30
 

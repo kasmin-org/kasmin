@@ -29,8 +29,46 @@ class EventMemberships
     /** Registrations that are accepted. */
     public const ACCEPTED = ['registered', 'confirmed', 'attended', 'no_show'];
 
+    /** @var array<string, mixed>|null what typeOf() and isMember() found during a run of the invoices (remembering()) */
+    private static ?array $memo = null;
+
+    /**
+     * Runs $run – a run of the invoices, which asks for every registration of the event again and again – with the types of
+     * the roles and who is a member kept (0.39.1: 300 registrations made 1 400 queries of roles and types each). Nothing in
+     * such a run makes or changes a membership.
+     *
+     * @template T
+     *
+     * @param  callable(): T  $run
+     * @return T
+     */
+    public static function remembering(callable $run): mixed
+    {
+        $outer = self::$memo;
+        self::$memo ??= [];
+        try {
+            return $run();
+        } finally {
+            self::$memo = $outer;
+        }
+    }
+
     /** The membership type the role of the participation makes non-members a member of, or null. */
     public static function typeOf(Participation $participation): ?MembershipType
+    {
+        if (self::$memo !== null) {
+            $key = 'type|'.$participation->event_id.'|'.$participation->role_key;
+            if (! array_key_exists($key, self::$memo)) {
+                self::$memo[$key] = self::findType($participation);
+            }
+
+            return self::$memo[$key];
+        }
+
+        return self::findType($participation);
+    }
+
+    private static function findType(Participation $participation): ?MembershipType
     {
         $role = EventRole::query()->where('event_id', $participation->event_id)->where('role_key', $participation->role_key)->first();
         $type = $role?->event_membership_type_id !== null ? MembershipType::query()->find($role->event_membership_type_id) : null;
@@ -42,6 +80,17 @@ class EventMemberships
     public static function isMember(Person|int $person, Carbon $day): bool
     {
         $date = $day->toDateString();
+        if (self::$memo !== null) {
+            $key = 'member|'.($person instanceof Person ? $person->id : $person).'|'.$date;
+
+            return self::$memo[$key] ??= self::memberOn($person, $date);
+        }
+
+        return self::memberOn($person, $date);
+    }
+
+    private static function memberOn(Person|int $person, string $date): bool
+    {
 
         return Membership::query()->where('person_id', $person instanceof Person ? $person->id : $person)
             ->whereDate('starts_on', '<=', $date)->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', $date))

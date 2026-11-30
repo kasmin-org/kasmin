@@ -17,6 +17,7 @@ use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
 use App\Support\Auth\Logins;
+use App\Support\Finance\Billing;
 use App\Support\Install\Defaults;
 use App\Support\People\EventMemberships;
 use App\Support\People\Guardians;
@@ -147,6 +148,10 @@ class PublicFormMinorsTest extends TestCase
         $sam = Person::query()->where('first_name', 'Sam')->sole();
         $this->assertSame([$sam->id], $mia->guardians()->pluck('people.id')->all());
         $this->assertSame($sam->id, Guardianships::payerOf($mia->refresh())?->id, 'the legal guardian pays from now on');
+        // The registration Sam agreed to is one of the legal guardian now (0.39.1): Sam pays for it and sees it in the portal.
+        $registration = Participation::query()->where('person_id', $mia->id)->sole();
+        $this->assertSame($sam->id, Billing::payer($registration)?->id, 'invoices made from now on are to the legal guardian');
+        $this->assertTrue($registration->visibleInPortal($sam));
         $this->assertSame(['sam.lee@example.org'], Logins::confirmedAddresses($sam), 'the link proved the mailbox: Sam can log in');
         $this->assertSame(['Garden lane 4', 'Hilltown'], [$sam->street, $sam->city], 'the address of the child');
         $this->assertSame(1, Consent::query()->where('person_id', $sam->id)->where('kind', 'guardian_consent')->where('source', 'link')->count());
@@ -354,5 +359,25 @@ class PublicFormMinorsTest extends TestCase
         $this->assertSame(['first_name' => 'Sam', 'last_name' => 'Lee', 'email' => 'sam.lee@example.org'], $pending['answers']['guardian'] ?? null);
         $this->get('/admin/public-submissions')->assertOk()->assertSee('Mia');
         $this->assertSame($form->id, PublicForm::query()->where('slug', 'apply')->value('id'));
+    }
+
+    /**
+     * The public REST API of the forms (for websites) asks what the page asks (0.39.1): the address as the form says and the
+     * legal guardian of a minor – a website could send a minor's registration without one before.
+     */
+    public function test_the_public_api_asks_for_the_address_and_the_legal_guardian_too(): void
+    {
+        $this->form('required');
+        $this->getJson('/api/v1/public/forms/quest')->assertOk()->assertJsonPath('data.ask_address', 'required')->assertJsonPath('data.minors_born_after', '2009-03-01');
+        $mia = ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'birth_date' => '2014-05-05', 'privacy' => true];
+        $address = ['street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown'];
+        $this->postJson('/api/v1/public/forms/quest', $mia)->assertUnprocessable()->assertJsonValidationErrors(['street', 'city', 'guardian_first_name', 'guardian_email', 'guardian_consent']);
+        $this->postJson('/api/v1/public/forms/quest', $mia + $address)->assertUnprocessable()->assertJsonValidationErrors(['guardian_email']);
+        $this->postJson('/api/v1/public/forms/quest', $mia + $address + $this->guardian())->assertStatus(202);
+        $this->confirmSubmission();
+
+        $person = Person::query()->where('first_name', 'Mia')->sole();
+        $this->assertSame('Garden lane 4', $person->street);
+        $this->consentToken(); // the legal guardian is asked, as from the page
     }
 }

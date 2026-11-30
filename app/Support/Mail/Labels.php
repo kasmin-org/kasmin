@@ -18,6 +18,9 @@ use RuntimeException;
  */
 class Labels
 {
+    /** At most this many labels in one PDF (F10); more in parts. Labels are light: 200 take about 1 s. */
+    public static int $perPdf = 200;
+
     /**
      * The sheets: columns × rows of labels of width × height in mm, the sheet's margin at the top (what is left of 297 mm).
      *
@@ -107,7 +110,7 @@ class Labels
         if ($addresses === []) {
             throw new RuntimeException((string) __('letters.labels.none'));
         }
-        Letters::fits(count($addresses)); // F10: at most as many as letters in one PDF
+        Letters::fits(count($addresses), self::$perPdf); // F10
         $perPage = $sheet['columns'] * $sheet['rows'];
         $cells = [...array_fill(0, max(0, min($start, $perPage) - 1), null), ...$addresses];
         Audit::record('labels.printed', null, null, ['count' => count($addresses), 'layout' => $layout, 'about' => $about]);

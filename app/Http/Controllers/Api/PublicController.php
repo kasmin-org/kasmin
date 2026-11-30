@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
+use App\Http\Controllers\PublicFormController;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\FormField;
@@ -10,11 +11,11 @@ use App\Models\PublicForm;
 use App\Support\Auth\ProofOfWork;
 use App\Support\Events\Organisers;
 use App\Support\Events\PublicForms;
-use App\Support\Forms\RegistrationAnswers;
 use App\Support\Language;
 use App\Support\Mail\Newsletter;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
@@ -23,7 +24,7 @@ use Illuminate\Http\Request;
  */
 class PublicController extends Controller
 {
-    public function __construct(private readonly PublicForms $forms, private readonly RegistrationAnswers $answers, private readonly SignUps $signUps) {}
+    public function __construct(private readonly PublicForms $forms, private readonly SignUps $signUps) {}
 
     /**
      * Events with a public page, upcoming, also cancelled ones (status cancelled); filter by series (ids, comma-separated)
@@ -59,7 +60,11 @@ class PublicController extends Controller
             // A question on a custom field is described like a question of its type (V8).
             'fields' => ($this->forms->questions($form)->fields ?? collect())->map(fn (FormField $f) => $f->asAsked())->map(fn (FormField $f) => ['key' => $f->key, 'type' => $f->type, 'label' => $f->label, 'help' => $f->help, 'required' => $f->required, 'choices' => $f->choices()])->values()->all(),
             // V3: the text of the required consent (membership_consent) when the role makes people members for the duration.
-            'membership_consent' => $this->consent($form)]]);
+            'membership_consent' => $this->consent($form),
+            // V9: the address (no, optional, required: street, postal_code, city, country) and, for people born after this day,
+            // a legal guardian (guardian_first_name, guardian_last_name, guardian_email, guardian_consent); null: none asked.
+            'ask_address' => $form->asksAddress() ? $form->ask_address : 'no',
+            'minors_born_after' => PublicForms::asksGuardian($form) ? PublicForms::minorsBornAfter()->toDateString() : null]]);
     }
 
     /**
@@ -67,15 +72,29 @@ class PublicController extends Controller
      *
      * @unauthenticated
      */
+    #[BodyParameter('first_name', 'First name.', required: true, type: 'string')]
+    #[BodyParameter('last_name', 'Last name.', required: true, type: 'string')]
+    #[BodyParameter('email', 'E-mail address; the confirmation link goes there.', required: true, type: 'string')]
+    #[BodyParameter('birth_date', 'Date of birth (not for newsletter and sign-up forms).', type: 'string', format: 'date')]
+    #[BodyParameter('phone', 'Phone number.', type: 'string')]
+    #[BodyParameter('privacy', 'The privacy notice is accepted.', required: true, type: 'boolean')]
+    #[BodyParameter('street', 'Address (ask_address optional or required: street, postal_code and city together).', type: 'string')]
+    #[BodyParameter('postal_code', 'Postal code.', type: 'string')]
+    #[BodyParameter('city', 'Town.', type: 'string')]
+    #[BodyParameter('country', 'Country in two letters, empty for the own country.', type: 'string')]
+    #[BodyParameter('guardian_first_name', 'A minor (born after minors_born_after): first name of the legal guardian.', type: 'string')]
+    #[BodyParameter('guardian_last_name', 'A minor: last name of the legal guardian.', type: 'string')]
+    #[BodyParameter('guardian_email', 'A minor: e-mail address of the legal guardian, who confirms by mail.', type: 'string')]
+    #[BodyParameter('guardian_consent', 'A minor: the legal guardian agrees to the registration and the processing of the data.', type: 'boolean')]
+    #[BodyParameter('membership_consent', 'Required when the form names membership_consent (membership for the duration of the event).', type: 'boolean')]
+    #[BodyParameter('pow', 'The solved proof of work (challenge of GET /public/forms/{slug}).', type: 'string')]
     public function submit(Request $request, string $slug): JsonResponse
     {
         $form = $this->find($slug);
         abort_unless($form->state() === 'open', 403, 'This form is closed.');
         $questions = $this->forms->questions($form);
-        $data = $request->validate([
-            'first_name' => ['required', 'string', 'max:120'], 'last_name' => ['required', 'string', 'max:120'], 'email' => ['required', 'email', 'max:254'], 'phone' => ['nullable', 'string', 'max:40'],
-            'privacy' => ['accepted'],
-        ] + (! in_array($form->kind, ['newsletter', 'signup'], true) ? ['birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01']] : []) + ($questions !== null ? $this->answers->rules($questions) : []));
+        // The same answers as the page of the form (V9): the address as the form says, the legal guardian of a minor.
+        $data = app(PublicFormController::class)->data($request, $questions, true, ! in_array($form->kind, ['newsletter', 'signup'], true), $form);
         if (($consent = $this->consent($form)) !== null) {
             $request->validate(['membership_consent' => ['accepted']]);
             $data['membership_consent'] = $consent; // the text as it is shown (V3)

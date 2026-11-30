@@ -152,7 +152,9 @@ Jeder Termin ist eine eigene Veranstaltung. Ändern Sie ihn wie gewohnt in seine
   Tag jedes Termins bleibt; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins.
 - **Auch Rollen, Preise, Zahlungsplan, Fragen, Anmelderunden, Dokumente und Pauschalen**: in die Termine, für die noch niemand
   angemeldet ist und die keine Rechnungen haben. Termine mit Anmeldungen behalten ihre – mit ihnen haben sich die Leute
-  angemeldet.
+  angemeldet. Ebenso Termine mit einer Pauschale, die jemand hat (seit 0.39.1; eine zugewiesene Pauschale wird nie entfernt,
+  auch wenn die Person nicht angemeldet ist, z. B. ein:e Fahrer:in mit *Kilometergeld*): Die Meldung nennt *Pauschalen sind
+  zugewiesen*.
 
 Abgesagte und vergangene Termine werden nie geändert, ebenso Termine, die die Person nicht bearbeiten darf (z. B. weil sie jetzt
 jemand anderer veranstaltet). Die Meldung nennt, welche Termine unverändert blieben und warum. Beispiel: sechs Abende im Monat,
@@ -231,6 +233,13 @@ Saison wiederholen; beides geht zusammen – den ersten Abend aus der Vorlage an
   inzwischen fällige Erinnerung geht dann hinaus). Beispiel: Anzahlung fällig am 29. Jänner, abgesagt am 2. Februar – keine
   Erinnerung am 5. Februar (7 Tage) und keine am 19. Februar (21 Tage, mit Gebühr); am 20. Februar findet sie doch statt, die
   Erinnerung nach 21 Tagen geht beim nächsten Lauf hinaus.
+  Auch der Vorschlag, den Platz einer unbezahlten Rechnung freizugeben (Automation *Plätze unbezahlter Rechnungen
+  freigeben*), wartet;
+- **die Warteliste ruht** (seit 0.39.1): Eine jetzt stornierte Anmeldung macht einen Platz frei, aber keine Automation bietet
+  ihn an, und ein vor der Absage angebotener Platz lässt sich nicht annehmen (das Portal sagt, dass eine Anmeldung derzeit
+  nicht möglich ist) – das Angebot bleibt bis zu seiner Frist. Beispiel: 20 angemeldet, 3 auf der Warteliste; die
+  Veranstaltung wird abgesagt, zwei Personen stornieren – niemand von der Warteliste bekommt eine Mail über einen Platz einer
+  abgesagten Veranstaltung. Mit *Findet doch statt* bietet die tägliche Prüfung die freien Plätze wieder an;
 - *Findet doch statt* gibt ihr wieder einen Status (z. B. *Anmeldung offen*).
 - Absagen und *Findet doch statt* brauchen *Veranstaltungen: bearbeiten* für die Veranstaltung (auch für die eigenen); Rollen
   der Finanzen, die jede Veranstaltung für ihre Preise öffnen, ändern ihren Status nicht.

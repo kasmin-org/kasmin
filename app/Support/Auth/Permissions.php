@@ -48,7 +48,7 @@ class Permissions
 
     public static function allows(Person $person, string $area, string $level = 'view'): bool
     {
-        foreach (Role::query()->whereIn('key', $person->activeRoleKeys())->get() as $role) {
+        foreach (self::rolesOf($person) as $role) {
             if ($role->ownEventsOnly()) {
                 continue; // counts only where own events are asked for
             }
@@ -84,6 +84,47 @@ class Permissions
      */
     public static function ownEvents(Person $person, string $area = 'events', string $level = 'view', bool $admin = true): array
     {
+        // Asked again and again while a page is drawn – once per date of a recurrence, per field of the event form, per row of
+        // a table: worked out once per request (or job), and again after a change of what it depends on (forget()).
+        $cache = app(self::CACHE);
+        $key = implode('|', [$person->id, $area, $level, $admin ? 1 : 0, now()->toDateString(), self::ownEventDays()]);
+        if (! isset($cache[$key])) {
+            $cache[$key] = self::workOutOwnEvents($person, $area, $level, $admin);
+        }
+
+        return $cache[$key];
+    }
+
+    /**
+     * The roles a person has today, directly or through a group – once per request (or job), like the own events.
+     *
+     * @return list<Role>
+     */
+    private static function rolesOf(Person $person): array
+    {
+        $cache = app(self::CACHE);
+        $key = 'roles|'.$person->id.'|'.now()->toDateString();
+        if (! isset($cache[$key])) {
+            $cache[$key] = array_values(Role::query()->whereIn('key', $person->activeRoleKeys())->get()->all());
+        }
+
+        return $cache[$key];
+    }
+
+    /** The container key of the own events worked out in this request (a scoped binding, AppServiceProvider). */
+    public const CACHE = 'kasmin.own_events';
+
+    /** Forgets the own events worked out so far: an event, a registration, a role or its assignment changed. */
+    public static function forget(): void
+    {
+        if (app()->resolved(self::CACHE)) {
+            app(self::CACHE)->exchangeArray([]);
+        }
+    }
+
+    /** @return list<int> */
+    private static function workOutOwnEvents(Person $person, string $area, string $level, bool $admin): array
+    {
         $today = now()->toDateString();
         $ids = collect();
         $byRole = false;
@@ -112,7 +153,7 @@ class Permissions
             $ids = $ids->merge(Event::query()->where('organiser_id', $person->id)->pluck('id'));
         }
 
-        return $ids->isEmpty() ? [] : array_values(Event::query()->whereIn('id', $ids->unique())->where('ends_at', '>', now()->subDays(self::ownEventDays()))->pluck('id')->map(fn ($id) => (int) $id)->all());
+        return $ids->isEmpty() ? [] : array_values(Event::query()->whereIn('id', $ids->unique())->where('ends_at', '>', now()->subDays(self::ownEventDays()))->toBase()->pluck('id')->map(fn ($id) => (int) $id)->all());
     }
 
     /**

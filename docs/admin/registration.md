@@ -98,10 +98,16 @@ Rules, so that nobody becomes the legal guardian of a stranger:
   the person is of age, or the minor got a legal guardian in another way, the page says why nothing is linked.
 - A minor's registration does not wait for the legal guardian: it is made when the minor confirms, under the rules of the
   role (minimum age, places). Invoices made before the legal guardian confirmed are to the minor; later ones to the legal
-  guardian.
+  guardian: with the confirmation the registrations the minor made through a form count as made by the legal guardian
+  (since 0.39.1), so Sam sees them in the portal and the next invoice run bills Sam – also with the sibling discount, like
+  any registration of a child by its legal guardians. Example: Mia's deposit invoice was issued before Sam confirmed and
+  stays Mia's; the invoice of the balance goes to Sam.
 
 Applications that wait for an approval show the address and the named legal guardian under *Events → Forms → Submissions*
-and in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` has `ask_address`.
+and in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` has `ask_address`. A website that sends the form
+through the public API (`POST /api/v1/public/forms/{slug}`) is asked the same since 0.39.1: `GET /api/v1/public/forms/{slug}`
+names `ask_address` and `minors_born_after`, and a minor's submission without `guardian_first_name`, `guardian_last_name`,
+`guardian_email` and `guardian_consent` – or a required address – is refused with 422 (before, the API took both without).
 
 ## Adults and guests
 

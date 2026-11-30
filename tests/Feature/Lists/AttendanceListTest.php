@@ -228,4 +228,38 @@ class AttendanceListTest extends TestCase
         $this->assertSame(['No.', 'Name', 'Status', 'Signature'], $data['headers'] ?? null);
         $this->assertCount(5, $data['rows'] ?? []);
     }
+
+    /**
+     * A long list is printed as tables of 25 rows, each with its header (0.39.1): DomPDF takes quadratic time for one long
+     * table over many pages – 300 rows with 22 columns took over 30 s and 130 MB, in blocks 15 s and 42 MB.
+     */
+    public function test_a_long_list_is_printed_in_blocks_of_a_page(): void
+    {
+        $rows = array_map(fn (int $i) => [(string) $i, 'Person '.$i, ''], range(1, 60));
+        $table = new AttendanceTable('Attendance list', ['No.', 'Name', 'Signature'], $rows, [['title' => '', 'rows' => $rows]], ['No.', 'Name', 'Signature']);
+        $html = view('pdf.attendance', ['list' => $table])->render();
+        $this->assertSame(3, substr_count($html, '<table>'), '60 rows: 25 + 25 + 10');
+        $this->assertSame(3, substr_count($html, '<thead>'));
+        $this->assertStringContainsString('Person 60', $html);
+        $empty = new AttendanceTable('Attendance list', ['No.', 'Name', 'Signature'], [], [['title' => '', 'rows' => []]], ['No.', 'Name', 'Signature']);
+        $this->assertSame(1, substr_count(view('pdf.attendance', ['list' => $empty])->render(), '<table>'));
+    }
+
+    /** The answers of a registration are read once for all its question columns, the custom fields once for the event (0.39.1). */
+    public function test_the_answers_are_read_once_per_registration(): void
+    {
+        $this->login('board');
+        $form = (int) $this->meeting->roles()->value('registration_form_id');
+        $columns = ['question:'.$form.':proxy', 'question:'.$form.':meal', 'field:'.$this->number->id];
+        $queries = [];
+        DB::listen(function ($query) use (&$queries): void {
+            $queries[] = $query->sql;
+        });
+        $list = app(AttendanceList::class)->build($this->meeting, null, ['columns' => $columns]);
+        $this->assertSame(['1', 'Example Ash', 'Bo Birch', 'soup', 'M-1', ''], $list->rows[0]);
+        $answers = count(array_filter($queries, fn (string $sql) => preg_match('/from\W+registration_answers\W.*participation_id\W+= \?/', $sql) === 1));
+        $fields = array_values(array_filter($queries, fn (string $sql) => preg_match('/from\W+person_field_values\W/', $sql) === 1));
+        $this->assertSame(4, $answers, 'one query per registration, not one per question column');
+        $this->assertCount(1, $fields, 'the custom fields of all four at once: '.implode(' | ', $fields));
+    }
 }

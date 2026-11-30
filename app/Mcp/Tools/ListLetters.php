@@ -20,6 +20,9 @@ class ListLetters extends ApiTool
 
     protected string $scope = 'mail:read';
 
+    /** The letters about invoices with the finance scope alone (F2, 0.37), as in REST. */
+    protected string $orScope = 'finance:read';
+
     public function handle(Request $request): Response
     {
         return $this->callEndpoint($this->args($request));

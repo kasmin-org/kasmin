@@ -734,6 +734,11 @@ class McpParityTest extends TestCase
                 $this->refused($none, $name, ['organisation' => 1, 'name' => 'x', 'ids' => [1], 'person' => 'x'], 'refused without its scope');
             }
         }
+        // The letters about invoices are the treasurer's too (F2, 0.37): with the finance scopes alone, as in REST (0.39.1).
+        $finance = $this->listed($this->token(['finance:read', 'finance:write']));
+        $this->assertContains('list_letters', $finance);
+        $this->assertContains('mark_letters_printed', $finance);
+        $this->assertNotContains('mark_letters_printed', $this->listed($this->token(['finance:read'])));
         // The address book is part of the invoicing: also without the accounting.
         Settings::set('use_accounting', '0');
         $this->assertContains('list_organisations', $this->listed($this->token(['finance:read'])));

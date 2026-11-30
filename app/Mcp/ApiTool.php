@@ -27,6 +27,11 @@ abstract class ApiTool extends Tool
     protected string $scope = '';
 
     /**
+     * A scope that serves instead of $scope, where the endpoint takes one of two (e.g. the letters: mail or finance).
+     */
+    protected string $orScope = '';
+
+    /**
      * Scopes the endpoint needs in addition; the tool is only listed with all of them.
      *
      * @var list<string>
@@ -41,7 +46,7 @@ abstract class ApiTool extends Tool
             }
         }
 
-        return $this->scope === '' || ApiContext::allows($this->scope);
+        return $this->scope === '' || ApiContext::allows($this->scope) || ($this->orScope !== '' && ApiContext::allows($this->orScope));
     }
 
     /**

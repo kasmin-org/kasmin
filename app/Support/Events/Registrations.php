@@ -155,6 +155,10 @@ class Registrations
         if ($accept && $participation->offer_mode === 'payment') {
             throw RegistrationException::because('pay_to_accept');
         }
+        // An offer made before the event was cancelled waits until it takes place after all (0.36).
+        if ($accept && $participation->event?->status === 'cancelled') {
+            throw RegistrationException::because('not_open');
+        }
         if ($accept) {
             $participation->fill(['status' => $participation->event?->registration_binding === false ? 'requested' : 'registered', 'offer_expires_at' => null])->save();
             Audit::record('participation.offer_accepted', $participation);

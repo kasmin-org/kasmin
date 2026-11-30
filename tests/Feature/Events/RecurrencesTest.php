@@ -15,6 +15,7 @@ use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\Role;
+use App\Support\Accounting\FlatRates;
 use App\Support\Calendar\RecurrenceRule;
 use App\Support\Calendar\Recurrences;
 use App\Support\Events\EventCopier;
@@ -312,6 +313,28 @@ class RecurrencesTest extends TestCase
         $this->assertSame([], $result['changed']);
     }
 
+    /**
+     * A flat rate somebody has is never removed (R39): carrying the configuration over leaves a date alone whose flat rates
+     * are assigned – also to somebody who is not registered (e.g. a driver), whose claim keeps its rate.
+     */
+    public function test_a_date_whose_flat_rates_are_assigned_keeps_its_configuration(): void
+    {
+        $admin = $this->admin();
+        $recurrence = app(Recurrences::class)->create($this->evening, ['frequency' => 'monthly', 'count' => 2]);
+        [$first, $second] = $recurrence->events()->get()->all();
+        $driver = Person::factory()->create(['first_name' => 'Dana', 'last_name' => 'Driver', 'birth_date' => '1985-01-01']);
+        $rate = $second->flatRates()->sole();
+        $claim = app(FlatRates::class)->assign($rate, $driver, 120, $admin);
+        $first->roles()->update(['price_cents' => 900]);
+
+        $result = app(Recurrences::class)->apply($first->refresh(), 'following', [], configuration: true);
+        $this->assertSame($rate->id, $second->flatRates()->sole()->id, 'the assigned rate stays');
+        $this->assertSame($rate->id, (int) $claim->refresh()->event_flat_rate_id);
+        $this->assertSame(500, $second->roles()->value('price_cents'));
+        $this->assertSame([$second->starts_at->toDateString()], array_column($result['configuration_kept'], 'date'));
+        $this->assertSame('flat rates are assigned', $result['configuration_kept'][0]['reason']);
+    }
+
     public function test_the_dates_page_of_an_event_without_recurrence_leads_to_the_event(): void
     {
         $this->admin();
@@ -400,6 +423,25 @@ class RecurrencesTest extends TestCase
         $this->evening->forceFill(['status' => 'cancelled'])->saveQuietly();
         Livewire::test(EditEvent::class, ['record' => $this->evening->getRouteKey()])->assertActionHidden('reinstate_event');
         $this->assertSame('cancelled', $this->evening->refresh()->status);
+    }
+
+    /**
+     * The rights of an organiser (own events only) are worked out once per request (0.39.1): the page of a recurrence asked
+     * them for every date and field again – with 200 dates 75–97 s and over 15 000 queries, beyond the time limit of a host.
+     */
+    public function test_the_dates_page_of_a_long_recurrence_stays_fast_for_an_organiser(): void
+    {
+        $organiser = Person::factory()->create(['first_name' => 'Olli', 'birth_date' => '1990-01-01']);
+        $organiser->roleAssignments()->create(['role_id' => Role::query()->where('key', 'event_organiser')->value('id')]);
+        $this->evening->update(['organiser_id' => $organiser->id]);
+        $this->actingAs(self::loginAddress($organiser->id, 'olli@example.org'))->withSession(['two_factor_passed' => true]);
+        app(Recurrences::class)->create($this->evening, ['frequency' => 'weekly', 'count' => 40]);
+        $queries = 0;
+        DB::listen(function () use (&$queries): void {
+            $queries++;
+        });
+        $this->get('/admin/events/'.$this->evening->id.'/recurrence')->assertOk()->assertSee('Open evening');
+        $this->assertLessThan(300, $queries, 'queries for the page of 40 dates');
     }
 
     public function test_rights_of_who_creates_own_events(): void

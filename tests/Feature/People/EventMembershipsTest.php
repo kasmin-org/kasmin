@@ -29,6 +29,8 @@ use App\Support\Lists\EventLists;
 use App\Support\People\EventMemberships;
 use App\Support\People\Memberships;
 use App\Support\People\PersonFields;
+use App\Support\Privacy\DataExport;
+use App\Support\Privacy\Privacy;
 use App\Support\Reports\Statistics;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
@@ -238,6 +240,24 @@ class EventMembershipsTest extends TestCase
         Memberships::add($robin, $this->member, '2027-02-01');
         $this->assertSame('M-001', app(PersonFields::class)->values($robin)[$field->id] ?? null, 'the first membership of a yearly type');
         $this->assertCount(1, app(MembershipFees::class)->pending(2027));
+    }
+
+    public function test_the_copy_of_the_data_holds_the_consent_and_anonymising_keeps_it_like_other_consents(): void
+    {
+        $robin = $this->adult('Robin');
+        $p = $this->register($robin);
+        EventMemberships::recordConsent($p, $this->type->consentText(), $robin, Carbon::parse('2027-01-15 12:00'));
+
+        $consents = collect((array) app(DataExport::class)->for($robin)['person']['consents'])->where('kind', 'event_membership')->values();
+        $this->assertCount(1, $consents);
+        $this->assertSame(['self', 'Vision quest 2027', $this->type->consentText()], [$consents[0]['source'], $consents[0]['event'], $consents[0]['text']]);
+        $this->assertSame('2027-01-15T12:00:00+00:00', $consents[0]['at']);
+
+        $privacy = app(Privacy::class);
+        $this->assertSame(1, $privacy->plan($robin)['keep']['consents']['count'] ?? null, 'the review names what is kept');
+        $privacy->anonymise($robin, 'request');
+        $kept = $p->refresh();
+        $this->assertSame([$this->type->consentText(), '2027-01-15 12:00', $robin->id], [$kept->membership_consent_text, $kept->membership_consent_at?->format('Y-m-d H:i'), (int) $kept->membership_consent_by_id]);
     }
 
     public function test_a_type_for_the_duration_comes_only_from_registrations_never_from_an_application_or_an_import(): void

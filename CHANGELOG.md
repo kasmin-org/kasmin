@@ -31,8 +31,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   a day* on the statistics page (members for the duration only when asked for). REST/MCP: `validity`, `consent_text` of
   membership types; `membership_fee` of events and `event_membership_type` of roles; `validity`, `event` in the memberships of a
   person; `membership_consent` when registering; the list `event_members`; `members_on`, `event_members` and `members` in
-  `GET /statistics`. Documentation: *Membership for the duration of an event* (new page, with a time line and the example of a
-  vision quest).
+  `GET /statistics`. The copy of the data (privacy) holds these consents with text, time and source; anonymising keeps them as
+  proof like the other consents. Documentation: *Membership for the duration of an event* (new page, with a time line and the
+  example of a vision quest).
 - **Member discount per event and role (V5).** An amount or a percentage of the price for everybody with a running membership
   of a yearly type on the day of the registration (not for members only for the duration of an event, not for a reduced place);
   on the same instalments as the other discounts, at most what is left, as a **position of its own** (*Member discount −20.00*,

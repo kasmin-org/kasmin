@@ -72,7 +72,18 @@ class DataExport
             'forms' => FormResponse::query()->where('person_id', $person->id)->with('form')->orderBy('id')->get()
                 ->filter(fn (FormResponse $r) => $r->form !== null && ($person->is($viewer) || $forms->status($r->form, $person) !== 'not_applicable'))
                 ->map(fn (FormResponse $r) => ['form' => $r->form?->label(), 'saved_at' => $r->created_at->toIso8601String(), 'confirmed_at' => $r->confirmed_at?->toIso8601String(), 'values' => $r->values])->values()->all(),
-            'consents' => Consent::query()->where('person_id', $person->id)->orderBy('id')->get()->map(fn (Consent $c) => ['kind' => $c->kind, 'granted' => $c->granted, 'at' => $c->created_at?->toIso8601String(), 'source' => $c->getAttribute('source'), 'text' => $c->getAttribute('text')])->values()->all(),
+            'consents' => [
+                ...Consent::query()->where('person_id', $person->id)->orderBy('id')->get()->map(fn (Consent $c) => ['kind' => $c->kind, 'granted' => $c->granted, 'at' => $c->created_at?->toIso8601String(), 'source' => $c->getAttribute('source'), 'text' => $c->getAttribute('text')])->values()->all(),
+                // The consents to a membership for the duration of an event (V3), kept with the registration: the text as it was
+                // shown, when, and whether the person or somebody else (a legal guardian, the team) gave it.
+                ...$person->participations()->whereNotNull('membership_consent_at')->with('event')->orderBy('membership_consent_at')->get()
+                    ->filter(fn (Participation $p) => $p->visibleInPortal($viewer))->map(fn (Participation $p) => [
+                        'kind' => 'event_membership', 'granted' => true, 'at' => $p->membership_consent_at?->toIso8601String(),
+                        'source' => $p->membership_consent_by_id === null || (int) $p->membership_consent_by_id === $person->id ? 'self' : 'other',
+                        'given_by' => Person::query()->whereKey((int) $p->membership_consent_by_id)->first()?->fullName(), 'event' => $p->event?->title,
+                        'text' => $p->membership_consent_text,
+                    ])->values()->all(),
+            ],
         ];
     }
 }

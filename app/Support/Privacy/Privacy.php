@@ -65,6 +65,12 @@ class Privacy
                     'count' => Participation::query()->where('person_id', $person->id)->count(),
                     'reason' => __('privacy.reason_statistics'),
                 ],
+                // Proof of consents, like the consents to the newsletter: also those to a membership for the duration of an event (V3).
+                'consents' => [
+                    'count' => Consent::query()->where('person_id', $person->id)->count()
+                        + Participation::query()->where('person_id', $person->id)->whereNotNull('membership_consent_at')->count(),
+                    'reason' => __('privacy.reason_consents'),
+                ],
                 'audit' => ['count' => 1, 'reason' => __('privacy.reason_audit')],
             ],
         ];

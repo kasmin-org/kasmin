@@ -141,7 +141,9 @@ Change the date in its form and choose **Save for other dates** instead of *Save
   contact, description, time of day and length, public page, settings of the registration, cancellation terms. The day of
   each date stays; dates such as *registration closes* move with the day of each date.
 - **Also roles, prices, payment plan, questions, registration rounds, documents and flat rates**: copied to the dates nobody
-  is registered for yet and without invoices. Dates with registrations keep theirs – the people registered with them.
+  is registered for yet and without invoices. Dates with registrations keep theirs – the people registered with them. So do
+  dates with a flat rate that somebody has (since 0.39.1; a rate somebody has is never removed, also when the person is
+  not registered, e.g. a driver with *Mileage*): the message says *flat rates are assigned*.
 
 Cancelled and finished dates are never changed, and neither are dates the person may not edit (e.g. somebody else organises
 them now). The message says which dates were left as they are and why. Example: six monthly evenings, the evening of 4 May

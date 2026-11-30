@@ -152,7 +152,9 @@ Jeder Termin ist eine eigene Veranstaltung. Ändern Sie ihn wie gewohnt in seine
   Tag jedes Termins bleibt; Daten wie *Anmeldung schließt* wandern mit dem Tag jedes Termins.
 - **Auch Rollen, Preise, Zahlungsplan, Fragen, Anmelderunden, Dokumente und Pauschalen**: in die Termine, für die noch niemand
   angemeldet ist und die keine Rechnungen haben. Termine mit Anmeldungen behalten ihre – mit ihnen haben sich die Leute
-  angemeldet.
+  angemeldet. Ebenso Termine mit einer Pauschale, die jemand hat (seit 0.39.1; eine zugewiesene Pauschale wird nie entfernt,
+  auch wenn die Person nicht angemeldet ist, z. B. ein:e Fahrer:in mit *Kilometergeld*): Die Meldung nennt *Pauschalen sind
+  zugewiesen*.
 
 Abgesagte und vergangene Termine werden nie geändert, ebenso Termine, die die Person nicht bearbeiten darf (z. B. weil sie jetzt
 jemand anderer veranstaltet). Die Meldung nennt, welche Termine unverändert blieben und warum. Beispiel: sechs Abende im Monat,

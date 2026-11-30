@@ -14,6 +14,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - **The legal guardian a minor named on a public form pays from the confirmation on (0.37):** the registration the minor
   made through the form stayed the minor's own – later invoices still went to the minor and the legal guardian did not see
   it in the portal, although the documentation said otherwise. With the confirmation it counts as made by the legal guardian.
+- **Carrying the configuration over to other dates of a recurrence no longer removes assigned flat rates (0.36 × R39):** a
+  date whose flat rates somebody has – also a person who is not registered – keeps its configuration, like a date with
+  registrations (*flat rates are assigned*); before, its rates were replaced and the claims lost the link to their rate.
 
 ## [0.39.0] - 2026-11-30
 

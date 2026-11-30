@@ -14,7 +14,6 @@ use App\Models\SupplierInvoice;
 use App\Models\SupplierPayment;
 use App\Support\Lists\ListTable;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 
 /**
  * Reports of the accounting (E1): balance sheet, income statement, cost centres with budget, budget and actual per
@@ -259,8 +258,11 @@ class Reports
             if ($key === 'suspense') {
                 // Incoming payments not assigned yet (R18) and outgoing lines of the statement not matched yet (Q29), each on its own.
                 foreach (['not_assigned' => fn ($e) => $e->where('kind', '!=', BankReconciliation::UNCLEAR), 'not_matched_out' => fn ($e) => $e->where('kind', BankReconciliation::UNCLEAR)] as $label => $kind) {
-                    $balance = (int) JournalLine::query()->where('account_id', $account->id)
-                        ->whereHas('entry', fn ($e) => $kind($e->whereDate('date', '<=', $day->toDateString())))->sum(DB::raw('debit_cents - credit_cents')) * $sign;
+                    // Sums first, then the difference: the columns are unsigned, "debit - credit" per line fails on MariaDB/MySQL
+                    // as soon as one line is negative.
+                    $lines = JournalLine::query()->where('account_id', $account->id)
+                        ->whereHas('entry', fn ($e) => $kind($e->whereDate('date', '<=', $day->toDateString())));
+                    $balance = ((int) (clone $lines)->sum('debit_cents') - (int) (clone $lines)->sum('credit_cents')) * $sign;
                     if ($balance !== 0) {
                         $rows[] = [$account->name, (string) __('accounting.reports.'.$label), Money::format($balance)];
                     }

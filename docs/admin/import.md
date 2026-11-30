@@ -47,7 +47,8 @@ The import follows the rules of the admin interface: a legal guardian too many (
 not linked, nor are the legal guardians of a person who has reached *Guardianship ends at age*; the row is imported and the
 result names them. While *Use children and legal guardians* is off, rows with legal guardian columns are refused with a
 message. Imported e-mail addresses count as *not confirmed yet* until the person logs in with one of them for the first time
-([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed.
+([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed. A person who already has a confirmed login
+address can log in with a further imported one only after confirming it in the portal.
 
 ### Custom fields
 

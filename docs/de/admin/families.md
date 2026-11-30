@@ -32,7 +32,7 @@ Wo die Familie verwendet wird:
 | Gruppeneinteilung | „Geschwister getrennt / zusammen“ behandelt alle aus der Familie als Geschwister |
 | Anmelderunden | ein Angebot je Familie mit ihren Kindern |
 | Fragen „einmal pro Familie“ | beim ersten Kind beantwortet, bei Geschwistern mit **genau denselben Erziehungsberechtigten** nicht noch einmal gefragt; ein Halbgeschwister mit anderen Erziehungsberechtigten wird erneut gefragt (dessen Erziehungsberechtigte sollen nicht lesen oder überschreiben, was die andere Seite geantwortet hat) |
-| Mails an Familien | eine Mail je Empfänger:in mit *ihren* Kindern (siehe unten) |
+| Mails an Familien | eine Mail je Empfänger:in mit *ihren* Kindern (siehe [Aussendungen](mail.md#aussendungen)) |
 
 **Warum:** Eine gespeicherte Familie musste von Hand gepflegt werden (neue:r Partner:in, getrennt lebende
 Erziehungsberechtigte, ein Kind in zwei Haushalten) und stimmte oft nicht. Die Verknüpfungen werden für Portal und
@@ -78,9 +78,10 @@ zahlt Alex), Sam (2016, zahlt Robin) und Lou (2017, zahlt Robin) sind eine Famil
   Summe                300,00     Summe                          525,00
 ```
 
-Die Familie zahlt 825,00 statt 900,00 – so, als würde eine Person für alle drei zahlen. Zahlt Robin ab jetzt auch für Kim,
-bleiben schon ausgestellte Rechnungen, wie sie sind (Kim wird nie doppelt verrechnet); die nächste Rate kommt mit allen dreien
-auf einer Rechnung an Robin.
+Die Familie zahlt 825,00 statt 900,00 – so, als würde eine Person für alle drei zahlen. Zahlt Alex ab jetzt auch für Sam (Alex
+ist erziehungsberechtigt für Sam; zahlen kann nur eine laufende erziehungsberechtigte Person des Kindes), bleiben schon
+ausgestellte Rechnungen, wie sie sind (Sam wird nie doppelt verrechnet); die nächste Rate kommt für Kim und Sam auf einer Rechnung
+an Alex und für Lou auf der von Robin, mit denselben Rabatten – es zählt die ganze Familie, wer auch immer zahlt.
 
 ## Adresse
 
@@ -142,8 +143,10 @@ Alter darf sich ein Kind selbst anmelden ([Anmelden](login.md#kinder-und-das-min
 - Ab dem Mindestalter gibt eine erziehungsberechtigte Person dem Kind im Portal auf der Seite des Kindes eine eigene Anmelde-Adresse.
   Das Kind bekommt sofort eine Anmeldemail; seine erste Anmeldung bestätigt die Adresse. Die Adresse darf keine sein, mit der sich
   schon eine andere Person anmeldet – eine gemeinsame Familienadresse bleibt bei der erziehungsberechtigten Person.
-- Ein Kind mit eigenem Zugang liest seine Formulare, auch das Sicherheitsblatt, ändert sie aber nicht. Die Erziehungsberechtigten
-  sehen und erledigen weiterhin alles dafür.
+- Ein Kind mit eigenem Zugang liest seine Formulare, auch das Sicherheitsblatt, ändert sie aber nicht. Anmeldungen, die seine
+  Erziehungsberechtigten gemacht haben, storniert es nicht, ihre Antworten ändert es nicht, und auf einen dafür angebotenen Platz
+  antwortet es nicht (seine eigenen Anmeldungen ändert es weiterhin). Die Erziehungsberechtigten sehen und erledigen weiterhin
+  alles dafür.
 - Vor dem Mindestalter kann sich das Kind nicht anmelden, auch nicht mit einer Anmelde-Adresse. **Die Verwaltung kann es für ein
   Kind erlauben**: *Anmeldung vor dem Mindestalter erlauben* auf der Seite der Person (*Personen – Bearbeiten*), mit einer Warnung,
   dass das von der globalen Einstellung abweicht; *Frühe Anmeldung zurücknehmen* meldet das Kind überall ab. Beides steht im

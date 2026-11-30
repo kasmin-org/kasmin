@@ -36,11 +36,30 @@ class Invoices
     public function draftRun(Event $event, EventInstallment $installment): int
     {
         $created = 0;
-        foreach ($this->pendingGroups($event, $installment) as $group) {
-            $created += $this->draftFor($event, $installment, $group) !== null ? 1 : 0;
+        $groups = $this->pendingGroups($event, $installment);
+        if ($groups->isEmpty()) {
+            return 0;
+        }
+        [$all, $keys] = $this->billed($event);
+        foreach ($groups as $group) {
+            $created += $this->draftFor($event, $installment, $group, $all, $keys) !== null ? 1 : 0;
         }
 
         return $created;
+    }
+
+    /**
+     * The invoiced participations of the event and the family keys of their people, for a run that drafts the invoices of
+     * many paying people: loaded once, not again for every paying person.
+     *
+     * @return array{0: Collection<int, Participation>, 1: array<int, int>}
+     */
+    public function billed(Event $event): array
+    {
+        $all = Participation::query()->where('event_id', $event->id)->whereIn('status', Billing::BILLED)->with('person')->get()
+            ->each(fn (Participation $p) => $p->setRelation('event', $event))->toBase();
+
+        return [$all, Families::keys($all->pluck('person_id')->all(), $event->starts_at)];
     }
 
     /**
@@ -79,13 +98,15 @@ class Invoices
      * it). So a run started twice, or two runs at the same moment, never invoice twice.
      *
      * @param  Collection<int, Participation>  $participations  all of one paying person
+     * @param  Collection<int, Participation>|null  $all  the invoiced participations of the event, if a run loaded them already
+     * @param  array<int, int>|null  $keys  family keys of their people, if a run computed them already
      */
-    public function draftFor(Event $event, EventInstallment $installment, Collection $participations): ?Invoice
+    public function draftFor(Event $event, EventInstallment $installment, Collection $participations, ?Collection $all = null, ?array $keys = null): ?Invoice
     {
         $first = $participations->first();
         $payer = $first !== null ? Billing::payer($first) : null;
 
-        return DB::transaction(function () use ($event, $installment, $participations, $payer) {
+        return DB::transaction(function () use ($event, $installment, $participations, $payer, $all, $keys) {
             if ($payer !== null) {
                 Person::query()->whereKey($payer->id)->lockForUpdate()->first();
             }
@@ -106,7 +127,7 @@ class Invoices
             $total = 0;
             $sort = 0;
             $locale = $payer->locale ?? app()->getLocale();
-            foreach ($this->billing->lines($event, $installment, $participations, $locale) as $line) {
+            foreach ($this->billing->lines($event, $installment, $participations, $locale, $all, $keys) as $line) {
                 $invoice->lines()->create($line + ['sort' => $sort++]);
                 $total += $line['amount_cents'];
             }

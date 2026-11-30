@@ -17,6 +17,7 @@ use Illuminate\Database\Eloquent\Model;
  * @property list<string>|null $audit_categories categories of the audit log its permission counts for (Q6); null = all
  * @property string|null $scope
  * @property bool $requires_second_factor
+ * @property bool $create_own_events may enter events with itself as organiser and edit the ones it organises (V14)
  */
 class Role extends Model
 {
@@ -24,7 +25,7 @@ class Role extends Model
     use HasInternalKey;
 
     /** Built-in roles; names and permissions are configurable. */
-    public const BUILT_IN = ['administrator', 'board', 'treasurer', 'safety_officer', 'camp_leader', 'counsellor', 'auditor', 'auditor_with_log'];
+    public const BUILT_IN = ['administrator', 'board', 'treasurer', 'safety_officer', 'camp_leader', 'counsellor', 'auditor', 'auditor_with_log', 'event_organiser'];
 
     protected $guarded = ['id'];
 
@@ -37,7 +38,7 @@ class Role extends Model
 
     protected function casts(): array
     {
-        return ['name' => OneText::class, 'is_admin' => 'boolean', 'requires_second_factor' => 'boolean', 'permissions' => 'array', 'audit_categories' => 'array'];
+        return ['name' => OneText::class, 'is_admin' => 'boolean', 'requires_second_factor' => 'boolean', 'create_own_events' => 'boolean', 'permissions' => 'array', 'audit_categories' => 'array'];
     }
 
     /**

@@ -9,6 +9,7 @@ use App\Models\MembershipType;
 use App\Support\Finance\FirstYearFees;
 use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -28,6 +29,16 @@ class MembershipTypesController extends ApiController
     }
 
     /** Creates a membership type. */
+    #[BodyParameter('name', 'Name of the type (unique).', required: true, type: 'string')]
+    #[BodyParameter('pays_fee', 'Members of this type pay a yearly fee.', type: 'boolean')]
+    #[BodyParameter('fee', 'Yearly fee in the currency (e.g. 40.00).', type: 'number')]
+    #[BodyParameter('revenue_account', 'Income account of the fee: id or exact name; null: the standard.', type: 'string')]
+    #[BodyParameter('cost_center', 'Cost centre of the fee: id or exact name; null: the standard.', type: 'string')]
+    #[BodyParameter('joining_fee', 'Joining fee for new memberships (V18), e.g. 2500.00; 0: none.', type: 'number')]
+    #[BodyParameter('joining_fee_installments', 'The joining fee in this many yearly instalments (1–20).', type: 'integer')]
+    #[BodyParameter('first_year', 'Fee in the year of joining: full, cutoff (first_year_percent from first_year_from) or monthly.', type: 'string')]
+    #[BodyParameter('first_year_from', 'With cutoff: the day of the year as MM-DD, e.g. 07-01.', type: 'string')]
+    #[BodyParameter('first_year_percent', 'With cutoff: the share of the fee from that day, in percent (0–100).', type: 'integer')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('people:write');
@@ -41,6 +52,16 @@ class MembershipTypesController extends ApiController
      * memberships (joining_fee, joining_fee_installments) and the fee in the year of joining (first_year: full, cutoff with
      * first_year_from MM-DD and first_year_percent, or monthly).
      */
+    #[BodyParameter('name', 'Name of the type (unique).', required: false, type: 'string')]
+    #[BodyParameter('pays_fee', 'Members of this type pay a yearly fee.', type: 'boolean')]
+    #[BodyParameter('fee', 'Yearly fee in the currency (e.g. 40.00).', type: 'number')]
+    #[BodyParameter('revenue_account', 'Income account of the fee: id or exact name; null: the standard.', type: 'string')]
+    #[BodyParameter('cost_center', 'Cost centre of the fee: id or exact name; null: the standard.', type: 'string')]
+    #[BodyParameter('joining_fee', 'Joining fee for new memberships (V18), e.g. 2500.00; 0: none.', type: 'number')]
+    #[BodyParameter('joining_fee_installments', 'The joining fee in this many yearly instalments (1–20).', type: 'integer')]
+    #[BodyParameter('first_year', 'Fee in the year of joining: full, cutoff (first_year_percent from first_year_from) or monthly.', type: 'string')]
+    #[BodyParameter('first_year_from', 'With cutoff: the day of the year as MM-DD, e.g. 07-01.', type: 'string')]
+    #[BodyParameter('first_year_percent', 'With cutoff: the share of the fee from that day, in percent (0–100).', type: 'integer')]
     public function update(Request $request, string $type): JsonResponse
     {
         $this->scope('people:write');

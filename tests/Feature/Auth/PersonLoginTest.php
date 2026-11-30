@@ -10,6 +10,8 @@ use App\Models\AuditEvent;
 use App\Models\Automation;
 use App\Models\AutomationRun;
 use App\Models\ContactPoint;
+use App\Models\Group;
+use App\Models\GroupRoleAssignment;
 use App\Models\LoginToken;
 use App\Models\OutgoingMail;
 use App\Models\Person;
@@ -615,6 +617,17 @@ class PersonLoginTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/people/{$robin->public_id}/contact-points", ['type' => 'email', 'value' => 'robin.new@example.org', 'purposes' => ['login']])->assertCreated();
         $this->assertTrue(in_array('login', ContactPoint::query()->where('value', 'robin.new@example.org')->sole()->purposes ?? [], true));
         $this->assertNull(Logins::find('robin.new@example.org'), 'Robin has a confirmed address: a further one counts once Robin confirmed it');
+        // 0.34.1: neither for somebody whose role for the admin interface – directly or through a group – begins later.
+        $soon = $this->person('Sol', 'sol@example.org');
+        $soon->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id'), 'starts_on' => now()->addMonth()->toDateString()]);
+        $later = $this->person('Lee', 'lee@example.org');
+        $team = Group::query()->create(['name' => 'Board 2028', 'kind' => 'manual']);
+        GroupRoleAssignment::query()->create(['group_id' => $team->id, 'role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
+        DB::table('group_memberships')->insert(['group_id' => $team->id, 'person_id' => $later->id, 'starts_on' => now()->addMonth()->toDateString(), 'created_at' => now(), 'updated_at' => now()]);
+        foreach ([$soon, $later] as $future) {
+            $this->assertFalse(Permissions::administrative($future), 'not today');
+            $this->withToken($token)->postJson("/api/v1/people/{$future->public_id}/contact-points", ['type' => 'email', 'value' => 'attacker.'.$future->first_name.'@example.org', 'purposes' => ['login']])->assertForbidden();
+        }
         // An import through the API gives such an address without "login".
 
         ApiContext::set(ApiToken::query()->firstOrFail());

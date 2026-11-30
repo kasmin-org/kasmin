@@ -2,7 +2,8 @@
 
 Questions when registering, public forms and guests: [Registration](registration.md). Lists: [Lists](lists.md).
 
-Templates, dates, public pages and rounds: [Event planning](event-planning.md).
+Templates, dates, public pages and rounds: [Event planning](event-planning.md). Recurring dates, the organiser, calendar
+feeds and the list of dates for the website: [Recurring dates, calendars and organisers](calendar.md).
 
 ## Event series and events
 
@@ -106,3 +107,28 @@ add children, see the open events that match the child's age, register (or join 
 in the portal gets the address of the legal guardian who adds it, and this legal guardian pays for it; both can be changed
 on the child's page (see [Families](families.md)). While *Use children and legal guardians* is off, the portal has no
 children: everybody registers itself.
+
+## Example: the general meeting
+
+The general meeting of an association is an **ordinary event** – Kasmin has no module of its own for it:
+
+1. **Series with a template** (once): an [event series](#event-series-and-events) *General meeting* and a
+   [template](event-planning.md#templates-and-copies) in it with a role for the members (e.g. *Guest*, registered by the person
+   itself, price 0) and a registration form with the question **"I authorise … to vote for me"** (text, optional), marked for the
+   **Attendance list** under *Used in lists*. The installation template *Club without children* already has a template
+   *General meeting*. Every year *From template* makes the meeting of that year with role, form and settings.
+2. **Invitation**: a [mailing](mail.md) to a group – e.g. a group by rules *Membership: ordinary member* – with the link to the
+   public page of the meeting, where members register (and give a proxy). Members without e-mail get the invitation by letter.
+3. **Proxies**: the answers are in the registration; the list *Answers* and the attendance list show them.
+4. **At the meeting**: the [attendance list to sign](lists.md#attendance-list-to-sign) as PDF – optionally one part per group,
+   with the members who did not register and a few empty rows. The members sign when they arrive.
+
+```
+ template "General meeting"  ──From template──▶  General meeting 2027 (series General meeting)
+   role Guest, price 0                             │
+   question "I authorise …" (Attendance list)      ├─ mailing to "ordinary members" → registrations with proxy
+                                                   └─ Lists → Attendance list (to sign) → PDF, signed on the day
+```
+
+The same works for every event with a list to sign, also the summer camp (e.g. with the column *Legal guardians*, who sign
+when they bring their children).

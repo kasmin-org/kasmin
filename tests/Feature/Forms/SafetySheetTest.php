@@ -108,11 +108,22 @@ class SafetySheetTest extends TestCase
     public function test_emergency_contacts_start_with_the_legal_guardians_and_apply_to_their_children(): void
     {
         [$user, $child, $guardian] = $this->family();
-        $this->actingAs($user)->post('/portal/emergency-contacts', [
+        // 0.34.1: a name without a phone number is refused, not left out without a word; empty rows are left out.
+        $this->actingAs($user)->from('/portal/emergency-contacts')->post('/portal/emergency-contacts', [
             'contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234'], ['name' => 'No phone', 'phone' => '']],
+        ])->assertRedirect('/portal/emergency-contacts')->assertSessionHasErrors('contacts.1.phone');
+        $this->assertSame([], $guardian->emergencyContacts()->pluck('name')->all());
+        $this->post('/portal/emergency-contacts', [
+            'contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234'], ['name' => '', 'phone' => '']],
         ])->assertRedirect('/portal');
-        $this->assertSame(['Alex Grand'], $guardian->emergencyContacts()->pluck('name')->all(), 'rows without a phone number are left out');
+        $this->assertSame(['Alex Grand'], $guardian->emergencyContacts()->pluck('name')->all(), 'empty rows are left out');
         $this->get('/portal/emergency-contacts')->assertOk()->assertSee('Alex Grand');
+
+        // A note the administration wrote stays when the person saves the contacts again in the portal.
+        $guardian->emergencyContacts()->update(['note' => 'Only in the afternoon']);
+        $this->get('/portal/emergency-contacts')->assertSee('value="Only in the afternoon"', false);
+        $this->post('/portal/emergency-contacts', ['contacts' => [['name' => 'Alex Grand', 'relation' => 'grandparent', 'phone' => '+43 1 234', 'note' => 'Only in the afternoon']]])->assertRedirect('/portal');
+        $this->assertSame(['Only in the afternoon'], $guardian->emergencyContacts()->pluck('note')->all());
 
         $forms = app(Forms::class);
         $contacts = $forms->emergencyContacts($child);

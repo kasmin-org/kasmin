@@ -129,7 +129,7 @@ erziehungsberechtigte Person, und jede Person hat ihre eigene Adresse und ihre e
 | Einstellung | Voreinstellung |
 |---|---|
 | Erziehungsberechtigte pro Kind (höchstens) | 3 – für jedes Kind gleich, keine Ausnahme für ein einzelnes Kind; Erziehungsberechtigte laden einander im Portal ein; Administratorinnen und Administratoren werden benachrichtigt |
-| Eigener Zugang ab Alter | 14 (6 bis 18) – ab diesem Alter geben die Erziehungsberechtigten ihrem Kind im Portal eine eigene Anmelde-Adresse; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern. Die Verwaltung kann einem Kind die Anmeldung früher erlauben ([Anmelden](login.md#kinder-und-das-mindestalter)) |
+| Eigener Zugang ab Alter | 14 (6 bis 18) – ab diesem Alter geben die Erziehungsberechtigten ihrem Kind im Portal eine eigene Anmelde-Adresse; das Kind sieht sein Sicherheitsblatt, kann es aber nicht ändern, und storniert oder ändert die Anmeldungen seiner Erziehungsberechtigten nicht. Die Verwaltung kann einem Kind die Anmeldung früher erlauben ([Anmelden](login.md#kinder-und-das-mindestalter)) |
 | Erziehungsberechtigung endet mit Alter | 18 – beide Seiten bekommen eine Mail; künftige Rechnungen gehen an die Person |
 | Was ein Kind selbst anmeldet | bleibt verborgen; oder die Erziehungsberechtigten erfahren, dass es eine Anmeldung gibt; oder ist sichtbar |
 

@@ -18,9 +18,14 @@
         @for ($i = 0; $i < min(\App\Support\People\EmergencyContacts::MAX, max($rows->count() + 1, 2)); $i++)
             <fieldset class="grid gap-2 rounded-xl border border-kasmin-100 p-4 sm:grid-cols-3">
                 <legend class="text-sm font-medium">{{ __('forms.contact_n', ['n' => $i + 1]) }}</legend>
-                <input name="contacts[{{ $i }}][name]" value="{{ $rows[$i]->name ?? '' }}" maxlength="120" placeholder="{{ __('forms.contact_name') }}" aria-label="{{ __('forms.contact_name') }}" class="rounded-lg border border-kasmin-200 px-3 py-2">
-                <input name="contacts[{{ $i }}][relation]" value="{{ $rows[$i]->relation ?? '' }}" maxlength="60" placeholder="{{ __('forms.contact_relation') }}" aria-label="{{ __('forms.contact_relation') }}" class="rounded-lg border border-kasmin-200 px-3 py-2">
-                <input name="contacts[{{ $i }}][phone]" value="{{ $rows[$i]->phone ?? '' }}" maxlength="40" type="tel" placeholder="{{ __('forms.contact_phone') }}" aria-label="{{ __('forms.contact_phone') }}" class="rounded-lg border border-kasmin-200 px-3 py-2">
+                <input name="contacts[{{ $i }}][name]" value="{{ old('contacts.'.$i.'.name', $rows[$i]->name ?? '') }}" maxlength="120" placeholder="{{ __('forms.contact_name') }}" aria-label="{{ __('forms.contact_name') }}" class="rounded-lg border border-kasmin-200 px-3 py-2">
+                <input name="contacts[{{ $i }}][relation]" value="{{ old('contacts.'.$i.'.relation', $rows[$i]->relation ?? '') }}" maxlength="60" placeholder="{{ __('forms.contact_relation') }}" aria-label="{{ __('forms.contact_relation') }}" class="rounded-lg border border-kasmin-200 px-3 py-2">
+                <input name="contacts[{{ $i }}][phone]" value="{{ old('contacts.'.$i.'.phone', $rows[$i]->phone ?? '') }}" maxlength="40" type="tel" placeholder="{{ __('forms.contact_phone') }}" aria-label="{{ __('forms.contact_phone') }}" class="rounded-lg border border-kasmin-200 px-3 py-2">
+                {{-- The note is kept when the contacts are saved again (the administration may have written one). --}}
+                <input name="contacts[{{ $i }}][note]" value="{{ old('contacts.'.$i.'.note', $rows[$i]->note ?? '') }}" maxlength="250" placeholder="{{ __('forms.contact_note') }}" aria-label="{{ __('forms.contact_note') }}" class="rounded-lg border border-kasmin-200 px-3 py-2 sm:col-span-3">
+                @foreach (['name', 'phone', 'note'] as $part)
+                    @error('contacts.'.$i.'.'.$part)<p class="text-sm text-red-700 sm:col-span-3">{{ $message }}</p>@enderror
+                @endforeach
             </fieldset>
         @endfor
         <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.save') }}</button>

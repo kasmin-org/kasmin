@@ -32,7 +32,9 @@ class ListEvents extends ApiTool
     public function schema(JsonSchema $schema): array
     {
         return [
-            'status' => $schema->string()->description('draft, announced, open, closed, running, finished, archived'),
+            'status' => $schema->string()->description('draft, announced, open, closed, running, finished, archived, cancelled'),
+            'organiser' => $schema->string()->description('only the events this person organises (id of a person)'),
+            'series' => $schema->integer()->description('only the events of this series (id)'),
             'page' => $schema->integer()->description('page number'),
             'per_page' => $schema->integer()->description('entries per page, up to 200 (default 50)'),
         ];

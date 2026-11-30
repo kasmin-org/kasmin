@@ -195,6 +195,31 @@ class FinanceAdminTest extends TestCase
         $this->assertSame(10000, $invoice->fresh()?->total_cents);
     }
 
+    public function test_no_reminders_while_the_event_is_cancelled(): void
+    {
+        Settings::set('invoice_overdue_days', '7,21');
+        Settings::set('invoice_overdue_fees', '0;5,50');
+        $invoice = $this->issued('deposit');
+        $reminders = app(Reminders::class);
+        $this->travelTo(Carbon::parse('2027-02-20 12:00'));
+        $this->assertCount(1, $reminders->pending());
+
+        // Cancelled: the dialog names the open invoice, and neither reminders nor reminder fees go out; the invoice stays.
+        $this->actAs('board');
+        Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->mountAction('cancel_event')->assertMountedActionModalSee('one open invoice')
+            ->callMountedAction()->assertHasNoActionErrors();
+        $this->assertSame('cancelled', $this->event->refresh()->status);
+        $this->assertSame([], $reminders->pending());
+        $this->assertFalse($reminders->send($invoice->refresh(), 'overdue', -21));
+        $this->assertSame(1, Invoice::query()->count(), 'no reminder fee');
+        $this->assertSame('issued', $invoice->refresh()->status);
+
+        // It takes place after all: the reminders go on.
+        Livewire::test(EditEvent::class, ['record' => $this->event->getRouteKey()])->callAction('reinstate_event', data: ['status' => 'open'])->assertHasNoActionErrors();
+        $this->assertCount(1, $reminders->pending());
+        $this->assertTrue($reminders->send($invoice->refresh(), 'overdue', -21));
+    }
+
     public function test_portal_shows_the_cancellation_conditions_before_cancelling(): void
     {
         $user = self::loginAddress($this->guardian->id, 'alex@example.org');

@@ -118,10 +118,12 @@ class PortalFormController extends Controller
             'order.*' => ['array', 'max:10'],
             'order.*.*' => ['integer', 'min:1', 'max:10'],
             'contacts' => ['nullable', 'array', 'max:'.EmergencyContacts::MAX],
-            'contacts.*.name' => ['nullable', 'string', 'max:120'],
+            // A row is empty or has both: a name without a phone number was left out without a word before.
+            'contacts.*.name' => ['nullable', 'string', 'max:120', 'required_with:contacts.*.phone'],
             'contacts.*.relation' => ['nullable', 'string', 'max:60'],
-            'contacts.*.phone' => ['nullable', 'string', 'max:40'],
-        ]);
+            'contacts.*.phone' => ['nullable', 'string', 'max:40', 'required_with:contacts.*.name'],
+            'contacts.*.note' => ['nullable', 'string', 'max:250'],
+        ], [], ['contacts.*.name' => __('forms.contact_name'), 'contacts.*.phone' => __('forms.contact_phone'), 'contacts.*.note' => __('forms.contact_note')]);
         app(EmergencyContacts::class)->replace($person, (array) ($data['contacts'] ?? []), 'portal');
         foreach ((array) ($data['order'] ?? []) as $child => $order) {
             $model = $person->wards()->where('people.public_id', (string) $child)->first();

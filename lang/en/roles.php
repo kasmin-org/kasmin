@@ -20,5 +20,5 @@ return [
     'group_keeps_manual' => 'This group has roles, so it stays a group kept by hand. Take its roles first to change the kind.',
     'group_keeps_no_waitlist' => 'This group has roles, so it cannot have a waitlist.',
     'group_members_protected' => 'This group gives its members roles: only administrators can add or remove members.',
-    'via_groups' => 'Through groups: :roles',
+    'via_groups' => 'Through groups: :roles', 'group_role' => 'role of the group', 'group_roles' => 'roles of the group',
 ];

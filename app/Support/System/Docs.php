@@ -27,6 +27,8 @@ class Docs
         'pages.season' => 'admin/event-planning',
         'resources.events.schedule' => 'admin/event-planning',
         'resources.events.groups' => 'admin/events',
+        'resources.events.recurrence' => 'admin/calendar',
+        'pages.calendar' => 'admin/calendar',
         'resources.event-templates' => 'admin/event-planning',
         'pages.settings.invoices' => 'admin/invoices',
         'pages.settings.accounting' => 'admin/accounting',

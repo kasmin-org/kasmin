@@ -91,12 +91,15 @@ Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower
 *Kommunikation → Aussendungen*: Vorlage (jene der Gruppe *Allgemein*; mit den Teilnehmenden einer Veranstaltung als Empfängerkreis
 auch *Veranstaltung und Formulare* – andere Gruppen brauchen Daten, die eine Aussendung nicht hat, und Mails des Systems werden nie angeboten), Empfängerkreis (Gruppen, Teilnehmende einer Veranstaltung mit Status), senden an
 Erziehungsberechtigte / die Person selbst / beide (solange *Kinder und Erziehungsberechtigte verwenden* aus ist, gibt es diese Wahl
-nicht: Jede Mail geht an die Person) und *Eine Mail pro Empfänger:in*: Jede Empfängerin und jeder Empfänger bekommt eine Mail mit den
+und *Eine Mail pro Empfänger:in* nicht: Jede Mail geht an die Person) und *Eine Mail pro Empfänger:in*: Jede Empfängerin und jeder Empfänger bekommt eine Mail mit den
 eigenen Kindern – eine erziehungsberechtigte Person mit zwei Kindern eine Mail, zwei Erziehungsberechtigte eines Kindes je eine;
 ausgeschaltet eine Mail pro Kind. *Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch,
 bearbeiten Sie auf Wunsch einzelne Mails, dann *Senden*. Wer sich abgemeldet hat, keine Adresse oder eine unzustellbare Adresse hat, wird ausgenommen und angeführt.
 Personen **per Post** bekommen stattdessen einen Brief (auch eine Einladung zur Generalversammlung): Er wird mit der Aussendung
 zurückgehalten und kommt beim Senden unter *Kommunikation → Zu drucken* – siehe [Briefe für Personen ohne E-Mail](letters.md).
+
+Wird eine vorbereitete Aussendung danach geändert (Vorlage, Empfängerkreis, Senden an, Newsletter, Anhänge), ist sie wieder ein
+Entwurf: Die zurückgehaltenen Mails werden gelöscht, und *Vorbereiten* erstellt sie neu.
 
 *Durchsehen* zeigt die fertigen Mails eine nach der anderen, wer ausgenommen ist, und den Fortschritt beim Senden. Eine Aussendung kann dort angehalten,
 fortgesetzt und abgebrochen werden.

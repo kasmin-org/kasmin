@@ -12,7 +12,7 @@ class EventSchema
 {
     /** Optional fields that can be emptied by name ("clear"). */
     public const CLEARABLE = [
-        'series_id', 'location', 'address', 'map_url', 'meeting_point', 'return_point', 'contact_name', 'contact_email', 'contact_phone', 'description',
+        'series_id', 'organiser', 'location', 'address', 'map_url', 'meeting_point', 'return_point', 'contact_name', 'contact_email', 'contact_phone', 'description',
         'announce_at', 'registration_opens_at', 'registration_closes_at', 'age_reference_date', 'answers_until', 'safety_confirm_days', 'reserve_reminder_on',
         'bus_seats', 'sibling_cap_position', 'reminder_days_before', 'cancellation_text',
     ];
@@ -26,6 +26,7 @@ class EventSchema
     {
         return [
             'series_id' => $schema->integer()->description('id of the event series'),
+            'organiser' => $schema->string()->description('id of the person who organises the event (V14)'),
             'location' => $schema->string()->description('place'),
             'address' => $schema->string()->description('address of the place'),
             'map_url' => $schema->string()->description('link to a map (https)'),

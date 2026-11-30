@@ -172,9 +172,12 @@ Administrator kann das ändern.
 
 Eigene Veranstaltungen sind Veranstaltungen,
 
-- für die die Rolle zugewiesen wurde (*Person → Rollen → Veranstaltung*), und
+- für die die Rolle zugewiesen wurde (*Person → Rollen → Veranstaltung*),
 - an denen die Person im Team oder als Nachwuchs-Betreuung teilnimmt. Wer sich nur selbst angemeldet hat, zählt erst, wenn das Team
-  die Anmeldung bestätigt.
+  die Anmeldung bestätigt, und
+- die die Person **veranstaltet** (Feld *Veranstaltet von* der Veranstaltung, 0.35) – nur für die Bereiche *Veranstaltungen*
+  und *Personen*; *Sicherheit*, *Finanzen* und die anderen brauchen die Rolle für die Veranstaltung oder einen bestätigten Platz
+  im Team.
 
 Sie zählen bis 180 Tage nach dem Ende (*Administration → Organisation → Eigene Veranstaltungen: Tage Zugriff nach dem Ende*). Personen mit einer solchen Rolle sehen diese Veranstaltungen, deren Teilnehmende und die Erziehungsberechtigten dieser Teilnehmenden,
 die Listen und den Zeitplan. Hat sich ein Kind selbst angemeldet, werden seine Erziehungsberechtigten nicht angezeigt. Alles andere ist gesperrt: andere
@@ -184,3 +187,13 @@ für die eigenen Veranstaltungen.
 
 **Betreuende** haben keinen Zugang zur Verwaltung. Sie finden *Meine Veranstaltungen (Team)* im Portal, mit Teilnehmenden, Kontakten,
 Busliste und Geburtstagen. Jede Ansicht wird protokolliert, und ein Link in einer Mail reicht nicht, um sie zu öffnen.
+
+## Eigene Veranstaltungen anlegen (Delegieren)
+
+Der Schalter **Darf eigene Veranstaltungen anlegen** einer Rolle (*Administration → Rollen*) lässt Personen Veranstaltungen mit
+sich selbst als veranstaltender Person eintragen und nur diese bearbeiten – z. B. die Leitungen von Gruppen oder Kreisen. Die
+Standardrolle **Veranstalter:in** hat ihn (nur eigene Veranstaltungen, *Personen: Ansehen*, *Veranstaltungen: Bearbeiten*).
+**Alle** Veranstaltungen zu bearbeiten bleibt *Veranstaltungen: Bearbeiten* mit *Gilt für: alles*; Administrator:innen und diese
+Rollen tragen jede Person als veranstaltende Person ein. Das Recht lässt sich auch über eine Gruppe vergeben. Einzelheiten,
+Beispiele und die Regeln für REST/MCP: [Wiederkehrende Termine, Kalender und veranstaltende
+Personen](calendar.md#delegieren-das-recht-darf-eigene-veranstaltungen-anlegen).

@@ -68,29 +68,37 @@ class Corrections
     public function refreshDrafts(Event $event): int
     {
         $event->load('roles', 'installments', 'prices');
+        // The participations, families and paying people of the event once, not again for every draft: the portal and the
+        // list of participants call this after each change of a registration.
+        $this->remember($event);
         $changed = 0;
-        foreach (Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->where('status', 'draft')->with('lines', 'payer')->get() as $invoice) {
-            $installment = $invoice->installmentAmong($event->installments);
-            if ($installment === null) {
-                continue;
-            }
-            $lines = $this->expected($event, $installment, $invoice);
-            if ($this->signature($lines) === $this->signature($invoice->lines->map(fn (InvoiceLine $l) => $l->getAttributes())->all())) {
-                continue;
-            }
-            DB::transaction(function () use ($invoice, $lines) {
-                $invoice->lines()->get()->each(fn (InvoiceLine $l) => $l->delete());
-                if ($lines === []) {
-                    $invoice->delete();
+        try {
+            foreach (Invoice::query()->where('event_id', $event->id)->where('type', 'invoice')->where('status', 'draft')->with('lines', 'payer')->get() as $invoice) {
+                $installment = $invoice->installmentAmong($event->installments);
+                if ($installment === null) {
+                    continue;
+                }
+                $lines = $this->expected($event, $installment, $invoice);
+                if ($this->signature($lines) === $this->signature($invoice->lines->map(fn (InvoiceLine $l) => $l->getAttributes())->all())) {
+                    continue;
+                }
+                DB::transaction(function () use ($invoice, $lines) {
+                    $invoice->lines()->get()->each(fn (InvoiceLine $l) => $l->delete());
+                    if ($lines === []) {
+                        $invoice->delete();
 
-                    return;
-                }
-                foreach ($lines as $sort => $line) {
-                    $invoice->lines()->create($line + ['sort' => $sort]);
-                }
-                $invoice->forceFill(['total_cents' => array_sum(array_column($lines, 'amount_cents'))])->save();
-            });
-            $changed++;
+                        return;
+                    }
+                    foreach ($lines as $sort => $line) {
+                        $invoice->lines()->create($line + ['sort' => $sort]);
+                    }
+                    $invoice->forceFill(['total_cents' => array_sum(array_column($lines, 'amount_cents'))])->save();
+                });
+                $changed++;
+            }
+        } finally {
+            $this->participations = [];
+            $this->keys = [];
         }
 
         return $changed;
@@ -165,8 +173,11 @@ class Corrections
         $group = 'payer:'.($invoice->payer_id ?? -1);
         $of = fn (Participation $p): string => isset($this->participations[$p->event_id]) ? ($this->groups[$p->id] ??= Billing::groupKey($p)) : Billing::groupKey($p);
 
-        return $all->filter(fn (Participation $p) => in_array($p->id, $billed, true)
-            || (! in_array($p->id, $elsewhere, true) && $invoice->payer_id !== null && $of($p) === $group))->values()->toBase();
+        $billed = array_flip($billed);
+        $elsewhere = array_flip($elsewhere);
+
+        return $all->filter(fn (Participation $p) => isset($billed[$p->id])
+            || (! isset($elsewhere[$p->id]) && $invoice->payer_id !== null && $of($p) === $group))->values()->toBase();
     }
 
     /** @param  array<int, array<string, mixed>>  $lines */

@@ -55,6 +55,7 @@
     @endif
 
     @include('portal.profile.newsletter', ['person' => $person])
+    @include('portal.profile.calendar', ['person' => $person])
 
     <h2 class="mb-2 text-lg font-semibold">{{ __('portal.mail_links') }}</h2>
     <p class="mb-2 text-sm">{{ __('portal.mail_links_hint') }}</p>

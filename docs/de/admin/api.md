@@ -196,8 +196,10 @@ Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` mit den Feldern des Veranstaltungsformulars: Grunddaten (Titel, Termine,
   Status – auch `cancelled` –, `series_id`, `organiser` = die ID einer Person oder `null`, Anmeldezeitraum, Ort, Kontakt,
-  `bus_booked`, `bus_seats`) und `roles` (`role`,
-  `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `registration_form` = ID oder Name eines Formulars mit Fragen einer Veranstaltung …).
+  `bus_booked`, `bus_seats`, `membership_fee`) und `roles` (`id`, `name`, `kind`, `for_guests`, `capacity`, `reserve_places`,
+  `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = ID
+  oder Name eines Formulars mit Fragen einer Veranstaltung …; siehe [Teilnehmerrollen](participant-roles.md#rest-api-und-mcp)).
+  Überall sonst ist eine Rolle ihre ID oder ihr genauer Name in der Veranstaltung.
   Ein gebuchter Bus braucht die Zahl seiner Sitzplätze. Die Antwort hat `bus` mit `riders`, `cars`, `free`, `over`,
   `adults_on_bus` und `children_by_car`. Das Bild wird in der Verwaltung gesetzt.
 - Preise und Ratenplan, in denselben Anfragen: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`
@@ -235,6 +237,8 @@ Scopes `events:read` / `events:write`.
 - `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden
   neu berechnet. Eine Teilnahme mit dem Status Storniert, Abgesagt, Teilgenommen oder Nicht erschienen kann nicht storniert werden.
+- `POST /events/{id}/registrations` nimmt auch `membership_consent` (eine anderswo gegebene Zustimmung zur Mitgliedschaft für die
+  Dauer, siehe [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)).
 - Einen Platz außer der Reihe anbieten: `POST /events/{id}/offers` mit `person`, `role`, `until` (Datum) und `reason`
   (Pflicht). Die Familie bekommt das Angebot per Mail und antwortet im Portal.
 - Reserveplätze: `POST /participations/{number}/reserve-place` (`reason` ist Pflicht) gibt einen freien Reserveplatz an
@@ -242,7 +246,7 @@ Scopes `events:read` / `events:write`.
   die nicht gebraucht werden, für die Warteliste frei.
 - `GET /events/{id}/schedule` – die Termine der Veranstaltung, die davor und danach geplanten Automatisierungen und ihre Läufe.
 
-Beispiel: `POST /events/{id}/offers` mit `{"person": "01J…", "role": "child", "until": "2027-05-31", "reason": "Geschwisterkind einer Betreuungsperson"}`.
+Beispiel: `POST /events/{id}/offers` mit `{"person": "01J…", "role": "Kind", "until": "2027-05-31", "reason": "Geschwisterkind einer Betreuungsperson"}`.
 
 - Veranstaltende Person (V14): `GET /events?organiser={person}` und `?series={number}` filtern die Liste; die Antwort hat
   `organiser` (`id`, `name`) und `recurrence` (`id`, `day`). Ein Token handelt für eine Administratorin oder einen
@@ -276,8 +280,8 @@ Scopes `events:read` / `events:write`.
 ### Listen einer Veranstaltung
 
 - `GET /events/{id}/lists` – die Listen, die das Token lesen darf, mit Titeln.
-- `GET /events/{id}/lists/{key}` (`role` optional) – `headers` und `rows` wie auf der Seite *Listen*. `events:read`
-  genügt für `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` und `missing`.
+- `GET /events/{id}/lists/{key}` (`role` optional: die ID oder der genaue Name einer Rolle der Veranstaltung) – `headers` und
+  `rows` wie auf der Seite *Listen*. `events:read` genügt für `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` und `missing`.
 - `fields` (IDs oder Namen von Stammdatenfeldern, `fields=Größe,Dienstgrad` oder `fields[]=…`) fügt sie als Spalten von
   `participants` hinzu. Jedes braucht zusätzlich den Scope seines Bereichs (*Personen* → `people:read`, *Sicherheit* →
   `health:read` …): sonst `403`, `422` für ein unbekanntes Feld oder eine andere Liste.
@@ -287,8 +291,8 @@ Scopes `events:read` / `events:write`.
 - Die Anwesenheitsliste (`attendance`, V12, [Einzelheiten](lists.md#anwesenheitsliste-zum-unterschreiben)) nimmt `columns` (die
   Schlüssel stehen in `columns` der Antwort), `groups` und `members` (mit `people:read`, sonst 403) und `blank`; ihre Teile stehen
   in `sections`.
-- `GET /events/{id}/lists/{key}/export?format=pdf` (oder `xlsx`, `csv`) – die Liste als Datei, mit denselben Auswahlen; im
-  Protokoll als `list.exported`.
+- `GET /events/{id}/lists/{key}/export?format=pdf` (oder `xlsx`, `csv`) – die Liste als Datei, mit denselben Auswahlen (auch
+  `role` als ID oder Name); im Protokoll als `list.exported`.
 
 ### Gruppen
 
@@ -312,7 +316,7 @@ Scopes `finance:read` / `finance:write`.
   wird; `null` bei Positionen, die nach den Regeln für Veranstaltungen und Mitgliedsbeiträge gebucht werden. Die Positionen einer
   Gutschrift spiegeln ihre Rechnung: `amount`, `gross` und `discount` mit umgekehrtem Vorzeichen.
 - `POST /invoices` schreibt eine **Einzelrechnung** als Entwurf, wie *Einzelrechnung*: `payer` (öffentliche ID der Person) –
-  oder stattdessen `organisation` (Nummer oder genauer Name einer Organisation aus dem [Adressbuch](organisations.md), seit 0.35;
+  oder stattdessen `organisation` (Nummer oder genauer Name einer Organisation aus dem [Adressbuch](organisations.md), seit 0.37;
   genau eines der beiden) – und `lines` (1 bis 50) mit `description`, `amount` und optional `revenue_account` (ID oder genauer Name eines Ertragskontos;
   Vorgabe *Sonstige Einnahmen*) und `cost_center` (ID oder genauer Name; Vorgabe die Standard-Kostenstelle des Kontos, sonst die
   Standard-Kostenstelle). Die Antwort ist der Entwurf; ausgestellt wird er mit `POST /invoices/{number}/issue`. MCP: `create_invoice`.
@@ -500,13 +504,13 @@ Beispiel: `POST /expense-claims/pay` mit `{"claims": [12, 13], "account": "bank"
 Scopes `finance:read` / `finance:write`. Siehe [Eingangsrechnungen](supplier-invoices.md). Lieferant:innen werden mit ID oder
 genauem Namen angesprochen; IBANs erscheinen nur maskiert.
 
-- Lieferant:innen sind Einträge im Adressbuch (seit 0.35, auch ohne Buchhaltung; siehe [Adressbuch](organisations.md)):
+- Lieferant:innen sind Einträge im Adressbuch (seit 0.37, auch ohne Buchhaltung; siehe [Adressbuch](organisations.md)):
   `GET /organisations` (`kind` = `supplier` oder `customer`, `active`, `search`): mit `receivable`, `payable` (`open`, wie bisher:
   was ihr noch geschuldet wird) und `invoices` (ihre Anzahl), `GET /organisations/{Nummer oder Name}`, `POST /organisations`
   (`name`, `is_supplier` und/oder `is_customer`, `contact_person`, `address`, `email`, `postal_mail`, `vat_id`, `iban`, `bic`,
   `customer_number`, `note`, `active`), `PATCH /organisations/{id}` (nur die gesendeten Felder; `iban` `null` entfernt sie),
   `DELETE /organisations/{id}` (nur ohne Rechnungen, Eingangsrechnungen, Zahlungen und Buchungen – sonst `active` `false`).
-  **BREAKING (0.35):** `/accounting/suppliers` gibt es nicht mehr.
+  **BREAKING (0.37):** `/accounting/suppliers` gibt es nicht mehr.
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in Seiten,
   die früheste Fälligkeit zuerst, mit den `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
   `due_on`, `amount`, `account`, `cost_center`, `event` = öffentliche ID der Veranstaltung, für die sie ist, `text`; sofort gebucht, ohne Datei).
@@ -601,7 +605,7 @@ Scopes `mail:read` / `mail:write`.
   `POST /mailings/{number}/release` (bittet um die Freigabe, außer das Token hat `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – das Mailprotokoll mit dem gespeicherten Text. **Persönliche Links zur Anmeldung und zur
   Freigabe sind nie Teil der Antwort**: Gespeicherte Mails enthalten einen Platzhalter, der Link entsteht erst beim Senden einer Mail.
-- Briefe für Personen ohne E-Mail ([Briefe](letters.md), seit 0.35; `mail:*` oder `finance:*`): `GET /letters` (`status` =
+- Briefe für Personen ohne E-Mail ([Briefe](letters.md), seit 0.37; `mail:*` oder `finance:*`): `GET /letters` (`status` =
   `print` (Vorgabe), `printed`, `held`, `all`) – der Druckstapel mit der Anschrift, mit der jeder Brief gedruckt wird;
   `GET /letters/pdf` (`ids`, Vorgabe alle wartenden) – ein PDF fürs Fensterkuvert, markiert nichts; `POST /letters/printed`
   (`ids`, `printed` true/false) markiert sie als gedruckt oder legt sie zurück. `GET /labels` (`people:read`: `people` = öffentliche
@@ -642,8 +646,9 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 
 ### Auswertungen
 
-- `GET /statistics` (`event`, `role`, `groups`) – was die Seite *Statistik* zeigt: Altersverteilung, Altersgruppen,
-  Teilnehmende pro Jahr und mit `finance:read` Einnahmen, Ermäßigungen und die Kosten (`costs` = die für die Veranstaltung gebuchten
+- `GET /statistics` (`event`, `role` = `participants` (Voreinstellung), `all` oder eine Rolle der Veranstaltung, `groups`,
+  `members_on`, `event_members`) – was die Seite *Statistik* zeigt: Altersverteilung, Altersgruppen, Teilnehmende pro Jahr, mit
+  `people:read` die Mitglieder am Stichtag je Art (`members`) und mit `finance:read` Einnahmen, Ermäßigungen (auch `member`) und die Kosten (`costs` = die für die Veranstaltung gebuchten
   Aufwandszeilen, `costs_by_account` je Aufwandskonto; `null`, solange die Buchhaltung ausgeschaltet ist; BREAKING 0.33:
   `costs_by_category` gibt es nicht mehr). Scope `events:read`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – die Mitglieder der Altersgruppen, eine Zeile je Person
@@ -811,7 +816,7 @@ den Namen, den Auslöser und die Einstellungen einer Automatisierung zu ändern 
 - eine Rolle zu geben oder zu nehmen (`assign_role`, `remove_role`): Eine Rolle kann jemanden zur Freigabe berechtigen oder die
   Verwaltung öffnen. Die zwei Tools werden nur mit `roles:write` **und** `approvals:decide` angeboten. Die Rolle
   *administrator* kann mit einem Token nie gegeben oder genommen werden, wie in der REST-API;
-- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_supplier`, `update_supplier`): Die IBAN entscheidet, wohin Geld geht;
+- einer Lieferant:in eine IBAN oder eine andere zu geben (`create_organisation`, `update_organisation`): Die IBAN entscheidet, wohin Geld geht;
 - eine Anmeldung zu sperren oder die Sperre aufzuheben (`lock_login`, `unlock_login`): Ein Assistent darf niemanden von sich aus
   aussperren. Die zwei Tools werden nur mit `logins:write` **und** `approvals:decide` angeboten, und der Assistent wird angewiesen,
   nur auf ausdrücklichen Wunsch eines Menschen zu handeln.

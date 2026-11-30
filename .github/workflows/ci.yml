@@ -82,6 +82,8 @@ jobs:
           php-version: ${{ matrix.php }}
           extensions: "intl, zip, gd, bcmath, pdo_mysql"
           coverage: ${{ matrix.php == '8.5' && startsWith(matrix.db, 'mariadb') && 'pcov' || 'none' }}
+          # ParaTest starts its own PHP processes, which do not see "php -d": merging the coverage needs more than 512 MB.
+          ini-values: memory_limit=2G
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan migrate --force

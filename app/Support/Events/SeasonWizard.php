@@ -34,7 +34,7 @@ class SeasonWizard
 
                 return [
                     'title' => $event->title, 'starts_at' => $event->starts_at, 'ends_at' => $event->ends_at,
-                    'roles' => array_values($event->roles()->get()->map(fn ($r) => __('events.roles.'.$r->role_key).': '.($r->capacity ?? '∞'))->all()),
+                    'roles' => array_values($event->roles()->get()->map(fn ($r) => $r->label().': '.($r->capacity ?? '∞'))->all()),
                     'counts' => ['prices' => $event->prices()->count(), 'installments' => $event->installments()->count(), 'rounds' => $event->rounds()->count(), 'documents' => $event->documents()->count()],
                     'dates' => array_map(fn (array $i) => ['at' => $i['at'], 'what' => $i['what']], array_values(array_filter($this->schedule->ofEvent($event), fn (array $i) => $i['kind'] === 'date' || $i['state'] === 'planned'))),
                     'people' => $season === null ? [] : $this->engine->preview($season, $event->load('roles', 'installments')),

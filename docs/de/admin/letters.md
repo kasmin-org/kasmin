@@ -5,7 +5,7 @@ Vorschreibung, die Einladung zur Generalversammlung und die Vereinsnachrichten p
 ist es ähnlich. Kasmin lässt sie nicht aus: Eine Person mit **per Post** bekommt alles, was Kasmin ihr mailen würde, **als
 Brief** – Rechnungen, Mahnungen, Einladungen, Aussendungen und die Mails von Automationen. Die Briefe warten auf einer Seite,
 *Kommunikation → Zu drucken*, und werden gemeinsam als **ein PDF fürs Fensterkuvert** gedruckt. **Adressetiketten** für eine
-Auswahl von Personen, eine Gruppe oder die Briefe ergänzen das (seit 0.35).
+Auswahl von Personen, eine Gruppe oder die Briefe ergänzen das (seit 0.37).
 
 Wer es nutzen kann: die Seite *Zu drucken* und das PDF die Rollen mit dem Recht *Aussendungen und Mail-Protokoll* oder
 *Finanzen* (ansehen) – die Kassierin druckt die Rechnungen, der Vorstand die Einladungen; als gedruckt markieren, wer eines

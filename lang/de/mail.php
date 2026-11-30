@@ -48,6 +48,7 @@ return [
             'group' => 'Gruppe', 'group.name' => 'Name der Gruppe', 'group.offer_until' => 'Angebot gültig bis',
             'event' => 'Veranstaltung', 'event.title' => 'Titel', 'event.starts_at' => 'Beginn', 'event.ends_at' => 'Ende', 'event.location' => 'Ort', 'event.meeting_point' => 'Treffpunkt',
             'registration' => 'Anmeldung', 'registration.status' => 'Status', 'registration.waitlist_position' => 'Platz auf der Warteliste', 'registration.waitlist_total' => 'Personen auf der Warteliste', 'registration.child' => 'Name der angemeldeten Person', 'registration.by_payment' => 'Platz wird durch die Zahlung fix', 'registration.offer_until' => 'Angebot gültig bis',
+            'registration.role' => 'Rolle', // the name of the participant role (V4)
             'invoice' => 'Rechnung', 'invoice.number' => 'Nummer', 'invoice.total' => 'Gesamtbetrag', 'invoice.open' => 'Offener Betrag', 'invoice.paid' => 'Bezahlter Betrag', 'invoice.due_on' => 'Fällig am', 'invoice.reference' => 'Zahlungsreferenz', 'invoice.iban' => 'IBAN', 'invoice.overdue' => 'Ist überfällig', 'invoice.children' => 'Namen auf der Rechnung',
             'links' => 'Links', 'links.portal' => 'Link zum Portal', 'links.login' => 'Anmeldelink', 'links.preferences' => 'Link zu den E-Mail-Einstellungen',
         ],

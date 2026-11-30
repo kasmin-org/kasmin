@@ -63,6 +63,12 @@ class DashboardTest extends TestCase
         }
     }
 
+    public function test_two_demo_legal_guardians_of_the_same_name_get_different_login_addresses(): void
+    {
+        $this->assertNotSame(DemoData::guardianEmail('Eleanor', 'Adams', 2, 1, 'example.org'), DemoData::guardianEmail('Eleanor', 'Adams', 2, 2, 'example.org'));
+        $this->assertSame('eleanor.adams2@example.org', DemoData::guardianEmail('Eleanor', 'Adams', 2, 1, 'example.org'));
+    }
+
     public function test_global_search_finds_people_events_and_invoices(): void
     {
         app(Defaults::class)->install('en');

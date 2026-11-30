@@ -11,12 +11,14 @@ use App\Models\Consent;
 use App\Models\ContactPoint;
 use App\Models\Event;
 use App\Models\GuardianInvitation;
+use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
 use App\Models\PublicForm;
 use App\Models\Role;
 use App\Support\Auth\Logins;
 use App\Support\Install\Defaults;
+use App\Support\People\EventMemberships;
 use App\Support\People\Guardians;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -151,6 +153,28 @@ class PublicFormMinorsTest extends TestCase
         $this->assertSame(['guardian.consent_requested', 'guardian.consent_confirmed'], AuditEvent::query()->where('action', 'like', 'guardian.consent%')->orderBy('id')->pluck('action')->all());
         // The link works once.
         $this->post('/guardian/'.$token)->assertOk()->assertDontSee('Done.');
+    }
+
+    public function test_the_consent_to_a_membership_for_the_duration_comes_with_the_address_and_the_legal_guardian(): void
+    {
+        // A role that makes non-members members for the duration of the event (V3), in a form with address and legal guardian (V9).
+        $type = MembershipType::query()->create(['name' => 'Quest member', 'validity' => 'event', 'pays_fee' => true, 'fee_cents' => 500]);
+        $this->event->roles()->update(['event_membership_type_id' => $type->id]);
+        $this->form('required');
+        $this->get('/f/quest')->assertOk()->assertSee('name="membership_consent"', false)->assertSee('name="street"', false)->assertSee('data-minors-from', false);
+        $address = ['street' => 'Garden lane 4', 'postal_code' => '1234', 'city' => 'Hilltown'];
+        $this->submit($this->guardian() + $address)->assertSessionHasErrors('membership_consent');
+        $this->submit($address + ['membership_consent' => '1'])->assertSessionHasErrors(['guardian_first_name', 'guardian_email']);
+        $this->submit($this->guardian() + $address + ['membership_consent' => '1'])->assertSessionHasNoErrors();
+        $this->confirmSubmission();
+
+        $mia = Person::query()->where('first_name', 'Mia')->sole();
+        $p = Participation::query()->where('person_id', $mia->id)->sole();
+        $this->assertSame(['registered', 'Garden lane 4', $mia->id], [$p->status, $mia->street, (int) $p->membership_consent_by_id]);
+        $this->assertSame($type->consentText(), $p->membership_consent_text);
+        $this->assertSame([$type->id, '2027-07-01', '2027-07-04'], [(int) EventMemberships::of($p)?->membership_type_id, EventMemberships::of($p)?->getAttribute('starts_on')?->toDateString(), EventMemberships::of($p)?->getAttribute('ends_on')?->toDateString()]);
+        $this->post('/guardian/'.$this->consentToken())->assertOk()->assertSee('Done.');
+        $this->assertSame(1, $mia->guardians()->count());
     }
 
     public function test_the_legal_guardian_is_found_by_e_mail_and_name_and_never_takes_over_another_login(): void

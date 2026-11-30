@@ -35,7 +35,7 @@ class ListParticipants extends ApiTool
         return [
             'id' => $schema->string()->description('event id')->required(),
             'status' => $schema->string()->description('registered, waitlist, offered, cancelled …'),
-            'role' => $schema->string()->description('child, junior_counsellor, staff, guest'),
+            'role' => $schema->string()->description('only this role of the event: its id or exact name'),
         ];
     }
 }

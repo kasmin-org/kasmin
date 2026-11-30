@@ -10,6 +10,7 @@ use App\Support\Reports\DashboardData;
 use App\Support\Reports\Statistics;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Carbon;
 use Illuminate\Validation\Rule;
 
 /**
@@ -22,26 +23,31 @@ class ReportsController extends ApiController
      * The reports of the page "Statistics" for one event (default: the next event with participants): age
      * distribution, age groups for activities (groups = how many, default 3), income, discounts and the costs from the bookings
      * that name the event, per expense account – null without the accounting (finance:read),
-     * and participants per year. role limits the ages to one role (default child, "all" for everybody).
+     * and participants per year; with people:read the members on a day (members_on, default today) by type, members for the duration of an
+     * event only with event_members=true (V3). role limits the ages: "participants" (default, the roles of the kind participant), "all", or one
+     * role of the event by its id or exact name (V4).
      */
     public function statistics(Request $request): JsonResponse
     {
         $this->scope('events:read');
         $data = $request->validate([
-            'event' => ['sometimes', 'nullable', 'string'], 'role' => ['sometimes', 'nullable', Rule::in([...EventRole::KEYS, 'all'])], 'groups' => ['sometimes', 'integer', 'between:1,20'],
+            'event' => ['sometimes', 'nullable', 'string'], 'role' => ['sometimes', 'nullable', 'string', 'max:100'], 'groups' => ['sometimes', 'integer', 'between:1,20'],
+            'members_on' => ['sometimes', 'nullable', 'date'], 'event_members' => ['sometimes', 'boolean'],
         ]);
         $event = isset($data['event']) ? $this->event($data['event']) : $this->defaultEvent();
-        $roles = ($data['role'] ?? 'child') === 'all' ? [] : [$data['role'] ?? 'child'];
+        $roles = $event !== null ? Statistics::roleKeys($event->load('roles'), $data['role'] ?? 'participants') : [];
         $stats = app(Statistics::class);
         $finance = ApiContext::allows('finance:read');
 
         return response()->json(['data' => [
-            'event' => $event?->public_id, 'title' => $event?->title, 'roles' => $roles,
+            'event' => $event?->public_id, 'title' => $event?->title, 'roles' => array_map(fn (string $k) => EventRole::nameIn($event, $k), $roles),
             'ages' => $event !== null ? (object) $stats->ageDistribution($event, $roles) : null,
             'age_groups' => $event !== null ? $stats->ageGroups($event, (int) ($data['groups'] ?? 3), $roles) : [],
             'costs' => $event !== null && $finance ? $stats->costs($event) : null,
             'discounts' => $event !== null && $finance ? $stats->discounts($event) : null,
             'years' => $stats->years(),
+            // V3: members on a day by type (people:read); members for the duration of an event only with event_members=true.
+            'members' => ApiContext::allows('people:read') ? $stats->members(isset($data['members_on']) ? Carbon::parse((string) $data['members_on']) : null, (bool) ($data['event_members'] ?? false)) : null,
         ]]);
     }
 
@@ -55,18 +61,18 @@ class ReportsController extends ApiController
         $this->scope('events:read');
         $this->scope('people:read');
         $data = $request->validate([
-            'event' => ['sometimes', 'nullable', 'string'], 'role' => ['sometimes', 'nullable', Rule::in([...EventRole::KEYS, 'all'])], 'groups' => ['sometimes', 'integer', 'between:2,8'],
+            'event' => ['sometimes', 'nullable', 'string'], 'role' => ['sometimes', 'nullable', 'string', 'max:100'], 'groups' => ['sometimes', 'integer', 'between:2,8'],
             'fields' => ['sometimes', 'array'], 'fields.*' => [Rule::in(Statistics::AGE_GROUP_FIELDS)],
         ]);
         $event = isset($data['event']) ? $this->event($data['event']) : $this->defaultEvent();
         if ($event === null) {
             return response()->json(['data' => ['event' => null, 'headers' => [], 'rows' => []]]);
         }
-        $roles = ($data['role'] ?? 'child') === 'all' ? [] : [$data['role'] ?? 'child'];
+        $roles = Statistics::roleKeys($event->load('roles'), $data['role'] ?? 'participants');
         $list = app(Statistics::class)->ageGroupList($event, (int) ($data['groups'] ?? 3), $roles, array_values((array) ($data['fields'] ?? [])));
         Audit::record('statistics.age_groups_exported', $event, null, ['format' => 'api', 'fields' => $list->headers, 'rows' => count($list->rows)]);
 
-        return response()->json(['data' => ['event' => $event->public_id, 'title' => $event->title, 'roles' => $roles, 'headers' => $list->headers, 'rows' => $list->rows]]);
+        return response()->json(['data' => ['event' => $event->public_id, 'title' => $event->title, 'roles' => array_map(fn (string $k) => EventRole::nameIn($event, $k), $roles), 'headers' => $list->headers, 'rows' => $list->rows]]);
     }
 
     /**

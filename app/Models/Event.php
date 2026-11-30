@@ -7,6 +7,7 @@ use App\Models\Concerns\Auditable;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
 use App\Support\Events\Organisers;
+use App\Support\People\EventMemberships;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Model;
@@ -47,6 +48,7 @@ use Illuminate\Support\Facades\DB;
  * @property int $sibling_min_children
  * @property string $sibling_order
  * @property list<int>|null $reminder_days_before
+ * @property string $membership_fee included or extra: the fee of a membership for the duration of the event (V3)
  * @property bool $deferrals_held deposits for the event are not moved into its period by Kasmin (e.g. it is cancelled)
  * @property int|null $organiser_id the person who organises the event (V14)
  * @property int|null $recurrence_id the recurring dates the event is one of (V14)
@@ -62,7 +64,7 @@ class Event extends Model
     protected $guarded = ['id', 'public_id'];
 
     /** Defaults like in the database, also before the model is reloaded. */
-    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false];
+    protected $attributes = ['status' => 'draft', 'is_template' => false, 'public_page' => false, 'max_guests' => 0, 'registration_binding' => true, 'reserve_auto_release' => false, 'currency' => 'EUR', 'sibling_mode' => 'none', 'sibling_amount_cents' => 0, 'sibling_min_children' => 2, 'sibling_order' => 'oldest', 'deferrals_held' => false, 'membership_fee' => 'included'];
 
     protected static function booted(): void
     {
@@ -92,6 +94,12 @@ class Event extends Model
         static::updated(function (Event $event) {
             if ($event->wasChanged('starts_at') && ! $event->is_template) {
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
+            }
+        });
+        // Memberships for the duration of the event move with it (V3).
+        static::updated(function (Event $event) {
+            if ($event->wasChanged(['starts_at', 'ends_at']) && ! $event->is_template) {
+                app(EventMemberships::class)->moved($event);
             }
         });
     }
@@ -136,10 +144,10 @@ class Event extends Model
         return $this->belongsTo(EventRecurrence::class, 'recurrence_id');
     }
 
-    /** @return HasMany<EventRole, $this> */
+    /** @return HasMany<EventRole, $this> in their order (V4) */
     public function roles(): HasMany
     {
-        return $this->hasMany(EventRole::class);
+        return $this->hasMany(EventRole::class)->orderBy('sort')->orderBy('id');
     }
 
     /** @return HasMany<EventInstallment, $this> */

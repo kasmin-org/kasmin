@@ -190,8 +190,10 @@ Scopes `events:read` / `events:write`.
 
 - `GET|POST /events`, `GET|PATCH /events/{id}` with the fields of the event form: basic data (title, dates,
   status – also `cancelled` –, `series_id`, `organiser` = the id of a person or `null`, registration window, place, contact,
-  `bus_booked`, `bus_seats`) and `roles` (`role`,
-  `capacity`, `reserve_places`, `min_age`, `max_age`, `price`, `registration_form` = id or name of a form with questions …).
+  `bus_booked`, `bus_seats`, `membership_fee`) and `roles` (`id`, `name`, `kind`, `for_guests`, `capacity`, `reserve_places`,
+  `min_age`, `max_age`, `price`, `member_discount`, `member_discount_percent`, `event_membership_type`, `registration_form` = id
+  or name of a form with questions …; see [Participant roles](participant-roles.md#rest-api-and-mcp)). Everywhere else a role
+  is its id or exact name within the event.
   A booked bus needs its number of seats. The answer has `bus` with `riders`, `cars`, `free`, `over`,
   `adults_on_bus` and `children_by_car`. The image is set in the admin interface.
 - Prices and payment plan, in the same requests: `sibling_mode` (`none`, `staggered`, `all`), `sibling_order`
@@ -246,7 +248,10 @@ Scopes `events:read` / `events:write`.
   when it was last used; `DELETE /people/{id}/calendar-link` (`people:write`) ends it. The secret address is never shown and
   only made by the person in the portal.
 
-Example: `POST /events/{id}/offers` with `{"person": "01J…", "role": "child", "until": "2027-05-31", "reason": "Sibling of a counsellor"}`.
+- `POST /events/{id}/registrations` also takes `membership_consent` (a consent to the membership for the duration given
+  elsewhere, see [Membership for the duration of an event](event-memberships.md)).
+
+Example: `POST /events/{id}/offers` with `{"person": "01J…", "role": "Child", "until": "2027-05-31", "reason": "Sibling of a counsellor"}`.
 
 ### Groups, rooms and duties of an event
 
@@ -266,8 +271,8 @@ Scopes `events:read` / `events:write`.
 ### Lists of an event
 
 - `GET /events/{id}/lists` – the lists the token may read, with titles.
-- `GET /events/{id}/lists/{key}` (`role` optional) – `headers` and `rows` as on the page *Lists*. `events:read` is
-  enough for `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` and `missing`.
+- `GET /events/{id}/lists/{key}` (`role` optional: the id or exact name of a role of the event) – `headers` and `rows` as on
+  the page *Lists*. `events:read` is enough for `participants`, `figures`, `contacts`, `bus`, `cars`, `groups`, `birthdays`, `answers` and `missing`.
 - `fields` (ids or names of custom fields, `fields=Size,Rank` or `fields[]=…`) adds them as columns of `participants`.
   Each needs the scope of its area as well (*People* → `people:read`, *Safety* → `health:read` …): `403` otherwise,
   `422` for an unknown field or another list.
@@ -276,8 +281,8 @@ Scopes `events:read` / `events:write`.
   audit log (`list.viewed`), as in the admin interface.
 - The attendance list (`attendance`, V12, [details](lists.md#attendance-list-to-sign)) takes `columns` (the keys are in
   `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
-- `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices; logged as
-  `list.exported`.
+- `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices (also `role`
+  as id or name); logged as `list.exported`.
 
 ### Groups
 
@@ -300,7 +305,7 @@ Scopes `finance:read` / `finance:write`.
   invoice is booked on; `null` for lines that are booked by the rules of events and membership fees. The lines of a
   credit note mirror its invoice: `amount`, `gross` and `discount` with the opposite sign.
 - `POST /invoices` writes a **single invoice** as a draft, as *Single invoice* does: `payer` (public id of the person) –
-  or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md), since 0.35;
+  or instead `organisation` (id or exact name of an organisation of the [address book](organisations.md), since 0.37;
   exactly one of the two) – and `lines` (1 to 50) with `description`, `amount` and optionally `revenue_account` (id or exact name of an income
   account; default *Other income*) and `cost_center` (id or exact name; default the standard cost centre of the account,
   else the standard cost centre). The answer is the draft; issue it with `POST /invoices/{number}/issue`. MCP:
@@ -477,13 +482,13 @@ Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank"
 Scopes `finance:read` / `finance:write`. See [Supplier invoices](supplier-invoices.md). Suppliers are named by id or exact
 name; IBANs are only shown masked.
 
-- Suppliers are entries of the address book (since 0.35, also without the accounting; see [Address book](organisations.md)):
+- Suppliers are entries of the address book (since 0.37, also without the accounting; see [Address book](organisations.md)):
   `GET /organisations` (`kind` = `supplier` or `customer`, `active`, `search`): with `receivable`, `payable` (`open`, as before:
   what is still owed to it) and `invoices` (their number), `GET /organisations/{id or name}`, `POST /organisations` (`name`,
   `is_supplier` and/or `is_customer`, `contact_person`, `address`, `email`, `postal_mail`, `vat_id`, `iban`, `bic`,
   `customer_number`, `note`, `active`), `PATCH /organisations/{id}` (only the fields sent; `iban` `null` removes it),
   `DELETE /organisations/{id}` (only without invoices, supplier invoices, payments and bookings – otherwise `active` `false`).
-  **BREAKING (0.35):** `/accounting/suppliers` is gone.
+  **BREAKING (0.37):** `/accounting/suppliers` is gone.
 - `GET /accounting/supplier-invoices` (`status` = `open`, `partially_paid`, `paid`, `cancelled`; `supplier`; `overdue`; in
   pages, the earliest due first, with the `payments`), `POST /accounting/supplier-invoices` (`supplier`, `number`, `issued_on`,
   `due_on`, `amount`, `account`, `cost_center`, `event` = public id of the event it is for, `text`; booked at once, without the file).
@@ -575,7 +580,7 @@ Scopes `mail:read` / `mail:write`.
   `POST /mailings/{number}/release` (asks for the approval unless the token has `approvals:decide`).
 - `GET /outgoing-mails` (`status`, `person`) – the mail log with the stored text. **Personal login and approval
   links are never part of the answer**: stored mails hold a placeholder, the link is only made when a mail is sent.
-- Letters for people without e-mail ([Letters](letters.md), since 0.35; `mail:*` or `finance:*`): `GET /letters` (`status` =
+- Letters for people without e-mail ([Letters](letters.md), since 0.37; `mail:*` or `finance:*`): `GET /letters` (`status` =
   `print` (default), `printed`, `held`, `all`) – the print queue with the address each letter is printed with;
   `GET /letters/pdf` (`ids`, default all waiting) – one PDF for window envelopes, marks nothing; `POST /letters/printed`
   (`ids`, `printed` true/false) marks them as printed or puts them back. `GET /labels` (`people:read`: `people` = public ids,
@@ -616,8 +621,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 
 ### Reports
 
-- `GET /statistics` (`event`, `role`, `groups`) – what the page *Statistics* shows: age distribution, age groups,
-  participants per year, and with `finance:read` income, discounts and the costs (`costs` = the expense lines booked for the event,
+- `GET /statistics` (`event`, `role` = `participants` (default), `all` or a role of the event, `groups`, `members_on`,
+  `event_members`) – what the page *Statistics* shows: age distribution, age groups, participants per year, with `people:read`
+  the members on a day by type (`members`), and with `finance:read` income, discounts (also `member`) and the costs (`costs` = the expense lines booked for the event,
   `costs_by_account` per expense account; `null` while the accounting is switched off; BREAKING 0.33: `costs_by_category` is gone).
   Scope `events:read`.
 - `GET /statistics/age-groups` (`event`, `role`, `groups`, `fields[]`) – the members of the age groups, one row per person
@@ -781,7 +787,7 @@ change the name, trigger and settings of an automation and to switch it on or of
 - give or take a role (`assign_role`, `remove_role`): a role can make somebody an approver or open the admin
   interface. The two tools are only offered with `roles:write` **and** `approvals:decide`. The role
   *administrator* can never be given or taken with a token, as in the REST API;
-- give a supplier an IBAN or another one (`create_supplier`, `update_supplier`): the IBAN decides where money goes;
+- give a supplier an IBAN or another one (`create_organisation`, `update_organisation`): the IBAN decides where money goes;
 - lock a login or lift the lock (`lock_login`, `unlock_login`): an assistant must not lock somebody out on its own. The two
   tools are only offered with `logins:write` **and** `approvals:decide`, and the assistant is told to act only on the explicit
   wish of a human.

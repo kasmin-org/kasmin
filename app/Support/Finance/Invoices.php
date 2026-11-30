@@ -280,6 +280,7 @@ class Invoices
                     'description' => Str::limit($line->description, 254 - mb_strlen($suffix), '…').$suffix,
                     'amount_cents' => -$line->amount_cents, 'discount_cents' => -$line->discount_cents, 'discount_kind' => $line->discount_kind,
                     'discount_label' => $line->discount_label, 'discount_position' => $line->discount_position, 'sort' => $line->getAttribute('sort'),
+                    'member_discount_cents' => -(int) $line->member_discount_cents, 'member_discount_label' => $line->member_discount_label, // V5
                     'kind' => $line->kind, 'membership_type_id' => $line->membership_type_id, 'period' => $line->period,
                     'revenue_account_id' => $line->revenue_account_id, 'cost_center_id' => $line->cost_center_id,
                 ]);

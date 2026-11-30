@@ -6,6 +6,7 @@ use App\Filament\Resources\PublicForms\Pages\ListPublicForms;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\Form;
 use App\Models\Group;
 use App\Models\MembershipType;
@@ -79,14 +80,15 @@ class PublicFormResource extends Resource
                 })
                 ->helperText(fn ($get, ?PublicForm $record) => self::addressPreview((string) $get('slug'), $record)),
             Textarea::make('intro')->label(__('public.intro'))->rows(3),
-            Select::make('event_id')->label(__('admin.event.singular'))->visible($is('event'))->required($is('event'))
+            Select::make('event_id')->label(__('admin.event.singular'))->visible($is('event'))->required($is('event'))->live()
                 ->options(fn () => Event::query()->where('ends_at', '>=', now())->orderBy('starts_at')->pluck('title', 'id')->all()),
-            Select::make('role_key')->label(__('admin.event.role'))->options(__('events.roles'))->visible($is('event'))->required($is('event'))->default('guest'),
+            // The roles of the chosen event (V4).
+            Select::make('role_key')->label(__('admin.event.role'))->options(fn ($get) => EventRole::optionsOf(filled($get('event_id')) ? (int) $get('event_id') : null))->visible($is('event'))->required($is('event')),
             Select::make('form_id')->label(__('public.questions'))->visible($is('application'))
                 ->options(fn () => Form::query()->where('kind', 'registration')->get()->mapWithKeys(fn (Form $f) => [$f->id => $f->label()])->all()),
             Select::make('group_id')->label(__('public.group'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_group_hint') : null)->options(fn () => Group::query()->where('kind', 'manual')->whereDoesntHave('roleAssignments')->orderBy('name')->pluck('name', 'id')->all()), // never a group with roles (V17)
             Select::make('membership_type_id')->label(__('admin.finance.membership_type'))->visible($is('application'))
-                ->options(fn () => MembershipType::query()->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()),
+                ->options(fn () => MembershipType::query()->where('validity', 'year')->get()->mapWithKeys(fn (MembershipType $t) => [$t->id => $t->label()])->all()), // V3: types for a calendar year
             Toggle::make('needs_approval')->label(__('public.needs_approval'))->default(true)->visible($is('application')),
             DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false),
             DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at'),

@@ -14,6 +14,9 @@ Verbindungen zu Gruppen) und was erhalten bleiben muss, mit dem Grund:
 
 - Rechnungen innerhalb der gesetzlichen Aufbewahrungsfrist (Einstellung, Voreinstellung 7 Jahre) – der Name bleibt auf der Rechnung;
 - Teilnahmen, anonymisiert, für Statistiken (Geburtsjahr, Rolle, Jahr);
+- Einwilligungen als Nachweis (Newsletter, Löschanfrage und die Zustimmung zu einer
+  [Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md#die-zustimmung) mit Text, Zeitpunkt und wer sie gegeben
+  hat) – sie bleiben bei der anonymisierten Person;
 - das Audit-Protokoll, das nicht geändert werden kann und die Anonymisierung festhält. **Ältere Einträge können noch den früheren
   Namen enthalten** (z. B. bei einer Namensänderung); Datensicherungen enthalten die Daten, bis sie gelöscht werden.
 
@@ -33,7 +36,10 @@ Die **Kopie der Daten** (*Personen → (Person) → Daten herunterladen*, im Por
 Kinder, für die sie erziehungsberechtigt ist, jeweils mit Adresse und zahlender erziehungsberechtigter Person, ihre
 Erziehungsberechtigten, die Notfallkontakte, die sie eingetragen hat, und die Rechnungen, die sie zahlt. Ihr Abschnitt `login`
 enthält die Anmelde-Adressen mit dem Zeitpunkt ihrer Bestätigung, die letzte Anmeldung, ob ein zweiter Faktor verwendet wird, eine
-Sperre mit Zeitpunkt und Begründung und eine frühe Anmeldung eines Kindes.
+Sperre mit Zeitpunkt und Begründung und eine frühe Anmeldung eines Kindes. Ihr Abschnitt `consents` enthält jede Einwilligung mit
+Art, Zeitpunkt, Quelle und Text – auch die Zustimmungen zu einer Mitgliedschaft für die Dauer einer Veranstaltung (Art
+`event_membership`, mit der Veranstaltung, `source` *self* oder *other* und wer sie gegeben hat, z. B. eine erziehungsberechtigte
+Person).
 
 ## Aufbewahrung vertraulicher Daten
 

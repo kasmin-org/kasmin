@@ -13,7 +13,7 @@
         <label class="text-sm">{{ __('reports.role') }}<br>
             <select wire:model.live="role" class="rounded-lg border-gray-300 dark:bg-white/5" style="max-width:100%">
                 <option value="">{{ __('reports.all_roles') }}</option>
-                @foreach ($roleOptions as $r)<option value="{{ $r }}">{{ __('events.roles.'.$r) }}</option>@endforeach
+                @foreach ($roleOptions as $roleKey => $roleName)<option value="{{ $roleKey }}">{{ $roleName }}</option>@endforeach
             </select>
         </label>
         @if ($attendance)

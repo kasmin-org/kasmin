@@ -125,7 +125,7 @@ class EventListsPage extends Page
 
         return [
             'events' => $this->events()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
-            'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => $event?->roles->pluck('role_key')->all() ?? [],
+            'model' => $event, 'keys' => $keys, 'key' => $key, 'roleOptions' => $event?->roles->mapWithKeys(fn ($r) => [$r->role_key => $r->label()])->all() ?? [],
             'table' => $event !== null && in_array($key, $keys, true) ? ($key === 'attendance' ? app(AttendanceList::class)->build($event, $this->role ?: null, $this->attendanceOptions())
                 : app(EventLists::class)->build($event, $key, $this->role ?: null, $key === 'participants' ? $this->chosenFields() : [])) : null,
             'attendance' => $event !== null && $key === 'attendance' ? ['columns' => app(AttendanceList::class)->columns($event),

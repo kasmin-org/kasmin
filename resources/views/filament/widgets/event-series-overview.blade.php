@@ -26,7 +26,7 @@
                     </dl>
                     @if (count($b['roles']) > 1)
                         <p class="mt-2 text-xs text-gray-500">
-                            @foreach ($b['roles'] as $r){{ __('events.roles.'.$r['role']) }}: {{ $r['occupied'] }}{{ $r['capacity'] !== null ? '/'.$r['capacity'] : '' }}{{ $r['waitlist'] ? ' (+'.$r['waitlist'].')' : '' }}@if (! $loop->last) · @endif @endforeach
+                            @foreach ($b['roles'] as $r){{ $r['role'] }}: {{ $r['occupied'] }}{{ $r['capacity'] !== null ? '/'.$r['capacity'] : '' }}{{ $r['waitlist'] ? ' (+'.$r['waitlist'].')' : '' }}@if (! $loop->last) · @endif @endforeach
                         </p>
                     @endif
                     @if ($b['bus_summary'])
@@ -35,7 +35,7 @@
                     <h4 class="mt-4 mb-1 text-sm font-semibold">{{ __('dashboard.latest') }}</h4>
                     <ul class="text-sm">
                         @forelse ($b['latest'] as $l)
-                            <li>{{ $l['name'] }} <span class="text-gray-500">· {{ __('events.roles.'.$l['role']) }} · {{ __('events.status.'.$l['status']) }} · {{ $l['at']->diffForHumans() }}</span></li>
+                            <li>{{ $l['name'] }} <span class="text-gray-500">· {{ $l['role'] }} · {{ __('events.status.'.$l['status']) }} · {{ $l['at']->diffForHumans() }}</span></li>
                         @empty
                             <li class="text-gray-500">–</li>
                         @endforelse

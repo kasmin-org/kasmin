@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Events\RelationManagers;
 use App\Filament\Support\Money;
 use App\Filament\Support\PeopleBulkActions;
 use App\Models\Event;
+use App\Models\EventRole;
 use App\Models\FormField;
 use App\Models\Participation;
 use App\Models\Person;
@@ -18,6 +19,7 @@ use App\Support\Finance\Corrections;
 use App\Support\Forms\FormValue;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Lists\EventLists;
+use App\Support\People\EventMemberships;
 use Filament\Actions\Action;
 use Filament\Actions\ActionGroup;
 use Filament\Actions\BulkAction;
@@ -28,6 +30,7 @@ use Filament\Forms\Components\DatePicker;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Forms\Components\Toggle;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Notifications\Notification;
 use Filament\Resources\RelationManagers\RelationManager;
@@ -77,7 +80,7 @@ class ParticipationsRelationManager extends RelationManager
             ->columns([
                 TextColumn::make('person.last_name')->label(__('admin.person.singular'))
                     ->formatStateUsing(fn (Participation $record) => $record->person?->fullName())->searchable(['first_name', 'last_name']),
-                TextColumn::make('role_key')->label(__('admin.event.role'))->formatStateUsing(fn (string $state) => __('events.roles.'.$state))->badge(),
+                TextColumn::make('role_key')->label(__('admin.event.role'))->formatStateUsing(fn (string $state) => EventRole::nameIn($this->getOwnerRecord() instanceof Event ? $this->getOwnerRecord() : null, $state))->badge(),
                 TextColumn::make('travel')->label(__('events.bus.travel'))->badge()->visible(fn () => (bool) $this->getOwnerRecord()->getAttribute('bus_booked'))
                     ->state(fn (Participation $record) => in_array($record->status, Bus::STATUSES, true) ? Bus::travel($record) : null)
                     ->formatStateUsing(fn (string $state, Participation $record) => $state === 'car' && ! Bus::adult($record) ? __('events.bus.car_child') : __('events.bus.'.$state))->color(fn (string $state) => $state === 'car' ? 'gray' : 'info')->placeholder('–'),
@@ -91,7 +94,7 @@ class ParticipationsRelationManager extends RelationManager
             ])
             ->filters([
                 SelectFilter::make('status')->label(__('admin.event.status'))->options(__('events.status')),
-                SelectFilter::make('role_key')->label(__('admin.event.role'))->options(__('events.roles')),
+                SelectFilter::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())),
             ])
             ->headerActions([
                 // Out of turn, with a reason (RR03).
@@ -100,7 +103,7 @@ class ParticipationsRelationManager extends RelationManager
                         Select::make('person_id')->label(__('admin.person.singular'))->searchable()->required()
                             ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
                             ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
-                        Select::make('role_key')->label(__('admin.event.role'))->options(__('events.roles'))->default('child')->required(),
+                        Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live(),
                         DatePicker::make('until')->label(__('admin.event.offer_until'))->required()->minDate(now()),
                         Textarea::make('reason')->label(__('admin.finance.reason'))->required()->maxLength(250),
                     ])
@@ -118,14 +121,23 @@ class ParticipationsRelationManager extends RelationManager
                         Select::make('person_id')->label(__('admin.person.singular'))->searchable()->required()
                             ->getSearchResultsUsing(fn (string $search) => Person::query()->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%")->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
                             ->getOptionLabelUsing(fn ($value) => Person::query()->whereKey((int) $value)->first()?->fullName()),
-                        Select::make('role_key')->label(__('admin.event.role'))->options(__('events.roles'))->default('child')->required(),
+                        Select::make('role_key')->label(__('admin.event.role'))->options(fn () => EventRole::optionsOf((int) $this->getOwnerRecord()->getKey()))->default(fn () => array_key_first(EventRole::optionsOf((int) $this->getOwnerRecord()->getKey())))->required()->live(),
+                        // V3: the consent to the membership for the duration, given elsewhere (e.g. on paper).
+                        Toggle::make('membership_consent')->label(__('event_memberships.consent_recorded'))->inline(false)
+                            ->visible(fn ($get) => filled($get('role_key')) && $this->getOwnerRecord() instanceof Event && EventMemberships::forRegistration($this->getOwnerRecord(), (string) $get('role_key')) !== null),
                     ])
                     ->using(function (array $data): Model {
                         /** @var Event $event */
                         $event = $this->getOwnerRecord();
                         $person = Person::query()->whereKey((int) $data['person_id'])->firstOrFail();
                         try {
-                            return app(Registrations::class)->register($event, $person, (string) $data['role_key']);
+                            $participation = app(Registrations::class)->register($event, $person, (string) $data['role_key']);
+                            $type = ($data['membership_consent'] ?? false) ? EventMemberships::forRegistration($event, (string) $data['role_key'], $person) : null;
+                            if ($type !== null) {
+                                EventMemberships::recordConsent($participation, $type->consentText(), $person);
+                            }
+
+                            return $participation;
                         } catch (RegistrationException $e) {
                             Notification::make()->title($e->getMessage())->danger()->send();
 

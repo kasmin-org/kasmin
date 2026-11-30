@@ -136,7 +136,7 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools of 0.35 for the address book of organisations (V11) and the letters (V10), by the scopes they need via MCP.
+     * The tools of 0.37 for the address book of organisations (V11) and the letters (V10), by the scopes they need via MCP.
      */
     private const POST_TOOLS = [
         'finance:read' => ['list_organisations', 'get_organisation'],
@@ -146,7 +146,7 @@ class McpParityTest extends TestCase
     ];
 
     /**
-     * The tools of 0.35 for recurring dates and calendar feeds (V14), by the scopes they need via MCP.
+     * The tools of 0.36 for recurring dates and calendar feeds (V14), by the scopes they need via MCP.
      */
     private const CALENDAR_TOOLS = [
         'events:read' => ['list_recurrences', 'get_recurrence', 'get_calendar_addresses'],

@@ -28,7 +28,7 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * The address book of organisations (V11, 0.35): firms, organisers and municipalities – suppliers of the supplier invoices,
+ * The address book of organisations (V11, 0.37): firms, organisers and municipalities – suppliers of the supplier invoices,
  * customers of invoices and credit notes, or both. Kept apart from the people on purpose; the IBAN is stored encrypted and
  * shown only masked. An organisation with documents or bookings is switched off instead of deleted. Also without the
  * accounting: invoices to organisations are part of the invoicing.

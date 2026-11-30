@@ -1,0 +1,136 @@
+# Membership for the duration of an event
+
+Many clubs let people who are not members take part in an event – a vision quest, an open evening, a course – but for legal
+reasons the participants have to be members **for the duration of the event**, often for a small fee. Kasmin makes them members
+automatically, for exactly the days of the event, and keeps their consent, instead of a list on paper and an end date typed in
+by hand afterwards.
+
+## How it works in short
+
+1. *People → Membership types*: a type with **Valid for: the duration of an event**, e.g. *Extraordinary member (event)*, with
+   its fee (e.g. 5.00), the income account and cost centre of the fee, and the **text of the consent**.
+2. *Events → edit event → Roles*: per role, **Membership for the duration** = this type. Who is **no member on the first day** of
+   the event (no running membership of a yearly type – honorary members without a fee count as members too) becomes a member of
+   the type from the first to the last day.
+3. Per event, **Fee of the membership for the duration**: *part of the price* (the rest of the price is price − fee) or *in
+   addition to the price*.
+4. The registration form asks for the **consent** (required); the fee is a line of its own on the invoice of the **first
+   instalment**.
+
+```
+registration          invoice of the          first day                 last day
+accepted              first instalment        of the event              of the event
+   │                      │                       │                          │
+───●──────────────────────●───────────────────────●══════ member ════════════●──────────▶ time
+   │ the membership is    │ "Membership fee for   │ the membership           │ it ends with
+   │ made (begins later)  │  the duration … 5.00" │ applies                  │ the event
+```
+
+## When the membership comes, moves and goes
+
+| What happens | The membership |
+|---|---|
+| The registration is **accepted** (registered, confirmed) | is made at once, from the first to the last day of the event; until the first day it *begins later* |
+| On the **waitlist**, an **offer**, an open **request** | none yet – it comes when the place is taken or the request confirmed |
+| **Cancelled before** the first day | is **deleted** (it never applied) |
+| **Cancelled on or after** the first day | **ends on the day of the cancellation** |
+| The event is **moved** | moves with it (first and last day) |
+| The person becomes a member of a yearly type **before** the event | is deleted: a member needs none |
+| The role gets another type, or none | follows for every registration of the role |
+| The person comes to **another event** | gets another membership: every event makes its own (and its own fee) |
+
+Every membership is in the audit log (*Membership.created*, *membership.for_event*, *.updated*, *.deleted*). The person page
+shows it in the tab *Memberships* with *for <event>*; such a type cannot be chosen there by hand – memberships of it only come
+from registrations (an application form and the import of people take types for a calendar year only).
+
+Memberships for the duration of an event are **never** part of the yearly run of the membership fees, owe **no joining fee**
+(the type has none) and do **not** count as the *first membership* for an automatic member number. Two memberships of the same
+type never overlap: somebody at two events on the same days gets one membership (and pays the fee of each event).
+
+## The fee on the invoice
+
+The fee of the type is a **line of its own on the invoice of the first instalment** of the payment plan, below the line of the
+person, booked on the **income account and cost centre of the membership type** (not on those of the instalment):
+
+```
+Vision quest 2027: price 150.00, deposit 50.00 (first instalment), balance = the rest; membership fee 5.00
+
+                                 part of the price             in addition to the price
+Invoice "Deposit"
+  Deposit – Robin Quest ............ 50.00 ..................... 50.00
+  Membership fee for the duration
+  of the event – Robin Quest ........ 5.00 ...................... 5.00
+                                    ─────                       ─────
+                                     55.00                       55.00
+Invoice "Balance"
+  Balance – Robin Quest ............ 95.00   (150 − 5 − 50) ..... 100.00  (150 − 50)
+                                   ═══════                     ═══════
+Robin pays in all                   150.00                      155.00
+```
+
+- **No line for members**: who is a member on the first day pays the price only (*part of the price*: the balance is then
+  100.00).
+- **No line for a place of 0** – a role with price 0, or a reduced place of 0 (e.g. a fund pays): the person is a member for the
+  duration all the same.
+- A free evening with a fee of 5.00: price of the role 5.00, *part of the price*, one instalment *rest*: the invoice holds only
+  the membership fee (5.00).
+- *Part of the price* is **never more than the price**: a reduced place of 3.00 with a fee of 5.00 costs 3.00, all of it the fee
+  (deposit 0.00, fee 3.00). *In addition to the price* it is always the fee of the type (3.00 + 5.00).
+- **Cancelled**: the line stays as long as the instalment is not paid back; with a refundable first instalment it goes with it.
+- The fee of a type is changed in *Membership types*; lines already invoiced stay.
+
+## The consent
+
+The text of the type (empty = the standard text *By registering I am a member of the club for the duration of the event
+(…). I have received the statutes.*) is a **required checkbox** wherever somebody registers who is no member on the first day:
+
+- in the **portal** (registering oneself or a child – then the legal guardian consents),
+- in **public forms** of the kind *Event* – always, because the person is not known yet; for somebody who turns out to be a
+  member, no consent is kept (and no membership made),
+- in the form of an **invited guest**, if the role of the guests names such a type,
+- in the public API (`GET /public/forms/{slug}` shows `membership_consent`, `POST` needs `"membership_consent": true`).
+
+Kasmin keeps with the registration **when** the consent was given (for a public form: when the form was sent), **by whom** and
+the **text as it was shown**. When the team registers somebody in the admin interface or via the API, *The person consented
+(e.g. on paper)* records it the same way.
+
+The list **Members for the duration of the event** (*Events → Lists*) shows everybody in such a role: name, role, the membership
+(type, first and last day – or *member already*), when and by whom the consent was given, and its text. It replaces the list on
+paper; it can be exported as PDF, XLSX or CSV like every list.
+
+## Leaving them out of lists and figures
+
+- *People → People*, filter **Membership**: *Kind of membership* = *for a calendar year only* leaves members for the duration of
+  an event out (or shows only them).
+- *Statistics → Members on a day*: members by type on a day; members for the duration of an event only with *Count members for the
+  duration of an event*.
+- The group rule *Membership* is about one type: choose a yearly type, and members for the duration are not in the group.
+
+## REST API and MCP
+
+- Membership types: `validity` (`year`, `event`; fixed once the type has memberships), `consent_text` and the shown `consent` in
+  `GET|POST /membership-types`, `PATCH /membership-types/{type}`; MCP `create_membership_type`, `update_membership_type`.
+- Events: `membership_fee` (`included`, `extra`) and per role `event_membership_type` (id or exact name of such a type) in
+  `GET|POST /events`, `PATCH /events/{id}`; MCP `create_event`, `update_event`.
+- `GET /people/{id}/memberships` shows `validity`, `participation`, `event` and `event_title`; `POST` refuses a type for the
+  duration of an event (422).
+- `POST /events/{id}/registrations` with `"membership_consent": true` records a consent given elsewhere; participations show
+  `membership_consent_at`. MCP `register_participant` (`membership_consent`).
+- `GET /events/{id}/lists/event_members` (MCP `get_event_list` with `event_members`); `GET /statistics` with `members_on` and
+  `event_members` (`people:read`; MCP `get_statistics`).
+- Invoice lines of the fee have `kind` = `event_membership`.
+
+## Example: vision quest
+
+A club holds a vision quest of four days (10–13 June 2027) for 150.00; whoever is not a member pays 5.00 of it as the fee of an
+extraordinary membership for the duration.
+
+1. Membership type *Extraordinary (event)*: valid for the duration of an event, fee 5.00, income account *Extraordinary members*,
+   consent *By registering I am an extraordinary member of the club for the duration of the vision quest. I have received the
+   statutes.*
+2. Event *Vision quest 2027*: role *Vision seekers* (registers itself, 150.00, *Membership for the duration* = *Extraordinary
+   (event)*), role *Team* (team only, no type); fee *part of the price*; payment plan deposit 50.00 and the rest.
+3. Robin (no member) registers in the public form, ticks the consent and confirms the address: Robin is a member from 10 to 13
+   June; the deposit invoice holds 50.00 + 5.00, the balance 95.00. Ann (a member of the club) pays 50.00 and 100.00 and gets no
+   membership.
+4. Robin cancels on 11 June: the membership ends on 11 June. Had Robin cancelled in May, it would have been deleted.

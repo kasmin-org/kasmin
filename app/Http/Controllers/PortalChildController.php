@@ -24,6 +24,7 @@ use App\Support\Forms\Forms;
 use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Notifier;
 use App\Support\People\Duplicates;
+use App\Support\People\EventMemberships;
 use App\Support\People\GroupWaitlist;
 use App\Support\People\Guardians;
 use App\Support\People\Guardianships;
@@ -128,9 +129,17 @@ class PortalChildController extends Controller
             $this->answers->normalise($request, $form);
             $values = (array) ($request->validate($this->answers->rules($form, $this->questions($event, $form, $child), $child))['values'] ?? []);
         }
+        // Membership for the duration of the event (V3): a required consent, kept with the registration.
+        $membership = EventMemberships::forRegistration($event->load('roles'), $role, $child);
+        if ($membership !== null) {
+            $request->validate(['membership_consent' => ['accepted']], ['membership_consent.accepted' => __('event_memberships.consent_required')]);
+        }
         try {
-            $participation = DB::transaction(function () use ($event, $child, $role, $request, $form, $values) {
+            $participation = DB::transaction(function () use ($event, $child, $role, $request, $form, $values, $membership) {
                 $participation = $this->registrations->register($event, $child, $role, $this->guardian($request));
+                if ($membership !== null) {
+                    EventMemberships::recordConsent($participation, $membership->consentText(), $this->guardian($request));
+                }
                 if ($form !== null) {
                     $this->answers->save($participation, $form, $values, $this->guardian($request));
                     app(FieldQuestions::class)->apply($child, $form, $values, portal: true);
@@ -163,6 +172,8 @@ class PortalChildController extends Controller
             'values' => old('values', $form !== null ? app(FieldQuestions::class)->prefill($child, $form->fields, []) : []), 'price' => $billing->price($model, $draft),
             'installments' => $model->installments->map(fn (EventInstallment $i) => ['label' => $i->labelText(), 'amount' => $billing->base($model, $i, $draft)])->filter(fn (array $i) => $i['amount'] > 0)->all(),
             'terms' => CancellationTerms::for($draft),
+            // V3: the consent and the fee of a membership for the duration of the event.
+            'membership' => EventMemberships::forRegistration($model, $role, $child), 'membershipFee' => $billing->eventMembershipFee($model, $draft),
         ]);
     }
 
@@ -175,6 +186,7 @@ class PortalChildController extends Controller
             'child' => $child, 'event' => $model->event, 'role' => $model->event?->roles()->where('role_key', $model->role_key)->first(), 'participation' => $model,
             'editable' => $model->event !== null && $this->answers->editable($model->event), 'left' => null,
             'fields' => $form->fields, 'values' => old('values', $this->answers->values($model, $form)), 'price' => 0, 'installments' => [], 'terms' => [],
+            'membership' => null, 'membershipFee' => 0,
         ]);
     }
 

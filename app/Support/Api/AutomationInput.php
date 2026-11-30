@@ -26,7 +26,7 @@ use Illuminate\Validation\ValidationException;
  * interface (AP01). Key, action and "standard" cannot be changed.
  *
  * Mail templates, forms and approver roles are given by their id or exact name (B8; the internal key of older versions
- * is still accepted). The automation stores the internal key of the template, form or role, so standard automations
+ * is still accepted); participant roles by their exact name (V4; the old keys child, junior_counsellor, staff and guest too). The automation stores the internal key of the template, form or role, so standard automations
  * keep working; the API shows ids (see Presenter::automation()).
  */
 class AutomationInput
@@ -106,6 +106,18 @@ class AutomationInput
     }
 
     /**
+     * Roles of all events (V4): given by their exact name or internal key, stored by the key; what fits none stays as it
+     * was given and fails the validation.
+     *
+     * @param  array<array-key, mixed>  $refs
+     * @return list<mixed>
+     */
+    private static function roleKeys(array $refs): array
+    {
+        return array_values(array_map(fn ($ref) => EventRole::catalogueKey($ref) ?? $ref, $refs));
+    }
+
+    /**
      * An AI assistant must not switch an approval off (X05, MI12): via MCP, a token without the scope
      * approvals:decide cannot change who approves and when (mode, max_items, approvals_needed, approver_roles), and
      * cannot change what an automation does or switch it on while it runs without approval (mode automatic).
@@ -138,6 +150,9 @@ class AutomationInput
         // Settings of the old trigger do not block a change of the trigger; what the new one needs must be given.
         self::known(array_keys($given ? $config : array_intersect_key($config, array_flip($allowed))), $allowed, 'trigger '.$trigger, 'trigger_config');
         $config = $given ? $config : array_intersect_key($config, array_flip($allowed));
+        if (is_array($config['roles'] ?? null)) {
+            $config['roles'] = self::roleKeys($config['roles']);
+        }
         $rules = array_intersect_key([
             'time' => ['nullable', 'regex:/^\d{2}:\d{2}$/'],
             'weekday' => ['required', 'integer', 'between:1,7'],
@@ -151,7 +166,7 @@ class AutomationInput
             'series' => ['nullable', 'integer', 'exists:event_series,id'],
         ], array_flip($allowed)) + [
             'statuses.*' => ['string', 'distinct', Rule::in(Participation::STATUSES)],
-            'roles.*' => ['string', 'distinct', Rule::in(EventRole::KEYS)],
+            'roles.*' => ['string', 'distinct', Rule::in(array_keys(EventRole::catalogue()))],
             'fields.*' => ['string', 'distinct', Rule::in(['birth_date', 'first_name', 'last_name', 'gender'])],
         ];
         $valid = self::prefixed('trigger_config', $config, $rules);
@@ -182,6 +197,11 @@ class AutomationInput
         if (is_scalar($config['form'] ?? null)) {
             $config['form'] = Records::require(Form::query()->where('kind', 'person'), $config['form'], 'config.form')->key;
         }
+        foreach (['role', 'next_role'] as $key) {
+            if (is_string($config[$key] ?? null)) {
+                $config[$key] = self::roleKeys([$config[$key]])[0];
+            }
+        }
         $count = ['nullable', 'integer', 'min:1', 'max:100000'];
         $rules = array_intersect_key([
             'template' => ['nullable', 'string', 'exists:mail_templates,key'],
@@ -193,8 +213,8 @@ class AutomationInput
             'year' => ['nullable', 'integer', 'between:2000,2100'],
             'offer_days' => $count, 'interval_days' => $count, 'max' => $count, 'window_days' => $count, 'age' => $count,
             'form' => ['nullable', 'string', 'exists:forms,key'],
-            'role' => ['nullable', Rule::in(EventRole::KEYS)],
-            'next_role' => ['nullable', Rule::in(EventRole::KEYS)],
+            'role' => ['nullable', Rule::in(array_keys(EventRole::catalogue()))],
+            'next_role' => ['nullable', Rule::in(array_keys(EventRole::catalogue()))],
         ], array_flip($allowed)) + ['statuses.*' => ['string', 'distinct', Rule::in(['registered', 'confirmed', 'offered', 'waitlist', 'attended'])]];
         $valid = self::prefixed('config', $config, $rules);
         foreach ($valid as $key => $value) {
@@ -218,6 +238,9 @@ class AutomationInput
     private static function customConfig(array $config, string $trigger): array
     {
         self::known(array_keys($config), self::CONFIG_KEYS['custom'], 'action custom', 'config');
+        if (is_array($config['target'] ?? null) && is_array($config['target']['roles'] ?? null)) {
+            $config['target']['roles'] = self::roleKeys($config['target']['roles']);
+        }
         foreach (is_array($config['steps'] ?? null) ? $config['steps'] : [] as $i => $step) {
             if (is_array($step) && is_scalar($step['template'] ?? null)) {
                 $config['steps'][$i]['template'] = Records::require(MailTemplate::query(), $step['template'], "config.steps.{$i}.template")->key;
@@ -232,7 +255,7 @@ class AutomationInput
             'target.statuses' => ['nullable', 'array'],
             'target.statuses.*' => ['string', 'distinct', Rule::in(Participation::STATUSES)],
             'target.roles' => ['nullable', 'array'],
-            'target.roles.*' => ['string', 'distinct', Rule::in(EventRole::KEYS)],
+            'target.roles.*' => ['string', 'distinct', Rule::in(array_keys(EventRole::catalogue()))],
             'target.group_id' => ['nullable', 'required_if:config.target.source,group', 'integer', 'exists:groups,id'],
             'conditions' => ['nullable', 'array:match,rules'],
             'conditions.match' => ['nullable', Rule::in(['all', 'any'])],

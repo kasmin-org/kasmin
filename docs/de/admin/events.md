@@ -14,7 +14,8 @@ Reihe schlägt eine neue Kostenstelle mit ihrem Namen vor) – jede Veranstaltun
 eigene; siehe [Buchhaltung → Eine Kostenstelle je Veranstaltungsreihe](accounting.md#eine-kostenstelle-je-veranstaltungsreihe). Eine
 Veranstaltung, die Buchungen, Auslagen oder Eingangsrechnungen nennen, lässt sich nicht löschen – archivieren Sie sie. Eine Veranstaltung
 hat Termine, Ort, Treffpunkt, einen Status (Entwurf → Angekündigt → Anmeldung offen → Anmeldung geschlossen → Läuft → Beendet
-→ Archiviert) und eine oder mehrere **Rollen für Teilnehmende** (Kind, Nachwuchs-Betreuung, Team, Gast). Pro Rolle:
+→ Archiviert) und eine oder mehrere **Rollen für Teilnehmende** mit freien Namen – z. B. Kind, Nachwuchs-Betreuung, Team, Gast oder
+Visionssuchende und Unterstützende; ihre Arten, Vorlagen und was davon abhängt: [Teilnehmerrollen](participant-roles.md). Pro Rolle:
 
 - **Plätze** (leer = unbegrenzt) und **Reserveplätze**
 - **Mindestalter und Höchstalter** – berechnet zum Beginn der Veranstaltung oder zu einem anderen Stichtag
@@ -59,7 +60,8 @@ In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Schaltfläche oben) die
 *Gruppen* mit fünf Gruppen, eine Einteilung *Zimmer* mit den Zimmern des Hauses, eine Einteilung *Küchendienst* mit einer Schicht pro Tag.
 
 1. **Neue Einteilung**: Wählen Sie die Art, einen Namen, wie viele Gruppen oder Zimmer und auf Wunsch die Plätze in jeder (bei Zimmern: die Betten). Wählen Sie,
-   wer eingeteilt wird (z. B. Kinder und Nachwuchs-Betreuung) und worauf der Vorschlag achtet:
+   wer eingeteilt wird (vorbelegt: bei Gruppen die Rollen der Arten Teilnahme und Betreuung, bei Zimmern und Diensten Teilnahme)
+   und worauf der Vorschlag achtet:
    - *Alter mischen* und *Geschlechter mischen* – für Gruppen und Dienste: Jede Gruppe bekommt jüngere und ältere Kinder und etwa denselben Anteil
      jedes Geschlechts.
    - *Geschlechter trennen* – für Zimmer: Niemand teilt ein Zimmer mit einem anderen Geschlecht. In einem Zimmer sind ähnliche Altersstufen zusammen.
@@ -115,8 +117,8 @@ verwenden* aus ist, hat das Portal keine Kinder: Alle melden sich selbst an.
 Die Generalversammlung eines Vereins ist eine **normale Veranstaltung** – ein eigenes Modul dafür hat Kasmin nicht:
 
 1. **Reihe mit Vorlage** (einmal): eine [Veranstaltungsreihe](#veranstaltungsreihen-und-veranstaltungen) *Generalversammlung*
-   und darin eine [Vorlage](event-planning.md#vorlagen-und-kopien) mit einer Rolle für die Mitglieder (z. B. *Gast*, meldet sich
-   selbst an, Preis 0) und einem Anmeldeformular mit der Frage **„Ich bevollmächtige … für mich abzustimmen“** (Text, optional),
+   und darin eine [Vorlage](event-planning.md#vorlagen-und-kopien) mit einer Rolle für die Mitglieder (z. B. *Mitglied*, Art
+   *Teilnahme*, meldet sich selbst an, Preis 0) und einem Anmeldeformular mit der Frage **„Ich bevollmächtige … für mich abzustimmen“** (Text, optional),
    unter *In Listen verwendet* für die **Anwesenheitsliste** markiert. Die Installations-Vorlage *Verein ohne Kinder* hat schon
    eine Vorlage *Generalversammlung*. Jedes Jahr legt *Aus Vorlage* die Versammlung dieses Jahres mit Rolle, Formular und
    Einstellungen an.
@@ -130,7 +132,7 @@ Die Generalversammlung eines Vereins ist eine **normale Veranstaltung** – ein 
 
 ```
  Vorlage „Generalversammlung“  ──Aus Vorlage──▶  Generalversammlung 2027 (Reihe Generalversammlung)
-   Rolle Gast, Preis 0                              │
+   Rolle Mitglied, Preis 0                          │
    Frage „Ich bevollmächtige …“ (Anwesenheitsliste) ├─ Aussendung an „ordentliche Mitglieder“ → Anmeldungen mit Vollmacht
                                                     └─ Listen → Anwesenheitsliste → PDF, am Tag unterschrieben
 ```

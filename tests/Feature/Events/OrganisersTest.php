@@ -79,7 +79,7 @@ class OrganisersTest extends TestCase
     private function form(string $title): array
     {
         return ['title' => $title, 'status' => 'draft', 'starts_at' => '2027-03-02 19:00', 'ends_at' => '2027-03-02 21:00', 'max_guests' => 0,
-            'sibling_mode' => 'none', 'sibling_order' => 'oldest', 'roles' => [['role_key' => 'guest', 'registered_by' => 'self']]];
+            'sibling_mode' => 'none', 'sibling_order' => 'oldest', 'roles' => [['name' => 'Guest', 'kind' => 'participant', 'role_key' => 'guest', 'registered_by' => 'self']]];
     }
 
     public function test_the_standard_role_event_organiser(): void

@@ -48,7 +48,7 @@ Wie jedes Recht gilt es **bis 180 Tage nach dem Ende einer Veranstaltung** (*Adm
 Veranstaltungen: Tage Zugriff nach dem Ende*), danach ist die Veranstaltung keine eigene mehr.
 
 Die Installation hat die Standardrolle **Veranstalter:in**: *gilt nur für eigene Veranstaltungen*, *Personen: Ansehen*,
-*Veranstaltungen: Bearbeiten*, *Darf eigene Veranstaltungen anlegen*. Das Update auf 0.35 legt sie in bestehenden
+*Veranstaltungen: Bearbeiten*, *Darf eigene Veranstaltungen anlegen*. Das Update auf 0.36 legt sie in bestehenden
 Installationen an (eine eigene Rolle mit demselben Namen behält ihn, die neue bekommt eine Nummer). Wie jede Rolle lässt sie
 sich ändern oder über eine [Gruppe](roles.md#rollen-über-gruppen) vergeben:
 
@@ -121,7 +121,11 @@ angelegt wird. Beispiele, alle mit einer Veranstaltung am Dienstag, 5. Jänner 2
   als neue Wiederholung wiederholen.
 - Jeder weitere Termin ist eine **Kopie** der Veranstaltung, wie *Kopieren* sie macht: Rollen, Preise, Zahlungsplan, Fragen,
   Anmelderunden, Dokumente und Pauschalen, alle Daten (Anmeldung öffnet, schließt, Erinnerungen) um dieselbe Zahl an Tagen
-  verschoben. Die Uhrzeit bleibt – 19:00 ist 19:00 im Winter wie im Sommer.
+  verschoben. Die Uhrzeit bleibt – 19:00 ist 19:00 im Winter wie im Sommer. Die [Rollen](participant-roles.md) behalten
+  Namen, Art, Reihenfolge und den Schalter für Gäste (und ihre verborgene Kennung, damit Wiederkehrende und Statistik in jedem
+  Termin dieselbe Rolle sehen), ihren Mitgliederrabatt und ihre [Mitgliedschaft für die Dauer](event-memberships.md); ebenso
+  *Mitgliedsbeitrag: im Preis enthalten / zusätzlich*. Eine Mitgliedschaft für die Dauer gilt für den Tag des Termins, für den
+  sich jemand anmeldet – jeder Termin macht seine eigene, wie jede andere Veranstaltung.
 - **Der Status eines neuen Termins** ist der Status der Veranstaltung, solange das Entwurf, angekündigt oder Anmeldung offen
   ist – aber nicht früher, als seine eigenen Daten es erlauben: Ein Termin, dessen Anmeldung später öffnet, ist *angekündigt*
   und öffnet an seinem Tag (Status nach Datum); ein Termin, der erst später angekündigt wird, ist ein *Entwurf*. Eine

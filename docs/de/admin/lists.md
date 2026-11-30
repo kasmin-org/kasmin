@@ -17,6 +17,7 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 | Geburtstage während der Veranstaltung | Geburtstage während der Veranstaltung | dieselben |
 | Antworten | nicht vertrauliche Antworten anderer Formulare, z. B. T-Shirt-Größen | dieselben |
 | Fehlende Sicherheitsblätter | Status und Telefonnummer, keine Gesundheitsdaten | dieselben |
+| Mitglieder für die Dauer der Veranstaltung | alle in einer Rolle, die Nicht-Mitglieder für die Dauer zu Mitgliedern macht: die Mitgliedschaft (oder *schon Mitglied*), wann und von wem zugestimmt wurde, und der Text ([Mitgliedschaft für die Dauer einer Veranstaltung](event-memberships.md)) | dieselben |
 | Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen, Einwilligungen | aus dem Sicherheitsblatt (und den anderen Formularen mit Notfallkontakten); Küche, Medizinisches, Versicherung und Schwimmen auch aus den Fragen der Veranstaltung | **nur Administration und Sicherheitsdaten** |
 | Änderungen seit der letzten Veranstaltung | Feld und neuer Wert | **nur Administration und Sicherheitsdaten** |
 
@@ -91,15 +92,15 @@ einer Generalversammlung jedes stimmberechtigte Mitglied, und die Anmeldung brin
  Generalversammlung 2027 · 20. März 2027 18:00 · Vereinshaus · Veranstaltet von: Robin Birch
 
  Gruppe Nord
- Nr.  Name          Rolle   Ich bevollmächtige …   Unterschrift
- 1    Example Ash   Gast    Bo Birch               ______________
- 2    Example Bo    Gast                           ______________
- 3    Absent Fay            (nicht angemeldet)     ______________
- 4                                                 ______________   ← leere Zeile
+ Nr.  Name          Rolle     Ich bevollmächtige …   Unterschrift
+ 1    Example Ash   Mitglied  Bo Birch               ______________
+ 2    Example Bo    Mitglied                         ______________
+ 3    Absent Fay              (nicht angemeldet)     ______________
+ 4                                                   ______________   ← leere Zeile
  3 Personen
                                          ─── Seitenumbruch ───
  Gruppe Süd
- 1    Example Cy    Gast                           ______________
+ 1    Example Cy    Mitglied                         ______________
 ```
 
 Downloads stehen im Protokoll (`list.exported`). REST: `GET /api/v1/events/{id}/lists/attendance` mit `columns` (`role`,

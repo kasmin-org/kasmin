@@ -9,7 +9,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
 /**
- * An entry of the address book (V11, 0.35): a firm, an organiser, a municipality – an organisation outside the people of
+ * An entry of the address book (V11, 0.37): a firm, an organiser, a municipality – an organisation outside the people of
  * the organisation. It is a supplier (it sends supplier invoices, 0.33), a customer (it gets invoices and credit notes) or
  * both. Kept apart from the people on purpose: organisations are no members, get no portal, no mailings and count in no
  * statistics. The IBAN is stored encrypted and never written into the audit log.

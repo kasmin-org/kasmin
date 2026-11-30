@@ -1,6 +1,6 @@
 <?php
 
-// Wiederkehrende Termine, Kalender-Feeds, die Terminliste für Websites, veranstaltende Personen und die Anwesenheitsliste (V14, V12; 0.35).
+// Wiederkehrende Termine, Kalender-Feeds, die Terminliste für Websites, veranstaltende Personen und die Anwesenheitsliste (V14, V12; 0.36).
 return [
     'organiser' => [
         'label' => 'Veranstaltet von',

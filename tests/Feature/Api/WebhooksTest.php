@@ -41,7 +41,7 @@ class WebhooksTest extends TestCase
             $signature = 'sha256='.Webhooks::signature($hook->secret, $request->header('X-Kasmin-Timestamp')[0], $request->body());
 
             return $request->header('X-Kasmin-Signature')[0] === $signature && $request->header('X-Kasmin-Event')[0] === 'participation.created'
-                && str_contains($request->body(), '"role":"child"');
+                && str_contains($request->body(), '"role":"Child"'); // the name of the role (V4)
         });
     }
 

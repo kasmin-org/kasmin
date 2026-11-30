@@ -122,16 +122,18 @@ class ClubDefaults
         $make = fn (string $title, array $more = []) => EventTemplate::query()->create($more + [
             'title' => $title, 'status' => 'draft', 'is_template' => true, 'starts_at' => '2027-07-03 09:00', 'ends_at' => '2027-07-04 16:00',
         ]);
+        // Own participant roles with free names (V4); guests of participants register as guests.
+        $participant = ['name' => $de ? 'Teilnahme' : 'Participant', 'kind' => 'participant', 'for_guests' => false, 'registered_by' => 'self', 'counts_as_sibling' => false];
         $event = $make($de ? 'Veranstaltung mit Anmeldung' : 'Event with registration');
         $event->roles()->createMany([
-            ['role_key' => 'guest', 'capacity' => 30, 'registered_by' => 'self', 'counts_as_sibling' => false],
-            ['role_key' => 'staff', 'capacity' => null, 'registered_by' => 'admin', 'counts_as_sibling' => false],
+            $participant + ['capacity' => 30, 'sort' => 1],
+            ['role_key' => 'staff', 'capacity' => null, 'registered_by' => 'admin', 'counts_as_sibling' => false, 'sort' => 2],
         ]);
         $event->installments()->create(['key' => 'price', 'label' => $de ? 'Teilnahmebeitrag' : 'Price', 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
         $make($de ? 'Treffen (gratis)' : 'Meeting (free)', ['starts_at' => '2027-07-03 18:00', 'ends_at' => '2027-07-03 20:00'])
-            ->roles()->create(['role_key' => 'guest', 'capacity' => null, 'registered_by' => 'self', 'counts_as_sibling' => false]);
+            ->roles()->create($participant + ['capacity' => null]);
         $make($de ? 'Generalversammlung' : 'General meeting', ['starts_at' => '2027-03-20 18:00', 'ends_at' => '2027-03-20 21:00'])
-            ->roles()->create(['role_key' => 'guest', 'capacity' => null, 'registered_by' => 'self', 'counts_as_sibling' => false]);
+            ->roles()->create(['name' => $de ? 'Mitglied' : 'Member'] + $participant + ['capacity' => null]);
     }
 
     private function membershipTypes(bool $de): void

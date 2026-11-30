@@ -48,6 +48,7 @@ return [
             'group' => 'Group', 'group.name' => 'Name of the group', 'group.offer_until' => 'Offer valid until',
             'event' => 'Event', 'event.title' => 'Title', 'event.starts_at' => 'Start', 'event.ends_at' => 'End', 'event.location' => 'Place', 'event.meeting_point' => 'Meeting point',
             'registration' => 'Registration', 'registration.status' => 'Status', 'registration.waitlist_position' => 'Position on the waitlist', 'registration.waitlist_total' => 'People on the waitlist', 'registration.child' => 'Name of the registered person', 'registration.by_payment' => 'Place is confirmed by the payment', 'registration.offer_until' => 'Offer valid until',
+            'registration.role' => 'Role', // the name of the participant role (V4)
             'invoice' => 'Invoice', 'invoice.number' => 'Number', 'invoice.total' => 'Total', 'invoice.open' => 'Open amount', 'invoice.paid' => 'Paid amount', 'invoice.due_on' => 'Due on', 'invoice.reference' => 'Payment reference', 'invoice.iban' => 'IBAN', 'invoice.overdue' => 'Is overdue', 'invoice.children' => 'Names on the invoice',
             'links' => 'Links', 'links.portal' => 'Link to the portal', 'links.login' => 'Login link', 'links.preferences' => 'Link to the e-mail settings',
         ],

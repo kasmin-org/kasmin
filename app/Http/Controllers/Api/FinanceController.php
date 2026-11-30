@@ -286,6 +286,8 @@ class FinanceController extends ApiController
                 'account' => ['id' => $p->bookedAccount->id, 'name' => $p->bookedAccount->name], 'cost_center' => $p->booked_cost_center_id,
                 'date' => $p->booked_on?->toDateString(), 'text' => $p->booked_text,
             ] : null,
+            // 0.42 (Q28): a move of its money that waits for its period is booked with this day once the period exists.
+            'move_due_on' => $p->move_due_on?->toDateString(),
         ];
     }
 

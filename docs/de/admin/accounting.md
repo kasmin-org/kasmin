@@ -154,6 +154,44 @@ Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es
 
 Grenze: Solange eine Periode fehlt, stehen die Belege ihrer Tage in keinem Bericht – legen Sie die Periode rechtzeitig an.
 
+#### Eine Umbuchung wartet mit ihrem eigenen Tag
+
+Manche Buchungen einer Zahlung entstehen nicht am Zahlungstag, sondern an dem Tag, an dem ihr Geld **weiterwandert**: Sie wird einer
+Rechnung zugeordnet (*Ungeklärte Zahlungen* an *Forderungen*), aufgeteilt, wird zum Guthaben, oder ihre Rechnung wird storniert. Hat
+dieser Tag noch keine offene Periode (typisch in den ersten Tagen eines Jahres, bevor die neue Periode angelegt ist), wartet die
+Umbuchung wie ein Beleg – und **Kasmin merkt sich ihren Tag** (seit 0.42). Das Anlegen der Periode bucht die Umbuchung mit dem Tag, an
+dem sie gemacht wurde, nicht mit dem Tag, an dem die Periode entsteht:
+
+```
+ 22.12.2027  Zahlung über 300,00 kommt an, noch unklar wofür
+              │  Bank 300,00 an Ungeklärte Zahlungen 300,00          (Periode 2027)
+              ▼
+ 05.01.2028  die Kassierin ordnet sie der Rechnung 2027-031 zu
+              │  noch keine Periode 2028: nicht gebucht, Kasmin merkt sich „05.01.2028“ bei der Zahlung
+              ▼
+ 08.01.2028  nächtlicher Lauf: noch immer keine Periode – nichts ändert sich, der Tag bleibt 05.01.2028
+              ▼
+ 12.01.2028  Neue Periode „2028“
+              │
+              ▼
+ Buchung „Zahlung vom 22.12.2027, …: jetzt …“ am 05.01.2028: Ungeklärte Zahlungen 300,00 an Forderungen 300,00
+```
+
+| Lage | Tag der Umbuchung |
+|---|---|
+| der Tag der Änderung hat eine offene Periode | dieser Tag, sofort (wie bisher) |
+| die Periode des Tages wird später angelegt | **der Tag der Änderung** (bei der Zahlung gemerkt) |
+| die Zahlung ändert sich erneut, während sie wartet | der Tag der **letzten** Änderung: eine Buchung bringt das Geld dorthin, wo es jetzt ist |
+| der gemerkte Tag liegt in einer inzwischen **abgeschlossenen** Periode | heute (Kasmin bucht nie in eine abgeschlossene Periode) |
+| Buchung auf ein anderes Konto (*Auf ein anderes Konto buchen*) | der dafür gewählte Tag, wie immer |
+
+So stimmen die offenen Posten je Person und die *Ungeklärten Zahlungen* an jedem Tag des neuen Jahres, sobald die Periode existiert –
+ein Bericht zum 10. Jänner zeigt die Rechnung als bezahlt seit 5. Jänner. Die REST-API zeigt den Tag, mit dem eine Umbuchung wartet,
+als `move_due_on` der Zahlung (`GET /payments`, MCP `list_payments`; null, wenn nichts wartet). **Grenzen:** Ändert sich eine Zahlung
+mehrmals, während sie wartet (z. B. erst der einen, dann einer anderen Rechnung zugeordnet), wird nur ihr letzter Stand gebucht, mit dem
+Tag der letzten Änderung. Umbuchungen, die schon vor dem Update auf 0.42 gewartet haben, haben keinen gemerkten Tag: Sie werden wie
+bisher am Tag gebucht, an dem die Periode angelegt wird.
+
 Wird die erste Periode angelegt – oder ihr Beginn nach vorne verschoben –, bucht Kasmin jede Rechnung, Gutschrift, Zahlung und
 Rückzahlung ab ihrem Beginn und legt für das Ältere die **Eröffnung der offenen Posten** an (nächster Abschnitt).
 

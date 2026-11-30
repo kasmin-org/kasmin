@@ -6,6 +6,13 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **A move of a payment that waits for its period keeps its day (Q28):** assigning, splitting or crediting a payment on a day
+  without an open period (e.g. early January, before the new period exists) books the move with the day it was made once the
+  period is created – no longer with the day the period was created. A day in a period closed meanwhile books today. The
+  payment shows the day as `move_due_on` in REST (`GET /payments`) and MCP (`list_payments`).
+
 ## [0.39.1] - 2026-11-30
 
 ### Fixed

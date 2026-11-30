@@ -153,6 +153,42 @@ Every booking needs an **open period on its day**. What happens when there is no
 
 Limitation: as long as a period is missing, the documents of its days are in no report – create the period in time.
 
+#### A move waits with its own day
+
+Some bookings of a payment are not made on the day it was paid but on the day its money **moves**: it is assigned to an invoice
+(*Unclear payments* to *Receivables*), split, becomes a credit, or its invoice is cancelled. When that day has no open period yet
+(typically in the first days of a year, before the new period is created), the move waits like a document – and **Kasmin keeps
+its day** (since 0.42). Creating the period books the move with the day it was made, not with the day the period was created:
+
+```
+ 22.12.2027  payment 300.00 arrives, nobody knows yet what for
+              │  Bank 300.00 to Unclear payments 300.00             (period 2027)
+              ▼
+ 05.01.2028  the treasurer assigns it to invoice 2027-031
+              │  no period 2028 yet: not booked, Kasmin keeps "05.01.2028" with the payment
+              ▼
+ 08.01.2028  nightly run: still no period – nothing changes, the day stays 05.01.2028
+              ▼
+ 12.01.2028  New period "2028"
+              │
+              ▼
+ booking "Payment of 22.12.2027, …: now …" on 05.01.2028: Unclear payments 300.00 to Receivables 300.00
+```
+
+| Situation | Day of the move |
+|---|---|
+| the day of the change has an open period | that day, at once (as before) |
+| the period of the day is created later | **the day of the change** (kept with the payment) |
+| the payment changes again while it waits | the day of the **latest** change: one booking takes the money where it is now |
+| the day kept lies in a period that was **closed** in the meantime | today (Kasmin never books into a closed period) |
+| a booking elsewhere (*Book on another account*) | the day chosen for it, as always |
+
+So the open items per person and the *Unclear payments* are right on every day of the new year as soon as the period exists – a
+report for 10 January shows the invoice as paid since 5 January. The REST API shows the day a move waits with as `move_due_on` of
+the payment (`GET /payments`, MCP `list_payments`; null when nothing waits). **Limits:** when a payment changes several times while it
+waits (e.g. assigned to one invoice, then to another), only its last state is booked, with the day of the last change. Moves that
+waited before the update to 0.42 have no day kept: they are booked on the day the period is created, as before.
+
 When the first period is created – or its start is moved earlier – Kasmin books every invoice, credit note, payment and refund
 dated from its start on, and makes the **opening of the open items** for what is older (next section).
 

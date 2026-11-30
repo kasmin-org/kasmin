@@ -238,7 +238,7 @@ paar Tage später +61,70.
  6. Juli  Auszug +61,70  ── Eingang, auf Ungeklärte Zahlungen        Bank an Ungeklärte Zahlungen 61,70
  7. Juli  Rückläufer (Konto aufgelöst, Eingang vom 6. Juli):
             Auszahlung am 6. Juli zurückgebucht   Bank an Offene Auslagen Kim 61,70
-            Eingang ignoriert                     Ungeklärte Zahlungen an Bank 61,70
+            Eingang herausgenommen                Ungeklärte Zahlungen an Bank 61,70 (bleibt als Rückläufer)
           → Bank −61,70 + 61,70 = 0,00 = Auszug; Kim bekommt wieder 61,70
 12. Juli  neu an die richtige IBAN ausbezahlt     Offene Auslagen Kim an Bank 61,70 → der nächste Auszug bestätigt sie
 ```

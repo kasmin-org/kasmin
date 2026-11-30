@@ -223,7 +223,7 @@ A transfer the bank sent back (e.g. a wrong IBAN) shows on the statement twice: 
  6 Jul  statement +61.70  ── incoming, on Unclear payments          Bank / Unclear payments 61.70
  7 Jul  Payout came back (account closed, incoming of 6 Jul):
           payout booked back on 6 Jul   Bank / Open expenses Kim 61.70
-          incoming payment ignored      Unclear payments / Bank 61.70
+          incoming payment taken off    Unclear payments / Bank 61.70 (kept as Payout that came back)
         → bank −61.70 + 61.70 = 0.00 = statement; Kim is owed 61.70 again
 12 Jul  paid out anew to the right IBAN Open expenses Kim / Bank 61.70 → confirmed by the next statement
 ```

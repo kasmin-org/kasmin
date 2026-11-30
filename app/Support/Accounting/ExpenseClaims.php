@@ -15,7 +15,6 @@ use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Finance\Iban;
 use App\Support\Finance\InvoicePdf;
-use App\Support\Finance\Payments;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Placeholders;
@@ -351,8 +350,9 @@ class ExpenseClaims
      *
      * If the statement shows the payout (a line confirms it), the money did leave the account and came back as an incoming
      * payment: $returned is that payment (not assigned yet, the same amount, on the bank account of the payout, from the day
-     * of the payout on). It is taken off "Unclear payments" ("Ignore"), and the line keeps confirming the payout: both lines
-     * of the statement are in the books, the bank still follows the statement. Without it, such a payout is refused.
+     * of the payout on). It is taken off "Unclear payments" and kept as "came back" (a new import of the statement knows it),
+     * and the line keeps confirming the payout: both lines of the statement are in the books, the bank still follows the
+     * statement. Without it, such a payout is refused.
      */
     public function returnPayout(ExpenseClaim $claim, string $reason, ?Person $by = null, ?int $returned = null): ExpenseClaim
     {
@@ -372,7 +372,7 @@ class ExpenseClaims
             if ($returned !== null) {
                 $payment = Payment::query()->whereKey($returned)->lockForUpdate()->first();
                 if ($payment === null || $payment->invoice_id !== null || $payment->parent_id !== null || ! in_array($payment->match, Payment::UNCLEAR, true)
-                    || $payment->amount_cents !== $claim->amount_cents || app(DocumentBookings::class)->moneyAccountOf($payment)->id !== $bank
+                    || Payment::query()->where('parent_id', $payment->id)->exists() || $payment->amount_cents !== $claim->amount_cents || app(DocumentBookings::class)->moneyAccountOf($payment)->id !== $bank
                     || ($claim->paid_on !== null && $payment->paid_on->lt($claim->paid_on))) {
                     throw AccountingException::because('expense_return_payment', ['amount' => Money::format($claim->amount_cents)]);
                 }
@@ -388,11 +388,10 @@ class ExpenseClaims
                 + $this->entry($claim, 'expense_payout', $day, 'paid', $by), $lines);
             $reversal->forceFill(['reverses_id' => $entry->id])->save();
             if ($payment !== null) {
-                try {
-                    app(Payments::class)->ignore($payment); // the money that came back: off "Unclear payments" again
-                } catch (\RuntimeException $e) {
-                    throw $e instanceof AccountingException ? $e : new AccountingException($e->getMessage());
-                }
+                // The money that came back: off "Unclear payments" again. The row stays, as "came back" (it is the money of
+                // the reversal now): deleted ("Ignore"), importing the statement again would bring it in a second time.
+                app(DocumentBookings::class)->removePayment($payment);
+                $payment->forceFill(['match' => Payment::RETURNED, 'suggested_invoice_id' => null])->save();
             }
             $claim->forceFill(['status' => 'approved', 'paid_on' => null, 'paid_at' => null, 'paid_from_account_id' => null, 'iban' => null, 'account_holder' => null])->save();
 

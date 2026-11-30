@@ -506,7 +506,8 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   hat sie nicht ausgeführt oder das Geld zurückgeschickt). Die Auszahlung wird zurückgebucht, die Auslage ist wieder
   `approved` und kann neu ausbezahlt werden (auch auf eine korrigierte IBAN). Zeigt der Kontoauszug die Auszahlung, ist
   `payment` nötig: die ID des Eingangs, mit dem das Geld zurückkam (nicht zugeordnet, derselbe Betrag, das Bankkonto der
-  Auszahlung); er wird von *Ungeklärte Zahlungen* genommen. MCP: `return_expense_payout`.
+  Auszahlung); er wird von *Ungeklärte Zahlungen* genommen und bleibt mit `match` `returned` (ein neuer Import des Auszugs
+  erkennt ihn; zuordnen lässt er sich nicht). MCP: `return_expense_payout`.
 - `GET /advances` (`settled`, `person`; jeweils mit `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   und `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) bucht eine Rückzahlung in Teilen: Der

@@ -26,6 +26,7 @@ use App\Support\Accounting\Journal;
 use App\Support\Accounting\Periods;
 use App\Support\Accounting\Reports;
 use App\Support\Accounting\SupplierInvoices;
+use App\Support\Finance\Invoices;
 use App\Support\Finance\Organisations;
 use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
@@ -375,11 +376,41 @@ class BankAndPayoutsTest extends TestCase
 
         $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, $back->id);
         $this->assertSame('approved', $kim->refresh()->status);
-        $this->assertNull(Payment::query()->find($back->id), 'the money that came back is taken off Unclear payments');
+        $this->assertSame(Payment::RETURNED, $back->refresh()->match, 'the money that came back is taken off Unclear payments and kept');
         $this->assertSame(['matched', 1], [$this->line(6170)->status, $this->line(6170)->entries()->count()], 'the line keeps confirming the payout: the money did leave');
         $this->assertSame(1000, $this->balance('bank'), 'out 61.70, back 61.70, the donation: as the statement');
         $this->assertSame(-1000, $this->balance('suspense'), 'only the donation waits');
         $this->assertSame('2027-07-06', JournalEntry::query()->whereNotNull('reverses_id')->where('kind', 'expense_payout')->sole()->date->toDateString(), 'on the day the money came back');
+        $this->assertBalanced();
+    }
+
+    /** The money that came back stays known: importing the statement again (e.g. an overlapping export) does not bring it in twice. */
+    public function test_the_money_of_a_payout_that_came_back_is_not_imported_again(): void
+    {
+        $kim = $this->claim();
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $statement = ['02.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;AT483200000012345864', '06.07.2027;61,70;Return: account closed;Bank;'];
+        $this->import($statement);
+        $back = Payment::query()->where('amount_cents', 6170)->sole();
+        $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, $back->id);
+        $this->assertSame([0, 0], [$this->balance('bank'), $this->balance('suspense')]);
+
+        $this->import($statement); // the same statement again, e.g. the next export overlaps
+        $this->assertSame(1, Payment::query()->count(), 'recognised, not a new unclear payment');
+        $this->assertSame([0, 0], [$this->balance('bank'), $this->balance('suspense')], 'the bank still follows the statement');
+        app(DocumentBookings::class)->backfill();
+        $this->assertSame([0, 0, 6170], [$this->balance('bank'), $this->balance('suspense'), -$this->balance('open_expenses')], 'the nightly run books nothing again');
+
+        // It is the money of the booking back, not a payment of an invoice or a credit.
+        $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($kim->person, [['description' => 'Camp', 'amount_cents' => 6170]]));
+        try {
+            app(Payments::class)->assign($back->refresh(), $invoice);
+            $this->fail('a payout that came back is not assigned');
+        } catch (\RuntimeException $e) {
+            $this->assertStringContainsString('came back', $e->getMessage());
+        }
+        $this->withToken($this->token())->postJson('/api/v1/payments/'.$back->id.'/ignore')->assertStatus(422);
+        $this->assertSame([Payment::RETURNED, null], [$back->refresh()->match, $back->invoice_id]);
         $this->assertBalanced();
     }
 

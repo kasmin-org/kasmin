@@ -487,8 +487,9 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - `POST /expense-claims/{id}/return` (0.41) with `reason` and `payment`: a payout that came back (the bank did not carry it
   out, or sent the money back). The payout is booked back, the claim is `approved` again and can be paid out anew (also to a
   corrected IBAN). If the statement shows the payout, `payment` is required: the id of the incoming payment with which the
-  money came back (not assigned, the same amount, the bank account of the payout); it is taken off *Unclear payments*.
-  MCP: `return_expense_payout`.
+  money came back (not assigned, the same amount, the bank account of the payout); it is taken off *Unclear payments* and
+  kept with `match` `returned` (a new import of the statement recognises it; it cannot be assigned). MCP:
+  `return_expense_payout`.
 - `GET /advances` (`settled`, `person`; each with `receipts`, `returned`, `returns`, `written_off`, `write_off_reason`
   and `open`), `POST /advances` (`person`, `amount`, `account`, `date`, `purpose`).
 - `POST /advances/{id}/returns` (`amount`, `account`, `date`, optional `reference`) books a return in parts: the advance stays

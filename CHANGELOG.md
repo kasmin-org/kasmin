@@ -20,7 +20,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   reason, books the payout back – on the day the money came back, else of the payout, while that period is open, else
   today –; the claim is approved again and can be paid out anew, also to a corrected IBAN; the person gets a mail; logged as
   `expense_claim.payout_returned`. If the statement shows the payout, the incoming payment with which the money came back
-  is chosen and taken off *Unclear payments*; the outgoing line keeps confirming the payout. REST
+  is chosen and taken off *Unclear payments* – kept as *Payout that came back* (`match` `returned`), so that importing the
+  statement again recognises it; the outgoing line keeps confirming the payout. REST
   `POST /expense-claims/{id}/return`, MCP `return_expense_payout`.
 
 ### Changed

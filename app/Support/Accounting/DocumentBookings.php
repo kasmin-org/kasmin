@@ -477,6 +477,9 @@ class DocumentBookings
         $receivables = Account::system('receivables')->id;
         $wanted = [];
         foreach ($rows as $row) {
+            if ($row->match === Payment::RETURNED) {
+                continue; // a payout that came back: in the books through the reversal of the payout (Q33)
+            }
             $key = match (true) {
                 $row->invoice_id !== null => self::key($receivables, self::party($row->invoice->payer_id ?? null, $row->invoice->organisation_id ?? null)),
                 in_array($row->match, ['credit', 'refunded'], true) => self::key(Account::system('credits')->id, 'c'), // a refunded credit leaves with the refund

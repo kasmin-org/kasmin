@@ -284,8 +284,10 @@ dem Grund, bucht sie zurück – wie *Zahlung stornieren* bei Eingangsrechnungen
 **Zeigt der Kontoauszug die Auszahlung** (eine Zeile bestätigt sie), hat das Geld das Konto verlassen und kam als Eingang
 zurück. Wählen Sie diesen unter *Zurückgekommenes Geld (Eingang)* – angeboten werden noch nicht zugeordnete Eingänge mit
 dem Betrag der Auslage ab dem Tag der Auszahlung; ohne ihn wird der Rückläufer abgelehnt. Kasmin nimmt diesen Eingang von
-*Ungeklärte Zahlungen* (*Ignorieren*), und der Ausgang bestätigt weiter die erste Auszahlung. Beide Zeilen des Auszugs
-sind dann in den Büchern, und die Bank stimmt weiter mit dem Auszug:
+*Ungeklärte Zahlungen* und behält ihn in der Liste *Zahlungen* als *Rückläufer einer Auszahlung* – nicht gelöscht, damit ein
+neuer Import des Auszugs ihn erkennt, statt das Geld ein zweites Mal hereinzubringen; zuordnen lässt er sich nicht mehr. Der
+Ausgang bestätigt weiter die erste Auszahlung. Beide Zeilen des Auszugs sind dann in den Büchern, und die Bank stimmt weiter
+mit dem Auszug:
 
 ```text
                                        Bank      Offene Auslagen (Kim)   Ungeklärte Zahlungen
@@ -295,7 +297,7 @@ sind dann in den Büchern, und die Bank stimmt weiter mit dem Auszug:
  7. Juli  Rückläufer:
           Auszahlung zurückgebucht     +61,70      61,70 wieder offen
           (6. Juli)
-          Eingang ignoriert           −61,70                                0,00
+          Eingang herausgenommen      −61,70                                0,00
           ─────────────────────────────────────────────────────────────────────────
           Stand                         0,00 = Auszug (−61,70 + 61,70)      0,00
 12. Juli  neu ausbezahlt (neue IBAN)  −61,70       0,00        → der nächste Auszug bestätigt sie

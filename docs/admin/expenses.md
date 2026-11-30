@@ -263,8 +263,9 @@ supplier invoices (0.41):
 **If the statement shows the payout** (a line confirms it), the money did leave the account and came back as an incoming
 payment. Choose it in *Money that came back (incoming payment)* – offered are incoming payments not assigned yet with the
 amount of the claim, from the day of the payout on; without it the payout is refused. Kasmin takes that incoming payment
-off *Unclear payments* (*Ignore*), and the outgoing line keeps confirming the first payout. Both lines of the statement
-are then in the books and the bank still matches the statement:
+off *Unclear payments* and keeps it in the list *Payments* as *Payout that came back* – not deleted, so that importing the
+statement again recognises it instead of bringing the money in twice; it can no longer be assigned. The outgoing line keeps
+confirming the first payout. Both lines of the statement are then in the books and the bank still matches the statement:
 
 ```text
                                    Bank      Expenses to pay back (Kim)   Unclear payments
@@ -273,7 +274,7 @@ are then in the books and the bank still matches the statement:
  6 Jul  statement +61.70 imported  +61.70                                   61.70 waiting
  7 Jul  Payout came back:
         payout booked back (6 Jul) +61.70      61.70 owed again
-        incoming payment ignored   −61.70                                    0.00
+        incoming payment taken off −61.70                                    0.00
         ────────────────────────────────────────────────────────────────────────────
         balance                     0.00 = statement (−61.70 + 61.70)       0.00
 12 Jul  paid out anew (new IBAN)   −61.70       0.00          → confirmed by the next statement

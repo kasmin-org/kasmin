@@ -369,7 +369,8 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
 - **Periods:** `GET|POST /accounting/periods` (`name`, `starts_on` – only for the first period, later the day after the last –,
   `ends_on`). `PATCH /accounting/periods/{id}` changes `name`, `starts_on` and `ends_on` of an open period; `moved` says how
   many bookings now belong to another period, with `dry_run` `true` nothing is saved. Kasmin never creates a period by itself.
-  A new period starts without a budget; `copy_budgets` `true` (default `false`) takes over the budget of the last period.
+  A new period starts without a budget; `copy_budgets` `true` (default `false`) takes over the budget of the last period (only while
+  budgets are used, otherwise `409`).
 - **Booking date:** `GET /accounting/booking-date?date=2028-01-03` says whether something can be booked on the day, as the date
   fields of the admin interface show it: `bookable`, the `period` (the one of the day, else the first or last one in the way) and
   the `message` a booking on that day gets (`null` when it can be booked). Every endpoint that books on a day without an open
@@ -388,7 +389,9 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   `422` with their number (`values`) and nothing changes, e.g. `{"message": "The period 2028 already has budget values (2). …",
   "values": 2}`. Then the whole budget of the period is replaced; the answer is the budget with `from`, `copied` and `replaced`.
   Refused (`422`) for a closed period, without a period before, or when that has no budget for the active cost centres. MCP:
-  `copy_budgets` (ask the human before sending `confirm_overwrite`).
+  `copy_budgets` (ask the human before sending `confirm_overwrite`). While *Use budgets* is off (`use_budgets`), these three
+  endpoints and `GET /accounting/reports/budget` answer **`409`** with the reason, and the report `cost_centers` has no columns
+  budget and difference; the budgets stored stay (see [Use budgets](accounting.md#use-budgets)).
 - **Allocation keys:** `GET /accounting/periods/{id}/allocation-keys` (one per allocated cost centre),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` with `rules` (`target`, `kind` = `fixed`, `percent`, `rest` or
   `share`, `amount` for `fixed`, `percent` for `percent`) replaces the key of one allocated cost centre in an open period, with the
@@ -410,7 +413,7 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
 - **Reports:** `GET /accounting/reports/{report}` – `balance` (`date`), `income` (`period`, `cost_center`), `cash` (the income and
   expenditure account, `period`, `cost_center`), `assets` (the statement of assets, `date`, `compare` = a second day),
   `cost_centers` (`period`), `budget` (`period`, `cost_center`: plan, actual and difference per account), `funds` (`period`),
-  `ledger` (`account`, `from`, `to`), `open_items` (`date`), `payables` (open supplier invoices, `date`), `fixed_assets` (asset
+  `ledger` (`account`, `from`, `to`), `open_items` (`date`), `advances` (the advances open on `date`; 0.39), `payables` (open supplier invoices, `date`), `fixed_assets` (asset
   schedule, `period`) or `journal` (`period`); the date is today and the period the current one unless given. The answer has `title`, `headers` and `rows` as on the page; with `format` `csv`, `xlsx` or `pdf` it is the file
   of *Export* (logged).
 - **Report pack for the audit:** `GET /accounting/report-pack` (`period`, default the current one): the cover (`period`, `status`,
@@ -426,8 +429,9 @@ Scopes `finance:read` / `finance:write`; see [Accounting](accounting.md) for the
   expense claim or supplier invoice is open, else `422` with the reason. While it is off, every endpoint under `/accounting/` and
   those of expense claims, advances, flat rates and `POST /payments/{id}/book-elsewhere` answer **`409`** with the reason (MCP: the
   error `HTTP 409`); invoices, payments, refunds and the invoice archive work as usual.
-- **Switches:** `use_cost_centers` and `use_funds` in `GET|PATCH /settings` (`settings:write`), with the rules of the global
-  settings; `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
+- **Switches:** `use_cost_centers`, `use_funds` and `use_budgets` in `GET|PATCH /settings` (`settings:write`, MCP
+  `update_settings`), with the rules of the global settings (`use_budgets` can always be changed; with the old and the new value
+  in the audit log); `expense_four_eyes` (approval of expense claims by a second person) there too, switched on only while at least two
   people can approve – otherwise `422` with the reason (see [Expense claims](expenses.md#approval-by-a-second-person-four-eyes-principle)).
 - **Retention:** `retention_receipt_years` (1–30) and `retention_iban_days` (0–3650; `null` = kept for good) in
   `GET|PATCH /settings`. A change that lets the next nightly run delete more receipt files or IBAN copies than the saved periods
@@ -454,7 +458,9 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
 - **Flat rates of an event:** `GET /events/{id}/flat-rates` – the rates (`name`, `amount` per unit, `unit`, `rate` as text,
   `account`, `cost_center`) with the claims made from each (`assignments`: person, quantity, amount, status).
   `PUT /events/{id}/flat-rates` with `rates` replaces the list in the order sent: `id` for an existing rate, `name` (unique in
-  the event), `amount` in euro per unit, `unit` = `km`, `day`, `night`, `hour`, `piece` or `once`, `account` and
+  the event), `amount` in euro per unit, `unit` = a standard unit (`km`, `day`, `night`, `hour`, `piece`; also their names in German or English, e.g. `Nacht`),
+  any other text up to 30 characters (e.g. `meal`), or empty/`null` for a fixed amount (`once` of earlier versions means the same;
+  answers show `unit` as stored and `unit_label` as shown), `account` and
   `cost_center` by id or exact name (default: *Other expenses* and the cost centre of the series of the event); a rate somebody has cannot
   be left out. `POST /events/{id}/flat-rates/copy` copies the rates of the latest event of the same series (`copied`,
   `from`). `POST /flat-rates/{id}/assign` (`person`, `quantity`, optional `note` and `date`) assigns a rate to a person once
@@ -474,6 +480,19 @@ Scopes `finance:read` / `finance:write`. See [Expense claims and advances](expen
   written off as an expense and needs `write_off_reason`; `write_off_account` and `write_off_cost_center` (id or exact name)
   default to *Other expenses* and the cost centre of the receipts. With the four-eyes principle on, the owner of the token may
   not write off an advance they have or handed out (`422`). Receipts above the advance become an approved claim.
+- **Correcting mistakes** (see [Correcting mistakes](correcting-mistakes.md)): `POST /advances/{id}/returns/{entry}/cancel` cancels a
+  return recorded by mistake (`entry`: the `id` in `returns`; MCP `cancel_advance_return`), `POST /advances/{id}/write-off/cancel`
+  the write-off of a settlement (four-eyes as for the write-off; MCP `cancel_advance_write_off`). Both book the other way round
+  today, in an open period, and the advance is open again by the amount – also a settled one. Logged
+  (`accounting.advance_return_cancelled`, `accounting.advance_write_off_cancelled`); `422` when there is nothing to cancel.
+  Cancelling a return: with the four-eyes principle on not by the person who has the advance or who recorded the return (`422`);
+  while the person has an open rest claim of the advance only with `confirm: true` (otherwise `422` with its amount).
+  `POST /advances/{id}/cancel` (MCP `cancel_advance`) cancels an advance handed out by mistake while it has no receipts, returns or
+  write-off: booked the other way round today, a line of the bank statement it confirmed is open again, the advance is closed
+  (`cancelled_on`; logged as `accounting.advance_cancelled`; `422` otherwise).
+  Money paid **too much** to a person: `POST /accounting/outgoing-payments/{id}/book` with `kind` `overpaid`, `person` (public id),
+  `bookings` (ids of the bookings that are part of the line, e.g. the payout; may be empty) and `text` – the difference becomes an
+  advance to the person and the line is matched.
 
 Example: `POST /expense-claims/pay` with `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 

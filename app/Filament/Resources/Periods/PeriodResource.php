@@ -89,7 +89,7 @@ class PeriodResource extends Resource
                 DatePicker::make('ends_on')->label(__('accounting.periods.to'))->required()->default(fn () => $last()?->ends_on->copy()->addYear())->afterOrEqual('starts_on'),
                 Text::make(fn () => $last() === null ? __('accounting.periods.first_hint') : __('accounting.periods.next_hint')),
                 // A new period starts with no budget (Q3); only when asked it takes over the one of the period before.
-                Checkbox::make('copy_budgets')->label(__('accounting.periods.copy_budgets'))->default(false)->visible(fn () => $last() !== null)
+                Checkbox::make('copy_budgets')->label(__('accounting.periods.copy_budgets'))->default(false)->visible(fn () => $last() !== null && Accounting::budgets())
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('accounting.periods.copy_budgets_hint')),
             ])
             ->action(fn (array $data) => CostCenterResource::attempt(fn () => app(Periods::class)->create($data['name'], $data['starts_on'], $data['ends_on'], (bool) ($data['copy_budgets'] ?? false))));
@@ -173,7 +173,7 @@ class PeriodResource extends Resource
         return Action::make('budget')->label(__('accounting.periods.budget'))->icon('heroicon-o-chart-bar')->color('gray')
             ->modalWidth('3xl')
             ->modalSubmitActionLabel(__('filament-actions::edit.single.modal.actions.save.label'))
-            ->visible(fn () => self::canCreate())
+            ->visible(fn () => self::canCreate() && Accounting::budgets()) // 0.39: "Use budgets"
             ->fillForm(function (Period $record) {
                 $budgets = app(Budgets::class);
                 $data = [];
@@ -252,7 +252,7 @@ class PeriodResource extends Resource
         $from = fn (Period $record) => (string) Budgets::previous($record)?->name;
 
         return Action::make('copy_budget')->label(__('accounting.periods.budget_copy'))->icon('heroicon-o-document-duplicate')->color('gray')
-            ->visible(fn (Period $record) => self::canCreate() && ! $record->isClosed() && Budgets::previous($record) !== null)
+            ->visible(fn (Period $record) => self::canCreate() && Accounting::budgets() && ! $record->isClosed() && Budgets::previous($record) !== null)
             ->modalHidden(fn (Period $record) => $values($record) === 0)
             ->modalHeading(fn (Period $record) => __('accounting.periods.budget_copy_heading', ['from' => $from($record)]))
             ->modalSubmitActionLabel(__('accounting.periods.budget_copy'))

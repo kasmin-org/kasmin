@@ -388,7 +388,8 @@ class FlatRatesTest extends TestCase
         $this->assertSame(['Mileage', 'Extra night'], array_column((array) $saved->json('data'), 'name'));
         $this->assertSame(['0,42 € per km', 'General'], [$saved->json('data.0.rate'), $saved->json('data.1.cost_center_name')]);
         $this->withToken($token)->putJson($url, ['rates' => [['name' => 'A', 'amount' => 1, 'unit' => 'km'], ['name' => 'a', 'amount' => 2, 'unit' => 'km']]])->assertStatus(422);
-        $this->withToken($token)->putJson($url, ['rates' => [['name' => 'A', 'amount' => 1, 'unit' => 'lightyear']]])->assertStatus(422)->assertJsonValidationErrors('rates.0.unit');
+        // Q18: any unit up to 30 characters; a longer one is refused.
+        $this->withToken($token)->putJson($url, ['rates' => [['name' => 'A', 'amount' => 1, 'unit' => str_repeat('x', 31)]]])->assertStatus(422)->assertJsonValidationErrors('rates.0.unit');
         $mileage = (int) $saved->json('data.0.id');
 
         $claim = $this->withToken($token)->postJson("/api/v1/flat-rates/{$mileage}/assign", ['person' => $this->kim->public_id, 'quantity' => 230])->assertCreated()->json('data');

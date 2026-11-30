@@ -176,7 +176,7 @@ class OutgoingPaymentResource extends Resource
                 Select::make('cost_center_id')->label(__('accounting.cost_center'))->visible(fn (Get $get) => $isAccount($get) && Accounting::costCenters() && $isResult($get))
                     ->options(fn () => CostCenter::query()->whereHas('periods', fn ($query) => $query->whereKey(Period::of($record->booked_on)->id ?? 0))->orderBy('sort')->orderBy('name')->pluck('name', 'id')->all())
                     ->placeholder(__('accounting.cost_centers.default_placeholder')),
-                TextInput::make('text')->label(__('accounting.bank.book_text'))->maxLength(250)->visible($isAccount),
+                TextInput::make('text')->label(__('accounting.bank.book_text'))->maxLength(250)->visible(fn (Get $get) => in_array($get('kind') ?? 'account', ['account', 'overpaid'], true)),
                 Select::make('supplier_invoice_id')->label(__('accounting.bank.supplier_invoice'))->searchable()
                     ->required(fn (Get $get) => $get('kind') === 'supplier_invoice')->visible(fn (Get $get) => $get('kind') === 'supplier_invoice')
                     ->options(fn () => self::supplierInvoices($record)),
@@ -186,11 +186,22 @@ class OutgoingPaymentResource extends Resource
                 Select::make('refund_id')->label(__('accounting.bank.refund'))->searchable()
                     ->required(fn (Get $get) => $get('kind') === 'refund')->visible(fn (Get $get) => $get('kind') === 'refund')
                     ->options(fn () => self::refunds($record)),
+                // Q15: paid too much – the bookings that are part of the line, the rest an advance to the person.
+                Select::make('entry_ids')->label(__('accounting.bank.overpaid_bookings'))->multiple()->searchable()->visible(fn (Get $get) => $get('kind') === 'overpaid')
+                    ->options(fn () => app(BankReconciliation::class)->candidates($record, true)->mapWithKeys(fn (array $c) => [$c['entry']->id => $c['entry']->number.' · '.$c['entry']->date->isoFormat('L').' · '.$c['entry']->text.' · '.Money::format($c['cents'])])->all())
+                    ->helperText(__('accounting.bank.overpaid_bookings_hint')),
+                Select::make('person_id')->label(__('accounting.expenses.admin.person'))->searchable()
+                    ->required(fn (Get $get) => $get('kind') === 'overpaid')->visible(fn (Get $get) => $get('kind') === 'overpaid')
+                    ->getSearchResultsUsing(fn (string $search) => Person::query()->whereNull('anonymised_at')->where(fn ($q) => $q->where('last_name', 'like', "%{$search}%")->orWhere('first_name', 'like', "%{$search}%"))
+                        ->limit(30)->get()->mapWithKeys(fn (Person $p) => [$p->id => $p->fullName()])->all())
+                    ->getOptionLabelUsing(fn ($value) => Person::query()->find((int) $value)?->fullName())
+                    ->helperText(__('accounting.bank.overpaid_person_hint')),
             ])
             ->action(fn (OutgoingPayment $record, array $data) => self::done(CostCenterResource::attempt(fn () => app(BankReconciliation::class)->book($record, [
                 'kind' => (string) ($data['kind'] ?? 'account'), 'account_id' => $data['account_id'] ?? null, 'cost_center_id' => $data['cost_center_id'] ?? null,
                 'text' => $data['text'] ?? null, 'supplier_invoice_id' => $data['supplier_invoice_id'] ?? null,
                 'expense_claim_ids' => array_values((array) ($data['expense_claim_ids'] ?? [])), 'refund_id' => $data['refund_id'] ?? null,
+                'person_id' => $data['person_id'] ?? null, 'entry_ids' => array_values((array) ($data['entry_ids'] ?? [])),
             ], self::user()))));
     }
 

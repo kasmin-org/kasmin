@@ -36,6 +36,7 @@ class BudgetsTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         Settings::set('use_cost_centers', '1');
+        Settings::set('use_budgets', '1'); // 0.39: budgets are optional
         $this->withoutMiddleware(AuthenticateSession::class);
         $person = Person::factory()->create(['locale' => 'en']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);

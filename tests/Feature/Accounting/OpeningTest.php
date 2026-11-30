@@ -244,6 +244,32 @@ class OpeningTest extends TestCase
         $this->assertSame(0, (int) JournalLine::query()->whereHas('account', fn ($q) => $q->where('type', 'expense'))->sum('debit_cents'), 'the expense stays in the time before');
     }
 
+    /**
+     * Q24 (0.39, decision A): a claim of the opening that is rejected afterwards corrects the opening against the general
+     * fund – the result of the new period stays untouched.
+     */
+    public function test_a_rejected_claim_of_the_opening_corrects_the_general_fund_not_the_result(): void
+    {
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Kale', 'locale' => 'en']);
+        $claims = app(ExpenseClaims::class);
+        $this->on('2026-10-05');
+        $claim = $claims->submit($kim, ['date' => '2026-10-03', 'amount_cents' => 1500, 'purpose' => 'Snacks']);
+        $this->on('2026-10-19');
+        $period = $this->start();
+        $this->assertSame([-1500, -1500], [$this->balance('open_expenses', $kim), app(Balances::class)->fund(Fund::default(), '2027-10-18')]);
+
+        $this->on('2026-10-25');
+        $claims->reject($claim->refresh(), $this->treasurer, 'Private');
+        $correction = JournalEntry::query()->where('kind', 'opening')->whereDate('date', '2026-10-25')->with('lines')->sole();
+        $this->assertSame([1500, 1500], [
+            (int) $correction->lines->firstWhere('account_id', Account::system('open_expenses')->id)?->debit_cents,
+            (int) $correction->lines->firstWhere('account_id', Account::system('funds')->id)?->credit_cents,
+        ], 'expenses to pay back against the general fund');
+        $this->assertSame([0, 0], [$this->balance('open_expenses', $kim), app(Balances::class)->fund(Fund::default(), '2027-10-18')]);
+        $this->assertSame(0, JournalLine::query()->whereHas('account', fn ($q) => $q->whereIn('type', ['income', 'expense']))->count(), 'nothing in the result of the new period');
+        $this->assertSame(0, app(Reports::class)->openResult($period->ends_on));
+    }
+
     public function test_a_claim_of_the_opening_paid_out_before_the_start_is_not_booked_at_all(): void
     {
         $this->on('2026-10-01');

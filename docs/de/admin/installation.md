@@ -28,8 +28,8 @@ Einrichtung prüft sie, bevor es beginnt.
 6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis und öffnen Sie `/install`:
    Name der Organisation, **Sprache** (Deutsch oder Englisch – die eine Sprache der Installation, siehe
    [System](system.md#sprache)), die [**Vorlage**](#vorlagen) (*Kinder- und Jugendlager* oder *Verein ohne Kinder*),
-   **Standardinhalte** in dieser Sprache (oder keine – nicht empfohlen) und die erste
-   Person mit Administrationsrechten. Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
+   **Standardinhalte** in dieser Sprache (oder keine – nicht empfohlen), ob die [**Buchhaltung**](#buchhaltung) verwendet wird –
+   dann die Häkchen *Budgets*, *Kostenstellen* und *Fonds* – und die erste Person mit Administrationsrechten. Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
    ohne Bestätigung wird nichts installiert. Der Installer prüft auch, dass die Datenbank InnoDB kann, und bricht sonst
    mit einer klaren Meldung ab.
 7. Nach der ersten Anmeldung: **den Schlüssel der Installation sichern** (*Administration → System → Systemstatus →
@@ -53,7 +53,8 @@ cd /srv/kasmin && php artisan kasmin:install
 ```
 
 `kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=camp` oder `--template=club` ohne Frage; ein Skript ohne
-Terminal bekommt das Lager), zeigt den Haftungsausschluss und fragt nach der Bestätigung; `--accept-disclaimer` bestätigt
+Terminal bekommt das Lager), nach der [Buchhaltung](#buchhaltung) (`--accounting`, `--budgets`, `--cost-centers`, `--funds` mit
+`yes` oder `no` ohne Fragen), zeigt den Haftungsausschluss und fragt nach der Bestätigung; `--accept-disclaimer` bestätigt
 ihn ohne Frage (für Skripte). Ein Skript ohne Terminal, das die Option nicht mitgibt, installiert trotzdem, und eine
 Administratorin oder ein Administrator bestätigt den Haftungsausschluss auf der Systemseite (*Über Kasmin*).
 
@@ -94,6 +95,43 @@ ein normaler Datensatz:
   Geschwisterrabatt hinzufügen.
 
 Die Vorlage wird mit der Installation gespeichert (`installed_template`, `KASMIN_TEMPLATE` in einem [Container](docker.md)).
+
+## Buchhaltung
+
+Die Installer fragen, ob Kasmin die Bücher führt und was von der Buchhaltung verwendet wird:
+
+| Frage | Standard | Aus bedeutet | Später |
+|---|---|---|---|
+| **Buchhaltung verwenden?** | ja | Kasmin stellt nur Rechnungen: Rechnungen, Zahlungen, Rückzahlungen; keine Perioden, Buchungen, Auslagen, Berichte ([Details](accounting.md#buchhaltung-verwenden--oder-nur-rechnungen)) | *Buchhaltung → Einstellungen → Buchhaltungseinstellungen* |
+| **Budgets** (nur mit Buchhaltung) | aus | kein Budget-Dialog, kein Bericht *Budget (Plan und Ist)*, keine Budget-Spalten ([Details](accounting.md#budgets-verwenden)) | *Administration → Globale Einstellungen* |
+| **Kostenstellen** (nur mit Buchhaltung) | aus | alles wird auf die Standard-Kostenstelle gebucht, das Feld ist ausgeblendet ([Details](accounting.md#kostenstellen)) | *Administration → Globale Einstellungen* |
+| **Fonds** (nur mit Kostenstellen) | aus | alle Ergebnisse gehen in den Allgemeinen Fonds ([Details](accounting.md#fonds)) | *Administration → Globale Einstellungen* |
+
+```text
+ Buchhaltung verwenden? ── nein ──► nur Rechnungen (Budgets, Kostenstellen und Fonds bleiben aus)
+        │ ja
+        ▼
+ [ ] Budgets   [ ] Kostenstellen   [ ] Fonds  (Fonds brauchen Kostenstellen)
+```
+
+Ohne Buchhaltung zählen die drei Häkchen nicht, egal was angekreuzt ist. Fonds ohne Kostenstellen werden mit einer klaren Meldung
+abgelehnt, es wird nichts installiert. Nichts davon ist endgültig – jede Antwort ist eine normale Einstellung:
+
+- Die Buchhaltung lässt sich jederzeit einschalten; **ausschalten** nur, solange nichts gebucht ist.
+- Budgets lassen sich jederzeit ein- und ausschalten; eingegebene Budgets bleiben gespeichert, solange sie aus sind.
+- Kostenstellen lassen sich nur mit einer Kostenstelle, die ihr Ergebnis trägt, und ohne Fonds ausschalten; Fonds nur mit dem
+  Allgemeinen Fonds allein.
+
+Auf der Kommandozeile kommen dieselben Fragen (`yes`/`no`); die Optionen beantworten sie für Skripte:
+
+```sh
+php artisan kasmin:install --organisation="Beispiellager" --locale=de --template=camp \
+    --accounting=yes --budgets=yes --cost-centers=yes --funds=no --admin-name="Alex Beispiel" --admin-email=admin@example.org
+```
+
+Ein Skript **ohne Terminal**, das sie weglässt, bekommt die Standards – Buchhaltung ein, Budgets, Kostenstellen und Fonds aus –, so wie
+Kasmin bisher installiert wurde. In einem [Container](docker.md) beantworten die Variablen `KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
+`KASMIN_COST_CENTERS` und `KASMIN_FUNDS` (`true`/`false`) die Fragen.
 
 ## Haftungsausschluss
 

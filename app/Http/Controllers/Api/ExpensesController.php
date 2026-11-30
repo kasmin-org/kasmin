@@ -219,6 +219,62 @@ class ExpensesController extends ApiController
         return response()->json(['data' => self::advance($model->refresh())]);
     }
 
+    /**
+     * Cancels a return of an advance that was recorded by mistake (Q15): entry is the id of the booking in returns. Kasmin
+     * books it the other way round today (in an open period, else 422); the advance is open again by the amount – a settled
+     * one is open again. Logged. The answer is the advance. With the four-eyes principle on, not by the person who has the
+     * advance or who recorded the return (422). While the person has an open rest claim of the advance, only with confirm
+     * true (otherwise 422 with the amount).
+     */
+    public function cancelAdvanceReturn(Request $request, int $advance, int $entry): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = Advance::query()->findOrFail($advance);
+        $data = $request->validate(['confirm' => ['sometimes', 'boolean']]);
+        try {
+            app(Advances::class)->cancelReturn($model, $entry, $this->user(), (bool) ($data['confirm'] ?? false));
+        } catch (AccountingException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => self::advance($model->refresh())]);
+    }
+
+    /**
+     * Cancels the write-off of a settled advance (Q15): booked the other way round today, the advance open again by the
+     * amount. With the four-eyes principle on, not by the person who has the advance or who handed it out (422).
+     */
+    public function cancelAdvanceWriteOff(int $advance): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = Advance::query()->findOrFail($advance);
+        try {
+            app(Advances::class)->cancelWriteOff($model, $this->user());
+        } catch (AccountingException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => self::advance($model->refresh())]);
+    }
+
+    /**
+     * Cancels an advance handed out by mistake (e.g. "paid too much" for the wrong person) while it has no receipts,
+     * returns or write-off: booked the other way round today, a line of the bank statement it confirmed is open again, the
+     * advance is closed (cancelled_on). 422 otherwise. Logged.
+     */
+    public function cancelAdvance(int $advance): JsonResponse
+    {
+        $this->scope('finance:write');
+        $model = Advance::query()->findOrFail($advance);
+        try {
+            app(Advances::class)->cancel($model, $this->user());
+        } catch (AccountingException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return response()->json(['data' => self::advance($model->refresh())]);
+    }
+
     private function attempt(callable $change): JsonResponse
     {
         try {
@@ -267,10 +323,10 @@ class ExpensesController extends ApiController
         return [
             'id' => $a->id, 'person' => $a->person->public_id, 'name' => $a->person->fullName(), 'amount' => $a->amount_cents / 100, 'paid_on' => $a->paid_on->toDateString(),
             'account' => $a->account_id, 'kind' => $a->account?->money, 'purpose' => $a->purpose, 'receipts' => $a->receiptsCents() / 100,
-            'returned' => $a->returned_cents / 100, 'returns' => $a->returns()->map(fn (JournalEntry $e) => ['date' => $e->date->toDateString(), 'amount' => $e->totalCents() / 100,
+            'returned' => $a->returned_cents / 100, 'returns' => $a->returns()->map(fn (JournalEntry $e) => ['id' => $e->id, 'date' => $e->date->toDateString(), 'amount' => $e->totalCents() / 100,
                 'account' => $e->lines->firstWhere('debit_cents', '>', 0)?->account_id, 'reference' => $e->receipt])->values()->all(),
             'written_off' => $a->written_off_cents / 100, 'write_off_reason' => $a->write_off_reason, 'open' => $a->openCents() / 100,
-            'settled_on' => $a->settled_on?->toDateString(),
+            'settled_on' => $a->settled_on?->toDateString(), 'cancelled_on' => $a->cancelled_on?->toDateString(),
         ];
     }
 }

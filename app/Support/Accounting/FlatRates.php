@@ -54,7 +54,7 @@ class FlatRates
      * standard expense account, the cost centre of the event).
      *
      * @param  array<string, mixed>  $data
-     * @return array{name: string, amount_cents: int, unit: string, account_id: int|null, cost_center_id: int|null}
+     * @return array{name: string, amount_cents: int, unit: string|null, account_id: int|null, cost_center_id: int|null}
      */
     public function clean(Event $event, array $data, ?EventFlatRate $except = null, bool $unique = true): array
     {
@@ -69,9 +69,10 @@ class FlatRates
         if ($cents <= 0 || $cents > 10_000_000) {
             throw AccountingException::because('expense_amount');
         }
-        $unit = (string) ($data['unit'] ?? 'once');
-        if (! in_array($unit, EventFlatRate::UNITS, true)) {
-            throw AccountingException::because('flat_rate_unit');
+        // Q18: a standard unit, any unit typed in, or none (a fixed amount).
+        $unit = EventFlatRate::normaliseUnit($data['unit'] ?? null);
+        if ($unit !== null && mb_strlen($unit) > EventFlatRate::UNIT_LENGTH) {
+            throw AccountingException::because('flat_rate_unit_length', ['max' => EventFlatRate::UNIT_LENGTH]);
         }
         $account = $data['account_id'] ?? null;
         if ($account !== null && $account !== '' && ExpenseClaims::expenseAccounts()->firstWhere('id', (int) $account) === null) {
@@ -253,7 +254,7 @@ class FlatRates
         if ($person->getAttribute('anonymised_at') !== null) {
             throw AccountingException::because('expense_person');
         }
-        $amount = $rate->unit === 'once' ? 1.0 : round((float) str_replace(',', '.', (string) $quantity), 2);
+        $amount = $rate->fixed() ? 1.0 : round((float) str_replace(',', '.', (string) $quantity), 2);
         $cents = (int) round($rate->amount_cents * $amount);
         if ($amount <= 0 || $amount > 100000 || $cents <= 0) {
             throw AccountingException::because('flat_rate_quantity');
@@ -300,14 +301,14 @@ class FlatRates
         return $claim;
     }
 
-    /** "Mileage: 230 km × 0,42 €", with the note after a dash; a rate "once" is only its name. In the language of the installation. */
+    /** "Mileage: 230 km × 0,42 €", with the note after a dash; a fixed amount is only its name. In the language of the installation. */
     public static function purpose(EventFlatRate $rate, float $quantity, ?string $note = null): string
     {
         $locale = Settings::get('default_locale');
         $locale = in_array($locale, ['de', 'en'], true) ? $locale : app()->getLocale();
-        $text = $rate->unit === 'once' ? $rate->name : ExpenseClaims::text('flat_purpose', [
+        $text = $rate->fixed() ? $rate->name : ExpenseClaims::text('flat_purpose', [
             'name' => $rate->name, 'quantity' => rtrim(rtrim(number_format($quantity, 2, ',', ''), '0'), ','),
-            'unit' => trans_choice('accounting.flat_rates.units.'.$rate->unit, $quantity === 1.0 ? 1 : 2, [], $locale), 'rate' => Money::format($rate->amount_cents),
+            'unit' => EventFlatRate::unitLabel($rate->unit, $quantity, $locale), 'rate' => Money::format($rate->amount_cents),
         ]);
         $note = trim((string) $note);
 

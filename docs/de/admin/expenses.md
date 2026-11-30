@@ -119,12 +119,25 @@ Tag, eine Fahrtkostenpauschale. Diese **Pauschalen gehören zur Veranstaltung** 
 und **nur die Verwaltung weist sie zu**; im Portal wählt niemand eine Pauschale selbst.
 
 **Die Liste.** *Veranstaltungen → (die Veranstaltung) → Pauschalen → Pauschale hinzufügen*: der Name (z. B. *Kilometergeld*),
-der Betrag je Einheit, die Einheit (*je km*, *je Tag*, *je Nacht*, *je Stunde*, *je Stück* oder *einmalig* – ein fester
-Betrag), das Aufwandskonto (Vorschlag *Sonstige Ausgaben*) und, mit Kostenstellen, eine Kostenstelle (leer: die Kostenstelle
+der Betrag je Einheit, die Einheit (frei tippbar, mit Vorschlägen – siehe *Einheiten* unten; leer: ein fester Betrag), das
+Aufwandskonto (Vorschlag *Sonstige Ausgaben*) und, mit Kostenstellen, eine Kostenstelle (leer: die Kostenstelle
 der Reihe der Veranstaltung). Eine Veranstaltung kann beliebig viele Pauschalen haben; ein Name kommt je
 Veranstaltung einmal vor. **Von … übernehmen** holt die Liste der letzten Veranstaltung derselben Reihe – nur die Namen, die
 fehlen –, danach passen Sie sie an. Wird eine Veranstaltung kopiert (auch aus einer Vorlage oder für eine neue Saison),
 kommen ihre Pauschalen mit, aber nie, wer eine hat.
+
+**Einheiten.** Das Feld *Einheit* nimmt jeden Text und schlägt die Standardeinheiten vor – *km*, *Tag*, *Nacht*, *Stunde*, *Stück* –
+und jede Einheit, die eine Pauschale irgendeiner Veranstaltung schon verwendet (z. B. *Mahlzeit* oder *Sackerl*), damit dieselbe
+Einheit überall gleich geschrieben ist. Die Standardeinheiten werden als solche gespeichert und in der Sprache der Installation
+angezeigt (getippt als *Tag* oder *days* ist es die Einheit *Tag*: *0,42 € je km*, *25,00 € je Nacht*, *2 Nächte*); jede andere
+Einheit erscheint, wie sie getippt wurde (*12,00 € je Mahlzeit*, *3 Mahlzeit*). **Leer** heißt ein fester Betrag ohne Menge:
+*90,00 € einmalig* – beim Zuweisen wird keine Menge gefragt. Höchstens 30 Zeichen.
+
+```text
+Einheit  [ Mahlzeit      ▾ ]   Vorschläge: km · Tag · Nacht · Stunde · Stück · Mahlzeit · Sackerl (schon verwendet)
+Verpflegung  12,00 € je Mahlzeit  ──► zugewiesen mit Menge 3 ──► Auslage 36,00 „Verpflegung: 3 Mahlzeit × 12,00 €“
+Fahrtpauschale (Einheit leer)  90,00 € einmalig  ──► zugewiesen ──► Auslage 90,00
+```
 
 **Wer.** Die Personen, die die Veranstaltung bearbeiten dürfen (z. B. ihre Lagerleitung), und die Finanz-Rollen, die
 bearbeiten dürfen, legen die Liste an und weisen zu. Alle anderen, die die Veranstaltung öffnen dürfen, sehen die
@@ -133,7 +146,7 @@ die Finanz-Rollen (auch die *Rechnungsprüfung*).
 
 **Zuweisen.** *Zuweisen* in der Zeile einer Pauschale fragt nach der Person (vorgeschlagen wird das Team der Veranstaltung;
 nach allen anderen suchen die Finanzrollen und wer die Personen sehen darf – wer nur die Veranstaltung bearbeiten darf, wählt aus
-ihrem Team, und REST und MCP lehnen für sie auch alle anderen ab), der **Menge** (z. B. 230 km; nicht bei einer Pauschale *einmalig*), dem Tag
+ihrem Team, und REST und MCP lehnen für sie auch alle anderen ab), der **Menge** (z. B. 230 km; nicht bei einem festen Betrag), dem Tag
 (Vorschlag: der letzte Tag der Veranstaltung, höchstens heute) und einer Notiz (optional). Kasmin legt eine **Auslage** über
 Satz × Menge ohne Beleg an, auf Konto und Kostenstelle der Pauschale, mit einem Zweck wie *Kilometergeld: 230 km × 0,42 € –
 zum Lager und zurück*. Eine Person bekommt **jede Pauschale einmal**: ein zweites Mal wird abgelehnt. Eine abgelehnte Auslage
@@ -249,6 +262,8 @@ bucht den Betrag von *Offene Auslagen* an **Spenden** in der Kostenstelle des Au
 dort aus; die Spende bleibt bei der Person sichtbar (für eine spätere Spendenbestätigung).
 
 ## 8. Vorschüsse
+
+Eine irrtümlich erfasste Rückzahlung oder Ausbuchung, oder zu viel an eine Person überwiesen: siehe [Fehler korrigieren](correcting-mistakes.md).
 
 *Buchhaltung → Vorschüsse → Vorschuss ausgeben*: Person, Betrag, Bank- oder Kassakonto, Tag (in einer offenen Periode,
 die daneben steht, wie bei *Abrechnen*) und Zweck. Die Person reicht die Belege gegen den Vorschuss ein (im Portal oder

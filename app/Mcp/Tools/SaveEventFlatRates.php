@@ -30,7 +30,7 @@ class SaveEventFlatRates extends ApiTool
     {
         return [
             'id' => $schema->string()->description('event id')->required(),
-            'rates' => $schema->array()->items($schema->object())->description('all rates: objects with id (only for an existing rate), name (unique in the event), amount (euro per unit), unit (km, day, night, hour, piece or once), account (expense account id or exact name; default other expenses) and cost_center (id or exact name; default the cost centre of the event)')->required(),
+            'rates' => $schema->array()->items($schema->object())->description('all rates: objects with id (only for an existing rate), name (unique in the event), amount (euro per unit), unit (a standard unit km, day, night, hour or piece, any other text up to 30 characters such as meal, or empty for a fixed amount without a quantity), account (expense account id or exact name; default other expenses) and cost_center (id or exact name; default the cost centre of the event)')->required(),
         ];
     }
 }

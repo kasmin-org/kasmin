@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsDestructive;
 
 #[Name('copy_budgets')]
-#[Description('Takes over the budget of the previous period into a period: the planned results and budgets per account of every cost centre active in it. While the period has no budget this happens at once. When it has values already, ask the human first: without confirm_overwrite true the answer is HTTP 422 with their number (values) and nothing changes; with it the whole budget of the period is replaced. Refused for a closed period.')]
+#[Description('Takes over the budget of the previous period into a period: the planned results and budgets per account of every cost centre active in it. While the period has no budget this happens at once. When it has values already, ask the human first: without confirm_overwrite true the answer is HTTP 422 with their number (values) and nothing changes; with it the whole budget of the period is replaced. Refused for a closed period. Only while budgets are used (setting use_budgets); otherwise the answer is HTTP 409.')]
 #[IsDestructive]
 class CopyBudgets extends ApiTool
 {

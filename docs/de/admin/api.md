@@ -382,7 +382,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   `ends_on`). `PATCH /accounting/periods/{id}` ändert `name`, `starts_on` und `ends_on` einer offenen Periode; `moved` sagt, wie
   viele Buchungen jetzt zu einer anderen Periode gehören, mit `dry_run` `true` wird nichts gespeichert. Kasmin legt nie selbst
   eine Periode an. Eine neue Periode beginnt ohne Budget; `copy_budgets` `true` (Standard `false`) übernimmt das Budget der letzten
-  Periode.
+  Periode (nur, solange Budgets verwendet werden, sonst `409`).
 - **Buchungsdatum:** `GET /accounting/booking-date?date=2028-01-03` sagt, ob an dem Tag gebucht werden kann, so wie es die
   Datumsfelder der Verwaltung zeigen: `bookable`, die `period` (die des Tages, sonst die erste oder letzte, die im Weg ist) und die
   `message`, die eine Buchung an dem Tag bekommt (`null`, wenn gebucht werden kann). Jeder Endpunkt, der an einem Tag ohne offene
@@ -401,7 +401,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   und deren Zahl (`values`), und nichts ändert sich, z. B. `{"message": "The period 2028 already has budget values (2). …",
   "values": 2}`. Dann wird das ganze Budget der Periode ersetzt; die Antwort ist das Budget mit `from`, `copied` und `replaced`.
   Abgelehnt (`422`) bei einer abgeschlossenen Periode, ohne Periode davor oder wenn diese kein Budget für die aktiven Kostenstellen
-  hat. MCP: `copy_budgets` (fragen Sie den Menschen, bevor Sie `confirm_overwrite` senden).
+  hat. MCP: `copy_budgets` (fragen Sie den Menschen, bevor Sie `confirm_overwrite` senden). Solange *Budgets verwenden* aus ist
+  (`use_budgets`), antworten diese drei Endpunkte und `GET /accounting/reports/budget` mit **`409`** und dem Grund, und der Bericht
+  `cost_centers` hat keine Spalten Budget und Differenz; gespeicherte Budgets bleiben (siehe [Budgets verwenden](accounting.md#budgets-verwenden)).
 - **Umlageschlüssel:** `GET /accounting/periods/{id}/allocation-keys` (einer je umzulegender Kostenstelle),
   `PUT /accounting/periods/{id}/allocation-keys/{cost_center}` mit `rules` (`target`, `kind` = `fixed`, `percent`, `rest` oder
   `share`, `amount` bei `fixed`, `percent` bei `percent`) ersetzt den Schlüssel einer umzulegenden Kostenstelle in einer offenen
@@ -426,7 +428,7 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
 - **Berichte:** `GET /accounting/reports/{report}` – `balance` (Bilanz, `date`), `income` (Erfolgsrechnung, `period`,
   `cost_center`), `cash` (Einnahmen-Ausgaben-Rechnung, `period`, `cost_center`), `assets` (Vermögensübersicht, `date`, `compare` =
   ein zweiter Tag zum Vergleich), `cost_centers` (`period`), `budget` (`period`, `cost_center`: Plan, Ist und Differenz je Konto),
-  `funds` (Fondsspiegel, `period`), `ledger` (Kontoblatt, `account`, `from`, `to`), `open_items` (offene Posten, `date`),
+  `funds` (Fondsspiegel, `period`), `ledger` (Kontoblatt, `account`, `from`, `to`), `open_items` (offene Posten, `date`), `advances` (die am `date` offenen Vorschüsse; 0.39),
   `payables` (offene Eingangsrechnungen, `date`), `fixed_assets` (Anlagenspiegel, `period`) oder `journal` (`period`); ohne Angabe
   gelten heute und die aktuelle Periode. Die Antwort enthält `title`, `headers` und `rows` wie auf der Seite; mit `format` `csv`, `xlsx` oder `pdf` ist sie die Datei von *Export* (protokolliert).
 - **Berichtspaket für die Rechnungsprüfung:** `GET /accounting/report-pack` (`period`, sonst die aktuelle): das Deckblatt (`period`,
@@ -443,8 +445,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   antworten alle Endpunkte unter `/accounting/` und die der Auslagen, Vorschüsse, Pauschalen und `POST /payments/{id}/book-elsewhere`
   mit **`409`** und dem Grund (MCP: der Fehler `HTTP 409`); Rechnungen, Zahlungen, Rückzahlungen und das Rechnungsarchiv gehen wie
   gewohnt.
-- **Schalter:** `use_cost_centers` und `use_funds` in `GET|PATCH /settings` (`settings:write`), mit den Regeln der globalen
-  Einstellungen; dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
+- **Schalter:** `use_cost_centers`, `use_funds` und `use_budgets` in `GET|PATCH /settings` (`settings:write`, MCP
+  `update_settings`), mit den Regeln der globalen Einstellungen (`use_budgets` lässt sich immer ändern; mit altem und neuem Wert im
+  Änderungsprotokoll); dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
   mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).
 - **Aufbewahrung:** `retention_receipt_years` (1–30) und `retention_iban_days` (0–3650; `null` = unbegrenzt aufbewahrt) in
   `GET|PATCH /settings`. Eine Änderung, mit der der nächste Nachtlauf mehr Belegdateien oder IBAN-Kopien löscht als mit den
@@ -472,8 +475,10 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
 - **Pauschalen einer Veranstaltung:** `GET /events/{id}/flat-rates` – die Pauschalen (`name`, `amount` je Einheit, `unit`,
   `rate` als Text, `account`, `cost_center`) mit den Auslagen, die daraus entstanden sind (`assignments`: Person, Menge,
   Betrag, Status). `PUT /events/{id}/flat-rates` mit `rates` ersetzt die Liste in der gesendeten Reihenfolge: `id` für eine
-  bestehende Pauschale, `name` (eindeutig in der Veranstaltung), `amount` in Euro je Einheit, `unit` = `km`, `day`, `night`,
-  `hour`, `piece` oder `once`, `account` und `cost_center` per ID oder genauem Namen (ohne Angabe *Sonstige Ausgaben* und die
+  bestehende Pauschale, `name` (eindeutig in der Veranstaltung), `amount` in Euro je Einheit, `unit` = eine Standardeinheit
+  (`km`, `day`, `night`, `hour`, `piece`; auch ihre deutschen oder englischen Namen, z. B. `Nacht`), ein beliebiger anderer Text bis
+  30 Zeichen (z. B. `Mahlzeit`) oder leer/`null` für einen festen Betrag (`once` früherer Versionen heißt dasselbe; Antworten zeigen
+  `unit` wie gespeichert und `unit_label` wie angezeigt), `account` und `cost_center` per ID oder genauem Namen (ohne Angabe *Sonstige Ausgaben* und die
   Kostenstelle der Reihe der Veranstaltung); eine Pauschale, die jemand hat, darf nicht fehlen. `POST /events/{id}/flat-rates/copy`
   übernimmt die Pauschalen der letzten Veranstaltung derselben Reihe (`copied`, `from`). `POST /flat-rates/{id}/assign`
   (`person`, `quantity`, optional `note` und `date`) weist einer Person eine Pauschale einmal zu und antwortet mit der
@@ -496,6 +501,20 @@ Scopes `finance:read` / `finance:write`. Siehe [Auslagen und Vorschüsse](expens
   Name) sind ohne Angabe *Sonstige Ausgaben* und die Kostenstelle der Belege. Mit eingeschaltetem Vier-Augen-Prinzip darf die
   Person, der das Token gehört, einen Vorschuss, den sie hat oder ausgegeben hat, nicht ausbuchen (`422`). Belege über dem
   Vorschuss werden eine freigegebene Auslage.
+- **Fehler korrigieren** (siehe [Fehler korrigieren](correcting-mistakes.md)): `POST /advances/{id}/returns/{entry}/cancel` storniert
+  eine irrtümlich erfasste Rückzahlung (`entry`: die `id` in `returns`; MCP `cancel_advance_return`),
+  `POST /advances/{id}/write-off/cancel` die Ausbuchung einer Abrechnung (Vier-Augen wie beim Ausbuchen; MCP
+  `cancel_advance_write_off`). Beide buchen heute in die Gegenrichtung, in einer offenen Periode, und der Vorschuss ist wieder um
+  den Betrag offen – auch ein abgerechneter. Protokolliert (`accounting.advance_return_cancelled`,
+  `accounting.advance_write_off_cancelled`); `422`, wenn es nichts zu stornieren gibt. Rückzahlung stornieren: mit eingeschaltetem
+  Vier-Augen-Prinzip nicht durch die Person mit dem Vorschuss oder die, die die Rückzahlung erfasst hat (`422`); solange die Person
+  eine offene Rest-Auslage aus dem Vorschuss hat, nur mit `confirm: true` (sonst `422` mit ihrem Betrag).
+  `POST /advances/{id}/cancel` (MCP `cancel_advance`) storniert einen irrtümlich ausgegebenen Vorschuss, solange er keine Belege,
+  Rückzahlungen oder Ausbuchung hat: heute in die Gegenrichtung gebucht, eine Zeile des Kontoauszugs, die er bestätigt hat, ist wieder
+  offen, der Vorschuss ist geschlossen (`cancelled_on`; protokolliert als `accounting.advance_cancelled`; sonst `422`). **Zu viel** an eine Person überwiesen:
+  `POST /accounting/outgoing-payments/{id}/book` mit `kind` `overpaid`, `person` (öffentliche ID), `bookings` (IDs der Buchungen,
+  die zur Zeile gehören, z. B. die Auszahlung; auch leer) und `text` – der Unterschied wird ein Vorschuss an die Person, die Zeile
+  ist zugeordnet.
 
 Beispiel: `POST /expense-claims/pay` mit `{"claims": [12, 13], "account": "bank", "date": "2027-07-20"}`.
 

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Support\Install\Defaults;
+use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
 use App\Support\Install\Requirements;
 use App\Support\System\DatabaseEngine;
@@ -23,12 +24,14 @@ class InstallController extends Controller
         if ($this->installer->isInstalled()) {
             return redirect('/');
         }
-        app()->setLocale($request->query('lang') === 'en' ? 'en' : 'de');
+        $lang = $request->query('lang', EnvConfig::value('KASMIN_LOCALE')); // a container may give the language
+        app()->setLocale($lang === 'en' ? 'en' : 'de');
 
         return view('install.show', [
             'checks' => $this->requirements->check(),
             'passes' => $this->requirements->passes(),
             'innodb' => app(DatabaseEngine::class)->innoDbAvailable() !== false,
+            'given' => EnvConfig::form(), // in a container: the KASMIN_* variables fill the form (0.39)
         ]);
     }
 
@@ -45,6 +48,14 @@ class InstallController extends Controller
             'organisation' => ['required', 'string', 'max:200'],
             'admin_name' => ['required', 'string', 'max:200'],
             'admin_email' => ['required', 'email', 'max:254'],
+            // 0.39 (Q3b): the accounting and, with it, budgets, cost centres and funds (left out: as before, accounting on, the others off).
+            'accounting' => ['sometimes', 'in:yes,no'],
+            'budgets' => ['sometimes', 'boolean'], 'cost_centers' => ['sometimes', 'boolean'],
+            'funds' => ['sometimes', 'boolean', function (string $attribute, mixed $value, \Closure $fail) use ($request) {
+                if ($request->boolean('funds') && $request->input('accounting', 'yes') === 'yes' && ! $request->boolean('cost_centers')) {
+                    $fail(__('install.funds_need_cost_centers'));
+                }
+            }],
             // N4: the disclaimer is confirmed before anything is installed.
             'disclaimer' => ['accepted'],
         ], ['disclaimer.accepted' => __('install.disclaimer_required')]);
@@ -58,7 +69,8 @@ class InstallController extends Controller
             return back()->withErrors(['requirements' => __('install.requirements_failed')]);
         }
 
-        $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email'], $data['template'] ?? 'camp');
+        $accounting = ['accounting' => ($data['accounting'] ?? 'yes') === 'yes', 'budgets' => $request->boolean('budgets'), 'cost_centers' => $request->boolean('cost_centers'), 'funds' => $request->boolean('funds')];
+        $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email'], $data['template'] ?? 'camp', $accounting);
         app(Disclaimer::class)->accept('web', $data['admin_name'].' <'.mb_strtolower($data['admin_email']).'>');
 
         return view('install.done', ['version' => config('kasmin.version')]);

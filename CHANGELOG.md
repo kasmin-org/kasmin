@@ -6,6 +6,63 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.39.0] - 2026-11-30
+
+### Added
+
+- **Budgets are optional (Q3b):** *Global settings → Accounting → Use budgets* (next to cost centres and funds, only with the
+  accounting). Off, there is no budget dialog, no *Budget from previous period*, no box *Take over the budgets of the previous
+  period* when creating a period, no report *Budget (plan and actual)* (also not in the report pack) and no columns *Budget* and
+  *Difference* in the report *Cost centres*; `GET|PUT /accounting/periods/{period}/budgets`, `POST …/budgets/copy`,
+  `GET /accounting/reports/budget` and `copy_budgets: true` when creating a period answer **409** with the reason (MCP: the
+  same tools answer `HTTP 409`). Budgets entered before are kept and are back when it is switched on. `use_budgets` in
+  `GET|PATCH /settings` and in `update_settings` (which now also takes `use_cost_centers` and `use_funds`), with the old and the
+  new value in the audit log (`accounting.budgets_changed`).
+- **The installers ask about the accounting (Q3b):** the web installer, `kasmin:install` (`--accounting`, `--budgets`,
+  `--cost-centers`, `--funds` with `yes`/`no`, asked otherwise) and the container (`KASMIN_ACCOUNTING`, `KASMIN_BUDGETS`,
+  `KASMIN_COST_CENTERS`, `KASMIN_FUNDS`) ask *Use accounting?* and, with it, for budgets (off by default), cost centres and
+  funds (funds need cost centres). Without an answer – a script without a terminal – Kasmin is installed as before: accounting on,
+  the others off. Without the accounting the variables of its parts are ignored (no warning at the start of the container).
+- **The variables of a container fill the web installer:** organisation, language, template, standard content, administrator and
+  the answers about the accounting (`KASMIN_*`) are filled in on `/install`; what is changed there counts.
+
+- **Correcting mistakes with advances (Q15):** *Cancel a return* and *Cancel the write-off* in the menu of an advance book the
+  other way round today; the advance is open again by the amount (also a settled one), with the rights and the four-eyes principle
+  as when recording; logged. REST `POST /advances/{id}/returns/{entry}/cancel` and `POST /advances/{id}/write-off/cancel`, MCP
+  `cancel_advance_return` and `cancel_advance_write_off`; `returns` of an advance name their `id`. With the four-eyes principle on,
+  a return is cancelled by a second person (not the person who has the advance, not the one who recorded the return); while the
+  person has an open rest claim of the advance, only after confirming it (box in the dialog; REST/MCP `confirm: true`).
+- **Cancel an advance handed out by mistake:** *Cancel the advance* while it has no receipts, returns or write-off – booked the other
+  way round today, a line of the bank statement it confirmed (e.g. *paid too much* for the wrong person) is open again, the advance
+  is closed (`cancelled_on`). REST `POST /advances/{id}/cancel`, MCP `cancel_advance`.
+- **Money paid too much to a person (Q15):** a line of the bank statement is booked as *paid too much to a person*: the bookings
+  that are part of it (e.g. the payout) and the difference as an advance to the person, given back or settled with the next
+  receipts (REST/MCP `kind` `overpaid` of `book_outgoing_payment`).
+- **New help page "Correcting mistakes" / "Fehler korrigieren"** with every case: only Kasmin is wrong → cancel and record anew;
+  money really flowed wrongly → the booking stays, the difference is a credit, receivable or advance.
+
+- **Report "Open advances on a day"** (*Accounting → Reports*): every advance handed out by the day with person, handed out on,
+  purpose, amount and what is open on that day, from the books; in the report pack when there are open advances on the last day;
+  REST `GET /accounting/reports/advances?date=…`, MCP `get_report` with `advances`.
+
+### Changed
+
+- **Income and expenditure account: invoices from before the start are income (Q9).** An invoice issued before the start of the
+  accounting and paid afterwards is income of the year the money comes in (cash basis), on the income accounts and cost centres of
+  its lines – no longer *Receivables from before the start* among the other receipts. Only what was open on the start day counts.
+  Have the tax adviser confirm it with the export.
+- **IBAN copies of expense claims (Q17):** deleted as soon as the bank statement confirms the payout (bank reconciliation), at the
+  latest after 60 days – the new default instead of "the night after the payout". Installations with the old default (0 days) get
+  the new one (migration); another number or *kept for good* stays.
+- **BREAKING – units of flat rates are free text (Q18).** The field *Unit* takes any text (up to 30 characters) and suggests the
+  standard units (km, day, night, hour, piece – stored as keys, shown translated; typed as *Tag* or *days* they are *day*) and
+  every unit used so far. An empty unit is a fixed amount without a quantity: the unit `once` becomes empty (migration), REST
+  and MCP answer `unit: null` for it (`once` is still accepted when saving) and add `unit_label`.
+- **BREAKING – budgets are off unless chosen.** A new installation has budgets off unless they are chosen in the installer. An
+  existing installation that has budgets keeps them on after the update (migration); one without budgets has them off – switch
+  them on in the global settings when needed. `kasmin:install` in a terminal asks the new questions; scripts that run it in a
+  terminal pass the new options (or `--no-interaction`).
+
 ## [0.38.0] - 2026-11-30
 
 ### Added
@@ -1630,7 +1687,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.38.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.39.0...develop
+[0.39.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.0
 [0.38.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.38.0
 [0.37.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.37.0
 [0.36.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.36.0

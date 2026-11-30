@@ -39,6 +39,7 @@ class AccountingApiTest extends TestCase
         parent::setUp();
         app(Defaults::class)->install('en');
         app()->setLocale('en');
+        Settings::set('use_budgets', '1'); // 0.39: every endpoint, also those of the budgets (off: BudgetsOptionalTest)
         $person = Person::factory()->create(['locale' => 'en', 'birth_date' => '1980-01-01']);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
         $this->user = self::loginAddress($person->id, 'owner@example.org');
@@ -335,7 +336,7 @@ class AccountingApiTest extends TestCase
         app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
         $this->book($token, '2027-05-01', [['account' => 'Bank', 'debit' => 80], ['account' => 'Membership fees', 'credit' => 80]])->assertCreated();
         $titles = ['balance' => 'Balance sheet', 'income' => 'Income statement', 'cash' => 'Income and expenditure account', 'assets' => 'Statement of assets', 'cost_centers' => 'Cost centres',
-            'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'];
+            'budget' => 'Budget', 'funds' => 'Statement of funds', 'open_items' => 'Open items', 'advances' => 'Open advances', 'payables' => 'Open supplier invoices', 'fixed_assets' => 'Fixed assets', 'journal' => 'Journal'];
         $this->assertEqualsCanonicalizing(array_keys(__('accounting.reports.kinds')), [...array_keys($titles), 'ledger'], 'every report is tested here');
         foreach ($titles as $report => $title) {
             $answer = $this->withToken($token)->getJson($this->url("/reports/$report?period=2027&date=2027-12-31"))->assertOk()->assertJsonPath('data.report', $report);

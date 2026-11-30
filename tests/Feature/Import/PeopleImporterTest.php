@@ -14,6 +14,7 @@ use App\Support\People\Children;
 use App\Support\People\Duplicates;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
+use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
@@ -202,6 +203,22 @@ class PeopleImporterTest extends TestCase
         $page->set('data.mapping.first_name', 'vorname')->call('preview')->assertSet('plan.summary.create', 2)->call('import');
         $this->assertSame(2, Person::query()->where('last_name', 'Vogt')->whereHas('guardians')->count());
         $this->assertSame(1, ImportBatch::query()->count());
+    }
+
+    /** 0.34.1: without children and legal guardians the wizard neither offers nor guesses the columns of legal guardians. */
+    public function test_the_wizard_without_children_offers_no_columns_of_legal_guardians(): void
+    {
+        $person = Person::factory()->create();
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($person->id, 'a@example.org'));
+        Settings::set(Children::SETTING, '0');
+        Storage::fake('local');
+        Storage::disk('local')->put('imports/list.csv', "first_name;last_name;guardian1_email;family\nUla;Vogt;rita@example.org;Vogt\n");
+
+        $page = Livewire::test(ImportPeoplePage::class)->fillForm(['type' => 'file', 'locale' => 'en', 'source' => 'members', 'file' => ['imports/list.csv']])->call('read')
+            ->assertFormFieldExists('mapping.first_name')->assertFormFieldDoesNotExist('mapping.guardian1_email')->assertFormFieldDoesNotExist('mapping.family')
+            ->assertSet('data.mapping.guardian1_email', null);
+        $page->call('preview')->assertSet('plan.summary.create', 1)->assertDontSee(__('import.families'));
     }
 
     public function test_two_families_with_a_legal_guardian_of_the_same_name_stay_apart(): void

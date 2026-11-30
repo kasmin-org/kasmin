@@ -10,6 +10,7 @@ use App\Support\Auth\Permissions;
 use App\Support\People\PersonFields;
 use App\Support\Records\UniqueName;
 use Closure;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -34,6 +35,22 @@ class PersonFieldsController extends ApiController
         return response()->json(['data' => $this->fields->fields(true)->map(fn (PersonField $f) => $this->present($f))->values()]);
     }
 
+    /** Creates a custom field (V8). */
+    #[BodyParameter('name', 'Name of the field (unique, at most 150 characters).', required: true, type: 'string')]
+    #[BodyParameter('type', 'text, number, date, choice (one), choices (several) or auto_number; not changeable once the field has values.', required: true, type: 'string')]
+    #[BodyParameter('choices', 'The choices of a choice field (up to 200 texts).', type: 'array')]
+    #[BodyParameter('help', 'Help text below the field.', type: 'string')]
+    #[BodyParameter('required', 'Required on the person page and in the API.', type: 'boolean')]
+    #[BodyParameter('unique', 'No two people have the same value.', type: 'boolean')]
+    #[BodyParameter('active', 'Switched off, the field is hidden everywhere and keeps its values.', type: 'boolean')]
+    #[BodyParameter('sort', 'Order of the fields.', type: 'integer')]
+    #[BodyParameter('view_area', 'Area of the permissions that sees the field (e.g. people, safety); its scope is needed to read it.', type: 'string')]
+    #[BodyParameter('edit_area', 'Area of the permissions that changes the field.', type: 'string')]
+    #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
+    #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
+    #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
+    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first membership (members) or only by hand (manual).', type: 'string')]
+    #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('settings:write');
@@ -43,6 +60,22 @@ class PersonFieldsController extends ApiController
         return response()->json(['data' => $this->present($field->refresh())], 201);
     }
 
+    /** Changes a custom field; only the fields given change. */
+    #[BodyParameter('name', 'Name of the field (unique, at most 150 characters).', required: false, type: 'string')]
+    #[BodyParameter('type', 'text, number, date, choice (one), choices (several) or auto_number; not changeable once the field has values.', required: false, type: 'string')]
+    #[BodyParameter('choices', 'The choices of a choice field (up to 200 texts).', type: 'array')]
+    #[BodyParameter('help', 'Help text below the field.', type: 'string')]
+    #[BodyParameter('required', 'Required on the person page and in the API.', type: 'boolean')]
+    #[BodyParameter('unique', 'No two people have the same value.', type: 'boolean')]
+    #[BodyParameter('active', 'Switched off, the field is hidden everywhere and keeps its values.', type: 'boolean')]
+    #[BodyParameter('sort', 'Order of the fields.', type: 'integer')]
+    #[BodyParameter('view_area', 'Area of the permissions that sees the field (e.g. people, safety); its scope is needed to read it.', type: 'string')]
+    #[BodyParameter('edit_area', 'Area of the permissions that changes the field.', type: 'string')]
+    #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
+    #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
+    #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
+    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first membership (members) or only by hand (manual).', type: 'string')]
+    #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
     public function update(Request $request, string $field): JsonResponse
     {
         $this->scope('settings:write');

@@ -21,9 +21,22 @@ docker compose -f compose.dev.yaml up -d app
 ```sh
 docker compose -f compose.dev.yaml run --rm app vendor/bin/pint --test        # code style
 docker compose -f compose.dev.yaml run --rm app vendor/bin/phpstan analyse    # static analysis (level 8)
-docker compose -f compose.dev.yaml run --rm app php artisan test              # tests
+docker compose -f compose.dev.yaml run --rm app php artisan test --parallel   # tests, one process per core
 docker compose -f compose.dev.yaml run --rm app composer audit                # known vulnerabilities
 ```
+
+The tests run in parallel with one database per process (`kasmin_test_1`, `kasmin_test_2`, …); the user `kasmin` needs
+the right to create them once, and SQLite in memory needs no database container at all:
+
+```sh
+docker compose -f compose.dev.yaml exec db mariadb -uroot -proot \
+  -e "GRANT ALL PRIVILEGES ON \`kasmin\_test\_%\`.* TO 'kasmin'@'%'"
+docker compose -f compose.dev.yaml run --rm --no-deps -e DB_CONNECTION=sqlite -e DB_DATABASE=:memory: app \
+  php artisan test --parallel
+```
+
+How the CI runs (when, which PHP and database versions) and what keeps the parallel processes apart:
+[ci.md](ci.md).
 
 The documentation for administrators exists in English (`docs/admin`) and in German (`docs/de/admin`), with the same file names.
 Every change is made in both languages; `tests/Feature/System/DocsGermanTest.php` fails when a page or a `## ` section is missing in one

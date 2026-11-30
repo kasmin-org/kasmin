@@ -462,6 +462,31 @@ class PersonFieldsEverywhereTest extends TestCase
         $this->assertSame('date', $fields['since']['type']);
     }
 
+    /** 0.34.1: the API showed the answer to a question on a custom field of the area Safety to every token with people:read. */
+    public function test_submissions_via_rest_and_mcp_show_answers_on_custom_fields_only_with_the_scope_of_the_field(): void
+    {
+        Mail::fake();
+        $this->field('Spirit name', 'text');
+        $this->field('Member since', 'date', ['view_area' => 'safety', 'edit_area' => 'safety']);
+        $this->field('Rank', 'choice', ['choices' => ['Private', 'Corporal']]);
+        PublicForm::query()->create(['slug' => 'join', 'kind' => 'application', 'title' => 'Join us', 'active' => true, 'needs_approval' => true, 'form_id' => $this->questions()->id]);
+        $this->post('/f/join', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'privacy' => '1',
+            'values' => ['spirit' => 'Swift Otter', 'since' => '2027-02-01', 'rank' => 'Corporal']])->assertSessionHasNoErrors();
+        $this->post('/confirm/'.$this->confirmToken())->assertOk();
+
+        $people = $this->withToken($this->token(['people:read']))->getJson('/api/v1/public-submissions')->assertOk()->json('data.0');
+        $this->assertEquals(['spirit' => 'Swift Otter', 'rank' => 'Corporal'], $people['answers']['values']);
+        $this->assertSame(['since'], $people['hidden']);
+        $health = $this->withToken($this->token(['people:read', 'health:read']))->getJson('/api/v1/public-submissions')->assertOk()->json('data.0');
+        $this->assertSame('1 February 2027', $health['answers']['values']['since'] ?? null);
+        $this->assertSame([], $health['hidden']);
+
+        Settings::set('ai_processing', 'non_confidential');
+        $text = (string) $this->mcp($this->token(['people:read'], true), 'list_public_submissions')->assertOk()->json('result.content.0.text');
+        $this->assertStringContainsString('Swift Otter', $text);
+        $this->assertStringNotContainsString('February 2027', $text);
+    }
+
     private function confirmToken(): string
     {
         $token = '';

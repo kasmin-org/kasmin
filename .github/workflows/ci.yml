@@ -1,8 +1,10 @@
 name: CI
 
+# Every change runs once: a pull request through "pull_request" (its branch is not built a second time by "push"),
+# the branches main and develop and the release tags through "push". See docs/development/ci.md.
 on:
   push:
-    branches: ["**"]
+    branches: [main, develop]
     tags: ["v*.*.*"]
   pull_request:
   schedule:
@@ -14,9 +16,11 @@ on:
 permissions:
   contents: read
 
+# A new commit on a pull request (or on develop) cancels the run of the commit before; runs of main, of a tag and the
+# weekly run are never cancelled (they publish the image and the badges), a second one waits.
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
-  cancel-in-progress: true
+  cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' }}
 
 jobs:
   quality:
@@ -34,15 +38,20 @@ jobs:
   tests:
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db }})
     runs-on: ubuntu-latest
-    continue-on-error: ${{ matrix.experimental }}
+    # PHP 8.6 is experimental: a failure there is shown but does not fail the run.
+    continue-on-error: ${{ matrix.php == '8.6' }}
     strategy:
       fail-fast: false
       matrix:
-        php: ["8.3", "8.4", "8.5"]
+        # Pull requests to develop: the oldest and the newest PHP, each with MariaDB and MySQL (4 jobs). The full matrix
+        # (8.3-8.6 x MariaDB, MySQL; 8 jobs) for pushes to main and develop, tags, the weekly run, a manual run and pull
+        # requests to main or from/to a release/* or hotfix/* branch.
+        php: >-
+          ${{ fromJSON(github.event_name == 'pull_request' && github.base_ref != 'main'
+          && !startsWith(github.base_ref, 'release/') && !startsWith(github.base_ref, 'hotfix/')
+          && !startsWith(github.head_ref, 'release/') && !startsWith(github.head_ref, 'hotfix/')
+          && '["8.3", "8.6"]' || '["8.3", "8.4", "8.5", "8.6"]') }}
         db: ["mariadb:11", "mysql:8.4"]
-        experimental: [false]
-        include:
-          - { php: "8.6", db: "mariadb:11", experimental: true }
     services:
       db:
         image: ${{ matrix.db }}
@@ -76,12 +85,18 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan migrate --force
+      # The tests run in parallel, one process per core of the runner. Every process has its own database
+      # (kasmin_test_1, kasmin_test_2, ...), which Laravel creates: the user kasmin may create and use these.
+      - name: Allow the test databases of the parallel processes
+        run: >-
+          php -r '(new PDO("mysql:host=127.0.0.1;port=3306", "root", "root"))
+          ->exec("GRANT ALL PRIVILEGES ON `kasmin\\_test\\_%`.* TO `kasmin`@`%`");'
       - name: Run tests
         if: ${{ !(matrix.php == '8.5' && startsWith(matrix.db, 'mariadb')) }}
-        run: php artisan test
+        run: php artisan test --parallel --processes=$(nproc)
       - name: Run tests with coverage
         if: ${{ matrix.php == '8.5' && startsWith(matrix.db, 'mariadb') }}
-        run: php artisan test --coverage-clover=coverage/clover.xml
+        run: php artisan test --parallel --processes=$(nproc) --coverage-clover=coverage/clover.xml
       - uses: actions/upload-artifact@v4
         if: ${{ matrix.php == '8.5' && startsWith(matrix.db, 'mariadb') }}
         with: { name: coverage, path: coverage/clover.xml }
@@ -264,6 +279,16 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: docker/setup-buildx-action@v3
+      # Every branch has its image (ghcr.io/...:<branch>): main and develop from the push, a feature branch from its pull
+      # request (since branches are no longer built on push). Pull requests from forks build without publishing.
+      - name: Publish the image?
+        id: publish
+        env:
+          HEAD_REF: ${{ github.head_ref }}
+          OWN_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" != pull_request ] || [ "$OWN_PR" = true ]; then echo "push=true" >> "$GITHUB_OUTPUT"; else echo "push=false" >> "$GITHUB_OUTPUT"; fi
+          echo "branch=$(printf '%s' "$HEAD_REF" | tr '/' '-' | tr -cd 'A-Za-z0-9._-')" >> "$GITHUB_OUTPUT"
       - uses: docker/metadata-action@v5
         id: meta
         with:
@@ -271,24 +296,25 @@ jobs:
           flavor: latest=false
           tags: |
             type=ref,event=branch
-            type=sha,prefix=sha-,format=short
+            type=raw,value=${{ steps.publish.outputs.branch }},enable=${{ github.event_name == 'pull_request' && steps.publish.outputs.branch != '' }}
+            type=sha,prefix=sha-,format=short,enable=${{ github.event_name != 'pull_request' }}
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-') }}
       - uses: docker/login-action@v3
-        if: ${{ github.event_name != 'pull_request' }}
+        if: ${{ steps.publish.outputs.push == 'true' }}
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
       - uses: docker/build-push-action@v6
         with:
           context: .
-          push: ${{ github.event_name != 'pull_request' }}
+          push: ${{ steps.publish.outputs.push == 'true' }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
-          build-args: KASMIN_VERSION=${{ github.ref_name }}
+          build-args: KASMIN_VERSION=${{ github.event_name == 'pull_request' && github.head_ref || github.ref_name }}
           cache-from: type=gha
           cache-to: type=gha,mode=max
-          load: ${{ github.event_name == 'pull_request' }}
+          load: ${{ steps.publish.outputs.push != 'true' }}
       - name: Save image for GUI tests
         run: |
           docker buildx build --load -t kasmin:ci --cache-from type=gha . >/dev/null

@@ -20,7 +20,7 @@ return [
         'none' => 'Keine Erziehungsberechtigten.', 'no_children' => 'Keine Kinder.',
     ],
     'payer' => ['label' => 'Zahlt', 'make' => 'Zahlt ab jetzt', 'not_a_guardian' => 'Nur eine erziehungsberechtigte Person des Kindes kann für es zahlen.', 'credit_of' => 'Guthaben von'],
-    'emergency' => ['add' => 'Notfallkontakt hinzufügen', 'none' => 'Keine weiteren Notfallkontakte.', 'hint' => 'Die Erziehungsberechtigten sind ohnehin Notfallkontakte ihrer Kinder. Weitere Kontakte gelten für die Person und für ihre Kinder.'],
+    'emergency' => ['singular' => 'Notfallkontakt', 'plural' => 'Notfallkontakte', 'add' => 'Notfallkontakt hinzufügen', 'none' => 'Keine weiteren Notfallkontakte.', 'hint' => 'Die Erziehungsberechtigten sind ohnehin Notfallkontakte ihrer Kinder. Weitere Kontakte gelten für die Person und für ihre Kinder.'],
     'revoke_links' => 'Links in Mails ungültig machen', 'revoke_links_hint' => 'Alle Links in bisherigen Mails an diese Person werden ungültig (z. B. wenn eine Mail weitergeleitet wurde). Die Person kann sich jederzeit neu anmelden.',
     // Die Anmeldung einer Person (0.34): wer sich anmelden darf, die Notfall-Sperre (V17), Kinder vor dem Mindestalter (R26).
     'login' => [

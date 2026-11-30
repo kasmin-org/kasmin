@@ -9,6 +9,7 @@ return [
     'form_needed' => 'Please choose the public form for the sign-up to the newsletter.', 'form_kind' => 'The sign-up form must be of the kind "Newsletter".',
     'form_inactive' => 'The sign-up form must be active.', 'form_in_use' => 'This form is the sign-up of the newsletter. Switch the newsletter off or link another form first.',
     'off' => 'The newsletter is switched off in the settings.',
+    'no_email' => 'This person has no e-mail address for the newsletter.',
     'subscribers' => '{0} Nobody is subscribed.|{1} One person is subscribed.|[2,*] :count people are subscribed.',
     'status' => 'Newsletter', 'status_on' => 'subscribed', 'status_off' => 'not subscribed',
     'subscribe' => 'Subscribe to the newsletter', 'unsubscribe' => 'Unsubscribe from the newsletter', 'subscribe_again' => 'Subscribe to the newsletter again',

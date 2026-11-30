@@ -21,6 +21,7 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\Routing;
 use App\Support\People\GroupMembers;
+use App\Support\People\Guardianships;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Support\Collection;
 use RuntimeException;
@@ -221,9 +222,10 @@ class Custom implements Action
         return $event === null ? null : $query->where('event_id', $event->id)->whereNotIn('status', ['cancelled', 'declined'])->first();
     }
 
+    /** Who the invoice draft goes to: the paying legal guardian of a child (R2), else the person itself. */
     private function payer(Person $person): Person
     {
-        return $person->guardians()->first() ?? $person;
+        return Guardianships::payerOf($person) ?? $person;
     }
 
     /** @return list<array<string, mixed>> */

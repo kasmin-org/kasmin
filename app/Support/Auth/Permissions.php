@@ -12,6 +12,7 @@ use App\Support\Lists\EventLists;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Who may see and change what (RO01, RO04). Administrators may do everything; everyone else only what their roles allow.
@@ -217,6 +218,30 @@ class Permissions
     public static function administrative(?Person $person): bool
     {
         return $person !== null && Role::query()->whereIn('key', $person->activeRoleKeys())->where('is_admin', true)->exists();
+    }
+
+    /**
+     * Whether the person has a role for the admin interface today or will have one: a role given to it, or to a group of
+     * its, that has not ended (also one that begins later).
+     */
+    public static function administrativeNowOrLater(?Person $person): bool
+    {
+        if ($person === null) {
+            return false;
+        }
+        if (self::administrative($person)) {
+            return true;
+        }
+        $today = now()->toDateString();
+        $admin = Role::query()->where('is_admin', true)->select('id');
+        $running = fn (string $table) => fn ($q) => $q->whereNull($table.'.ends_on')->orWhereDate($table.'.ends_on', '>=', $today);
+        if (DB::table('role_assignments')->where('person_id', $person->id)->whereIn('role_id', $admin)->where($running('role_assignments'))->exists()) {
+            return true;
+        }
+        $groups = DB::table('group_memberships')->where('person_id', $person->id)->where($running('group_memberships'))->select('group_id');
+
+        return DB::table('group_role_assignments')->join('groups', 'groups.id', '=', 'group_role_assignments.group_id')->where('groups.kind', 'manual')
+            ->whereIn('group_role_assignments.role_id', $admin)->whereIn('group_role_assignments.group_id', $groups)->exists();
     }
 
     /** @return list<int> people who are administrators today and may log in (not locked, with a login address) */

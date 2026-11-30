@@ -61,6 +61,9 @@ class MailTest extends TestCase
         $this->assertSame([], $renderer->validate('Hi {{ recipient.first_name }}', '<p>{{ salutation }} {% if children|length > 0 %}x{% endif %}</p>', null));
         $this->assertNotSame([], $renderer->validate('x', '{{ unknown.placeholder }}', null));
         $this->assertNotSame([], $renderer->validate('x', '<p>{{ family.name }}</p>', null), 'gone in 0.34: families are not stored any more');
+        // 0.34.1: the hint of the template editor no longer offers it either.
+        $this->assertStringNotContainsString('family', (string) trans('admin.mail.group_fields.general', [], 'en'));
+        $this->assertStringNotContainsString('Familie', (string) trans('admin.mail.group_fields.general', [], 'de'));
         $this->assertSame([], $renderer->validate('x', '<p>{{ recipient.last_name }}</p>', null), 'what the update writes instead');
         $this->assertNotSame([], $renderer->validate('x', "{{ include('secret') }}", null));
         $this->assertNotSame([], $renderer->validate('x', '{% macro m() %}{% endmacro %}', null));

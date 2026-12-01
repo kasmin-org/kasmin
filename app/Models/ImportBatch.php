@@ -12,15 +12,19 @@ use Illuminate\Support\Carbon;
  * @property string $kind
  * @property string $status
  * @property array<string, mixed>|null $stats
+ * @property array<string, mixed>|null $pending rows still to import and the state between the blocks (0.45), encrypted
  * @property Carbon|null $rolled_back_at
  */
 class ImportBatch extends Model
 {
     protected $guarded = ['id'];
 
+    /** The rows of a running import are personal data: never in an answer of the API or in a log. */
+    protected $hidden = ['pending'];
+
     protected function casts(): array
     {
-        return ['stats' => 'array', 'rolled_back_at' => 'datetime'];
+        return ['stats' => 'array', 'pending' => 'encrypted:array', 'rolled_back_at' => 'datetime'];
     }
 
     /** @return BelongsTo<Person, $this> */

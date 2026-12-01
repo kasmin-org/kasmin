@@ -296,6 +296,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/imports/people/preview', [ImportsController::class, 'preview']);
     Route::post('/imports/people/families', [ImportsController::class, 'families']);
     Route::post('/imports/people', [ImportsController::class, 'store']);
+    Route::post('/imports/{batch}/continue', [ImportsController::class, 'continue'])->whereNumber('batch');
     Route::post('/imports/{batch}/rollback', [ImportsController::class, 'rollback'])->whereNumber('batch');
 
     Route::get('/groups', [GroupsController::class, 'index']);

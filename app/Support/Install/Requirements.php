@@ -21,7 +21,11 @@ class Requirements
 
     public const DIRECTORIES = ['storage', 'bootstrap/cache'];
 
+    /** memory_limit Kasmin needs: every heavy operation fits into it (CI job "Webhoster limits", 0.45). */
     public const MEMORY_MB = 128;
+
+    /** Recommended: room for large PDFs (camp folder of many people) and for the next versions. */
+    public const RECOMMENDED_MEMORY_MB = 256;
 
     /**
      * Everything Kasmin needs from the server, one by one, with what it is used for (system status, documentation).
@@ -63,12 +67,31 @@ class Requirements
     }
 
     /**
+     * The check of memory_limit (MB, null = no limit) for the system status (0.45): a warning below 128 MB; from 128 MB ok,
+     * with 256 MB recommended until they are reached.
+     *
+     * @return array{0: string, 1: string} status (ok, warning) and the key of the text
+     */
+    public static function memoryStatus(?int $mb): array
+    {
+        return match (true) {
+            $mb === null => ['ok', 'system.requirements.memory_unlimited'],
+            $mb < self::MEMORY_MB => ['warning', 'system.requirements.memory_low'],
+            $mb < self::RECOMMENDED_MEMORY_MB => ['ok', 'system.requirements.memory_recommended'],
+            default => ['ok', 'system.requirements.memory_ok'],
+        };
+    }
+
+    /**
      * Large PDFs (camp folder, long lists) need more than the usual 128 MB for a moment: ask for it for this request
      * only. Returns whether the server allowed it.
      */
     public static function moreMemory(int $mb = 256): bool
     {
         $limit = self::memoryLimitMb();
+        if ($limit !== null && $limit < $mb && ! config('kasmin.memory_raise', true)) {
+            return false; // like a hoster that fixes the limit of the package (CI job "Webhoster limits")
+        }
 
         // Some hosters switch ini_set() off; calling it then would be an error, not a refusal.
         return $limit === null || $limit >= $mb || (function_exists('ini_set') && @ini_set('memory_limit', $mb.'M') !== false);

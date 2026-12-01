@@ -1,33 +1,170 @@
-# Cronjob und Hosting ohne Kommandozeile
+# Voraussetzungen, Cronjob und Hosting ohne Kommandozeile
+
+> **Mindestanforderungen (seit 0.45)**
+>
+> | | Mindestens | Empfohlen |
+> |---|---|---|
+> | **PHP** | 8.3 – auch 8.4, 8.5 und 8.6 (8.6 wird getestet, ist aber noch als experimentell markiert) | die neueste davon, die der Hoster anbietet |
+> | **Speicher** (`memory_limit`) | **128 MB** | **256 MB** |
+> | **Zeit je Anfrage** (`max_execution_time`) | **30 Sekunden** | 60 Sekunden oder mehr |
+> | **Datenbank** | MariaDB 10.11 oder MySQL 8.0 oder neuer, mit der Speicher-Engine **InnoDB** (automatisch getestet: MariaDB 11 und MySQL 8.4) | |
+> | **Cronjob** | **Pflicht**: alle 5 Minuten, als Befehl oder als Webadresse | jede Minute |
+> | **Browser** | **JavaScript** für die Verwaltung | das Portal und die öffentlichen Formulare funktionieren auch ohne |
+>
+> Die Einzelheiten, die PHP-Erweiterungen und wofür jeder Punkt da ist: unten. *Administration → System → Systemstatus*
+> prüft sie auf Ihrem Server.
+
+## Warum 128 MB und 30 Sekunden reichen
+
+Die kleinsten Pakete üblicher Webhoster geben PHP **128 MB** Speicher und **30 Sekunden** je Anfrage, größere Pakete 256 MB
+oder mehr. Manche Hoster legen die Grenze des Pakets fest, andere lassen ein Skript bis zur Grenze des Pakets mehr verlangen;
+auf einem virtuellen oder eigenen Server stellen Sie sie selbst ein. Kasmin ist für den kleinsten Fall gebaut: Seit 0.45 führt
+der CI-Job *Webhoster limits* jeden schweren Vorgang mit 128 MB und 30 s aus und schlägt fehl, wenn einer mehr braucht (siehe
+[CI](../../development/ci.md#webhoster-limits-since-045)). Gemessen auf dem Testrechner (Spitzenspeicher des ganzen
+Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anfrage braucht weniger):
+
+| Vorgang | Zeit | Spitzenspeicher |
+|---|---:|---:|
+| Briefe-PDF: 40 Briefe mit ihren Rechnungen (das meiste in einem PDF) | 9 s | 61 MB |
+| Etiketten: 200 Personen | 1 s | 43 MB |
+| Anwesenheitsliste von 400 Kindern als PDF | 4 s | 51 MB |
+| Teilnehmendenliste von 400 Kindern als PDF | 7 s | 79 MB |
+| Rechnungslauf: 400 Kinder, 250 zahlende Personen (Entwürfe) | 12 s | 31 MB |
+| *Ausstellen und senden* von 250 Rechnungen auf einmal | 9 s | 56 MB |
+| ein Lauf der Mail-Warteschlange mit Rechnungs-PDFs | 20 s (hört dann auf, siehe unten) | 50 MB |
+| 10.000 Buchungen: Journal als PDF (ein Teil, siehe unten) | 16 s | 74 MB |
+| 10.000 Buchungen: Berichtspaket als PDF | 3 s | 48 MB |
+| 10.000 Buchungen: Journal als XLSX / JSON | 14 s / 9 s | 33 MB |
+| Import von 2.000 Personen | 5 Anfragen zu etwa 20 s | 46 MB |
+| Nummern für 4.000 Personen | 10 s | 21 MB |
+| Gruppen mit Regeln, 4.000 Personen (stündlicher Lauf) | 4 s | 24 MB |
+| tägliche Datensicherung (10.000 Buchungen) | 1 s | 24 MB |
+
+**Warum trotzdem 256 MB empfohlen sind:** Platz für das, was mit Ihrem Verein wächst und nicht in Teile geteilt wird – vor
+allem die **Lagermappe** (eine Seite je Person; mehr als etwa 60 Personen brauchen mehr als 128 MB). Für solche PDFs verlangt
+Kasmin für diese eine Anfrage 256 MB von PHP; wo der Hoster das erlaubt, reichen 128 MB in `memory_limit` auch dafür. Der
+Systemstatus sagt, ob Ihr Server es erlaubt. Unter 128 MB warnt der Systemstatus; ab 128 MB ist alles in Ordnung, und er
+empfiehlt 256 MB, bis sie erreicht sind.
+
+## Lange Aufgaben arbeiten in Blöcken
+
+Keine Anfrage von Kasmin soll an die Zeitgrenze des Hosters stoßen. Eine Aufgabe, die länger dauern kann, arbeitet in
+**Blöcken** etwa zwei Drittel von `max_execution_time` lang – **20 Sekunden** bei den üblichen 30, nie mehr als 20 – und macht
+mit der nächsten Anfrage oder dem nächsten Lauf des Cronjobs weiter:
+
+| Aufgabe | Block | Weiter mit |
+|---|---|---|
+| Import von Personen | 25 Zeilen je Transaktion; etwa 400 Zeilen je Anfrage | der Importseite (sie fragt selbst nach dem nächsten Block und zeigt „1250 von 2000 Zeilen importiert“), `POST /imports/{nummer}/continue`, dem Cronjob |
+| Nummern eines automatischen Feldes | 100 Personen je Transaktion | dem nächsten Klick oder API-Aufruf, dem Cronjob |
+| Mail-Warteschlange | bis zu 100 Mails je Lauf, hört auf, wenn die 20 Sekunden um sind | dem nächsten Lauf des Cronjobs |
+| Bankimport | hört nach einer Zeile auf, wenn die Zeit um ist | derselben Datei, noch einmal hochgeladen (siehe [Bankabgleich](bank-reconciliation.md)) |
+| Journal als PDF | ein Teil hat höchstens etwa 12.000 gedruckte Zeilen (etwa 3.000 Buchungen) | dem nächsten Teil, auf der Berichtsseite gewählt (*Teil*) oder mit `?part=` |
+| Briefe-PDF | höchstens 40 Briefe | dem nächsten Teil (*Teil* 41–80 …) |
+
+**Beispiel – Import von 2.000 Personen:** etwa 47 ms je Zeile → 5 Anfragen zu 20 s. Mit offener Importseite: nach etwa zwei
+Minuten fertig. Seite geschlossen: Der Cronjob importiert je Lauf einen Block von etwa 20 Sekunden – mit einem Cronjob alle
+**5 Minuten** dauert der Rest etwa 25 Minuten, jede **Minute** etwa 5 Minuten. Die noch offenen Zeilen warten verschlüsselt im
+Import und werden mit dem letzten Block gelöscht; ein laufender Import lässt sich jederzeit zurückrollen (*Import → Importe*).
+
+**Beispiel – Briefe-PDF (ab 0.46):** Ab 0.46 entsteht ein Druck von mehr als 40 Briefen im Hintergrund in Blöcken zu 40, einer
+je Lauf des Cronjobs. 120 Briefe = 3 Blöcke zu 40: mit einem Cronjob alle 5 Minuten ist das PDF nach etwa **10–15 Minuten**
+fertig, jede Minute nach etwa 3 Minuten. Bis 0.45 drucken Sie sie selbst in Teilen zu 40.
 
 ## Der Cronjob (erforderlich)
 
-Kasmin braucht **einen Cronjob, der alle 5 Minuten läuft** (jede Minute geht auch). Er sendet die Mail-Warteschlange, Erinnerungen, Zusammenfassungen und
-startet Automatisierungen. Fehlt er, bekommen Administratorinnen und Administratoren die Benachrichtigung „Cronjob nicht eingerichtet“, und die
-Seite Systemstatus zeigt einen Fehler.
+Kasmin braucht **einen Cronjob, der alle 5 Minuten läuft** (jede Minute geht auch und ist schneller). Er ist **Pflicht**: Ohne
+ihn wird keine Mail gesendet – auch nicht die Anmeldecodes des Portals, die in der Warteschlange warten.
 
-**Linux-Server mit crontab** (`crontab -e` als der Benutzer, dem die Dateien von Kasmin gehören):
+### Was er tut
+
+Jeder Aufruf führt den Scheduler einmal aus. Er sieht auf die Uhr und startet, was fällig ist:
+
+| Aufgabe | Wann |
+|---|---|
+| Mail-Warteschlange (`kasmin:mail:send`) | bei jedem Aufruf: bis zu 100 Mails, höchstens 20 Sekunden |
+| lange Aufgaben in Blöcken (`kasmin:continue`: Importe, Nummern) | bei jedem Aufruf, höchstens 20 Sekunden |
+| Veranstaltungen: Status (Anmeldung öffnet, schließt, endet) | bei jedem Aufruf |
+| Webhooks | bei jedem Aufruf |
+| automatisches Update (wenn eingeschaltet) | bei jedem Aufruf, wenn eines fällig ist |
+| Mails abholen (Antworten, Rückläufer) | alle 5 Minuten |
+| Systemprüfung (PHP, neue Versionen, Cronjob) | stündlich |
+| Gruppen mit Regeln, Automatisierungen | stündlich |
+| Zusammenfassung der Benachrichtigungen | täglich zu ihrer Uhrzeit (7:00) |
+| Datensicherung | täglich ab 2:30 |
+| Buchen der Belege, Aufbewahrung von Daten | täglich ab 3:15 / 3:30 / 3:40 |
+| Erinnerungen an Daten von Stammdatenfeldern | täglich ab 6:45 |
+
+Eine tägliche oder stündliche Aufgabe läuft einmal beim ersten Aufruf nach ihrer Uhrzeit; ein Aufruf, der ein paar Minuten zu
+spät kommt, schadet also nicht. Jede Aufgabe läuft höchstens einmal gleichzeitig (ein Aufruf, der kommt, während der vorige
+noch arbeitet, lässt sie aus).
+
+**Lebenszeichen:** Jeder Aufruf merkt sich seine Uhrzeit. Der Systemstatus zeigt *Cronjob: zuletzt vor 3 Minuten*; nach
+**15 Minuten** ohne Aufruf bekommen Administratorinnen und Administratoren die Benachrichtigung **„Cronjob nicht
+eingerichtet“**, und der Systemstatus zeigt einen Fehler, bis zum nächsten Aufruf.
+
+### Webadresse oder Kommandozeile
+
+| | Kommandozeile (crontab) | Webadresse (`/system/cron`) |
+|---|---|---|
+| braucht | SSH oder einen Cronjob, der Befehle ausführt | `KASMIN_HOOK_TOKEN` in `.env`; einen Cronjob, der Webadressen aufruft |
+| üblich bei | eigenem oder virtuellem Server | Webhosting ohne SSH (die meisten Hoster) |
+| Grenzen | die von PHP auf der Kommandozeile (oft ohne Zeitgrenze) | die Anfrage läuft mit den Grenzen des Webservers; jede fällige Aufgabe wird von ihr als eigener PHP-Befehl gestartet (das braucht die PHP-Funktion `proc_open()`) |
+
+Kasmins Aufgaben halten sich auf beiden Wegen an 20 Sekunden je Lauf, es geht also beides. Der Unterschied ist vor allem, was
+Ihr Hoster anbietet.
+
+**Kommandozeile** (`crontab -e` als der Benutzer, dem die Dateien von Kasmin gehören):
 
 ```
 */5 * * * * cd /path/to/kasmin && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-**Docker:** nicht nötig, der Container führt den Scheduler selbst aus.
+**Docker:** nicht nötig, der Container führt den Scheduler jede Minute selbst aus.
 
-**Webhosting, dessen Cronjobs nur Adressen aufrufen können** (z. B. all-inkl.com): Setzen Sie `KASMIN_HOOK_TOKEN` in `.env` (mindestens
-32 zufällige Zeichen) und legen Sie einen Cronjob an, der alle 5 Minuten diese Adresse aufruft:
+**Webadresse:** Setzen Sie `KASMIN_HOOK_TOKEN` in `.env` (mindestens 32 zufällige Zeichen, etwa aus einem Passwortmanager)
+und legen Sie einen Cronjob an, der alle 5 Minuten diese Adresse aufruft:
 
 ```
 https://your-kasmin-domain.example/system/cron?token=YOUR_TOKEN
 ```
 
-Bei all-inkl.com: KAS → *Tools* → *Cronjobs* → *Neuen Cronjob anlegen*: Protokoll `https`, die Adresse oben (ohne
-`https://`), eine Beschreibung wie „Kasmin scheduler“, alle 5 Minuten (`*/5` für die Minute, `*` für Stunde, Tag, Monat
-und Wochentag; manche Pakete lehnen „jede Minute“ ab). Die Antwort der Adresse ist ein kurzer JSON-Text mit `"ok":true`.
+Bei all-inkl.com zum Beispiel: KAS → *Tools* → *Cronjobs* → *Neuen Cronjob anlegen*: Protokoll `https`, die Adresse oben
+(ohne `https://`), eine Beschreibung wie „Kasmin scheduler“, alle 5 Minuten (`*/5` für die Minute, `*` für Stunde, Tag, Monat
+und Wochentag; manche Pakete lehnen „jede Minute“ ab). Die Antwort der Adresse ist ein kurzer JSON-Text mit `"ok":true` und
+dem, was der Scheduler getan hat. Kasmin macht einen Aufruf auch dann fertig, wenn der Cron-Dienst nicht mehr auf die Antwort
+wartet.
 
-Tägliche und stündliche Läufe (Zusammenfassung, Erinnerungen, Automatisierungen, Aufbewahrung) laufen einmal beim ersten Aufruf nach ihrer Uhrzeit. Ein
-Aufruf, der ein paar Minuten zu spät kommt, schadet also nicht. Die Warnung „Cronjob nicht eingerichtet“ erscheint
-erst nach 15 Minuten ohne Aufruf.
+### Alle 5 Minuten oder jede Minute
+
+Alle 5 Minuten reichen für alles, was Kasmin von selbst tut. Jede Minute ist schneller, wo Sie auf etwas warten: Mails (ein
+Anmeldecode kommt innerhalb einer Minute statt bis zu fünf), lange Importe bei geschlossener Seite (ein Block je Minute statt
+je fünf Minuten) und ab 0.46 Briefe-PDFs mit mehr als 40 Briefen. Wenn Ihr Paket es erlaubt, wählen Sie jede Minute; nichts
+läuft doppelt.
+
+### Typische Fehler
+
+| Anzeichen | Ursache | Abhilfe |
+|---|---|---|
+| Benachrichtigung „Cronjob nicht eingerichtet“, der Cron-Dienst zeigt **404 Not Found** | falscher oder fehlender Token, oder `KASMIN_HOOK_TOKEN` ist leer oder kürzer als 32 Zeichen (dann ist die Adresse abgeschaltet) | den Token genau aus `.env` in die Adresse übernehmen (`?token=…`, keine Leerzeichen); einen mit mindestens 32 Zeichen setzen |
+| der Cron-Dienst zeigt **301/302**, und „ok“ erscheint nie | die Adresse beginnt mit `http://`, und der Server leitet auf `https://` um (viele Cron-Dienste folgen keiner Umleitung oder verlieren dabei den Token) | `https://…` direkt aufrufen |
+| der Cron-Dienst zeigt **200**, aber die Antwort ist eine HTML-Seite (die Anmeldeseite) | die Adresse ist falsch (z. B. `/admin/system/cron` oder ein fehlendes `/system/`), oder eine Umleitung führt zur Anmeldung | genau `https://<domain>/system/cron?token=…` verwenden; die richtige Antwort ist JSON mit `"ok":true` |
+| Zeitüberschreitungen oder **500/504** im Protokoll des Cron-Dienstes, Mails gehen verspätet hinaus | der Hoster oder der Cron-Dienst bricht Aufrufe nach wenigen Sekunden ab, oder der Server ist langsam | Kasmins Aufgaben halten sich an je 20 s und werden auch fertig, wenn der Aufrufer aufgibt; bricht der Hoster den PHP-Prozess selbst ab, um eine längere Grenze bitten oder jede Minute aufrufen (weniger Arbeit je Aufruf) |
+| Systemstatus: letzter Lauf vor Stunden oder Tagen | der Cronjob ist ausgeschaltet oder pausiert (manche Hoster pausieren ihn nach Fehlern oder bei einem Paketwechsel) | in der Oberfläche des Hosters wieder einschalten; die Adresse einmal im Browser prüfen |
+| „Not installed.“ (503) oder die Antwort einer anderen Seite | die Adresse nennt eine andere Domain oder Subdomain als diese Installation (z. B. die alte Domain nach einem Umzug) | die Domain verwenden, unter der Kasmin läuft |
+| das Lebenszeichen ist in Ordnung, aber Mails bleiben in der Warteschlange | die PHP-Funktion `proc_open()` ist abgeschaltet: der Scheduler kann seine Aufgaben nicht starten | den Hoster bitten, `proc_open()` zu erlauben (der Systemstatus führt sie unter *Voraussetzungen*) |
+
+Zum Testen öffnen Sie die Adresse einmal im Browser: Die Antwort muss JSON mit `"ok":true` sein. Der Token ist ein Passwort:
+nicht in Tickets, Bildschirmfotos oder Chats schreiben.
+
+## JavaScript
+
+Die Verwaltung (`/admin`) braucht **JavaScript** im Browser: Sie ist mit Filament und Livewire gebaut, ihre Knöpfe, Formulare
+und Listen funktionieren darüber. Ohne JavaScript ist jede Seite der Verwaltung – und die Anmeldung, wenn sie von dort kommt –
+von einem Hinweis „Bitte schalten Sie JavaScript ein“ bedeckt statt von Knöpfen, die nichts tun. Das **Portal** für
+Erziehungsberechtigte und Teilnehmende und die **öffentlichen Formulare** funktionieren ohne JavaScript; auf der
+Anmeldeseite bekommen sie nur einen Hinweis. Ausnahme: Formulare, die nach einer E-Mail-Adresse fragen (Selbstregistrierung,
+öffentliche Formulare mit E-Mail-Feld), rechnen gegen Spam kurz im Browser (Proof of Work) und lassen sich ohne JavaScript nicht
+absenden, solange das eingeschaltet ist.
 
 ## Was der Server bieten muss
 
@@ -35,10 +172,12 @@ erst nach 15 Minuten ohne Aufruf.
 
 | Was | Wofür |
 |---|---|
-| PHP 8.3 oder neuer | die unterstützten Versionen stehen im README |
+| PHP 8.3 oder neuer (8.3–8.6) | die unterstützten Versionen stehen im README |
 | MariaDB oder MySQL mit der Speicher-Engine **InnoDB** | die Daten. InnoDB ist der Standard beider; Kasmin braucht seine Transaktionen, Zeilensperren und Fremdschlüssel. Die Installer lehnen einen Server ohne InnoDB ab, und der Systemstatus meldet Tabellen, die nicht InnoDB sind (siehe [System → InnoDB](system.md#innodb-die-speicher-engine-der-tabellen)) |
-| **128 MB** Speicher für PHP (`memory_limit`) | genug für alle Seiten. Nur große PDFs (eine Lagermappe für mehr als etwa 60 Personen) brauchen mehr; Kasmin verlangt dann für diese eine Anfrage 256 MB, was die meisten Hoster erlauben. Eine `.user.ini` ist nicht nötig. |
-| ein Cronjob, jede Minute oder alle paar Minuten | Mail-Warteschlange, Erinnerungen, Automatisierungen, Datensicherungen, automatische Updates |
+| **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Nur große PDFs (eine Lagermappe für mehr als etwa 60 Personen) brauchen mehr; Kasmin verlangt dann für diese eine Anfrage 256 MB, was die meisten Hoster erlauben. Eine `.user.ini` ist nicht nötig. |
+| **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden ([oben](#lange-aufgaben-arbeiten-in-blöcken)) |
+| ein Cronjob, jede Minute oder alle 5 Minuten (**Pflicht**) | Mail-Warteschlange, Erinnerungen, Automatisierungen, Datensicherungen, automatische Updates, lange Aufgaben in Blöcken ([oben](#der-cronjob-erforderlich)) |
+| JavaScript im Browser der Administrator:innen | die Verwaltung ([oben](#javascript)) |
 
 Erforderliche PHP-Erweiterungen:
 
@@ -64,7 +203,7 @@ Empfohlen (Kasmin funktioniert ohne sie, mit den genannten Einschränkungen):
 |---|---|
 | Erweiterung `curl` | die Suche nach neuen Versionen, die Sicherung außerhalb des Servers und Webhooks funktionieren möglicherweise nicht |
 | Erweiterung `sodium` | der Schlüssel der Installation lässt sich nur anzeigen, nicht als verschlüsselte Datei herunterladen ([Schlüssel sichern](system.md#schlüssel-sichern)); seit PHP 7.2 Teil von PHP, fast jedes Hosting hat sie |
-| Funktion `proc_open()` | der Cronjob kann seine Aufgaben nicht als Befehl starten – verwenden Sie die Cron-Adresse über HTTP (unten) |
+| Funktion `proc_open()` | der Scheduler startet jede Aufgabe als eigenen PHP-Befehl – mit der Kommandozeile wie mit der Webadresse; ohne sie läuft nur das Lebenszeichen, und Mails bleiben in der Warteschlange |
 | Funktion `set_time_limit()` | ein langes Upgrade oder ein großer Import kann an die Zeitgrenze des Servers stoßen |
 | Funktion `dns_get_record()` | die DNS-Einträge für Mail (SPF, DKIM, DMARC) können nicht geprüft werden |
 
@@ -83,7 +222,7 @@ Zeichen). Das Token wird als `Authorization: Bearer <token>` gesendet; Dienste, 
 | Hook | Zweck |
 |---|---|
 | `POST /system/hooks/upgrade` | Führt das Upgrade aus (`kasmin:upgrade`, mit Datensicherung) – rufen Sie ihn auf, nachdem Sie eine neue Version hochgeladen haben |
-| `GET or POST /system/cron` | Führt den Scheduler einmal aus (Mail-Warteschlange, Automatisierungen, Erinnerungen) – rufen Sie ihn alle paar Minuten über die Cronjob-Funktion des Hostings auf |
+| `GET or POST /system/cron` | Führt den Scheduler einmal aus (Mail-Warteschlange, Automatisierungen, Erinnerungen, lange Aufgaben in Blöcken) – rufen Sie ihn alle 5 Minuten oder jede Minute über die Cronjob-Funktion des Hostings auf ([Der Cronjob](#der-cronjob-erforderlich)) |
 | `POST /system/hooks/update` | Die Installation aktualisiert sich selbst, wie *Aktualisieren* auf der Systemseite: lädt die Version herunter und prüft sie, sichert, ersetzt die Dateien. `version=1.2.3` nennt die Version, ohne Angabe die neueste. Die Antwort (JSON) enthält `finish`: Rufen Sie diese Adresse als Nächstes auf, sie aktualisiert die Datenbank mit den neuen Dateien. `updated: false` heißt, es gab nichts Neueres. Nicht in Docker. |
 | `POST /system/hooks/demo` | Nur Demo-Instanzen (`APP_ENV=demo`): installiert Kasmin mit erfundenen Demodaten, wenn die Datenbank leer ist |
 

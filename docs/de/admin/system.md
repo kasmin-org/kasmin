@@ -27,8 +27,10 @@ zu zwei Stunden früher oder später ablaufen.
 - die PHP-Version und das Datum, bis zu dem sie Sicherheitsupdates bekommt
 - PHP-Erweiterungen, Funktionen und Schreibrechte: *Jeden Punkt anzeigen* führt jeden einzeln an, mit seinem Zweck und
   ob er vorhanden ist (die ganze Liste: [Hosting](hosting.md#was-der-server-bieten-muss))
-- den Speicher, den PHP verwenden darf (128 MB sind nötig)
-- ob der Cronjob läuft (letzter Lauf des Schedulers)
+- den Speicher, den PHP verwenden darf: eine **Warnung unter 128 MB**; ab 128 MB in Ordnung, mit **256 MB empfohlen**, bis sie
+  erreicht sind, und ob der Server Kasmin für große PDFs 256 MB belegen lässt (siehe [Hosting](hosting.md#warum-128-mb-und-30-sekunden-reichen))
+- ob der Cronjob läuft (letzter Lauf des Schedulers; ein **Fehler nach 15 Minuten** ohne Lauf, siehe
+  [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich))
 - alte Mails, die in der Warteschlange warten
 - Datenbank: Produkt und Version des Servers (zum Beispiel „MariaDB 11.4“) und die Schemaversion
 - **Speicher-Engine der Tabellen** (nur MariaDB/MySQL): ein **Fehler**, wenn eine Tabelle nicht InnoDB verwendet –

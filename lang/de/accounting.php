@@ -310,6 +310,7 @@ return [
         'budgets_off_api' => 'Budgets sind ausgeschaltet („Budgets verwenden“ in den Globalen Einstellungen, use_budgets in PATCH /settings). Gespeicherte Budgets bleiben erhalten und sind beim Einschalten wieder da.',
     ],
     'reports' => [
+        'cut' => 'Die Seite zeigt die ersten :shown von :rows Zeilen. Excel, CSV und PDF enthalten alle.', // 0.45
         'title' => 'Berichte', 'report' => 'Bericht', 'kinds' => ['balance' => 'Bilanz', 'income' => 'Erfolgsrechnung', 'cash' => 'Einnahmen-Ausgaben-Rechnung', 'assets' => 'Vermögensübersicht', 'cost_centers' => 'Kostenstellen', 'budget' => 'Budget (Plan und Ist)', 'funds' => 'Fondsspiegel', 'ledger' => 'Kontoblatt', 'open_items' => 'Offene Posten', 'advances' => 'Offene Vorschüsse', 'payables' => 'Offene Eingangsrechnungen', 'fixed_assets' => 'Anlagenspiegel', 'journal' => 'Journal'],
         'advances' => 'Offene Vorschüsse am :date', 'handed_out_on' => 'Ausgegeben am', 'purpose' => 'Zweck',
         'all' => 'Alle', 'on_day' => 'Am', 'choose' => 'Wählen Sie eine Periode oder ein Konto.', 'empty' => 'Nichts zu zeigen.',

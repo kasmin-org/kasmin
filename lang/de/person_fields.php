@@ -34,6 +34,9 @@ return [
     'delete_hint' => 'Löscht das Feld und die Werte von :count Personen. Das lässt sich nicht rückgängig machen.',
     'assign_number' => 'Nächste Nummer vergeben', 'assign_missing' => 'Allen ohne Nummer eine vergeben', 'assign_selected' => 'Nummern vergeben (:field)',
     'assigned' => '{0} Niemand war ohne Nummer.|{1} Eine Nummer vergeben: :number|[2,*] :count Nummern vergeben.',
+    // 0.45: many numbers are given in blocks within the time limit of a request
+    'assigned_rest' => ':count Personen warten noch auf ihre Nummer: Kasmin vergibt sie in den nächsten Minuten in Blöcken weiter (Cronjob) – oder klicken Sie noch einmal, um gleich weiterzumachen.',
+    'numbers_pending' => 'noch :count zu vergeben',
     'number_empty' => 'leer – wird beim Speichern vergeben',
     'expires_in' => 'läuft in :days Tagen ab', 'expired' => 'abgelaufen',
     'reminder' => ':field von :name läuft am :date ab (in :days Tagen).',

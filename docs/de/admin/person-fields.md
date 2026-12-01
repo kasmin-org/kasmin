@@ -233,6 +233,15 @@ Versehen verloren); die API leert sie mit `null`.
 der Reihenfolge, in der sie in Kasmin angelegt wurden (bei *erster Jahres-Mitgliedschaft*: alle Personen mit einer
 Jahres-Mitgliedschaft).
 
+**Viele Personen auf einmal (seit 0.45):** Nummern werden in **Blöcken zu 100 Personen** vergeben, jeder in einer Transaktion
+(zuerst werden die Personen des Blocks gesperrt, dann das Feld – dieselbe Reihenfolge wie bei einer einzelnen Nummer, sodass sich
+beide nie gegenseitig blockieren), höchstens etwa 20 Sekunden je Klick oder API-Aufruf. 4.000 Personen dauern etwa 9 Sekunden
+und sind sofort fertig; vor 0.45 brauchte eine Transaktion je Person fast eine Minute. Warten mehr Personen, als in die Zeit
+einer Anfrage passen, sagt die Meldung „… Personen warten noch auf ihre Nummer“, die Liste der Felder zeigt *noch … zu vergeben*
+unter der Anzahl, und der **Cronjob** vergibt den Rest in den nächsten Minuten (ein Block von 20 Sekunden je Lauf) – oder Sie
+klicken noch einmal, um gleich weiterzumachen. Eine Auswahl der Sammelaktion wartet als diese Auswahl; *Allen ohne Nummer eine
+vergeben* geht einer Auswahl vor. Die API antwortet mit `remaining`.
+
 ## 5. Erinnerung vor Ablauf
 
 Ein Datumsfeld mit *Erinnerung vor Ablauf: 30* schickt je Person und Datum **eine Benachrichtigung** 30 Tage vor dem

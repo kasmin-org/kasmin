@@ -119,6 +119,29 @@ jobs:
       - run: vendor/bin/phpunit --group replay
         env: { DB_CONNECTION: sqlite, DB_DATABASE: ":memory:" }
 
+  webhoster:
+    name: Webhoster limits (128 MB, 30 s)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      # The oldest PHP Kasmin supports: what small hosting packages often still run.
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_sqlite", coverage: none }
+      - run: composer install --no-interaction --prefer-dist
+      - run: cp .env.example .env && php artisan key:generate
+      # Heavy operations (tests/Webhoster) as a request at a small web hoster: memory_limit 128M and 30 seconds, set in
+      # phpunit.webhoster.xml (phpunit.xml has 2G). Not ParaTest, whose workers would not see the limit: every test in a
+      # process of its own, as a request starts fresh (a long process fragments its memory); OPcache
+      # as at every hoster (otherwise the compiled code counts towards the limit); one database file. Each test asserts the
+      # peak memory and the time of every operation. See docs/development/ci.md.
+      - name: Heavy operations within 128 MB and 30 s
+        run: touch database/webhoster.sqlite && php -d opcache.enable_cli=1 -d memory_limit=128M vendor/bin/phpunit -c phpunit.webhoster.xml
+        env: { DB_CONNECTION: sqlite, DB_DATABASE: "${{ github.workspace }}/database/webhoster.sqlite" }
+      - name: Measured time and memory
+        if: ${{ always() }}
+        run: cat storage/logs/webhoster-limits.md >> "$GITHUB_STEP_SUMMARY" 2>/dev/null || true
+
   installer:
     name: Installer (bootstrap script + web installer)
     needs: [quality]
@@ -431,7 +454,7 @@ jobs:
 
   report:
     name: Report a failed weekly run
-    needs: [quality, tests, installer, upgrade, semgrep, dast, docker, container, gui, security]
+    needs: [quality, tests, webhoster, installer, upgrade, semgrep, dast, docker, container, gui, security]
     if: ${{ always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions: { issues: write }

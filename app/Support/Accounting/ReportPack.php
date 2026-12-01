@@ -29,8 +29,13 @@ class ReportPack
 {
     public function __construct(private readonly Reports $reports, private readonly AnnualReports $annual) {}
 
-    /** @return Pack */
-    public function build(Period $period): array
+    /**
+     * The pack; without $journal its journal is an empty table with the title only (the PDF prints the journal as text,
+     * JournalPrint: building the table of 10,000 bookings as well would cost seconds and memory for nothing).
+     *
+     * @return Pack
+     */
+    public function build(Period $period, bool $journal = true): array
     {
         $start = $period->starts_on->copy();
         $end = $period->ends_on->copy();
@@ -60,7 +65,8 @@ class ReportPack
         if (SupplierInvoice::query()->whereDate('issued_on', '<=', $end->toDateString())->exists()) {
             $tables['payables'] = $this->reports->payables($end);
         }
-        $tables['journal'] = $this->annual->journal($start, $end, (string) __('statements.journal.of_period', ['period' => $period->name]));
+        $title = (string) __('statements.journal.of_period', ['period' => $period->name]);
+        $tables['journal'] = $journal ? $this->annual->journal($start, $end, $title) : new ListTable($title, [], [], true);
         $figures = $this->annual->figures($period);
         $closedBy = Person::query()->find($period->closed_by_id)?->fullName();
 
@@ -83,16 +89,22 @@ class ReportPack
         ];
     }
 
-    /** The PDF of the pack; making it is recorded in the audit log. */
+    /**
+     * The PDF of the pack; making it is recorded in the audit log. A journal too long for one PDF (JournalPrint::parts(),
+     * 0.45) is not in the pack: the pack lists its parts, which are printed one by one as the report "Journal".
+     */
     public function pdf(Period $period): string
     {
         Requirements::moreMemory(); // the journal grows with the year
-        $pack = $this->build($period);
+        $pack = $this->build($period, journal: false);
         self::record($period, 'pdf');
 
-        $journal = app(JournalPrint::class)->lines($period->starts_on->copy(), $period->ends_on->copy());
+        $print = app(JournalPrint::class);
+        $parts = $print->parts($period->starts_on->copy(), $period->ends_on->copy());
+        $journal = count($parts) === 1 ? $print->lines($period->starts_on->copy(), $period->ends_on->copy()) : null;
+        $partLabels = array_map(fn (array $range, int $i) => (string) __('statements.journal.part_label', ['part' => $i + 1, 'from' => $range['from']->isoFormat('L'), 'to' => $range['to']->isoFormat('L')]), $parts, array_keys($parts));
 
-        return JournalPrint::numbered(Pdf::loadView('pdf.report-pack', ['pack' => $pack, 'journal' => $journal])->setPaper('a4'));
+        return JournalPrint::numbered(Pdf::loadView('pdf.report-pack', ['pack' => $pack, 'journal' => $journal, 'journalParts' => $partLabels])->setPaper('a4'));
     }
 
     public static function record(Period $period, string $format): void

@@ -51,6 +51,8 @@ class AdminPanelProvider extends PanelProvider
                 fn (string $key) => NavigationGroup::make()->label(fn (): string => (string) __('admin.nav.'.$key)),
                 Areas::GROUPS,
             ))
+            // 0.45: without JavaScript a notice covers every page of the admin interface (it would not work).
+            ->renderHook(PanelsRenderHook::BODY_START, fn () => view('components.needs-javascript', ['blocking' => true]))
             ->renderHook(PanelsRenderHook::TOPBAR_LOGO_AFTER, fn () => view('filament.areas.top'))
             ->renderHook(PanelsRenderHook::SIDEBAR_NAV_START, fn () => view('filament.areas.side'))
             ->userMenuItems([

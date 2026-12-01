@@ -887,6 +887,34 @@ Jeder Bericht lässt sich als Excel, CSV oder PDF herunterladen; jeder Download 
 ausgerichteten Spalten aus reinem Text statt als Tabelle: Ein Jahr hat einige Tausend Zeilen, und als Tabelle bräuchte das PDF mehr
 Speicher, als ein kleines Webhosting hergibt.
 
+**Ein langes Journal kommt in Teilen (seit 0.45).** Ein PDF fasst höchstens etwa **12.000 gedruckte Zeilen** – etwa 3.000
+Buchungen mit drei Zeilen, etwa 15 Sekunden und 80 MB auf einem kleinen Webhosting. Ein längeres Journal wird in **Teilen nach
+ganzen Tagen** gedruckt (ein Tag wird nie geteilt): Die Seite zeigt *Teil* neben den Knöpfen (*Teil 2: 01.04.2026 – 30.06.2026*),
+PDF druckt den gewählten; jeder Teil hat seinen eigenen Titel („Journal 2026, Teil 2 von 4 (…)“). Die Summen laufen von Teil zu
+Teil weiter wie auf den Seiten eines Journals auf Papier: Teil 2 und die weiteren beginnen mit *Übertrag aus den Teilen davor*,
+jeder Teil endet mit *Summe dieses Teils* und *Übertrag auf den nächsten Teil* – der letzte Teil mit der *Summe* der ganzen
+Periode:
+
+```
+Teil 1 (Jän–Mär)                          Soll       Haben
+  … Buchungen …
+  Summe dieses Teils                  10.000,00  10.000,00
+  Übertrag auf den nächsten Teil      10.000,00  10.000,00
+Teil 2 (Apr–Jun)
+  Übertrag aus den Teilen davor       10.000,00  10.000,00
+  … Buchungen …
+  Summe dieses Teils                   4.000,00   4.000,00
+  Summe                               14.000,00  14.000,00   (letzter Teil: die ganze Periode)
+```
+
+Excel und CSV haben immer das ganze Journal. Beispiel: 10.000 Buchungen mit drei Zeilen (etwa 50.000 gedruckte Zeilen) → 4–5 Teile zu je
+etwa 15 s; als ein PDF dauerten sie mehrere Minuten und brauchten mehr als 256 MB. Das **Berichtspaket** enthält dann jeden
+Bericht, nennt aber statt des Journals seine Teile („Das Journal dieser Periode ist lang: Es wird in 5 Teilen … gedruckt“). REST:
+`?format=pdf&part=2`, der Header `X-Journal-Parts` sagt, wie viele.
+
+Die Seite zeigt höchstens **1.000 Zeilen** eines Berichts (ein Hinweis sagt, wie viele es sind); die Downloads haben alle – das
+Journal von 10.000 Buchungen als Seite brauchte mehr Speicher, als ein kleines Webhosting hergibt.
+
 Oben auf der Seite gibt es zwei weitere Knöpfe: **Berichtspaket (PDF)** für die Rechnungsprüfung und **Export für die Steuerberatung**
 – beide weiter unten.
 

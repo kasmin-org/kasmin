@@ -66,7 +66,7 @@ In der Veranstaltung teilt **Gruppen, Zimmer, Dienste** (Schaltfläche oben) die
      jedes Geschlechts.
    - *Geschlechter trennen* – für Zimmer: Niemand teilt ein Zimmer mit einem anderen Geschlecht. In einem Zimmer sind ähnliche Altersstufen zusammen.
    - *Geschwister* getrennt (üblich bei Gruppen), zusammen (üblich bei Zimmern) oder wie es kommt. Geschwister sind alle aus derselben
-     [Familie](families.md), also über Erziehungsberechtigte verknüpft. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist,
+     [Familie](families.md), also Kinder derselben erziehungsberechtigten Person. Solange *Kinder und Erziehungsberechtigte verwenden* aus ist,
      wird diese Option nicht angeboten.
    - Nachwuchs-Betreuung und Teammitglieder werden zuerst verteilt: eine Person in jede Gruppe, bevor eine zweite dazukommt.
 2. **Vorschlag für alle ohne Platz** füllt die Gruppen. Die Größen bleiben gleich, und die Plätze eines Zimmers werden nie überschritten. Wer
@@ -108,8 +108,9 @@ und Administratoren an diesem Tag eine Mail, wenn noch Reserveplätze frei sind;
 
 Erziehungsberechtigte registrieren sich unter `/register` mit Name und E-Mail-Adresse und erhalten einen Anmeldelink. Im Portal
 legen sie Kinder an, sehen die offenen Veranstaltungen, die zum Alter des Kindes passen, melden an (oder setzen das Kind auf die Warteliste) und stornieren.
-Ein Kind, das im Portal angelegt wird, bekommt die Adresse der erziehungsberechtigten Person, die es anlegt, und diese Person zahlt für
-es; beides lässt sich auf der Seite des Kindes ändern (siehe [Familien](families.md)). Solange *Kinder und Erziehungsberechtigte
+Ein Kind, das im Portal angelegt wird, bekommt die Adresse der erziehungsberechtigten Person, die es anlegt, und diese Person – seine
+einzige – zahlt für es; die Adresse lässt sich auf der Seite des Kindes ändern, die erziehungsberechtigte Person nur durch die
+Verwaltung (siehe [Kinder und ihre erziehungsberechtigte Person](families.md)). Solange *Kinder und Erziehungsberechtigte
 verwenden* aus ist, hat das Portal keine Kinder: Alle melden sich selbst an.
 
 ## Beispiel: die Generalversammlung

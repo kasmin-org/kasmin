@@ -13,7 +13,7 @@ each token was last used. Every write via the API is recorded in the audit log w
 
 | Scope | Allows |
 |---|---|
-| `people:read` / `people:write` | read / create and change people, contact data, legal guardians and who pays, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions; whether a person has a personal calendar link / revoke it; address labels as PDF (labels of the letters also need `mail:read` or `finance:read`) |
+| `people:read` / `people:write` | read / create and change people, contact data, the legal guardian, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions; whether a person has a personal calendar link / revoke it; address labels as PDF (labels of the letters also need `mail:read` or `finance:read`) |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates, rounds and documents, register, change participations, offer places, groups and rooms |
 | `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide` (0.40), as does booking deposits into the result (0.42) |
 | `finance:sepa` | SEPA files (pain.001) of payouts of expense claims and of supplier payments, in `sepa_xml` (0.40). Without it the payout is only recorded. Give it only to tokens a person controls |
@@ -138,8 +138,8 @@ Scopes `people:read` / `people:write`.
 - `GET|POST /people`, `GET|PATCH /people/{id}` – search (`search`, `group`, `updated_since`), read, create (the
   fields of one import row, recorded as an import that can be rolled back) and change name, date of birth, gender
   and address (`street`, `postal_code`, `city`, `country` with two letters, e.g. `AT`). `GET /people/{id}` shows
-  `address` and `payer` (id and name of the paying legal guardian, `null` without legal guardians); up to 0.33 it
-  had `families`.
+  `address` and `legal_guardian` (id and name of the legal guardian, who also pays; `null` without one). **BREAKING
+  0.44:** `legal_guardians` (a list) and `payer` are gone; up to 0.33 it had `families`.
 - Contact data: `GET|POST /people/{id}/contact-points` (`type` `email` or `phone`, `value`, `purposes`,
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. An e-mail address with `login` in `purposes` is a login address
   ([Login](login.md#who-may-log-in)); an address can be the login of one person only – a second one answers `422`. A
@@ -156,21 +156,25 @@ Scopes `people:read` / `people:write`.
   mails, login codes, approval links and API tokens of the person; `POST /people/{id}/login/unlock` (optional `note`) lifts it.
   The own login and the last administrator who can log in are refused (`403`), a second lock or an unlock without lock answers
   `422`. All four answer with the login as `GET /people/{id}/login` shows it.
-- Legal guardians: `GET|POST /people/{id}/guardians` (`guardian` = id of the person; the answer lists the running
-  legal guardians, `pays` marks the paying one), `DELETE /people/{id}/guardians/{guardian id}` ends the guardianship
-  today. The first legal guardian linked pays; if the guardianship of the paying one ends, the next one pays. `POST`
-  answers `422` with the message where the admin interface refuses: more than *Legal guardians per child (at most)*, a
-  person who has reached *Guardianship ends at age*, the person itself or its own child – and always while *Use
-  children and legal guardians* is off.
-- Who pays: `PUT /people/{id}/payer` (`payer` = id of a running legal guardian of the child): the invoices for the
-  child and their credits go to this person from now on; somebody else answers `422`. Families are not stored, the
-  endpoints `/households` of 0.33 are gone – see [Families](families.md).
+- The legal guardian (0.44: exactly one per child, who registers, pays and sees the child in the portal – see
+  [Children and their legal guardian](families.md)): `GET /people/{id}/guardians` – `data` is the legal guardian (`id`,
+  `name`, `since`: the day it runs from after a change, otherwise `null`) or `null`. `POST /people/{id}/guardians`
+  (`guardian` = id of the person) sets it for a person that has none (`201`; `200` if it is that one already).
+  `PUT /people/{id}/guardian` (`guardian` = id of the new legal guardian) **changes** it – only the administration
+  does that: the old guardianship ends yesterday, the new one runs from today, the next invoices of the child go to
+  the new one, issued invoices stay; in the audit log as *guardian.changed*. `DELETE /people/{id}/guardians/{guardian
+  id}` ends the guardianship today. `POST` and `PUT` answer `422` with the message where the admin interface refuses:
+  a second legal guardian (`POST` while the person has one), a person who has reached *Guardianship ends at age*, the
+  person itself or its own child – and always while *Use children and legal guardians* is off. **BREAKING 0.44:**
+  `PUT /people/{id}/payer` is gone (`404`), `GET` and `POST` answer one object instead of a list. Families are not
+  stored, the endpoints `/households` of 0.33 are gone.
 - Emergency contacts – safety data like the list *Emergency contacts* of an event, so they also need `health:read` /
-  `health:write`: `GET /people/{id}/emergency-contacts` – `all` as on the safety sheet (the legal guardians
-  first, then the further contacts of the person and of its legal guardians) and `own`, the further contacts the
-  person entered. `PUT /people/{id}/emergency-contacts` with `contacts` (each with `name` and `phone`, optionally
-  `relation` and `note`; `[]` removes them) replaces the own ones; they apply to the person and to its children. More
-  than 10 or a contact without `name` or `phone` answers `422`.
+  `health:write`: `GET /people/{id}/emergency-contacts` – `all` as on the safety sheet (the legal guardian first,
+  then the further contacts of the person and of its legal guardian) and `own`, the further contacts the person
+  entered. `PUT /people/{id}/emergency-contacts` with `contacts` (each with `name` and `phone`, optionally
+  `relation`, `email` and `note`; `[]` removes them) replaces the own ones; they apply to the person and to its
+  children. The other legal guardian of a child is entered here, at the child. More than 10, a contact without `name`
+  or `phone` or an `email` that is no e-mail address answers `422`.
 - Memberships of a person: `GET|POST /people/{id}/memberships` (`type` = id or name of a membership type, `starts_on`,
   `ends_on`, `joining_fee`, `joining_fee_installments`; the answer has `status` `running`, `future` or `ended`),
   `PATCH /people/{id}/memberships/{number}` with `ends_on` ends a membership (`null` lets it run again), `starts_on`
@@ -708,7 +712,7 @@ Scopes `mail:read` / `mail:write`.
 
 Scopes `people:read` / `people:write`.
 
-- `GET /public-forms` – the forms with their address and where they lead.
+- `GET /public-forms` – the forms with their address, where they lead, `ask_address` and `min_age` (the minimum age, 0.44).
 - `GET /public-submissions` (`status` = `pending`, `done`, `declined`, `failed`) – what was sent and confirmed.
   Answers to confidential questions are never part of the answer (`hidden` names them).
 - `POST /public-submissions/{number}/accept` carries a pending application out,
@@ -772,7 +776,7 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; the token needs the right to change
   them (`people:write`, `health:write` for *Safety* …), otherwise the row is an error.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` alone also with `finance:write`). `use_children` (*Use children and legal guardians*) is switched off only
-  while nobody has a running legal guardian, else `422` with the message; `max_guardians` counts per child.
+  while nobody has a running legal guardian, else `422` with the message. `max_guardians` is gone since 0.44 (`422`).
 - `GET /audit` (`audit:read`; `category` – one or several keys such as `finance` or `security,privacy`, see
   [Data protection](privacy.md#categories-of-the-audit-log) –, `action` as a prefix, e.g. `login.`, `actor_type`, `from`, `to`).
   Every entry has its `category`; only the categories the person of the token may see are listed. People are the actor type
@@ -834,6 +838,12 @@ Without a token, for your own website: `GET /api/v1/public/events`, `GET /api/v1
 as a calendar feed and as a list to embed: [Calendars](calendar.md#calendar-feeds). Sending a form only sends the
 confirmation mail, and the answer is the same for known and unknown addresses. A question on a custom field is
 described like a question of the field's type (`text`, `number`, `date`, `select` with its `choices`, `multiselect`).
+`GET /api/v1/public/forms/{name}` also names `ask_address` and the **minimum age** of the form (since 0.44): `min_age`
+(0: everybody), `asks_birth_date`, `asks_age_confirmation` and `login_url`. A person younger than `min_age` is refused
+with `422` and the error `too_young` – children are registered by their legal guardian in the portal (`login_url`); where
+`asks_age_confirmation` is true, send `age_confirmed: true` (otherwise `422`, error `age_confirmed`). **BREAKING 0.44:**
+`minors_born_after` and the fields `guardian_first_name`, `guardian_last_name`, `guardian_email`, `guardian_consent` are
+gone ([Registration](registration.md#minimum-age-of-public-forms)).
 
 ## MCP for AI assistants
 
@@ -850,7 +860,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | People | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Contact data | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
 | Login of a person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **and** `approvals:decide` |
-| Legal guardians, who pays | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
+| The legal guardian (who also pays) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` (`set_payer` is gone since 0.44) | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health and safety data*; a token for AI assistants only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
 | Custom fields | `list_person_fields`, `list_person_field_sections`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write` with the switch *Health and safety data*) |
@@ -1103,9 +1113,9 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Area | Browser | REST | MCP | Gap |
 |---|---|---|---|---|
 | People: search, read, create, change | yes | yes | yes | – |
-| Contact data, legal guardians | yes | yes | yes | – |
+| Contact data, the legal guardian | yes | yes | yes | – |
 | Login of a person: status, early login of a child, emergency lock | yes | yes (lock with `logins:write`; lock and unlock: a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
-| Who pays, address, emergency contacts | yes | yes (emergency contacts need health:read) | yes (as REST; a token for AI assistants only with "All data") | – |
+| Changing the legal guardian, address, emergency contacts | yes | yes (emergency contacts need health:read) | yes (as REST; a token for AI assistants only with "All data") | – |
 | Duplicates: list, merge, dismiss | yes | yes | yes | – |
 | Memberships of a person (assign type) | yes | yes | yes | – |
 | Membership for the duration of an event (type per role, consent), member discount of a role | yes | yes | yes | – |

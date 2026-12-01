@@ -64,7 +64,7 @@ class PortalChildController extends Controller
         // The first child of somebody who has none is signing up: only with a sign-up form on (B16).
         abort_unless(SignUps::mayAddChildren($guardian), 403);
 
-        // The child takes the address of its legal guardian: the one who adds it (P38: the only one; a second parent is an
+        // The child takes the address of its legal guardian: the one who adds it (P38: the only one; the other legal guardian is an
         // emergency contact of the child).
         $child = DB::transaction(function () use ($data, $guardian) {
             $child = Person::query()->create($data + ['street' => $guardian->street, 'postal_code' => $guardian->postal_code, 'city' => $guardian->city, 'country' => $guardian->country]);

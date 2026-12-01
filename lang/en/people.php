@@ -22,11 +22,11 @@ return [
         'add' => 'Set the legal guardian', 'add_child' => 'Add child', 'end' => 'End guardianship',
         'end_hint' => 'Ends today. Both stay people; the child then pays for itself until it gets a legal guardian again.',
         'change' => 'Change the legal guardian',
-        'change_hint' => 'The guardianship so far ends yesterday, the new one runs from today. The child and its future invoices go to the new person; invoices already issued stay with the previous one. The change is in the audit log. Enter the second parent as an emergency contact of the child.',
+        'change_hint' => 'The guardianship so far ends yesterday, the new one runs from today. The child and its future invoices go to the new person; invoices already issued stay with the previous one. The change is in the audit log. Enter the other legal guardian as an emergency contact of the child.',
         'none' => 'No legal guardian.', 'no_children' => 'No children.',
     ],
     'payer' => ['credit_of' => 'Credit of'],
-    'emergency' => ['singular' => 'emergency contact', 'plural' => 'emergency contacts', 'add' => 'Add emergency contact', 'none' => 'No further emergency contacts.', 'hint' => 'The legal guardian is an emergency contact of its children anyway. Further contacts (e.g. the second parent) apply to the person and to its children.'],
+    'emergency' => ['singular' => 'emergency contact', 'plural' => 'emergency contacts', 'add' => 'Add emergency contact', 'none' => 'No further emergency contacts.', 'hint' => 'The legal guardian is an emergency contact of its children anyway. Further contacts (e.g. the other legal guardian) apply to the person and to its children.'],
     'revoke_links' => 'Make links in mails invalid', 'revoke_links_hint' => 'All links in earlier mails to this person become invalid (e.g. when a mail was forwarded). The person can log in again at any time.',
     // The login of a person (0.34): who may log in, the emergency lock (V17), children before the minimum age (R26).
     'login' => [

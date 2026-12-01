@@ -21,6 +21,13 @@ use Illuminate\Support\Facades\Schema;
  */
 return new class extends Migration
 {
+    /**
+     * Not in one transaction: SQLite rebuilds "people" to drop the foreign key of payer_id, and inside a transaction it
+     * cannot switch off the checks of the foreign keys – the rebuild would delete the contact data, links, registrations …
+     * of everybody (as in 2027_05_10_100000). Each child is converted in a transaction of its own.
+     */
+    public $withinTransaction = false;
+
     public function up(): void
     {
         if (Schema::hasTable('emergency_contacts') && ! Schema::hasColumn('emergency_contacts', 'email')) {
@@ -121,7 +128,8 @@ return new class extends Migration
         $more = count($report) - count($shown);
         DB::table('system_notifications')->updateOrInsert(['key' => 'one_legal_guardian_per_child'], [
             'level' => 'info', 'url' => '/admin/people', 'resolved_at' => null,
-            'title' => json_encode(['de' => 'Eine erziehungsberechtigte Person je Kind: '.count($report).' Kinder umgestellt', 'en' => 'One legal guardian per child: '.count($report).' children changed'], JSON_UNESCAPED_UNICODE),
+            'title' => json_encode(['de' => 'Eine erziehungsberechtigte Person je Kind: '.count($report).(count($report) === 1 ? ' Kind' : ' Kinder').' umgestellt',
+                'en' => 'One legal guardian per child: '.count($report).(count($report) === 1 ? ' child' : ' children').' changed'], JSON_UNESCAPED_UNICODE),
             'message' => json_encode([
                 'de' => 'Seit 0.44 hat jedes Kind genau eine erziehungsberechtigte Person. Bei diesen Kindern bleibt die zahlende Person; die anderen Erziehungsberechtigten sind jetzt Notfallkontakte des Kindes (Name, Telefon, E-Mail), ihre Verbindung zum Kind endete gestern, ihr eigenes Konto bleibt: '
                     .$lines('de').($more > 0 ? ' … und '.$more.' weitere.' : '.').' Einen Wechsel macht die Verwaltung auf der Personenseite des Kindes.',

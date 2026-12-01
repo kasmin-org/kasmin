@@ -99,7 +99,7 @@ class GuardiansController extends ApiController
 
     /**
      * Replaces the further emergency contacts of a person (at most 10; they apply to the person and to its children – e.g.
-     * the second parent of a child, P38). Every contact needs a name and a phone number (422 otherwise), the e-mail
+     * the other legal guardian of a child, P38). Every contact needs a name and a phone number (422 otherwise), the e-mail
      * address is optional; an empty list removes them.
      */
     public function saveEmergencyContacts(Request $request, string $person): JsonResponse

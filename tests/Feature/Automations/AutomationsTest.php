@@ -325,28 +325,30 @@ class AutomationsTest extends TestCase
         $this->assertSame(2, $count(), 'maximum reached');
     }
 
-    public function test_in_a_patchwork_family_each_legal_guardian_hears_only_about_its_own_children(): void
+    public function test_each_legal_guardian_gets_one_mail_about_its_own_children(): void
     {
-        // Kim: legal guardians Alex and Robin; Sam (half sibling): only Robin. One family (R2).
+        // P38: Kim's legal guardian is Alex; Sam and Lou have Robin – two families, even if Kim and Sam are half siblings.
         $alex = $this->guardian('Alex');
         $robin = $this->guardian('Robin');
         $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Alex', 'birth_date' => now()->subYears(10)->toDateString()]);
         $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Robin', 'birth_date' => now()->subYears(9)->toDateString()]);
+        $lou = Person::factory()->create(['first_name' => 'Lou', 'last_name' => 'Robin', 'birth_date' => now()->subYears(9)->subMonth()->toDateString()]);
         app(Guardianships::class)->add($kim, $alex, 'test');
-        app(Guardianships::class)->add($kim, $robin, 'test');
         app(Guardianships::class)->add($sam, $robin, 'test');
-        $participations = collect([app(Registrations::class)->register($this->event, $kim, 'child', $robin), app(Registrations::class)->register($this->event, $sam, 'child', $robin)]);
+        app(Guardianships::class)->add($lou, $robin, 'test');
+        $this->event->roles()->where('role_key', 'child')->update(['capacity' => 3]);
+        $participations = collect([app(Registrations::class)->register($this->event, $kim, 'child', $alex), app(Registrations::class)->register($this->event, $sam, 'child', $robin),
+            app(Registrations::class)->register($this->event, $lou, 'child', $robin)]);
 
-        $families = Families::group($participations);
-        $this->assertCount(1, $families, 'one family');
-        $family = $families->first();
-        $this->assertNotNull($family);
-        $this->assertEqualsCanonicalizing([$alex->id, $robin->id], array_map(fn (Person $p) => $p->id, $family['recipients']));
-        $this->assertSame([$kim->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($family, $alex)));
-        $this->assertSame([$kim->id, $sam->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($family, $robin)));
+        $families = Families::group($participations)->values();
+        $this->assertCount(2, $families, 'two families');
+        $this->assertSame([[$alex->id], [$robin->id]], $families->map(fn (array $f) => array_map(fn (Person $p) => $p->id, $f['recipients']))->all());
+        $ofRobin = $families->get(1);
+        $this->assertNotNull($ofRobin);
+        $this->assertSame([$sam->id, $lou->id], array_map(fn (Person $p) => $p->id, Families::childrenFor($ofRobin, $robin)));
 
         $automation = $this->automation('safety_sheet_reminders');
-        $this->assertCount(1, app(Engine::class)->preview($automation, $this->event));
+        $this->assertCount(2, app(Engine::class)->preview($automation, $this->event));
         $run = app(Engine::class)->trigger($automation, 'manual', $this->event, null, $this->board);
         $this->assertSame('done', $run?->status);
         $mails = OutgoingMail::query()->where('subject', 'like', '%safety sheet%')->get()->keyBy('to_address');
@@ -355,8 +357,8 @@ class AutomationsTest extends TestCase
         $this->assertNotNull($toAlex);
         $this->assertNotNull($toRobin);
         $this->assertStringContainsString('safety sheet of Kim.', strip_tags((string) $toAlex->html));
-        $this->assertStringNotContainsString('Sam', (string) $toAlex->html, 'not about a child Alex is no legal guardian of');
-        $this->assertStringContainsString('safety sheet of Kim and Sam.', strip_tags((string) $toRobin->html));
+        $this->assertStringNotContainsString('Sam', (string) $toAlex->html, 'not about a child of another legal guardian');
+        $this->assertStringContainsString('safety sheet of Sam and Lou.', strip_tags((string) $toRobin->html));
     }
 
     public function test_before_event_trigger_runs_once_per_event(): void

@@ -24,7 +24,7 @@ return [
     'logout' => 'Abmelden',
     'age' => ':age Jahre',
     'children' => 'Kinder',
-    'child_address_hint' => 'Das Kind bekommt Ihre Adresse; sie lässt sich auf der Seite des Kindes ändern. Sie sind die erziehungsberechtigte Person des Kindes: Sie melden es an und zahlen für es. Einen zweiten Elternteil tragen Sie als Notfallkontakt ein.',
+    'child_address_hint' => 'Das Kind bekommt Ihre Adresse; sie lässt sich auf der Seite des Kindes ändern. Sie sind die erziehungsberechtigte Person des Kindes: Sie melden es an und zahlen für es. Die andere erziehungsberechtigte Person tragen Sie als Notfallkontakt ein.',
     'add_child' => 'Kind hinzufügen',
     'add_child_closed' => 'Kinder können hier gerade nicht hinzugefügt werden. Bitte wenden Sie sich an den Verein.',
     'child_added' => 'Das Kind wurde hinzugefügt.',

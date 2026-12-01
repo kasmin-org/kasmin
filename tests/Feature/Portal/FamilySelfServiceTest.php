@@ -10,7 +10,6 @@ use App\Models\Event;
 use App\Models\EventSeries;
 use App\Models\Form;
 use App\Models\Group;
-use App\Models\GuardianInvitation;
 use App\Models\Invoice;
 use App\Models\Mailing;
 use App\Models\MailTemplate;
@@ -123,85 +122,41 @@ class FamilySelfServiceTest extends TestCase
         $this->assertSame('Garden 2', $this->child->fresh()?->street);
     }
 
-    public function test_the_paying_legal_guardian_is_chosen_on_the_child_page_and_only_the_payer_sees_the_invoices(): void
+    public function test_after_a_change_of_the_legal_guardian_only_the_new_one_sees_the_child_and_its_invoices(): void
     {
         Mail::fake();
         $sam = $this->samBirch();
-        app(Guardianships::class)->add($this->child, $sam, 'test');
-        $this->assertSame($this->guardian->id, $this->child->fresh()?->payer_id, 'the legal guardian linked first pays');
-        $url = route('portal.child.payer', $this->child->public_id);
-        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee('data-payer-form', false)->assertSee('Sam Birch');
+        $this->actingAs($this->person)->get(route('portal.child', $this->child->public_id))->assertOk()->assertDontSee('data-payer-form', false);
 
-        // Only a legal guardian of the child can pay for it.
-        $stranger = Person::factory()->create();
-        foreach ([$stranger, $this->child] as $nobody) {
-            $this->post($url, ['payer' => $nobody->public_id])->assertNotFound();
-        }
-        $this->post($url, [])->assertSessionHasErrors('payer');
-        $this->assertSame($this->guardian->id, $this->child->fresh()?->payer_id);
-        // … and only for an own child.
-        $foreign = Person::factory()->create(['birth_date' => now()->subYears(9)->toDateString()]);
-        app(Guardianships::class)->add($foreign, $sam, 'test');
-        $this->post(route('portal.child.payer', $foreign->public_id), ['payer' => $this->guardian->public_id])->assertNotFound();
-        $this->assertSame($sam->id, $foreign->fresh()?->payer_id);
+        // P38: only the administration changes the legal guardian; the new one pays and sees the child from now on.
+        app(Guardianships::class)->change($this->child, $sam, 'admin');
+        $this->get(route('portal.child', $this->child->public_id))->assertNotFound();
+        $this->get('/portal')->assertOk()->assertDontSee($this->child->fullName());
 
-        $this->post($url, ['payer' => $sam->public_id])->assertSessionHasNoErrors();
-        $this->assertSame($sam->id, Guardianships::payerOf($this->child->refresh())?->id);
-        $this->get('/portal')->assertOk()->assertSee('Pays: Sam Birch');
-
-        // The invoice goes to the paying legal guardian, and only that one sees it in the portal.
         $this->event->roles()->update(['price_cents' => 30000]);
         $installment = $this->event->installments()->create(['key' => 'rest', 'label' => ['en' => 'Price'], 'kind' => 'rest', 'due_days' => 14, 'sort' => 1]);
-        app(Registrations::class)->register($this->event, $this->child, 'child', $this->guardian);
+        app(Registrations::class)->register($this->event, $this->child, 'child', $sam);
         app(Invoices::class)->draftRun($this->event, $installment);
         $invoice = app(Invoices::class)->issue(Invoice::query()->sole());
         $this->assertSame([$sam->id, 'Sam Birch'], [$invoice->payer_id, $invoice->payer_name]);
         $this->get('/portal')->assertOk()->assertDontSee('Pay invoice '.$invoice->number)->assertDontSee((string) $invoice->reference);
-        $this->get(route('portal.child', $this->child->public_id))->assertOk()->assertDontSee((string) $invoice->reference);
         $this->get(route('portal.invoice.pdf', $invoice))->assertNotFound();
         $this->actingAs(self::loginOf('sam@example.org'));
-        $this->get('/portal')->assertOk()->assertSee('Pay invoice '.$invoice->number)->assertSee((string) $invoice->reference);
+        $this->get('/portal')->assertOk()->assertSee($this->child->fullName())->assertSee('Pay invoice '.$invoice->number)->assertSee((string) $invoice->reference);
         $this->get(route('portal.child', $this->child->public_id))->assertOk()->assertSee((string) $invoice->number);
         $this->get(route('portal.invoice.pdf', $invoice))->assertOk()->assertHeader('Content-Type', 'application/pdf');
     }
 
-    public function test_a_further_legal_guardian_is_invited_per_child_up_to_the_highest_number(): void
-    {
-        Mail::fake();
-        Settings::set('max_guardians', '2');
-        $lou = Person::factory()->create(['first_name' => 'Lou', 'last_name' => 'Ash', 'birth_date' => now()->subYears(8)->toDateString()]);
-        app(Guardianships::class)->add($lou, $this->guardian, 'test');
-        app(Guardianships::class)->add($lou, $this->samBirch(), 'test');
-        // Lou has two legal guardians already: only Kim can get a further one.
-        $this->actingAs($this->person)->get('/portal')->assertOk()->assertSee('data-invite-guardian', false)
-            ->assertSee('name="children[]" value="'.$this->child->public_id.'"', false)->assertDontSee('value="'.$lou->public_id.'"', false);
-        $data = ['first_name' => 'Jo', 'last_name' => 'Ash', 'email' => 'jo@example.org'];
-        $this->post(route('portal.guardian.invite'), $data + ['children' => [$this->child->public_id, $lou->public_id]])->assertSessionHasErrors('email');
-        $this->assertSame(0, GuardianInvitation::query()->count());
-        $this->post(route('portal.guardian.invite'), $data + ['children' => [$this->child->public_id]])->assertSessionHasNoErrors();
-        $this->assertEquals([$this->child->id], GuardianInvitation::query()->sole()->data['child_ids'] ?? null);
-        // The open invitation counts too.
-        $this->get('/portal')->assertOk()->assertDontSee('data-invite-guardian', false);
-    }
-
-    public function test_a_new_child_gets_the_address_and_the_payer_of_who_adds_it_and_the_chosen_legal_guardians(): void
+    public function test_a_new_child_gets_the_address_of_who_adds_it_and_no_further_legal_guardian(): void
     {
         $this->guardian->forceFill(['street' => 'Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT'])->save();
         $sam = $this->samBirch();
-        app(Guardianships::class)->add($this->child, $sam, 'test');
-        Person::factory()->create(['first_name' => 'Strangername']);
-        $this->actingAs($this->person->refresh())->get('/portal/children/new')->assertOk()->assertSee('data-co-guardians', false)->assertSee('Sam Birch')->assertDontSee('Strangername');
+        $this->actingAs($this->person->refresh())->get('/portal/children/new')->assertOk()->assertDontSee('data-co-guardians', false);
         $child = ['last_name' => 'Ash', 'birth_date' => now()->subYears(7)->toDateString(), 'gender' => 'female'];
-        $this->post('/portal/children', $child + ['first_name' => 'Robin', 'co_guardians' => [$sam->public_id, Person::query()->where('first_name', 'Strangername')->value('public_id')]])->assertSessionHasNoErrors();
+        $this->post('/portal/children', $child + ['first_name' => 'Robin', 'co_guardians' => [$sam->public_id]])->assertSessionHasNoErrors();
         $robin = Person::query()->where('first_name', 'Robin')->sole();
         $this->assertSame(['Lane 1', '1010', 'Vienna', 'AT'], [$robin->street, $robin->postal_code, $robin->city, $robin->country]);
-        $this->assertSame($this->guardian->id, $robin->payer_id);
-        $this->assertSame([$this->guardian->id, $sam->id], Guardianships::guardianIds($robin->id), 'only legal guardians of the own children are taken');
-
-        // Not beyond the highest number of legal guardians per child.
-        Settings::set('max_guardians', '1');
-        $this->post('/portal/children', $child + ['first_name' => 'Lee', 'co_guardians' => [$sam->public_id]])->assertSessionHasNoErrors();
-        $this->assertSame([$this->guardian->id], Guardianships::guardianIds((int) Person::query()->where('first_name', 'Lee')->value('id')));
+        $this->assertSame([$this->guardian->id], $robin->guardians()->pluck('people.id')->all(), 'the one who adds the child, nobody else');
     }
 
     public function test_a_new_address_counts_after_the_confirmation_and_the_old_one_is_told(): void
@@ -346,7 +301,7 @@ class FamilySelfServiceTest extends TestCase
                 }
             }
         };
-        $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1'];
+        $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'];
         $this->openSignUp();
         $this->followingRedirects()->get('/register')->assertSee('data-challenge', false);
         $this->post('/register', $data)->assertSessionHasErrors('pow');
@@ -375,7 +330,7 @@ class FamilySelfServiceTest extends TestCase
         $this->openSignUp();
         $this->followingRedirects()->get('/register')->assertOk()->assertDontSee('name="newsletter"', false);
         Settings::set('newsletter_ask', '1');
-        $this->post('/f/team', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'birth_date' => '1990-01-01', 'locale' => 'en', 'privacy' => '1', 'newsletter' => '1'])->assertSessionHasNoErrors();
+        $this->post('/f/team', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'birth_date' => '1990-01-01', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1', 'newsletter' => '1'])->assertSessionHasNoErrors();
         $this->assertNotEmpty(PublicSubmission::query()->where('public_form_id', $form->id)->sole()->data['newsletter'] ?? null);
     }
 

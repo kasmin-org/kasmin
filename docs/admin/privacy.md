@@ -27,12 +27,13 @@ it first.
 
 **Anonymise now** replaces the name, reduces the date of birth to the year and deletes the rest – also the login: every field of
 it (remembered device, second factor, last login, lock, early login), and all sessions, links in mails, login codes and API tokens
-end at once. It cannot be undone. Inform the person yourself. Children the person paid for get their next legal guardian as payer;
-answers given once for the family go to a sibling in the same event with exactly the same legal guardians – never to a half
-sibling –, otherwise they are deleted (see [Families](families.md)).
+end at once. It cannot be undone. Inform the person yourself. The children of an anonymised legal guardian have no legal
+guardian any more (they pay for themselves until the administration gives them one); answers given once for the family go to
+another child of the same legal guardian in the same event, otherwise they are deleted (see
+[Children and their legal guardian](families.md)).
 
 The **copy of the data** (*People → (person) → Download data*, in the portal *Copy of my data*) holds the person and the children
-it is a legal guardian of, each with address and paying legal guardian, its legal guardians, the emergency contacts it
+it is the legal guardian of, each with address and legal guardian, its legal guardian, the emergency contacts it
 entered and the invoices it pays. Its section `login` holds the login addresses with the time of their confirmation, the last
 login, whether a second factor is used, a lock with its time and reason, and an early login of a child. Its section `consents`
 holds every consent with kind, time, source and text – also the consents to a membership for the duration of an event (kind

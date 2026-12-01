@@ -340,7 +340,7 @@ class Forms
 
     /**
      * Emergency contacts of a person (SF10, SF11, P38): its legal guardian first (automatically, with its phone numbers),
-     * then the further contacts of the person itself (e.g. the second parent, with phone and e-mail), then those its legal
+     * then the further contacts of the person itself (e.g. the other legal guardian, with phone and e-mail), then those its legal
      * guardian entered (they apply to its children). A contact entered twice appears once.
      *
      * @return list<array{name: string, relation: string, phone: string, email: string, note: string}>

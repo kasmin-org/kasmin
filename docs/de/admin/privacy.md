@@ -27,14 +27,15 @@ einer aktiven Rolle müssen sie zuerst verlieren.
 
 **Jetzt anonymisieren** ersetzt den Namen, kürzt das Geburtsdatum auf das Jahr und löscht den Rest – auch die Anmeldung: jedes
 ihrer Felder (gemerktes Gerät, zweiter Faktor, letzte Anmeldung, Sperre, frühe Anmeldung), und alle Sitzungen, Links in Mails,
-Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Für Kinder,
-für die die Person gezahlt hat, zahlt ab dann ihre nächste erziehungsberechtigte Person; Antworten, die einmal für die Familie
-gegeben wurden, gehen an ein Geschwisterkind bei derselben Veranstaltung mit genau denselben Erziehungsberechtigten – nie an ein
-Halbgeschwister –, sonst werden sie gelöscht (siehe [Familien](families.md)).
+Anmeldecodes und API-Tokens enden sofort. Das kann nicht rückgängig gemacht werden. Informieren Sie die Person selbst. Die Kinder
+einer anonymisierten erziehungsberechtigten Person haben danach keine erziehungsberechtigte Person mehr (sie zahlen selbst, bis die
+Verwaltung ihnen eine gibt); Antworten, die einmal für die Familie gegeben wurden, gehen an ein anderes Kind derselben
+erziehungsberechtigten Person bei derselben Veranstaltung, sonst werden sie gelöscht (siehe
+[Kinder und ihre erziehungsberechtigte Person](families.md)).
 
 Die **Kopie der Daten** (*Personen → (Person) → Daten herunterladen*, im Portal *Kopie meiner Daten*) enthält die Person und die
-Kinder, für die sie erziehungsberechtigt ist, jeweils mit Adresse und zahlender erziehungsberechtigter Person, ihre
-Erziehungsberechtigten, die Notfallkontakte, die sie eingetragen hat, und die Rechnungen, die sie zahlt. Ihr Abschnitt `login`
+Kinder, für die sie erziehungsberechtigt ist, jeweils mit Adresse und erziehungsberechtigter Person, ihre
+erziehungsberechtigte Person, die Notfallkontakte, die sie eingetragen hat, und die Rechnungen, die sie zahlt. Ihr Abschnitt `login`
 enthält die Anmelde-Adressen mit dem Zeitpunkt ihrer Bestätigung, die letzte Anmeldung, ob ein zweiter Faktor verwendet wird, eine
 Sperre mit Zeitpunkt und Begründung und eine frühe Anmeldung eines Kindes. Ihr Abschnitt `consents` enthält jede Einwilligung mit
 Art, Zeitpunkt, Quelle und Text – auch die Zustimmungen zu einer Mitgliedschaft für die Dauer einer Veranstaltung (Art

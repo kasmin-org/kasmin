@@ -64,7 +64,7 @@ In the event, **Groups, rooms, duties** (button at the top) divides the people w
      of each gender.
    - *Separate the genders* – for rooms: nobody shares a room with another gender. Rooms put similar ages together.
    - *Siblings* apart (usual for groups), together (usual for rooms) or as it comes. Siblings are everybody of the same
-     [family](families.md), i.e. linked through legal guardians. While *Use children and legal guardians* is off, this
+     [family](families.md), i.e. children of the same legal guardian. While *Use children and legal guardians* is off, this
      option is not offered.
    - Junior counsellors and team members are spread first: one in every group before a second one.
 2. **Propose for those without a place** fills the groups. Sizes are kept equal, and the places of a room are never exceeded – who does
@@ -106,8 +106,9 @@ a mail on that day if reserve places are still free; *Release automatically* is 
 
 Legal guardians sign up at `/register` with name and e-mail address and receive a login link. In the portal they
 add children, see the open events that match the child's age, register (or join the waitlist) and cancel. A child added
-in the portal gets the address of the legal guardian who adds it, and this legal guardian pays for it; both can be changed
-on the child's page (see [Families](families.md)). While *Use children and legal guardians* is off, the portal has no
+in the portal gets the address of the legal guardian who adds it, and this legal guardian – its only one – pays for it; the
+address can be changed on the child's page, the legal guardian only by the administration (see
+[Children and their legal guardian](families.md)). While *Use children and legal guardians* is off, the portal has no
 children: everybody registers itself.
 
 ## Example: the general meeting

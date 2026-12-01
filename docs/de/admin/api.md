@@ -13,7 +13,7 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 
 | Scope | Erlaubt |
 |---|---|
-| `people:read` / `people:write` | Personen, Kontaktdaten, Erziehungsberechtigte und wer zahlt, Mitgliedschaften, Gruppen, Mitgliedsarten und die Werte von Stammdatenfeldern lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden; ob eine Person einen persönlichen Kalender-Link hat / ihn widerrufen; Adressetiketten als PDF (Etiketten der Briefe brauchen zusätzlich `mail:read` oder `finance:read`) |
+| `people:read` / `people:write` | Personen, Kontaktdaten, die erziehungsberechtigte Person, Mitgliedschaften, Gruppen, Mitgliedsarten und die Werte von Stammdatenfeldern lesen / anlegen und ändern; Rollen lesen; doppelte Einträge anführen / zusammenführen; öffentliche Einsendungen lesen / entscheiden; ob eine Person einen persönlichen Kalender-Link hat / ihn widerrufen; Adressetiketten als PDF (Etiketten der Briefe brauchen zusätzlich `mail:read` oder `finance:read`) |
 | `events:read` / `events:write` | Veranstaltungen, Teilnehmende, Runden, Dokumente, Vorlagen, Wiederholungen, die Adressen der Kalender-Feeds, Listen, Gruppen und Zimmer, Statistik und Dashboard lesen / Veranstaltungen (inkl. Preise und Ratenplan, Absagen), Reihen, Vorlagen, Wiederholungen, Runden und Dokumente anlegen und ändern, anmelden, Teilnahmen ändern, Plätze anbieten, Gruppen und Zimmer |
 | `finance:read` / `finance:write` | Rechnungen (inkl. PDF), Zahlungen, Rückzahlungen, das Rechnungsarchiv, Auslagen, Vorschüsse, die Pauschalen einer Veranstaltung, die Organisationen des Adressbuchs, die Briefe zu Rechnungen und an Organisationen (inkl. PDF) lesen; die Buchhaltung lesen (Konten, Kostenstellen, Fonds, Perioden, Budgets, Buchungen, Berichte, Anzahlungen, Eingangsrechnungen, Anlagen, Zahlungsausgänge des Kontoauszugs) / Einzelrechnungen schreiben (auch an eine Organisation), Rechnungen ausstellen, senden und stornieren, Zahlungen erfassen und zuordnen, eine Zahlung auf ein anderes Konto buchen, Rückzahlungen erledigen, Auslagen eintragen, freigeben, ablehnen und auszahlen, Vorschüsse ausgeben, ihre Rückzahlungen buchen und sie abrechnen, die Pauschalen einer Veranstaltung ändern und Pauschalen zuweisen, Organisationen des Adressbuchs anlegen, ändern und löschen, diese Briefe als gedruckt markieren; buchen und stornieren, Perioden abschließen und wiedereröffnen, Budgets planen, Kontenplan, Kostenstellen, Fonds und Umlageschlüssel ändern, Anzahlungen anhalten und ins Ergebnis buchen, Eingangsrechnungen erfassen, bezahlen und stornieren, Anlagen erfassen, ausscheiden und löschen, Zahlungsausgänge des Kontoauszugs zuordnen und buchen. Geld freigeben (Auslagen freigeben und auszahlen, Eingangsrechnungen bezahlen, auch durch Buchen eines Zahlungsausgangs als ihre Zahlung) braucht zusätzlich `approvals:decide` (0.40), ebenso Anzahlungen ins Ergebnis buchen (0.42) |
 | `finance:sepa` | SEPA-Dateien (pain.001) für Auszahlungen von Auslagen und Zahlungen an Lieferant:innen, in `sepa_xml` (0.40). Ohne den Scope wird die Auszahlung nur erfasst. Geben Sie ihn nur Tokens, über die ein Mensch bestimmt |
@@ -142,8 +142,8 @@ Scopes `people:read` / `people:write`.
 - `GET|POST /people`, `GET|PATCH /people/{id}` – suchen (`search`, `group`, `updated_since`), lesen, anlegen (die
   Felder einer Importzeile, festgehalten als Import, der zurückgerollt werden kann) und Name, Geburtsdatum, Geschlecht
   und Adresse ändern (`street`, `postal_code`, `city`, `country` mit zwei Buchstaben, z. B. `AT`). `GET /people/{id}` zeigt
-  `address` und `payer` (ID und Name der zahlenden erziehungsberechtigten Person, `null` ohne Erziehungsberechtigte); bis 0.33
-  stand dort `families`.
+  `address` und `legal_guardian` (ID und Name der erziehungsberechtigten Person, die auch zahlt; `null` ohne). **BREAKING 0.44:**
+  `legal_guardians` (eine Liste) und `payer` entfallen; bis 0.33 stand dort `families`.
 - Kontaktdaten: `GET|POST /people/{id}/contact-points` (`type` `email` oder `phone`, `value`, `purposes`,
   `is_primary`), `DELETE /people/{id}/contact-points/{number}`. Eine E-Mail-Adresse mit `login` in `purposes` ist eine
   Anmelde-Adresse ([Anmelden](login.md#wer-sich-anmelden-darf)); eine Adresse kann nur die Anmeldung einer Person sein – eine zweite
@@ -162,21 +162,25 @@ Scopes `people:read` / `people:write`.
   `POST /people/{id}/login/unlock` (freiwillig `note`) hebt sie auf. Die eigene Anmeldung und die letzte Administration, die sich
   anmelden kann, werden abgelehnt (`403`), eine zweite Sperre oder ein Aufheben ohne Sperre antwortet mit `422`. Alle vier
   antworten mit der Anmeldung, wie `GET /people/{id}/login` sie zeigt.
-- Erziehungsberechtigte: `GET|POST /people/{id}/guardians` (`guardian` = ID der Person; die Antwort führt die laufenden
-  Erziehungsberechtigten an, `pays` kennzeichnet die zahlende Person), `DELETE /people/{id}/guardians/{guardian id}` beendet die
-  Erziehungsberechtigung heute. Die zuerst verknüpfte erziehungsberechtigte Person zahlt; endet die Erziehungsberechtigung der
-  zahlenden Person, zahlt die nächste. `POST` antwortet mit `422` und der Meldung, wo die Verwaltung ablehnt: mehr als
-  *Erziehungsberechtigte pro Kind (höchstens)*, eine Person, die *Erziehungsberechtigung endet mit Alter* erreicht hat, die Person
-  selbst oder ihr eigenes Kind – und immer, solange *Kinder und Erziehungsberechtigte verwenden* aus ist.
-- Wer zahlt: `PUT /people/{id}/payer` (`payer` = ID einer laufenden erziehungsberechtigten Person des Kindes): Die Rechnungen für das
-  Kind und ihre Guthaben gehen ab jetzt an diese Person; jemand anderer ergibt `422`. Familien werden nicht gespeichert, die Endpunkte
-  `/households` aus 0.33 gibt es nicht mehr – siehe [Familien](families.md).
+- Die erziehungsberechtigte Person (0.44: genau eine je Kind, die anmeldet, zahlt und das Kind im Portal sieht – siehe
+  [Kinder und ihre erziehungsberechtigte Person](families.md)): `GET /people/{id}/guardians` – `data` ist die erziehungsberechtigte
+  Person (`id`, `name`, `since`: der Tag, ab dem sie nach einem Wechsel gilt, sonst `null`) oder `null`. `POST /people/{id}/guardians`
+  (`guardian` = ID der Person) legt sie für eine Person ohne erziehungsberechtigte Person fest (`201`; `200`, wenn sie es schon ist).
+  `PUT /people/{id}/guardian` (`guardian` = ID der neuen erziehungsberechtigten Person) **wechselt** sie – das macht nur die
+  Verwaltung: Die bisherige Erziehungsberechtigung endet gestern, die neue gilt ab heute, die nächsten Rechnungen des Kindes gehen an
+  die neue Person, ausgestellte Rechnungen bleiben; im Audit-Protokoll als *guardian.changed*. `DELETE /people/{id}/guardians/{guardian
+  id}` beendet die Erziehungsberechtigung heute. `POST` und `PUT` antworten mit `422` und der Meldung, wo die Verwaltung ablehnt:
+  eine zweite erziehungsberechtigte Person (`POST`, solange die Person eine hat), eine Person, die *Erziehungsberechtigung endet mit
+  Alter* erreicht hat, die Person selbst oder ihr eigenes Kind – und immer, solange *Kinder und Erziehungsberechtigte verwenden* aus
+  ist. **BREAKING 0.44:** `PUT /people/{id}/payer` entfällt (`404`), `GET` und `POST` antworten mit einem Objekt statt einer Liste.
+  Familien werden nicht gespeichert, die Endpunkte `/households` aus 0.33 gibt es nicht mehr.
 - Notfallkontakte – Sicherheitsdaten wie die Liste *Notfallkontakte* einer Veranstaltung, sie brauchen also auch `health:read` /
-  `health:write`: `GET /people/{id}/emergency-contacts` – `all` wie auf dem Sicherheitsblatt (zuerst die Erziehungsberechtigten,
-  dann die weiteren Kontakte der Person und ihrer Erziehungsberechtigten) und `own`, die weiteren Kontakte, die die Person
-  eingetragen hat. `PUT /people/{id}/emergency-contacts` mit `contacts` (jeder mit `name` und `phone`, wahlweise `relation` und
-  `note`; `[]` entfernt sie) ersetzt die eigenen; sie gelten für die Person und für ihre Kinder. Mehr als 10 oder ein Kontakt ohne
-  `name` oder `phone` ergibt `422`.
+  `health:write`: `GET /people/{id}/emergency-contacts` – `all` wie auf dem Sicherheitsblatt (zuerst die erziehungsberechtigte
+  Person, dann die weiteren Kontakte der Person und ihrer erziehungsberechtigten Person) und `own`, die weiteren Kontakte, die die
+  Person eingetragen hat. `PUT /people/{id}/emergency-contacts` mit `contacts` (jeder mit `name` und `phone`, wahlweise `relation`,
+  `email` und `note`; `[]` entfernt sie) ersetzt die eigenen; sie gelten für die Person und für ihre Kinder. Die andere
+  erziehungsberechtigte Person eines Kindes wird hier beim Kind eingetragen. Mehr als 10, ein Kontakt ohne `name` oder `phone` oder
+  eine `email`, die keine E-Mail-Adresse ist, ergibt `422`.
 - Mitgliedschaften einer Person: `GET|POST /people/{id}/memberships` (`type` = ID oder Name einer Mitgliedsart, `starts_on`,
   `ends_on`, `joining_fee`, `joining_fee_installments`; die Antwort hat `status` `running`, `future` oder `ended`),
   `PATCH /people/{id}/memberships/{number}` mit `ends_on` beendet eine Mitgliedschaft (`null` lässt sie wieder laufen),
@@ -737,7 +741,7 @@ Scopes `mail:read` / `mail:write`.
 
 Scopes `people:read` / `people:write`.
 
-- `GET /public-forms` – die Formulare mit ihrer Adresse und wohin sie führen.
+- `GET /public-forms` – die Formulare mit ihrer Adresse, wohin sie führen, `ask_address` und `min_age` (das Mindestalter, 0.44).
 - `GET /public-submissions` (`status` = `pending`, `done`, `declined`, `failed`) – was gesendet und bestätigt wurde.
   Antworten auf vertrauliche Fragen sind nie Teil der Antwort (`hidden` nennt sie).
 - `POST /public-submissions/{number}/accept` führt eine wartende Bewerbung aus,
@@ -802,8 +806,8 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   Name>`, z. B. `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; das Token braucht das Recht,
   sie zu ändern (`people:write`, `health:write` für *Sicherheit* …), sonst ist die Zeile ein Fehler.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` allein auch mit `finance:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
-  ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung; `max_guardians` zählt
-  pro Kind.
+  ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung. `max_guardians` gibt es
+  seit 0.44 nicht mehr (`422`).
 - `GET /audit` (`audit:read`; `category` – ein oder mehrere Schlüssel wie `finance` oder `security,privacy`, siehe
   [Datenschutz](privacy.md#kategorien-des-protokolls) –, `action` als Anfang, z. B. `login.`, `actor_type`, `from`, `to`). Jeder
   Eintrag hat seine `category`; nur die Kategorien, die die Person des Tokens sehen darf, werden gezeigt. Personen haben die
@@ -865,7 +869,12 @@ Veranstaltungen haben `organiser`, `series`, `series_id` und `recurrence` und la
 filtern; dieselben Veranstaltungen als Kalender-Feed und als Liste zum Einbetten: [Kalender](calendar.md#kalender-feeds). Das Absenden eines Formulars sendet nur die
 Mail zur Bestätigung, und die Antwort ist für bekannte und unbekannte Adressen dieselbe. Eine Frage auf ein
 Stammdatenfeld wird wie eine Frage der Art des Felds beschrieben (`text`, `number`, `date`, `select` mit seinen
-`choices`, `multiselect`).
+`choices`, `multiselect`). `GET /api/v1/public/forms/{name}` nennt auch `ask_address` und das **Mindestalter** des Formulars (seit
+0.44): `min_age` (0: alle), `asks_birth_date`, `asks_age_confirmation` und `login_url`. Wer jünger als `min_age` ist, wird mit `422`
+und dem Fehler `too_young` abgelehnt – Kinder meldet ihre erziehungsberechtigte Person im Portal an (`login_url`); wo
+`asks_age_confirmation` wahr ist, `age_confirmed: true` mitsenden (sonst `422`, Fehler `age_confirmed`). **BREAKING 0.44:**
+`minors_born_after` und die Felder `guardian_first_name`, `guardian_last_name`, `guardian_email`, `guardian_consent` entfallen
+([Registrierung](registration.md#mindestalter-öffentlicher-formulare)).
 
 ## MCP für KI-Assistenten
 
@@ -882,7 +891,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Personen | `search_people`, `get_person` / `create_person`, `update_person` | `people:read` / `people:write` |
 | Kontaktdaten | `list_contact_points` / `add_contact_point`, `remove_contact_point` | `people:read` / `people:write` |
 | Anmeldung einer Person | `get_login` / `set_early_login` / `lock_login`, `unlock_login` | `people:read` / `people:write` / `logins:write` **und** `approvals:decide` |
-| Erziehungsberechtigte, wer zahlt | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
+| Die erziehungsberechtigte Person (die auch zahlt) | `list_guardians` / `add_guardian`, `change_guardian`, `end_guardianship` (`set_payer` entfällt seit 0.44) | `people:read` / `people:write` |
 | Notfallkontakte | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` und `health:read` / `people:write` und `health:write` (mit dem Schalter *Gesundheits- und Sicherheitsdaten*; ein Token für KI-Assistenten nur mit „Alle Daten“) |
 | Mitgliedschaften | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
 | Stammdatenfelder | `list_person_fields`, `list_person_field_sections`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (Felder des Bereichs *Sicherheit*: `health:read`, `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten*) |
@@ -1137,9 +1146,9 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Bereich | Browser | REST | MCP | Lücke |
 |---|---|---|---|---|
 | Personen: suchen, lesen, anlegen, ändern | ja | ja | ja | – |
-| Kontaktdaten, Erziehungsberechtigte | ja | ja | ja | – |
+| Kontaktdaten, die erziehungsberechtigte Person | ja | ja | ja | – |
 | Anmeldung einer Person: Stand, frühe Anmeldung eines Kindes, Notfall-Sperre | ja | ja (Sperre mit `logins:write`; Sperren und Aufheben: ein Token für KI-Assistenten braucht zusätzlich approvals:decide) | ja (wie REST) | – |
-| Wer zahlt, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
+| Erziehungsberechtigte Person wechseln, Adresse, Notfallkontakte | ja | ja (Notfallkontakte brauchen health:read) | ja (wie REST; ein Token für KI-Assistenten nur mit „Alle Daten“) | – |
 | Doppelte Einträge: anführen, zusammenführen, als verschieden markieren | ja | ja | ja | – |
 | Mitgliedschaften einer Person (Art zuweisen) | ja | ja | ja | – |
 | Mitgliedschaft für die Dauer einer Veranstaltung (Art je Rolle, Zustimmung), Mitgliederrabatt einer Rolle | ja | ja | ja | – |

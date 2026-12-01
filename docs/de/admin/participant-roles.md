@@ -51,8 +51,8 @@ Weitere Eigenschaften einer Rolle entscheiden den Rest:
 
 - **Geschwisterermäßigung** – *Zählt als Geschwisterkind* (nicht der Name).
 - **Gäste** – *Gäste melden sich in dieser Rolle an*.
-- **Wer zahlt** – *Anmeldung durch*: Wer von Erziehungsberechtigten angemeldet wird und minderjährig ist, für den zahlt die
-  zahlende erziehungsberechtigte Person; alle anderen zahlen selbst ([Familien](families.md)).
+- **Wer zahlt** – *Anmeldung durch*: Wer von Erziehungsberechtigten angemeldet wird und minderjährig ist, für den zahlt seine
+  erziehungsberechtigte Person; alle anderen zahlen selbst ([Kinder und ihre erziehungsberechtigte Person](families.md)).
 - **Bus** – ohne Geburtsdatum zählt als minderjährig, wer von Erziehungsberechtigten angemeldet wird.
 - **Anmelderunden**, **Warteliste**, **Reserveplätze**, **Fragen** und **Preise nach Alter oder Datum** gehören zu einer Rolle
   der Veranstaltung, ausgewählt über ihren Namen.

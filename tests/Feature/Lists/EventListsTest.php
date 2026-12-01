@@ -134,33 +134,33 @@ class EventListsTest extends TestCase
         $this->assertCount(1, $medical->marks);
     }
 
-    public function test_the_emergency_list_has_the_legal_guardians_own_contacts_and_those_of_the_legal_guardians(): void
+    public function test_the_emergency_list_has_the_legal_guardian_own_contacts_and_those_of_the_legal_guardian(): void
     {
-        // Ann also has Robin as legal guardian, first in her order; Ben does not.
+        // P38: Ann's other legal guardian Robin is an emergency contact of Ann (with phone or e-mail address); Ben has none.
         $alex = $this->ann->guardians()->sole();
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1981-01-01']);
-        $robin->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 999', 'is_primary' => true]);
-        app(Guardianships::class)->add($this->ann, $robin, 'test');
-        app(Forms::class)->orderGuardians($this->ann, [$robin->public_id => 1, $alex->public_id => 2]);
         $contacts = app(EmergencyContacts::class);
-        $contacts->replace($this->ann, [['name' => 'Gran Ash', 'relation' => 'grandmother', 'phone' => '+43 1 111']], 'test');
-        // Contacts of the legal guardians apply to their children; the same contact twice is listed once.
+        $contacts->replace($this->ann, [['name' => 'Robin Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 999', 'email' => 'robin@example.org'],
+            ['name' => 'Gran Ash', 'relation' => 'grandmother', 'phone' => '+43 1 111']], 'test');
+        // Contacts of the legal guardian apply to its children; the same contact twice is listed once.
         $contacts->replace($alex, [['name' => 'Nell Neighbour', 'relation' => 'neighbour', 'phone' => '+43 1 222'], ['name' => 'gran ash', 'relation' => 'grandmother', 'phone' => '+431111']], 'test');
-        $contacts->replace($robin, [['name' => 'Uli Birch', 'relation' => 'uncle', 'phone' => '+43 1 333']], 'test');
 
         $rows = collect($this->list('emergency')->rows)->mapWithKeys(fn (array $row) => [$row[0] => explode("\n", $row[2])])->all();
         $this->assertSame([
-            'Robin Birch (legal guardian) +43 1 999',
             'Alex Ash (legal guardian) +43 1 234',
+            'Robin Birch (legal guardian) +43 1 999',
             'Gran Ash (grandmother) +43 1 111',
-            'Uli Birch (uncle) +43 1 333',
             'Nell Neighbour (neighbour) +43 1 222',
-        ], $rows['Ann Ash'], 'contacts of the legal guardians in their order');
+        ], $rows['Ann Ash'], 'the legal guardian, the own contacts, then those of the legal guardian');
         $this->assertSame([
             'Alex Ash (legal guardian) +43 1 234',
             'Nell Neighbour (neighbour) +43 1 222',
             'gran ash (grandmother) +431111',
-        ], $rows['Ben Ash'], 'only the own legal guardians and their contacts');
+        ], $rows['Ben Ash'], 'only the own legal guardian and its contacts');
+
+        // A contact the update made from a second legal guardian may have an e-mail address but no phone: the list shows it.
+        $this->ann->emergencyContacts()->where('name', 'Robin Birch')->update(['phone' => '']);
+        $rows = collect($this->list('emergency')->rows)->mapWithKeys(fn (array $row) => [$row[0] => explode("\n", $row[2])])->all();
+        $this->assertSame('Robin Birch (legal guardian) robin@example.org', $rows['Ann Ash'][1]);
     }
 
     public function test_children_over_the_age_limit_are_not_on_safety_lists(): void

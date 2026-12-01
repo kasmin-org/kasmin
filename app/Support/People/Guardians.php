@@ -17,7 +17,7 @@ use RuntimeException;
 /**
  * The legal guardian and its child: own login address of a child (GP22, PE04), end at the legal age (PE05). Since 0.44 (P38)
  * a child has exactly one legal guardian; further legal guardians are neither invited in the portal nor named by minors on
- * public forms (B1) – a second parent is an emergency contact of the child.
+ * public forms (B1) – the other legal guardian is an emergency contact of the child.
  */
 class Guardians
 {

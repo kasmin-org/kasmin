@@ -58,7 +58,7 @@ class PrivacyTest extends TestCase
         $this->assertSame('Anonymised', $person->first_name);
         $this->assertSame('2012-01-01', $person->birth_date?->toDateString());
         $this->assertSame(0, $person->contactPoints()->count());
-        $this->assertSame(['', null, null, null], [$person->addressLines(), $person->country, $person->payer_id, $person->emergencyContacts()->first()]);
+        $this->assertSame(['', null, null], [$person->addressLines(), $person->country, $person->emergencyContacts()->first()]);
         $this->assertSame(0, \DB::table('guardianships')->where('child_id', $person->id)->count());
         $this->assertNotNull($guardian->fresh(), 'the legal guardian stays');
         $this->assertFalse(self::canLogIn('robin@example.org'));
@@ -94,15 +94,14 @@ class PrivacyTest extends TestCase
         app(Privacy::class)->anonymise($board, 'x');
     }
 
-    public function test_answers_kept_for_the_family_and_the_payer_move_on(): void
+    public function test_answers_kept_for_the_family_move_on_and_the_children_of_an_anonymised_legal_guardian_have_none(): void
     {
         $alex = Person::factory()->create(['first_name' => 'Alex']);
         $sam = Person::factory()->create(['first_name' => 'Sam']);
         [$kim, $lou, $max] = [Person::factory()->create(['birth_date' => now()->subYears(10)]), Person::factory()->create(['birth_date' => now()->subYears(8)]), Person::factory()->create(['birth_date' => now()->subYears(7)])];
-        foreach ([[$kim, $alex], [$kim, $sam], [$lou, $alex]] as [$child, $guardian]) {
+        foreach ([[$kim, $sam], [$lou, $alex]] as [$child, $guardian]) {
             app(Guardianships::class)->add($child, $guardian, 'test');
         }
-        $this->assertSame([$alex->id, $alex->id], [$kim->payer_id, $lou->payer_id]);
 
         // Answers to the family questions are kept at the child they were first given for.
         $form = Form::query()->create(['key' => 'camp_questions', 'kind' => 'registration', 'name' => ['en' => 'Questions', 'de' => 'Fragen']]);
@@ -113,22 +112,18 @@ class PrivacyTest extends TestCase
         }
         $answer = fn (Event $event) => RegistrationAnswer::query()->create(['event_id' => $event->id, 'form_id' => $form->id, 'person_id' => $lou->id, 'form_version' => 1, 'values' => ['heard' => 'friends']]);
         [$inCamp, $inWeekend] = [$answer($camp), $answer($weekend)];
-
-        // 0.34.1: never to a half sibling (Kim also has Sam): only to a child with the same legal guardians (Q1).
-        $half = RegistrationAnswer::query()->create(['event_id' => $camp->id, 'form_id' => $form->id, 'person_id' => $lou->id, 'form_version' => 1, 'values' => ['heard' => 'radio']]);
         app(Guardianships::class)->add($max, $alex, 'test');
         Participation::query()->create(['event_id' => $camp->id, 'person_id' => $max->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
 
         app(Privacy::class)->anonymise($lou, 'request');
-        $this->assertSame($max->id, $inCamp->refresh()->person_id, 'to another child of the family in the event with the same legal guardians');
-        $this->assertSame($max->id, $half->refresh()->person_id);
-        $this->assertSame(0, RegistrationAnswer::query()->where('person_id', $kim->id)->count(), 'never to the half sibling');
+        $this->assertSame($max->id, $inCamp->refresh()->person_id, 'to another child of the same legal guardian in the event (P38)');
+        $this->assertSame(0, RegistrationAnswer::query()->where('person_id', $kim->id)->count(), 'never to a child of another legal guardian');
         $this->assertNull(RegistrationAnswer::query()->find($inWeekend->id), 'no other child of the family takes part');
 
-        // Who paid is anonymised: the next legal guardian pays.
+        // The legal guardian is anonymised: its children have no legal guardian any more (they pay for themselves).
         app(Privacy::class)->anonymise($alex, 'request');
-        $this->assertSame($sam->id, $kim->refresh()->payer_id);
-        $this->assertSame([$sam->id], Guardianships::guardianIds($kim->id));
+        $this->assertNull(Guardianships::guardianId($max->id));
+        $this->assertSame($sam->id, Guardianships::guardianId($kim->id));
     }
 
     public function test_retention_deletes_old_safety_sheets_only(): void

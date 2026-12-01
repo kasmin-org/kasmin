@@ -122,15 +122,15 @@ class WaitlistRulesTest extends TestCase
         $shared = $brother->guardians()->firstOrFail();
         $this->join($event, $brother, 'registered');
         $this->join($event, $this->child('First'), minute: 1);
-        // A half sister: her own legal guardian and one she shares with the brother – the same family (R2).
+        // A sister: the same legal guardian as the brother – the same family (P38).
         $sister = $this->child('Sister');
-        app(Guardianships::class)->add($sister, $shared, 'test');
+        app(Guardianships::class)->change($sister, $shared, 'test');
         $this->join($event, $sister, minute: 2);
         $social = $this->join($event, $this->child('Social'), minute: 3);
         $social->update(['waitlist_flags' => ['social', 'other', 'unknown']]);
         // An ended guardianship links nobody any more: no sibling.
         $former = $this->child('Former');
-        app(Guardianships::class)->add($former, $shared, 'test');
+        app(Guardianships::class)->change($former, $shared, 'test');
         app(Guardianships::class)->end($former, $shared, 'test');
         $this->join($event, $former);
         $this->assertSame(['Social', 'Sister', 'Former', 'First'], $this->names($event));

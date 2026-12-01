@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_person')]
-#[Description('Changes the name, date of birth, gender or address of a person; only the fields that are sent change. Contact data, legal guardians, the paying legal guardian, emergency contacts and groups have their own tools. A changed date of birth has effect on age limits, guardianships and prices.')]
+#[Description('Changes the name, date of birth, gender or address of a person; only the fields that are sent change. Contact data, the legal guardian, emergency contacts and groups have their own tools. A changed date of birth has effect on age limits, guardianships and prices.')]
 class UpdatePerson extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/people/{person}'];

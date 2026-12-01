@@ -46,9 +46,9 @@ nichts ändern. Im Portal sieht jede Person die Rechnungen, die sie zahlt.
   - *Alle Geschwister gleich*: Jedes Kind bekommt den Betrag, sobald mindestens die Mindestanzahl Kinder teilnimmt.
   - *Wer zahlt den vollen Preis*: das älteste Kind (Voreinstellung), die teuerste Anmeldung oder nach Reihenfolge der Anmeldung.
 
-  Geschwister sind alle Kinder derselben [Familie](families.md) – alle, die über Erziehungsberechtigte verknüpft sind –, die
-  teilnehmen, **egal, wer für sie zahlt**: Jede Rechnung bekommt die Ermäßigung der Stufen ihrer Kinder (siehe das Beispiel
-  unter [Familien](families.md#beispiel-eine-familie-zwei-zahlende-personen)). Wer sich selbst angemeldet hat oder das Alter
+  Geschwister sind die Kinder derselben erziehungsberechtigten Person – die [Familie](families.md) –, die teilnehmen (siehe das
+  Beispiel unter [Kinder und ihre erziehungsberechtigte Person](families.md#beispiel-eine-erziehungsberechtigte-person-drei-kinder));
+  Kinder verschiedener erziehungsberechtigter Personen sind keine Geschwister (0.44). Wer sich selbst angemeldet hat oder das Alter
   erreicht hat, mit dem Erziehungsberechtigungen enden, ist kein Geschwisterkind. Solange *Kinder und Erziehungsberechtigte
   verwenden* aus ist, gibt es keine Geschwisterermäßigung, und diese Felder und *Zählt als Geschwisterkind* sind ausgeblendet.
 - **Erinnerung … Tage vor Fälligkeit** pro Veranstaltung (optional, sonst die globale Einstellung).
@@ -127,8 +127,8 @@ einer Veranstaltung desselben Jahres verrechnet wurden, werden übersprungen.
 *Buchhaltung → Rechnungen → Rechnungslauf*: Wählen Sie die Veranstaltung und die Rate. Kasmin erstellt einen **Entwurf** pro zahlender
 Person (alle Teilnehmenden, die angemeldet oder bestätigt sind oder ein Platzangebot haben; Einträge auf der Warteliste werden nicht
 verrechnet): alles, wofür diese Person bei der Rate zahlt – alle Kinder, für die sie zahlt, und die eigene Anmeldung, wenn sie selbst
-teilnimmt. Eine Rechnung wird nie auf mehrere Erziehungsberechtigte aufgeteilt. Für ein Kind zahlt seine zahlende erziehungsberechtigte
-Person (siehe [Familien](families.md#wer-zahlt)); wer sich selbst angemeldet hat oder das Alter erreicht hat, mit dem
+teilnimmt. Eine Rechnung wird nie auf mehrere Personen aufgeteilt. Für ein Kind zahlt seine erziehungsberechtigte Person (siehe
+[Wer zahlt](families.md#wer-zahlt)); wer sich selbst angemeldet hat oder das Alter erreicht hat, mit dem
 Erziehungsberechtigungen enden, zahlt selbst. Die Rechnung trägt Name und Adresse der zahlenden Person. Ein weiterer Lauf ergänzt nur
 Teilnehmende, die für diese Rate noch auf keiner Rechnung stehen; hat die zahlende Person schon eine, kommen sie dazu – in einen
 Entwurf sofort, in eine ausgestellte Rechnung über *Rechnungen korrigieren* (siehe Abschnitt 5).

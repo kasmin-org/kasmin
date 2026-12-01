@@ -39,17 +39,13 @@ class InvoiceRunsAtScaleTest extends TestCase
         $this->event->roles()->create(['role_key' => 'child', 'capacity' => 100, 'price_cents' => 45000]);
         $this->event->installments()->create(['key' => 'deposit', 'label' => ['en' => 'Deposit'], 'kind' => 'fixed', 'amount_cents' => 10000, 'due_days' => 14, 'refundable' => false, 'discounts_apply' => false, 'sort' => 1]);
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'discounts_apply' => true, 'sort' => 2]);
-        // Eight families of two children; in the last one the children have different paying legal guardians.
+        // Eight pairs of children; in the last one the children have different legal guardians – two families (P38).
         for ($f = 0; $f < 8; $f++) {
             $a = Person::factory()->create(['first_name' => 'A'.$f, 'last_name' => 'Family'.$f, 'birth_date' => '1985-01-01', 'locale' => 'en']);
             $b = Person::factory()->create(['first_name' => 'B'.$f, 'last_name' => 'Family'.$f, 'birth_date' => '1986-01-01', 'locale' => 'en']);
             foreach (['2015-03-01', '2017-03-01'] as $n => $birth) {
                 $child = Person::factory()->create(['first_name' => 'C'.$f.$n, 'last_name' => 'Family'.$f, 'birth_date' => $birth, 'locale' => 'en']);
-                app(Guardianships::class)->add($child, $a, 'admin');
-                app(Guardianships::class)->add($child, $b, 'admin');
-                if ($f === 7 && $n === 1) {
-                    app(Guardianships::class)->setPayer($child, $b, 'admin');
-                }
+                app(Guardianships::class)->add($child, $f === 7 && $n === 1 ? $b : $a, 'admin');
                 Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
             }
         }
@@ -90,9 +86,9 @@ class InvoiceRunsAtScaleTest extends TestCase
 
         $this->assertSame(9, $created, 'one invoice per paying person');
         $this->assertLessThanOrEqual(2, $loads, 'not again for every paying person');
-        // The sibling discount counts the family across the two payers of the last family: the younger child is the second.
+        // The sibling discount counts the children of one legal guardian: the last pair are two families, no discount.
         $discounts = Invoice::query()->where('installment_key', 'balance')->with('lines')->get()->flatMap->lines->sum('discount_cents');
-        $this->assertSame(8 * 2000, $discounts);
+        $this->assertSame(7 * 2000, $discounts);
     }
 
     public function test_refreshing_the_drafts_loads_the_participations_of_the_event_once(): void
@@ -111,7 +107,7 @@ class InvoiceRunsAtScaleTest extends TestCase
         $first = Participation::query()->where('event_id', $event->id)->orderBy('id')->firstOrFail();
         $first->update(['status' => 'cancelled', 'cancelled_at' => now()]);
         $this->assertSame(1, app(Corrections::class)->refreshDrafts($event));
-        $this->assertSame(7 * 2000, Invoice::query()->where('installment_key', 'balance')->with('lines')->get()->flatMap->lines->sum('discount_cents'));
+        $this->assertSame(6 * 2000, Invoice::query()->where('installment_key', 'balance')->with('lines')->get()->flatMap->lines->sum('discount_cents'));
     }
 
     public function test_the_invoice_automation_works_out_the_pending_payers_once_per_run(): void

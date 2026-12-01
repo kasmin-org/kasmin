@@ -149,7 +149,7 @@ class Waitlist
     }
 
     /**
-     * Families (keys, R2: everybody linked through legal guardians) with a child that takes part; own registrations stay
+     * Families (keys, P38: a legal guardian and its children) with a child that takes part; own registrations stay
      * private (PE05a).
      *
      * @return list<int>

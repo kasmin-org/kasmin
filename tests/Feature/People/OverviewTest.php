@@ -35,8 +35,8 @@ class OverviewTest extends TestCase
         app(Defaults::class)->install('en');
         app()->setLocale('en');
         app(DemoData::class)->generate('en', 6, 2);
-        $child = Person::query()->whereNotNull('payer_id')->whereHas('guardians')->whereHas('participations')->firstOrFail();
-        $payer = Guardianships::payerOf($child);
+        $child = Person::query()->whereHas('guardians')->whereHas('participations')->firstOrFail();
+        $payer = Guardianships::guardianOf($child);
         $this->assertNotNull($payer);
         $admin = $this->user('administrator');
         $treasurer = $this->user('treasurer');
@@ -44,7 +44,8 @@ class OverviewTest extends TestCase
 
         $forAdmin = app(Overview::class)->person($child, $admin);
         $this->assertNotSame([], $forAdmin['guardians']);
-        $this->assertSame($payer->fullName(), $forAdmin['payer']['name'] ?? null);
+        $this->assertSame([$payer->fullName()], array_column($forAdmin['guardians'], 'name'), 'the legal guardian, who pays (P38)');
+        $this->assertArrayNotHasKey('payer', $forAdmin);
         $this->assertNotSame([], $forAdmin['events']);
         $this->assertIsArray($forAdmin['invoices']);
         $this->assertIsArray($forAdmin['consents']);
@@ -59,7 +60,7 @@ class OverviewTest extends TestCase
 
         $this->withoutMiddleware(AuthenticateSession::class);
         $this->actingAs($admin)->withSession(['two_factor_passed' => true])->get('/admin/people/'.$child->id)->assertOk()->assertSee('data-person-overview', false)
-            ->assertSee($forAdmin['guardians'][0]['name'])->assertSee('Pays');
+            ->assertSee($forAdmin['guardians'][0]['name'])->assertSee('Legal guardian');
         $this->get('/admin/people/'.$payer->id)->assertOk()->assertSee($child->fullName());
     }
 }

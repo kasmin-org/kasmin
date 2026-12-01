@@ -97,7 +97,7 @@ class PortalFormController extends Controller
 
     /**
      * The own further emergency contacts (they apply to the person and its children, R2) and those of each own child (P38:
-     * e.g. the second parent, who is an emergency contact of the child, without access).
+     * e.g. the other legal guardian, who is an emergency contact of the child, without access).
      */
     public function emergencyContacts(Request $request): View
     {

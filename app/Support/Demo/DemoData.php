@@ -83,7 +83,7 @@ class DemoData
             foreach (range(1, $this->faker->numberBetween(1, 3)) as $c) {
                 $child = $this->person($lastName, $this->faker->dateTimeBetween('-15 years', '-7 years'), $locale);
                 $child->forceFill($address)->save();
-                // Exactly one legal guardian (P38), who also pays; a second parent is an emergency contact of the child.
+                // Exactly one legal guardian (P38), who also pays; the other legal guardian is an emergency contact of the child.
                 $child->guardians()->attach($guardians[0]->id);
                 foreach (array_slice($guardians, 1) as $sort => $other) {
                     $child->emergencyContacts()->create(['name' => $other->fullName(), 'relation' => $locale === 'en' ? 'legal guardian' : 'erziehungsberechtigt',

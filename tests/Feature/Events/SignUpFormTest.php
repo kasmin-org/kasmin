@@ -34,7 +34,7 @@ class SignUpFormTest extends TestCase
         $this->get('/')->assertOk()->assertDontSee('/f/registrierung');
         $this->get('/register')->assertOk()->assertSee(__('public.no_signup_title'));
         $this->get('/f/registrierung')->assertNotFound();
-        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'privacy' => '1'])->assertOk();
+        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertOk();
         $this->assertSame(0, SignUp::query()->count());
         Mail::assertNothingSent();
     }
@@ -52,7 +52,7 @@ class SignUpFormTest extends TestCase
         $this->get('/register')->assertRedirect($form->url());
         $this->get($form->url())->assertOk()->assertSee('Welcome!')->assertSee('name="privacy"', false);
 
-        $this->post($form->url(), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1'])->assertRedirect('/login/code');
+        $this->post($form->url(), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertRedirect('/login/code');
         $token = '';
         Mail::assertSent(ConfirmSignUpMail::class, function (ConfirmSignUpMail $mail) use (&$token) {
             $token = (string) preg_replace('#.*/register/confirm/#', '', $mail->url);
@@ -95,7 +95,7 @@ class SignUpFormTest extends TestCase
         app(Defaults::class)->install('en');
         Mail::fake();
         $form = $this->openSignUp();
-        $this->post($form->url(), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1'])->assertRedirect('/login/code');
+        $this->post($form->url(), ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertRedirect('/login/code');
         $token = '';
         Mail::assertSent(ConfirmSignUpMail::class, function (ConfirmSignUpMail $mail) use (&$token) {
             $token = (string) preg_replace('#.*/register/confirm/#', '', $mail->url);
@@ -132,7 +132,7 @@ class SignUpFormTest extends TestCase
         $this->actingAs($user)->post('/portal/children', $child)->assertRedirect();
         $kim = $person->wards()->sole();
         $this->assertSame('Kim', $kim->first_name);
-        $this->assertSame($person->id, Guardianships::payerOf($kim)?->id);
+        $this->assertSame($person->id, Guardianships::guardianOf($kim)?->id);
         $this->assertSame(['Main Street 1', '1010', 'Town', 'AT'], [$kim->street, $kim->postal_code, $kim->city, $kim->country]);
 
         // As a legal guardian of children, also when it is closed again.
@@ -147,7 +147,7 @@ class SignUpFormTest extends TestCase
         $form->update(['closes_at' => now()->subDay()]);
         $this->get('/')->assertDontSee(__('start.register'));
         $this->get($form->url())->assertOk()->assertSee(__('public.closed'))->assertDontSee('name="privacy"', false);
-        $this->post($form->url(), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'privacy' => '1'])->assertForbidden();
+        $this->post($form->url(), ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'privacy' => '1', 'age_confirmed' => '1'])->assertForbidden();
     }
 
     public function test_forms_marked_for_it_appear_on_the_start_page(): void

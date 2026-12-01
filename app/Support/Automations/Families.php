@@ -8,10 +8,9 @@ use App\Support\People\Families as PeopleFamilies;
 use Illuminate\Support\Collection;
 
 /**
- * Groups participations by family (everybody linked through legal guardians, R2), so a family gets one mail per
- * recipient listing its children (MM03), sent to the legal guardians, or to the person itself if it has none (adults,
- * MM02). Each recipient only hears about the children it gets mails for: in a patchwork family the legal guardian of one
- * child does not get the mail about a half sibling it is not a legal guardian of.
+ * Groups participations by family (a legal guardian and its children, P38), so a family gets one mail per recipient
+ * listing its children (MM03), sent to the legal guardian, or to the person itself if it has none (adults, MM02). Each
+ * recipient only hears about the children it gets mails for (with "both", a child hears about itself only).
  *
  * @phpstan-type Family array{key: string, children: list<Person>, recipients: list<Person>, participations: list<Participation>, for: array<int, list<Person>>}
  */

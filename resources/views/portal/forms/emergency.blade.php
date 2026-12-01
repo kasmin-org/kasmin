@@ -8,7 +8,7 @@
         @csrf
         @if ($children->isNotEmpty())<h2 class="text-lg font-semibold">{{ __('forms.emergency_for_all') }}</h2>@endif
         @include('portal.forms.emergency-rows', ['base' => 'contacts', 'rows' => $contacts->values()])
-        {{-- Contacts of one child only, e.g. the second parent (P38: an emergency contact of the child, without access). --}}
+        {{-- Contacts of one child only, e.g. the other legal guardian (P38: an emergency contact of the child, without access). --}}
         @foreach ($children as $child)
             <h2 class="text-lg font-semibold">{{ __('forms.emergency_for_child', ['name' => $child->first_name]) }}</h2>
             <p class="text-sm text-kasmin-700">{{ __('forms.emergency_child_hint') }}</p>

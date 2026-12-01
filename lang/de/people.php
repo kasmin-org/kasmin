@@ -22,11 +22,11 @@ return [
         'add' => 'Erziehungsberechtigte Person festlegen', 'add_child' => 'Kind hinzufügen', 'end' => 'Erziehungsberechtigung beenden',
         'end_hint' => 'Endet heute. Beide bleiben als Personen erhalten; das Kind zahlt dann selbst, bis es wieder eine erziehungsberechtigte Person bekommt.',
         'change' => 'Erziehungsberechtigte Person wechseln',
-        'change_hint' => 'Die bisherige Erziehungsberechtigung endet gestern, die neue gilt ab heute. Das Kind und seine künftigen Rechnungen gehen an die neue Person; bereits ausgestellte Rechnungen bleiben bei der bisherigen. Der Wechsel steht im Audit-Protokoll. Den zweiten Elternteil tragen Sie als Notfallkontakt des Kindes ein.',
+        'change_hint' => 'Die bisherige Erziehungsberechtigung endet gestern, die neue gilt ab heute. Das Kind und seine künftigen Rechnungen gehen an die neue Person; bereits ausgestellte Rechnungen bleiben bei der bisherigen. Der Wechsel steht im Audit-Protokoll. Die andere erziehungsberechtigte Person tragen Sie als Notfallkontakt des Kindes ein.',
         'none' => 'Keine erziehungsberechtigte Person.', 'no_children' => 'Keine Kinder.',
     ],
     'payer' => ['credit_of' => 'Guthaben von'],
-    'emergency' => ['singular' => 'Notfallkontakt', 'plural' => 'Notfallkontakte', 'add' => 'Notfallkontakt hinzufügen', 'none' => 'Keine weiteren Notfallkontakte.', 'hint' => 'Die erziehungsberechtigte Person ist ohnehin Notfallkontakt ihrer Kinder. Weitere Kontakte (z. B. der zweite Elternteil) gelten für die Person und für ihre Kinder.'],
+    'emergency' => ['singular' => 'Notfallkontakt', 'plural' => 'Notfallkontakte', 'add' => 'Notfallkontakt hinzufügen', 'none' => 'Keine weiteren Notfallkontakte.', 'hint' => 'Die erziehungsberechtigte Person ist ohnehin Notfallkontakt ihrer Kinder. Weitere Kontakte (z. B. die andere erziehungsberechtigte Person) gelten für die Person und für ihre Kinder.'],
     'revoke_links' => 'Links in Mails ungültig machen', 'revoke_links_hint' => 'Alle Links in bisherigen Mails an diese Person werden ungültig (z. B. wenn eine Mail weitergeleitet wurde). Die Person kann sich jederzeit neu anmelden.',
     // Die Anmeldung einer Person (0.34): wer sich anmelden darf, die Notfall-Sperre (V17), Kinder vor dem Mindestalter (R26).
     'login' => [

@@ -67,10 +67,10 @@ class DivisionsTest extends TestCase
 
     public function test_groups_are_equal_mixed_and_keep_siblings_apart(): void
     {
-        // Half siblings: each has a legal guardian of its own and one they share – the same family (R2).
+        // Siblings: the same legal guardian – the same family (P38).
         $shared = $this->guardian('Ash');
-        $this->join('Ann', 9, 'female', guardians: [$shared, $this->guardian('Ash')]);
-        $this->join('Ben', 11, 'male', guardians: [$this->guardian('Ash'), $shared]);
+        $this->join('Ann', 9, 'female', guardians: [$shared]);
+        $this->join('Ben', 11, 'male', guardians: [$shared]);
         foreach ([['Cy', 9, 'male'], ['Dee', 9, 'female'], ['Eli', 11, 'male'], ['Fay', 11, 'female'], ['Gus', 13, 'male'], ['Hal', 13, 'female']] as [$name, $age, $gender]) {
             $this->join($name, $age, $gender);
         }

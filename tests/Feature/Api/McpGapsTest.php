@@ -170,13 +170,19 @@ class McpGapsTest extends TestCase
         $guardian = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Birch', 'birth_date' => '1985-05-05']);
 
         $added = $this->tool($token, 'add_guardian', ['person' => $child->public_id, 'guardian' => $guardian->public_id]);
-        $this->assertSame($guardian->public_id, $added['data'][0]['id'] ?? null);
-        $this->assertSame([['id' => $guardian->public_id, 'name' => 'Robin Birch', 'pays' => true]], $this->tool($token, 'list_guardians', ['person' => $child->public_id])['data'] ?? null, 'the first legal guardian pays');
+        $this->assertSame($guardian->public_id, $added['data']['id'] ?? null);
+        $this->assertSame(['id' => $guardian->public_id, 'name' => 'Robin Birch', 'since' => null], $this->tool($token, 'list_guardians', ['person' => $child->public_id])['data'] ?? null);
 
         $error = $this->refused($token, 'add_guardian', ['person' => $child->public_id, 'guardian' => $child->public_id]);
         $this->assertStringContainsString('HTTP 422', $error);
+        $other = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash', 'birth_date' => '1984-04-04']);
+        $this->assertStringContainsString('exactly one', $this->refused($token, 'add_guardian', ['person' => $child->public_id, 'guardian' => $other->public_id]));
+        $changed = $this->tool($token, 'change_guardian', ['person' => $child->public_id, 'guardian' => $other->public_id]);
+        $this->assertSame([$other->public_id, now()->toDateString()], [$changed['data']['id'] ?? null, $changed['data']['since'] ?? null]);
+        $this->assertSame('mcp', AuditEvent::query()->where('action', 'guardian.changed')->sole()->actor_type);
+        $guardian = $other;
 
-        $this->assertSame([], $this->tool($token, 'end_guardianship', ['person' => $child->public_id, 'guardian' => $guardian->public_id])['data'] ?? null);
+        $this->assertNull($this->tool($token, 'end_guardianship', ['person' => $child->public_id, 'guardian' => $guardian->public_id])['data'] ?? null);
         $this->assertSame(0, $child->guardians()->count());
         $this->assertTrue(Person::query()->whereKey($guardian->id)->exists(), 'the legal guardian stays a person');
     }

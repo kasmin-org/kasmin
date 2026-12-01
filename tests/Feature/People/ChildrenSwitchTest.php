@@ -102,11 +102,10 @@ class ChildrenSwitchTest extends TestCase
         } catch (RuntimeException $e) {
             $this->assertSame('Children and legal guardians are not used (global settings).', $e->getMessage());
         }
-        // Portal: no children, no "add child", no invitation; the own emergency contacts stay.
-        $this->actingAs($user)->get('/portal')->assertOk()->assertDontSee(__('portal.add_child'))->assertDontSee(__('portal.invite_guardian'))->assertSee(__('forms.emergency_contacts'));
+        // Portal: no children, no "add child"; the own emergency contacts stay.
+        $this->actingAs($user)->get('/portal')->assertOk()->assertDontSee(__('portal.add_child'))->assertSee(__('forms.emergency_contacts'));
         $this->get('/portal/children/new')->assertRedirect('/portal');
         $this->post('/portal/children', ['first_name' => 'Lou', 'last_name' => 'Ash', 'birth_date' => '2018-01-01', 'gender' => 'male'])->assertForbidden();
-        $this->post('/portal/guardians', ['first_name' => 'Lee', 'last_name' => 'Birch', 'email' => 'lee@example.org'])->assertSessionHasErrors('email');
         $this->get('/portal/emergency-contacts')->assertOk();
 
         // No sibling discount.
@@ -124,16 +123,17 @@ class ChildrenSwitchTest extends TestCase
     public function test_settings_pages_hide_the_settings_for_children(): void
     {
         $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
-        Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsVisible('max_guardians')->assertFormFieldIsVisible('gender_note_female');
+        Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsVisible('min_login_age')->assertFormFieldIsVisible('gender_note_female')
+            ->assertFormFieldDoesNotExist('max_guardians'); // 0.44: exactly one legal guardian per child
         Settings::set(Children::SETTING, '0');
-        Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsHidden('max_guardians')->assertFormFieldIsHidden('min_login_age')
+        Livewire::test(OrganisationSettingsPage::class)->assertFormFieldIsHidden('min_login_age')
             ->assertFormFieldIsHidden('guardian_until_age')->assertFormFieldIsHidden('gender_note_female')->assertFormFieldIsVisible('own_event_days')
             ->assertFormFieldIsHidden('own_registrations')->assertSee('Own events')->assertDontSee('Children and legal guardians'); // 0.34.1
         // Saving keeps the hidden values.
-        Settings::set('max_guardians', '4');
+        Settings::set('min_login_age', '12');
         Livewire::test(OrganisationSettingsPage::class)->call('save')->assertHasNoFormErrors();
         Settings::flush();
-        $this->assertSame('4', Settings::get('max_guardians'));
+        $this->assertSame('12', Settings::get('min_login_age'));
     }
 
     /** 0.34.1: off, the forms of the admin interface and the public event page offered choices about children. */
@@ -162,14 +162,16 @@ class ChildrenSwitchTest extends TestCase
     public function test_rest_reads_and_sets_the_switch(): void
     {
         $token = ApiToken::issue($this->admin, 'test', ['settings:write', 'people:write', 'people:read'])['plain'];
-        $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1')->assertJsonPath('data.max_guardians', '3');
+        $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1')->assertJsonMissingPath('data.max_guardians');
         [, $child] = $this->family();
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_children' => false])->assertStatus(422)
             ->assertJsonPath('errors.use_children.0', 'One person still has a legal guardian. End this guardianship first.');
         $guardian = $child->guardians()->firstOrFail();
-        $this->withToken($token)->deleteJson('/api/v1/people/'.$child->public_id.'/guardians/'.$guardian->public_id)->assertOk()->assertJsonCount(0, 'data');
+        $this->withToken($token)->deleteJson('/api/v1/people/'.$child->public_id.'/guardians/'.$guardian->public_id)->assertOk()->assertJsonPath('data', null);
         $this->withToken($token)->patchJson('/api/v1/settings', ['use_children' => false])->assertOk()->assertJsonPath('data.use_children', '0');
         $this->withToken($token)->postJson('/api/v1/people/'.$child->public_id.'/guardians', ['guardian' => $guardian->public_id])->assertStatus(422)
+            ->assertJsonPath('message', 'Children and legal guardians are not used (global settings).');
+        $this->withToken($token)->putJson('/api/v1/people/'.$child->public_id.'/guardian', ['guardian' => $guardian->public_id])->assertStatus(422)
             ->assertJsonPath('message', 'Children and legal guardians are not used (global settings).');
         $this->assertDatabaseHas('audit_events', ['action' => 'settings.use_children_changed']);
     }

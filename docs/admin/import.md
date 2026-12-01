@@ -33,9 +33,9 @@ Health and safety data are not imported this way.
 | `gender` | |
 | `email`, `phone` | of the person itself (adults; the e-mail address becomes their login address, unless another person already logs in with it – see [Login](login.md#who-may-log-in)) |
 | `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardians without an address |
-| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | first legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child, unless it has a paying legal guardian already) |
+| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | the legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child) |
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
-| `guardian2_…` | second legal guardian, same fields |
+| `guardian2_…` | a second legal guardian, same fields: since 0.44 it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
 | `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
 | `groups` | group names, comma-separated (created if missing) |
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`) |
@@ -43,8 +43,8 @@ Health and safety data are not imported this way.
 | `field:<field>` | a [custom field](person-fields.md), by its internal key, id or name: `field:member_number`, `field:Member since` |
 | `postal_mail` | letters instead of mails ([Letters](letters.md)): `yes`/`no` (also `ja`/`nein`, `1`/`0`). Empty: a new person without e-mail address and without legal guardians gets *by post*, an existing one keeps what it has (since 0.37) |
 
-The import follows the rules of the admin interface: a legal guardian too many (*Legal guardians per child (at most)*) is
-not linked, nor are the legal guardians of a person who has reached *Guardianship ends at age*; the row is imported and the
+The import follows the rules of the admin interface: a person that has another legal guardian already gets no second one
+(change it on the person page), nor does a person who has reached *Guardianship ends at age*; the row is imported and the
 result names them. While *Use children and legal guardians* is off, rows with legal guardian columns are refused with a
 message. Imported e-mail addresses count as *not confirmed yet* until the person logs in with one of them for the first time
 ([Login](login.md#confirmed-addresses)); no extra confirmation mail is needed. A person who already has a confirmed login

@@ -10,7 +10,7 @@ use Illuminate\Support\Facades\DB;
 /**
  * Further emergency contacts of a person (R2, 0.34): they belong to the person who enters them and apply to that person
  * and to its children. The same for the portal, the person page, REST and MCP. The legal guardian of a child is its
- * emergency contact anyway and is not entered here; a second parent is (P38, 0.44): name, relation, phone and e-mail
+ * emergency contact anyway and is not entered here; the other legal guardian is (P38, 0.44): name, relation, phone and e-mail
  * address, without access to the child.
  */
 class EmergencyContacts

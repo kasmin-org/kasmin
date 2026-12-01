@@ -48,9 +48,9 @@ class HookTest extends TestCase
         $this->app['env'] = 'demo';
         $this->postJson('/system/hooks/demo', [], $headers)->assertOk()->assertJson(['installed' => true]);
         $this->assertTrue(self::canLogIn('admin@demo.example.org'));
-        // Families of the demo: children with their legal guardians, the first one pays; every person has its own address.
-        $child = Person::query()->whereNotNull('payer_id')->firstOrFail();
-        $this->assertTrue($child->guardians()->whereKey($child->payer_id)->exists());
+        // Families of the demo: children with exactly one legal guardian, who pays (P38); every person has its own address.
+        $child = Person::query()->whereHas('guardians')->firstOrFail();
+        $this->assertSame(1, $child->guardians()->count());
         $this->assertTrue($child->hasAddress());
         $this->assertSame(0, ContactPoint::query()->where('type', 'email')->where('value', 'not like', '%demo.example.org')->count());
 

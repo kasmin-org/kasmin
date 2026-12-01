@@ -24,7 +24,7 @@ return [
     'logout' => 'Log out',
     'age' => ':age years',
     'children' => 'Children',
-    'child_address_hint' => 'The child gets your address; it can be changed on the page of the child. You are the legal guardian of the child: you register it and pay for it. A second parent is entered as an emergency contact.',
+    'child_address_hint' => 'The child gets your address; it can be changed on the page of the child. You are the legal guardian of the child: you register it and pay for it. Enter the other legal guardian as an emergency contact.',
     'add_child' => 'Add a child',
     'add_child_closed' => 'Children cannot be added here at the moment. Please contact the organisation.',
     'child_added' => 'The child has been added.',

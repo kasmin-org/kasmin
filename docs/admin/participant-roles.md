@@ -50,8 +50,8 @@ Further properties of a role decide the rest:
 
 - **Sibling discount** – *Counts as sibling* (not the name).
 - **Guests** – *Guests register in this role*.
-- **Who pays** – *Registered by*: who is registered by legal guardians and is a minor is paid for by the paying legal guardian;
-  everybody else pays itself ([Families](families.md)).
+- **Who pays** – *Registered by*: who is registered by legal guardians and is a minor is paid for by its legal guardian;
+  everybody else pays itself ([Children and their legal guardian](families.md)).
 - **Bus** – without a date of birth, who is registered by legal guardians counts as a minor.
 - **Registration rounds**, **waitlist**, **reserve places**, **questions** and **prices by age or date** belong to one role
   of the event, chosen by its name.

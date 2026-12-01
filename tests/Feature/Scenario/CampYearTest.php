@@ -447,7 +447,7 @@ class CampYearTest extends TestCase
     private function signUp(string $first, string $last, string $email): void
     {
         $this->openSignUp();
-        $this->post('/register', ['first_name' => $first, 'last_name' => $last, 'email' => $email, 'locale' => 'en', 'privacy' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
+        $this->post('/register', ['first_name' => $first, 'last_name' => $last, 'email' => $email, 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors()->assertRedirect('/login/code');
         $token = '';
         Mail::assertSent(ConfirmSignUpMail::class, function (ConfirmSignUpMail $mail) use (&$token, $email) {
             if ($mail->hasTo($email)) {

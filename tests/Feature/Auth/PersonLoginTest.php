@@ -30,7 +30,6 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\MailLinks;
 use App\Support\People\Children;
 use App\Support\People\Duplicates;
-use App\Support\People\Guardians;
 use App\Support\People\Guardianships;
 use App\Support\People\Overview;
 use App\Support\Privacy\DataExport;
@@ -668,17 +667,9 @@ class PersonLoginTest extends TestCase
         $this->get('/portal')->assertOk();
     }
 
-    public function test_a_lock_ends_the_invitations_of_further_legal_guardians_and_removed_addresses_their_links(): void
+    public function test_removed_addresses_end_their_links(): void
     {
         $ada = $this->admin();
-        $gil = $this->person('Gil', 'gil@example.org');
-        $kid = Person::factory()->create(['birth_date' => now()->subYears(8)->toDateString()]);
-        app(Guardianships::class)->add($kid, $gil, 'test');
-        Mail::fake();
-        app(Guardians::class)->invite($gil, ['first_name' => 'Eve', 'last_name' => 'Intruder', 'email' => 'eve@example.org']);
-        $this->assertSame(1, DB::table('guardian_invitations')->whereNull('used_at')->where('expires_at', '>', now())->count());
-        app(LoginLock::class)->lock($gil, $ada, 'Mailbox taken over');
-        $this->assertSame(0, DB::table('guardian_invitations')->whereNull('used_at')->where('expires_at', '>', now())->count());
 
         // A link sent to an address ends when the address is removed or changed.
         $sam = $this->person('Sam', 'sam@example.org');

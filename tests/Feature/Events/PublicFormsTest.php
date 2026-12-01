@@ -56,7 +56,7 @@ class PublicFormsTest extends TestCase
     /** @param array<string, mixed> $more */
     private function send(PublicForm $form, array $more = []): void
     {
-        $this->post('/f/'.$form->slug, $more + ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'locale' => 'en', 'privacy' => '1'])
+        $this->post('/f/'.$form->slug, $more + ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'birth_date' => '1990-05-05', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])
             ->assertSessionHasNoErrors()->assertRedirect('/f/'.$form->slug);
     }
 
@@ -113,14 +113,15 @@ class PublicFormsTest extends TestCase
 
     public function test_age_rule_and_closed_forms(): void
     {
-        $form = $this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff']);
-        $this->send($form, ['birth_date' => '2016-01-01', 'guardian_first_name' => 'Gil', 'guardian_last_name' => 'Example', 'guardian_email' => 'gil@example.org', 'guardian_consent' => '1']); // a minor names a legal guardian (V9)
+        // The age rule of the role, apart from the minimum age of the form (B1, 0 here: everybody is taken by the form).
+        $form = $this->form('event', ['event_id' => $this->event->id, 'role_key' => 'staff', 'min_age' => 0]);
+        $this->send($form, ['birth_date' => '2016-01-01']);
         $this->post('/confirm/'.$this->token())->assertSee('did not work');
         $this->assertSame('failed', PublicSubmission::query()->sole()->status);
 
         $form->update(['closes_at' => '2027-02-01']);
         $this->get('/f/event')->assertSee('is closed');
-        $this->post('/f/event', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'birth_date' => '1990-01-01', 'locale' => 'en', 'privacy' => '1'])->assertForbidden();
+        $this->post('/f/event', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'birth_date' => '1990-01-01', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertForbidden();
         $form->update(['closes_at' => null, 'opens_at' => '2027-04-01']);
         $this->get('/f/event')->assertSee('opens on');
         $form->update(['active' => false]);
@@ -130,7 +131,7 @@ class PublicFormsTest extends TestCase
     public function test_bots_and_missing_consent(): void
     {
         $this->form('newsletter');
-        $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'website' => 'spam'])->assertRedirect();
+        $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1', 'website' => 'spam'])->assertRedirect();
         $this->post('/f/newsletter', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'])->assertSessionHasErrors('privacy');
         $this->get('/f/newsletter')->assertDontSee('Thank you')->assertSee('name="email"', false);
         Mail::assertNothingSent();
@@ -214,7 +215,7 @@ class PublicFormsTest extends TestCase
         });
         $this->post('/logout');
         $this->get('/guest/'.$token)->assertOk()->assertDontSee('name="email"', false);
-        $data = ['first_name' => 'Guest', 'last_name' => 'Person', 'birth_date' => '1991-01-01', 'locale' => 'en', 'privacy' => '1'];
+        $data = ['first_name' => 'Guest', 'last_name' => 'Person', 'birth_date' => '1991-01-01', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'];
         $this->post('/guest/'.$token, $data)->assertOk()->assertSee('everything is done');
         $guest = Participation::query()->where('role_key', 'guest')->sole();
         $this->assertSame($host->id, $guest->guest_of_id);

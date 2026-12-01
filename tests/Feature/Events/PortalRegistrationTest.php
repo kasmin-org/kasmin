@@ -34,7 +34,7 @@ class PortalRegistrationTest extends TestCase
     {
         Mail::fake();
         Settings::set('newsletter_enabled', '1'); // the sign-up asks for the newsletter only while it is on (R26)
-        $data = ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'Robin@Example.org', 'locale' => 'en', 'privacy' => '1', 'newsletter' => '1'];
+        $data = ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'Robin@Example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1', 'newsletter' => '1'];
         $people = Person::query()->count();
         $this->post('/register', $data)->assertRedirect('/login/code');
         $this->assertSame($people, Person::query()->count(), 'nothing is created before the confirmation');
@@ -67,7 +67,7 @@ class PortalRegistrationTest extends TestCase
     public function test_unconfirmed_sign_ups_expire(): void
     {
         Mail::fake();
-        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1']);
+        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1']);
         $this->travel(4)->days();
         $this->assertSame(1, app(SignUps::class)->expire());
         $this->assertSame(0, SignUp::query()->count());
@@ -77,7 +77,7 @@ class PortalRegistrationTest extends TestCase
     {
         Mail::fake();
         $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'de'])->assertSessionHasErrors('privacy');
-        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'bot@example.org', 'locale' => 'de', 'privacy' => '1', 'website' => 'spam']);
+        $this->post('/register', ['first_name' => 'A', 'last_name' => 'B', 'email' => 'bot@example.org', 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1', 'website' => 'spam']);
         $this->assertFalse(self::canLogIn('bot@example.org'));
         Mail::assertNothingSent();
     }
@@ -110,10 +110,9 @@ class PortalRegistrationTest extends TestCase
 
         $this->actingAs($user)->get('/portal/children/'.$foreignChild->public_id)->assertNotFound();
 
-        // A half sibling of the own child is in the same family, but only its own legal guardians open it.
+        // Only its legal guardian opens a child (P38: exactly one).
         $own = Person::factory()->create(['birth_date' => now()->subYears(8)]);
         app(Guardianships::class)->add($own, $guardian, 'test');
-        app(Guardianships::class)->add($own, $other, 'test');
         $this->actingAs($user)->get('/portal/children/'.$own->public_id)->assertOk();
         $this->actingAs($user)->get('/portal/children/'.$foreignChild->public_id)->assertNotFound();
     }

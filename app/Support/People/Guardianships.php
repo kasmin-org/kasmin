@@ -13,7 +13,7 @@ use RuntimeException;
 /**
  * Links child ↔ legal guardian (P38, 0.44), the same rules for the admin interface, the portal, the import, REST and MCP:
  * - every child has **exactly one** legal guardian in Kasmin: it registers, pays, changes the data and the safety sheet and
- *   sees the child in the portal; a second parent is an emergency contact of the child, without access;
+ *   sees the child in the portal; the other legal guardian is an emergency contact of the child, without access;
  * - only the administration changes the legal guardian of a child (change()): the child and its future invoices go to the
  *   new person, issued invoices stay; the old guardianship ends yesterday, the new one starts today (audit log);
  * - nobody is the legal guardian of itself or of its own legal guardian, and nobody gets a legal guardian from the age at

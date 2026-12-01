@@ -172,7 +172,7 @@ class Divisions
     public function facts(Participation $participation, Event $event): array
     {
         $person = $participation->person;
-        // Siblings: the same family, i.e. linked through legal guardians (R2); not without children and legal guardians (V6).
+        // Siblings: the same family, i.e. children of the same legal guardian (P38); not without children and legal guardians (V6).
         $families = $person !== null && Children::used() ? ['f'.($this->families[$person->id] ??= Families::key($person->id))] : [];
 
         return ['age' => $person?->ageAt($event->starts_at), 'gender' => (string) $person?->getAttribute('gender'), 'role' => $participation->role_key,

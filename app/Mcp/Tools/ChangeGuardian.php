@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('change_guardian')]
-#[Description('Changes the legal guardian of a child (every child has exactly one; only the administration changes it). The old guardianship ends yesterday, the new one runs from today: the child and its future invoices go to the new legal guardian, issued invoices stay with the old one. Recorded in the audit log. Ask the human first. A second parent is an emergency contact of the child (save_emergency_contacts), never a second legal guardian.')]
+#[Description('Changes the legal guardian of a child (every child has exactly one; only the administration changes it). The old guardianship ends yesterday, the new one runs from today: the child and its future invoices go to the new legal guardian, issued invoices stay with the old one. Recorded in the audit log. Ask the human first. A other legal guardian is an emergency contact of the child (save_emergency_contacts), never a second legal guardian.')]
 class ChangeGuardian extends ApiTool
 {
     public const ENDPOINT = ['PUT', '/people/{person}/guardian'];

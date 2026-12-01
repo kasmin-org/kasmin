@@ -400,7 +400,7 @@ class ExpenseClaims
             if ($payment !== null) {
                 // The money that came back: off "Unclear payments" again. The row stays, as "came back" (it is the money of
                 // the reversal now): deleted ("Ignore"), importing the statement again would bring it in a second time.
-                app(DocumentBookings::class)->removePayment($payment);
+                app(DocumentBookings::class)->removePayment($payment, 'returned');
                 $payment->forceFill(['match' => Payment::RETURNED, 'suggested_invoice_id' => null])->save();
             }
             $claim->forceFill(['status' => 'approved', 'paid_on' => null, 'paid_at' => null, 'paid_from_account_id' => null, 'iban' => null, 'account_holder' => null])->save();

@@ -16,6 +16,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
   refused and only *Ignore* was left, which takes money that did leave the account back into the bank.
 - Groups: the bulk action *Remove from group* marks the membership as ended (`ended_id`, 0.43) like every other way out of a
   group; before, the next join had to tidy it up.
+- The money of a payout that came back (0.41) is taken off *Unclear payments* with its own booking text (*a payout that came
+  back*) instead of the text of *Ignore* (*removed – no payment of this account*).
 - OpenAPI: `into` of `GET /event-series/{series}/deletion` and `DELETE /event-series/{series}`, `create` of
   `GET|POST /accounting/cost-centers/switch-on` and the body of `POST /events/{event}/cancel` are documented (0.42). MCP
   `pay_expense_claims` lists the values of `way`.

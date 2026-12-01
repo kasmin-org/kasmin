@@ -676,4 +676,16 @@ class BankAndPayoutsTest extends TestCase
         $this->assertSame([-11670, 3500], [$this->balance('bank'), $this->balance('suspense')], 'the bank is the statement; only the insurance waits');
         $this->assertBalanced();
     }
+
+    /** The money of a payout that came back is taken off Unclear payments with its own text, not as "removed". */
+    public function test_the_money_of_a_payout_that_came_back_is_booked_with_its_own_text(): void
+    {
+        $kim = $this->claim();
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->import(['02.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;AT483200000012345864', '06.07.2027;61,70;Return: account closed;Bank;']);
+        $back = Payment::query()->where('amount_cents', 6170)->sole();
+        $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, $back->id);
+        $entry = JournalEntry::query()->where('kind', 'payment')->where('source_id', $back->id)->orderByDesc('id')->firstOrFail();
+        $this->assertSame('Payment of 07/06/2027, Bank: a payout that came back (in the booking back of the payout)', $entry->text);
+    }
 }

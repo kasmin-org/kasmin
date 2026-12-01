@@ -330,6 +330,7 @@ return [
         'what_invoices' => 'Rechnung :numbers', 'what_credit' => 'Guthaben', 'what_nothing' => 'nicht zugeordnet',
         'what_other' => 'gebucht auf :account',
         'removed' => 'Zahlung vom :date, :payer: entfernt (keine Zahlung dieses Kontos)',
+        'returned' => 'Zahlung vom :date, :payer: zurückgekommene Auszahlung (in der Rückbuchung der Auszahlung)',
         'failed_title' => 'Eine Buchung ist fehlgeschlagen',
         'not_booked' => 'Kasmin konnte :document nicht in der Buchhaltung buchen: :error Der Beleg selbst ist gespeichert und wartet. Fehlt die Periode seines Datums, legen Sie sie an (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode): Kasmin bucht die wartenden Belege ihrer Tage dann sofort. Ist die Periode abgeschlossen und gehört der Beleg hinein, öffnen Sie sie wieder und verwenden Sie „Fehlende Belege buchen“ auf derselben Seite. Kasmin versucht es außerdem jede Nacht.',
         'document' => [

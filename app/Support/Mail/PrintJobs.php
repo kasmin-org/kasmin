@@ -515,14 +515,52 @@ class PrintJobs
 
     /**
      * Whether somebody may see the job and download its file: who sees every one of its letters – with the rights of the
-     * mailings all letters, with the finance alone those about invoices and to organisations (F2).
+     * mailings all letters, with the finance alone those about invoices and to organisations (F2). A letter deleted since
+     * the job was started is still in its file: then only who sees all letters (review 0.46; before, the finance alone was
+     * enough when the letters of a mailing had been deleted).
      */
     public static function maySee(PrintJob $job, bool $everything): bool
     {
-        $ids = array_map('intval', $job->mail_ids);
-        $existing = OutgoingMail::query()->whereIntegerInRaw('id', $ids)->count();
+        if ($everything) {
+            return true;
+        }
+        $ids = array_values(array_unique(array_map('intval', $job->mail_ids)));
 
-        return Letters::visible(OutgoingMail::query()->whereIntegerInRaw('id', $ids), $everything)->count() === $existing;
+        return Letters::visible(OutgoingMail::query()->whereIntegerInRaw('id', $ids), false)->count() === count($ids);
+    }
+
+    /**
+     * Letters were deleted (a person anonymised, review 0.46): the jobs with any of them end at once – a running one fails,
+     * the file of a finished one is deleted (it holds the name and the address) instead of a day later. Returns how many.
+     *
+     * @param  list<int>  $mailIds
+     */
+    public function forgetLetters(array $mailIds): int
+    {
+        if ($mailIds === []) {
+            return 0;
+        }
+        $count = 0;
+        foreach (PrintJob::query()->whereIn('status', [self::RUNNING, 'done'])->get() as $job) {
+            if (array_intersect($mailIds, array_map('intval', $job->mail_ids)) === []) {
+                continue;
+            }
+            $count++;
+            if ($job->status === self::RUNNING) {
+                $this->fail($job, 'Letters of this PDF were deleted (a person was anonymised); start the PDF again.');
+
+                continue;
+            }
+            DB::transaction(function () use ($job) {
+                $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+                if ($fresh->status === 'done') {
+                    $fresh->forceFill(['status' => 'expired', 'file' => null, 'expires_at' => now()])->save();
+                }
+            });
+            Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$job->id);
+        }
+
+        return $count;
     }
 
     /**

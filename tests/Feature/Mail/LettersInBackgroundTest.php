@@ -593,4 +593,54 @@ class LettersInBackgroundTest extends TestCase
         $this->actAs($this->admin);
         Livewire::test(PrintJobsWidget::class)->assertSee('Letters PDF (3 letters)')->assertSeeHtml('wire:poll.5s="tick"');
     }
+
+    public function test_a_file_with_letters_deleted_since_is_only_for_who_sees_all_letters(): void
+    {
+        $invoices = app(Invoices::class);
+        for ($i = 0; $i < 3; $i++) {
+            $invoices->send($invoices->issue($invoices->single($this->kim, [['description' => 'Fee '.$i, 'amount_cents' => 1000 + $i]])));
+        }
+        $mailing = $this->letters(2);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false]);
+        Auth::forgetUser();
+        Artisan::call('kasmin:continue');
+        Artisan::call('kasmin:continue');
+        $job = PrintJob::query()->sole();
+        $this->assertSame('done', $job->status);
+        // The letters of the mailing are deleted afterwards; they are still in the file.
+        OutgoingMail::query()->whereKey($mailing)->delete();
+        $treasurer = Person::factory()->create(['locale' => 'en']);
+        $treasurer->roleAssignments()->create(['role_id' => Role::query()->where('key', 'treasurer')->value('id')]);
+        $treasurer = self::loginAddress($treasurer->id, 'treasurer@example.org');
+        $this->actAs($treasurer);
+        $this->get(route('admin.print-jobs.download', $job))->assertForbidden();
+        $finance = ApiToken::issue($this->admin, 'finance', ['finance:read'])['plain'];
+        $this->withToken($finance)->get('/api/v1/letters/jobs/'.$job->id.'/download')->assertNotFound();
+        $this->actAs($this->admin);
+        $this->get(route('admin.print-jobs.download', $job))->assertOk();
+    }
+
+    public function test_anonymising_a_person_deletes_the_files_with_its_letters_at_once(): void
+    {
+        $this->letters(3);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false]);
+        Auth::forgetUser();
+        Artisan::call('kasmin:continue');
+        $done = PrintJob::query()->sole();
+        $this->assertSame('done', $done->status);
+        $this->letters(2);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false]); // 5 waiting: a second job, running
+        $running = PrintJob::query()->latest('id')->firstOrFail();
+        $this->assertSame('running', $running->status);
+        Storage::disk('local')->assertExists((string) $done->file);
+
+        app(\App\Support\Privacy\Privacy::class)->anonymise($this->kim, 'asked for it');
+        $this->assertSame(['expired', null], [$done->refresh()->status, $done->file]);
+        Storage::disk('local')->assertMissing('print-jobs/'.$done->id);
+        $this->assertSame('failed', $running->refresh()->status);
+        Storage::disk('local')->assertMissing('print-jobs/'.$running->id);
+    }
 }

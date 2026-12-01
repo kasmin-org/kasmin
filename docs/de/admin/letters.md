@@ -126,17 +126,23 @@ Moment ankommen. Eine andere Auswahl ist ein anderes PDF.
 **Rechte:** Jeder Block entsteht mit den Rechten **dessen, der das PDF gestartet hat** – auch wenn der Cronjob oder die Seite
 einer Kollegin ihn macht. Wer nur *Finanzen* hat, bekommt nur die Briefe zu Rechnungen und an Organisationen (wie auf der
 Seite). Hat die Person das Recht auf die Briefe verloren (Rolle entzogen, Anmeldung gesperrt), endet das PDF: *konnte nicht
-erstellt werden*. Die Datei gibt es nur über Kasmin und nur für Personen, die **jeden Brief** darin sehen dürfen – die
-Kassierin kann kein PDF mit den Briefen einer Aussendung herunterladen.
+erstellt werden* – ebenso, wenn sie nur noch einen Teil davon sehen darf (*Aussendungen* entzogen, *Finanzen* behalten): Der
+Datei fehlen nie stillschweigend Briefe. Die Datei gibt es nur über Kasmin und nur für Personen, die **jeden Brief** darin sehen
+dürfen – die Kassierin kann kein PDF mit den Briefen einer Aussendung herunterladen, auch nicht, nachdem diese Briefe gelöscht
+wurden (sie stehen noch in der Datei).
 
 **Wo die Datei liegt und wie lange:** im **privaten Speicher** von Kasmin (`storage/app/private/print-jobs/`), der aus dem
 Internet nicht erreichbar ist. Die Blöcke werden gelöscht, sobald sie zusammengefügt sind; die Datei **24 Stunden** nach dem
 Fertigwerden (sie enthält Namen, Anschriften und Rechnungen; Briefe werden am selben Tag gedruckt). Danach steht dort *Die Datei
-wurde nach einem Tag gelöscht – starten Sie das PDF neu*; nach 30 Tagen vergisst die Liste das PDF.
+wurde nach einem Tag gelöscht – starten Sie das PDF neu*; nach 30 Tagen vergisst die Liste das PDF. Wird eine Person
+**anonymisiert**, enden die PDFs mit Briefen an sie sofort: Eine fertige Datei wird gelöscht, ein PDF, das gerade entsteht,
+schlägt fehl. Der Cronjob löscht außerdem Dateien, die zu keinem laufenden oder fertigen PDF gehören.
 
 **Wenn es scheitert:** Ein Block, den der Server dreimal ohne Ende abbricht (seine Zeit- oder Speichergrenze), beendet das PDF
 als *fehlgeschlagen*, seine Dateien werden gelöscht – die Briefe bleiben in der Liste, starten Sie es neu (vielleicht mit
-weniger Briefen). Der Cronjob nimmt einen solchen Block nach höchstens 10 Minuten wieder auf (die Sperre eines Blocks).
+weniger Briefen). Der Cronjob nimmt einen solchen Block nach höchstens 10 Minuten wieder auf (die Sperre eines Blocks). Das Zusammenfügen prüft jeden Block: Fehlt einer (der Server
+brach mittendrin ab) oder ist er kaputt, oder ist der Speicherplatz voll, endet das PDF als *fehlgeschlagen* – nie eine Datei,
+der Briefe fehlen oder die sich nicht öffnen lässt.
 
 **Wie lange es dauert** (gemessen mit 128 MB und 30 Sekunden, Briefe mit Rechnung, etwa 8 Sekunden je Block zu 40):
 

@@ -22,6 +22,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\Notifier;
+use App\Support\Mail\PrintJobs;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
@@ -87,7 +88,8 @@ class Privacy
         if ($person->activeRoleKeys() !== []) {
             throw new \RuntimeException(__('privacy.has_roles'));
         }
-        DB::transaction(function () use ($person, $reason) {
+        $letters = [];
+        DB::transaction(function () use ($person, $reason, &$letters) {
             $plan = $this->plan($person);
             $this->redact($person);
             $person->contactPoints()->delete();
@@ -95,6 +97,7 @@ class Privacy
             LoginLock::endEverything($person);
             FormResponse::query()->where('person_id', $person->id)->delete();
             app(PersonFields::class)->deleteFor($person); // own fields (V8), the member number too
+            $letters = OutgoingMail::query()->where('person_id', $person->id)->where('channel', 'post')->pluck('id')->map(fn ($id) => (int) $id)->all();
             OutgoingMail::query()->where('person_id', $person->id)->delete();
             RegistrationAnswer::query()->whereIn('participation_id', $person->participations()->pluck('id'))->delete();
             $person->participations()->update(['price_reason' => null, 'cancel_reason' => null, 'waitlist_flags' => null, 'waitlist_note' => null, 'skip_reason' => null]);
@@ -116,6 +119,8 @@ class Privacy
             Consent::query()->create(['person_id' => $person->id, 'kind' => 'deletion_done', 'granted' => true, 'source' => 'admin']);
             Audit::record('privacy.anonymised', $person, null, ['reason' => $reason, 'deleted' => $plan['delete'], 'kept' => array_map(fn ($k) => $k['count'], $plan['keep'])]);
         });
+        // Letters PDFs in the background (0.46, review) with letters of the person: their files go now, not after a day.
+        app(PrintJobs::class)->forgetLetters($letters);
     }
 
     /** Removes the name and other personal data from records that do not belong to the person directly. */

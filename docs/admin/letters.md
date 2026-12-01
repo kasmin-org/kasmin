@@ -119,17 +119,23 @@ same moment. Another selection is another PDF.
 
 **Rights:** every block is made with the rights of **who started** the PDF – also when the cron job or a colleague's page
 makes it. Who has only *Finance* gets only the letters about invoices and to organisations (as on the page). Who lost the
-right to the letters (role taken, login locked) ends the PDF: *could not be made*. The file is downloaded only through Kasmin
-and only by who may see **every letter** in it – the treasurer cannot download a PDF with the letters of a mailing.
+right to the letters (role taken, login locked) ends the PDF: *could not be made* – also who may now see only some of them
+(the *Mailings* taken away, the *Finance* kept): the file never lacks letters silently. The file is downloaded only through
+Kasmin and only by who may see **every letter** in it – the treasurer cannot download a PDF with the letters of a mailing, also
+not after those letters were deleted (they are still in the file).
 
 **Where the file is, and for how long:** in the **private storage** of Kasmin (`storage/app/private/print-jobs/`), which is not
 reachable from the web. The blocks are deleted as soon as they are joined; the file **24 hours** after it was finished (it
 holds names, addresses and invoices; letters are printed the same day). Afterwards the line says *The file was deleted after a
-day – start the PDF again*; the list forgets the PDF after 30 days.
+day – start the PDF again*; the list forgets the PDF after 30 days. When a person is **anonymised**, the PDFs with letters to
+them end at once: a finished file is deleted, a PDF being made fails. The cron job also deletes files that belong to no
+running or finished PDF.
 
 **When it fails:** a block that the server stops three times without an end (its time or memory limit) ends the PDF as
 *failed*, and its files are deleted – the letters stay in the list, start it again (perhaps for fewer letters). The cron job
-finds such a block again after at most 10 minutes (the lock of a block).
+finds such a block again after at most 10 minutes (the lock of a block). Joining checks every part: a part that is missing
+(the server stopped in the middle) or broken, or a disk that is full, ends the PDF as *failed* – never a file that lacks some
+letters or cannot be opened.
 
 **How long it takes** (measured with 128 MB and 30 seconds, letters with invoices, about 8 seconds per block of 40):
 

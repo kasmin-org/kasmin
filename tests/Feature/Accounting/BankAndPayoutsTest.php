@@ -688,4 +688,25 @@ class BankAndPayoutsTest extends TestCase
         $entry = JournalEntry::query()->where('kind', 'payment')->where('source_id', $back->id)->orderByDesc('id')->firstOrFail();
         $this->assertSame('Payment of 07/06/2027, Bank: a payout that came back (in the booking back of the payout)', $entry->text);
     }
+
+    /**
+     * In the income and expenditure account an outgoing line waiting on Unclear payments (Q29) is kept apart from incoming
+     * money that waits there: an incoming payment assigned to an invoice later is income, the line stays "unclear".
+     */
+    public function test_an_open_outgoing_line_does_not_take_the_place_of_waiting_incoming_money_in_the_cash_report(): void
+    {
+        $payer = Person::factory()->create(['first_name' => 'Pat', 'last_name' => 'Payer']);
+        $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($payer, [['description' => 'Camp', 'amount_cents' => 10000,
+            'revenue_account_id' => Account::system('event_income')->id]]));
+        $this->import(['01.07.2027;100,00;Thanks;Somebody;', '02.07.2027;-30,00;Fee;Bank;']);
+        app(Payments::class)->assign(Payment::query()->sole(), $invoice);
+
+        $period = Period::query()->sole();
+        $figures = app(AnnualReports::class)->figures($period);
+        $this->assertSame(['income' => 10000, 'expense' => 0, 'other' => -3000], array_intersect_key($figures, ['income' => 0, 'expense' => 0, 'other' => 0]));
+        // Also when the line is booked later: then it is an expense, nothing stays unclear.
+        $this->bank->book($this->line(3000), ['account_id' => Account::query()->where('name', 'Bank fees')->value('id')], $this->treasurer);
+        $figures = app(AnnualReports::class)->figures($period);
+        $this->assertSame(['income' => 10000, 'expense' => 3000, 'other' => 0], array_intersect_key($figures, ['income' => 0, 'expense' => 0, 'other' => 0]));
+    }
 }

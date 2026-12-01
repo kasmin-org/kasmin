@@ -8,6 +8,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Income and expenditure account with outgoing lines on *Unclear payments* (0.41):** an outgoing line of the statement that
+  waited on *Unclear payments* was set off against incoming money waiting there. A payment assigned to an invoice later was then
+  no longer income: e.g. 100.00 received (not assigned yet), a fee of 30.00 not matched yet, the payment assigned – the report
+  showed no income and 70.00 *Unclear payments* instead of income 100.00 and −30.00 *Unclear payments*; with an unclear payment
+  from before the start it showed *Unclear payments from the time before the start* (check row and totals were right). The lines
+  now wait apart.
 - MCP: `write_off_deferrals` is offered only to a token with `approvals:decide`, like the other tools whose endpoint always
   needs it (booking deposits into the result, 0.42); before, it was offered and always answered 403. A test now checks this for
   every tool.

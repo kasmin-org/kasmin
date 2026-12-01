@@ -44,6 +44,9 @@ use Illuminate\Support\Facades\DB;
  */
 final class CashFlows
 {
+    /** The party of the outgoing lines of the statement on "Unclear payments" (Q29): their own open item, never a person. */
+    private const OUTGOING_LINES = -1;
+
     /** @var array<string, list<Chunk>> pool ("account:person") => what its balance stands for */
     private array $pools = [];
 
@@ -115,7 +118,9 @@ final class CashFlows
             $line = [
                 'account' => $account, 'value' => (int) $row->debit_cents - (int) $row->credit_cents,
                 'cost_center' => $row->cost_center_id !== null ? (int) $row->cost_center_id : 0, 'fund' => $row->fund_id !== null ? (int) $row->fund_id : 0,
-                'person' => $row->person_id !== null ? (int) $row->person_id : 0,
+                // Outgoing lines of the statement on "Unclear payments" (Q29) wait apart from the incoming money there: settled
+                // against each other, a line would take the place of a payment that turns out to be income later.
+                'person' => $row->kind === BankReconciliation::UNCLEAR ? self::OUTGOING_LINES : ($row->person_id !== null ? (int) $row->person_id : 0),
             ];
             if (($this->accounts[$line['account']]['money'] ?? null) !== null) {
                 $end[$line['account']] = ($end[$line['account']] ?? 0) + $line['value'];

@@ -137,6 +137,25 @@ class PublicFormMinimumAgeTest extends TestCase
         $this->assertDatabaseHas('audit_events', ['action' => 'public_form.too_young']);
     }
 
+    /**
+     * A child Kasmin knows (here 12, with its own login address) cannot pass the minimum age with an older date of birth on
+     * the form: the link finds the known person, and its stored date of birth counts too. Nothing about it changes.
+     */
+    public function test_a_known_child_cannot_pass_the_minimum_age_with_another_date_of_birth(): void
+    {
+        $this->form(more: ['min_age' => 16]);
+        $mia = Person::factory()->create(['first_name' => 'Mia', 'last_name' => 'Lee', 'birth_date' => '2014-05-05']);
+        $mia->contactPoints()->create(['type' => 'email', 'value' => 'mia@example.org', 'purposes' => ['login'], 'is_primary' => true, 'verified_at' => now()]);
+        $this->submit(['birth_date' => '1990-05-05'])->assertSessionHasNoErrors(); // the page cannot know her
+        $this->confirmSubmission();
+
+        $submission = PublicSubmission::query()->sole();
+        $this->assertSame(['failed', 'This form is for people aged 16 or older. Please let your legal guardian register you.', null], [$submission->status, $submission->note, $submission->data]);
+        $this->assertSame(0, Participation::query()->count(), 'not registered');
+        $this->assertSame('2014-05-05', $mia->refresh()->birth_date?->toDateString());
+        $this->assertSame(1, Person::query()->count(), 'no second person either');
+    }
+
     public function test_forms_without_a_date_of_birth_ask_for_a_tick(): void
     {
         // The newsletter form: a tick "I am at least 16 years old".

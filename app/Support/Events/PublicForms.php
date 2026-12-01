@@ -160,8 +160,10 @@ class PublicForms
     private function carryOut(PublicSubmission $submission, PublicForm $form): void
     {
         $data = $submission->data ?? [];
-        // The minimum age (B1) also when the address is confirmed: the form may have changed since it was sent.
-        if (self::tooYoung($form, $data['birth_date'] ?? null)) {
+        // The minimum age (B1) also when the address is confirmed: the form may have changed since it was sent. A person Kasmin
+        // knows counts with its stored date of birth too – a child must not pass with an older date on the form.
+        $birthDate = $this->existing($data)?->birth_date?->toDateString();
+        if (self::tooYoung($form, $data['birth_date'] ?? null) || self::tooYoung($form, $birthDate)) {
             $submission->forceFill(['status' => 'failed', 'note' => Str::limit(self::tooYoungMessage($form), 250), 'data' => null])->save();
             Audit::record('public_form.too_young', $submission, null, ['form' => $form->slug], 'system');
 
@@ -228,9 +230,7 @@ class PublicForms
     public function person(array $data): Person
     {
         $email = Str::lower(trim((string) $data['email']));
-        $same = fn (Person $p) => $p->getAttribute('anonymised_at') === null && Str::lower($p->fullName()) === Str::lower(trim($data['first_name'].' '.$data['last_name']));
-        $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
-        $person = Person::query()->whereIn('id', $ids)->get()->first($same);
+        $person = $this->existing($data);
         $address = self::address($data);
         if ($person !== null) {
             if ($person->birth_date === null && filled($data['birth_date'] ?? null)) {
@@ -256,6 +256,20 @@ class PublicForms
         }
 
         return $person;
+    }
+
+    /**
+     * The person Kasmin knows with the e-mail address and the name of the answers (not anonymised), or null.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function existing(array $data): ?Person
+    {
+        $email = Str::lower(trim((string) ($data['email'] ?? '')));
+        $name = Str::lower(trim(($data['first_name'] ?? '').' '.($data['last_name'] ?? '')));
+        $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
+
+        return Person::query()->whereIn('id', $ids)->get()->first(fn (Person $p) => $p->getAttribute('anonymised_at') === null && Str::lower($p->fullName()) === $name);
     }
 
     /**

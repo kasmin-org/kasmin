@@ -234,4 +234,69 @@ class WebhosterLimitsTest extends TestCase
         app()->setLocale('de');
         $this->assertSame('Bitte schalten Sie JavaScript ein', __('system.javascript.title'));
     }
+
+    // --- Review 0.45 ---------------------------------------------------------------------------------------------------
+
+    public function test_people_who_start_to_wait_while_the_cron_job_gives_numbers_keep_waiting(): void
+    {
+        $field = PersonField::query()->create(['name' => 'Member number', 'type' => 'auto_number', 'auto_assign' => 'manual']);
+        $a = (int) Person::factory()->create(['first_name' => 'Ann', 'last_name' => 'Example'])->id;
+        $b = (int) Person::factory()->create(['first_name' => 'Ben', 'last_name' => 'Example'])->id;
+        $c = (int) Person::factory()->create(['first_name' => 'Cleo', 'last_name' => 'Example'])->id;
+        $field->forceFill(['numbers_pending' => ['people' => [$a, $b]]])->saveQuietly();
+        // While the cron job gives Ann and Ben their numbers, a click adds Cleo to those who wait (another request).
+        $once = false;
+        PersonFieldValue::created(function () use (&$once, $field, $a, $b, $c): void {
+            if (! $once) {
+                $once = true;
+                DB::table('person_fields')->where('id', $field->id)->update(['numbers_pending' => json_encode(['people' => [$a, $b, $c]])]);
+            }
+        });
+
+        Artisan::call('kasmin:continue');
+        $this->assertSame(2, PersonFieldValue::query()->where('person_field_id', $field->id)->count());
+        $this->assertContains($c, $field->refresh()->numbers_pending['people'] ?? [], 'Cleo still waits');
+        Artisan::call('kasmin:continue');
+        $this->assertSame(1, PersonFieldValue::query()->where('person_field_id', $field->id)->where('person_id', $c)->count());
+        $this->assertNull($field->refresh()->numbers_pending);
+    }
+
+    public function test_every_part_of_a_long_journal_brings_its_sums_forward_and_the_last_ends_with_the_total(): void
+    {
+        app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
+        $food = Account::query()->where('type', 'expense')->orderBy('id')->firstOrFail();
+        foreach (['2026-01-10' => 1000, '2026-02-01' => 2000, '2026-03-05' => 4000] as $date => $cents) {
+            app(Journal::class)->post(['date' => $date, 'text' => 'Shop'], [['account' => $food, 'debit' => $cents], ['account' => 'bank', 'credit' => $cents]]);
+        }
+        $from = Carbon::parse('2026-01-01');
+        $to = Carbon::parse('2026-12-31');
+        $print = app(JournalPrint::class);
+        $this->assertSame('Total', trim(substr((string) collect($print->lines($from, $to))->last(), 30, 50)), 'one part: as before');
+        JournalPrint::$linesPerPdf = 4; // one booking per part
+        $parts = $print->parts($from, $to);
+        $this->assertCount(3, $parts);
+        $text = fn (int $part) => implode("\n", $print->lines($parts[$part]['from'], $parts[$part]['to'], $from, $part === 2));
+        $first = $text(0);
+        $this->assertStringNotContainsString('Brought forward', $first);
+        $this->assertMatchesRegularExpression('/Total of this part\s+10,00 €\s+10,00 €/', $first);
+        $this->assertMatchesRegularExpression('/Carried forward to the next part\s+10,00 €\s+10,00 €/', $first);
+        $second = $text(1);
+        $this->assertMatchesRegularExpression('/Brought forward from the parts before\s+10,00 €\s+10,00 €/', $second);
+        $this->assertMatchesRegularExpression('/Total of this part\s+20,00 €\s+20,00 €/', $second);
+        $this->assertMatchesRegularExpression('/Carried forward to the next part\s+30,00 €\s+30,00 €/', $second);
+        $last = $text(2);
+        $this->assertMatchesRegularExpression('/Brought forward from the parts before\s+30,00 €\s+30,00 €/', $last);
+        $this->assertMatchesRegularExpression('/Total of this part\s+40,00 €\s+40,00 €/', $last);
+        $this->assertMatchesRegularExpression('/Total\s+70,00 €\s+70,00 €/', (string) collect($print->lines($parts[2]['from'], $parts[2]['to'], $from, true))->last());
+        $this->assertStringStartsWith('%PDF', $print->pdf('Journal 2026', $from, $to, 2));
+    }
+
+    public function test_the_help_text_of_proc_open_says_that_the_web_cron_needs_it_as_well(): void
+    {
+        $this->assertStringContainsString('only the heartbeat runs', (string) __('system.requirements.functions.proc_open'));
+        $this->assertStringNotContainsString('if it is switched off, use the cron address', (string) __('system.requirements.functions.proc_open'));
+        app()->setLocale('de');
+        $this->assertStringContainsString('läuft nur das Lebenszeichen', (string) __('system.requirements.functions.proc_open'));
+        $this->assertStringNotContainsString('ist sie abgeschaltet, nutzen Sie die Cron-Adresse', (string) __('system.requirements.functions.proc_open'));
+    }
 }

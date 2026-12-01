@@ -50,6 +50,23 @@ Theme of 0.45: **the limits of a web hoster** – 128 MB and 30 seconds per requ
 - System status: below 128 MB a warning as before, from 128 MB 256 MB are recommended; `kasmin:requirements` names
   `memory_mb` and `recommended_memory_mb`. `KASMIN_MEMORY_RAISE=false` makes Kasmin behave like a hoster with a fixed limit.
 
+### Fixed (review before the release)
+
+- **Security:** the blocks of an import that the cron job imported ran without any user or token, so without any check of
+  rights – a token without the scope of a custom field (or a person without the right of its area) could have the cron job set
+  it, and a legal guardian could be linked over an administrative role. Every block now runs with the rights of who started the
+  import (person or token); if they may not import any more (token revoked or expired, right taken away), the import fails.
+- **Data protection:** a block that the server stops again and again (time or memory limit) kept the rows of the import
+  encrypted in the batch for ever and was started every minute: after three starts without an answer the import fails and its
+  rows are deleted. An error of the database is kept with its code only, without the values of the row (`stats.error`).
+- The import page waits 5 seconds before it asks again while the cron job works on the block (before: request after request),
+  and says so when the import was rolled back meanwhile (before: "imported").
+- Numbers of automatic fields: people added to those who wait while the cron job gave numbers were dropped from the list.
+- Journal in parts: every part brings the sums of the parts before forward and carries them on; the last part ends with the
+  total of the period (before: only the sum of the part, labelled "Total").
+- The help text of `proc_open()` in the system status said that the web cron works without it; without it only the heartbeat
+  runs and mails stay in the queue (de/en).
+
 ## [0.44.1] - 2026-12-01
 
 ### Fixed

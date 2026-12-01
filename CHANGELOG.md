@@ -6,6 +6,20 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.45.1] - 2026-12-01
+
+### Fixed
+
+- **Web cron stopped by the hoster (0.45):** the lock of the task that was running stayed for 24 hours, so the mail queue or
+  the imports in blocks did not run for a day. The locks now end after 10 minutes (mail queue, `kasmin:continue`) or an hour
+  (the other tasks of every call or hour); *Hosting* (de/en) says so.
+- **Data protection:** a database error in a block of an import was written to the log with the values of the row (names,
+  dates, custom fields – also health data); now with its code and the statement without values, as in `stats.error`.
+- **Import in blocks (0.45):** a second process on the same import (after the lock of 10 minutes, e.g. a long import on the
+  command line) could set the progress back and import rows twice; a second rollback that started before the first one ended
+  restored the old values once more; a legal guardian anonymised between two blocks got further children of its family.
+- Tests: `POST /imports/{batch}/continue` and `continue_import` answer 403 without `import:write` (`people:write` is not enough).
+
 ## [0.45.0] - 2026-12-01
 
 Theme of 0.45: **the limits of a web hoster** – 128 MB and 30 seconds per request, a cron job that calls a web address.
@@ -2070,7 +2084,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.45.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.45.1...develop
+[0.45.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.45.1
 [0.45.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.45.0
 [0.44.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.44.1
 [0.44.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.44.0

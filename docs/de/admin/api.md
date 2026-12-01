@@ -953,7 +953,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mailprotokoll, Absenderprofile | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Briefe für Personen ohne E-Mail (`GET /letters/pdf` und `GET /labels` nur über REST) | `list_letters` / `mark_letters_printed` | `mail:read` oder `finance:read` / `mail:write` oder `finance:write` (nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen, seit 0.39.1) |
-| Briefe-PDF im Hintergrund (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (die Datei als Base64 in der Antwort) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
+| Briefe-PDF im Hintergrund (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf` (die Datei selbst: `GET /letters/jobs/{number}/download` über REST oder *Zu drucken*) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
 | Datenschutz | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` und `people:read` / `privacy:write` |
 | Einstellungen, Webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` nur mit `use_accounting`: auch `finance:write`, 0.40) |
 | Audit-Protokoll | `read_audit_log` | `audit:read` |
@@ -966,8 +966,11 @@ Absichtlich nicht über MCP verfügbar:
 - **Dateien**: ein Dokument einer Veranstaltung hochladen, ein Dokument herunterladen, das PDF einer Rechnung, die Belegdatei einer
   Buchung und die Dateien eines Berichts der Buchhaltung, des Berichtspakets und des Exports für die Steuerberatung (`get_report`,
   `get_report_pack` und `export_journal` antworten mit den Tabellen), die Dateien der Listen einer Veranstaltung (`get_event_list`
-  antwortet mit der Tabelle, auch für die Anwesenheitsliste). Ein Tool-Aufruf überträgt nur JSON; verwenden Sie die Verwaltung
-  oder die REST-API.
+  antwortet mit der Tabelle, auch für die Anwesenheitsliste), das PDF der Briefe und die Adressetiketten, auch die Datei eines
+  Briefe-PDFs aus dem Hintergrund (`start_letters_pdf`, `get_letters_pdf` und `continue_letters_pdf` erstellen es und sagen, wann
+  es fertig ist; seit 0.46). Ein Tool-Aufruf überträgt nur JSON, und eine Datei mit Namen, Anschriften und Rechnungen soll nicht
+  über den Assistenten und seinen Anbieter gehen: Ein MCP-Tool lehnt jede Antwort der API ab, die eine Datei ist. Verwenden Sie
+  die Verwaltung oder die REST-API.
 - **Einen Webhook anlegen, ein neues Signatur-Geheimnis, eine neue Adresse eines Webhooks**: Das Geheimnis wird einmal angezeigt und gehört
   der Person, die das empfangende System einrichtet, und ein Assistent darf Daten der Organisation nicht an eine
   Adresse seiner Wahl senden. Ein Token für KI-Assistenten wird dafür auch in der REST-API abgelehnt. `update_webhook` benennt

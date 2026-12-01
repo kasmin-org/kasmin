@@ -918,7 +918,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Letters for people without e-mail (`GET /letters/pdf` and `GET /labels` only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
-| Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as base64 in the answer) | `mail:read` or `finance:read` (labels also `people:read`) |
+| Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf` (the file itself: `GET /letters/jobs/{number}/download` via REST, or *To print*) | `mail:read` or `finance:read` (labels also `people:read`) |
 | Privacy | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
 | Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` with only `use_accounting`: also `finance:write`, 0.40) |
 | Audit log | `read_audit_log` | `audit:read` |
@@ -931,7 +931,10 @@ Not available via MCP, on purpose:
 - **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the receipt file of a booking,
   the files of an accounting report, of the report pack and of the export for the tax adviser (`get_report`, `get_report_pack` and
   `export_journal` answer with the tables), the files of the lists of an event (`get_event_list` answers with the table, also
-  the attendance list). A tool call carries JSON only; use the admin interface or the REST API.
+  the attendance list), the PDF of the letters and the address labels, also the file of a letters PDF made in the background
+  (`start_letters_pdf`, `get_letters_pdf` and `continue_letters_pdf` make it and say when it is ready; since 0.46). A tool call
+  carries JSON only, and a file with names, addresses and invoices must not go through the assistant and its provider: an MCP
+  tool refuses any answer of the API that is a file. Use the admin interface or the REST API.
 - **Creating a webhook, a new signing secret, a new address of a webhook**: the secret is shown once and belongs
   to the person who sets up the receiving system, and an assistant must not send data of the organisation to an
   address of its choice. A token for AI assistants is refused for this in the REST API as well. `update_webhook` renames,

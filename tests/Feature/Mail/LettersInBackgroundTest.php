@@ -5,6 +5,7 @@ namespace Tests\Feature\Mail;
 use App\Filament\Resources\Letters\Pages\ListLetters;
 use App\Filament\Resources\Letters\Widgets\PrintJobsWidget;
 use App\Livewire\NotificationBell;
+use App\Mcp\Tools\GetLettersPdf;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\NotificationEvent;
@@ -13,6 +14,7 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\PrintJob;
 use App\Models\Role;
+use App\Support\Api\ApiContext;
 use App\Support\Auth\Permissions;
 use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
@@ -25,6 +27,7 @@ use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Request;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -32,6 +35,7 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Testing\TestResponse;
+use Laravel\Mcp\Response as McpResponse;
 use Livewire\Livewire;
 use Symfony\Component\HttpFoundation\BinaryFileResponse;
 use Symfony\Component\HttpFoundation\Response;
@@ -443,7 +447,7 @@ class LettersInBackgroundTest extends TestCase
         $this->withToken($token)->get('/api/v1/letters/jobs/'.$id.'/download')->assertStatus(410);
     }
 
-    public function test_mcp_passes_start_status_continue_and_download_through_to_rest(): void
+    public function test_mcp_passes_start_status_and_continue_through_to_rest_but_not_the_file(): void
     {
         $this->letters(3);
         $mcp = ApiToken::issue($this->admin, 'assistant', ['mail:read'], true)['plain'];
@@ -458,10 +462,29 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame(['running', 2, 2], [$job['status'] ?? null, $job['block'] ?? null, $job['blocks'] ?? null]);
         $this->assertSame('running', $call('get_letters_pdf', ['id' => $job['id']])['data']['status'] ?? null);
         $this->assertSame('done', $call('continue_letters_pdf', ['id' => $job['id']])['data']['status'] ?? null);
-        $file = $call('download_letters_pdf', ['id' => $job['id']])['data'] ?? [];
-        $this->assertSame(['letters-2027-03-01.pdf', 'application/pdf'], [$file['file_name'] ?? null, $file['content_type'] ?? null]);
-        $this->assertSame(3, self::pages((string) base64_decode((string) ($file['base64'] ?? ''), true)));
         $this->assertSame('mcp', PrintJob::query()->sole()->channel);
+
+        // The file is never given over MCP (review 0.46): there is no tool for it, and an API answer that is a file is refused
+        // by every tool (the guard behind McpParityTest::NOT_FOR_MCP), not passed on as a blob or base64.
+        $unknown = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'download_letters_pdf', 'arguments' => ['id' => $job['id']]]]);
+        $this->assertStringNotContainsString('%PDF', (string) $unknown->getContent());
+        $this->assertStringNotContainsString('base64', (string) $unknown->getContent());
+        $outer = request();
+        $this->app->instance('request', Request::create('/mcp', 'POST', [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$mcp]));
+        ApiContext::set(ApiToken::query()->where('mcp', true)->sole(), true);
+        try {
+            $call = new \ReflectionMethod(GetLettersPdf::class, 'call');
+            foreach (['/letters/jobs/'.$job['id'].'/download', '/letters/pdf'] as $path) {
+                $answer = $call->invoke(new GetLettersPdf, 'GET', $path, []);
+                $this->assertInstanceOf(McpResponse::class, $answer);
+                $this->assertTrue($answer->isError(), $path);
+                $this->assertStringContainsString('Files are not given over MCP', (string) $answer->content(), $path);
+            }
+        } finally {
+            ApiContext::set(null);
+            $this->app->instance('request', $outer);
+        }
     }
 
     // Review before the release 0.46: joining that is stopped in the middle or done twice, rights lost in part, files left.

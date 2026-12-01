@@ -48,8 +48,8 @@ class DataExport
         return [
             'first_name' => $person->first_name, 'last_name' => $person->last_name, 'birth_date' => $person->birth_date?->toDateString(), 'gender' => $person->getAttribute('gender'),
             'address' => ['street' => $person->street, 'postal_code' => $person->postal_code, 'city' => $person->city, 'country' => $person->country],
-            'paying_legal_guardian' => Guardianships::payerOf($person)?->fullName(),
-            'emergency_contacts' => $person->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'note' => $c->note])->values()->all(),
+            'legal_guardian' => Guardianships::guardianOf($person)?->fullName(),
+            'emergency_contacts' => $person->emergencyContacts()->get()->map(fn ($c) => ['name' => $c->name, 'relation' => $c->relation, 'phone' => $c->phone, 'email' => $c->email, 'note' => $c->note])->values()->all(),
             'contacts' => $person->contactPoints()->get()->map(fn ($c) => ['type' => $c->type, 'value' => $c->value])->values()->all(),
             // The login (0.34): with which addresses, since when confirmed, the last login, second factor, a lock and its reason.
             'login' => [

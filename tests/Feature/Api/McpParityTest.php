@@ -34,6 +34,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -81,7 +82,7 @@ class McpParityTest extends TestCase
      */
     private const NEW_TOOLS = [
         'people:read' => ['list_memberships', 'list_roles', 'list_person_roles', 'list_duplicates', 'get_emergency_contacts', 'get_person_form', 'list_public_forms', 'list_public_submissions'],
-        'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'set_payer', 'save_emergency_contacts',
+        'people:write' => ['update_person', 'add_membership', 'update_membership', 'merge_duplicates', 'dismiss_duplicate', 'change_guardian', 'save_emergency_contacts',
             'update_group', 'update_person_form', 'accept_public_submission', 'reject_public_submission'],
         'roles:write,approvals:decide' => ['assign_role', 'remove_role'],
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_registration_rounds', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
@@ -440,19 +441,19 @@ class McpParityTest extends TestCase
         $this->assertSame(['street' => 'Elm Road 1', 'postal_code' => null, 'city' => null, 'country' => 'AT'], $this->tool($token, 'get_person', ['id' => $robin->public_id])['data']['address'] ?? null);
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'update_person', ['id' => $robin->public_id, 'country' => 'Austria'], 'two letters'));
 
-        // Legal guardians: the first one linked pays until another one is chosen.
+        // The legal guardian (P38): exactly one per child, who pays; only the administration changes it.
         $kim = $this->person('Kim', 'Birch', 45);
         $kim->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 02', 'is_primary' => true]);
-        $this->assertSame([$robin->public_id => true], array_column($this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id])['data'] ?? [], 'pays', 'id'));
-        $both = $this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $kim->public_id]);
-        $this->assertSame([$kim->public_id => false, $robin->public_id => true], array_column($both['data'] ?? [], 'pays', 'id'));
-        $this->assertSame(['id' => $robin->public_id, 'name' => 'Robin Birch'], $this->tool($token, 'get_person', ['id' => $ann->public_id])['data']['payer'] ?? null);
+        $this->assertSame($robin->public_id, $this->tool($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id])['data']['id'] ?? null);
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $kim->public_id], 'exactly one legal guardian'));
+        $this->assertSame(['id' => $robin->public_id, 'name' => 'Robin Birch'], $this->tool($token, 'get_person', ['id' => $ann->public_id])['data']['legal_guardian'] ?? null);
         $admin = $this->user;
-        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'set_payer', ['person' => $ann->public_id, 'payer' => $admin->public_id], 'only a legal guardian of the child pays for it'));
-        $paid = $this->tool($token, 'set_payer', ['person' => $ann->public_id, 'payer' => $kim->public_id]);
-        $this->assertSame([$kim->public_id => true, $robin->public_id => false], array_column($paid['data'] ?? [], 'pays', 'id'));
-        $this->assertSame($kim->id, $ann->refresh()->payer_id);
-        $this->assertSame('mcp', AuditEvent::query()->where('action', 'payer.changed')->sole()->actor_type);
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'change_guardian', ['person' => $ann->public_id, 'guardian' => $ann->public_id], 'not its own legal guardian'));
+        $changed = $this->tool($token, 'change_guardian', ['person' => $ann->public_id, 'guardian' => $kim->public_id]);
+        $this->assertSame($kim->public_id, $changed['data']['id'] ?? null);
+        $this->assertSame($kim->id, Guardianships::guardianId($ann->id));
+        $this->assertSame('mcp', AuditEvent::query()->where('action', 'guardian.changed')->sole()->actor_type);
+        $this->assertSame($admin->id, AuditEvent::query()->where('action', 'guardian.changed')->sole()->meta['on_behalf_of'] ?? null);
 
         // Emergency contacts: safety data – they also need health:read / health:write, and via MCP only when the organisation
         // allows the AI processing of all data (MI12).
@@ -461,29 +462,29 @@ class McpParityTest extends TestCase
         $this->refused($safety, 'get_emergency_contacts', ['person' => $ann->public_id], 'only with AI processing of all data');
         Settings::set('ai_processing', 'all');
         $token = $safety;
-        // The legal guardians first, then the further contacts of the child and of its legal guardians.
+        // The legal guardian first, then the further contacts of the child (e.g. the other legal guardian) and of its legal guardian.
         $saved = $this->tool($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => [['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01']]]);
-        $this->assertSame([['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'note' => null]], $saved['data']['own'] ?? null);
+        $this->assertSame([['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'email' => null, 'note' => null]], $saved['data']['own'] ?? null);
         $this->assertSame('mcp', AuditEvent::query()->where('action', 'person.emergency_contacts_changed')->sole()->actor_type);
+        $own = $this->tool($token, 'save_emergency_contacts', ['person' => $ann->public_id, 'contacts' => [['name' => 'Robin Birch', 'relation' => 'legal guardian', 'phone' => '+43 1 555 03', 'email' => 'robin@example.org']]]);
+        $this->assertSame('robin@example.org', $own['data']['own'][0]['email'] ?? null);
         $contacts = $this->tool($token, 'get_emergency_contacts', ['person' => $ann->public_id])['data'] ?? [];
-        $this->assertSame([], $contacts['own'] ?? null);
-        $this->assertSame(['Robin Birch', 'Kim Birch', 'Olive Oak'], array_column($contacts['all'] ?? [], 'name'), 'what a legal guardian entered applies to its children');
-        $this->assertSame('+43 1 555 02', $contacts['all'][1]['phone'] ?? null);
+        $this->assertSame(['Kim Birch', 'Robin Birch', 'Olive Oak'], array_column($contacts['all'] ?? [], 'name'), 'what the legal guardian entered applies to its children');
+        $this->assertSame('+43 1 555 02', $contacts['all'][0]['phone'] ?? null);
+        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'save_emergency_contacts', ['person' => $ann->public_id, 'contacts' => [['name' => 'X', 'phone' => '1', 'email' => 'no address']]], 'an e-mail address'));
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => [['name' => 'Without phone']]], 'name and phone are required'));
         $this->assertSame(1, $kim->emergencyContacts()->count());
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'save_emergency_contacts', ['person' => $kim->public_id], '0.34.1: without contacts nothing is removed'));
         $this->assertSame(1, $kim->emergencyContacts()->count());
         $this->assertSame([], $this->tool($token, 'save_emergency_contacts', ['person' => $kim->public_id, 'contacts' => []])['data']['own'] ?? null, 'an empty list removes them');
 
-        // Ending the guardianship of the paying legal guardian: the next one pays, both stay people.
+        // Ending the guardianship: both stay people, the child has no legal guardian any more.
         $ended = $this->tool($token, 'end_guardianship', ['person' => $ann->public_id, 'guardian' => $kim->public_id]);
-        $this->assertSame([$robin->public_id => true], array_column($ended['data'] ?? [], 'pays', 'id'));
-        $this->assertSame($robin->id, $ann->refresh()->payer_id);
+        $this->assertArrayHasKey('data', $ended);
+        $this->assertNull($ended['data']);
         $this->assertTrue(Person::query()->whereKey($kim->id)->exists());
-        $this->assertStringContainsString('HTTP 422', $this->refused($token, 'set_payer', ['person' => $ann->public_id, 'payer' => $kim->public_id], 'an ended guardianship does not pay'));
 
         // Without children and legal guardians (global setting use_children) nobody becomes a legal guardian.
-        $this->tool($token, 'end_guardianship', ['person' => $ann->public_id, 'guardian' => $robin->public_id]);
         Settings::set('use_children', '0');
         $this->assertStringContainsString('HTTP 422', $this->refused($token, 'add_guardian', ['person' => $ann->public_id, 'guardian' => $robin->public_id], 'children and legal guardians are not used'));
         $this->assertSame(0, $ann->guardians()->count());
@@ -1111,7 +1112,7 @@ class McpParityTest extends TestCase
             $this->assertStringContainsString('approvals:decide', $error);
         }
         $this->assertSame(['50', 'Camp Birch'], [(string) Settings::get('mailing_approval_above'), Settings::get('organisation_name')]);
-        $this->tool($token, 'update_settings', ['mailing_approval_above' => 50, 'max_guardians' => 3]); // the same value is no change
+        $this->tool($token, 'update_settings', ['mailing_approval_above' => 50, 'invoice_due_days' => (int) Settings::get('invoice_due_days')]); // the same value is no change
         $decider = $this->token(['settings:write', 'approvals:decide']);
         $this->assertEquals(80, $this->tool($decider, 'update_settings', ['mailing_approval_above' => 80])['data']['mailing_approval_above'] ?? null);
         $rest = ApiToken::issue($this->user, 'integration', ['settings:write'])['plain'];

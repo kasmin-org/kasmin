@@ -17,6 +17,7 @@ use Tests\TestCase;
 /**
  * The upgrade to 0.34 (R2) converts the families of an existing installation once: links stay, the invoice recipient
  * pays, the address goes to the members, the further emergency contacts to the invoice recipient; then families are gone.
+ * The upgrade to 0.44 (P38) then keeps the paying legal guardian of each child; the others become emergency contacts.
  */
 class FamiliesMigrationTest extends TestCase
 {
@@ -24,9 +25,28 @@ class FamiliesMigrationTest extends TestCase
 
     private const MIGRATION = 'database/migrations/2027_04_10_000100_replace_families_by_guardianships.php';
 
+    private const ONE_GUARDIAN = 'database/migrations/2027_10_10_000100_one_legal_guardian_per_child.php';
+
     /** The tables and columns of 0.33, as an existing installation has them. */
     private function oldSchema(): void
     {
+        // The paying legal guardian (0.34–0.43), so that the update of 0.34 does not add it with a foreign key: SQLite would
+        // rebuild "people" for it, and inside the transaction of the test that deletes what refers to people.
+        if (! Schema::hasColumn('people', 'payer_id')) {
+            Schema::table('people', fn (Blueprint $table) => $table->unsignedBigInteger('payer_id')->nullable());
+        }
+        // Gone since 0.44 (P38): the invitations of further legal guardians (minimal, as far as the update uses them).
+        if (! Schema::hasTable('guardian_invitations')) {
+            Schema::create('guardian_invitations', function (Blueprint $table) {
+                $table->id();
+                $table->foreignId('invited_by_id')->nullable()->constrained('people')->nullOnDelete();
+                $table->string('token_hash', 64)->unique();
+                $table->longText('data')->nullable();
+                $table->timestamp('expires_at');
+                $table->timestamp('used_at')->nullable();
+                $table->timestamps();
+            });
+        }
         Schema::create('households', function (Blueprint $table) {
             $table->id();
             $table->ulid('public_id')->unique();
@@ -95,9 +115,11 @@ class FamiliesMigrationTest extends TestCase
         Settings::flush();
 
         // Links: the legal guardians of the family are the legal guardians of its children; the invoice recipient pays.
-        $this->assertSame([$alex->id, $robin->id], Guardianships::guardianIds($kim->id));
-        $this->assertSame([$alex->id, $robin->id], Guardianships::guardianIds($sam->id));
-        $this->assertSame([$robin->id, $robin->id], [$kim->refresh()->payer_id, $sam->refresh()->payer_id]);
+        $running = fn (Person $child) => DB::table('guardianships')->where('child_id', $child->id)->whereNull('ends_on')->orderBy('id')->pluck('guardian_id')->map(fn ($id) => (int) $id)->all();
+        $this->assertSame([$alex->id, $robin->id], $running($kim));
+        $this->assertSame([$alex->id, $robin->id], $running($sam));
+        $this->assertSame([$robin->id, $robin->id], array_map(fn (Person $p) => (int) DB::table('people')->where('id', $p->id)->value('payer_id'), [$kim, $sam]));
+        $kim->refresh();
         // The address goes to every member without one; an own address stays.
         $this->assertSame(['Lane 1', '1010', 'Vienna', 'AT'], [$kim->street, $kim->postal_code, $kim->city, $kim->country]);
         $this->assertSame('Lane 1', $alex->refresh()->street);
@@ -122,6 +144,17 @@ class FamiliesMigrationTest extends TestCase
         // Once more (e.g. after a broken upgrade): nothing happens.
         (require base_path(self::MIGRATION))->up();
         $this->assertSame(1, $robin->emergencyContacts()->count());
+
+        // 0.44 (P38): the paying legal guardian stays, Alex becomes an emergency contact of both children; Alex stays a person.
+        (require base_path(self::ONE_GUARDIAN))->up();
+        Settings::flush();
+        $this->assertSame([$robin->id, $robin->id], [Guardianships::guardianId($kim->id), Guardianships::guardianId($sam->id)]);
+        $this->assertSame(['Alex '.$alex->last_name], $kim->emergencyContacts()->pluck('name')->all());
+        $this->assertSame(['Alex '.$alex->last_name], $sam->emergencyContacts()->pluck('name')->all());
+        $this->assertNotNull(Person::query()->find($alex->id));
+        $this->assertNull(Settings::get('max_guardians'));
+        $this->assertFalse(Schema::hasColumn('people', 'payer_id'));
+        $this->assertFalse(Schema::hasTable('guardian_invitations'));
     }
 
     public function test_long_family_addresses_old_refunds_and_waiting_plans_survive_the_update(): void
@@ -156,7 +189,10 @@ class FamiliesMigrationTest extends TestCase
     {
         $this->assertFalse(Schema::hasTable('households'));
         $this->assertTrue(Schema::hasTable('emergency_contacts'));
-        $this->assertTrue(Schema::hasColumns('people', ['street', 'postal_code', 'city', 'country', 'payer_id']));
+        $this->assertTrue(Schema::hasColumns('people', ['street', 'postal_code', 'city', 'country']));
+        $this->assertFalse(Schema::hasColumn('people', 'payer_id'), 'the legal guardian pays (0.44)');
         $this->assertTrue(Schema::hasColumn('payments', 'payer_id'));
+        $this->assertTrue(Schema::hasColumn('emergency_contacts', 'email'));
+        $this->assertFalse(Schema::hasTable('guardian_invitations'));
     }
 }

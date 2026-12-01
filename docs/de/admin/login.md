@@ -101,7 +101,7 @@ erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung ü
 
 - Eine neue E-Mail-Adresse im Formular der Person hat zunächst die Verwendungen *Anmeldung*, *Informationen* und *Rechnungen*.
   Entfernen Sie *Anmeldung*, wenn sich die Person damit nicht anmelden soll.
-- Registrierung, öffentliche Formulare, Einladungen weiterer Erziehungsberechtigter und der Import geben der Adresse *Anmeldung* –
+- Registrierung, öffentliche Formulare und der Import geben der Adresse *Anmeldung* –
   außer eine andere Person meldet sich schon damit an ([Eine Person je Adresse](#eine-person-je-adresse)).
 - REST und MCP: nur, wenn `purposes` den Wert `login` enthält (`POST /people/{id}/contact-points`).
 - Eine Person, die eine Rolle für die Verwaltung bekommt – direkt oder über eine Gruppe – und keine Anmelde-Adresse hat, bekommt
@@ -169,7 +169,6 @@ Wegen:
 |---|---|
 | Registrierungsformular (*Registrierung (Familienkonto)*) | mit dem Link in der Bestätigungsmail, bevor die Person angelegt wird |
 | Öffentliche Formulare (Anmeldung zu einer Veranstaltung, auch als Gast; Bewerbung; Newsletter) | mit dem Link in der Bestätigungsmail, bevor etwas gespeichert wird |
-| Einladung einer weiteren erziehungsberechtigten Person | mit dem Link der Einladung |
 | Änderung der eigenen Adresse im Portal | mit dem Link an die neue Adresse (24 Stunden gültig) |
 | Formular der Person in der Verwaltung | mit der ersten Anmeldung mit einem Code oder dem Link einer Anmeldemail |
 | REST und MCP (`POST /people`, `POST /people/{id}/contact-points`) | mit der ersten Anmeldung, wie oben |
@@ -320,8 +319,7 @@ die Begründung einer Sperre nicht.
 - alle Anmeldelinks und Codes und die Links in Mails (Rechnungen, Erinnerungen, Newsletter);
 - offene Freigabe-Links von Automatisierungen;
 - eine offene Änderung der Adresse im Portal;
-- offene Einladungen weiterer Erziehungsberechtigter, die die Person verschickt hat (wer das Postfach gelesen hat, darf nicht
-  erziehungsberechtigt für die Kinder werden);
+- der persönliche Kalender-Feed;
 - alle API-Tokens der Person (sie werden widerrufen).
 
 Gleich, wo die Sitzungen gespeichert sind (Datenbank, Datei, Redis …): Die Anmeldung findet nur Personen, die sich anmelden dürfen –

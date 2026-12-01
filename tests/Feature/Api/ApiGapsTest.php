@@ -11,7 +11,6 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Events\Registrations;
 use App\Support\Install\Defaults;
-use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
@@ -109,19 +108,17 @@ class ApiGapsTest extends TestCase
         $this->withToken($token)->deleteJson("$url/{$second->getKey()}")->assertOk()->assertJsonCount(1, 'data');
     }
 
-    public function test_guardians_and_the_highest_number(): void
+    public function test_the_one_legal_guardian(): void
     {
-        Settings::set('max_guardians', '2');
         $token = $this->token(['people:read', 'people:write']);
         $ann = $this->child();
         [$one, $two, $three] = [Person::factory()->create(['birth_date' => '1980-02-02']), Person::factory()->create(['birth_date' => '1981-02-02']), Person::factory()->create(['birth_date' => '1982-02-02'])];
         $url = "/api/v1/people/{$ann->public_id}/guardians";
 
-        $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertCreated()->assertJsonPath('data.0.id', $one->public_id);
-        $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertOk()->assertJsonCount(1, 'data'); // already a guardian
-        $this->withToken($token)->postJson($url, ['guardian' => $two->public_id])->assertCreated()->assertJsonCount(2, 'data');
-        $this->withToken($token)->postJson($url, ['guardian' => $three->public_id])->assertUnprocessable();
-        $this->withToken($token)->getJson($url)->assertOk()->assertJsonCount(2, 'data');
+        $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertCreated()->assertJsonPath('data.id', $one->public_id);
+        $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertOk()->assertJsonPath('data.id', $one->public_id); // already
+        $this->withToken($token)->postJson($url, ['guardian' => $two->public_id])->assertUnprocessable(); // exactly one (P38)
+        $this->withToken($token)->getJson($url)->assertOk()->assertJsonPath('data.id', $one->public_id);
         $this->withToken($token)->getJson("/api/v1/people/{$one->public_id}")->assertJsonPath('data.children.0.id', $ann->public_id);
         $this->assertSame('api', AuditEvent::query()->where('action', 'guardian.added')->latest('id')->firstOrFail()->actor_type);
 
@@ -131,16 +128,18 @@ class ApiGapsTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/people/{$one->public_id}/guardians", ['guardian' => $ann->public_id])->assertUnprocessable(); // its own child
         $adult = Person::factory()->create(['birth_date' => now()->subYears(30)->toDateString()]);
         $this->withToken($token)->postJson("/api/v1/people/{$adult->public_id}/guardians", ['guardian' => $three->public_id])->assertUnprocessable();
+        $this->withToken($token)->putJson("/api/v1/people/{$ann->public_id}/guardian", [])->assertUnprocessable()->assertJsonValidationErrors('guardian');
+        $this->withToken($token)->putJson("/api/v1/people/{$ann->public_id}/guardian", ['guardian' => 'unknown'])->assertNotFound();
 
-        // Ending keeps the row (ends_on) for the history; a place is free again.
-        $this->withToken($token)->deleteJson("$url/{$one->public_id}")->assertOk()->assertJsonCount(1, 'data');
+        // Ending keeps the row (ends_on) for the history; the child can get one again.
+        $this->withToken($token)->deleteJson("$url/{$one->public_id}")->assertOk()->assertJsonPath('data', null);
         $this->assertNotNull(DB::table('guardianships')->where(['guardian_id' => $one->id, 'child_id' => $ann->id])->value('ends_on'));
         $this->withToken($token)->deleteJson("$url/{$one->public_id}")->assertNotFound();
         $this->withToken($token)->postJson($url, ['guardian' => $three->public_id])->assertCreated();
-        $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertUnprocessable(); // full again
-        $this->withToken($token)->deleteJson("$url/{$three->public_id}")->assertOk();
-        $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertCreated()->assertJsonCount(2, 'data'); // starts again
+        $this->withToken($token)->postJson($url, ['guardian' => $one->public_id])->assertUnprocessable(); // taken again
+        $this->withToken($token)->putJson("/api/v1/people/{$ann->public_id}/guardian", ['guardian' => $one->public_id])->assertOk()->assertJsonPath('data.id', $one->public_id); // changes, starts again
         $this->assertSame(1, DB::table('guardianships')->where(['guardian_id' => $one->id, 'child_id' => $ann->id])->count());
+        $this->assertNotNull(DB::table('guardianships')->where(['guardian_id' => $three->id, 'child_id' => $ann->id])->value('ends_on'));
     }
 
     public function test_membership_types(): void

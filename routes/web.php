@@ -94,9 +94,6 @@ Route::post('/confirm/{token}', [PublicFormController::class, 'confirm'])->middl
 Route::get('/guest/{token}', [PublicFormController::class, 'guest'])->name('public.guest');
 Route::post('/guest/{token}', [PublicFormController::class, 'acceptGuest'])->middleware('throttle:public-form')->name('public.guest.store');
 
-Route::get('/guardian/{token}', [GuardianController::class, 'show'])->name('guardian.invitation');
-Route::post('/guardian/{token}', [GuardianController::class, 'accept'])->middleware('throttle:login-link')->name('guardian.invitation.accept');
-
 // Upgrade of the database in the browser, for administrators (no command line needed).
 Route::get('/system/upgrade', [UpgradeController::class, 'show'])->name('system.upgrade');
 Route::post('/system/upgrade', [UpgradeController::class, 'run'])->middleware('throttle:install')->name('system.upgrade.run');
@@ -185,8 +182,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/children/{child}/participations/{participation}/answers', [PortalChildController::class, 'saveAnswers'])->middleware(RequireFullLogin::class)->whereNumber('participation')->name('portal.child.answers.save');
         Route::post('/children/{child}/participations/{participation}/guests', [PortalChildController::class, 'inviteGuest'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->whereNumber('participation')->name('portal.child.guest');
         Route::post('/children/{child}/login', [GuardianController::class, 'childLogin'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->name('portal.child.login');
-        Route::post('/guardians', [GuardianController::class, 'invite'])->middleware([RequireFullLogin::class, 'throttle:public-form'])->name('portal.guardian.invite');
-        Route::post('/children/{child}/payer', [GuardianController::class, 'payer'])->middleware(RequireFullLogin::class)->name('portal.child.payer');
         Route::post('/children/{child}/address', [PortalChildController::class, 'saveAddress'])->middleware(RequireFullLogin::class)->name('portal.child.address');
         Route::post('/children/{child}/register', [PortalChildController::class, 'register'])->middleware(RequireFullLogin::class)->name('portal.child.register');
         Route::post('/children/{child}/participations/{participation}/cancel', [PortalChildController::class, 'cancel'])->middleware(RequireFullLogin::class)->name('portal.child.cancel');

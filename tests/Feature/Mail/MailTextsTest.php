@@ -56,7 +56,7 @@ class MailTextsTest extends TestCase
     {
         Mail::fake();
         $this->openSignUp();
-        $this->post('/register', ['first_name' => 'Kim', 'last_name' => 'Ash', 'email' => 'kim@example.org', 'locale' => 'de', 'privacy' => '1'])->assertSessionHasNoErrors();
+        $this->post('/register', ['first_name' => 'Kim', 'last_name' => 'Ash', 'email' => 'kim@example.org', 'locale' => 'de', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors();
         Mail::assertSent(ConfirmSignUpMail::class, fn (ConfirmSignUpMail $mail) => $mail->name === 'Kim Ash');
     }
 }

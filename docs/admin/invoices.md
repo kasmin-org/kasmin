@@ -46,10 +46,9 @@ nothing. In the portal, everybody sees the invoices they pay.
   - *All siblings the same*: every child gets the amount once at least the minimum number of children take part.
   - *Who pays the full price*: the oldest child (default), the most expensive registration, or by registration order.
 
-  Siblings are all children of the same [family](families.md) – everybody linked through legal guardians – who take part,
-  **whoever pays for them**: each invoice gets the discount of the positions of its children (see the example in
-  [Families](families.md#example-one-family-two-payers)). Who registered itself or is of the age at which guardianships
-  end is no sibling. While *Use children and legal guardians* is off there is no sibling discount, and these fields and
+  Siblings are the children of the same legal guardian – the [family](families.md) – who take part (see the example in
+  [Children and their legal guardian](families.md#example-one-legal-guardian-three-children)); children of different legal
+  guardians are no siblings (0.44). Who registered itself or is of the age at which guardianships end is no sibling. While *Use children and legal guardians* is off there is no sibling discount, and these fields and
   *Counts as sibling* are hidden.
 - **Reminder days** per event (optional, otherwise the global setting).
 
@@ -126,7 +125,7 @@ event of the same year are skipped.
 *Accounting → Invoices → Invoice run*: choose the event and the instalment. Kasmin creates one **draft** per paying person
 (all registered, confirmed or offered participants; waitlist entries are not invoiced): everything this person pays for in
 the instalment – all children it pays for and its own registration if it takes part itself. An invoice is never split
-between legal guardians. For a child the payer is its paying legal guardian (see [Families](families.md#who-pays)); who
+between people. For a child the payer is its legal guardian (see [Who pays](families.md#who-pays)); who
 registered itself or is of the age at which guardianships end pays itself. The invoice carries the payer's name and
 address. Running it again only adds participants who are on no invoice for this instalment yet; for a payer who already
 has one, they are added to it – to a draft at once, to an issued invoice by *Correct invoices* (see section 5).

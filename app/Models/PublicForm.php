@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
+use App\Support\Events\PublicForms;
 use App\Support\Mail\Newsletter;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +32,7 @@ use Illuminate\Support\Str;
  * @property bool $on_start_page
  * @property list<string>|null $old_slugs
  * @property string $ask_address "no", "optional" or "required": the address of the person (V9)
+ * @property int $min_age younger people are not taken (B1, 0.44); 0: everybody. New forms: the age at which guardianships end
  */
 class PublicForm extends Model
 {
@@ -65,7 +67,7 @@ class PublicForm extends Model
 
     protected function casts(): array
     {
-        return ['title' => OneText::class, 'intro' => OneText::class, 'needs_approval' => 'boolean', 'ask_newsletter' => 'boolean', 'active' => 'boolean', 'on_start_page' => 'boolean', 'opens_at' => 'datetime', 'closes_at' => 'datetime', 'old_slugs' => 'array'];
+        return ['title' => OneText::class, 'intro' => OneText::class, 'needs_approval' => 'boolean', 'ask_newsletter' => 'boolean', 'active' => 'boolean', 'on_start_page' => 'boolean', 'opens_at' => 'datetime', 'closes_at' => 'datetime', 'old_slugs' => 'array', 'min_age' => 'integer'];
     }
 
     /**
@@ -96,6 +98,8 @@ class PublicForm extends Model
         // Always save the normalised address; an earlier address keeps forwarding to the form (links on websites).
         // The sign-up form of the newsletter stays active and of its kind while the newsletter is on (R26).
         static::deleting(fn (PublicForm $form) => Newsletter::guardForm($form, true));
+        // A new form starts with the age of majority of the installation as its minimum age (B1).
+        static::creating(fn (PublicForm $form) => $form->getAttribute('min_age') === null ? $form->setAttribute('min_age', PublicForms::defaultMinimumAge()) : null);
         static::saving(function (PublicForm $form) {
             Newsletter::guardForm($form);
             $form->slug = self::slugFrom($form->slug);

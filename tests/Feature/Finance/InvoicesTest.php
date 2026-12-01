@@ -347,11 +347,12 @@ class InvoicesTest extends TestCase
     public function test_portal_shows_own_invoices_only(): void
     {
         $ann = $this->child('Ann', '2014-01-01');
-        // A second legal guardian of Ann does not pay for her: the invoice carries the payer's name and address (R2).
-        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1984-01-01', 'locale' => 'en']);
-        app(Guardianships::class)->add(Person::query()->findOrFail($ann->person_id), $robin, 'admin');
         $invoice = $this->issuedDeposit();
         $this->assertSame($this->guardian->id, $invoice->payer_id);
+        // Ann gets another legal guardian afterwards (P38, by the administration): the issued invoice stays with its payer.
+        $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Example', 'birth_date' => '1984-01-01', 'locale' => 'en']);
+        app(Guardianships::class)->change(Person::query()->findOrFail($ann->person_id), $robin, 'admin');
+        $this->assertSame($this->guardian->id, $invoice->refresh()->payer_id);
         $user = self::loginAddress($this->guardian->id, 'alex@example.org');
         $other = self::loginAddress(Person::factory()->create()->id, 'other@example.org');
         $coGuardian = self::loginAddress($robin->id, 'robin@example.org');

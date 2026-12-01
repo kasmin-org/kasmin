@@ -9,6 +9,7 @@ use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\Logins;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
+use App\Support\People\Guardianships;
 use Database\Factories\PersonFactory;
 use Filament\Models\Contracts\FilamentUser;
 use Filament\Models\Contracts\HasName;
@@ -20,7 +21,6 @@ use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Concerns\HasUlids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
-use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Foundation\Auth\Access\Authorizable;
@@ -44,7 +44,6 @@ use Illuminate\Support\Facades\DB;
  * @property string|null $postal_code
  * @property string|null $city
  * @property string|null $country two letters (ISO 3166)
- * @property int|null $payer_id the paying legal guardian of a child (R2); see Guardianships::payerOf()
  * @property string|null $two_factor_secret encrypted secret of the authenticator app
  * @property Carbon|null $two_factor_confirmed_at
  * @property Carbon|null $last_login_at
@@ -226,13 +225,14 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
     }
 
     /**
-     * Legal guardians of this person (ended guardianships are left out, PE05).
+     * The legal guardian of this person (P38, 0.44: at most one runs; ended guardianships are left out, PE05). A relation
+     * of many for the history table and for queries (whereHas, with); legalGuardian() gives the one person.
      *
      * @return BelongsToMany<Person, $this>
      */
     public function guardians(): BelongsToMany
     {
-        return $this->belongsToMany(Person::class, 'guardianships', 'child_id', 'guardian_id')->withPivot(['starts_on', 'ends_on', 'emergency_sort'])->withTimestamps()
+        return $this->belongsToMany(Person::class, 'guardianships', 'child_id', 'guardian_id')->withPivot(['starts_on', 'ends_on'])->withTimestamps()
             ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', now()->toDateString()));
     }
 
@@ -247,14 +247,10 @@ class Person extends Model implements AuthenticatableContract, AuthorizableContr
             ->where(fn ($q) => $q->whereNull('guardianships.ends_on')->orWhereDate('guardianships.ends_on', '>=', now()->toDateString()));
     }
 
-    /**
-     * The paying legal guardian as stored; Guardianships::payerOf() checks that it is still a legal guardian.
-     *
-     * @return BelongsTo<Person, $this>
-     */
-    public function payer(): BelongsTo
+    /** The legal guardian of this person, or null (it then pays for itself): see Guardianships::guardianOf(). */
+    public function legalGuardian(): ?Person
     {
-        return $this->belongsTo(Person::class, 'payer_id');
+        return Guardianships::guardianOf($this);
     }
 
     /**

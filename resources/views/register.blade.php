@@ -18,6 +18,8 @@
         </div>
         <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('auth_link.email') }}</span>
             <input type="email" name="email" required maxlength="254" value="{{ old('email') }}" autocomplete="email" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
+        {{-- The minimum age of the sign-up form (B1): a tick, as the form has no date of birth. --}}
+        @if (($form ?? null) !== null && \App\Support\Events\PublicForms::asksAgeConfirmation($form))<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="age_confirmed" value="1" required class="mt-1" @checked(old('age_confirmed'))> <span>{{ __('public.age_confirmation', ['age' => \App\Support\Events\PublicForms::minimumAge($form)]) }}</span></label>@endif
         <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="privacy" value="1" required class="mt-1"> <span>{{ __('portal.privacy_consent') }}</span></label>
         @if ($askNewsletter)<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="newsletter" value="1" class="mt-1"> <span>{{ __('public.newsletter_consent') }}</span></label>@endif
         <x-proof-of-work />

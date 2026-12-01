@@ -61,10 +61,12 @@ class PublicController extends Controller
             'fields' => ($this->forms->questions($form)->fields ?? collect())->map(fn (FormField $f) => $f->asAsked())->map(fn (FormField $f) => ['key' => $f->key, 'type' => $f->type, 'label' => $f->label, 'help' => $f->help, 'required' => $f->required, 'choices' => $f->choices()])->values()->all(),
             // V3: the text of the required consent (membership_consent) when the role makes people members for the duration.
             'membership_consent' => $this->consent($form),
-            // V9: the address (no, optional, required: street, postal_code, city, country) and, for people born after this day,
-            // a legal guardian (guardian_first_name, guardian_last_name, guardian_email, guardian_consent); null: none asked.
+            // V9: the address (no, optional, required: street, postal_code, city, country).
             'ask_address' => $form->asksAddress() ? $form->ask_address : 'no',
-            'minors_born_after' => PublicForms::asksGuardian($form) ? PublicForms::minorsBornAfter()->toDateString() : null]]);
+            // B1: the minimum age (0: everybody). Younger people are refused (422, error too_young: their legal guardian registers
+            // them in the portal, login_url); a form without a date of birth needs age_confirmed instead.
+            'min_age' => PublicForms::minimumAge($form), 'asks_birth_date' => PublicForms::asksBirthDate($form),
+            'asks_age_confirmation' => PublicForms::asksAgeConfirmation($form), 'login_url' => route('login')]]);
     }
 
     /**
@@ -82,10 +84,7 @@ class PublicController extends Controller
     #[BodyParameter('postal_code', 'Postal code.', type: 'string')]
     #[BodyParameter('city', 'Town.', type: 'string')]
     #[BodyParameter('country', 'Country in two letters, empty for the own country.', type: 'string')]
-    #[BodyParameter('guardian_first_name', 'A minor (born after minors_born_after): first name of the legal guardian.', type: 'string')]
-    #[BodyParameter('guardian_last_name', 'A minor: last name of the legal guardian.', type: 'string')]
-    #[BodyParameter('guardian_email', 'A minor: e-mail address of the legal guardian, who confirms by mail.', type: 'string')]
-    #[BodyParameter('guardian_consent', 'A minor: the legal guardian agrees to the registration and the processing of the data.', type: 'boolean')]
+    #[BodyParameter('age_confirmed', 'Required when the form names asks_age_confirmation (no date of birth): the person is at least min_age years old.', type: 'boolean')]
     #[BodyParameter('membership_consent', 'Required when the form names membership_consent (membership for the duration of the event).', type: 'boolean')]
     #[BodyParameter('pow', 'The solved proof of work (challenge of GET /public/forms/{slug}).', type: 'string')]
     public function submit(Request $request, string $slug): JsonResponse
@@ -93,8 +92,8 @@ class PublicController extends Controller
         $form = $this->find($slug);
         abort_unless($form->state() === 'open', 403, 'This form is closed.');
         $questions = $this->forms->questions($form);
-        // The same answers as the page of the form (V9): the address as the form says, the legal guardian of a minor.
-        $data = app(PublicFormController::class)->data($request, $questions, true, ! in_array($form->kind, ['newsletter', 'signup'], true), $form);
+        // The same answers as the page of the form: the address as the form says (V9), the minimum age (B1).
+        $data = app(PublicFormController::class)->data($request, $questions, true, PublicForms::asksBirthDate($form), $form);
         if (($consent = $this->consent($form)) !== null) {
             $request->validate(['membership_consent' => ['accepted']]);
             $data['membership_consent'] = $consent; // the text as it is shown (V3)

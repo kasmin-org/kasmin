@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_guardians')]
-#[Description('The legal guardians of a person (ended guardianships are left out).')]
+#[Description('The legal guardian of a person (every child has exactly one; it registers, pays and sees the child in the portal): id, name and since when; null for a person without one, who pays for itself.')]
 #[IsReadOnly]
 class ListGuardians extends ApiTool
 {

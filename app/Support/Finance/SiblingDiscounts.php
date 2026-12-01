@@ -9,8 +9,8 @@ use App\Support\People\Children;
 use Illuminate\Support\Collection;
 
 /**
- * Sibling and role discounts of one family in one event (SD01–SD09). The family is everybody linked through legal
- * guardians (R2); without children and legal guardians (V6) there is no sibling discount, only role discounts.
+ * Sibling and role discounts of one family in one event (SD01–SD09). The family is a legal guardian and its children
+ * (P38); without children and legal guardians (V6) there is no sibling discount, only role discounts.
  *
  * - staggered: discount per sibling position (2nd child 1×, 3rd child 2× …) up to the cap position;
  * - all: every child gets the same discount once at least N children take part;

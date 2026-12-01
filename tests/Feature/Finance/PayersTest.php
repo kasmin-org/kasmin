@@ -21,13 +21,12 @@ use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Tests\TestCase;
 
 /**
- * R2 (0.34): one invoice per paying person and instalment, the sibling discount counts the whole family (everybody linked
- * through legal guardians), whoever pays. Price 450, deposit 100 (not refundable), balance 350 (refundable until 30 days
+ * R2 (0.34), P38 (0.44): one invoice per paying person and instalment; the legal guardian of a child pays for it, and the
+ * sibling discount counts the children of the same legal guardian (the family). Price 450, deposit 100 (not refundable), balance 350 (refundable until 30 days
  * before) with a sibling discount of 20 per position (cap 3).
  */
 class PayersTest extends TestCase
@@ -39,8 +38,6 @@ class PayersTest extends TestCase
     private Person $alex;
 
     private Person $robin;
-
-    private Person $jo;
 
     protected function setUp(): void
     {
@@ -56,7 +53,6 @@ class PayersTest extends TestCase
         $this->event->installments()->create(['key' => 'balance', 'label' => ['en' => 'Balance'], 'kind' => 'rest', 'due_date' => '2027-06-01', 'refundable' => true, 'refund_until_days' => 30, 'discounts_apply' => true, 'sort' => 2]);
         $this->alex = $this->adult('Alex', 'Ash', ['street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT']);
         $this->robin = $this->adult('Robin', 'Birch', ['street' => 'Side street 2', 'postal_code' => '8010', 'city' => 'Graz', 'country' => 'AT']);
-        $this->jo = $this->adult('Jo', 'Cedar', []);
     }
 
     /** @param  array<string, string>  $address */
@@ -68,17 +64,11 @@ class PayersTest extends TestCase
         return $person;
     }
 
-    /**
-     * A child registered by the administration; the legal guardian linked first pays (R2).
-     *
-     * @param  list<Person>  $guardians
-     */
-    private function child(string $name, string $birth, array $guardians, bool $register = true): Person
+    /** A child registered by the administration; its legal guardian pays (P38). */
+    private function child(string $name, string $birth, Person $guardian, bool $register = true): Person
     {
         $child = Person::factory()->create(['first_name' => $name, 'last_name' => 'Ash', 'birth_date' => $birth, 'locale' => 'en']);
-        foreach ($guardians as $guardian) {
-            app(Guardianships::class)->add($child, $guardian, 'admin');
-        }
+        app(Guardianships::class)->add($child, $guardian, 'admin');
         if ($register) {
             $this->register($child);
         }
@@ -145,8 +135,8 @@ class PayersTest extends TestCase
 
     public function test_children_of_the_same_payer_share_one_invoice_per_instalment(): void
     {
-        $kim = $this->child('Kim', '2014-01-01', [$this->alex]);
-        $sam = $this->child('Sam', '2016-01-01', [$this->alex, $this->robin]); // Robin is a legal guardian too, but Alex pays
+        $kim = $this->child('Kim', '2014-01-01', $this->alex);
+        $sam = $this->child('Sam', '2016-01-01', $this->alex);
         $this->register($this->alex, 'helper'); // what Alex pays for himself is on the same invoice
 
         $this->assertSame(1, $this->invoiceRun('deposit'));
@@ -159,63 +149,49 @@ class PayersTest extends TestCase
 
         $deposit = $this->invoiceOf($this->alex, 'deposit') ?? throw new RuntimeException('no invoice');
         $this->assertSame([30000, 'Alex Ash', "Main street 1\n1010 Vienna"], [$deposit->total_cents, $deposit->payer_name, $deposit->payer_address]);
-        $this->assertNull($this->invoiceOf($this->robin, 'deposit'), 'a legal guardian who does not pay gets no invoice');
+        $this->assertNull($this->invoiceOf($this->robin, 'deposit'), 'nobody else gets an invoice');
         $this->assertEqualsCanonicalizing([$kim->id, $sam->id, $this->alex->id], $deposit->lines->pluck('person_id')->all());
     }
 
-    /** @return array<string, array{0: string}> */
-    public static function families(): array
+    public function test_children_of_different_legal_guardians_are_different_families(): void
     {
-        return ['Sam is a child of Alex and Robin' => ['child of both'], 'half siblings through Jo' => ['half siblings']];
-    }
-
-    #[DataProvider('families')]
-    public function test_different_payers_in_one_family_get_own_invoices_and_the_sibling_discount_counts_the_whole_family(string $family): void
-    {
-        if ($family === 'child of both') {
-            $kim = $this->child('Kim', '2014-01-01', [$this->alex]);
-            $sam = $this->child('Sam', '2016-01-01', [$this->alex, $this->robin]);
-            app(Guardianships::class)->setPayer($sam, $this->robin, 'admin');
-        } else {
-            $kim = $this->child('Kim', '2014-01-01', [$this->alex, $this->jo]);
-            $sam = $this->child('Sam', '2016-01-01', [$this->robin, $this->jo]);
-        }
-        $this->assertSame([$this->alex->id, $this->robin->id], [Guardianships::payerOf($kim)?->id, Guardianships::payerOf($sam)?->id]);
+        // P38: the family is a legal guardian and its children – no patchwork across legal guardians any more.
+        $kim = $this->child('Kim', '2014-01-01', $this->alex);
+        $sam = $this->child('Sam', '2016-01-01', $this->robin);
+        $lou = $this->child('Lou', '2017-01-01', $this->robin);
+        $this->assertSame([$this->alex->id, $this->robin->id], [Guardianships::guardianOf($kim)?->id, Guardianships::guardianOf($sam)?->id]);
 
         $this->assertSame(2, $this->invoiceRun('deposit'));
         $this->assertSame(2, $this->invoiceRun('balance'));
-        $this->assertSame(['Alex' => ['Kim' => 10000], 'Robin' => ['Sam' => 10000]], $this->billed('deposit'));
-        // Kim is the oldest child of the family and pays the full price; Sam gets the discount of the 2nd child on Robin's invoice.
-        $this->assertSame(['Alex' => ['Kim' => 35000], 'Robin' => ['Sam' => 33000]], $this->billed('balance'));
+        $this->assertSame(['Alex' => ['Kim' => 10000], 'Robin' => ['Lou' => 10000, 'Sam' => 10000]], $this->billed('deposit'));
+        // Kim is the only child of Alex: full price. Sam is the oldest child of Robin (full price), Lou the 2nd (−20).
+        $this->assertSame(['Alex' => ['Kim' => 35000], 'Robin' => ['Lou' => 33000, 'Sam' => 35000]], $this->billed('balance'));
         $robins = $this->invoiceOf($this->robin, 'balance') ?? throw new RuntimeException('no invoice');
-        $line = $robins->lines->sole();
-        $this->assertSame([2000, 'sibling', 2], [$line->discount_cents, $line->discount_kind, $line->discount_position]);
+        $line = $robins->lines->firstWhere('person_id', $lou->id);
+        $this->assertSame([2000, 'sibling', 2], [$line?->discount_cents, $line?->discount_kind, $line?->discount_position]);
         $this->assertSame("Side street 2\n8010 Graz", $robins->payer_address, 'the address of the payer');
 
-        // Kim cancels: Sam is the first child now – the correction is proposed for the other payer's invoice too.
+        // Sam cancels: Lou is the first child of Robin now – the correction is proposed; Alex's invoice stays.
         $this->issueAll('balance');
-        $alex = $this->invoiceOf($this->alex, 'balance') ?? throw new RuntimeException('no invoice');
-        $robin = $this->invoiceOf($this->robin, 'balance') ?? throw new RuntimeException('no invoice');
-        app(Registrations::class)->cancel(Participation::query()->where('person_id', $kim->id)->firstOrFail()->load('event'));
-        $proposals = $this->proposals();
-        sort($proposals);
-        $this->assertSame([[$alex->id, 35000, 0], [$robin->id, 33000, 35000]], $proposals);
+        app(Registrations::class)->cancel(Participation::query()->where('person_id', $sam->id)->firstOrFail()->load('event'));
+        $this->assertSame([[$robins->id, 68000, 35000]], $this->proposals());
     }
 
-    public function test_a_child_whose_payer_changes_after_the_invoice_is_not_invoiced_twice(): void
+    public function test_a_child_whose_legal_guardian_changes_after_the_invoice_is_not_invoiced_twice(): void
     {
-        $this->child('Kim', '2014-01-01', [$this->alex]);
-        $sam = $this->child('Sam', '2016-01-01', [$this->alex, $this->robin]);
+        $this->child('Kim', '2014-01-01', $this->alex);
+        $sam = $this->child('Sam', '2016-01-01', $this->alex);
         $this->invoiceRun('deposit');
         $this->issueAll('deposit');
         $deposit = $this->invoiceOf($this->alex, 'deposit') ?? throw new RuntimeException('no invoice');
 
-        app(Guardianships::class)->setPayer($sam, $this->robin, 'admin');
+        // P38: the administration changes the legal guardian; issued invoices stay, the next ones go to the new one.
+        $this->assertTrue(app(Guardianships::class)->change($sam, $this->robin, 'admin'));
         $this->assertSame(0, $this->invoiceRun('deposit'), 'Sam is on a valid invoice of the instalment already');
         $this->assertSame([], $this->proposals(), 'no change of the invoice that was sent: no splitting');
 
         // Robin gets an invoice for a child of his own – Sam does not move over to it.
-        $this->child('Lou', '2017-01-01', [$this->robin]);
+        $this->child('Lou', '2017-01-01', $this->robin);
         $this->assertSame(1, $this->invoiceRun('deposit'));
         $this->issueAll('deposit');
         $this->assertSame([], $this->proposals());
@@ -223,20 +199,42 @@ class PayersTest extends TestCase
         $this->assertSame(1, InvoiceLine::query()->where('person_id', $sam->id)->whereHas('invoice', fn ($q) => $q->where('installment_key', 'deposit')->where('type', 'invoice'))->count());
         $this->assertSame('issued', Invoice::query()->whereKey($deposit->id)->value('status'));
 
-        // The next instalment follows the new payer; the family is still one for the discount (Kim 1st, Sam 2nd, Lou 3rd).
+        // The next instalment follows the new legal guardian, and so does the family: Sam is Robin's 1st child, Lou the 2nd.
         $this->assertSame(2, $this->invoiceRun('balance'));
-        $this->assertSame(['Alex' => ['Kim' => 35000], 'Robin' => ['Lou' => 31000, 'Sam' => 33000]], $this->billed('balance'));
+        $this->assertSame(['Alex' => ['Kim' => 35000], 'Robin' => ['Lou' => 33000, 'Sam' => 35000]], $this->billed('balance'));
+    }
+
+    /**
+     * Issued invoices stay as they were issued: a change of the legal guardian afterwards proposes no correction – the sibling
+     * discount of Sam on Alex's invoice stays; only the next invoices count the new family.
+     */
+    public function test_a_change_of_the_legal_guardian_proposes_no_correction_of_an_issued_invoice(): void
+    {
+        $this->child('Kim', '2014-01-01', $this->alex);
+        $sam = $this->child('Sam', '2016-01-01', $this->alex);
+        $this->invoiceRun('balance');
+        $this->issueAll('balance');
+        $this->assertSame(['Alex' => ['Kim' => 35000, 'Sam' => 33000]], $this->billed('balance'));
+
+        $this->travel(2)->days();
+        $this->assertTrue(app(Guardianships::class)->change($sam, $this->robin, 'admin'));
+        $this->assertSame([], $this->proposals(), 'the issued invoice stays as it was issued');
+
+        // A cancellation still changes it: Sam cancels, Kim is the only child of the invoice anyway – Sam's line goes.
+        app(Registrations::class)->cancel(Participation::query()->where('person_id', $sam->id)->firstOrFail()->load('event'));
+        $invoice = $this->invoiceOf($this->alex, 'balance') ?? throw new RuntimeException('no invoice');
+        $this->assertSame([[$invoice->id, 68000, 35000]], $this->proposals());
     }
 
     public function test_a_newcomer_for_a_payer_with_an_invoice_is_added_by_a_correction(): void
     {
-        $this->child('Kim', '2014-01-01', [$this->alex]);
+        $this->child('Kim', '2014-01-01', $this->alex);
         $this->invoiceRun('deposit');
         $this->issueAll('deposit');
         $deposit = $this->invoiceOf($this->alex, 'deposit') ?? throw new RuntimeException('no invoice');
         app(Payments::class)->record($deposit, 10000, Carbon::now());
 
-        $this->child('Sam', '2016-01-01', [$this->alex]);
+        $this->child('Sam', '2016-01-01', $this->alex);
         $this->assertSame(0, $this->invoiceRun('deposit'), 'no second invoice for Alex');
         $this->assertSame([[$deposit->id, 10000, 20000]], $this->proposals());
 
@@ -249,8 +247,8 @@ class PayersTest extends TestCase
 
     public function test_without_children_and_legal_guardians_there_is_no_sibling_discount(): void
     {
-        $this->child('Kim', '2014-01-01', [$this->alex]);
-        $this->child('Sam', '2016-01-01', [$this->alex]);
+        $this->child('Kim', '2014-01-01', $this->alex);
+        $this->child('Sam', '2016-01-01', $this->alex);
         try {
             Children::set(false, 'test');
             $this->fail('switched off while legal guardians are linked');
@@ -272,8 +270,8 @@ class PayersTest extends TestCase
 
     public function test_a_credit_after_a_cancellation_belongs_to_the_payer_of_the_invoice(): void
     {
-        $this->child('Kim', '2014-01-01', [$this->alex]);
-        $sam = $this->child('Sam', '2016-01-01', [$this->alex, $this->robin]);
+        $this->child('Kim', '2014-01-01', $this->alex);
+        $sam = $this->child('Sam', '2016-01-01', $this->alex);
         $this->invoiceRun('balance');
         $this->issueAll('balance');
         $balance = $this->invoiceOf($this->alex, 'balance') ?? throw new RuntimeException('no invoice');
@@ -281,8 +279,8 @@ class PayersTest extends TestCase
         app(Payments::class)->record($balance, 68000, Carbon::now());
         $this->assertSame([$this->alex->id], Payment::query()->pluck('payer_id')->all());
 
-        // Robin pays for Sam from now on; Sam cancels. What Alex paid for Sam is Alex's credit.
-        app(Guardianships::class)->setPayer($sam, $this->robin, 'admin');
+        // Robin is the legal guardian of Sam from now on (P38); Sam cancels. What Alex paid for Sam is Alex's credit.
+        app(Guardianships::class)->change($sam, $this->robin, 'admin');
         app(Registrations::class)->cancel(Participation::query()->where('person_id', $sam->id)->firstOrFail()->load('event'), 'ill');
         $new = app(Corrections::class)->correct($this->fresh(), $balance, 'Sam cancelled') ?? throw new RuntimeException('no new invoice');
         $this->assertSame([$this->alex->id, 35000, 'paid'], [$new->payer_id, $new->total_cents, $new->status]);
@@ -302,9 +300,9 @@ class PayersTest extends TestCase
     {
         $type = MembershipType::query()->where('key', 'child')->firstOrFail();
         $type->update(['fee_cents' => 5000]);
-        $kim = $this->child('Kim', '2014-01-01', [$this->alex], register: false);
-        $sam = $this->child('Sam', '2016-01-01', [$this->alex, $this->robin], register: false);
-        $lou = $this->child('Lou', '2017-01-01', [$this->robin], register: false);
+        $kim = $this->child('Kim', '2014-01-01', $this->alex, register: false);
+        $sam = $this->child('Sam', '2016-01-01', $this->alex, register: false);
+        $lou = $this->child('Lou', '2017-01-01', $this->robin, register: false);
         $max = $this->adult('Max', 'Dale', []); // a member without legal guardians pays himself
         foreach ([$kim, $sam, $lou, $max] as $member) {
             $member->memberships()->create(['membership_type_id' => $type->id, 'starts_on' => '2027-01-01']);

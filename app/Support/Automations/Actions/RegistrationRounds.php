@@ -17,7 +17,7 @@ use App\Support\Settings;
 use Illuminate\Support\Collection;
 
 /**
- * RR01–RR03: offers of the active rounds, one per family (everybody linked through legal guardians). Accepting in the portal or – mode "payment" – paying the first
+ * RR01–RR03: offers of the active rounds, one per family (a legal guardian and its children, P38). Accepting in the portal or – mode "payment" – paying the first
  * instalment by the deadline takes the place; otherwise it goes on to the next ones.
  */
 class RegistrationRounds implements Action
@@ -102,7 +102,7 @@ class RegistrationRounds implements Action
     }
 
     /**
-     * Candidates of a round by family (everybody linked through legal guardians, R2); people of legal age on their own.
+     * Candidates of a round by family (a legal guardian and its children, P38); people of legal age on their own.
      *
      * @return Collection<string, Collection<int, Person>>
      */

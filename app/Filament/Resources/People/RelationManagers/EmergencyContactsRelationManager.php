@@ -17,8 +17,8 @@ use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Model;
 
 /**
- * Further emergency contacts of a person (R2): they apply to the person and to its children. The legal guardians of a
- * child are its emergency contacts anyway. Safety data, like the emergency list of an event: seen and changed with the
+ * Further emergency contacts of a person (R2): they apply to the person and to its children. The legal guardian of a
+ * child is its emergency contact anyway; the other legal guardian is entered here (P38). Safety data, like the emergency list of an event: seen and changed with the
  * right for safety data (view / edit).
  */
 class EmergencyContactsRelationManager extends RelationManager
@@ -46,6 +46,7 @@ class EmergencyContactsRelationManager extends RelationManager
             TextInput::make('name')->label(__('forms.contact_name'))->required()->maxLength(120),
             TextInput::make('relation')->label(__('forms.contact_relation'))->maxLength(60),
             TextInput::make('phone')->label(__('forms.contact_phone'))->tel()->required()->maxLength(40),
+            TextInput::make('email')->label(__('forms.contact_email'))->email()->maxLength(254),
             TextInput::make('note')->label(__('forms.contact_note'))->maxLength(250),
         ]);
     }
@@ -55,7 +56,8 @@ class EmergencyContactsRelationManager extends RelationManager
         return $table->modelLabel(__('people.emergency.singular'))->pluralModelLabel(__('people.emergency.plural'))->reorderable('sort')->defaultSort('sort')->columns([
             TextColumn::make('name')->label(__('forms.contact_name')),
             TextColumn::make('relation')->label(__('forms.contact_relation'))->placeholder('–'),
-            TextColumn::make('phone')->label(__('forms.contact_phone')),
+            TextColumn::make('phone')->label(__('forms.contact_phone'))->placeholder('–'),
+            TextColumn::make('email')->label(__('forms.contact_email'))->placeholder('–'),
             TextColumn::make('note')->label(__('forms.contact_note'))->placeholder('–'),
         ])->headerActions([
             CreateAction::make()->label(__('people.emergency.add'))

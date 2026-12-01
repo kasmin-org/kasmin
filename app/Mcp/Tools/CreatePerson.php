@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('create_person')]
-#[Description('Creates a person (optionally a child with up to two legal guardians, who get their own records and logins). Recorded as an import batch that can be rolled back.')]
+#[Description('Creates a person (optionally a child with its legal guardian, who gets its own record and login; every child has exactly one legal guardian, a second one given as guardian2_… becomes an emergency contact of the child). Recorded as an import batch that can be rolled back.')]
 class CreatePerson extends ApiTool
 {
     public const ENDPOINT = ['POST', '/people'];
@@ -35,10 +35,14 @@ class CreatePerson extends ApiTool
             'birth_date' => $schema->string()->description('date of birth YYYY-MM-DD'),
             'email' => $schema->string()->description('e-mail of the person (adults)'),
             'phone' => $schema->string()->description('phone'),
-            'guardian1_first_name' => $schema->string()->description('first legal guardian, first name'),
-            'guardian1_last_name' => $schema->string()->description('first legal guardian, last name'),
-            'guardian1_email' => $schema->string()->description('first legal guardian, e-mail'),
-            'guardian1_phone' => $schema->string()->description('first legal guardian, phone'),
+            'guardian1_first_name' => $schema->string()->description('legal guardian of a child, first name'),
+            'guardian1_last_name' => $schema->string()->description('legal guardian, last name'),
+            'guardian1_email' => $schema->string()->description('legal guardian, e-mail'),
+            'guardian1_phone' => $schema->string()->description('legal guardian, phone'),
+            'guardian2_first_name' => $schema->string()->description('second legal guardian of the row, first name: becomes an emergency contact of the child, without access'),
+            'guardian2_last_name' => $schema->string()->description('second legal guardian, last name'),
+            'guardian2_email' => $schema->string()->description('second legal guardian, e-mail'),
+            'guardian2_phone' => $schema->string()->description('second legal guardian, phone'),
             'street' => $schema->string()->description('street'),
             'postal_code' => $schema->string()->description('postcode'),
             'city' => $schema->string()->description('city'),

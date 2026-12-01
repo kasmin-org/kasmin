@@ -29,6 +29,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
 use App\Support\Mail\MailLinks;
+use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -113,7 +114,7 @@ class ApiParityTest extends TestCase
         }
         // Reading is not enough to write.
         $read = $this->token(['people:read', 'events:read', 'finance:read', 'mail:read', 'automations:read', 'audit:read', 'health:read']);
-        foreach ([['patch', "/people/$p"], ['put', "/people/$p/payer"], ['put', "/people/$p/emergency-contacts"], ['post', "/people/$p/memberships"], ['post', '/duplicates/merge'],
+        foreach ([['patch', "/people/$p"], ['put', "/people/$p/guardian"], ['put', "/people/$p/emergency-contacts"], ['post', "/people/$p/memberships"], ['post', '/duplicates/merge'],
             ['post', "/people/$p/roles"], ['delete', "/people/$p/roles/1"], ['post', "/events/$e/offers"], ['post', '/event-series'], ['put', "/events/$e/rounds"], ['post', "/events/$e/documents"], ['post', '/event-templates'], ['delete', '/event-documents/1'], ['post', "/events/$e/divisions"], ['delete', '/units/1'],
             ['post', '/invoices/1/issue'], ['post', '/invoices/1/cancel'], ['post', '/payments/1/assign'], ['post', '/refunds/1/done'], ['post', '/mail-templates/invoice/versions/1/restore'],
             ['post', '/sender-profiles'], ['post', '/public-submissions/1/accept'], ['post', "/people/$p/anonymise"], ['post', '/automations'], ['delete', '/automations/deposit_invoices'],
@@ -373,7 +374,7 @@ class ApiParityTest extends TestCase
         $this->withToken($this->token(['health:read']))->getJson("$url/medical")->assertForbidden();
     }
 
-    public function test_address_paying_legal_guardian_and_emergency_contacts(): void
+    public function test_address_legal_guardian_and_emergency_contacts(): void
     {
         $token = $this->token(['people:read', 'people:write', 'health:read', 'health:write']);
         $reader = $this->token(['people:read', 'health:read']);
@@ -387,63 +388,60 @@ class ApiParityTest extends TestCase
         $this->withToken($token)->patchJson($url, ['country' => 'AUT'])->assertUnprocessable()->assertJsonValidationErrors('country');
         $this->withToken($token)->patchJson($url, ['street' => 'Oak Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'at'])->assertOk();
         $this->withToken($reader)->getJson($url)->assertOk()->assertJsonPath('data.address', ['street' => 'Oak Lane 1', 'postal_code' => '1010', 'city' => 'Vienna', 'country' => 'AT'])
-            ->assertJsonPath('data.payer', null)->assertJsonMissingPath('data.families');
+            ->assertJsonPath('data.legal_guardian', null)->assertJsonMissingPath('data.families')->assertJsonMissingPath('data.payer');
         $this->withToken($token)->patchJson($url, ['city' => null])->assertOk();
         $this->assertSame(['Oak Lane 1', null, false], [$alex->refresh()->street, $alex->city, $alex->hasAddress()]);
         $this->withToken($reader)->patchJson($url, ['city' => 'Graz'])->assertForbidden();
 
-        // The first legal guardian pays; another legal guardian of the child can be chosen, nobody else.
+        // Exactly one legal guardian (P38), who pays; only the administration changes it (PUT /people/{id}/guardian).
         $guardians = "/api/v1/people/{$ann->public_id}/guardians";
-        $this->withToken($token)->postJson($guardians, ['guardian' => $alex->public_id])->assertCreated()->assertJsonPath('data', [['id' => $alex->public_id, 'name' => 'Alex Ash', 'pays' => true]]);
-        $this->withToken($token)->postJson($guardians, ['guardian' => $robin->public_id])->assertCreated()
-            ->assertJsonPath('data', [['id' => $alex->public_id, 'name' => 'Alex Ash', 'pays' => true], ['id' => $robin->public_id, 'name' => 'Robin Birch', 'pays' => false]]);
-        $this->withToken($reader)->getJson("/api/v1/people/{$ann->public_id}")->assertOk()->assertJsonPath('data.payer', ['id' => $alex->public_id, 'name' => 'Alex Ash']);
-        $payer = "/api/v1/people/{$ann->public_id}/payer";
-        $this->withToken($token)->putJson($payer, [])->assertUnprocessable()->assertJsonValidationErrors('payer');
-        $this->withToken($token)->putJson($payer, ['payer' => $this->owner->public_id])->assertUnprocessable()->assertJsonPath('message', __('people.payer.not_a_guardian'));
-        $this->withToken($token)->putJson($payer, ['payer' => $ann->public_id])->assertUnprocessable();
-        $this->withToken($reader)->putJson($payer, ['payer' => $robin->public_id])->assertForbidden();
-        $this->assertSame($alex->id, $ann->refresh()->payer_id);
-        $this->withToken($token)->putJson($payer, ['payer' => $robin->public_id])->assertOk()->assertJsonPath('data.0.pays', false)->assertJsonPath('data.1.pays', true);
-        $this->withToken($token)->putJson($payer, ['payer' => $robin->public_id])->assertOk(); // the same payer is no change
-        $this->assertSame($robin->id, $ann->refresh()->payer_id);
-        $this->assertSame(1, AuditEvent::query()->where('action', 'payer.changed')->where('actor_type', 'api')->count());
+        $this->withToken($token)->postJson($guardians, ['guardian' => $alex->public_id])->assertCreated()->assertJsonPath('data', ['id' => $alex->public_id, 'name' => 'Alex Ash', 'since' => null]);
+        $this->withToken($token)->postJson($guardians, ['guardian' => $robin->public_id])->assertUnprocessable()->assertJsonPath('message', __('people.guardianship.taken', ['name' => 'Alex Ash']));
+        $this->withToken($reader)->getJson("/api/v1/people/{$ann->public_id}")->assertOk()->assertJsonPath('data.legal_guardian', ['id' => $alex->public_id, 'name' => 'Alex Ash']);
+        $change = "/api/v1/people/{$ann->public_id}/guardian";
+        $this->withToken($token)->putJson($change, [])->assertUnprocessable()->assertJsonValidationErrors('guardian');
+        $this->withToken($token)->putJson($change, ['guardian' => $ann->public_id])->assertUnprocessable();
+        $this->withToken($reader)->putJson($change, ['guardian' => $robin->public_id])->assertForbidden();
+        $this->withToken($token)->putJson("/api/v1/people/{$ann->public_id}/payer", ['payer' => $robin->public_id])->assertNotFound(); // gone in 0.44
+        $this->withToken($token)->putJson($change, ['guardian' => $robin->public_id])->assertOk()->assertJsonPath('data.id', $robin->public_id);
+        $this->withToken($token)->putJson($change, ['guardian' => $robin->public_id])->assertOk(); // the same legal guardian is no change
+        $this->assertSame($robin->id, Guardianships::guardianId($ann->id));
+        $this->assertSame(1, AuditEvent::query()->where('action', 'guardian.changed')->where('actor_type', 'api')->count());
+        $this->withToken($reader)->getJson($guardians)->assertOk()->assertJsonPath('data.id', $robin->public_id);
 
-        // Emergency contacts: the legal guardians first, then the further contacts of the child and of its legal guardians.
-        $alex->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 00', 'is_primary' => true]);
-        $contacts = "/api/v1/people/{$alex->public_id}/emergency-contacts";
+        // Emergency contacts: the legal guardian first, then the further contacts of the child and of its legal guardian.
+        $robin->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 555 00', 'is_primary' => true]);
+        $contacts = "/api/v1/people/{$robin->public_id}/emergency-contacts";
         $this->withToken($token)->putJson($contacts, [])->assertUnprocessable()->assertJsonValidationErrors('contacts');
         $this->withToken($token)->putJson($contacts, ['contacts' => [['name' => 'Olive Oak']]])->assertUnprocessable()->assertJsonValidationErrors('contacts.0.phone');
         $this->withToken($token)->putJson($contacts, ['contacts' => array_fill(0, 11, ['name' => 'Olive Oak', 'phone' => '1'])])->assertUnprocessable()->assertJsonValidationErrors('contacts');
         $this->withToken($reader)->putJson($contacts, ['contacts' => []])->assertForbidden();
         $this->withToken($token)->putJson($contacts, ['contacts' => [['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01'], ['name' => 'Cleo Cedar', 'phone' => '+43 1 555 03', 'note' => 'neighbour']]])
-            ->assertOk()->assertJsonPath('data.own', [['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'note' => null], ['name' => 'Cleo Cedar', 'relation' => null, 'phone' => '+43 1 555 03', 'note' => 'neighbour']]);
+            ->assertOk()->assertJsonPath('data.own', [['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'email' => null, 'note' => null], ['name' => 'Cleo Cedar', 'relation' => null, 'phone' => '+43 1 555 03', 'email' => null, 'note' => 'neighbour']]);
         $this->assertSame('api', AuditEvent::query()->where('action', 'person.emergency_contacts_changed')->sole()->actor_type);
-        $ann->emergencyContacts()->create(['name' => 'Dana Dogwood', 'phone' => '+43 1 555 04', 'sort' => 0]);
+        // The previous legal guardian as an emergency contact of the child (with an e-mail address).
+        $ann->emergencyContacts()->create(['name' => 'Alex Ash', 'relation' => __('forms.legal_guardian'), 'phone' => '+43 1 555 04', 'email' => 'alex@example.org', 'sort' => 0]);
         $this->withToken($reader)->getJson("/api/v1/people/{$ann->public_id}/emergency-contacts")->assertOk()
-            ->assertJsonPath('data.own', [['name' => 'Dana Dogwood', 'relation' => null, 'phone' => '+43 1 555 04', 'note' => null]])
+            ->assertJsonPath('data.own', [['name' => 'Alex Ash', 'relation' => __('forms.legal_guardian'), 'phone' => '+43 1 555 04', 'email' => 'alex@example.org', 'note' => null]])
             ->assertJsonPath('data.all', [
-                ['name' => 'Alex Ash', 'relation' => __('forms.legal_guardian'), 'phone' => '+43 1 555 00', 'note' => ''],
-                ['name' => 'Robin Birch', 'relation' => __('forms.legal_guardian'), 'phone' => '', 'note' => ''],
-                ['name' => 'Dana Dogwood', 'relation' => '', 'phone' => '+43 1 555 04', 'note' => ''],
-                ['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'note' => ''],
-                ['name' => 'Cleo Cedar', 'relation' => '', 'phone' => '+43 1 555 03', 'note' => 'neighbour'],
+                ['name' => 'Robin Birch', 'relation' => __('forms.legal_guardian'), 'phone' => '+43 1 555 00', 'email' => '', 'note' => ''],
+                ['name' => 'Alex Ash', 'relation' => __('forms.legal_guardian'), 'phone' => '+43 1 555 04', 'email' => 'alex@example.org', 'note' => ''],
+                ['name' => 'Olive Oak', 'relation' => 'aunt', 'phone' => '+43 1 555 01', 'email' => '', 'note' => ''],
+                ['name' => 'Cleo Cedar', 'relation' => '', 'phone' => '+43 1 555 03', 'email' => '', 'note' => 'neighbour'],
             ]);
         $this->withToken($this->token(['events:read']))->getJson("/api/v1/people/{$ann->public_id}/emergency-contacts")->assertForbidden();
         // Safety data like the emergency list: people:read alone is not enough.
         $this->withToken($this->token(['people:read']))->getJson("/api/v1/people/{$ann->public_id}/emergency-contacts")->assertForbidden();
         $this->withToken($this->token(['people:read', 'people:write']))->putJson($contacts, ['contacts' => []])->assertForbidden();
         $this->withToken($token)->putJson($contacts, ['contacts' => []])->assertOk()->assertJsonPath('data.own', []);
-        $this->assertSame(0, $alex->emergencyContacts()->count());
+        $this->assertSame(0, $robin->emergencyContacts()->count());
 
-        // Ending the guardianship of the paying legal guardian: the next one pays, the guardian stays a person.
-        $this->withToken($token)->deleteJson("$guardians/{$robin->public_id}")->assertOk()->assertJsonPath('data', [['id' => $alex->public_id, 'name' => 'Alex Ash', 'pays' => true]]);
-        $this->assertSame($alex->id, $ann->refresh()->payer_id);
-        $this->withToken($token)->putJson($payer, ['payer' => $robin->public_id])->assertUnprocessable();
+        // Ending the guardianship: the child has none any more, the legal guardian stays a person.
+        $this->withToken($token)->deleteJson("$guardians/{$alex->public_id}")->assertNotFound(); // not its legal guardian any more
+        $this->withToken($token)->deleteJson("$guardians/{$robin->public_id}")->assertOk()->assertJsonPath('data', null);
         $this->assertTrue(Person::query()->whereKey($robin->id)->exists());
 
         // Without children and legal guardians (global setting use_children) nobody becomes a legal guardian.
-        $this->withToken($token)->deleteJson("$guardians/{$alex->public_id}")->assertOk()->assertJsonPath('data', []);
         Settings::set('use_children', '0');
         $this->withToken($token)->postJson($guardians, ['guardian' => $alex->public_id])->assertUnprocessable()->assertJsonPath('message', __('people.children_switch.off'));
         $this->assertSame(0, $ann->guardians()->count());

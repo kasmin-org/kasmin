@@ -27,7 +27,6 @@ use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
-use Illuminate\Support\Facades\DB;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -333,23 +332,22 @@ class FinanceRulesTest extends TestCase
 
     public function test_the_sibling_discount_counts_the_family_on_the_first_day_of_the_event(): void
     {
-        // Kim is the child of Alex and Robin, Sam of Alex only, Lou of Robin only: one family of three children.
-        $kim = $this->child('Kim', '2014-01-01');
-        $this->child('Sam', '2015-01-01');
+        // Kim, Sam and Lou are children of Alex: one family of three children (P38).
+        $this->child('Kim', '2014-01-01');
+        $sam = $this->child('Sam', '2015-01-01');
+        $this->child('Lou', '2016-01-01');
         $robin = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Ash', 'birth_date' => '1984-01-01', 'locale' => 'en']);
-        app(Guardianships::class)->add($kim->person ?? throw new RuntimeException, $robin, 'admin');
-        $lou = Person::factory()->create(['first_name' => 'Lou', 'last_name' => 'Ash', 'birth_date' => '2016-01-01']);
-        app(Guardianships::class)->add($lou, $robin, 'admin');
-        Participation::query()->create(['event_id' => $this->event->id, 'person_id' => $lou->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
         $event = Event::query()->findOrFail($this->event->id);
         $balance = $event->installments()->where('key', 'balance')->firstOrFail();
-        $robins = fn () => array_sum(array_column(app(Billing::class)->lines($event, $balance, app(Invoices::class)->pendingGroups($event, $balance)->get('payer:'.$robin->id) ?? throw new RuntimeException('no group'), 'en'), 'amount_cents'));
-        $before = $robins();
-        $this->assertSame(35000 - 4000, $before, 'Lou is the third child: 2 × 20.00');
-        // Robin's guardianship of Kim ends after the camp began (e.g. by a decision of the court): the discount stays.
-        DB::table('guardianships')->where(['guardian_id' => $robin->id, 'child_id' => $kim->person_id])->update(['ends_on' => '2027-08-03']);
+        $sum = fn (Person $payer) => array_sum(array_column(app(Billing::class)->lines($event, $balance, app(Invoices::class)->pendingGroups($event, $balance)->get('payer:'.$payer->id) ?? throw new RuntimeException('no group'), 'en'), 'amount_cents'));
+        $this->assertSame(35000 + 33000 + 31000, $sum($this->guardian), 'Sam the 2nd, Lou the 3rd child: 20.00 and 40.00 off');
+        // After the camp began, the administration changes Sam's legal guardian to Robin (e.g. by a decision of the court):
+        // the next invoice of Sam goes to Robin, and the discounts stay as on the first day of the camp.
+        $this->travelTo(Carbon::parse('2027-08-03 10:00'));
+        app(Guardianships::class)->change($sam->person ?? throw new RuntimeException, $robin, 'admin');
         $this->travelTo(Carbon::parse('2027-08-20 10:00'));
-        $this->assertSame($before, $robins(), 'the family on the first day of the event counts');
+        $this->assertSame(35000 + 31000, $sum($this->guardian), 'Lou stays the third child');
+        $this->assertSame(33000, $sum($robin), 'Sam stays the second child, on Robin\'s invoice');
     }
 
     public function test_numbers_per_year(): void

@@ -11,21 +11,117 @@ use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
 /**
- * Links child ↔ legal guardian and the paying legal guardian of a child (R2, 0.34), the same rules for the admin
- * interface, the portal, REST and MCP:
- * - at most max_guardians (global setting, 3 by default) running legal guardians per child; no exception per child;
- * - nobody is the legal guardian of itself or of its own legal guardian, and nobody gets legal guardians from the age at
- *   which guardianships end;
- * - every child has exactly one paying legal guardian: the first one linked (in the portal: who added or registered the
- *   child), changed by the administration or a legal guardian; when that guardianship ends, the next one pays.
+ * Links child ↔ legal guardian (P38, 0.44), the same rules for the admin interface, the portal, the import, REST and MCP:
+ * - every child has **exactly one** legal guardian in Kasmin: it registers, pays, changes the data and the safety sheet and
+ *   sees the child in the portal; the other legal guardian is an emergency contact of the child, without access;
+ * - only the administration changes the legal guardian of a child (change()): the child and its future invoices go to the
+ *   new person, issued invoices stay; the old guardianship ends yesterday, the new one starts today (audit log);
+ * - nobody is the legal guardian of itself or of its own legal guardian, and nobody gets a legal guardian from the age at
+ *   which guardianships end.
+ *
+ * The table guardianships keeps the history (ended guardianships, e.g. at the age limit or after a change); at most one
+ * guardianship of a child runs at a time.
+ *
+ *   before                       change(Sam, Robin)         after
+ *   Alex ── Sam (runs)           ───────────────────▶       Alex ─╳─ Sam (ended yesterday)
+ *                                                           Robin ── Sam (from today, pays from now on)
  */
 class Guardianships
 {
     /**
-     * Makes $guardian a legal guardian of $child. Returns false if it already is one. An ended guardianship of the same two
-     * people starts again.
+     * Makes $guardian the legal guardian of $child. Returns false if it is already. Refused while the child has another
+     * legal guardian: only the administration changes it (change()). An ended guardianship of the same two people starts
+     * again.
      */
     public function add(Person $child, Person $guardian, string $source): bool
+    {
+        $this->check($child, $guardian, $source);
+
+        return DB::transaction(function () use ($child, $guardian, $source) {
+            Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
+            $current = self::guardianId($child->id);
+            if ($current === $guardian->id) {
+                return false;
+            }
+            if ($current !== null) {
+                throw new RuntimeException((string) __('people.guardianship.taken', ['name' => Person::query()->find($current)?->fullName() ?? '?']));
+            }
+            $this->link($child, $guardian, null);
+            Audit::record('guardian.added', $guardian, null, ['child_id' => $child->id, 'children' => 1, 'source' => $source]);
+
+            return true;
+        });
+    }
+
+    /**
+     * The administration changes the legal guardian of a child (P38): the guardianship of the old one ends yesterday, the
+     * new one runs from today. Invoices issued so far stay with the old legal guardian; the next ones go to the new one.
+     * Returns false if $guardian is the legal guardian already. A child without a legal guardian simply gets one.
+     */
+    public function change(Person $child, Person $guardian, string $source): bool
+    {
+        $this->check($child, $guardian, $source);
+
+        return DB::transaction(function () use ($child, $guardian, $source) {
+            Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
+            $old = self::guardianId($child->id);
+            if ($old === $guardian->id) {
+                return false;
+            }
+            if ($old !== null) {
+                self::endRunning($child->id);
+            }
+            $this->link($child, $guardian, $old !== null ? now()->toDateString() : null);
+            Audit::record('guardian.changed', $child, ['guardian_id' => ['old' => $old, 'new' => $guardian->id]], ['source' => $source]);
+
+            return true;
+        });
+    }
+
+    /** Ends the guardianship today; both stay people. The child then pays for itself until it gets a legal guardian again. */
+    public function end(Person $child, Person $guardian, string $source): void
+    {
+        DB::transaction(function () use ($child, $guardian, $source) {
+            Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
+            DB::table('guardianships')->where(['guardian_id' => $guardian->id, 'child_id' => $child->id])
+                ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
+                ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
+            Audit::record('guardianship.ended', $child, null, ['reason' => $source, 'guardian_id' => $guardian->id]);
+        });
+    }
+
+    /**
+     * The legal guardian of a person – who registers it, pays for it and sees it in the portal; null for a person without
+     * one (it pays for itself).
+     */
+    public static function guardianOf(Person $child): ?Person
+    {
+        $id = self::guardianId($child->id);
+        if ($id === null) {
+            return null;
+        }
+        $loaded = $child->relationLoaded('guardians') ? $child->guardians->firstWhere('id', $id) : null;
+
+        return $loaded instanceof Person ? $loaded : Person::query()->find($id);
+    }
+
+    /** The id of the running legal guardian of a person, or null. */
+    public static function guardianId(int $childId): ?int
+    {
+        $id = DB::table('guardianships')->where('child_id', $childId)
+            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
+            ->orderByDesc('id')->value('guardian_id');
+
+        return $id !== null ? (int) $id : null;
+    }
+
+    /**
+     * The rules of every link, before the lock: not itself, not too old, never over somebody with an administrative role, and
+     * nobody but an administrator makes itself the legal guardian of a child (it would see the safety sheet in the portal) –
+     * in the admin interface, the import, REST and MCP alike. The portal is the exception: there a person adds its own new
+     * child (source "portal").
+     */
+    private function check(Person $child, Person $guardian, string $source): void
     {
         Children::ensureUsed();
         if ($guardian->is($child)) {
@@ -40,99 +136,27 @@ class Guardianships
         if ($person instanceof Person && ! $person->isAdministrator() && Permissions::administrative($child)) {
             throw new RuntimeException((string) __('roles.contact_protected'));
         }
-
-        return DB::transaction(function () use ($child, $guardian, $source) {
-            Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
-            if (self::active($guardian->id, $child->id)) {
-                return false;
-            }
-            if (self::active($child->id, $guardian->id)) {
-                throw new RuntimeException((string) __('people.guardianship.circle'));
-            }
-            if (count(self::guardianIds($child->id)) >= Settings::int('max_guardians')) {
-                throw new RuntimeException((string) __('people.guardianship.full', ['max' => Settings::int('max_guardians')]));
-            }
-            $pair = ['guardian_id' => $guardian->id, 'child_id' => $child->id];
-            DB::table('guardianships')->where($pair)->exists()
-                ? DB::table('guardianships')->where($pair)->update(['ends_on' => null, 'updated_at' => now()])
-                : DB::table('guardianships')->insert($pair + ['created_at' => now(), 'updated_at' => now()]);
-            self::repairPayer($child->refresh()); // the first legal guardian pays until somebody chooses another one
-            Audit::record('guardian.added', $guardian, null, ['child_id' => $child->id, 'children' => 1, 'source' => $source]);
-
-            return true;
-        });
-    }
-
-    /** Ends the guardianship today; the guardian stays a person. If it paid for the child, the next legal guardian pays. */
-    public function end(Person $child, Person $guardian, string $source): void
-    {
-        DB::transaction(function () use ($child, $guardian, $source) {
-            Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
-            DB::table('guardianships')->where(['guardian_id' => $guardian->id, 'child_id' => $child->id])
-                ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
-                ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
-            self::repairPayer($child->refresh());
-            Audit::record('guardianship.ended', $child, null, ['reason' => $source, 'guardian_id' => $guardian->id]);
-        });
-    }
-
-    /** Sets the paying legal guardian of a child: one of its running legal guardians. */
-    public function setPayer(Person $child, Person $payer, string $source): void
-    {
-        DB::transaction(function () use ($child, $payer, $source) {
-            Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
-            if (! self::active($payer->id, $child->id)) {
-                throw new RuntimeException((string) __('people.payer.not_a_guardian'));
-            }
-            $before = $child->payer_id;
-            if ((int) $before === $payer->id) {
-                return;
-            }
-            $child->forceFill(['payer_id' => $payer->id])->saveQuietly();
-            Audit::record('payer.changed', $child, ['payer_id' => ['old' => $before, 'new' => $payer->id]], ['source' => $source]);
-        });
-    }
-
-    /**
-     * The paying legal guardian of a child: the one stored, while it is a running legal guardian, else the legal guardian
-     * linked first; null for a person without legal guardians (it pays itself).
-     */
-    public static function payerOf(Person $child): ?Person
-    {
-        $ids = self::guardianIds($child->id);
-        if ($ids === []) {
-            return null;
+        if ($source !== 'portal' && $person instanceof Person && ! $person->isAdministrator() && $guardian->is($person)) {
+            throw new RuntimeException((string) __('people.guardianship.not_yourself'));
         }
-        $id = in_array((int) $child->payer_id, $ids, true) ? (int) $child->payer_id : $ids[0];
-
-        return $child->relationLoaded('payer') && $child->payer?->id === $id ? $child->payer : Person::query()->find($id);
     }
 
-    /** Stores the next legal guardian as payer when the stored one is no longer a legal guardian. */
-    public static function repairPayer(Person $child): void
+    /** Links the two (inside the transaction, with the child locked). */
+    private function link(Person $child, Person $guardian, ?string $startsOn): void
     {
-        $ids = self::guardianIds($child->id);
-        if ($child->payer_id !== null && in_array((int) $child->payer_id, $ids, true)) {
-            return;
+        if (self::guardianId($guardian->id) === $child->id) {
+            throw new RuntimeException((string) __('people.guardianship.circle'));
         }
-        $child->forceFill(['payer_id' => $ids[0] ?? null])->saveQuietly();
+        $pair = ['guardian_id' => $guardian->id, 'child_id' => $child->id];
+        DB::table('guardianships')->where($pair)->exists()
+            ? DB::table('guardianships')->where($pair)->update(['starts_on' => $startsOn, 'ends_on' => null, 'updated_at' => now()])
+            : DB::table('guardianships')->insert($pair + ['starts_on' => $startsOn, 'created_at' => now(), 'updated_at' => now()]);
     }
 
-    /**
-     * Running legal guardians of a person, in the order they were linked.
-     *
-     * @return list<int>
-     */
-    public static function guardianIds(int $childId): array
+    private static function endRunning(int $childId): void
     {
-        return array_values(DB::table('guardianships')->where('child_id', $childId)
+        DB::table('guardianships')->where('child_id', $childId)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
-            ->orderBy('id')->pluck('guardian_id')->map(fn ($id) => (int) $id)->all());
-    }
-
-    private static function active(int $guardianId, int $childId): bool
-    {
-        return DB::table('guardianships')->where(['guardian_id' => $guardianId, 'child_id' => $childId])
-            ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))->exists();
+            ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
     }
 }

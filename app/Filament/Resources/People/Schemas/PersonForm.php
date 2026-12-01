@@ -40,7 +40,7 @@ class PersonForm
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('admin.person.birth_date_hint')),
                 Select::make('gender')->label(__('admin.person.gender'))->options(__('admin.genders'))->placeholder('–'),
             ]),
-            // Address of the person (R2): a child takes the one of its paying legal guardian when it is created.
+            // Address of the person (R2): a child takes the one of its legal guardian when it is created.
             Section::make(__('admin.person.address'))->columns(4)->schema([
                 TextInput::make('street')->label(__('admin.person.street'))->maxLength(200)->columnSpan(2),
                 TextInput::make('postal_code')->label(__('admin.person.postal_code'))->maxLength(16)->regex('/^[A-Za-z0-9 -]+$/'),

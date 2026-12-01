@@ -11,7 +11,7 @@ use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 
 /**
- * Yearly membership fees (PR04) of the types valid for a year (types for the duration of an event never, V3), one invoice per paying person (R2: a child's paying legal guardian, else the member). A fee
+ * Yearly membership fees (PR04) of the types valid for a year (types for the duration of an event never, V3), one invoice per paying person (P38: a child's legal guardian, else the member). A fee
  * that was already invoiced as the deposit of an event of the same year is not invoiced again. In the year of joining the fee
  * follows the rule of the membership type, and the joining fee of the membership is charged in its yearly instalments as lines
  * of their own (V18, FirstYearFees).
@@ -111,9 +111,9 @@ class MembershipFees
         return $first === null || (int) $first === (int) $membership->id;
     }
 
-    /** The paying legal guardian of a member who has legal guardians, else the member. */
+    /** The legal guardian of a member who has one (P38), else the member. */
     private function payer(Person $person): Person
     {
-        return Guardianships::payerOf($person) ?? $person;
+        return Guardianships::guardianOf($person) ?? $person;
     }
 }

@@ -224,10 +224,10 @@ class Custom implements Action
         return $event === null ? null : $query->where('event_id', $event->id)->whereNotIn('status', ['cancelled', 'declined'])->first();
     }
 
-    /** Who the invoice draft goes to: the paying legal guardian of a child (R2), else the person itself. */
+    /** Who the invoice draft goes to: the legal guardian of a child (P38), else the person itself. */
     private function payer(Person $person): Person
     {
-        return Guardianships::payerOf($person) ?? $person;
+        return Guardianships::guardianOf($person) ?? $person;
     }
 
     /** @return list<array<string, mixed>> */

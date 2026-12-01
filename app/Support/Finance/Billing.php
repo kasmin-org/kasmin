@@ -19,9 +19,9 @@ use Illuminate\Support\Collection;
 /**
  * What a paying person has to pay for one instalment of an event: the single source for new invoices and corrections.
  *
- * Who pays (R2, 0.34): for a minor registered by legal guardians its paying legal guardian, otherwise the person itself.
- * Everything one person pays for in an event is one invoice per instalment. The sibling discount counts all children of
- * the family (everybody linked through legal guardians), whoever pays for them.
+ * Who pays (P38, 0.44): for a minor registered by its legal guardian that legal guardian, otherwise the person itself.
+ * Everything one person pays for in an event is one invoice per instalment. The sibling discount counts the children of
+ * the family – the children of the same legal guardian – as it was on the first day of the event.
  */
 class Billing
 {
@@ -42,12 +42,12 @@ class Billing
         return $person !== null && ! $participation->isOwn() && ! $adult;
     }
 
-    /** Who pays for a participation: its paying legal guardian (R2) or the person itself. */
+    /** Who pays for a participation: the legal guardian of the child (P38) or the person itself. */
     public static function payer(Participation $participation): ?Person
     {
         $person = $participation->person;
 
-        return $person !== null && self::byGuardian($participation) ? (Guardianships::payerOf($person) ?? $person) : $person;
+        return $person !== null && self::byGuardian($participation) ? (Guardianships::guardianOf($person) ?? $person) : $person;
     }
 
     /** The invoice group of a participation: the paying person. */
@@ -58,8 +58,8 @@ class Billing
 
     /**
      * The participations of the event that count for the sibling discount of these participants: the minors registered by
-     * legal guardians in the same families, whoever pays for them (R2). Without children and legal guardians (V6) there
-     * are no siblings.
+     * legal guardians in the same families (the children of one legal guardian, P38). Without children and legal guardians
+     * (V6) there are no siblings.
      *
      * @param  Collection<int, Participation>  $participations
      * @param  Collection<int, Participation>|null  $all  the invoiced participations of the event, if already loaded

@@ -6,6 +6,53 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-01
+
+### Changed
+
+- **BREAKING: exactly one legal guardian per child (P38).** The legal guardian registers the child, pays for it, changes its
+  data and safety sheet and sees it in the portal. If a child has two legal guardians in real life, the other one is an
+  **emergency contact** of the child (name, relation, phone, now also an e-mail address), without access. A family is a legal
+  guardian and its children: the sibling discount, the waitlist priority *Sibling takes part*, siblings in group divisions,
+  registration rounds, questions "once per family" and mails to families follow the children of the same legal guardian
+  (no patchwork families across several legal guardians any more). Documentation *Children and their legal guardian*
+  (`families.md`) rewritten, with examples, the change of a legal guardian and the upgrade.
+- **Changing the legal guardian – only by the administration:** person page of the child, section *Legal guardian* → *Change
+  the legal guardian*; REST `PUT /people/{id}/guardian`, MCP `change_guardian`. The old guardianship ends yesterday, the new one
+  runs from today; the child and its future invoices go to the new legal guardian, issued invoices (with their payments and
+  credits) stay; audit log *guardian.changed*. `POST /people/{id}/guardians` and the portal refuse a second legal guardian.
+  A change after an invoice was issued proposes no correction of it: an issued invoice is compared with the family of the day it
+  was issued. Nobody but an administrator makes itself the legal guardian of a child (admin interface, import; REST and MCP
+  tokens are administrators' anyway); in the portal a person still adds its own new child.
+- **BREAKING (API):** `GET|POST|DELETE /people/{id}/guardians` answer the legal guardian as one object (`id`, `name`, `since`) or
+  `null`, no list with `pays`; `GET /people/{id}` has `legal_guardian` instead of `legal_guardians` and `payer`; emergency
+  contacts have `email`. `PATCH /settings` refuses `max_guardians` (422). Public form API: `min_age`, `asks_birth_date`,
+  `asks_age_confirmation`, `login_url`, `age_confirmed`; `minors_born_after` and `guardian_…` are gone.
+- **BREAKING: minimum age for every public form (B1, B2).** *Minimum age* per form (0–99, 0 = everybody; new forms: the age at
+  which guardianships end, default 18). Whoever is younger is not taken: "Please let your legal guardian register you" with a link
+  to the login of the portal. Forms without a date of birth (newsletter, sign-up) ask for a tick "I am at least … years old".
+  Checked again when the address is confirmed. The forms list, `GET /public-forms` and MCP show `min_age`.
+- Import, REST `POST /people` and MCP `create_person`: `guardian1_…` is the legal guardian; `guardian2_…` becomes an emergency
+  contact of the child. Two records of a child with different legal guardians are not merged as duplicates.
+- The portal page *Emergency contacts* has the contacts of the legal guardian (*For me and all my children*) and those of each
+  child (*Only for …*, e.g. the other legal guardian).
+
+### Removed
+
+- **BREAKING:** choosing the paying legal guardian (*Pays*, *Pays from now on*, `PUT /people/{id}/payer`, MCP `set_payer`,
+  `people.payer_id`); invitations of further legal guardians in the portal and their links (`/guardian/{token}`); suggesting the
+  other legal guardians when a child is added; the setting *Legal guardians per child (at most)* (`max_guardians`); the order of
+  the legal guardians as emergency contacts; sharing answers only between children with exactly the same legal guardians.
+- **BREAKING:** minors naming a legal guardian on a public form, who confirmed by mail (0.37, V9), with its mail and page.
+
+### Upgrade
+
+- Children with several running legal guardians keep the paying one (else the one linked first); the others become emergency
+  contacts of the child (name, first phone, first e-mail address, relation "legal guardian"), their guardianship ends yesterday,
+  their own person and login stay. A system notification lists the children that were changed. Every existing public form gets
+  the minimum age *Guardianship ends at age*. Open invitations of further legal guardians and open confirmations of legal
+  guardians named on forms are dropped. The update runs outside of one transaction (SQLite rebuilds the table of people).
+
 ## [0.43.1] - 2026-12-01
 
 ### Fixed
@@ -1931,7 +1978,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.43.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.44.0...develop
+[0.44.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.44.0
 [0.43.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.43.1
 [0.43.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.43.0
 [0.42.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.42.0

@@ -7,20 +7,67 @@ details to every person: they appear on the person page, as a column and a filte
 export, as placeholders in mails, in the REST API and MCP, in the copy of a person's data and they are deleted when a
 person is anonymised.
 
-## Custom field or form?
+## What goes where – custom field or form?
 
 Kasmin has two ways to store more about a person, side by side:
 
 | | Custom field | Form (e.g. safety sheet) |
 |---|---|---|
-| For | plain details that are used a lot: member number, spirit name, plot, rank, size, "valid until" | confidential details: health, medication, allergies, emergency contacts, insurance |
+| For | plain details that are used a lot: member number, date of joining, T-shirt size, car, "valid until" | confidential details: health, medication, allergies, emergency contacts, consents for an emergency |
 | Stored | **unencrypted** | encrypted with the key of the installation |
+| Versions | one value; the audit log only names the changed field | **every saved version is kept**: who changed what and when |
+| Confirmation and status | none – a value is simply there or not | **confirmed** once a year or before an event; status *missing*, *expired*, *confirmed*, reminders and tasks in the portal |
 | Filter, column, export, mail | yes | no (only special lists of an event; never in mails) |
-| History | the audit log names the changed fields | every saved version is kept, confirmed once a year |
+| For whom | everybody or the members of some groups (section 15) | children, adults, everybody or the members of some groups ([Forms](forms.md#only-for-members-of-some-groups)) |
 | Who fills it in | the administration (person page, import, API); the person in the portal or in a form, where the field allows it | the person (adults) or the legal guardians (children) in the portal |
 
 **Rule of thumb:** whatever you would not write on a list that hangs on the wall of the camp kitchen belongs into a
 form, not into a custom field. Health data never go into a custom field.
+
+| Detail | Where | Why |
+|---|---|---|
+| Member number | **custom field** (automatic number) | given out by Kasmin, unique, needed in lists, mails, invoices and the export |
+| Date of joining | **custom field** (date) | a plain date; filter "members for 25 years", rules of groups |
+| T-shirt size | **custom field** (choice) | one value, needed as a column of the list of the camp and to order shirts |
+| Car (number plate, seats) | **custom field** (text), only for the team | needed for the plan of the drives; not confidential |
+| First aid course valid until | **custom field** (date with reminder) | Kasmin reminds before it expires; filter and group "course runs out" |
+| Allergies | **form** (safety sheet) | health data: encrypted, confirmed before each camp, every version kept – who said what, when |
+| Medication | **form** (safety sheet) | health data that changes; the camp needs the confirmed, current version |
+| Consents for an emergency (treatment, transport) | **form** (safety sheet) | a consent needs the text it was given to, the version, the date and the confirmation of the legal guardians |
+
+### Example: children and counsellors with groups by rules
+
+A camp has children and a team. With two **groups by rules** both get exactly what they need, on the person page, in
+the portal and in the lists:
+
+- group *Children*: rule *Age* up to 17;
+- group *Counsellors*: rule *Role* is *Counsellor* (also through a group).
+
+| Field / form | For whom | Section |
+|---|---|---|
+| Member number (automatic, with the first yearly membership) | all people | – (*More details*) |
+| T-shirt size | all people | *For the camp* |
+| School class | group *Children* | *For the camp* |
+| Car, First aid course until (reminder 60 days) | group *Counsellors* | *For the camp* |
+| Safety sheet (allergies, medication, consents) | form *For: children*, filled in by the legal guardians | – |
+| Team sheet (health, emergency contact, consents) | form *For: Only members of chosen groups* → *Counsellors* | – |
+
+```
+  Person page of Kim (10, group Children)        Person page of Alex (31, group Counsellors)
+  ┌ More details ───────────────────────┐        ┌ More details ───────────────────────┐
+  │ Member number   M-0107              │        │ Member number   M-0012              │
+  └─────────────────────────────────────┘        └─────────────────────────────────────┘
+  ┌ For the camp ───────────────────────┐        ┌ For the camp ───────────────────────┐
+  │ T-shirt size    S                   │        │ T-shirt size    L                   │
+  │ School class    4b                  │        │ Car             VW Touran, 7 seats  │
+  └─────────────────────────────────────┘        │ First aid until 31.05.2028          │
+  Safety sheet: confirmed (legal guardian)       └─────────────────────────────────────┘
+                                                 Team sheet: missing
+```
+
+Kim never sees *Car*; Alex never sees *School class* – not on the person page, not in the portal, and their columns stay
+empty for them in the lists. When Kim turns 18 and joins the team, the next recalculation of the groups moves Kim from
+*Children* to *Counsellors*: *School class* is hidden (its value is kept), *Car* appears.
 
 ## 1. Creating a field
 
@@ -40,6 +87,8 @@ deleted only by who may change the field itself – otherwise the board could op
 | Who sees it / Who edits it | an area of the permissions of the roles (see below) |
 | Reminder before expiry | dates: a notification this many days before the date |
 | Format, next number, given out | automatic numbers, see section 4 |
+| For whom, groups | *All people* (default) or *Only members of chosen groups*, see section 15 |
+| Section | the heading the field is shown under on the person page and in the portal, see section 16; empty: *More details* |
 | Active | switched off, the field disappears everywhere; its values stay (also in the copy of a person's data) |
 
 The order of the fields is set by dragging the rows of the list; the person page, the columns and the export follow it.
@@ -90,8 +139,9 @@ list of participants of the summer camp, but not in the one of another camp.
 
 ## 2. On the person page
 
-The person page shows a section **More details** with the fields the user may see; *Edit* has the same section with the
-fields to fill in. A new person gets its automatic numbers when it is saved (with the mode *to every new person*).
+The person page shows a section **More details** with the fields the user may see, followed by one section per
+[section of fields](#16-sections-headings) (e.g. *For the camp*); *Edit* has the same sections with the fields to fill in. A
+field only for some groups is missing for everybody else (section 15) – also on a new person, which is in no group yet. A new person gets its automatic numbers when it is saved (with the mode *to every new person*).
 
 Dates with a reminder are coloured: **orange** with *expires in 12 days* within the days of the reminder, **red** with
 *expired* when the date has passed, green otherwise. An automatic number that is still empty has a button *Give out the
@@ -126,11 +176,31 @@ An automatic number is a text that Kasmin makes from a **format** and a counter:
 | `M-{number:4}` | 42 | M-0042, M-0043 … (at least 4 digits; 10000 stays 10000) |
 | `{year}-{number:3}` | 7 | 2027-007, 2027-008 … (the year it is given out; the counter does not start again each year) |
 
-The format needs `{number}` or `{number:N}` exactly once. **Given out:**
+The format needs `{number}` or `{number:N}` exactly once. **Number given out at** (since 0.43 per field):
 
-- *to every new person* – whoever is added (form of the admin interface, import, API, public form, portal) gets the next number;
-- *with the first membership* – a person gets a number when it gets its first membership (members only);
-- *only by hand* – with the button on the person page, the bulk action of the list, *Give numbers to everybody without one* in the list of fields, or `POST /person-fields/{field}/numbers`.
+| Setting | Who gets a number, and when | Typical use |
+|---|---|---|
+| *every new person* | whoever is added (form of the admin interface, import, API, public form, portal), at once | a customer or participant number |
+| *first yearly membership* (default) | a person gets a number with its first membership of a type that is valid **by year** | the member number of a club |
+| *first membership, also for the duration of an event* | as above, but also a membership that is only valid for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose camp guests become members for the camp and shall get their number then |
+| *only by hand* | with the button on the person page, the bulk action of the list, *Give numbers to everybody without one* in the list of fields, or `POST /person-fields/{field}/numbers` | numbers from an earlier system, lockers |
+
+```
+  Ann: 01.03. guest membership for "Summer camp" (for the event)   → 15.04. yearly membership "Member"
+
+  first yearly membership           –                                  M-0042 on 15.04.
+  first membership, also event      M-0042 on 01.03.                   (keeps M-0042, no second number)
+  every new person                  M-0042 when Ann was added
+  only by hand                      –                                  –   (button, bulk action)
+```
+
+A person gets a number only once per field: a later membership gives no second number. *Give numbers to everybody
+without one* follows the setting too: with *first yearly membership* it numbers every person with a yearly membership, with
+*first membership, also for the duration of an event* every person with any membership. **Update to 0.43 (BREAKING in
+the API):** the earlier setting *with the first membership* counted yearly memberships only; it becomes *first yearly
+membership* (the value `members` of the API becomes `year_membership`, new is `any_membership`). The number is given out
+by this setting alone, also for a field only for some groups (section 15): *For whom* decides who sees the number, not who
+gets one – groups by rules are only recalculated hourly, and a member number must not wait for that.
 
 **Never twice, also not at the same moment.** Kasmin locks the field while it chooses a number, and the database has a
 unique index on the numbers of a field: two requests at the same second wait for each other, and even a mistake of the
@@ -151,7 +221,7 @@ Numbers are not given out again: when a person is anonymised, its number is dele
 number in the form does nothing (a number is not taken away by mistake); the API empties it with `null`.
 
 **Numbering everybody once**: after creating the field, *Give numbers to everybody without one* numbers the people in
-the order they were added to Kasmin (with the mode *with the first membership*: all members).
+the order they were added to Kasmin (with *first yearly membership*: all people with a yearly membership).
 
 ## 5. Reminders before a date expires
 
@@ -275,9 +345,81 @@ places take fields as well: `get_event_list` (`fields`), `create_group` / `updat
 *Safety* needs `health:read` / `health:write` with the switch *Health and safety data* of the token, and for a token for AI
 assistants also the AI setting "All data" (REST and MCP alike, since 0.40).
 
+## 15. For some people only: fields for groups
+
+*For whom: Only members of chosen groups* with one or more **groups** makes a field one for these people only – groups kept
+by hand and groups by rules alike (by rules: e.g. *Children* by age, *Counsellors* by role, a type of membership). A person
+is a member when it is in **at least one** of the groups **today**; a member of a **subgroup** only is not (choose the subgroup
+as well, see [Groups](groups.md#several-groups-subgroups-and-what-groups-decide)).
+
+For a person the field is **not** for, it does not exist – everywhere alike:
+
+| Where | For a person the field is not for |
+|---|---|
+| Person page (view and edit) | the field is missing, also its section when it has no other field; **not required** |
+| Portal | missing; a value the browser sends anyway is ignored |
+| List of people, export, lists of events | the column stays, its cell is empty |
+| Filter of the list, `GET /people?field=…`, rules of groups and conditions of automations | the value is not found (as if empty) |
+| Mails | the placeholder is empty |
+| Reminders before a date expires | none |
+| `GET /people/{id}/fields`, MCP `get_person_field_values` | the field with `"applies": false` and `value: null` |
+| `PATCH /people/{id}/fields`, MCP `set_person_field_values` | a value is **refused** (422, *only for members of …*); `null` empties a kept value |
+| Import | the value is **left out** and reported for the row; the other values of the row are imported |
+| Questions of forms that write into the field | the answer is stored (the form decides who is asked) – hidden until the person is in one of the groups |
+| Copy of the data (Art. 15 GDPR), anonymising | every stored value, also a hidden one |
+
+**Values are kept.** When a person leaves the group (or no longer fits its rules), its value is only hidden; when it joins
+again, the value is back. Example: Alex was a counsellor in 2026 with *Car: VW Touran*; in 2027 Alex pauses – the car is
+hidden; in 2028 Alex is back in the team and the car is there again.
+
+```
+  can the user see the value of field F for person P?
+
+  user may see the area of F? ── no ──► missing (as before 0.43)
+          │ yes
+  F for all people? ── yes ──► shown
+          │ no (for groups)
+  P a member of a group of F today? ── no ──► missing / empty, kept in the database
+          │ yes
+        shown
+```
+
+**Groups by rules are recalculated every hour** (and with *Recalculate*). So that a value is not refused for that,
+`PATCH /people/{id}/fields` and MCP first recalculate the groups by rules of the field **for this person**: a counsellor
+entered a minute ago joins the group (its automations *Person joins a group* run) and gets *Car* at once. The import only
+**checks** the rules for the person: it runs without automations, so it does not put anybody into a group itself – the value
+is kept and shown after the next hourly calculation, which puts the person in and runs the automations of the group as for
+everybody. A person is never in a group twice, also when two requests add it at the same moment. The person page and the portal show the memberships as last
+calculated. The rights per field stay as they are: *Who sees it* and *Who edits it* count in addition – a field of the area
+*Safety* for the group *Counsellors* is seen only by the safety role, and there only for counsellors.
+
+A group that a field is for **cannot be deleted** until it is taken out of the field. REST and MCP: `applies_to` (`all`,
+`groups`) and `groups` (ids or names) when creating or changing a field.
+
+## 16. Sections (headings)
+
+*People → Custom fields → Sections* keeps headings in an order, e.g. *For the camp* or *Board*. Each field gets a
+**Section** (or none: then it is under *More details*). The person page shows *More details* first, then each section in its
+order, each with its fields in their order; the portal does the same. A section without a field the person sees is not shown.
+
+```
+  Sections:  1. For the camp   2. Board
+
+  More details        Member number, Date of joining          (fields without a section)
+  For the camp        T-shirt size, Car, First aid until
+  Board               Board function                          (area Settings: only who may see it)
+```
+
+Removing a section keeps its fields; they are under *More details* afterwards. REST: `GET /person-field-sections`
+(`people:read`), `POST`, `PATCH`, `DELETE /person-field-sections/{section}` (`settings:write`), the field with
+`"section": "For the camp"`; MCP: `list_person_field_sections`, `create_person_field_section`, `update_person_field_section`,
+`delete_person_field_section`.
+
 ## Limits
 
 - Custom fields are not yet available in the statistics.
 - A public form never overwrites a value that is known, and an import never empties one.
 - One value per field and person (several only for *Choice (several)*); no history of earlier values.
+- A field for groups counts the members of the groups **today**; groups by rules as last calculated (hourly). Subgroups
+  do not count.
 - Text up to 255 characters, numbers up to 14 digits with 4 decimals.

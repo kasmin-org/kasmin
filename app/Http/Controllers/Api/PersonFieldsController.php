@@ -3,17 +3,21 @@
 namespace App\Http\Controllers\Api;
 
 use App\Filament\Resources\PersonFields\PersonFieldResource;
+use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
 use App\Support\People\PersonFields;
+use App\Support\Records\Records;
 use App\Support\Records\UniqueName;
 use Closure;
 use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 
@@ -49,13 +53,22 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
-    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first membership (members) or only by hand (manual).', type: 'string')]
+    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first yearly membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual).', type: 'string')]
     #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
+    #[BodyParameter('applies_to', 'For whom the field is: all (default) or groups – only the members of the groups in "groups"; for everybody else it is hidden and not required.', type: 'string')]
+    #[BodyParameter('groups', 'With applies_to groups: the groups (ids or exact names, at least one); giving groups alone sets applies_to to groups.', type: 'array')]
+    #[BodyParameter('section', 'The section (heading) the field is shown under: id or exact name, see GET /person-field-sections; null: none ("More details").', type: 'string')]
     public function store(Request $request): JsonResponse
     {
         $this->scope('settings:write');
         $field = new PersonField;
-        $field->fill($this->data($request, null))->save();
+        [$data, $groups] = [$this->data($request, null), $this->groups($request, null)];
+        DB::transaction(function () use ($field, $data, $groups): void {
+            $field->fill($data)->save();
+            if ($groups !== null) {
+                PersonFields::setAppliesTo($field, ...$groups);
+            }
+        });
 
         return response()->json(['data' => $this->present($field->refresh())], 201);
     }
@@ -74,13 +87,22 @@ class PersonFieldsController extends ApiController
     #[BodyParameter('reminder_days', 'Dates: notification of the topic Expiring dates this many days before (1–3650); null: none.', type: 'integer')]
     #[BodyParameter('number_format', 'Automatic number: format with {number} or {number:4} exactly once and optionally {year}, e.g. M-{number:4}.', type: 'string')]
     #[BodyParameter('next_number', 'Automatic number: the next number to give out.', type: 'integer')]
-    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first membership (members) or only by hand (manual).', type: 'string')]
+    #[BodyParameter('auto_assign', 'Automatic number: given to every new person (new), with the first yearly membership (year_membership, default), with the first membership of any kind, also one for the duration of an event (any_membership), or only by hand (manual).', type: 'string')]
     #[BodyParameter('portal', 'In the portal: hidden (default), visible or editable by the person (legal guardians for their children).', type: 'string')]
+    #[BodyParameter('applies_to', 'For whom the field is: all (default) or groups – only the members of the groups in "groups"; for everybody else it is hidden and not required.', type: 'string')]
+    #[BodyParameter('groups', 'With applies_to groups: the groups (ids or exact names, at least one); giving groups alone sets applies_to to groups.', type: 'array')]
+    #[BodyParameter('section', 'The section (heading) the field is shown under: id or exact name, see GET /person-field-sections; null: none ("More details").', type: 'string')]
     public function update(Request $request, string $field): JsonResponse
     {
         $this->scope('settings:write');
         $model = $this->field($field);
-        $model->fill($this->data($request, $model))->save();
+        [$data, $groups] = [$this->data($request, $model), $this->groups($request, $model)];
+        DB::transaction(function () use ($model, $data, $groups): void {
+            $model->fill($data)->save();
+            if ($groups !== null) {
+                PersonFields::setAppliesTo($model, ...$groups);
+            }
+        });
 
         return response()->json(['data' => $this->present($model->refresh())]);
     }
@@ -101,7 +123,8 @@ class PersonFieldsController extends ApiController
 
     /**
      * Gives out the next numbers of an automatic field: to the people named in "people" (ids), or to everybody without
-     * a number (with the mode "members": every member without one).
+     * a number (by the mode of the field: with year_membership everybody with a yearly membership, with any_membership
+     * everybody with any membership).
      */
     public function numbers(Request $request, string $field): JsonResponse
     {
@@ -131,7 +154,8 @@ class PersonFieldsController extends ApiController
 
     /**
      * Sets values: {"values": {"<id or name>": value}}; null or "" empties a field (not a required one); several choices
-     * as a list. All values are checked first; nothing is stored when one is wrong.
+     * as a list. All values are checked first; nothing is stored when one is wrong. A field only for some groups refuses
+     * a value for a person who is in none of them (422); emptying it is allowed.
      */
     public function setValues(Request $request, string $person): JsonResponse
     {
@@ -147,9 +171,75 @@ class PersonFieldsController extends ApiController
                 throw new AuthorizationException((string) __('person_fields.errors.not_allowed', ['field' => $field->name]).' Scope: '.PersonFields::apiScope($field->edit_area, 'edit'));
             }
         }
+        // A field only for some groups takes no value for anybody else (P8): it would be hidden at once.
+        $this->fields->refuseNotApplying($model, $data['values']);
         $this->fields->setMany($model, $data['values']);
 
         return response()->json(['data' => $this->fields->forApi($model)]);
+    }
+
+    // --- Sections (P8, 0.43) --------------------------------------------------------------------------------------
+
+    /** The sections of custom fields (headings on the person page and in the portal), in their order, with their fields. */
+    public function sections(): JsonResponse
+    {
+        $this->scope('people:read');
+
+        return response()->json(['data' => PersonFieldSection::query()->orderBy('sort')->orderBy('id')->get()->map(fn (PersonFieldSection $s) => $this->presentSection($s))->values()]);
+    }
+
+    /** Creates a section of custom fields. */
+    #[BodyParameter('name', 'Heading of the section, unique (at most 150 characters), e.g. "For the camp".', required: true, type: 'string')]
+    #[BodyParameter('sort', 'Order of the sections (lower first).', type: 'integer')]
+    public function storeSection(Request $request): JsonResponse
+    {
+        $this->scope('settings:write');
+        $section = PersonFieldSection::query()->create($this->sectionData($request, null));
+
+        return response()->json(['data' => $this->presentSection($section)], 201);
+    }
+
+    /** Renames or moves a section of custom fields. */
+    #[BodyParameter('name', 'Heading of the section, unique (at most 150 characters).', type: 'string')]
+    #[BodyParameter('sort', 'Order of the sections (lower first).', type: 'integer')]
+    public function updateSection(Request $request, string $section): JsonResponse
+    {
+        $this->scope('settings:write');
+        $model = $this->section($section);
+        $model->fill($this->sectionData($request, $model))->save();
+
+        return response()->json(['data' => $this->presentSection($model)]);
+    }
+
+    /** Deletes a section; its fields and their values stay (shown under "More details"). */
+    public function destroySection(string $section): JsonResponse
+    {
+        $this->scope('settings:write');
+        $model = $this->section($section);
+        $fields = $model->fields()->count();
+        $model->delete();
+
+        return response()->json(['data' => ['deleted' => true, 'fields' => $fields]]);
+    }
+
+    private function section(string $ref): PersonFieldSection
+    {
+        return Records::findOrFail(PersonFieldSection::query(), $ref, 'section', key: null);
+    }
+
+    /** @return array<string, mixed> */
+    private function sectionData(Request $request, ?PersonFieldSection $model): array
+    {
+        return $request->validate([
+            'name' => [$model === null ? 'required' : 'sometimes', 'string', 'max:150', new UniqueName(PersonFieldSection::query(), $model?->getKey())],
+            'sort' => ['sometimes', 'integer', 'min:0', 'max:100000'],
+        ]);
+    }
+
+    /** @return array<string, mixed> */
+    private function presentSection(PersonFieldSection $s): array
+    {
+        return ['id' => $s->id, 'name' => $s->name, 'sort' => $s->sort, 'fields' => $s->fields()->orderBy('sort')->orderBy('id')->pluck('id')->map(fn ($id) => (int) $id)->values()->all()];
     }
 
     private function field(string $ref): PersonField
@@ -178,7 +268,13 @@ class PersonFieldsController extends ApiController
             'next_number' => ['sometimes', 'integer', 'min:1', 'max:'.PersonFields::MAX_NUMBER],
             'auto_assign' => ['sometimes', Rule::in(PersonField::AUTO_ASSIGN)],
             'portal' => ['sometimes', Rule::in(PersonField::PORTAL)],
+            'section' => ['sometimes', 'nullable'],
         ]);
+        if (array_key_exists('section', $data)) {
+            $data['section_id'] = $data['section'] === null || $data['section'] === '' ? null
+                : Records::require(PersonFieldSection::query(), $data['section'], 'section', key: null)->getKey();
+            unset($data['section']);
+        }
         if (array_key_exists('unique', $data)) {
             $data['is_unique'] = $data['unique'];
             unset($data['unique']);
@@ -201,7 +297,29 @@ class PersonFieldsController extends ApiController
             }
         }
 
-        return array_intersect_key($clean, array_flip(['name', 'type', 'choices', 'help', 'required', 'is_unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days', 'number_format', 'next_number', 'auto_assign', 'portal']));
+        return array_intersect_key($clean, array_flip(['name', 'type', 'choices', 'help', 'required', 'is_unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days', 'number_format', 'next_number', 'auto_assign', 'portal', 'section_id']));
+    }
+
+    /**
+     * For whom the field is: [applies_to, group ids], or null when the request changes neither.
+     *
+     * @return array{0: string, 1: list<int>}|null
+     */
+    private function groups(Request $request, ?PersonField $model): ?array
+    {
+        $data = $request->validate([
+            'applies_to' => ['sometimes', Rule::in(PersonField::APPLIES_TO)],
+            'groups' => ['sometimes', 'nullable', 'array', 'max:100'], 'groups.*' => ['required'],
+        ]);
+        if (! array_key_exists('applies_to', $data) && ! array_key_exists('groups', $data)) {
+            return null;
+        }
+        $appliesTo = (string) ($data['applies_to'] ?? (($data['groups'] ?? []) !== [] ? 'groups' : ($model->applies_to ?? 'all')));
+        $ids = array_key_exists('groups', $data)
+            ? array_map(fn (mixed $ref, int|string $i) => (int) Records::require(Group::query(), $ref, 'groups.'.$i, key: null)->getKey(), array_values((array) $data['groups']), array_keys(array_values((array) $data['groups'])))
+            : ($model !== null ? PersonFields::groupIds($model) : []);
+
+        return [$appliesTo, $ids];
     }
 
     /** @return array<string, mixed> */
@@ -215,6 +333,8 @@ class PersonFieldsController extends ApiController
             'visible' => PersonFields::apiMayView($f), 'editable' => PersonFields::apiMayEdit($f),
             'reminder_days' => $f->reminder_days, 'number_format' => $f->type === 'auto_number' ? $f->number_format : null,
             'next_number' => $f->type === 'auto_number' ? $f->next_number : null, 'auto_assign' => $f->auto_assign, 'portal' => $f->portal,
+            'applies_to' => $f->applies_to, 'groups' => $f->forGroups() ? $f->groups()->orderBy('name')->get(['groups.id', 'groups.name'])->map(fn (Group $g) => ['id' => $g->id, 'name' => $g->name])->values()->all() : [],
+            'section' => $f->section_id !== null ? ['id' => $f->section_id, 'name' => (string) PersonFieldSection::query()->whereKey($f->section_id)->value('name')] : null,
             'placeholder' => '{{ '.PersonFields::placeholder($f).' }}',
         ];
     }

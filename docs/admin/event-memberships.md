@@ -44,7 +44,8 @@ shows it in the tab *Memberships* with *for <event>*; such a type cannot be chos
 from registrations (an application form and the import of people take types for a calendar year only).
 
 Memberships for the duration of an event are **never** part of the yearly run of the membership fees, owe **no joining fee**
-(the type has none) and do **not** count as the *first membership* for an automatic member number. Two memberships of the same
+(the type has none) and do **not** count as the *first yearly membership* for an automatic member number (they do with the setting *first
+membership, also for the duration of an event*, see [Custom fields](person-fields.md)). Two memberships of the same
 type never overlap: somebody at two events on the same days gets one membership (and pays the fee of each event).
 
 ## The fee on the invoice

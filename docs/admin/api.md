@@ -193,7 +193,13 @@ Scopes `people:read` / `people:write`.
   numbers to `people` (ids) or to everybody without one. `GET /people` filters with `field` (id or name) and
   `field_value`, or `field_from` / `field_to` for numbers and dates, e.g. `?field=First aid until&field_to=2027-06-30`.
   `portal` (`hidden` – the default –, `visible`, `editable`) says whether the person sees and changes the field in the
-  portal; an automatic number is never `editable` (it becomes `visible`).
+  portal; an automatic number is never `editable` (it becomes `visible`). `auto_assign` of an automatic number is `new`,
+  `year_membership` (the default), `any_membership` or `manual` (0.43: **BREAKING**, `members` is now
+  `year_membership`). `applies_to` (`all`, `groups`) with `groups` (ids or names) makes a field one for the members of
+  some groups only: `PATCH /people/{id}/fields` refuses a value for anybody else with 422 (emptying is allowed), and
+  `GET /people/{id}/fields` gives such a field with `"applies": false` and `value: null`. `section` (id or name) puts a
+  field under a heading; the sections: `GET /person-field-sections` (`people:read`), `POST /person-field-sections`,
+  `PATCH|DELETE /person-field-sections/{section}` (`settings:write`; `name`, `sort`).
 - Duplicates: `GET /duplicates` lists the pairs that are probably the same person with the reason.
   `POST /duplicates/merge` (`keep`, `duplicate`, and `fields` such as `{"birth_date": "duplicate"}` for the values
   that should come from the duplicate) moves everything to the person to keep and deletes the duplicate – this
@@ -206,7 +212,8 @@ Scopes `people:read` / `people:write`.
   the definition of a form (`settings:write` to replace); `PUT` with a name that no form has creates a new form. The
   definition is the same file as *Export* in the admin interface: it holds the internal keys of the form and of its
   fields, so that it fits another installation. A field without `key` is a new field. A person form has `applies_to`
-  (`all`, `children` – people with a running legal guardian –, `adults`); a question of an event can be of the type
+  (`all`, `children` – people with a running legal guardian –, `adults`, `groups` – with `groups`, the names of the
+  groups, which must exist in the installation); a question of an event can be of the type
   `person_field` with `options.person_field` = the internal key of a custom field (`GET /person-fields`): saving it
   needs the right to change that field, and automatic numbers cannot be asked.
 
@@ -846,7 +853,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Legal guardians, who pays | `list_guardians` / `add_guardian`, `end_guardianship`, `set_payer` | `people:read` / `people:write` |
 | Emergency contacts | `get_emergency_contacts` / `save_emergency_contacts` | `people:read` and `health:read` / `people:write` and `health:write` (with the switch *Health and safety data*; a token for AI assistants only with "All data") |
 | Memberships | `list_membership_types`, `list_memberships` / `create_membership_type`, `update_membership_type`, `add_membership`, `update_membership`, `delete_membership`, `end_memberships` | `people:read` / `people:write` |
-| Custom fields | `list_person_fields`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write` with the switch *Health and safety data*) |
+| Custom fields | `list_person_fields`, `list_person_field_sections`, `get_person_field_values` / `set_person_field_values`, `assign_person_numbers` / `create_person_field`, `update_person_field`, `delete_person_field`, `create_person_field_section`, `update_person_field_section`, `delete_person_field_section` | `people:read` / `people:write` / `settings:write` (fields of the area *Safety*: `health:read`, `health:write` with the switch *Health and safety data*) |
 | Roles | `list_roles`, `list_person_roles`, `list_group_roles` / `assign_role`, `remove_role`, `assign_group_role`, `remove_group_role` | `people:read` / `roles:write` **and** `approvals:decide` |
 | Duplicates | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Groups | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |

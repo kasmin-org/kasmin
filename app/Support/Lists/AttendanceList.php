@@ -162,10 +162,10 @@ final class AttendanceList
         $fieldValue = function (Person $person, PersonField $field) use (&$values, &$stored, &$all, &$registered, $event): string {
             // The stored values of everybody of the event at once, not one query per person (0.39.1).
             $registered ??= Participation::query()->where('event_id', $event->id)->pluck('person_id')->map(fn ($id) => (int) $id)->flip();
-            $stored ??= PersonFieldValue::query()->whereIn('person_id', Participation::query()->where('event_id', $event->id)->select('person_id'))->orderBy('id')->get()->groupBy('person_id');
+            $stored ??= PersonFieldValue::query()->whereIn('person_id', Participation::query()->where('event_id', $event->id)->select('person_id'))->applying()->orderBy('id')->get()->groupBy('person_id');
             $all ??= $this->personFields->fields(true)->keyBy('id');
             if (! isset($values[$person->id])) {
-                $rows = $registered->has($person->id) ? $stored->get($person->id, collect()) : PersonFieldValue::query()->where('person_id', $person->id)->orderBy('id')->get();
+                $rows = $registered->has($person->id) ? $stored->get($person->id, collect()) : PersonFieldValue::query()->where('person_id', $person->id)->applying()->orderBy('id')->get();
                 $values[$person->id] = $this->personFields->values($person, $rows, $all);
             }
 

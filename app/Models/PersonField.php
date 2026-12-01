@@ -6,6 +6,8 @@ use App\Models\Concerns\Auditable;
 use App\Models\Concerns\HasInternalKey;
 use App\Support\People\PersonFields;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\BelongsToMany;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
@@ -31,6 +33,8 @@ use Illuminate\Support\Carbon;
  * @property int $next_number
  * @property string|null $auto_assign
  * @property string $portal hidden, visible or editable: what the person and its legal guardians do with it in the portal
+ * @property string $applies_to all, or groups: only for the members of its groups (P8, 0.43)
+ * @property int|null $section_id the section (heading) it is shown under, null: "More details"
  * @property Carbon|null $created_at
  */
 class PersonField extends Model
@@ -40,8 +44,16 @@ class PersonField extends Model
 
     public const TYPES = ['text', 'number', 'date', 'choice', 'choices', 'auto_number'];
 
-    /** When an automatic number is given out: to every new person, with the first membership, or only by hand. */
-    public const AUTO_ASSIGN = ['new', 'members', 'manual'];
+    /**
+     * When an automatic number is given out (P7, 0.43): to every new person, with the first yearly membership (default),
+     * with the first membership of any kind (also one for the duration of an event), or only by hand.
+     */
+    public const AUTO_ASSIGN = ['new', 'year_membership', 'any_membership', 'manual'];
+
+    public const DEFAULT_AUTO_ASSIGN = 'year_membership';
+
+    /** For whom the field is (P8, 0.43): everybody, or only the members of the chosen groups. */
+    public const APPLIES_TO = ['all', 'groups'];
 
     public const DEFAULT_FORMAT = '{number}';
 
@@ -50,7 +62,7 @@ class PersonField extends Model
 
     protected $guarded = ['id', 'key'];
 
-    protected $attributes = ['view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden'];
+    protected $attributes = ['view_area' => 'people', 'edit_area' => 'people', 'required' => false, 'is_unique' => false, 'active' => true, 'sort' => 0, 'next_number' => 1, 'portal' => 'hidden', 'applies_to' => 'all'];
 
     protected static function booted(): void
     {
@@ -73,6 +85,24 @@ class PersonField extends Model
     public function values(): HasMany
     {
         return $this->hasMany(PersonFieldValue::class);
+    }
+
+    /** @return BelongsToMany<Group, $this> the groups whose members the field is for (with applies_to "groups") */
+    public function groups(): BelongsToMany
+    {
+        return $this->belongsToMany(Group::class, 'person_field_groups');
+    }
+
+    /** @return BelongsTo<PersonFieldSection, $this> */
+    public function section(): BelongsTo
+    {
+        return $this->belongsTo(PersonFieldSection::class, 'section_id');
+    }
+
+    /** Whether the field is only for the members of some groups. */
+    public function forGroups(): bool
+    {
+        return $this->applies_to === 'groups';
     }
 
     public function label(): string

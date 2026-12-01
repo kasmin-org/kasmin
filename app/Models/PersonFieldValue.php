@@ -2,8 +2,10 @@
 
 namespace App\Models;
 
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
 use Illuminate\Support\Carbon;
 
 /**
@@ -37,5 +39,35 @@ class PersonFieldValue extends Model
     public function field(): BelongsTo
     {
         return $this->belongsTo(PersonField::class, 'person_field_id');
+    }
+
+    /**
+     * Only the values of fields that apply to their person (P8, 0.43): fields for everybody, and fields for groups of
+     * which the person is a member today. The values of everybody else are kept, only hidden – on the person page, in the
+     * portal, the lists, filters, mails and the API alike.
+     *
+     * @param  Builder<PersonFieldValue>  $query
+     */
+    public function scopeApplying(Builder $query): void
+    {
+        self::onlyApplying($query);
+    }
+
+    /**
+     * The scope applying() for a query whose model type is not known to the analysis (relations of the list of people).
+     *
+     * @param  Builder<covariant Model>  $query
+     */
+    public static function onlyApplying(Builder $query): void
+    {
+        $table = 'person_field_values';
+        $query->where(function (Builder $q) use ($table): void {
+            $q->whereIn($table.'.person_field_id', PersonField::query()->select('id')->where('applies_to', '!=', 'groups'))
+                ->orWhereExists(fn (QueryBuilder $members) => $members->selectRaw('1')->from('person_field_groups')
+                    ->join('group_memberships', 'group_memberships.group_id', '=', 'person_field_groups.group_id')
+                    ->whereColumn('person_field_groups.person_field_id', $table.'.person_field_id')
+                    ->whereColumn('group_memberships.person_id', $table.'.person_id')
+                    ->where(fn (QueryBuilder $now) => $now->whereNull('group_memberships.ends_on')->orWhereDate('group_memberships.ends_on', '>=', now()->toDateString())));
+        });
     }
 }

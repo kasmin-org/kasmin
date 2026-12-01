@@ -27,7 +27,7 @@ class FormsController extends ApiController
         $this->scope('people:read');
         $forms = Form::query()->where('active', true)->with('fields')->orderBy('sort')->get();
 
-        return response()->json(['data' => $forms->map(fn (Form $f) => ['id' => (int) $f->getKey(), 'kind' => $f->kind, 'name' => $f->label(), 'version' => $f->version, 'applies_to' => $f->kind === 'person' ? $f->applies_to : null, 'fields' => $f->fields->map(fn (FormField $x) => [
+        return response()->json(['data' => $forms->map(fn (Form $f) => ['id' => (int) $f->getKey(), 'kind' => $f->kind, 'name' => $f->label(), 'version' => $f->version, 'applies_to' => $f->kind === 'person' ? $f->applies_to : null, 'groups' => $f->kind === 'person' && $f->applies_to === 'groups' ? $f->groups()->orderBy('name')->pluck('name')->all() : [], 'fields' => $f->fields->map(fn (FormField $x) => [
             'id' => (int) $x->getKey(), 'key' => $x->key, 'type' => $x->type, 'label' => $x->label, 'required' => $x->required, 'confidential' => $x->isConfidential(),
         ])->values()->all()])->values()]);
     }

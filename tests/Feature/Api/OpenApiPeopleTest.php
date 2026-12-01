@@ -19,7 +19,7 @@ class OpenApiPeopleTest extends TestCase
         $body = fn (string $path, string $method) => array_keys((array) ($paths[$path][$method]['requestBody']['content']['application/json']['schema']['properties'] ?? []));
         foreach ([['/person-fields', 'post'], ['/person-fields/{field}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'type', 'choices', 'help', 'required', 'unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days',
-                'number_format', 'next_number', 'auto_assign', 'portal'], $body($path, $method), "{$method} {$path}");
+                'number_format', 'next_number', 'auto_assign', 'portal', 'applies_to', 'groups', 'section'], $body($path, $method), "{$method} {$path}");
         }
         foreach ([['/membership-types', 'post'], ['/membership-types/{type}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'pays_fee', 'fee', 'revenue_account', 'cost_center', 'joining_fee', 'joining_fee_installments',

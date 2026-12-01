@@ -6,6 +6,39 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Added
+
+- **Custom fields for some people only (P8):** per field *For whom: All people / Only members of chosen groups* (groups kept by
+  hand and groups by rules). For a person in none of the groups the field is hidden everywhere – person page, portal, columns and
+  export of the list of people, lists of events, filters, rules of groups, mails, reminders – and not required; a stored value is
+  kept (only hidden) and is back when the person joins a group again. `PATCH /people/{id}/fields` and MCP refuse a value for such
+  a person (422; emptying is allowed) after recalculating the groups by rules of the field for the person (who fits joins at
+  once, with the automations of the group); the import only checks these rules (the hourly run puts the person in) and leaves
+  the value out for anybody else, reported for the row; `GET /people/{id}/fields` gives `applies`. REST/MCP: `applies_to`, `groups` when
+  creating or changing a field. A group that a field or form is for cannot be deleted.
+- **Sections of custom fields (P8):** headings in an order (*People → Custom fields → Sections*, e.g. *For the camp*); the
+  person page and the portal show the fields under their section. REST `GET|POST /person-field-sections`,
+  `PATCH|DELETE /person-field-sections/{section}`, `section` of a field; MCP `list_person_field_sections`,
+  `create_person_field_section`, `update_person_field_section`, `delete_person_field_section`.
+- **Person forms only for members of chosen groups (P8):** *For* has a fourth choice besides children, adults and everybody;
+  in the definition of a form (`GET|PUT /forms/{form}/definition`, MCP) as `"applies_to": "groups"` with `"groups"` by name.
+- **Member number per field (P7):** *Number given out at* every new person / first yearly membership (default) / first
+  membership, also one for the duration of an event / only by hand.
+- Documentation: *What goes where – custom field or form?* with examples (member number, date of joining, T-shirt size, car,
+  first aid course → field; allergies, medication, consents for an emergency → form), children and counsellors with groups by
+  rules; several groups and subgroups in *Groups* and *Roles* (P12: a person gets the roles of all its groups, subgroups pass
+  on nothing).
+
+### Changed
+
+- **BREAKING (API): `auto_assign` of an automatic number:** `members` is now `year_membership` (as it always counted only yearly
+  memberships); new `any_membership`. The update changes existing fields; the default of a new field is `year_membership`
+  (was `new`).
+- The import sets fields for groups after the groups, membership and participations of the row (the other fields as before).
+- A person has at most one running membership of a group (a unique index; the update removes running doubles, the earliest
+  stays): two requests at the same moment add it once and run the automations of the group once. An automatic number is chosen
+  with the person locked, so a person never gets two numbers of a field.
+
 ## [0.42.0] - 2026-12-01
 
 ### Added

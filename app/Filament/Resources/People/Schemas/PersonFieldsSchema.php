@@ -19,14 +19,18 @@ use Filament\Schemas\Components\Section;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Validation\ValidationException;
+use WeakMap;
 
 /**
- * The own fields of people (V8) on the person page: a section "More details" in the view and in the form, with only
- * the fields the user may see; the fields the user may not edit are shown but locked. Kept apart from PersonForm and
- * PersonInfolist, which only append the section.
+ * The own fields of people (V8) on the person page: a section "More details" and one per section of fields (P8, 0.43)
+ * in the view and in the form, with only the fields the user may see and that are for the person; the fields the user
+ * may not edit are shown but locked. Kept apart from PersonForm and PersonInfolist, which only append the sections.
  */
 class PersonFieldsSchema
 {
+    /** @var WeakMap<Person, list<int>>|null the groups of the people shown, read once per page */
+    private static ?WeakMap $groups = null;
+
     /** @return Collection<int, PersonField> */
     private static function visible(): Collection
     {
@@ -35,22 +39,43 @@ class PersonFieldsSchema
         return app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($user instanceof Person ? $user : null, $f))->values();
     }
 
-    public static function form(): Section
+    /**
+     * Whether the field is for the person (P8): fields for some groups are hidden for everybody else – also on a new
+     * person, which is in no group yet. The groups of a person are read once per page.
+     */
+    private static function applies(PersonField $field, ?Person $record): bool
+    {
+        if (! $field->forGroups()) {
+            return true;
+        }
+        if ($record === null || ! $record->exists) {
+            return false;
+        }
+        self::$groups ??= new WeakMap;
+        if (! isset(self::$groups[$record])) {
+            self::$groups[$record] = PersonFields::groupsOf($record);
+        }
+
+        return PersonFields::appliesTo($field, $record, self::$groups[$record]);
+    }
+
+    public static function form(): Group
     {
         $fields = self::visible();
+        $sections = array_map(fn (array $part) => Section::make($part[0])->columns(2)
+            ->visible(fn (?Person $record) => $part[1]->contains(fn (PersonField $f) => self::applies($f, $record)))
+            ->schema($part[1]->map(fn (PersonField $f) => self::input($f)->visible(fn (?Person $record) => self::applies($f, $record)))->all()), PersonFields::bySection($fields));
 
-        return Section::make(__('person_fields.section'))->visible($fields->isNotEmpty())->schema([
-            Group::make()->statePath('person_fields')->columns(2)->schema($fields->map(fn (PersonField $f) => self::input($f))->all())
-                // Not part of the person: loaded and saved here, after the person is saved (also when it is created).
-                ->dehydrated(false)
-                ->loadStateFromRelationshipsUsing(function (Group $component, ?Person $record) use ($fields): void {
-                    if ($record !== null) {
-                        $values = app(PersonFields::class)->values($record);
-                        $component->state($fields->mapWithKeys(fn (PersonField $f) => ['f'.$f->id => $values[$f->id] ?? null])->all());
-                    }
-                })
-                ->saveRelationshipsUsing(fn (Group $component, Person $record) => self::save($record, (array) $component->getRawState(), $fields)),
-        ]);
+        return Group::make()->statePath('person_fields')->visible($fields->isNotEmpty())->schema($sections)
+            // Not part of the person: loaded and saved here, after the person is saved (also when it is created).
+            ->dehydrated(false)
+            ->loadStateFromRelationshipsUsing(function (Group $component, ?Person $record) use ($fields): void {
+                if ($record !== null) {
+                    $values = app(PersonFields::class)->values($record);
+                    $component->state($fields->mapWithKeys(fn (PersonField $f) => ['f'.$f->id => $values[$f->id] ?? null])->all());
+                }
+            })
+            ->saveRelationshipsUsing(fn (Group $component, Person $record) => self::save($record, (array) $component->getRawState(), $fields));
     }
 
     private static function input(PersonField $field): Field
@@ -97,8 +122,10 @@ class PersonFieldsSchema
     {
         $user = auth()->user();
         $values = [];
+        $groups = PersonFields::groupsOf($person);
         foreach ($fields as $field) {
-            if (! PersonFields::mayEdit($user instanceof Person ? $user : null, $field) || ! array_key_exists('f'.$field->id, $state)) {
+            // A field that is not for the person is not shown, and what it holds is kept as it is (P8).
+            if (! PersonFields::mayEdit($user instanceof Person ? $user : null, $field) || ! array_key_exists('f'.$field->id, $state) || ! PersonFields::appliesTo($field, $person, $groups)) {
                 continue;
             }
             $value = $state['f'.$field->id];
@@ -117,41 +144,52 @@ class PersonFieldsSchema
         }
     }
 
-    /** The section of the view of a person, or null when the user sees no field. */
-    public static function infolist(): ?Section
+    /**
+     * The sections of the view of a person (empty when the user sees no field): "More details" and the sections of the
+     * fields (P8), each only with the fields that are for the person.
+     *
+     * @return list<Section>
+     */
+    public static function infolist(): array
     {
         $fields = self::visible();
         if ($fields->isEmpty()) {
-            return null;
+            return [];
         }
-        $values = null;
+        $values = [];
         $load = function (Person $record) use (&$values): array {
-            return $values ??= app(PersonFields::class)->values($record);
+            return $values[$record->id] ??= app(PersonFields::class)->values($record);
         };
 
-        return Section::make(__('person_fields.section'))->columns(3)->collapsible()->schema($fields->map(function (PersonField $field) use ($load) {
-            $entry = TextEntry::make('person_field_'.$field->id)->label($field->name)->placeholder('–')
-                ->state(fn (Person $record) => PersonFields::display($field, $load($record)[$field->id] ?? null) ?: null);
-            if ($field->type === 'date' && $field->reminder_days !== null) {
-                $entry->badge()->color(fn (Person $record) => self::expiry($field, $load($record)[$field->id] ?? null)[0])
-                    ->helperText(fn (Person $record) => self::expiry($field, $load($record)[$field->id] ?? null)[1]);
-            }
-            if ($field->type === 'auto_number') {
-                $entry->copyable()->suffixAction(Action::make('assign_'.$field->id)->icon('heroicon-o-hashtag')->tooltip(__('person_fields.assign_number'))
-                    ->visible(function (Person $record) use ($field, $load): bool {
-                        $user = auth()->user();
+        return array_map(fn (array $part) => Section::make($part[0])->columns(3)->collapsible()
+            ->visible(fn (Person $record) => $part[1]->contains(fn (PersonField $f) => self::applies($f, $record)))
+            ->schema($part[1]->map(fn (PersonField $field) => self::entry($field, $load)->visible(fn (Person $record) => self::applies($field, $record)))->all()), PersonFields::bySection($fields));
+    }
 
-                        return ! isset($load($record)[$field->id]) && $record->getAttribute('anonymised_at') === null && PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
-                    })
-                    ->requiresConfirmation()
-                    ->action(function (Person $record) use ($field): void {
-                        $number = app(PersonFields::class)->assignNumber($record, $field);
-                        Notification::make()->title(trans_choice('person_fields.assigned', $number === null ? 0 : 1, ['count' => 1, 'number' => (string) $number]))->success()->send();
-                    }));
-            }
+    /** @param  Closure(Person): array<int, mixed>  $load */
+    private static function entry(PersonField $field, Closure $load): TextEntry
+    {
+        $entry = TextEntry::make('person_field_'.$field->id)->label($field->name)->placeholder('–')
+            ->state(fn (Person $record) => PersonFields::display($field, $load($record)[$field->id] ?? null) ?: null);
+        if ($field->type === 'date' && $field->reminder_days !== null) {
+            $entry->badge()->color(fn (Person $record) => self::expiry($field, $load($record)[$field->id] ?? null)[0])
+                ->helperText(fn (Person $record) => self::expiry($field, $load($record)[$field->id] ?? null)[1]);
+        }
+        if ($field->type === 'auto_number') {
+            $entry->copyable()->suffixAction(Action::make('assign_'.$field->id)->icon('heroicon-o-hashtag')->tooltip(__('person_fields.assign_number'))
+                ->visible(function (Person $record) use ($field, $load): bool {
+                    $user = auth()->user();
 
-            return $entry;
-        })->all());
+                    return ! isset($load($record)[$field->id]) && $record->getAttribute('anonymised_at') === null && PersonFields::mayEdit($user instanceof Person ? $user : null, $field);
+                })
+                ->requiresConfirmation()
+                ->action(function (Person $record) use ($field): void {
+                    $number = app(PersonFields::class)->assignNumber($record, $field);
+                    Notification::make()->title(trans_choice('person_fields.assigned', $number === null ? 0 : 1, ['count' => 1, 'number' => (string) $number]))->success()->send();
+                }));
+        }
+
+        return $entry;
     }
 
     /**

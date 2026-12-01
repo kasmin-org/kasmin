@@ -55,6 +55,36 @@ Zuweisung für die Veranstaltung mit ihr auslaufen lassen), und alle Rechte sind
 bekommen die Rollen der übergeordneten Gruppe nicht; eine Rolle über eine Gruppe hat keinen eigenen Zeitraum (sie gilt, solange die
 Mitgliedschaft in der Gruppe läuft).
 
+### Mehrere Gruppen und Untergruppen
+
+**Eine Person in mehreren Gruppen hat die Rollen aller dieser Gruppen zusammen.** Kasmin liest bei jeder Rechteprüfung alle
+Gruppen, in denen die Person heute Mitglied ist, und zählt ihre Rollen zu den Rollen, die die Person selbst hat – das
+großzügigste Recht eines Bereichs gewinnt, wie bei mehreren Rollen einer Person. **Untergruppen geben nichts weiter:** Eine
+Gruppe unter einer anderen ist eine eigene Gruppe; ihre Mitglieder bekommen ihre Rollen, nicht die der Gruppe darüber. Ebenso
+bekommen Mitglieder der Gruppe darüber nicht die Rollen der Untergruppe.
+
+**Beispiel „Team“ / „Team Sommerlager“:**
+
+```
+ Team                      (von Hand)   Rollen: Betreuung
+ └─ Team Sommerlager       (von Hand)   Rollen: Lagerleitung – nur für „Sommerlager 2027“
+
+ Person   Mitglied von                 Rollen heute                                 warum
+ ───────  ───────────────────────────  ───────────────────────────────────────────  ─────────────────────────────────
+ Alex     Team, Team Sommerlager       Betreuung + Lagerleitung (Sommerlager 2027)  beide Gruppen, zusammengezählt
+ Bo       Team Sommerlager             Lagerleitung (Sommerlager 2027)              nur Untergruppe: NICHT Betreuung
+ Cleo     Team                         Betreuung                                    NICHT Lagerleitung der Untergruppe
+ Dana     Team; eigene Rolle Finanzen  Betreuung + Finanzen                         Gruppe und eigene Rollen zusammen
+```
+
+Soll Bo auch Betreuung sein: Bo zusätzlich in *Team* aufnehmen oder auch *Team Sommerlager* die Rolle *Betreuung* geben. Warum
+kein Vererben: Rechte müssen dort sichtbar sein, wo sie vergeben werden. Mit Vererbung würde das Verschieben einer Gruppe unter eine
+andere (oder eine Untergruppe für ein Projekt) still Rechte verteilen – z. B. das Recht, Gesundheitsdaten zu sehen, der
+übergeordneten Gruppe *Sicherheit* an jedes Mitglied einer Untergruppe. Die Personenseite führt jede Rolle mit der Gruppe an, von
+der sie kommt (*Über Gruppen: …*); es ist also immer klar, warum jemand ein Recht hat. Die anderen Dinge, die Gruppen entscheiden,
+funktionieren genauso – siehe [Gruppen](groups.md#mehrere-gruppen-untergruppen-und-was-gruppen-entscheiden): Nur eine Aussendung an
+eine Gruppe schließt ihre Untergruppen ein.
+
 ## Rechte
 
 *Administration → Rollen* (nur Administratorinnen und Administratoren): Zugriff pro Bereich – kein Zugriff, ansehen oder bearbeiten –

@@ -170,7 +170,7 @@ class EventLists
     {
         $service = app(PersonFields::class);
         $byId = $fields->keyBy('id');
-        $values = $fields->isEmpty() ? collect() : PersonFieldValue::query()->whereIn('person_field_id', $fields->modelKeys())->whereIn('person_id', $participants->pluck('person_id'))->orderBy('id')->get()->groupBy('person_id');
+        $values = $fields->isEmpty() ? collect() : PersonFieldValue::query()->whereIn('person_field_id', $fields->modelKeys())->whereIn('person_id', $participants->pluck('person_id'))->applying()->orderBy('id')->get()->groupBy('person_id');
         $rows = [];
         foreach ($participants as $i => $p) {
             $row = [(string) ($i + 1), $this->person($p)->last_name, $this->person($p)->first_name, $this->gender($this->person($p)), $this->date($this->person($p)->birth_date), (string) ($this->person($p)->ageAt($event->ageReferenceDate()) ?? '–'),

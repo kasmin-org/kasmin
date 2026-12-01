@@ -5,6 +5,7 @@ namespace App\Support\Forms;
 use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
+use App\Models\Group;
 use App\Models\PersonField;
 use App\Support\Audit\Audit;
 use App\Support\People\PersonFields;
@@ -20,7 +21,8 @@ use Illuminate\Validation\ValidationException;
  *
  * The file carries the internal keys of the form and its fields (B8): ids differ between installations, the keys stay
  * the same. On import a form is found by its key, otherwise by its exact name; fields are found by their key, a field
- * without a key is new (its key is made from the label).
+ * without a key is new (its key is made from the label). A form for groups names them by name ("groups"), as ids differ
+ * too; every group must exist in the installation.
  */
 class FormDefinitions
 {
@@ -35,7 +37,10 @@ class FormDefinitions
     /** @return array<string, mixed> */
     public function export(Form $form): array
     {
-        return ['format' => self::FORMAT] + $form->only(self::FORM) + ['fields' => $form->fields()->get()->map(fn (FormField $f) => $f->only(self::FIELD))->values()->all()];
+        // Groups by their names: ids differ between installations (P8, 0.43).
+        $groups = $form->applies_to === 'groups' ? ['groups' => Group::query()->whereIn('id', Audience::groupIds($form))->orderBy('name')->pluck('name')->all()] : [];
+
+        return ['format' => self::FORMAT] + $form->only(self::FORM) + $groups + ['fields' => $form->fields()->get()->map(fn (FormField $f) => $f->only(self::FIELD))->values()->all()];
     }
 
     /**
@@ -54,11 +59,12 @@ class FormDefinitions
             throw ValidationException::withMessages(['fields' => [FieldLabels::message($double)]]);
         }
         $this->checkCustomFields($data);
+        $groups = $this->groups($data);
         $form = $into ?? (isset($data['key']) ? Form::query()->where('key', $data['key'])->first() : null)
             ?? Records::findByName(Form::query()->where('kind', $data['kind']), (string) $data['name'], 'name');
         validator(['name' => $data['name']], ['name' => [new UniqueName(Form::query(), $form?->getKey())]])->validate();
 
-        return DB::transaction(function () use ($data, $form, $keyForNew) {
+        return DB::transaction(function () use ($data, $form, $keyForNew, $groups) {
             $attributes = array_intersect_key($data, array_flip(self::FORM));
             unset($attributes['key']); // the key of a form never changes
             if ($form === null) {
@@ -67,6 +73,9 @@ class FormDefinitions
             } else {
                 unset($attributes['kind']); // answers of one kind cannot become answers of another kind
                 $form->update($attributes + ['version' => $form->version + 1]);
+            }
+            if ($groups !== null || array_key_exists('applies_to', $data)) {
+                Audience::setGroups($form, (string) $form->applies_to, $groups ?? Audience::groupIds($form));
             }
             foreach ($form->fields()->whereNotIn('key', array_values(array_filter(array_column($data['fields'], 'key'))))->get() as $removed) {
                 $removed->delete();
@@ -110,6 +119,27 @@ class FormDefinitions
         }
     }
 
+    /**
+     * The groups of a form for groups (P8, 0.43): ids or exact names; every one must exist here.
+     *
+     * @param  array<string, mixed>  $data
+     * @return list<int>|null null when the definition names none
+     *
+     * @throws ValidationException
+     */
+    private function groups(array $data): ?array
+    {
+        if (! array_key_exists('groups', $data)) {
+            return null;
+        }
+        $ids = [];
+        foreach (array_values((array) $data['groups']) as $i => $ref) {
+            $ids[] = (int) Records::require(Group::query(), $ref, 'groups.'.$i, key: null)->getKey();
+        }
+
+        return $ids;
+    }
+
     /** @return array<string, mixed> */
     private function rules(): array
     {
@@ -122,6 +152,7 @@ class FormDefinitions
             'name' => ['required', 'string', 'max:200'],
             'description' => ['nullable', 'string', 'max:2000'],
             'applies_to' => ['sometimes', Rule::in(Audience::VALUES)],
+            'groups' => ['sometimes', 'nullable', 'array', 'max:100'], 'groups.*' => ['required'],
             'applies_until_age' => ['nullable', 'integer', 'min:1', 'max:120'],
             'confirm_every_days' => ['nullable', 'integer', 'min:1', 'max:3650'],
             'family_emergency_contacts' => ['boolean'], 'active' => ['boolean'],

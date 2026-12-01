@@ -334,6 +334,11 @@ class PrintJobs
         $order = array_flip($ids);
         $letters = Letters::visible(OutgoingMail::query()->where('channel', 'post')->whereIntegerInRaw('id', $ids), $this->seesAll($job))
             ->with('person', 'organisation')->get()->sortBy(fn (OutgoingMail $m) => $order[$m->id] ?? 0)->values();
+        // Who started the job and may now see only some of its letters (e.g. the mailings taken away, the finance kept) ends
+        // it, as who may see none (review 0.46): the letters were not left out silently as "without an address".
+        if ($letters->count() < OutgoingMail::query()->where('channel', 'post')->whereIntegerInRaw('id', $ids)->count()) {
+            return $this->fail($job, 'Who started this PDF may not see all its letters any more.');
+        }
         $printable = $letters->filter(fn (OutgoingMail $m) => $m->isLetter() && Letters::address($m) !== null)->values();
         $pdf = null;
         if ($printable->isNotEmpty()) {
@@ -346,14 +351,19 @@ class PrintJobs
             Storage::disk('local')->put(self::part($job, $n), $pdf);
         }
         $size = $pdf !== null ? strlen($pdf) : 0;
+        $written = $pdf !== null;
         unset($pdf);
 
-        return DB::transaction(function () use ($job, $n, $ids, $printable, $size) {
+        $fresh = DB::transaction(function () use ($job, $n, $ids, $printable, $size, $written) {
             $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
             if ($fresh->status !== self::RUNNING || $fresh->done !== $n) {
                 return $fresh; // somebody else made this block meanwhile (after the lock of 10 minutes): the first one counts
             }
             $stats = (array) $fresh->stats;
+            if ($written) {
+                // The blocks that have a PDF: joining needs every one of them (review 0.46), not just those that are there.
+                $stats['parts'] = [...array_map('intval', (array) ($stats['parts'] ?? [])), $n];
+            }
             $stats['letters'] = (int) ($stats['letters'] ?? 0) + $printable->count();
             $stats['without_address'] = (int) ($stats['without_address'] ?? 0) + count($ids) - $printable->count();
             $stats['printed'] = [...array_map('intval', (array) ($stats['printed'] ?? [])), ...$printable->pluck('id')->map(fn ($id) => (int) $id)->all()];
@@ -362,44 +372,70 @@ class PrintJobs
 
             return $fresh;
         });
+        if ($written && $fresh->status !== self::RUNNING) {
+            Storage::disk('local')->delete(self::part($job, $n)); // the job ended meanwhile: no part left behind
+        }
+
+        return $fresh;
     }
 
-    /** The last step: the blocks joined into one file, the parts deleted; the job is done. */
+    /**
+     * The last step: the blocks joined into one file, the parts deleted; the job is done. Safe when the process is stopped
+     * in the middle or a second one joins after the lock ran out (review 0.46): every block with a PDF must still be there
+     * (otherwise the job fails instead of giving a file without some letters); the file is joined under a name of its own
+     * and becomes the file of the job only together with "done"; the parts are deleted only after that, by who did it.
+     */
     private function finish(PrintJob $job): PrintJob
     {
         $disk = Storage::disk('local');
-        $parts = [];
-        for ($n = 0; $n < $job->blocks; $n++) {
-            if ($disk->exists(self::part($job, $n))) {
-                $parts[] = $disk->path(self::part($job, $n));
-            }
-        }
-        if ($parts === []) {
+        $expected = array_map('intval', (array) ($job->stats['parts'] ?? []));
+        if ($expected === []) {
             return $this->fail($job, (string) __($job->kind === 'labels' ? 'letters.labels.none' : 'letters.nothing'));
         }
-        $file = self::DIRECTORY.'/'.$job->id.'/'.($job->kind === 'labels' ? 'labels' : 'letters').'.pdf';
-        $pages = count($parts) === 1 ? null : app(PdfJoin::class)->join($parts, $disk->path($file));
-        if ($pages === null) {
-            $disk->move(self::part($job, 0), $file);
-        }
-        for ($n = 0; $n < $job->blocks; $n++) {
-            $disk->delete(self::part($job, $n));
-        }
-
-        $job = DB::transaction(function () use ($job, $file, $pages, $disk) {
-            $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
-            if ($fresh->status !== self::RUNNING) {
-                return $fresh;
+        $parts = [];
+        foreach ($expected as $n) {
+            if (! $disk->exists(self::part($job, $n))) {
+                return $this->fail($job, 'The PDF of block '.($n + 1).' is missing; start the PDF again.');
             }
-            $stats = (array) $fresh->stats;
-            unset($stats['attempt']);
-            $stats['pages'] = $pages;
-            $fresh->forceFill(['status' => 'done', 'running_key' => null, 'file' => $file, 'size' => (int) $disk->size($file), 'stats' => $stats,
-                'finished_at' => now(), 'expires_at' => now()->addHours(self::KEEP_HOURS)])->save();
+            $parts[] = $disk->path(self::part($job, $n));
+        }
+        $file = self::DIRECTORY.'/'.$job->id.'/'.($job->kind === 'labels' ? 'labels' : 'letters').'.pdf';
+        $temp = self::DIRECTORY.'/'.$job->id.'/joining-'.bin2hex(random_bytes(6)).'.pdf';
+        $pages = null;
+        $mine = false;
+        try {
+            if (count($parts) === 1) {
+                if (! $disk->copy(self::part($job, $expected[0]), $temp)) {
+                    throw new RuntimeException('Cannot write the PDF.');
+                }
+            } else {
+                $pages = app(PdfJoin::class)->join($parts, $disk->path($temp));
+            }
+            $job = DB::transaction(function () use ($job, $file, $temp, $pages, $disk, &$mine) {
+                $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+                if ($fresh->status !== self::RUNNING || $fresh->done < $fresh->blocks) {
+                    return $fresh; // another process was faster (or the job failed meanwhile)
+                }
+                $disk->delete($file);
+                if (! $disk->move($temp, $file)) {
+                    throw new RuntimeException('Cannot write the PDF.');
+                }
+                $stats = (array) $fresh->stats;
+                unset($stats['attempt']);
+                $stats['pages'] = $pages;
+                $fresh->forceFill(['status' => 'done', 'running_key' => null, 'file' => $file, 'size' => (int) $disk->size($file), 'stats' => $stats,
+                    'finished_at' => now(), 'expires_at' => now()->addHours(self::KEEP_HOURS)])->save();
+                $mine = true;
 
-            return $fresh;
-        });
-        if ($job->status === 'done') {
+                return $fresh;
+            });
+        } finally {
+            $disk->delete($temp);
+        }
+        if ($mine) {
+            foreach ($expected as $n) {
+                $disk->delete(self::part($job, $n));
+            }
             if ($job->kind === 'labels') {
                 Audit::record('labels.printed', null, null, ['count' => (int) ($job->stats['letters'] ?? 0), 'layout' => (string) ($job->options['layout'] ?? ''), 'about' => 'letters, print job '.$job->id]);
             }
@@ -409,17 +445,31 @@ class PrintJobs
         return $job;
     }
 
-    /** Ends a job as failed: its files are deleted. */
+    /**
+     * Ends a running job as failed: its files are deleted. Under the lock of the row and read fresh (review 0.46): a job
+     * that another process finished meanwhile stays done, with its file.
+     */
     private function fail(PrintJob $job, string $error): PrintJob
     {
-        Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$job->id);
-        $stats = (array) $job->stats;
-        unset($stats['attempt']);
-        $job->forceFill(['status' => 'failed', 'running_key' => null, 'file' => null, 'error' => mb_substr($error, 0, 500), 'stats' => $stats,
-            'finished_at' => now(), 'expires_at' => now()])->save();
-        $this->notify($job);
+        $failed = DB::transaction(function () use ($job, $error): ?PrintJob {
+            $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->status !== self::RUNNING) {
+                return null;
+            }
+            $stats = (array) $fresh->stats;
+            unset($stats['attempt']);
+            $fresh->forceFill(['status' => 'failed', 'running_key' => null, 'file' => null, 'error' => mb_substr($error, 0, 500), 'stats' => $stats,
+                'finished_at' => now(), 'expires_at' => now()])->save();
 
-        return $job;
+            return $fresh;
+        });
+        if ($failed === null) {
+            return $job->refresh();
+        }
+        Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$job->id);
+        $this->notify($failed);
+
+        return $failed;
     }
 
     /** The notification at the bell for who started the job on the page and who asked for it as well. */
@@ -449,6 +499,18 @@ class PrintJobs
             Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$id);
         }
         PrintJob::query()->whereIntegerInRaw('id', $old->map(fn ($id) => (int) $id)->all())->delete();
+        // Files of no running or finished job (review 0.46): a block that ended after its job failed, a job deleted by hand.
+        // The folders are listed before the jobs are read: a job is saved before its folder, so a new one is never taken.
+        $disk = Storage::disk('local');
+        $folders = $disk->directories(self::DIRECTORY);
+        if ($folders !== []) {
+            $keep = PrintJob::query()->whereIn('status', [self::RUNNING, 'done'])->pluck('id')->map(fn ($id) => (string) $id)->all();
+            foreach ($folders as $folder) {
+                if (! in_array(basename($folder), $keep, true)) {
+                    $disk->deleteDirectory($folder);
+                }
+            }
+        }
     }
 
     /**
@@ -471,9 +533,14 @@ class PrintJobs
      */
     public static function forPerson(Person $person, bool $everything): Collection
     {
+        // The jobs of the person first, then at most 20 (review 0.46: 20 jobs of others in a day hid the person's own one).
         return PrintJob::query()->where(fn ($q) => $q->where('status', self::RUNNING)->orWhere('finished_at', '>=', now()->subHours(self::KEEP_HOURS)))
-            ->latest('id')->limit(20)->get()
-            ->filter(fn (PrintJob $job) => ($job->created_by_id === $person->id || in_array($person->id, array_map('intval', (array) $job->watchers), true)) && self::maySee($job, $everything))
+            ->where(fn ($q) => $q->where('created_by_id', $person->id)->orWhereNotNull('watchers'))
+            ->latest('id')->get(['id', 'created_by_id', 'watchers'])
+            ->filter(fn (PrintJob $job) => $job->created_by_id === $person->id || in_array($person->id, array_map('intval', (array) $job->watchers), true))
+            ->take(20)
+            ->pipe(fn (Collection $mine) => PrintJob::query()->whereIntegerInRaw('id', $mine->pluck('id')->map(fn ($id) => (int) $id)->all())->latest('id')->get())
+            ->filter(fn (PrintJob $job) => self::maySee($job, $everything))
             ->values();
     }
 

@@ -463,4 +463,108 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame(3, self::pages((string) base64_decode((string) ($file['base64'] ?? ''), true)));
         $this->assertSame('mcp', PrintJob::query()->sole()->channel);
     }
+
+    // Review before the release 0.46: joining that is stopped in the middle or done twice, rights lost in part, files left.
+
+    /** A job of the page made up to the last step (all blocks done, the file not joined yet). */
+    private function jobBeforeJoining(int $letters): PrintJob
+    {
+        $this->letters($letters);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true]);
+        $job = PrintJob::query()->sole();
+        $method = new \ReflectionMethod(PrintJobs::class, 'block');
+        while ($job->done < $job->blocks) {
+            $job = $method->invoke(app(PrintJobs::class), $job);
+        }
+        $this->assertSame(['running', 3, 3], [$job->status, $job->blocks, $job->done]);
+
+        return $job;
+    }
+
+    public function test_a_part_that_is_gone_before_joining_fails_the_job_instead_of_a_file_without_its_letters(): void
+    {
+        // The process that joined was stopped after it had deleted the first part (or the part was lost otherwise).
+        $job = $this->jobBeforeJoining(5);
+        Storage::disk('local')->delete('print-jobs/'.$job->id.'/part-0.pdf');
+        Artisan::call('kasmin:continue');
+        $job->refresh();
+        $this->assertSame(['failed', null], [$job->status, $job->file], 'no file without the letters of block 1');
+        $this->assertStringContainsString('block 1 is missing', (string) $job->error);
+        Storage::disk('local')->assertMissing('print-jobs/'.$job->id);
+        $this->assertSame(5, Letters::waiting()->count(), 'nothing marked as printed');
+    }
+
+    public function test_a_second_process_that_joins_after_the_first_one_leaves_the_finished_file_alone(): void
+    {
+        $job = $this->jobBeforeJoining(5);
+        $late = PrintJob::query()->findOrFail($job->id); // read by a second process before the first one finished
+        $this->assertSame('done', app(PrintJobs::class)->continue($job)->status);
+        $file = (string) $job->refresh()->file;
+        Storage::disk('local')->assertExists($file);
+        // The second one (its lock ran out) joins as well: its parts are gone; and it would fail the job.
+        $finish = new \ReflectionMethod(PrintJobs::class, 'finish');
+        $this->assertSame('done', $finish->invoke(app(PrintJobs::class), $late)->status);
+        $fail = new \ReflectionMethod(PrintJobs::class, 'fail');
+        $this->assertSame('done', $fail->invoke(app(PrintJobs::class), $late, 'stopped')->status);
+        $job->refresh();
+        $this->assertSame(['done', $file, null], [$job->status, $job->file, $job->error]);
+        Storage::disk('local')->assertExists($file);
+        $this->assertSame(5, self::pages((string) Storage::disk('local')->get($file)));
+        $this->assertSame([$file], Storage::disk('local')->files('print-jobs/'.$job->id), 'only the file: no parts, no half joined file');
+    }
+
+    public function test_a_starter_who_may_see_only_some_of_the_letters_any_more_ends_the_job(): void
+    {
+        $invoices = app(Invoices::class);
+        for ($i = 0; $i < 3; $i++) {
+            $invoices->send($invoices->issue($invoices->single($this->kim, [['description' => 'Fee '.$i, 'amount_cents' => 1000 + $i]])));
+        }
+        $this->letters(2); // letters of a mailing
+        $writer = $this->role('letter_writer', ['mailings' => 'edit', 'finance' => 'view']);
+        $this->actAs($writer);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false]);
+        $job = PrintJob::query()->sole();
+        $this->assertSame([5, 1], [count($job->mail_ids), $job->done]);
+        // The mailings are taken away, the finance stays: the letters of the mailing may not go into the file any more.
+        Auth::forgetUser();
+        Role::query()->where('key', 'letter_writer')->firstOrFail()->forceFill(['permissions' => ['finance' => 'view']])->save();
+        Permissions::forget();
+        Artisan::call('kasmin:continue');
+        Artisan::call('kasmin:continue');
+        $job->refresh();
+        $this->assertSame('failed', $job->status, 'not a file with some of the letters, the others counted as "without an address"');
+        $this->assertStringContainsString('may not see all its letters any more', (string) $job->error);
+        Storage::disk('local')->assertMissing('print-jobs/'.$job->id);
+    }
+
+    public function test_files_of_no_running_or_finished_job_are_deleted_by_the_cron_job(): void
+    {
+        $this->letters(5);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false]);
+        $job = PrintJob::query()->sole();
+        // A block that ended after its job failed, and the folder of a job deleted by hand.
+        Storage::disk('local')->put('print-jobs/'.($job->id + 7).'/part-3.pdf', '%PDF-1.7');
+        $failed = PrintJob::query()->create(['kind' => 'letters', 'status' => 'failed', 'mail_ids' => [1], 'channel' => 'page']);
+        Storage::disk('local')->put('print-jobs/'.$failed->id.'/part-1.pdf', '%PDF-1.7');
+        Auth::forgetUser();
+        Artisan::call('kasmin:continue');
+        Storage::disk('local')->assertMissing('print-jobs/'.($job->id + 7));
+        Storage::disk('local')->assertMissing('print-jobs/'.$failed->id);
+        Storage::disk('local')->assertExists('print-jobs/'.$job->id.'/part-1.pdf'); // the running job keeps its parts
+    }
+
+    public function test_the_page_shows_the_own_job_also_after_many_jobs_of_others(): void
+    {
+        $this->letters(3);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false]);
+        $other = $this->role('letter_writer', ['mailings' => 'edit']);
+        for ($i = 0; $i < 25; $i++) {
+            PrintJob::query()->create(['kind' => 'letters', 'status' => 'failed', 'mail_ids' => [1], 'channel' => 'page', 'created_by_id' => $other->id, 'finished_at' => now()]);
+        }
+        $this->actAs($this->admin);
+        Livewire::test(PrintJobsWidget::class)->assertSee('Letters PDF (3 letters)')->assertSeeHtml('wire:poll.5s="tick"');
+    }
 }

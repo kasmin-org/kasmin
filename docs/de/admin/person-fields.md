@@ -7,20 +7,67 @@ historische Nachstellung, bis wann ein Erste-Hilfe-Kurs oder ein Ausweis gilt �
 der Personenliste, im Export, als Platzhalter in Mails, in der REST-API und in MCP, in der Datenauskunft und werden
 gelöscht, wenn eine Person anonymisiert wird.
 
-## Stammdatenfeld oder Formular?
+## Was gehört wohin – Stammdatenfeld oder Formular?
 
 Kasmin hat zwei Arten, mehr über eine Person zu speichern, nebeneinander:
 
 | | Stammdatenfeld | Formular (z. B. Sicherheitsblatt) |
 |---|---|---|
-| Für | einfache Angaben, die oft gebraucht werden: Mitgliedsnummer, Kraftname, Parzelle, Dienstgrad, Größe, „gültig bis“ | vertrauliche Angaben: Gesundheit, Medikamente, Allergien, Notfallkontakte, Versicherung |
+| Für | einfache Angaben, die oft gebraucht werden: Mitgliedsnummer, Eintrittsdatum, T-Shirt-Größe, Auto, „gültig bis“ | vertrauliche Angaben: Gesundheit, Medikamente, Allergien, Notfallkontakte, Zustimmungen für den Notfall |
 | Gespeichert | **unverschlüsselt** | verschlüsselt mit dem Schlüssel der Installation |
+| Versionen | ein Wert; das Protokoll nennt nur das geänderte Feld | **jede gespeicherte Version bleibt**: wer wann was geändert hat |
+| Bestätigung und Status | keine – ein Wert ist einfach da oder nicht | einmal im Jahr oder vor einer Veranstaltung **bestätigt**; Status *fehlt*, *abgelaufen*, *bestätigt*, Erinnerungen und Aufgaben im Portal |
 | Filter, Spalte, Export, Mail | ja | nein (nur eigene Listen einer Veranstaltung; nie in Mails) |
-| Verlauf | das Protokoll nennt die geänderten Felder | jede gespeicherte Version bleibt, einmal im Jahr bestätigt |
+| Für wen | alle oder Mitglieder bestimmter Gruppen (Abschnitt 15) | Kinder, Erwachsene, alle oder Mitglieder bestimmter Gruppen ([Formulare](forms.md#nur-für-mitglieder-bestimmter-gruppen)) |
 | Wer füllt es aus | die Verwaltung (Personenseite, Import, API); die Person im Portal oder in einem Formular, wo das Feld es erlaubt | die Person (Erwachsene) oder die Erziehungsberechtigten (Kinder) im Portal |
 
 **Faustregel:** Was Sie nicht auf eine Liste schreiben würden, die an der Wand der Lagerküche hängt, gehört in ein
 Formular, nicht in ein Stammdatenfeld. Gesundheitsdaten kommen nie in ein Stammdatenfeld.
+
+| Angabe | Wohin | Warum |
+|---|---|---|
+| Mitgliedsnummer | **Stammdatenfeld** (automatische Nummer) | von Kasmin vergeben, eindeutig, gebraucht in Listen, Mails, Rechnungen und im Export |
+| Eintrittsdatum | **Stammdatenfeld** (Datum) | ein einfaches Datum; Filter „seit 25 Jahren Mitglied“, Regeln von Gruppen |
+| T-Shirt-Größe | **Stammdatenfeld** (Auswahl) | ein Wert, gebraucht als Spalte der Lagerliste und zum Bestellen der Shirts |
+| Auto (Kennzeichen, Sitzplätze) | **Stammdatenfeld** (Text), nur für das Team | gebraucht für den Fahrtenplan; nicht vertraulich |
+| Erste-Hilfe-Kurs gültig bis | **Stammdatenfeld** (Datum mit Erinnerung) | Kasmin erinnert vor Ablauf; Filter und Gruppe „Kurs läuft ab“ |
+| Allergien | **Formular** (Sicherheitsblatt) | Gesundheitsdaten: verschlüsselt, vor jedem Lager bestätigt, jede Version bleibt – wer hat wann was angegeben |
+| Medikamente | **Formular** (Sicherheitsblatt) | Gesundheitsdaten, die sich ändern; das Lager braucht die bestätigte, aktuelle Version |
+| Zustimmungen für den Notfall (Behandlung, Transport) | **Formular** (Sicherheitsblatt) | eine Zustimmung braucht den Text, dem zugestimmt wurde, die Version, das Datum und die Bestätigung der Erziehungsberechtigten |
+
+### Beispiel: Kinder und Betreuer:innen mit Regelgruppen
+
+Ein Lager hat Kinder und ein Team. Mit zwei **Regelgruppen** bekommen beide genau, was sie brauchen – auf der Personenseite,
+im Portal und in den Listen:
+
+- Gruppe *Kinder*: Regel *Alter* bis 17;
+- Gruppe *Betreuer:innen*: Regel *Rolle* ist *Betreuung* (auch über eine Gruppe).
+
+| Feld / Formular | Gilt für | Feldgruppe |
+|---|---|---|
+| Mitgliedsnummer (automatisch, bei erster Jahres-Mitgliedschaft) | alle Personen | – (*Weitere Angaben*) |
+| T-Shirt-Größe | alle Personen | *Für das Lager* |
+| Schulklasse | Gruppe *Kinder* | *Für das Lager* |
+| Auto, Erste-Hilfe-Kurs bis (Erinnerung 60 Tage) | Gruppe *Betreuer:innen* | *Für das Lager* |
+| Sicherheitsblatt (Allergien, Medikamente, Zustimmungen) | Formular *Für: Kinder*, ausgefüllt von den Erziehungsberechtigten | – |
+| Team-Blatt (Gesundheit, Notfallkontakt, Zustimmungen) | Formular *Für: Nur Mitglieder ausgewählter Gruppen* → *Betreuer:innen* | – |
+
+```
+  Personenseite von Kim (10, Gruppe Kinder)      Personenseite von Alex (31, Gruppe Betreuer:innen)
+  ┌ Weitere Angaben ────────────────────┐        ┌ Weitere Angaben ────────────────────┐
+  │ Mitgliedsnummer  M-0107             │        │ Mitgliedsnummer  M-0012             │
+  └─────────────────────────────────────┘        └─────────────────────────────────────┘
+  ┌ Für das Lager ──────────────────────┐        ┌ Für das Lager ──────────────────────┐
+  │ T-Shirt-Größe    S                  │        │ T-Shirt-Größe    L                  │
+  │ Schulklasse      4b                 │        │ Auto             VW Touran, 7 Plätze│
+  └─────────────────────────────────────┘        │ Erste Hilfe bis  31.05.2028         │
+  Sicherheitsblatt: bestätigt                    └─────────────────────────────────────┘
+                                                 Team-Blatt: fehlt
+```
+
+Kim sieht *Auto* nie, Alex nie *Schulklasse* – nicht auf der Personenseite, nicht im Portal, und ihre Spalten bleiben für sie
+in den Listen leer. Wird Kim 18 und kommt ins Team, schiebt die nächste Berechnung der Gruppen Kim von *Kinder* zu
+*Betreuer:innen*: *Schulklasse* wird verborgen (der Wert bleibt gespeichert), *Auto* erscheint.
 
 ## 1. Ein Feld anlegen
 
@@ -41,6 +88,8 @@ des Bereichs *Sicherheit* selbst öffnen (in der API braucht das Token die Scope
 | Wer sieht es / Wer bearbeitet es | ein Bereich der Rechte der Rollen (siehe unten) |
 | Erinnerung vor Ablauf | Datumsfelder: eine Benachrichtigung so viele Tage vor dem Datum |
 | Format, nächste Nummer, Vergabe | automatische Nummern, siehe Abschnitt 4 |
+| Gilt für, Gruppen | *alle Personen* (Voreinstellung) oder *nur Mitglieder ausgewählter Gruppen*, siehe Abschnitt 15 |
+| Feldgruppe | die Überschrift, unter der das Feld auf der Personenseite und im Portal steht, siehe Abschnitt 16; leer: *Weitere Angaben* |
 | Aktiv | ausgeschaltet verschwindet das Feld überall; seine Werte bleiben (auch in der Datenauskunft) |
 
 Die Reihenfolge der Felder stellen Sie ein, indem Sie die Zeilen der Liste ziehen; Personenseite, Spalten und Export
@@ -92,8 +141,10 @@ Feld *Rettungsschwimmer bis* in der Teilnehmerliste des Sommerlagers, aber nicht
 
 ## 2. Auf der Personenseite
 
-Die Personenseite zeigt einen Abschnitt **Weitere Angaben** mit den Feldern, die die angemeldete Person sehen darf;
-*Bearbeiten* hat denselben Abschnitt zum Ausfüllen. Eine neue Person bekommt ihre automatischen Nummern beim Speichern
+Die Personenseite zeigt einen Abschnitt **Weitere Angaben** mit den Feldern, die die angemeldete Person sehen darf, danach
+einen Abschnitt je [Feldgruppe](#16-feldgruppen-überschriften) (z. B. *Für das Lager*); *Bearbeiten* hat dieselben Abschnitte
+zum Ausfüllen. Ein Feld nur für bestimmte Gruppen fehlt für alle anderen (Abschnitt 15) – auch bei einer neuen Person, die
+noch in keiner Gruppe ist. Eine neue Person bekommt ihre automatischen Nummern beim Speichern
 (mit der Vergabe *an jede neue Person*).
 
 Datumswerte mit Erinnerung sind eingefärbt: **orange** mit *läuft in 12 Tagen ab* innerhalb der Tage der Erinnerung,
@@ -131,11 +182,33 @@ Eine automatische Nummer ist ein Text, den Kasmin aus einem **Format** und einem
 | `M-{number:4}` | 42 | M-0042, M-0043 … (mindestens 4 Stellen; 10000 bleibt 10000) |
 | `{year}-{number:3}` | 7 | 2027-007, 2027-008 … (das Jahr der Vergabe; der Zähler beginnt nicht jedes Jahr neu) |
 
-Das Format braucht `{number}` oder `{number:N}` genau einmal. **Vergabe:**
+Das Format braucht `{number}` oder `{number:N}` genau einmal. **Nummer vergeben bei** (seit 0.43 je Feld, Einstellung
+*Vergabe*):
 
-- *an jede neue Person* – wer neu dazukommt (Formular der Verwaltung, Import, API, öffentliches Formular, Portal), bekommt die nächste Nummer;
-- *mit der ersten Mitgliedschaft* – eine Person bekommt eine Nummer, wenn sie ihre erste Mitgliedschaft bekommt (nur Mitglieder);
-- *nur von Hand* – mit dem Knopf auf der Personenseite, der Sammelaktion der Liste, *Allen ohne Nummer eine vergeben* in der Liste der Felder oder `POST /person-fields/{field}/numbers`.
+| Einstellung | Wer bekommt eine Nummer, und wann | Typisch für |
+|---|---|---|
+| *jeder neuen Person* | wer neu dazukommt (Formular der Verwaltung, Import, API, öffentliches Formular, Portal), sofort | eine Kunden- oder Teilnehmernummer |
+| *erster Jahres-Mitgliedschaft* (Voreinstellung) | eine Person bekommt eine Nummer mit ihrer ersten Mitgliedschaft einer Art, die **nach Jahren** gilt | die Mitgliedsnummer eines Vereins |
+| *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* | wie oben, aber auch eine Mitgliedschaft, die nur für die Dauer einer Veranstaltung gilt (siehe [Mitgliedschaften für eine Veranstaltung](event-memberships.md)), zählt | ein Verein, dessen Lagergäste für das Lager Mitglied werden und dann schon ihre Nummer bekommen sollen |
+| *nur von Hand* | mit dem Knopf auf der Personenseite, der Sammelaktion der Liste, *Allen ohne Nummer eine vergeben* in der Liste der Felder oder `POST /person-fields/{field}/numbers` | Nummern aus einem früheren System, Spinde |
+
+```
+  Ann: 01.03. Gastmitgliedschaft „Sommerlager“ (für die Veranstaltung)   → 15.04. Jahres-Mitgliedschaft „Mitglied“
+
+  erster Jahres-Mitgliedschaft          –                                   M-0042 am 15.04.
+  erster Mitgliedschaft, auch Veranst.  M-0042 am 01.03.                    (behält M-0042, keine zweite Nummer)
+  jeder neuen Person                    M-0042, als Ann angelegt wurde
+  nur von Hand                          –                                   –   (Knopf, Sammelaktion)
+```
+
+Eine Person bekommt je Feld nur einmal eine Nummer: Eine spätere Mitgliedschaft gibt keine zweite. *Allen ohne Nummer eine
+vergeben* folgt der Einstellung ebenfalls: bei *erster Jahres-Mitgliedschaft* alle Personen mit einer Jahres-Mitgliedschaft,
+bei *erster Mitgliedschaft, auch für die Dauer einer Veranstaltung* alle Personen mit irgendeiner Mitgliedschaft. **Update auf
+0.43 (BREAKING in der API):** Die frühere Einstellung *mit der ersten Mitgliedschaft* zählte nur Jahres-Mitgliedschaften; sie
+wird zu *erster Jahres-Mitgliedschaft* (der API-Wert `members` wird zu `year_membership`, neu ist `any_membership`). Die
+Nummer wird allein nach dieser Einstellung vergeben, auch bei einem Feld nur für bestimmte Gruppen (Abschnitt 15): *Gilt für*
+entscheidet, wer die Nummer sieht, nicht, wer eine bekommt – Regelgruppen werden nur stündlich berechnet, und eine
+Mitgliedsnummer soll darauf nicht warten.
 
 **Nie doppelt, auch nicht im selben Moment.** Kasmin sperrt das Feld, während es eine Nummer wählt, und die Datenbank
 hat einen eindeutigen Index auf den Nummern eines Feldes: Zwei Anfragen in derselben Sekunde warten aufeinander, und
@@ -157,7 +230,8 @@ Nummer gelöscht, der Zähler läuft weiter. Eine Nummer im Formular zu leeren b
 Versehen verloren); die API leert sie mit `null`.
 
 **Einmal alle nummerieren**: Nach dem Anlegen des Feldes nummeriert *Allen ohne Nummer eine vergeben* die Personen in
-der Reihenfolge, in der sie in Kasmin angelegt wurden (bei der Vergabe *mit der ersten Mitgliedschaft*: alle Mitglieder).
+der Reihenfolge, in der sie in Kasmin angelegt wurden (bei *erster Jahres-Mitgliedschaft*: alle Personen mit einer
+Jahres-Mitgliedschaft).
 
 ## 5. Erinnerung vor Ablauf
 
@@ -283,9 +357,81 @@ anderen Stellen nehmen Felder: `get_event_list` (`fields`), `create_group` / `up
 *Sicherheit* braucht `health:read` / `health:write` mit dem Schalter *Gesundheits- und Sicherheitsdaten* des Tokens, bei einem
 Token für KI-Assistenten außerdem die KI-Einstellung „Alle Daten“ (in REST und über MCP gleich, seit 0.40).
 
+## 15. Nur für manche Personen: Felder für Gruppen
+
+*Gilt für: nur Mitglieder ausgewählter Gruppen* mit einer oder mehreren **Gruppen** macht ein Feld zu einem Feld nur für diese
+Personen – von Hand gepflegte Gruppen und Regelgruppen gleichermaßen (Regelgruppen: z. B. *Kinder* nach Alter,
+*Betreuer:innen* nach Rolle, eine Mitgliedsart). Eine Person ist Mitglied, wenn sie **heute** in **mindestens einer** der
+Gruppen ist; wer nur in einer **Untergruppe** ist, ist es nicht (dann die Untergruppe mit auswählen, siehe
+[Gruppen](groups.md#mehrere-gruppen-untergruppen-und-was-gruppen-entscheiden)).
+
+Für eine Person, für die das Feld **nicht** gilt, gibt es das Feld nicht – überall gleich:
+
+| Wo | Für eine Person, für die das Feld nicht gilt |
+|---|---|
+| Personenseite (Ansicht und Bearbeiten) | das Feld fehlt, auch seine Feldgruppe, wenn sie kein anderes Feld hat; **keine Pflicht** |
+| Portal | fehlt; ein Wert, den der Browser trotzdem schickt, wird ignoriert |
+| Personenliste, Export, Listen von Veranstaltungen | die Spalte bleibt, ihre Zelle ist leer |
+| Filter der Liste, `GET /people?field=…`, Regeln von Gruppen und Bedingungen von Automationen | der Wert wird nicht gefunden (wie leer) |
+| Mails | der Platzhalter ist leer |
+| Erinnerung vor Ablauf | keine |
+| `GET /people/{id}/fields`, MCP `get_person_field_values` | das Feld mit `"applies": false` und `value: null` |
+| `PATCH /people/{id}/fields`, MCP `set_person_field_values` | ein Wert wird **abgelehnt** (422, *nur für Mitglieder von …*); `null` leert einen gespeicherten Wert |
+| Import | der Wert wird **ausgelassen** und für die Zeile gemeldet; die anderen Werte der Zeile werden importiert |
+| Fragen von Formularen, die in das Feld schreiben | die Antwort wird gespeichert (das Formular entscheidet, wer gefragt wird) – verborgen, bis die Person in einer der Gruppen ist |
+| Datenauskunft (Art. 15 DSGVO), Anonymisieren | jeder gespeicherte Wert, auch ein verborgener |
+
+**Werte bleiben gespeichert.** Verlässt eine Person die Gruppe (oder passt sie nicht mehr zu ihren Regeln), wird ihr Wert nur
+verborgen; kommt sie wieder dazu, ist der Wert wieder da. Beispiel: Alex war 2026 Betreuer mit *Auto: VW Touran*; 2027 pausiert
+Alex – das Auto ist verborgen; 2028 ist Alex wieder im Team, und das Auto ist wieder da.
+
+```
+  darf die angemeldete Person den Wert von Feld F bei Person P sehen?
+
+  darf sie den Bereich von F sehen? ── nein ──► fehlt (wie vor 0.43)
+          │ ja
+  gilt F für alle Personen? ── ja ──► wird gezeigt
+          │ nein (für Gruppen)
+  ist P heute Mitglied einer Gruppe von F? ── nein ──► fehlt / leer, bleibt in der Datenbank
+          │ ja
+     wird gezeigt
+```
+
+**Regelgruppen werden stündlich neu berechnet** (und mit *Neu berechnen*). Damit ein Wert deshalb nicht abgelehnt wird,
+berechnen `PATCH /people/{id}/fields`, MCP und der Import die Regelgruppen des Felds zuerst **für diese Person** neu: Eine
+Betreuerin, die vor einer Minute eingetragen wurde, kann *Auto* sofort bekommen. Personenseite und Portal zeigen die
+Mitgliedschaften so, wie sie zuletzt berechnet wurden. Die Rechte je Feld bleiben, wie sie sind: *Wer sieht es* und *Wer
+bearbeitet es* zählen zusätzlich – ein Feld des Bereichs *Sicherheit* für die Gruppe *Betreuer:innen* sieht nur die
+Sicherheits-Rolle, und dort nur bei Betreuer:innen.
+
+Eine Gruppe, für die ein Feld gilt, **lässt sich nicht löschen**, bis sie aus dem Feld genommen ist. REST und MCP:
+`applies_to` (`all`, `groups`) und `groups` (IDs oder Namen) beim Anlegen oder Ändern eines Felds.
+
+## 16. Feldgruppen (Überschriften)
+
+*Personen → Stammdatenfelder → Feldgruppen* führt Überschriften in einer Reihenfolge, z. B. *Für das Lager* oder *Vorstand*.
+Jedes Feld bekommt eine **Feldgruppe** (oder keine: dann steht es unter *Weitere Angaben*). Die Personenseite zeigt zuerst
+*Weitere Angaben*, dann jede Feldgruppe in ihrer Reihenfolge, jeweils mit ihren Feldern in deren Reihenfolge; das Portal
+ebenso. Eine Feldgruppe ohne ein Feld, das die Person sieht, wird nicht gezeigt.
+
+```
+  Feldgruppen:  1. Für das Lager   2. Vorstand
+
+  Weitere Angaben     Mitgliedsnummer, Eintrittsdatum         (Felder ohne Feldgruppe)
+  Für das Lager       T-Shirt-Größe, Auto, Erste Hilfe bis
+  Vorstand            Funktion im Vorstand                    (Bereich Einstellungen: nur wer ihn sehen darf)
+```
+
+Eine entfernte Feldgruppe behält ihre Felder; sie stehen danach unter *Weitere Angaben*. REST: `GET /person-field-sections`
+(`people:read`), `POST`, `PATCH`, `DELETE /person-field-sections/{section}` (`settings:write`), das Feld mit
+`"section": "Für das Lager"`; MCP: `list_person_field_sections`, `create_person_field_section`,
+`update_person_field_section`, `delete_person_field_section`.
+
 ## Grenzen
 
 - In der Statistik gibt es Stammdatenfelder noch nicht.
 - Ein öffentliches Formular überschreibt nie einen bekannten Wert, und ein Import leert nie einen.
 - Ein Wert je Feld und Person (mehrere nur bei *Auswahl (mehrere)*); kein Verlauf früherer Werte.
+- Ein Feld für Gruppen zählt die Mitglieder der Gruppen **heute**; Regelgruppen so, wie sie zuletzt (stündlich) berechnet
+  wurden. Untergruppen zählen nicht.
 - Text bis 255 Zeichen, Zahlen bis 14 Stellen mit 4 Nachkommastellen.

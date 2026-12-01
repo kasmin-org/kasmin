@@ -31,6 +31,40 @@ people. Combined with *Not* and *Member number has a value* it finds members wit
 see can be chosen (a group would otherwise tell who has which value); a field that is switched off fits nobody. The
 same rules are the conditions of own automations. REST and MCP: see [API](api.md#groups).
 
+## Several groups, subgroups and what groups decide
+
+A person can be in **any number of groups at the same time**, and every membership counts on its own: Alex can be in *Team*,
+*Team summer camp*, *Board* and the group by rules *Adults* at once. Everything a group decides is decided for each of its
+members, whatever other groups they are in:
+
+| A group decides … | for a person in several groups | for members of a subgroup |
+|---|---|---|
+| **roles** (groups kept by hand, see [Roles](roles.md#several-groups-and-subgroups)) | the roles of **all** their groups together | **nothing** – a subgroup does not pass on the roles of its parent group |
+| **custom fields** for the group ([Custom fields](person-fields.md#15-for-some-people-only-fields-for-groups)) | the field is shown when the person is in **at least one** of the groups of the field | not shown, unless the subgroup is chosen as well |
+| **person forms** for the group ([Forms](forms.md#only-for-members-of-some-groups)) | the form applies when the person is in at least one of its groups | does not apply, unless the subgroup is chosen as well |
+| the rule *Member of group* of another group or of an automation | fits when the person is in that group | does not fit |
+| **mailings** to the group | one mail per person, even when it is in several of the groups | **included** – a mailing to a group also goes to its subgroups |
+
+**Example:** the group *Team* (kept by hand) gives the role *Counsellor*; its subgroup *Team summer camp* (kept by hand) gives
+the role *Camp leader – only for "Summer camp 2027"*:
+
+```
+ Team                         ── role Counsellor
+ └─ Team summer camp          ── role Camp leader (Summer camp 2027)
+
+            member of                        roles                                    a mailing to "Team" reaches
+ Alex       Team, Team summer camp           Counsellor + Camp leader (summer camp)   yes
+ Bo         Team summer camp                 Camp leader (summer camp) – NOT Counsellor yes (subgroup)
+ Cleo       Team                             Counsellor                               yes
+```
+
+Bo is only in the subgroup and therefore gets only its role. If Bo shall be a counsellor too, add Bo to *Team* as well (or give
+*Team summer camp* the role *Counsellor* too). This is on purpose: who gets which rights is always visible on the group that
+gives them, and moving a group under another one never hands out rights by itself.
+
+A group that a custom field or a person form is for **cannot be deleted** (the button is missing) until it is taken out of
+the field or form – otherwise a safety sheet for "Children" would silently apply to nobody.
+
 ## Waitlists of groups
 
 Groups by hand can have a **waitlist** and a number of places, e.g. for future junior counsellors. People are listed by the team; the

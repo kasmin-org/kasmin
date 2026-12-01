@@ -32,6 +32,40 @@ also an die Richtigen. Mit *Nicht* und *Mitgliedsnummer hat einen Wert* findet s
 Felder, die der Benutzer sehen darf (sonst verriete eine Gruppe, wer welchen Wert hat); ein ausgeschaltetes Feld passt auf
 niemanden. Dieselben Regeln sind die Bedingungen eigener Automationen. REST und MCP: siehe [API](api.md#gruppen).
 
+## Mehrere Gruppen, Untergruppen und was Gruppen entscheiden
+
+Eine Person kann **gleichzeitig in beliebig vielen Gruppen** sein, und jede Mitgliedschaft zählt für sich: Alex kann zugleich in
+*Team*, *Team Sommerlager*, *Vorstand* und der Regelgruppe *Erwachsene* sein. Alles, was eine Gruppe entscheidet, entscheidet sie
+für jedes ihrer Mitglieder, egal in welchen Gruppen es sonst noch ist:
+
+| Eine Gruppe entscheidet … | für eine Person in mehreren Gruppen | für Mitglieder einer Untergruppe |
+|---|---|---|
+| **Rollen** (von Hand gepflegte Gruppen, siehe [Rollen](roles.md#mehrere-gruppen-und-untergruppen)) | die Rollen **aller** ihrer Gruppen zusammen | **nichts** – eine Untergruppe gibt die Rollen der übergeordneten Gruppe nicht weiter |
+| **Stammdatenfelder** für die Gruppe ([Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen)) | das Feld wird gezeigt, wenn die Person in **mindestens einer** Gruppe des Felds ist | nicht gezeigt, außer die Untergruppe ist mit ausgewählt |
+| **Personenformulare** für die Gruppe ([Formulare](forms.md#nur-für-mitglieder-bestimmter-gruppen)) | das Formular gilt, wenn die Person in mindestens einer seiner Gruppen ist | gilt nicht, außer die Untergruppe ist mit ausgewählt |
+| die Regel *Mitglied der Gruppe* einer anderen Gruppe oder einer Automation | passt, wenn die Person in dieser Gruppe ist | passt nicht |
+| **Aussendungen** an die Gruppe | eine Mail je Person, auch wenn sie in mehreren der Gruppen ist | **eingeschlossen** – eine Aussendung an eine Gruppe geht auch an ihre Untergruppen |
+
+**Beispiel:** Die Gruppe *Team* (von Hand gepflegt) gibt die Rolle *Betreuung*; ihre Untergruppe *Team Sommerlager* (von Hand
+gepflegt) gibt die Rolle *Lagerleitung – nur für „Sommerlager 2027“*:
+
+```
+ Team                         ── Rolle Betreuung
+ └─ Team Sommerlager          ── Rolle Lagerleitung (Sommerlager 2027)
+
+            Mitglied von                     Rollen                                     Aussendung an „Team“ erreicht
+ Alex       Team, Team Sommerlager           Betreuung + Lagerleitung (Sommerlager)     ja
+ Bo         Team Sommerlager                 Lagerleitung (Sommerlager) – NICHT Betreuung ja (Untergruppe)
+ Cleo       Team                             Betreuung                                  ja
+```
+
+Bo ist nur in der Untergruppe und bekommt deshalb nur ihre Rolle. Soll Bo auch Betreuung sein, nehmen Sie Bo zusätzlich in *Team*
+auf (oder geben Sie auch *Team Sommerlager* die Rolle *Betreuung*). Das ist Absicht: Wer welche Rechte bekommt, steht immer bei der
+Gruppe, die sie gibt, und eine Gruppe unter eine andere zu verschieben, verteilt nie von selbst Rechte.
+
+Eine Gruppe, für die ein Stammdatenfeld oder ein Personenformular gilt, **lässt sich nicht löschen** (der Knopf fehlt), bis sie aus
+dem Feld bzw. Formular genommen ist – sonst gälte ein Sicherheitsblatt für „Kinder“ stillschweigend für niemanden.
+
 ## Wartelisten von Gruppen
 
 Gruppen von Hand können eine **Warteliste** und eine Zahl an Plätzen haben, z. B. für künftige Nachwuchs-Betreuung. Das Team setzt

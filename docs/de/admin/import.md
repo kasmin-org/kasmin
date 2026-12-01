@@ -67,6 +67,13 @@ dieser Zeile bleiben, wie sie waren.
   Ben;Ash;18;;;                               → bekommt die nächste freie Nummer (bei „an jede neue Person“)
 ```
 
+**Felder nur für bestimmte Gruppen** (siehe [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen))
+werden nach den Gruppen, der Mitgliedschaft und den Teilnahmen der Zeile gesetzt, und nur bei einer Person, die dann in einer
+der Gruppen des Felds ist – die Regelgruppen des Felds werden dafür zuerst für diese Person neu berechnet. Für alle anderen
+wird der Wert **ausgelassen** und für die Zeile gemeldet (*Auto gilt nur für Mitglieder von Betreuer:innen – nicht für diese
+Person.*); die anderen Werte der Zeile werden importiert. Beispiel: Eine Zeile mit `groups` = *Betreuer:innen* und *Auto* =
+*VW* bekommt das Auto; die Zeile eines Kindes mit Auto nicht.
+
 Das Zurückrollen des Imports stellt die Werte wieder her, die die Personen vorher hatten. Ohne das Recht für ein Feld (z. B.
 *Sicherheit* für den Vorstand) wird seine Spalte nicht angeboten; in der API ist die Zeile ein Fehler. Webling: Ordnen Sie die
 Felder in Webling in Schritt 2 den Stammdatenfeldern zu; auf der Kommandozeile mit `"field:mitgliedsnummer": "Mitgliedsnummer"`

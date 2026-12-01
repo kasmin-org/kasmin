@@ -49,6 +49,35 @@ member of the group has the role **while they are a member**. This suits teams t
 assignment for the event run out with the event) and all their rights are gone. **Limits:** members of subgroups do not get the
 roles of the parent group; a role through a group has no period of its own (it lasts as long as the membership in the group).
 
+### Several groups and subgroups
+
+**A person in several groups has the roles of all of them together.** Kasmin reads, for every check of rights, all groups the
+person is a member of today and adds up their roles with the roles given to the person itself – the most generous right of an
+area wins, as with several roles of a person. **Subgroups give nothing on:** a group below another one is a group of its own;
+its members get its roles, not those of the group above it. Nor do members of the group above get the roles of the subgroup.
+
+**Example "Team" / "Team summer camp":**
+
+```
+ Team                      (kept by hand)   roles: Counsellor
+ └─ Team summer camp       (kept by hand)   roles: Camp leader – only for "Summer camp 2027"
+
+ person   member of                    roles today                                 why
+ ───────  ───────────────────────────  ──────────────────────────────────────────  ──────────────────────────────────
+ Alex     Team, Team summer camp       Counsellor + Camp leader (Summer camp 2027)  both groups, added up
+ Bo       Team summer camp             Camp leader (Summer camp 2027)              subgroup only: NOT Counsellor
+ Cleo     Team                         Counsellor                                  NOT Camp leader of the subgroup
+ Dana     Team; own role Treasurer     Counsellor + Treasurer                      group and own roles, added up
+```
+
+If Bo shall be a counsellor too: add Bo to *Team* as well, or give *Team summer camp* the role *Counsellor* too. Why no
+inheritance: rights must be visible where they are given. With inheritance, moving a group under another one (or creating a
+subgroup for a project) would quietly hand out rights – e.g. the right to see health data of the parent group *Safety* to
+every member of a subgroup. The person page lists every role with the group it comes from (*Through groups: …*), so it is
+always clear why somebody has a right. The other things groups decide work the same way – see
+[Groups](groups.md#several-groups-subgroups-and-what-groups-decide): a mailing to a group is the only thing that includes its
+subgroups.
+
 ## Permissions
 
 *Administration → Roles* (administrators only): access per area – none, view or edit – and own roles, each with a name of

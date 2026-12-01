@@ -6,6 +6,7 @@ use App\Models\NotificationEvent;
 use App\Models\NotificationSubscription;
 use App\Models\Person;
 use App\Support\Auth\Permissions;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 /**
@@ -27,6 +28,25 @@ class Notifier
     }
 
     /**
+     * A notification for one person only (0.46): "your letters PDF is ready" – shown at the bell of the admin interface
+     * (polling, no mail), not to the subscribers of a topic. Never confidential values (NT03).
+     */
+    public function personal(Person $person, string $topic, string $summary, ?string $url = null): NotificationEvent
+    {
+        return NotificationEvent::query()->create(['topic' => $topic, 'summary' => Str::limit($summary, 1000), 'url' => $url, 'person_id' => $person->id, 'created_at' => now()]);
+    }
+
+    /**
+     * The notifications of one person (0.46) that it has not seen yet.
+     *
+     * @return Builder<NotificationEvent>
+     */
+    public static function unread(Person $person): Builder
+    {
+        return NotificationEvent::query()->where('person_id', $person->id)->whereNull('read_at');
+    }
+
+    /**
      * Sends due digests: daily at the configured time (last 24 hours), weekly on Mondays (last 7 days).
      */
     public function digests(): int
@@ -45,7 +65,7 @@ class Notifier
                     continue;
                 }
                 $since = $sub->last_sent_at ?? now()->subDays($sub->frequency === 'weekly' ? 7 : 1);
-                array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->where('created_at', '>', $since)->orderBy('created_at')->get()
+                array_push($events, ...NotificationEvent::query()->where('topic', $sub->topic)->whereNull('person_id')->where('created_at', '>', $since)->orderBy('created_at')->get()
                     ->filter(fn (NotificationEvent $e) => self::mayRead($person, $e))->all());
                 $sub->forceFill(['last_sent_at' => now()])->save();
             }

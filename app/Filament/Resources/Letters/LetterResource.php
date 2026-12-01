@@ -7,9 +7,12 @@ use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
 use App\Models\OutgoingMail;
 use App\Models\Person;
+use App\Models\PrintJob;
 use App\Support\Auth\Permissions;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
+use App\Support\Mail\PrintJobs;
+use App\Support\System\TimeBudget;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\BulkAction;
@@ -24,7 +27,10 @@ use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Filters\SelectFilter;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Collection;
+use Illuminate\Support\Facades\Storage;
+use Livewire\Component;
 use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
@@ -109,8 +115,11 @@ class LetterResource extends Resource
      *
      * @param  Collection<int, OutgoingMail>  $letters
      */
-    public static function download(Collection $letters, bool $mark): ?StreamedResponse
+    public static function download(Collection $letters, bool $mark, ?Component $livewire = null): ?StreamedResponse
     {
+        if (PrintJobs::inBackground($letters->count())) {
+            return self::inBackground('letters', $letters, ['mark' => $mark && self::mayMark()], $livewire); // 0.46
+        }
         try {
             $pdf = app(Letters::class)->pdf($letters);
         } catch (RuntimeException $e) {
@@ -125,7 +134,7 @@ class LetterResource extends Resource
         }
         $skipped = $letters->count() - $printable->count();
         if ($skipped > 0) {
-            Notification::make()->title(__('letters.without_address', ['count' => $skipped]))->warning()->send();
+            Notification::make()->title(trans_choice('letters.without_address', $skipped, ['count' => $skipped]))->warning()->send();
         }
 
         return response()->streamDownload(fn () => print ($pdf), __('letters.file').'-'.now()->format('Y-m-d').'.pdf', ['Content-Type' => 'application/pdf']);
@@ -137,8 +146,11 @@ class LetterResource extends Resource
      * @param  Collection<int, OutgoingMail>  $letters
      * @param  array<string, mixed>  $data
      */
-    public static function labels(Collection $letters, array $data): ?StreamedResponse
+    public static function labels(Collection $letters, array $data, ?Component $livewire = null): ?StreamedResponse
     {
+        if (PrintJobs::inBackground($letters->count())) {
+            return self::inBackground('labels', $letters, ['layout' => (string) ($data['layout'] ?? '3x8'), 'start' => (int) ($data['start'] ?? 1)], $livewire); // 0.46
+        }
         $found = Labels::ofLetters($letters);
         try {
             $pdf = app(Labels::class)->pdf($found['addresses'], (string) ($data['layout'] ?? '3x8'), (int) ($data['start'] ?? 1), 'letters');
@@ -149,6 +161,53 @@ class LetterResource extends Resource
         }
 
         return response()->streamDownload(fn () => print ($pdf), __('letters.labels.file').'.pdf', ['Content-Type' => 'application/pdf']);
+    }
+
+    /**
+     * More letters than fit in one PDF (0.46): a print job makes the PDF (or the labels) in blocks in the background; the
+     * page shows how far it is and offers the download, the bell tells when it is ready. Done within this request (a few
+     * labels, a fast server): downloaded at once.
+     *
+     * @param  Collection<int, OutgoingMail>  $letters
+     * @param  array{mark?: bool, layout?: string, start?: int}  $options
+     */
+    public static function inBackground(string $kind, Collection $letters, array $options, ?Component $livewire = null): ?StreamedResponse
+    {
+        try {
+            // One block in the click (a few seconds), the next ones while the page asks (PrintJobsWidget) or with the cron job.
+            $job = app(PrintJobs::class)->start($kind, $letters, $options, new TimeBudget(0.0));
+        } catch (RuntimeException $e) {
+            Notification::make()->title($e->getMessage())->warning()->send();
+
+            return null;
+        }
+        $livewire?->dispatch('print-jobs-changed');
+        if ($job->status === 'failed') {
+            Notification::make()->title(__('letters.jobs.failed_'.$kind))->body((string) $job->error)->danger()->send();
+
+            return null;
+        }
+        $file = $job->file;
+        if ($job->status === 'done' && $file !== null) {
+            $person = auth()->user();
+            app(PrintJobs::class)->markOnDownload($job, $person instanceof Person ? $person : null, self::mayMark());
+            self::skippedNotice($job);
+
+            return Storage::disk('local')->download($file, PrintJobs::fileName($job), ['Content-Type' => 'application/pdf']);
+        }
+        Notification::make()->title(__('letters.jobs.started_'.$kind, ['count' => count($job->mail_ids), 'blocks' => $job->blocks]))
+            ->body(__('letters.jobs.started_hint'))->info()->persistent()->send();
+
+        return null;
+    }
+
+    /** How many letters of a finished job had no address (they stay in the queue). */
+    public static function skippedNotice(PrintJob $job): void
+    {
+        $skipped = (int) ($job->stats['without_address'] ?? 0);
+        if ($skipped > 0) {
+            Notification::make()->title(trans_choice('letters.without_address', $skipped, ['count' => $skipped]))->warning()->send();
+        }
     }
 
     /**
@@ -171,6 +230,17 @@ class LetterResource extends Resource
             Select::make('layout')->label(__('letters.labels.sheet'))->options(Labels::options())->default('3x8')->required(),
             TextInput::make('start')->label(__('letters.labels.start'))->helperText(__('letters.labels.start_hint'))->integer()->minValue(1)->maxValue(24)->default(1),
         ];
+    }
+
+    /**
+     * The chosen letters in the order of the queue (the oldest first), with what the PDF needs.
+     *
+     * @param  Collection<int, OutgoingMail>  $records
+     * @return Collection<int, OutgoingMail>
+     */
+    public static function ordered(Collection $records): Collection
+    {
+        return EloquentCollection::make($records->sortBy('id')->values()->all())->load('person', 'organisation');
     }
 
     public static function table(Table $table): Table
@@ -197,9 +267,9 @@ class LetterResource extends Resource
         ])->toolbarActions([
             BulkAction::make('print')->label(__('letters.pdf'))->icon('heroicon-o-printer')
                 ->schema([Toggle::make('mark')->label(__('letters.mark_after'))->default(true)->visible(fn () => self::mayMark())])
-                ->action(fn (Collection $records, array $data) => self::download($records, (bool) ($data['mark'] ?? false))),
+                ->action(fn (Collection $records, array $data, Component $livewire) => self::download(self::ordered($records), (bool) ($data['mark'] ?? false), $livewire)),
             BulkAction::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->schema(self::labelFields())
-                ->action(fn (Collection $records, array $data) => self::labels($records, $data)),
+                ->action(fn (Collection $records, array $data, Component $livewire) => self::labels(self::ordered($records), $data, $livewire)),
             BulkAction::make('printed')->label(__('letters.mark'))->icon('heroicon-o-check')->visible(fn () => self::mayMark())->requiresConfirmation()
                 ->action(function (Collection $records) {
                     $person = auth()->user();

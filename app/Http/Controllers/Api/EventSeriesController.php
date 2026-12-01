@@ -9,6 +9,7 @@ use App\Models\Person;
 use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\SeriesDeletion;
 use App\Support\Api\AccountingPresenter;
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -68,6 +69,7 @@ class EventSeriesController extends ApiController
      * on the standard cost centre); their booking lines in open periods move from its cost centre onto the new one. The
      * number of events, both cost centres, the lines moved and their sums. Changes nothing.
      */
+    #[QueryParameter('into', description: 'id of the series the events go into; empty: no series (the standard cost centre)', type: 'integer')]
     public function deletion(Request $request, int $series): JsonResponse
     {
         $this->scope('events:write');
@@ -86,6 +88,7 @@ class EventSeriesController extends ApiController
      * cost centre from then on); their booking lines in open periods are moved onto that cost centre by bookings (kind
      * cost_center_move), closed periods stay. Written in the audit log. The answer names what was done.
      */
+    #[QueryParameter('into', description: 'id of the series the events go into (in the query or the JSON body); empty: no series (the standard cost centre)', type: 'integer')]
     public function destroy(Request $request, int $series): JsonResponse
     {
         $this->scope('events:write');

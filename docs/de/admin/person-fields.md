@@ -182,7 +182,7 @@ Eine automatische Nummer ist ein Text, den Kasmin aus einem **Format** und einem
 | `M-{number:4}` | 42 | M-0042, M-0043 … (mindestens 4 Stellen; 10000 bleibt 10000) |
 | `{year}-{number:3}` | 7 | 2027-007, 2027-008 … (das Jahr der Vergabe; der Zähler beginnt nicht jedes Jahr neu) |
 
-Das Format braucht `{number}` oder `{number:N}` genau einmal. **Nummer vergeben bei** (seit 0.43 je Feld, vier
+Das Format braucht `{number}` oder `{number:N}` genau einmal. **Nummer vergeben bei** (0.43: vier
 Einstellungen):
 
 | Einstellung | Wer bekommt eine Nummer, und wann | Typisch für |

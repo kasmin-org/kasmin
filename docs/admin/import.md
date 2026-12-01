@@ -69,8 +69,8 @@ already is reported for the row, and the other fields of that row stay as they w
 after the groups, the membership and the participations of the row, and only for a person who is then in one of the groups
 of the field. For groups by rules the import only checks the rules for that person: a person who fits keeps the value,
 which is shown after the next hourly calculation of the groups (the import runs without automations, so the hourly run puts
-the person into the group and runs its automations *Person joins a group*). For anybody else the value is **left out** and reported for the row (*Car is only for members of Counsellors – not for this person.*); the other values
-of the row are imported. Example: a row with `groups` = *Counsellors* and *Car* = *VW* gets the car; a row of a child with a
+the person into the group and runs its automations *Person joins a group*). For anybody else the value is **left out** and reported for the row (*Car is only for members of Team – not for this person.*); the other values
+of the row are imported. Example (*Car* only for the group *Team*, kept by hand): a row with `groups` = *Team* and *Car* = *VW* gets the car; a row of a child with a
 car does not.
 
 The rollback of the import restores the values the people had before. Without the right for a field (e.g. *Safety* for

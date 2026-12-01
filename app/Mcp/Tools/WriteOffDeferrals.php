@@ -20,6 +20,9 @@ class WriteOffDeferrals extends ApiTool
 
     protected string $scope = 'finance:write';
 
+    /** Booking deposits into the result is a decision about money (PA2): approvals:decide, as in the REST API. */
+    protected array $alsoNeeds = ['approvals:decide'];
+
     public function handle(Request $request): Response
     {
         return $this->callEndpoint($this->args($request));

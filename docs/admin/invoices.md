@@ -265,7 +265,10 @@ A payment booked on another account can still be assigned to an invoice later: K
 (*Donations* to *Receivables*, on the day of the assignment). A payment is assigned once: when two people assign or split
 the same payment at the same moment, the second one gets *This payment has been assigned to an invoice in the meantime*
 and nothing changes. Nobody types bookings on *Unclear payments* by hand – Kasmin
-keeps it from the payments, so it is always exactly what is not assigned yet. The page *Accounting → Bank and cash
+keeps it from the payments and – since 0.41 – from the outgoing lines of the bank statement that are not matched yet
+(money that left the account, booked *Unclear payments* to *Bank*; see
+[Bank reconciliation](bank-reconciliation.md#lines-not-matched-yet-on-unclear-payments-041)), so it is always exactly what is
+not assigned or matched yet; the report *Open items* shows both on their own rows. The page *Accounting → Bank and cash
 accounts* shows the open amount and how many payments wait; the report *Open items* lists it as *not assigned yet*, the
 balance sheet under the liabilities. Assign or book them before you close a period, so the year closes with the right
 receivables and income.

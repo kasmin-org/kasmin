@@ -256,12 +256,12 @@ Anzahlung (keines gesetzt):
 
 ```text
  Veranstaltung absagen „Sommerlager 2028“
- ┌──────────────────────────────────────────────────────────────────────────────┐
- │ Anzahlungen sofort ins Ergebnis buchen?                                      │
- │ [x] Geleistete Anzahlungen → Unterkunft (Sommerlager): 1.000,00              │
+ ┌─────────────────────────────────────────────────────────────────────────────────┐
+ │ Anzahlungen sofort ins Ergebnis buchen?                                         │
+ │ [x] Geleistete Anzahlungen → Unterkunft (Sommerlager): 1.000,00                 │
  │ [ ] Erhaltene Anzahlungen → Einnahmen aus Veranstaltungen (Sommerlager): 400,00 │
- │ Buchungsdatum: 01.04.2027   Grund: Veranstaltung abgesagt: Sommerlager 2028  │
- └──────────────────────────────────────────────────────────────────────────────┘
+ │ Buchungsdatum: 01.04.2027   Grund: Veranstaltung abgesagt: Sommerlager 2028     │
+ └─────────────────────────────────────────────────────────────────────────────────┘
 ```
 
 | Anzahlung | Was geschieht |

@@ -176,13 +176,13 @@ An automatic number is a text that Kasmin makes from a **format** and a counter:
 | `M-{number:4}` | 42 | M-0042, M-0043 … (at least 4 digits; 10000 stays 10000) |
 | `{year}-{number:3}` | 7 | 2027-007, 2027-008 … (the year it is given out; the counter does not start again each year) |
 
-The format needs `{number}` or `{number:N}` exactly once. **Number given out at** (since 0.43 per field):
+The format needs `{number}` or `{number:N}` exactly once. **Given out** (0.43: four choices):
 
 | Setting | Who gets a number, and when | Typical use |
 |---|---|---|
-| *every new person* | whoever is added (form of the admin interface, import, API, public form, portal), at once | a customer or participant number |
-| *first yearly membership* (default) | a person gets a number with its first membership of a type that is valid **by year** | the member number of a club |
-| *first membership, also for the duration of an event* | as above, but also a membership that is only valid for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose camp guests become members for the camp and shall get their number then |
+| *to every new person* | whoever is added (form of the admin interface, import, API, public form, portal), at once | a customer or participant number |
+| *with the first yearly membership* (default) | a person gets a number with its first membership of a type that is valid **by year** | the member number of a club |
+| *with the first membership, also one for the duration of an event* | as above, but also a membership that is only valid for the duration of an event (see [Memberships for an event](event-memberships.md)) counts | a club whose camp guests become members for the camp and shall get their number then |
 | *only by hand* | with the button on the person page, the bulk action of the list, *Give numbers to everybody without one* in the list of fields, or `POST /person-fields/{field}/numbers` | numbers from an earlier system, lockers |
 
 ```
@@ -195,9 +195,9 @@ The format needs `{number}` or `{number:N}` exactly once. **Number given out at*
 ```
 
 A person gets a number only once per field: a later membership gives no second number. *Give numbers to everybody
-without one* follows the setting too: with *first yearly membership* it numbers every person with a yearly membership, with
-*first membership, also for the duration of an event* every person with any membership. **Update to 0.43 (BREAKING in
-the API):** the earlier setting *with the first membership* counted yearly memberships only; it becomes *first yearly
+without one* follows the setting too: with the setting *with the first yearly membership* it numbers every person with a yearly membership, with
+*with the first membership, also one for the duration of an event* every person with any membership. **Update to 0.43 (BREAKING in
+the API):** the earlier setting *with the first membership* counted yearly memberships only; it becomes *with the first yearly
 membership* (the value `members` of the API becomes `year_membership`, new is `any_membership`). The number is given out
 by this setting alone, also for a field only for some groups (section 15): *For whom* decides who sees the number, not who
 gets one – groups by rules are only recalculated hourly, and a member number must not wait for that.
@@ -221,7 +221,7 @@ Numbers are not given out again: when a person is anonymised, its number is dele
 number in the form does nothing (a number is not taken away by mistake); the API empties it with `null`.
 
 **Numbering everybody once**: after creating the field, *Give numbers to everybody without one* numbers the people in
-the order they were added to Kasmin (with *first yearly membership*: all people with a yearly membership).
+the order they were added to Kasmin (with the setting *with the first yearly membership*: all people with a yearly membership).
 
 ## 5. Reminders before a date expires
 

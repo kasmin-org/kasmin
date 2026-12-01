@@ -327,9 +327,10 @@ class DocumentBookings
     /**
      * Takes a payment that is not assigned out of the books before it is deleted ("Ignore": it is no payment of this
      * account, e.g. a row of the wrong statement): its booking is booked back, on its day while that period is open, else
-     * today. Refused (nothing changes) when that day has no open period.
+     * today. Refused (nothing changes) when that day has no open period. $why names it in the text: "removed", or
+     * "returned" for the money of a payout that came back (Q33), which stays in the books through the booking back.
      */
-    public function removePayment(Payment $payment): void
+    public function removePayment(Payment $payment, string $why = 'removed'): void
     {
         if (! Accounting::used()) {
             return; // nothing was booked
@@ -362,7 +363,7 @@ class DocumentBookings
         $paidOn = $payment->paid_on->copy();
         $day = Period::of($paidOn)?->isClosed() === false ? $paidOn : Carbon::today();
         $paidOn->locale($this->locale());
-        $this->journal->post(['date' => $day, 'text' => $this->text('removed', ['date' => $paidOn->isoFormat('L'), 'payer' => $payment->payer_name ?? '–']),
+        $this->journal->post(['date' => $day, 'text' => $this->text($why, ['date' => $paidOn->isoFormat('L'), 'payer' => $payment->payer_name ?? '–']),
             'kind' => 'payment', 'source' => $payment, 'once' => false], $rows);
     }
 

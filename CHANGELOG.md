@@ -50,6 +50,22 @@ Theme of 0.46: **letters PDF in the background** (B10).
   API that is a file instead of reading it into memory (before, a PDF would have been passed on as a blob, which laravel/mcp
   refuses; no other tool points at a file of the API).
 
+### Fixed (review before the release)
+
+- **Joining the blocks:** a part whose cross-reference table points at the wrong object, a part without pages and a full disk
+  gave a broken or cut file that counted as done; a process stopped while joining (or a lost part) gave a file without some
+  letters, which the first download marked as printed. Now every block with a PDF must be there, the file is joined under a
+  name of its own and becomes the file only together with *done*, every write is checked, and any error fails the job
+  without leaving a half file. A second process after the lock ran out no longer turns a finished job into failed.
+- **Rights:** a starter who may see only some of the letters any more (mailings taken away, finance kept) ends the job
+  instead of a file that silently lacks them; a file with letters deleted since is only for who sees all letters (before,
+  the finance alone was enough once the letters of a mailing were deleted).
+- **Data protection:** anonymising a person ends the print jobs with its letters at once (file deleted, running job failed);
+  the cron job deletes files of no running or finished job (a block that ended after its job failed).
+- **The page:** the own job was missing after 20 jobs of others within a day; the bell of the page where a PDF was started
+  did not poll and did not show that it was ready.
+- Tests compare JSON options with `assertEquals` (MySQL orders the keys).
+
 ## [0.45.1] - 2026-12-01
 
 ### Fixed

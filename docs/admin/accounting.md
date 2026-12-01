@@ -376,7 +376,8 @@ with the event later.
 
 ## Cost centres
 
-*Global settings → Use cost centres* switches them on. Internally every booking always has a cost centre; there is always one
+*Global settings → Switch on cost centres …* switches them on, with a preview (see
+[Switching cost centres on later](#switching-cost-centres-on-later)); the toggle *Use cost centres* only switches them off (0.42). Internally every booking always has a cost centre; there is always one
 standard cost centre, *General*. Switched off, everything is booked on it and the field is hidden. It can be switched off again
 only while there is just one cost centre and it carries its result.
 
@@ -802,7 +803,7 @@ account. Nothing is typed in on the two system accounts – Kasmin keeps them.
 - Documents from before the start of the accounting are not deferred (they belong to the time before, see the opening). Fixed
   assets, allocations and closings are never deferred.
 - REST and MCP: `GET /accounting/deferrals` (`list_deferrals`), `POST /accounting/deferrals/{event}/hold` with `hold` true or false
-  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` with `date` and `reason` (`write_off_deferrals`); every line of a
+  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` with `date` and `reason` (`write_off_deferrals`; also needs `approvals:decide`, 0.42); every line of a
   booking has `real_account`; the closing preview has `deferrals` with `moved` and `carried`.
 
 ## Closing

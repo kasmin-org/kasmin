@@ -72,9 +72,9 @@ werden nach den Gruppen, der Mitgliedschaft und den Teilnahmen der Zeile gesetzt
 der Gruppen des Felds ist. Bei Regelgruppen prüft der Import die Regeln für diese Person nur: Wer passt, bekommt den Wert,
 sichtbar nach der nächsten stündlichen Berechnung der Gruppen (der Import läuft ohne Automationen; erst der stündliche Lauf
 nimmt die Person in die Gruppe auf und führt deren Automationen *Person tritt Gruppe bei* aus). Für alle anderen wird der Wert
-**ausgelassen** und für die Zeile gemeldet (*Auto gilt nur für Mitglieder von Betreuer:innen – nicht für diese
-Person.*); die anderen Werte der Zeile werden importiert. Beispiel: Eine Zeile mit `groups` = *Betreuer:innen* und *Auto* =
-*VW* bekommt das Auto; die Zeile eines Kindes mit Auto nicht.
+**ausgelassen** und für die Zeile gemeldet (*Auto gilt nur für Mitglieder von Team – nicht für diese
+Person.*); die anderen Werte der Zeile werden importiert. Beispiel (*Auto* nur für die von Hand geführte Gruppe *Team*): Eine Zeile mit `groups` = *Team* und
+*Auto* = *VW* bekommt das Auto; die Zeile eines Kindes mit Auto nicht.
 
 Das Zurückrollen des Imports stellt die Werte wieder her, die die Personen vorher hatten. Ohne das Recht für ein Feld (z. B.
 *Sicherheit* für den Vorstand) wird seine Spalte nicht angeboten; in der API ist die Zeile ein Fehler. Webling: Ordnen Sie die

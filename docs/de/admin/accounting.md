@@ -387,7 +387,9 @@ der Buchhaltung eingetragen, eine Auslage noch nicht entschieden): Sie bucht sp�
 
 ## Kostenstellen
 
-*Globale Einstellungen → Kostenstellen verwenden* schaltet sie ein. Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
+*Globale Einstellungen → Kostenstellen einschalten …* schaltet sie ein, mit Vorschau (siehe
+[Kostenstellen nachträglich einschalten](#kostenstellen-nachträglich-einschalten)); der Schalter *Kostenstellen verwenden* schaltet
+sie nur aus (0.42). Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
 Standard-Kostenstelle, *Allgemein*. Ausgeschaltet wird alles auf sie gebucht, und das Feld ist ausgeblendet. Wieder ausschalten geht
 nur, solange es genau eine Kostenstelle gibt und sie ihr Ergebnis trägt.
 
@@ -831,7 +833,7 @@ Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin fü
 - Belege von vor dem Beginn der Buchhaltung werden nicht abgegrenzt (sie gehören in die Zeit davor, siehe die Eröffnung). Anlagen,
   Umlagen und Abschlüsse werden nie abgegrenzt.
 - REST und MCP: `GET /accounting/deferrals` (`list_deferrals`), `POST /accounting/deferrals/{event}/hold` mit `hold` true oder false
-  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` mit `date` und `reason` (`write_off_deferrals`); jede Zeile einer
+  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` mit `date` und `reason` (`write_off_deferrals`; braucht zusätzlich `approvals:decide`, 0.42); jede Zeile einer
   Buchung hat `real_account`; die Abschlussvorschau hat `deferrals` mit `moved` und `carried`.
 
 ## Abschluss

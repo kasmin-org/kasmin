@@ -14,6 +14,11 @@ All notable changes to Kasmin are documented in this file. The format is based o
 - Bank reconciliation: an outgoing line that still waited on *Unclear payments* when its year was closed (0.41, carried into the
   new year) can be booked again – on today, as its period is closed (the day of the line in the text); before, *Book* was
   refused and only *Ignore* was left, which takes money that did leave the account back into the bank.
+- OpenAPI: `into` of `GET /event-series/{series}/deletion` and `DELETE /event-series/{series}`, `create` of
+  `GET|POST /accounting/cost-centers/switch-on` and the body of `POST /events/{event}/cancel` are documented (0.42). MCP
+  `pay_expense_claims` lists the values of `way`.
+- Documentation: older pages that still described the behaviour before 0.40–0.42 (parity table, MCP and scope tables, switching
+  cost centres on, *Unclear payments*, labels of automatic numbers, an import example).
 
 ## [0.43.0] - 2026-12-01
 

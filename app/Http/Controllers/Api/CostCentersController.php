@@ -11,6 +11,8 @@ use App\Support\Accounting\Accounting;
 use App\Support\Accounting\CostCenters;
 use App\Support\Accounting\CostCenterSwitch;
 use App\Support\Api\AccountingPresenter;
+use Dedoc\Scramble\Attributes\BodyParameter;
+use Dedoc\Scramble\Attributes\QueryParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -157,6 +159,7 @@ class CostCentersController extends AccountingController
      * periods that move from the standard cost centre onto it, with their sums (income, expense, deferred deposits).
      * Changes nothing. Scope settings:write (a global setting).
      */
+    #[QueryParameter('create', description: 'ids of the series without a cost centre that get one (create[]=1&create[]=2); default all of them', type: 'array')]
     public function switchOnPreview(Request $request): JsonResponse
     {
         $this->scope('settings:write');
@@ -169,6 +172,7 @@ class CostCentersController extends AccountingController
      * default all of them; [] none), moves the booking lines with an event in open periods onto the cost centre of their
      * series (bookings of the kind cost_center_move) and writes the audit log. 409 when they are on already.
      */
+    #[BodyParameter('create', 'ids of the series without a cost centre that get one; default all of them, [] none', type: 'array<int>')]
     public function switchOn(Request $request): JsonResponse
     {
         $this->scope('settings:write');

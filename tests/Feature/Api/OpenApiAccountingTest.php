@@ -34,4 +34,18 @@ class OpenApiAccountingTest extends TestCase
         $this->assertArrayHasKey('409', $paths['/expense-claims']['post']['responses'] ?? []);
         $this->assertArrayNotHasKey('409', $paths['/invoices']['get']['responses'] ?? [], 'invoices work without the accounting');
     }
+
+    /** Review after 0.43.0: the arguments of the endpoints of 0.42 that were read in helper methods are documented. */
+    public function test_the_arguments_of_series_deletion_switching_on_and_cancelling_are_documented(): void
+    {
+        $paths = (array) $this->getJson('/docs/api.json')->assertOk()->json('paths');
+        $body = fn (string $path, string $method) => array_keys((array) ($paths[$path][$method]['requestBody']['content']['application/json']['schema']['properties'] ?? []));
+        $query = fn (string $path, string $method) => array_values(array_map(fn (array $p) => $p['name'] ?? '', array_filter((array) ($paths[$path][$method]['parameters'] ?? []), fn (array $p) => ($p['in'] ?? '') === 'query')));
+        $this->assertContains('into', $query('/event-series/{series}/deletion', 'get'));
+        $this->assertContains('into', $query('/event-series/{series}', 'delete'));
+        $this->assertContains('create[]', $query('/accounting/cost-centers/switch-on', 'get'));
+        $this->assertContains('create', $body('/accounting/cost-centers/switch-on', 'post'));
+        $deposits = (array) ($paths['/events/{event}/cancel']['post']['requestBody']['content']['application/json']['schema']['properties']['deposits_into_result'] ?? []);
+        $this->assertStringContainsString('real_account', (string) ($deposits['description'] ?? ''));
+    }
 }

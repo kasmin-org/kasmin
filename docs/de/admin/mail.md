@@ -140,6 +140,13 @@ sofort erhalten oder als tägliche Zusammenfassung (07:00, die letzten 24 Stunde
 vertrauliche Werte. *Ablaufende Daten (Stammdatenfelder)* meldet Datumswerte von [Stammdatenfeldern](person-fields.md#5-erinnerung-vor-ablauf)
 mit Erinnerung; es erreicht nur, wer auch das Feld sehen darf.
 
+**Die Glocke (seit 0.46):** Rechts oben in der Verwaltung, neben dem Benutzermenü, zeigt die Glocke die Benachrichtigungen **nur
+für Sie** – derzeit, wenn ein Briefe-PDF, das Sie im Hintergrund gestartet haben, fertig ist (mit dem Link zum Herunterladen)
+oder nicht erstellt werden konnte ([Briefe](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046)). Eine rote Zahl zählt
+die neuen; das Öffnen der Glocke oder dieser Seite markiert sie als gesehen. Sie werden nicht gemailt und sind kein Thema zum
+Auswählen. Die Glocke fragt nur alle 15 Sekunden beim Server nach, solange eines Ihrer PDFs entsteht (Polling, keine dauernde
+Verbindung).
+
 ## Testmodus
 
 *Administration → Globale Einstellungen → Mail-Testmodus: alles senden an* (Administratorinnen und Administratoren; `KASMIN_MAIL_TEST_ADDRESS` für Docker): **Jede** Mail geht an

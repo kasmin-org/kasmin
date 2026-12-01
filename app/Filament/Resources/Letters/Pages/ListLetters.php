@@ -3,6 +3,7 @@
 namespace App\Filament\Resources\Letters\Pages;
 
 use App\Filament\Resources\Letters\LetterResource;
+use App\Filament\Resources\Letters\Widgets\PrintJobsWidget;
 use App\Support\Mail\Letters;
 use Filament\Actions\Action;
 use Filament\Forms\Components\Toggle;
@@ -17,18 +18,30 @@ class ListLetters extends ListRecords
         return (string) __('letters.intro');
     }
 
+    /** 0.46: the PDFs made in the background – how far they are, and their download. */
+    protected function getHeaderWidgets(): array
+    {
+        return [PrintJobsWidget::class];
+    }
+
+    public function getHeaderWidgetsColumns(): int|array
+    {
+        return 1;
+    }
+
     protected function getHeaderActions(): array
     {
         return [
-            // Everything waiting at once: one PDF, the letters without an address stay.
+            // Everything waiting at once: one PDF, the letters without an address stay. More than 40 letters (0.46): made in
+            // the background in blocks of 40 and joined into one file.
             Action::make('print_all')->label(__('letters.print_all'))->icon('heroicon-o-printer')->visible(fn () => LetterResource::waiting()->exists())
-                ->modalDescription(fn () => __('letters.print_all_hint', ['count' => LetterResource::waiting()->count()]))
-                ->schema(fn () => [...LetterResource::partField(LetterResource::waiting()->count()), Toggle::make('mark')->label(__('letters.mark_after'))->default(true)->visible(fn () => LetterResource::mayMark())])
-                // More than fit in one PDF (F10): the part chosen, "1–200", "201–400" …
-                ->action(fn (array $data) => LetterResource::download(Letters::part(LetterResource::waiting()->with('person', 'organisation')->get(), (int) ($data['part'] ?? 1)), (bool) ($data['mark'] ?? false))),
+                ->modalDescription(fn () => __('letters.print_all_hint', ['count' => LetterResource::waiting()->count()])
+                    .(LetterResource::waiting()->count() > Letters::$perPdf ? ' '.__('letters.jobs.background_hint', ['max' => Letters::$perPdf]) : ''))
+                ->schema(fn () => [Toggle::make('mark')->label(__('letters.mark_after'))->default(true)->visible(fn () => LetterResource::mayMark())])
+                ->action(fn (array $data) => LetterResource::download(LetterResource::waiting()->with('person', 'organisation')->get(), (bool) ($data['mark'] ?? false), $this)),
             Action::make('labels_all')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->color('gray')->visible(fn () => LetterResource::waiting()->exists())
-                ->schema(fn () => LetterResource::labelFields(LetterResource::waiting()->count()))
-                ->action(fn (array $data) => LetterResource::labels(Letters::part(LetterResource::waiting()->with('person', 'organisation')->get(), (int) ($data['part'] ?? 1)), $data)),
+                ->schema(fn () => LetterResource::labelFields())
+                ->action(fn (array $data) => LetterResource::labels(LetterResource::waiting()->with('person', 'organisation')->get(), $data, $this)),
         ];
     }
 }

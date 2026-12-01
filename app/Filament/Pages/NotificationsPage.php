@@ -53,6 +53,7 @@ class NotificationsPage extends Page
     public function mount(): void
     {
         $person = $this->user();
+        Notifier::unread($person)->update(['read_at' => now()]); // seen here as at the bell (0.46)
         $chosen = NotificationSubscription::query()->where('person_id', $person->id)->pluck('frequency', 'topic');
         foreach (NotificationSubscription::topicsFor($person) as $topic) {
             $this->choices[$topic] = (string) ($chosen[$topic] ?? ($person->isAdministrator() ? NotificationSubscription::ADMINISTRATOR_DEFAULTS[$topic] ?? 'off' : 'off'));
@@ -79,7 +80,11 @@ class NotificationsPage extends Page
     {
         $topics = NotificationSubscription::topicsFor($this->user());
 
-        return ['topics' => $topics, 'latest' => NotificationEvent::query()->whereIn('topic', $topics)->latest('id')->limit(50)->get()->filter(fn (NotificationEvent $e) => Notifier::mayRead($this->user(), $e))->values(),
+        // The topics of the person and what is for this person only (0.46: a letters PDF is ready); never those of others.
+        $person = $this->user();
+        $latest = NotificationEvent::query()->where(fn ($q) => $q->where(fn ($q) => $q->whereIn('topic', $topics)->whereNull('person_id'))->orWhere('person_id', $person->id));
+
+        return ['topics' => $topics, 'latest' => $latest->latest('id')->limit(50)->get()->filter(fn (NotificationEvent $e) => Notifier::mayRead($this->user(), $e))->values(),
             'mayOpen' => fn (?string $url) => $url !== null && $url !== '' && self::mayOpen($url)];
     }
 

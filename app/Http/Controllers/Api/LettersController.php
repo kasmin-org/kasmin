@@ -5,12 +5,15 @@ namespace App\Http\Controllers\Api;
 use App\Models\Group;
 use App\Models\OutgoingMail;
 use App\Models\Person;
+use App\Models\PrintJob;
 use App\Support\Api\ApiContext;
 use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
+use App\Support\Mail\PrintJobs;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
 use RuntimeException;
@@ -20,8 +23,8 @@ use Symfony\Component\HttpFoundation\Response;
  * Letters for people without e-mail (V10): the print queue ("To print"), its PDF for window envelopes, marking letters as
  * printed, and address labels. Scopes: mail:read or finance:read (the letters and their PDF – as in the admin interface,
  * the treasurer prints the invoices; with finance:* alone only the letters about invoices and to organisations), mail:write or
- * finance:write (marking); labels need people:read. The PDFs are files:
- * REST only (not MCP).
+ * finance:write (marking); labels need people:read. The PDFs of more than 40 letters are made in the background (0.46): start,
+ * status, continue and download of a print job, also via MCP.
  */
 class LettersController extends ApiController
 {
@@ -125,6 +128,85 @@ class LettersController extends ApiController
         }
 
         return response($pdf, 200, ['Content-Type' => 'application/pdf', 'Content-Disposition' => 'inline; filename="labels.pdf"', 'X-Labels-Missing' => (string) $found['missing']] + $parts);
+    }
+
+    /**
+     * Starts a PDF in the background (0.46): kind letters (the default) or labels (address labels of the letters, needs
+     * people:read as well); ids of the letters (comma-separated or a list; default: all waiting), for labels layout and
+     * start. The letters are printed in blocks of 40 and joined into one file. Works within the time limit of the request:
+     * 201 when the file is done, 202 with status "running" and block/blocks otherwise – it goes on with
+     * POST /letters/jobs/{job}/continue or by itself with the cron job. The same selection while a job runs gives that job.
+     * Marks nothing: data.printed_ids are the letters in the file, for POST /letters/printed.
+     */
+    public function startJob(Request $request): JsonResponse
+    {
+        $this->eitherScope('mail:read', 'finance:read');
+        $data = $request->validate([
+            'kind' => ['sometimes', 'nullable', Rule::in(['letters', 'labels'])], 'ids' => ['sometimes', 'nullable'],
+            'layout' => ['sometimes', 'nullable', Rule::in(array_keys(Labels::LAYOUTS))], 'start' => ['sometimes', 'nullable', 'integer', 'min:1', 'max:24'],
+        ]);
+        $kind = (string) ($data['kind'] ?? 'letters');
+        if ($kind === 'labels') {
+            $this->scope('people:read');
+        }
+        $ids = self::ids($data['ids'] ?? null);
+        $letters = $this->visible($ids === [] ? Letters::waiting() : OutgoingMail::query()->where('channel', 'post')->whereIntegerInRaw('id', $ids)->orderBy('id'))->with('person', 'organisation')->get();
+        try {
+            $job = app(PrintJobs::class)->start($kind, $letters, ['layout' => (string) ($data['layout'] ?? '3x8'), 'start' => (int) ($data['start'] ?? 1)]);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage()], 422);
+        }
+
+        return $this->jobAnswer($job, 201);
+    }
+
+    /** How far a PDF in the background is (0.46): status running, done, failed or expired; block of blocks. */
+    public function job(int $job): JsonResponse
+    {
+        return response()->json(['data' => PrintJobs::data($this->printJob($job))]);
+    }
+
+    /** Makes the next blocks of a PDF in the background within the time limit of the request (0.46). */
+    public function continueJob(int $job): JsonResponse
+    {
+        $model = $this->printJob($job);
+
+        return $this->jobAnswer($model->status === PrintJobs::RUNNING ? app(PrintJobs::class)->continue($model) : $model, 200);
+    }
+
+    /**
+     * The finished PDF (0.46): 409 while it is being made or when it failed, 410 after it was deleted (a day after it was
+     * finished). Marks nothing.
+     */
+    public function downloadJob(int $job): Response
+    {
+        $model = $this->printJob($job);
+        if ($model->status === 'expired' || ($model->status === 'done' && $model->expires_at?->isPast())) {
+            return response()->json(['message' => 'The file was deleted after '.PrintJobs::KEEP_HOURS.' hours; start the PDF again.'], 410);
+        }
+        if ($model->status !== 'done' || $model->file === null || ! Storage::disk('local')->exists($model->file)) {
+            return response()->json(['message' => $model->status === 'failed' ? 'The PDF failed: '.$model->error : 'The PDF is still being made.', 'data' => PrintJobs::data($model)], 409);
+        }
+
+        return response()->download(Storage::disk('local')->path($model->file), PrintJobs::fileName($model), ['Content-Type' => 'application/pdf']);
+    }
+
+    /** A print job the token may see: all its letters (labels: also people:read); otherwise not found. */
+    private function printJob(int $id): PrintJob
+    {
+        $this->eitherScope('mail:read', 'finance:read');
+        $job = PrintJob::query()->findOrFail($id);
+        if ($job->kind === 'labels') {
+            $this->scope('people:read');
+        }
+        abort_unless(PrintJobs::maySee($job, ApiContext::allows('mail:read') || ApiContext::allows('mail:write')), 404);
+
+        return $job;
+    }
+
+    private function jobAnswer(PrintJob $job, int $done): JsonResponse
+    {
+        return response()->json(['data' => PrintJobs::data($job)], $job->status === PrintJobs::RUNNING ? 202 : $done);
     }
 
     /**

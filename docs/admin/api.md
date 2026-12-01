@@ -31,9 +31,9 @@ each token was last used. Every write via the API is recorded in the audit log w
 | `privacy:write` | anonymise people (cannot be undone). Give it only to tokens a person controls |
 | `logins:write` | lock the login of a person and lift the lock (emergency action). A token for AI assistants also needs `approvals:decide` (REST and MCP). Give it only to tokens a person controls |
 
-The letters (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`) need `mail:*` or `finance:*`; with `finance:*` alone
-only the letters about invoices and to organisations. Via MCP (`list_letters`, `mark_letters_printed`) the same since 0.39.1
-(up to 0.39.0 only with `mail:*`).
+The letters (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`, the PDFs in the background `/letters/jobs`) need
+`mail:*` or `finance:*`; with `finance:*` alone only the letters about invoices and to organisations. Via MCP (`list_letters`,
+`mark_letters_printed`, `start_letters_pdf` …) the same since 0.39.1 (up to 0.39.0 only with `mail:*`).
 
 Rate limit: 120 requests per minute per token.
 
@@ -700,6 +700,15 @@ Scopes `mail:read` / `mail:write`.
   (`ids`, `printed` true/false) marks them as printed or puts them back. `GET /labels` (`people:read`: `people` = public ids,
   `group`, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`) – address labels as PDF. The mail log lists
   letters with the status `print` or `printed`; `postal_mail` of a person switches them on.
+- Letters PDF in the background (since 0.46, [Letters](letters.md#2a-more-than-40-letters-in-the-background-since-046)):
+  `POST /letters/jobs` (`kind` = `letters` (default) or `labels` (also `people:read`); `ids`, default all waiting; for labels
+  `layout`, `start`) starts a PDF that is made in blocks of 40 letters and joined into one file; `201` when it is done within the
+  request, `202` with `status` `running` and `block`/`blocks` otherwise. The same letters while a job runs give that job.
+  `GET /letters/jobs/{number}` – how far it is (`running`, `done`, `failed`, `expired`); `POST /letters/jobs/{number}/continue`
+  makes the next blocks (`202` while running, `200` when done) – the cron job goes on by itself; `GET /letters/jobs/{number}/download`
+  – the file (`409` while it is made or when it failed, `410` after it was deleted, a day after it was finished). Nothing is
+  marked: `printed_ids` are the letters in the file, for `POST /letters/printed`. Every block runs with the rights of the token
+  that started the job; a token that was revoked meanwhile ends it (`failed`).
 - `GET /bad-addresses` – addresses that came back as not existing; `POST /bad-addresses/{number}/clear` when an
   address works again.
 - `GET /sender-profiles` – the one sender of the installation (name, from, reply-to, name of the mail account).
@@ -908,7 +917,8 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Mailings | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
-| Letters for people without e-mail (the PDFs only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
+| Letters for people without e-mail (`GET /letters/pdf` and `GET /labels` only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
+| Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as base64 in the answer, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) | `mail:read` or `finance:read` (labels also `people:read`) |
 | Privacy | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
 | Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` with only `use_accounting`: also `finance:write`, 0.40) |
 | Audit log | `read_audit_log` | `audit:read` |
@@ -921,7 +931,10 @@ Not available via MCP, on purpose:
 - **Files**: uploading a document of an event, downloading a document and the PDF of an invoice, the receipt file of a booking,
   the files of an accounting report, of the report pack and of the export for the tax adviser (`get_report`, `get_report_pack` and
   `export_journal` answer with the tables), the files of the lists of an event (`get_event_list` answers with the table, also
-  the attendance list). A tool call carries JSON only; use the admin interface or the REST API.
+  the attendance list). A tool call carries JSON only; use the admin interface or the REST API. The one exception is the
+  letters PDF made in the background (`download_letters_pdf`, since 0.46, up to 8 MB): it comes as base64 in the answer, so
+  the names, addresses and invoices in it go to the provider of the assistant – call it only when the human asks for the file.
+  Every other tool refuses an answer of the API that is a file.
 - **Creating a webhook, a new signing secret, a new address of a webhook**: the secret is shown once and belongs
   to the person who sets up the receiving system, and an assistant must not send data of the organisation to an
   address of its choice. A token for AI assistants is refused for this in the REST API as well. `update_webhook` renames,

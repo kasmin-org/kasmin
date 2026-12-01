@@ -6,6 +6,67 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+Theme of 0.45: **the limits of a web hoster** – 128 MB and 30 seconds per request, a cron job that calls a web address.
+
+### Added
+
+- **CI job "Webhoster limits":** the suite `tests/Webhoster` (own configuration `phpunit.webhoster.xml`, one process, OPcache,
+  one SQLite file) runs every heavy operation with `memory_limit` 128M and 30 seconds and asserts its peak memory and time:
+  letters PDF of 40 letters with their invoices and labels, attendance and participant lists of 400 children, invoice run of
+  400 children and *Issue and send* of 250 invoices, a run of the mail queue, 10,000 bookings (journal, report pack, reports page,
+  backup), the import of 2,000 people, groups with rules and numbers for 4,000 people. The measurements are shown in the summary
+  of the job and in *Hosting* (de/en). All of them fit into 128 MB; none needs 256 MB.
+- **Long tasks in blocks** with a time budget of two thirds of `max_execution_time`, at most 20 seconds (`TimeBudget`), and the
+  new cron task `kasmin:continue` (every minute) that goes on with them.
+- **Import of people in blocks:** 25 rows per transaction, about 20 s per request; the import page asks for the next block
+  itself and shows the progress ("1,250 of 2,000 rows imported"), the cron job goes on when the page is closed. The rows still
+  to import wait encrypted in the import and are deleted with the last block. New statuses *Running* and *Failed*; both can be
+  rolled back. REST answers `202` with `"status": "running"` and `stats.done`/`stats.rows`; new `POST /imports/{batch}/continue`
+  and MCP tool `continue_import`. 2,000 people: one request of 100–140 s before → 5 requests of about 20 s.
+- **JavaScript is required in the admin interface:** without it every page of the administration and the login on the way to
+  it are covered by a notice (de/en); the login of the portal only shows a hint, the portal and the public forms are unchanged.
+- **Documentation:** *Hosting* and *Installation* (de/en) start with a box of the minimum requirements (PHP 8.3–8.6,
+  `memory_limit` 128 MB – 256 MB recommended –, 30 s, MariaDB 10.11/MySQL 8.0 with InnoDB, cron job mandatory, JavaScript for
+  the administration); *Hosting* explains the cron job in detail (web address or command line, every 5 or every minute, what it
+  does, the warning after 15 minutes, typical errors with symptom and fix) and the measured numbers.
+
+### Changed
+
+- **Numbers for many people** are given in blocks of 100 people in one transaction (people locked first, then the field)
+  within the time of the request; the rest waits in the field for the cron job (*… still to give* in the list of fields, REST
+  `remaining`). 4,000 numbers: 36 s → 9 s (SQLite), 57 s on MariaDB before.
+- **Groups with rules** (`kasmin:groups:update`) are worked out in blocks of 500 people with only the relations the rules read:
+  4,000 people 38 MB → 4 MB, the hourly run 7.5 s → 3.8 s (before over 128 MB from about 3,500 people with many relations).
+- **Journal as PDF:** printed in blocks of 60 lines (one text block took quadratic time: 10,000 lines almost 3 minutes → 12 s);
+  a journal of more than about 12,000 printed lines (about 3,000 bookings) is printed in **parts by days** – *Part* on the reports
+  page, `?part=` and `X-Journal-Parts` in REST; the report pack then lists the parts instead of the journal and no longer builds
+  the journal table it did not print. 10,000 bookings: journal PDF and report pack over 256 MB and minutes → 15 s / 77 MB per part,
+  pack 3 s.
+- The reports page shows at most 1,000 rows of a report (the downloads have all).
+- PDF lists are tables of 30 rows (participant list of 400 children 86 → 57 MB).
+- The mail queue stops after 20 seconds and goes on with the next run (100 invoice mails with their PDFs took longer than 30 s),
+  and frees the memory every invoice PDF leaves behind (a run: 100 → 50 MB).
+- The web cron finishes its tasks when the cron service stops waiting for the answer (`ignore_user_abort`).
+- System status: below 128 MB a warning as before, from 128 MB 256 MB are recommended; `kasmin:requirements` names
+  `memory_mb` and `recommended_memory_mb`. `KASMIN_MEMORY_RAISE=false` makes Kasmin behave like a hoster with a fixed limit.
+
+### Fixed (review before the release)
+
+- **Security:** the blocks of an import that the cron job imported ran without any user or token, so without any check of
+  rights – a token without the scope of a custom field (or a person without the right of its area) could have the cron job set
+  it, and a legal guardian could be linked over an administrative role. Every block now runs with the rights of who started the
+  import (person or token); if they may not import any more (token revoked or expired, right taken away), the import fails.
+- **Data protection:** a block that the server stops again and again (time or memory limit) kept the rows of the import
+  encrypted in the batch for ever and was started every minute: after three starts without an answer the import fails and its
+  rows are deleted. An error of the database is kept with its code only, without the values of the row (`stats.error`).
+- The import page waits 5 seconds before it asks again while the cron job works on the block (before: request after request),
+  and says so when the import was rolled back meanwhile (before: "imported").
+- Numbers of automatic fields: people added to those who wait while the cron job gave numbers were dropped from the list.
+- Journal in parts: every part brings the sums of the parts before forward and carries them on; the last part ends with the
+  total of the period (before: only the sum of the part, labelled "Total").
+- The help text of `proc_open()` in the system status said that the web cron works without it; without it only the heartbeat
+  runs and mails stay in the queue (de/en).
+
 ## [0.44.1] - 2026-12-01
 
 ### Fixed

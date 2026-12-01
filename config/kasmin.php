@@ -22,6 +22,12 @@ return [
     'runtime' => env('KASMIN_RUNTIME'),
 
     /*
+     * Large PDFs ask PHP for 256 MB for their request where the hoster allows it (Requirements::moreMemory()). false
+     * behaves like a hoster that fixes the limit of the package: the CI job "Webhoster limits" proves 128 MB this way.
+     */
+    'memory_raise' => (bool) env('KASMIN_MEMORY_RAISE', true),
+
+    /*
      * Time of the daily notification digest (weekly digests go out on Mondays at the same time), NT04.
      */
     'digest_time' => env('KASMIN_DIGEST_TIME', '07:00'),

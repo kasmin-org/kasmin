@@ -14,6 +14,7 @@ use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\Lists\EventLists;
 use Illuminate\Auth\Access\AuthorizationException;
+use Illuminate\Database\Eloquent\Collection as EloquentCollection;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
@@ -128,17 +129,38 @@ class GroupMembers
         // Roles through groups count as well (V17), read once for everybody.
         $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson($only) : [];
 
-        return Person::query()->whereNull('anonymised_at')->when($only !== null, fn ($q) => $q->whereKey($only))->with(['memberships', 'participations.event', 'groups', 'roleAssignments.role'])->get()
-            ->filter(function (Person $person) use ($rules, $any, $event, $group) {
-                foreach ($rules as $rule) {
-                    $fits = $this->fits($person, $rule, $event, $group);
-                    if ($any === $fits) {
-                        return $any;
+        // In blocks of 500 people with only the relations the rules read (0.45): all people with all their memberships,
+        // participations, groups and roles at once needed more than 128 MB from about 3,500 people on.
+        $fields = array_column($rules, 'field');
+        $relations = array_keys(array_filter([
+            'memberships' => in_array('membership', $fields, true), 'participations.event' => in_array('events', $fields, true),
+            'groups' => in_array('group', $fields, true), 'roleAssignments' => in_array('role', $fields, true),
+        ]));
+        $ids = [];
+        Person::query()->whereNull('anonymised_at')->when($only !== null, fn ($q) => $q->whereKey($only))->with($relations)
+            ->chunkById(500, function (EloquentCollection $people) use ($rules, $any, $event, $group, &$ids): void {
+                foreach ($people as $person) {
+                    /** @var Person $person */
+                    if ($this->fitsAll($person, $rules, $any, $event, $group)) {
+                        $ids[] = (int) $person->id;
                     }
                 }
+            });
 
-                return ! $any;
-            })->map(fn (Person $p) => $p->id)->values();
+        return collect($ids);
+    }
+
+    /** @param  list<array<string, mixed>>  $rules */
+    private function fitsAll(Person $person, array $rules, bool $any, ?Event $event, Group $group): bool
+    {
+        foreach ($rules as $rule) {
+            $fits = $this->fits($person, $rule, $event, $group);
+            if ($any === $fits) {
+                return $any;
+            }
+        }
+
+        return ! $any;
     }
 
     /** @param  array<string, mixed>  $rule */

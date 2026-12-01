@@ -15,6 +15,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Language;
 use App\Support\Mail\Notifier;
+use App\Support\System\TimeBudget;
 use Illuminate\Auth\Access\AuthorizationException;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
@@ -39,6 +40,9 @@ use Throwable;
  */
 class PersonFields
 {
+    /** People per transaction when numbers are given to many (0.45). */
+    public const NUMBER_BLOCK = 100;
+
     /** The dynamic relation of a person to its values (kept out of the model of the person). */
     public const RELATION = 'fieldValues';
 
@@ -814,29 +818,159 @@ class PersonFields
 
     /**
      * Numbers for everybody (or the given people) without one, in the order they were added to Kasmin; with the mode
-     * "year_membership" only people with a yearly membership, with "any_membership" people with any membership.
+     * "year_membership" only people with a yearly membership, with "any_membership" people with any membership. In blocks of
+     * NUMBER_BLOCK people, each in one transaction (0.45: one transaction and two locks per person took 57 s for 4,000
+     * people); with a time budget it stops after the block in which the time ran out.
      *
      * @param  list<int>|null  $personIds
      */
-    public function assignMissing(PersonField $field, ?array $personIds = null): int
+    public function assignMissing(PersonField $field, ?array $personIds = null, ?TimeBudget $budget = null): int
     {
         if ($field->type !== 'auto_number') {
             return 0;
         }
         $count = 0;
-        Person::query()->whereNull('anonymised_at')
+        $this->missing($field, $personIds)->orderBy('id')->chunkById(self::NUMBER_BLOCK, function ($people) use ($field, $budget, &$count): bool {
+            $count += $this->assignBlock($field, array_values(array_map('intval', $people->modelKeys())));
+
+            return $budget?->over() !== true; // false stops after this block
+        });
+
+        return $count;
+    }
+
+    /**
+     * Numbers within the time budget of a request (0.45): the people still without one wait in the field
+     * (numbers_pending) for the next call or the cron job (kasmin:continue, every minute).
+     *
+     * @param  list<int>|null  $personIds
+     * @return array{assigned: int, remaining: int}
+     */
+    public function assignInTime(PersonField $field, ?array $personIds = null, ?TimeBudget $budget = null): array
+    {
+        $assigned = $this->assignMissing($field, $personIds, $budget ?? new TimeBudget);
+        $remaining = $field->type === 'auto_number' ? $this->missing($field, $personIds)->count() : 0;
+        // Read and written under the lock of the field: the cron job may change what waits at the same moment (review 0.45).
+        DB::transaction(function () use ($field, $personIds, $remaining): void {
+            $locked = PersonField::query()->whereKey($field->id)->lockForUpdate()->first();
+            if ($locked === null) {
+                return;
+            }
+            $pending = $locked->numbers_pending ?? [];
+            if ($remaining > 0) {
+                // Everybody wins over a selection; selections add up.
+                $pending = $personIds === null || ($pending['all'] ?? false) ? ['all' => true]
+                    : ['people' => array_values(array_unique([...array_map('intval', (array) ($pending['people'] ?? [])), ...$personIds]))];
+            } elseif ($personIds === null) {
+                $pending = [];
+            }
+            $locked->forceFill(['numbers_pending' => $pending === [] ? null : $pending])->saveQuietly();
+        });
+        $field->refresh();
+
+        return ['assigned' => $assigned, 'remaining' => $remaining];
+    }
+
+    /** How many people still wait for a number of the field (0 when nothing waits). */
+    public function pendingCount(PersonField $field): int
+    {
+        return $field->numbers_pending === null ? 0 : $this->missing($field, self::pendingPeople($field))->count();
+    }
+
+    /** @return list<int>|null the people who wait for a number of the field; null: everybody without one */
+    private static function pendingPeople(PersonField $field): ?array
+    {
+        $pending = (array) $field->numbers_pending;
+
+        return ($pending['all'] ?? false) || ! isset($pending['people']) ? null : array_map('intval', $pending['people']);
+    }
+
+    /** Goes on with the numbers that wait (cron job); returns the numbers given. */
+    public function continuePending(TimeBudget $budget): int
+    {
+        $count = 0;
+        foreach (PersonField::query()->whereNotNull('numbers_pending')->orderBy('id')->get() as $field) {
+            $ids = self::pendingPeople($field);
+            $count += $field->active ? $this->assignMissing($field, $ids, $budget) : 0; // at least one block
+            if (! $field->active || $field->type !== 'auto_number' || $this->missing($field, $ids)->doesntExist()) {
+                // Only what this run has done: people added meanwhile (a click, an API call) keep waiting (review 0.45).
+                DB::transaction(function () use ($field): void {
+                    $locked = PersonField::query()->whereKey($field->id)->lockForUpdate()->first();
+                    if ($locked !== null && ($locked->numbers_pending == $field->numbers_pending || ! $field->active || $field->type !== 'auto_number')) {
+                        $locked->forceFill(['numbers_pending' => null])->saveQuietly();
+                    }
+                });
+            }
+            if ($budget->over()) {
+                break;
+            }
+        }
+
+        return $count;
+    }
+
+    /**
+     * The people without a number of the field (of the given people, or by the mode of the field).
+     *
+     * @param  list<int>|null  $personIds
+     * @return Builder<Person>
+     */
+    private function missing(PersonField $field, ?array $personIds): Builder
+    {
+        return Person::query()->whereNull('anonymised_at')
             ->when($personIds !== null, fn (Builder $q) => $q->whereKey($personIds ?? []))
             // Members of a yearly type: a membership for the duration of an event counts only with "any membership" (V3, P7).
             ->when($personIds === null && $field->auto_assign === 'year_membership', fn (Builder $q) => $q->whereHas('memberships', fn ($m) => $m->whereHas('type', fn ($t) => $t->where('validity', 'year'))))
             ->when($personIds === null && $field->auto_assign === 'any_membership', fn (Builder $q) => $q->whereHas('memberships'))
-            ->whereNotIn('id', PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id))
-            ->orderBy('id')->chunkById(200, function ($people) use ($field, &$count): void {
-                foreach ($people as $person) {
-                    $count += $this->assignNumber($person, $field) !== null ? 1 : 0;
-                }
-            });
+            ->whereNotIn('id', PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id));
+    }
 
-        return $count;
+    /**
+     * The numbers of one block of people in one transaction, in the order of assignNumber(): the people first (by id),
+     * then the field – a single number given at the same moment waits and never deadlocks. Who has a number meanwhile is
+     * skipped, a number typed in by hand as well.
+     *
+     * @param  list<int>  $ids
+     */
+    private function assignBlock(PersonField $field, array $ids): int
+    {
+        return DB::transaction(function () use ($field, $ids): int {
+            $people = Person::query()->whereKey($ids)->whereNull('anonymised_at')->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+            $locked = PersonField::query()->whereKey($field->id)->lockForUpdate()->first();
+            if ($locked === null || $locked->type !== 'auto_number') {
+                return 0;
+            }
+            $have = PersonFieldValue::query()->where('person_field_id', $field->id)->whereIn('person_id', $people->keys())->lockForUpdate()->pluck('person_id')->flip();
+            $next = max(1, $locked->next_number);
+            $count = 0;
+            foreach ($people->keys() as $id) {
+                if ($have->has($id)) {
+                    continue;
+                }
+                for ($tries = 0; ; $tries++, $next++) {
+                    if ($tries >= 10000) {
+                        throw new RuntimeException('No free number for '.$field->name);
+                    }
+                    $number = $locked->formatNumber($next);
+                    if (PersonFieldValue::query()->where('person_field_id', $field->id)->where('unique_value', mb_strtolower($number))->exists()) {
+                        continue;
+                    }
+                    try {
+                        PersonFieldValue::query()->create(['person_id' => $id, 'person_field_id' => $field->id, 'text_value' => $number, 'unique_value' => mb_strtolower($number)]);
+                    } catch (UniqueConstraintViolationException) {
+                        continue; // typed in by hand at the same moment: the next one
+                    }
+                    Audit::record('person.number_assigned', $people[$id], null, ['field' => $field->key, 'number' => $number]);
+                    $next++;
+                    $count++;
+
+                    break;
+                }
+            }
+            $locked->forceFill(['next_number' => $next])->saveQuietly(); // the counter is not a change worth a line in the log
+
+            return $count;
+        });
     }
 
     // --- Reminders ---------------------------------------------------------------------------------------------------

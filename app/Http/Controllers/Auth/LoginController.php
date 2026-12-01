@@ -36,7 +36,12 @@ class LoginController extends Controller
 
     public function show(): View
     {
-        return view('auth.login');
+        // On the way to the admin interface (it sent here): without JavaScript the page says that the administration needs
+        // it, before the person logs in (0.45). The portal works without; its people only get a hint.
+        $intended = (string) session('url.intended', '');
+        $admin = url('/admin');
+
+        return view('auth.login', ['forAdmin' => $intended === $admin || str_starts_with($intended, $admin.'/') || str_starts_with($intended, $admin.'?')]);
     }
 
     public function send(Request $request): RedirectResponse

@@ -111,6 +111,9 @@ class HookController extends Controller
         if (! Schema::hasTable('migrations')) {
             return response()->json(['ok' => false, 'message' => 'Not installed.'], 503);
         }
+        // A cron service that stops waiting for the answer must not stop the tasks half way (0.45): they finish, and their
+        // locks (withoutOverlapping) are released.
+        ignore_user_abort(true);
         Artisan::call('schedule:run');
 
         return response()->json(['ok' => true, 'output' => trim(Artisan::output())]);

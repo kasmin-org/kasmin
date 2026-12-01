@@ -116,6 +116,48 @@ serial run does, and never with another process.
 The replay of two camp years (group `replay`) is excluded in `phpunit.xml` and runs in its own CI job with
 `vendor/bin/phpunit --group replay`, not in parallel.
 
+## Webhoster limits (since 0.45)
+
+Most installations run at a shared web hoster: `memory_limit` 128 MB and `max_execution_time` 30 s per request in the
+smallest packages, cron jobs that call a web address. The job **Webhoster limits** proves that every heavy operation fits
+into these limits. Its suite `tests/Webhoster` has its own configuration `phpunit.webhoster.xml`:
+
+- `memory_limit` **128M** and `max_execution_time` **30**: `phpunit.xml` sets 2 GB for the other tests, and the workers
+  of ParaTest do not see `php -d` – so this suite runs without `--parallel`, **each test in a process of its own**
+  (`processIsolation`): a process that runs one heavy test after the other fragments its memory, and PHP counts the
+  reserved blocks of 2 MB against the limit, not only the bytes in use – the fifth test failed at 128 MB with 55 MB in use.
+  A request at the hoster starts fresh as well. The measurements go to a file, not to STDERR (which PHPUnit takes as an
+  error of an isolated test).
+- **OPcache** (`php -d opcache.enable_cli=1`): at every hoster the compiled code lies in the shared memory of OPcache and
+  does not count towards `memory_limit`; without it, the code of Laravel and Filament alone takes about 70 MB of the 128
+  in the test process. The tests refuse to run without it.
+- **One database file** (SQLite; SQLite in memory would live in the memory of the process); `DatabaseTruncation`, so that
+  every block of a long task really commits as on the server.
+- `KASMIN_MEMORY_RAISE=false`: Kasmin's own request for 256 MB for large PDFs (`Requirements::moreMemory()`) is refused,
+  as at a hoster that fixes the limit of the package (IONOS, for example).
+
+`WebhosterTestCase::measure()` runs one operation as one request (or one run of the cron job): `set_time_limit(30)` from
+there, `memory_get_peak_usage()` from there, and asserts the peak memory of the whole process (framework and test data
+included: stricter than a request) and the time. The data are made by factories before (time and memory of making them do
+not count). Every measurement is written to `storage/logs/webhoster-limits.md` and shown in the summary of the job.
+
+| Test | Operations |
+|---|---|
+| `LettersAndLabelsTest` | letters PDF of 40 letters with their invoices (the synchronous maximum), 200 labels, labels of the letters |
+| `CampOf400ChildrenTest` | attendance list and participant list as PDF, invoice run (250 drafts), *Issue and send* of all drafts, one run of the mail queue with the invoice PDFs |
+| `AccountingReportsTest` | 10,000 bookings: income and expenditure account, journal as JSON, XLSX and PDF (in parts), report pack, the reports page, the daily backup |
+| `ImportOfTwoThousandPeopleTest` | dry run of 2,000 rows, the import in blocks over several requests (REST) |
+| `FourThousandPeopleTest` | groups with rules (first run and hourly run), numbers for 4,000 people, backup |
+
+Locally (about 8 minutes):
+
+```sh
+touch database/webhoster.sqlite
+DB_DATABASE=$PWD/database/webhoster.sqlite php -d opcache.enable_cli=1 vendor/bin/phpunit -c phpunit.webhoster.xml
+```
+
+`WEBHOSTER_MEMORY_MB=1024` lifts the limit of the process to see how much a failing operation needs (the assertions stay).
+
 ### Rights of the database user
 
 The CI gives the user `kasmin` the right to create and use the databases of the processes before the tests:

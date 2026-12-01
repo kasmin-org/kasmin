@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('import_people')]
-#[Description('Imports rows as one batch (same fields as import_preview). Rows with the same source and source_id update instead of duplicating. Only after a human approved the dry run.')]
+#[Description('Imports rows as one batch (same fields as import_preview). Rows with the same source and source_id update instead of duplicating. Only after a human approved the dry run. A long import works in blocks: status "running" with stats.done of stats.rows – go on with continue_import.')]
 class ImportPeople extends ApiTool
 {
     public const ENDPOINT = ['POST', '/imports/people'];

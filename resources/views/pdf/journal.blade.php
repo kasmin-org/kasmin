@@ -15,6 +15,10 @@
 <body>
 <div class="footer">{{ $title }} · {{ now()->isoFormat('LLL') }} · <span class="secret">{{ __('lists.confidential') }}</span></div>
 <h1>{{ $title }}</h1>
-<pre class="journal">{{ implode("\n", $lines) }}</pre>
+{{-- In blocks of 60 lines: DomPDF takes quadratic time for one long text that breaks over many pages (2,500 lines 12 s,
+     10,000 lines almost 3 minutes); in blocks the time grows with the lines (0.45). --}}
+@foreach (array_chunk($lines, 60) as $block)
+<pre class="journal">{{ implode("\n", $block) }}</pre>
+@endforeach
 </body>
 </html>

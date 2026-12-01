@@ -2,12 +2,12 @@
 
 namespace App\Filament\Resources\People\Tables;
 
+use App\Filament\Resources\PersonFields\PersonFieldResource;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Support\People\PersonFields;
 use Filament\Actions\BulkAction;
-use Filament\Notifications\Notification;
 use Filament\QueryBuilder\Constraints\Constraint;
 use Filament\QueryBuilder\Constraints\DateConstraint;
 use Filament\QueryBuilder\Constraints\NumberConstraint;
@@ -54,8 +54,7 @@ class PersonFieldsTable
         $table->pushToolbarActions($numbers->map(fn (PersonField $f) => BulkAction::make('assign_numbers_'.$f->id)->label(__('person_fields.assign_selected', ['field' => $f->name]))
             ->icon('heroicon-o-hashtag')->requiresConfirmation()->deselectRecordsAfterCompletion()
             ->action(function (Collection $records) use ($f): void {
-                $count = app(PersonFields::class)->assignMissing($f, array_values(array_map('intval', $records->modelKeys())));
-                Notification::make()->title(trans_choice('person_fields.assigned', $count, ['count' => $count, 'number' => '']))->success()->send();
+                PersonFieldResource::numbersDone(app(PersonFields::class)->assignInTime($f, array_values(array_map('intval', $records->modelKeys()))));
             }))->values()->all());
 
         return $table;

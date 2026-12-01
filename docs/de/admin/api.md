@@ -802,9 +802,24 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
 ### Import, Einstellungen und Audit-Protokoll
 
 - `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
-  `POST /imports/{number}/rollback` (`import:write`). Stammdatenfelder sind Spalten `field:<interner Schlüssel, ID oder
+  `POST /imports/{number}/continue`, `POST /imports/{number}/rollback` (`import:write`). Stammdatenfelder sind Spalten `field:<interner Schlüssel, ID oder
   Name>`, z. B. `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; das Token braucht das Recht,
   sie zu ändern (`people:write`, `health:write` für *Sicherheit* …), sonst ist die Zeile ein Fehler.
+  **Lange Importe arbeiten in Blöcken (0.45):** `POST /imports/people` importiert so viele Zeilen, wie in die Zeitgrenze der
+  Anfrage passen (etwa 20 Sekunden bei den üblichen 30), und antwortet `202` mit `"status": "running"` und `stats.done` von
+  `stats.rows`; `POST /imports/{number}/continue` macht mit den nächsten Blöcken weiter (`202`, solange er läuft, `200` bei
+  `"imported"`), und der Cronjob macht jede Minute von selbst weiter. `201` wie bisher, wenn alles in die erste Anfrage
+  passte. Beispiel: 2.000 Personen brauchten fünf Anfragen zu je etwa 20 Sekunden. Ein Import, der mit einem Fehler stehen
+  bleibt, ist `"failed"` (`stats.error`); was er importiert hat, lässt sich zurückrollen. Die noch offenen Zeilen liegen
+  verschlüsselt im Import und werden mit dem letzten Block gelöscht. Jeder Block – auch mit `continue` von einem anderen Token
+  oder mit dem Cronjob – läuft mit den Rechten des Tokens, der den Import gestartet hat (seine Scopes entscheiden, welche
+  Stammdatenfelder er ändern darf); ein widerrufener oder abgelaufener Token beendet den Import (`"failed"`).
+- `POST /person-fields/{id}/numbers` vergibt so viele Nummern, wie in die Zeitgrenze der Anfrage passen; `remaining` > 0:
+  den Rest vergibt der Cronjob in den nächsten Minuten (oder noch einmal aufrufen). Seit 0.45 in Blöcken zu 100 Personen:
+  4.000 Nummern etwa 9 s.
+- `GET /accounting/reports/journal?format=pdf`: ein langes Journal kommt in Teilen nach Datum (0.45; etwa 12.000 gedruckte
+  Zeilen, etwa 3.000 Buchungen, je PDF): `part` (ab 1) wählt einen, der Header `X-Journal-Parts` sagt, wie viele. Das
+  Berichtspaket als PDF nennt dann die Teile statt des Journals.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` allein auch mit `finance:write`). `use_children` (*Kinder und Erziehungsberechtigte verwenden*) lässt sich nur
   ausschalten, solange niemand eine laufende erziehungsberechtigte Person hat, sonst `422` mit der Meldung. `max_guardians` gibt es
   seit 0.44 nicht mehr (`422`).
@@ -919,7 +934,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Kostenstellen nachträglich einschalten | `cost_centers_switch_on_preview` / `switch_on_cost_centers` | `settings:write` |
 | Zahlungsausgänge des Kontoauszugs | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automatisierungen | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
-| Importe | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
+| Importe | `import_preview`, `suggest_import_families`, `import_people`, `continue_import`, `list_imports`, `rollback_import` | `import:write` |
 | Formulare | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (vertrauliche Antworten: `health:read`, `health:write`) |
 | Öffentliche Formulare | `list_public_forms`, `list_public_submissions` / `accept_public_submission`, `reject_public_submission` | `people:read` / `people:write` |
 | Mailvorlagen | `list_mail_templates`, `get_mail_template`, `preview_mail_template`, `list_mail_template_versions` / `update_mail_template`, `restore_mail_template_version` | `mail:read` / `mail:write` |

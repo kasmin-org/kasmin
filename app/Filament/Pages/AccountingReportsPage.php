@@ -42,6 +42,9 @@ class AccountingReportsPage extends Page
 
     protected string $view = 'filament.accounting.reports';
 
+    /** Rows of a report shown on the page at most (0.45); the exports have all of them. */
+    public const SCREEN_ROWS = 1000;
+
     public string $report = 'balance';
 
     public ?int $period = null;
@@ -58,6 +61,9 @@ class AccountingReportsPage extends Page
     public ?string $from = null;
 
     public ?string $to = null;
+
+    /** The part of a long journal for its PDF (0.45, JournalPrint::parts()), from 1. */
+    public int $part = 1;
 
     public static function getNavigationLabel(): string
     {
@@ -175,16 +181,37 @@ class AccountingReportsPage extends Page
         Audit::record('accounting.report_exported', null, null, ['report' => $this->report, 'format' => $format]);
         $period = Period::query()->find($this->period);
         $content = $this->report === 'journal' && $format === 'pdf' && $period !== null
-            ? app(JournalPrint::class)->pdf($table->title, $period->starts_on, $period->ends_on) // a year as a table is too big for a PDF
+            ? app(JournalPrint::class)->pdf($table->title, $period->starts_on, $period->ends_on, max(1, min($this->part, count($this->journalParts())))) // a year as a table is too big for a PDF
             : app(ListExport::class)->render($table, $format);
 
         return response()->streamDownload(fn () => print ($content), ListExport::fileName($table->title, $format), ['Content-Type' => ListExport::TYPES[$format]]);
+    }
+
+    /**
+     * The parts of the PDF of a long journal (0.45): part => "Part 2: 01/04/2026 – 30/06/2026"; one part for a journal that fits
+     * into one PDF.
+     *
+     * @return array<int, string>
+     */
+    public function journalParts(): array
+    {
+        $period = $this->report === 'journal' ? Period::query()->find($this->period) : null;
+        if ($period === null) {
+            return [1 => ''];
+        }
+        $parts = [];
+        foreach (app(JournalPrint::class)->parts($period->starts_on, $period->ends_on) as $i => $range) {
+            $parts[$i + 1] = (string) __('statements.journal.part_label', ['part' => $i + 1, 'from' => $range['from']->isoFormat('L'), 'to' => $range['to']->isoFormat('L')]);
+        }
+
+        return $parts;
     }
 
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
         return [
+            'journalParts' => $this->journalParts(),
             'table' => $this->table(),
             'periods' => Period::query()->orderByDesc('starts_on')->pluck('name', 'id')->all(),
             'centers' => Accounting::costCenters() ? CostCenter::query()->orderBy('name')->pluck('name', 'id')->all() : [],

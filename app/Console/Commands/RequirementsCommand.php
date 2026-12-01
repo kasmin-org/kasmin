@@ -14,7 +14,9 @@ class RequirementsCommand extends Command
 
     public function handle(): int
     {
-        $this->line((string) json_encode(['version' => config('kasmin.version'), 'php' => Requirements::MIN_PHP, 'extensions' => Requirements::EXTENSIONS], JSON_PRETTY_PRINT));
+        $this->line((string) json_encode(['version' => config('kasmin.version'), 'php' => Requirements::MIN_PHP, 'extensions' => Requirements::EXTENSIONS,
+            // 0.45: memory_limit in MB – below "memory_mb" the system status warns, "recommended_memory_mb" is recommended.
+            'memory_mb' => Requirements::MEMORY_MB, 'recommended_memory_mb' => Requirements::RECOMMENDED_MEMORY_MB], JSON_PRETTY_PRINT));
 
         return self::SUCCESS;
     }

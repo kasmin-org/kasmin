@@ -34,6 +34,9 @@ return [
     'delete_hint' => 'Deletes the field and the values of :count people. This cannot be undone.',
     'assign_number' => 'Give out the next number', 'assign_missing' => 'Give numbers to everybody without one', 'assign_selected' => 'Give out numbers (:field)',
     'assigned' => '{0} Nobody was without a number.|{1} One number given out: :number|[2,*] :count numbers given out.',
+    // 0.45: many numbers are given in blocks within the time limit of a request
+    'assigned_rest' => ':count people still wait for their number: Kasmin gives them out in blocks with the next minutes (cron job) – or click again to go on now.',
+    'numbers_pending' => ':count still to give',
     'number_empty' => 'empty – given out when saving',
     'expires_in' => 'expires in :days days', 'expired' => 'expired',
     'reminder' => ':field of :name expires on :date (in :days days).',

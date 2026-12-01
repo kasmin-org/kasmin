@@ -97,7 +97,7 @@ class ApiParityTest extends TestCase
         $paths = [];
         foreach (Route::getRoutes()->getRoutes() as $route) {
             $uri = $route->uri();
-            if (! str_starts_with($uri, 'api/v1/') || str_starts_with($uri, 'api/v1/public/') || in_array($uri, ['api/v1/me', 'api/v1/imports', 'api/v1/imports/people', 'api/v1/imports/people/preview', 'api/v1/imports/people/families', 'api/v1/imports/{batch}/rollback'], true)) {
+            if (! str_starts_with($uri, 'api/v1/') || str_starts_with($uri, 'api/v1/public/') || in_array($uri, ['api/v1/me', 'api/v1/imports', 'api/v1/imports/people', 'api/v1/imports/people/preview', 'api/v1/imports/people/families', 'api/v1/imports/{batch}/rollback', 'api/v1/imports/{batch}/continue'], true)) {
                 continue;
             }
             $path = strtr($uri, ['{person}' => $p, '{event}' => $e, '{key}' => 'participants', '{automation}' => 'deposit_invoices', '{template}' => 'invoice', '{form}' => 'safety_sheet', '{guardian}' => $p, '{type}' => 'member']);

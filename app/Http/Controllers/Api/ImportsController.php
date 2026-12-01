@@ -43,14 +43,31 @@ class ImportsController extends ApiController
         return response()->json(['data' => app(FamilyBuilder::class)->suggest($this->input($request)['rows'])]);
     }
 
-    /** Import as one batch; repeated imports with the same source and source_id update instead of duplicating. */
+    /**
+     * Import as one batch; repeated imports with the same source and source_id update instead of duplicating. Works within
+     * the time limit of the request (0.45): a long import answers 202 with status "running" and stats.done of stats.rows;
+     * it goes on with POST /imports/{batch}/continue or by itself with the cron job (every minute). 201 when it is done.
+     */
     public function store(Request $request): JsonResponse
     {
         $this->scope('import:write');
         $in = $this->input($request);
-        $batch = app(PeopleImporter::class)->import($in['rows'], $in['source']);
 
-        return response()->json(['data' => ['batch' => $batch->id, 'stats' => $batch->stats]], 201);
+        return $this->answer(app(PeopleImporter::class)->start($in['rows'], $in['source']), 201);
+    }
+
+    /** Goes on with a running import within the time limit of the request (0.45); 200 with its status and stats. */
+    public function continue(int $batch): JsonResponse
+    {
+        $this->scope('import:write');
+        $model = ImportBatch::query()->where('kind', 'people')->findOrFail($batch);
+
+        return $this->answer($model->status === PeopleImporter::RUNNING ? app(PeopleImporter::class)->continue($model) : $model, 200);
+    }
+
+    private function answer(ImportBatch $batch, int $done): JsonResponse
+    {
+        return response()->json(['data' => ['batch' => $batch->id, 'status' => $batch->status, 'stats' => $batch->stats]], $batch->status === PeopleImporter::RUNNING ? 202 : $done);
     }
 
     public function index(): JsonResponse

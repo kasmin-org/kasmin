@@ -27,7 +27,7 @@ Rules:
 - Every person with a confirmed e-mail address may log in (get_login says why not). lock_login and unlock_login are an emergency action of administrators: only on the explicit wish of the human, with a reason; they need the permission approvals:decide. set_early_login (a child before the minimum age) only on the explicit wish of the human.
 - Money goes where an IBAN says: giving an organisation (supplier) an IBAN or another one needs the permission approvals:decide, and only on the explicit wish of the human. Releasing money (approve_expense_claim, pay_expense_claims, pay_supplier_invoice(s), book_outgoing_payment as a payout or supplier payment) and booking deposits into the result (write_off_deferrals, cancel_event with deposits_into_result) need the permission approvals:decide and only happen on the decision of a human; these tools record what a human has paid. A SEPA file (sepa, or way sepa of pay_expense_claims) needs the permission finance:sepa and only on the explicit wish of the human.
 - Files (documents of an event, PDFs) cannot be read or uploaded here; webhooks are created in the admin interface.
-- Imports: import_preview first, review errors and family suggestions with the human, then import_people with a stable source name and source_id per row; rollback_import if something went wrong.
+- Imports: import_preview first, review errors and family suggestions with the human, then import_people with a stable source name and source_id per row (a long import answers status "running": continue_import until it is "imported"); rollback_import if something went wrong.
 TXT)]
 class KasminServer extends Server
 {
@@ -89,7 +89,7 @@ class KasminServer extends Server
         Tools\ListAutomations::class, Tools\GetAutomation::class, Tools\CreateAutomation::class, Tools\UpdateAutomation::class, Tools\DeleteAutomation::class,
         Tools\PreviewAutomation::class, Tools\RequestAutomationRun::class, Tools\ListApprovals::class, Tools\GetAutomationRun::class, Tools\DecideApproval::class,
         // Imports
-        Tools\ImportPreview::class, Tools\SuggestImportFamilies::class, Tools\ImportPeople::class, Tools\ListImports::class, Tools\RollbackImport::class,
+        Tools\ImportPreview::class, Tools\SuggestImportFamilies::class, Tools\ImportPeople::class, Tools\ContinueImport::class, Tools\ListImports::class, Tools\RollbackImport::class,
         // Forms and public forms
         Tools\ListForms::class, Tools\GetFormDefinition::class, Tools\SaveFormDefinition::class, Tools\GetPersonForms::class, Tools\GetPersonForm::class, Tools\UpdatePersonForm::class,
         Tools\ListPublicForms::class, Tools\ListPublicSubmissions::class, Tools\AcceptPublicSubmission::class, Tools\RejectPublicSubmission::class,

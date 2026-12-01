@@ -19,6 +19,8 @@ Schedule::command('kasmin:events:status')->everyMinute()->withoutOverlapping();
 Schedule::command('kasmin:book-documents')->everyMinute()->when(fn () => DueOnce::day('kasmin:book-documents', '03:15'))->withoutOverlapping();
 Schedule::command('kasmin:automations:run')->everyMinute()->when(fn () => DueOnce::hour('kasmin:automations:run'))->withoutOverlapping();
 Schedule::command('kasmin:webhooks:deliver')->everyMinute()->withoutOverlapping();
+// 0.45: imports and numbers that did not finish in their request go on in blocks.
+Schedule::command('kasmin:continue')->everyMinute()->withoutOverlapping();
 Schedule::command('kasmin:privacy:retention')->everyMinute()->when(fn () => DueOnce::day('kasmin:privacy:retention', '03:30'));
 Schedule::command('kasmin:accounting:retention')->everyMinute()->when(fn () => DueOnce::day('kasmin:accounting:retention', '03:40'))->withoutOverlapping();
 Schedule::command('kasmin:person-fields:remind')->everyMinute()->when(fn () => DueOnce::day('kasmin:person-fields:remind', '06:45'));

@@ -772,9 +772,20 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
 ### Import, settings and audit log
 
 - `GET /imports`, `POST /imports/people/preview`, `POST /imports/people/families`, `POST /imports/people`,
-  `POST /imports/{number}/rollback` (`import:write`). Custom fields are columns `field:<internal key, id or name>`, e.g.
+  `POST /imports/{number}/continue`, `POST /imports/{number}/rollback` (`import:write`). Custom fields are columns `field:<internal key, id or name>`, e.g.
   `{"first_name": "Ann", "last_name": "Ash", "field:member_number": "M-0042"}`; the token needs the right to change
   them (`people:write`, `health:write` for *Safety* …), otherwise the row is an error.
+  **Long imports work in blocks (0.45):** `POST /imports/people` imports as many rows as fit into the time limit of the
+  request (about 20 seconds at the usual 30) and answers `202` with `"status": "running"` and `stats.done` of `stats.rows`;
+  `POST /imports/{number}/continue` goes on with the next blocks (`202` while running, `200` when `"imported"`), and the cron
+  job goes on by itself every minute. `201` as before when everything fit into the first request. Example: 2,000 people took
+  five requests of about 20 seconds each. A batch that stops with an error is `"failed"` (`stats.error`); what it imported
+  can be rolled back. The rows still to import are kept in the batch, encrypted, and removed with the last block.
+- `POST /person-fields/{id}/numbers` gives as many numbers as fit into the time limit of the request; `remaining` > 0: the
+  cron job gives the rest in the next minutes (or call again). Since 0.45 in blocks of 100 people: 4,000 numbers about 9 s.
+- `GET /accounting/reports/journal?format=pdf`: a long journal comes in parts by date (0.45; about 12,000 printed lines,
+  about 3,000 bookings, per PDF): `part` (from 1) chooses one, the header `X-Journal-Parts` says how many. The report pack as
+  PDF then lists the parts instead of the journal.
 - `GET|PATCH /settings` (`settings:write`; `use_accounting` alone also with `finance:write`). `use_children` (*Use children and legal guardians*) is switched off only
   while nobody has a running legal guardian, else `422` with the message. `max_guardians` is gone since 0.44 (`422`).
 - `GET /audit` (`audit:read`; `category` – one or several keys such as `finance` or `security,privacy`, see
@@ -888,7 +899,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Switching cost centres on later | `cost_centers_switch_on_preview` / `switch_on_cost_centers` | `settings:write` |
 | Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
-| Imports | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
+| Imports | `import_preview`, `suggest_import_families`, `import_people`, `continue_import`, `list_imports`, `rollback_import` | `import:write` |
 | Forms | `list_forms`, `get_form_definition`, `get_person_forms`, `get_person_form` / `update_person_form` / `save_form_definition` | `people:read` / `people:write` / `settings:write` (confidential answers: `health:read`, `health:write`) |
 | Public forms | `list_public_forms`, `list_public_submissions` / `accept_public_submission`, `reject_public_submission` | `people:read` / `people:write` |
 | Mail templates | `list_mail_templates`, `get_mail_template`, `preview_mail_template`, `list_mail_template_versions` / `update_mail_template`, `restore_mail_template_version` | `mail:read` / `mail:write` |

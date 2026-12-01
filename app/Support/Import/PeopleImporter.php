@@ -21,10 +21,12 @@ use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use App\Support\Records\Records;
+use App\Support\System\TimeBudget;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
@@ -63,8 +65,14 @@ class PeopleImporter
         'guardian1_name', 'guardian2_name', 'postal_mail',
     ];
 
-    /** @var array<string, Person> people created or found during one run, by guardian key */
+    /** @var array<string, int> legal guardians created or found during the import (ids), by guardian key – kept between the blocks */
     private array $guardians = [];
+
+    /** Rows imported in one transaction: a block is done or not at all (0.45). */
+    public const BLOCK = 25;
+
+    /** Kinds of the batches that import people in blocks; running and failed batches keep no rows any more when done. */
+    public const RUNNING = 'running';
 
     /** @var list<string> what could not be done for the current row, e.g. a legal guardian too many */
     private array $rowMessages = [];
@@ -112,50 +120,142 @@ class PeopleImporter
     }
 
     /**
-     * Imports the rows as one batch (MI03, MI06). Rows with errors are skipped and reported.
+     * Imports the rows as one batch (MI03, MI06) in one go, however long it takes (command line). Rows with errors are
+     * skipped and reported.
      *
      * @param  list<array<string, mixed>>  $rows
      */
     public function import(array $rows, string $source, string $locale = 'de'): ImportBatch
     {
-        return Triggers::muted(fn () => $this->importRows($rows, $source, $locale));
+        return $this->start($rows, $source, $locale, null);
     }
 
-    /** @param  list<array<string, mixed>>  $rows */
-    private function importRows(array $rows, string $source, string $locale): ImportBatch
+    /**
+     * Starts the import of the rows as one batch and works on it within the time budget of the request (0.45, limits of a
+     * web hosting: 2,000 people took 100–140 s). The rows are imported in blocks of BLOCK rows, each in one transaction;
+     * what is left waits encrypted in the batch (status "running") and goes on with continue() – the next request of the
+     * import page or of the API, or the cron job (kasmin:continue, every minute). Without a budget everything is imported
+     * at once.
+     *
+     * @param  list<array<string, mixed>>  $rows
+     */
+    public function start(array $rows, string $source, string $locale = 'de', ?TimeBudget $budget = new TimeBudget): ImportBatch
     {
-        $families = app(FamilyBuilder::class)->familyKeys($rows);
+        $batch = ImportBatch::query()->create([
+            'source' => Str::limit($source, 60, ''), 'kind' => 'people', 'status' => self::RUNNING,
+            'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
+            'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []],
+            // Personal data only until the import is done (MI09): encrypted, removed with the last block.
+            'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'without_family' => 0],
+        ]);
 
-        return DB::transaction(function () use ($rows, $source, $locale, $families) {
-            $this->batch = ImportBatch::query()->create([
-                'source' => Str::limit($source, 60, ''), 'kind' => 'people', 'status' => 'imported',
-                'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
-            ]);
-            $this->guardians = [];
-            $stats = ['created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []];
-            foreach ($rows as $i => $raw) {
-                $row = $this->normalise($raw, $locale);
-                $messages = $this->validate($row);
-                if ($messages !== []) {
-                    $stats['skipped']++;
-                    $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
+        return $this->continue($batch, $budget);
+    }
 
-                    continue;
+    /**
+     * Imports the next blocks of a running batch until it is done or the time budget is used up. One request at a time
+     * works on a batch (the others return at once). A block that fails ends the batch as "failed": what was imported
+     * before stays and can be rolled back.
+     */
+    public function continue(ImportBatch $batch, ?TimeBudget $budget = new TimeBudget): ImportBatch
+    {
+        $lock = Cache::lock('import-batch-'.$batch->id, 600);
+        if (! $lock->get()) {
+            return $batch->refresh(); // another request or the cron job is on it
+        }
+        try {
+            return Triggers::muted(function () use ($batch, $budget) {
+                $batch->refresh();
+                while ($batch->status === self::RUNNING) {
+                    try {
+                        $batch = DB::transaction(fn () => $this->block($batch));
+                    } catch (\Throwable $e) {
+                        report($e);
+                        $stats = (array) $batch->refresh()->stats;
+                        $stats['error'] = mb_substr($e->getMessage(), 0, 500);
+                        $batch->forceFill(['status' => 'failed', 'pending' => null, 'stats' => $stats])->save();
+                        Audit::record('import.batch_failed', $batch, null, ['source' => $batch->source, 'done' => $stats['done'] ?? 0]);
+
+                        return $batch;
+                    }
+                    if ($budget?->over() === true) {
+                        break;
+                    }
                 }
-                $row['family'] = $row['family'] ?? ($families[$i] ?? null);
-                $this->rowMessages = [];
-                $created = $this->importRow($row, $source);
-                $stats[$created ? 'created' : 'updated']++;
-                if (($messages = $this->rowMessages()) !== []) {
-                    $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
-                }
+
+                return $batch;
+            });
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /** The batches that wait for their next blocks, for the cron job: returns the rows imported. */
+    public function continueRunning(TimeBudget $budget): int
+    {
+        $done = 0;
+        foreach (ImportBatch::query()->where('status', self::RUNNING)->orderBy('id')->get() as $batch) {
+            $before = (int) ($batch->stats['done'] ?? 0);
+            $after = $this->continue($batch, $budget); // at least one block
+            $done += (int) ($after->stats['done'] ?? 0) - $before;
+            if ($budget->over()) {
+                break;
             }
-            $this->batch->forceFill(['stats' => $stats])->save();
-            Audit::record('import.batch_imported', $this->batch, null, ['source' => $source, 'created' => $stats['created'], 'updated' => $stats['updated'], 'skipped' => $stats['skipped']]);
-            app(Webhooks::class)->emit('import.finished', ['batch' => $this->batch->id, 'source' => $source, 'created' => $stats['created'], 'updated' => $stats['updated'], 'skipped' => $stats['skipped']]);
+        }
 
-            return $this->batch;
-        });
+        return $done;
+    }
+
+    /**
+     * One block of rows of a running batch (in the transaction of the caller); the last one finishes the batch. Returns the
+     * batch as it is now.
+     */
+    private function block(ImportBatch $batch): ImportBatch
+    {
+        $batch = ImportBatch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
+        if ($batch->status !== self::RUNNING) {
+            return $batch;
+        }
+        $pending = (array) $batch->pending;
+        $stats = (array) $batch->stats;
+        $rows = (array) ($pending['rows'] ?? []);
+        $families = (array) ($pending['families'] ?? []);
+        $locale = (string) ($pending['locale'] ?? 'de');
+        $this->batch = $batch;
+        $this->guardians = array_map('intval', (array) ($pending['guardians'] ?? []));
+        $this->rowsWithoutFamily = (int) ($pending['without_family'] ?? 0);
+        $from = (int) ($stats['done'] ?? 0);
+        $to = min(count($rows), $from + self::BLOCK);
+        for ($i = $from; $i < $to; $i++) {
+            $row = $this->normalise((array) $rows[$i], $locale);
+            $messages = $this->validate($row);
+            if ($messages !== []) {
+                $stats['skipped']++;
+                $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
+
+                continue;
+            }
+            $row['family'] = $row['family'] ?? ($families[$i] ?? null);
+            $this->rowMessages = [];
+            $created = $this->importRow($row, $batch->source);
+            $stats[$created ? 'created' : 'updated']++;
+            if (($messages = $this->rowMessages()) !== []) {
+                $stats['errors'][] = ['row' => $i + 1, 'messages' => $messages];
+            }
+        }
+        $stats['done'] = $to;
+        if ($to < count($rows)) {
+            $pending['guardians'] = $this->guardians;
+            $pending['without_family'] = $this->rowsWithoutFamily;
+            $batch->forceFill(['stats' => $stats, 'pending' => $pending])->save();
+
+            return $batch;
+        }
+        $batch->forceFill(['stats' => $stats, 'pending' => null, 'status' => 'imported'])->save();
+        Audit::record('import.batch_imported', $batch, null, ['source' => $batch->source, 'created' => $stats['created'], 'updated' => $stats['updated'], 'skipped' => $stats['skipped']]);
+        app(Webhooks::class)->emit('import.finished', ['batch' => $batch->id, 'source' => $batch->source, 'created' => $stats['created'], 'updated' => $stats['updated'], 'skipped' => $stats['skipped']]);
+
+        return $batch;
     }
 
     /**
@@ -164,9 +264,23 @@ class PeopleImporter
      */
     public function rollback(ImportBatch $batch): void
     {
-        if ($batch->status !== 'imported') {
+        if (! in_array($batch->status, ['imported', self::RUNNING, 'failed'], true)) {
             throw new RuntimeException('This batch was already rolled back.');
         }
+        // A batch that is still running stops first: no block may follow the rollback (0.45).
+        $lock = Cache::lock('import-batch-'.$batch->id, 600);
+        if (! $lock->get()) {
+            throw new RuntimeException('This batch is being imported right now; try again in a minute.');
+        }
+        try {
+            $this->rollbackStopped($batch->refresh());
+        } finally {
+            $lock->release();
+        }
+    }
+
+    private function rollbackStopped(ImportBatch $batch): void
+    {
         $records = DB::table('import_records')->where('import_batch_id', $batch->id)->orderByDesc('id')->get();
         foreach ($records as $record) {
             $model = $this->model((string) $record->model_type, (int) $record->model_id);
@@ -194,7 +308,7 @@ class PeopleImporter
                 }
             }
             DB::table('external_ids')->whereIn('id', DB::table('import_records')->where('import_batch_id', $batch->id)->where('model_type', 'external_id')->pluck('model_id'))->delete();
-            $batch->forceFill(['status' => 'rolled_back', 'rolled_back_at' => now()])->save();
+            $batch->forceFill(['status' => 'rolled_back', 'rolled_back_at' => now(), 'pending' => null])->save();
             Audit::record('import.batch_rolled_back', $batch);
         });
     }
@@ -284,8 +398,8 @@ class PeopleImporter
         // Without an e-mail address the name is the same person only within the family of the row (the column "family", or
         // the one Kasmin found by e-mail or phone): two families can have a legal guardian of the same name (0.33.1).
         $key = $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($first.'|'.$last.'|'.($row['family'] ?? 'row-'.(++$this->rowsWithoutFamily)));
-        if (isset($this->guardians[$key])) {
-            return $this->guardians[$key];
+        if (isset($this->guardians[$key]) && ($known = Person::query()->find($this->guardians[$key])) !== null) {
+            return $known;
         }
         $person = null;
         if ($email !== '') {
@@ -298,7 +412,9 @@ class PeopleImporter
         }
         $this->contacts($person, $email ?: null, $row["guardian{$n}_phone"] ?? null, ['login', 'information', 'invoices']);
 
-        return $this->guardians[$key] = $person;
+        $this->guardians[$key] = (int) $person->id;
+
+        return $person;
     }
 
     /**

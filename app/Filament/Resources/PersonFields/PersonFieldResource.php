@@ -197,18 +197,37 @@ class PersonFieldResource extends Resource
                 ->formatStateUsing(fn ($state, PersonField $record) => $record->forGroups() ? PersonFields::groupNames($record) : __('person_fields.applies_to_options.all')),
             TextColumn::make('section.name')->label(__('person_fields.section_field'))->placeholder('–')->toggleable(),
             TextColumn::make('people_count')->label(__('person_fields.values_count'))->alignEnd()
-                ->state(fn (PersonField $record) => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')),
+                ->state(fn (PersonField $record) => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id'))
+                // Numbers still to give in blocks (0.45): shown until they are all given.
+                ->description(fn (PersonField $record) => $record->numbers_pending !== null ? __('person_fields.numbers_pending', ['count' => app(PersonFields::class)->pendingCount($record)]) : null),
             IconColumn::make('active')->label(__('person_fields.active'))->boolean(),
         ])->recordActions([
             EditAction::make()->mutateDataUsing(fn (array $data, PersonField $record) => self::clean($data, $record)),
             Action::make('assign_missing')->label(__('person_fields.assign_missing'))->icon('heroicon-o-hashtag')->color('gray')->requiresConfirmation()
                 ->visible(fn (PersonField $record) => $record->type === 'auto_number' && $record->active && Permissions::current('people', 'edit') && ! self::areaLocked($record))
                 ->action(function (PersonField $record): void {
-                    $count = app(PersonFields::class)->assignMissing($record);
-                    Notification::make()->title(trans_choice('person_fields.assigned', $count, ['count' => $count, 'number' => '']))->success()->send();
+                    // Within the time limit of the request; the rest follows in blocks (0.45).
+                    $result = app(PersonFields::class)->assignInTime($record);
+                    self::numbersDone($result);
                 }),
             DeleteAction::make()->visible(fn (PersonField $record) => ! self::areaLocked($record))->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
         ]);
+    }
+
+    /**
+     * The message after numbers were given within the time of a request (0.45): how many, and how many follow.
+     *
+     * @param  array{assigned: int, remaining: int}  $result
+     */
+    public static function numbersDone(array $result): void
+    {
+        $notification = Notification::make()->title(trans_choice('person_fields.assigned', $result['assigned'], ['count' => $result['assigned'], 'number' => '']));
+        if ($result['remaining'] > 0) {
+            $notification->body(__('person_fields.assigned_rest', ['count' => $result['remaining']]))->warning()->persistent();
+        } else {
+            $notification->success();
+        }
+        $notification->send();
     }
 
     /**

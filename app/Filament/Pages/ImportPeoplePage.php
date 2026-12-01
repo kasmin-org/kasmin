@@ -5,6 +5,7 @@ namespace App\Filament\Pages;
 use App\Console\Commands\ImportPeopleCommand;
 use App\Filament\Resources\ImportBatches\ImportBatchResource;
 use App\Filament\Support\InArea;
+use App\Models\ImportBatch;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Auth\Permissions;
@@ -55,6 +56,10 @@ class ImportPeoplePage extends Page
 
     #[Locked]
     public string $cacheKey = '';
+
+    /** The batch that is being imported in blocks (0.45): the page goes on with it request by request, showing the progress. */
+    #[Locked]
+    public ?int $running = null;
 
     public static function getNavigationLabel(): string
     {
@@ -165,15 +170,56 @@ class ImportPeoplePage extends Page
         $this->plan = app(PeopleImporter::class)->plan($this->mappedRows(), (string) $this->data['source']);
     }
 
-    /** Step 3: import as batch. */
+    /**
+     * Step 3: import as batch. A long import works in blocks within the time limit of a request (0.45): the page then
+     * asks for the next blocks itself, one request after the other, and shows how far it is; if the page is closed, the
+     * cron job finishes the import.
+     */
     public function import(): void
     {
-        $batch = app(PeopleImporter::class)->import($this->mappedRows(), (string) $this->data['source']);
+        $batch = app(PeopleImporter::class)->start($this->mappedRows(), (string) $this->data['source']);
         Cache::forget($this->cacheKey);
         $this->plan = null;
         $this->columns = [];
-        Notification::make()->title(__('import.imported', ['batch' => $batch->id, 'created' => $batch->stats['created'] ?? 0, 'updated' => $batch->stats['updated'] ?? 0, 'skipped' => $batch->stats['skipped'] ?? 0]))->success()->persistent()->send();
+        $this->progress($batch);
+    }
+
+    /** The next blocks of the running import (called by the page itself after each request). */
+    public function continueImport(): void
+    {
+        $batch = $this->running !== null ? ImportBatch::query()->find($this->running) : null;
+        if ($batch === null) {
+            $this->running = null;
+
+            return;
+        }
+        $this->progress($batch->status === PeopleImporter::RUNNING ? app(PeopleImporter::class)->continue($batch) : $batch);
+    }
+
+    private function progress(ImportBatch $batch): void
+    {
+        if ($batch->status === PeopleImporter::RUNNING) {
+            $this->running = $batch->id;
+            $this->js('$wire.continueImport()'); // the next request, as soon as this one is answered
+
+            return;
+        }
+        $this->running = null;
+        $stats = ['batch' => $batch->id, 'created' => $batch->stats['created'] ?? 0, 'updated' => $batch->stats['updated'] ?? 0, 'skipped' => $batch->stats['skipped'] ?? 0];
+        if ($batch->status === 'failed') {
+            Notification::make()->title(__('import.failed', $stats))->body((string) ($batch->stats['error'] ?? ''))->danger()->persistent()->send();
+        } else {
+            Notification::make()->title(__('import.imported', $stats))->success()->persistent()->send();
+        }
         $this->redirect(ImportBatchResource::getUrl('index'));
+    }
+
+    /** @return array{done: int, rows: int}|null how far the running import is */
+    public function runningProgress(): ?array
+    {
+        $stats = $this->running !== null ? ImportBatch::query()->find($this->running)?->stats : null;
+
+        return $stats !== null ? ['done' => (int) ($stats['done'] ?? 0), 'rows' => (int) ($stats['rows'] ?? 0)] : null;
     }
 
     /** @return list<PersonField> the custom fields the user may change */

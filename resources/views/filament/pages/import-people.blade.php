@@ -1,5 +1,13 @@
 <x-filament-panels::page>
     <div class="space-y-6">
+        @if (($progress = $this->runningProgress()) !== null)
+            {{-- A long import in blocks (0.45): the page asks for the next block itself after each answer. --}}
+            <x-filament::section :heading="__('import.running_title')" data-import-progress>
+                <p class="text-sm">{{ __('import.running', ['done' => $progress['done'], 'rows' => $progress['rows']]) }}</p>
+                <progress class="mt-2 w-full" max="{{ max(1, $progress['rows']) }}" value="{{ $progress['done'] }}"></progress>
+                <p class="mt-2 text-sm text-gray-500">{{ __('import.running_hint') }}</p>
+            </x-filament::section>
+        @endif
         {{ $this->form }}
         <div class="flex flex-wrap gap-3">
             <x-filament::button wire:click="read" icon="heroicon-o-document-magnifying-glass">{{ __('import.read') }}</x-filament::button>

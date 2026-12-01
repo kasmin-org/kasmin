@@ -31,6 +31,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $reminder_days
  * @property string|null $number_format
  * @property int $next_number
+ * @property array{all?: bool, people?: list<int>}|null $numbers_pending whom numbers are still to be given (0.45, in blocks)
  * @property string|null $auto_assign
  * @property string $portal hidden, visible or editable: what the person and its legal guardians do with it in the portal
  * @property string $applies_to all, or groups: only for the members of its groups (P8, 0.43)
@@ -78,7 +79,7 @@ class PersonField extends Model
 
     protected function casts(): array
     {
-        return ['choices' => 'array', 'required' => 'boolean', 'is_unique' => 'boolean', 'active' => 'boolean', 'sort' => 'integer', 'reminder_days' => 'integer', 'next_number' => 'integer'];
+        return ['choices' => 'array', 'required' => 'boolean', 'is_unique' => 'boolean', 'active' => 'boolean', 'sort' => 'integer', 'reminder_days' => 'integer', 'next_number' => 'integer', 'numbers_pending' => 'array'];
     }
 
     /** @return HasMany<PersonFieldValue, $this> */

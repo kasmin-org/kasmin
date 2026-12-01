@@ -369,7 +369,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(87, $new);
-        $this->assertCount(259, $names); // 0.43: four tools of the sections of custom fields
+        $this->assertCount(260, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

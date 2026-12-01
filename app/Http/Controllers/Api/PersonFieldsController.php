@@ -124,7 +124,8 @@ class PersonFieldsController extends ApiController
     /**
      * Gives out the next numbers of an automatic field: to the people named in "people" (ids), or to everybody without
      * a number (by the mode of the field: with year_membership everybody with a yearly membership, with any_membership
-     * everybody with any membership).
+     * everybody with any membership). Works within the time limit of the request (0.45): "remaining" people still wait, and
+     * get their numbers with the cron job in the next minutes or with the next call.
      */
     public function numbers(Request $request, string $field): JsonResponse
     {
@@ -139,9 +140,11 @@ class PersonFieldsController extends ApiController
         $data = $request->validate(['people' => ['sometimes', 'array', 'max:5000'], 'people.*' => ['string', 'max:40']]);
         $ids = array_key_exists('people', $data) ? Person::query()->whereIn('public_id', $data['people'])->whereNull('anonymised_at')->pluck('id')->map(fn ($id) => (int) $id)->all() : null;
         $ids = $ids !== null ? array_values($ids) : null;
-        $count = $this->fields->assignMissing($model, $ids);
+        // Within the time limit of the request (0.45): remaining > 0 means the rest follows in blocks with the cron job (every
+        // minute), or with the next call.
+        $result = $this->fields->assignInTime($model, $ids);
 
-        return response()->json(['data' => ['assigned' => $count, 'next_number' => (int) $model->refresh()->next_number]]);
+        return response()->json(['data' => ['assigned' => $result['assigned'], 'remaining' => $result['remaining'], 'next_number' => (int) $model->refresh()->next_number]]);
     }
 
     /** The values of a person: only the fields the token may see. */

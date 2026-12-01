@@ -136,10 +136,11 @@ class PdfJoinTest extends TestCase
         $part = $this->pdf('second', 2);
         $data = (string) file_get_contents($part);
         preg_match('/startxref\s+(\d+)/', $data, $m, 0, (int) strrpos($data, 'startxref'));
-        $lines = explode("\n", substr($data, (int) $m[1]));
+        $xref = (int) ($m[1] ?? 0);
+        $lines = explode("\n", substr($data, $xref));
         // Two entries of the table swapped (here objects 6 and 7: neither the catalogue nor the page tree).
         [$lines[8], $lines[9]] = [$lines[9], $lines[8]];
-        file_put_contents($part, substr($data, 0, (int) $m[1]).implode("\n", $lines));
+        file_put_contents($part, substr($data, 0, $xref).implode("\n", $lines));
         $target = $this->dir.'/joined.pdf';
         try {
             (new PdfJoin)->join([$this->pdf('first', 1), $part], $target);

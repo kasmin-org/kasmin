@@ -533,7 +533,7 @@ class PrintJobs
      * Letters were deleted (a person anonymised, review 0.46): the jobs with any of them end at once – a running one fails,
      * the file of a finished one is deleted (it holds the name and the address) instead of a day later. Returns how many.
      *
-     * @param  list<int>  $mailIds
+     * @param  array<int>  $mailIds
      */
     public function forgetLetters(array $mailIds): int
     {

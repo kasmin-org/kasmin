@@ -97,7 +97,7 @@ class Privacy
             LoginLock::endEverything($person);
             FormResponse::query()->where('person_id', $person->id)->delete();
             app(PersonFields::class)->deleteFor($person); // own fields (V8), the member number too
-            $letters = OutgoingMail::query()->where('person_id', $person->id)->where('channel', 'post')->pluck('id')->map(fn ($id) => (int) $id)->all();
+            $letters = OutgoingMail::query()->where('person_id', $person->id)->where('channel', 'post')->pluck('id')->map(fn ($id) => (int) $id)->values()->all();
             OutgoingMail::query()->where('person_id', $person->id)->delete();
             RegistrationAnswer::query()->whereIn('participation_id', $person->participations()->pluck('id'))->delete();
             $person->participations()->update(['price_reason' => null, 'cancel_reason' => null, 'waitlist_flags' => null, 'waitlist_note' => null, 'skip_reason' => null]);

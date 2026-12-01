@@ -74,7 +74,8 @@ portal – the one person that registers, pays and sees the child (see [Children
 The minimum age counts on the **birthday**: with minimum age 18, somebody born on 1 March 2009 is taken on 1 March 2027, not on
 28 February. It is checked **again when the address is confirmed**: if the form's minimum age was raised between sending and
 confirming and the person is too young now, the submission ends as *failed* with the message as note (in the audit log:
-*public_form.too_young*), and no person is made.
+*public_form.too_young*), and no person is made. A person Kasmin **already knows** (same e-mail address and name) counts with
+the **date of birth stored** for it too: a child cannot pass the minimum age with an older date on the form.
 
 ```text
 Mia (12) sends the camp form (minimum age 18)

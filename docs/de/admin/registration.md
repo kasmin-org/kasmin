@@ -76,7 +76,9 @@ Portal an – die eine Person, die anmeldet, zahlt und das Kind sieht (siehe [Ki
 Das Mindestalter zählt ab dem **Geburtstag**: Bei Mindestalter 18 wird jemand, der am 1. März 2009 geboren ist, am 1. März 2027
 angenommen, am 28. Februar nicht. Es wird **beim Bestätigen der Adresse noch einmal** geprüft: Wurde das Mindestalter des Formulars
 zwischen Absenden und Bestätigen erhöht und ist die Person jetzt zu jung, endet die Einsendung als *fehlgeschlagen* mit der Meldung
-als Notiz (im Audit-Protokoll: *public_form.too_young*), und es wird keine Person angelegt.
+als Notiz (im Audit-Protokoll: *public_form.too_young*), und es wird keine Person angelegt. Bei einer Person, die Kasmin **schon
+kennt** (gleiche E-Mail-Adresse und gleicher Name), zählt auch das **gespeicherte Geburtsdatum**: Ein Kind kommt nicht mit einem
+älteren Datum im Formular am Mindestalter vorbei.
 
 ```text
 Mia (12) sendet das Lagerformular (Mindestalter 18)

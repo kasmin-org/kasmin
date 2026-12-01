@@ -96,7 +96,9 @@ Jeder Aufruf führt den Scheduler einmal aus. Er sieht auf die Uhr und startet, 
 
 Eine tägliche oder stündliche Aufgabe läuft einmal beim ersten Aufruf nach ihrer Uhrzeit; ein Aufruf, der ein paar Minuten zu
 spät kommt, schadet also nicht. Jede Aufgabe läuft höchstens einmal gleichzeitig (ein Aufruf, der kommt, während der vorige
-noch arbeitet, lässt sie aus).
+noch arbeitet, lässt sie aus). Bricht der Hoster einen Aufruf mitten drin ab, wird die Sperre der laufenden Aufgabe nicht
+entfernt; sie endet von selbst – nach **10 Minuten** für die Mail-Warteschlange und die langen Aufgaben in Blöcken, nach einer
+Stunde für die anderen Aufgaben jedes Aufrufs oder jeder Stunde (seit 0.45.1; vorher fiel eine solche Aufgabe 24 Stunden aus).
 
 **Lebenszeichen:** Jeder Aufruf merkt sich seine Uhrzeit. Der Systemstatus zeigt *Cronjob: zuletzt vor 3 Minuten*; nach
 **15 Minuten** ohne Aufruf bekommen Administratorinnen und Administratoren die Benachrichtigung **„Cronjob nicht
@@ -148,7 +150,7 @@ läuft doppelt.
 | Benachrichtigung „Cronjob nicht eingerichtet“, der Cron-Dienst zeigt **404 Not Found** | falscher oder fehlender Token, oder `KASMIN_HOOK_TOKEN` ist leer oder kürzer als 32 Zeichen (dann ist die Adresse abgeschaltet) | den Token genau aus `.env` in die Adresse übernehmen (`?token=…`, keine Leerzeichen); einen mit mindestens 32 Zeichen setzen |
 | der Cron-Dienst zeigt **301/302**, und „ok“ erscheint nie | die Adresse beginnt mit `http://`, und der Server leitet auf `https://` um (viele Cron-Dienste folgen keiner Umleitung oder verlieren dabei den Token) | `https://…` direkt aufrufen |
 | der Cron-Dienst zeigt **200**, aber die Antwort ist eine HTML-Seite (die Anmeldeseite) | die Adresse ist falsch (z. B. `/admin/system/cron` oder ein fehlendes `/system/`), oder eine Umleitung führt zur Anmeldung | genau `https://<domain>/system/cron?token=…` verwenden; die richtige Antwort ist JSON mit `"ok":true` |
-| Zeitüberschreitungen oder **500/504** im Protokoll des Cron-Dienstes, Mails gehen verspätet hinaus | der Hoster oder der Cron-Dienst bricht Aufrufe nach wenigen Sekunden ab, oder der Server ist langsam | Kasmins Aufgaben halten sich an je 20 s und werden auch fertig, wenn der Aufrufer aufgibt; bricht der Hoster den PHP-Prozess selbst ab, um eine längere Grenze bitten oder jede Minute aufrufen (weniger Arbeit je Aufruf) |
+| Zeitüberschreitungen oder **500/504** im Protokoll des Cron-Dienstes, Mails gehen verspätet hinaus | der Hoster oder der Cron-Dienst bricht Aufrufe nach wenigen Sekunden ab, oder der Server ist langsam | Kasmins Aufgaben halten sich an je 20 s und werden auch fertig, wenn der Aufrufer aufgibt; bricht der Hoster den PHP-Prozess selbst ab, um eine längere Grenze bitten oder jede Minute aufrufen (weniger Arbeit je Aufruf); eine so abgebrochene Aufgabe macht nach höchstens 10 Minuten (Mails, Importe) bzw. einer Stunde weiter |
 | Systemstatus: letzter Lauf vor Stunden oder Tagen | der Cronjob ist ausgeschaltet oder pausiert (manche Hoster pausieren ihn nach Fehlern oder bei einem Paketwechsel) | in der Oberfläche des Hosters wieder einschalten; die Adresse einmal im Browser prüfen |
 | „Not installed.“ (503) oder die Antwort einer anderen Seite | die Adresse nennt eine andere Domain oder Subdomain als diese Installation (z. B. die alte Domain nach einem Umzug) | die Domain verwenden, unter der Kasmin läuft |
 | das Lebenszeichen ist in Ordnung, aber Mails bleiben in der Warteschlange | die PHP-Funktion `proc_open()` ist abgeschaltet: der Scheduler kann seine Aufgaben nicht starten | den Hoster bitten, `proc_open()` zu erlauben (der Systemstatus führt sie unter *Voraussetzungen*) |

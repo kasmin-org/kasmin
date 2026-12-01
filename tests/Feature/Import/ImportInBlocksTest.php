@@ -13,6 +13,8 @@ use App\Support\Api\ApiContext;
 use App\Support\Auth\Permissions;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
+use App\Support\Privacy\Privacy;
+use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Database\QueryException;
@@ -21,8 +23,10 @@ use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Exceptions;
 use Livewire\Livewire;
 use PDOException;
+use ReflectionMethod;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -275,5 +279,104 @@ class ImportInBlocksTest extends TestCase
         // Rolled back in the list of imports meanwhile: the page says so instead of "imported".
         app(PeopleImporter::class)->rollback($batch);
         $page->call('continueImport')->assertNotified((string) __('import.rolled_back'))->assertRedirect();
+    }
+
+    // --- Review after the release 0.45.0 -----------------------------------------------------------------------------
+
+    public function test_continue_needs_the_scope_import_write_on_rest_and_mcp(): void
+    {
+        Settings::set('ai_processing', 'non_confidential');
+        $starter = ApiToken::issue($this->admin, 'import', ['import:write'])['plain'];
+        $batch = (int) $this->withToken($starter)->postJson('/api/v1/imports/people', ['source' => 'club', 'rows' => $this->rows(60)])->assertStatus(202)->json('data.batch');
+
+        // people:write is not enough to go on with an import (it only starts the import of POST /people), people:read neither.
+        foreach ([['people:write'], ['people:read', 'people:write']] as $scopes) {
+            $other = ApiToken::issue($this->admin, 'other', $scopes, true)['plain'];
+            $this->withToken($other)->postJson('/api/v1/imports/'.$batch.'/continue')->assertForbidden();
+            $mcp = $this->withToken($other)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+                ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'continue_import', 'arguments' => ['id' => $batch]]]);
+            $this->assertTrue((bool) ($mcp->json('error') ?? $mcp->json('result.isError')), 'continue_import without import:write is refused');
+        }
+        $this->assertSame(PeopleImporter::BLOCK, ImportBatch::query()->findOrFail($batch)->stats['done'] ?? null, 'nothing was imported by them');
+
+        // With import:write via MCP it goes on (with the rights of the token that started the import).
+        $assistant = ApiToken::issue($this->admin, 'assistant', ['import:write'], true)['plain'];
+        $mcp = $this->withToken($assistant)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'continue_import', 'arguments' => ['id' => $batch]]])->assertOk();
+        $this->assertFalse((bool) ($mcp->json('error') ?? $mcp->json('result.isError')), (string) $mcp->json('result.content.0.text'));
+        $this->assertSame(2 * PeopleImporter::BLOCK, ImportBatch::query()->findOrFail($batch)->stats['done'] ?? null);
+    }
+
+    public function test_a_second_rollback_that_read_the_batch_before_the_first_one_ended_is_refused(): void
+    {
+        $this->actingAs($this->admin);
+        TimeBudget::$seconds = null;
+        $batch = app(PeopleImporter::class)->start([['source_id' => 'x1', 'first_name' => 'Kim', 'last_name' => 'Kern', 'birth_date' => '1990-01-01']], 'club');
+        $this->assertSame('imported', $batch->status);
+        $stale = ImportBatch::query()->findOrFail($batch->id); // the second click, read before the first rollback ended
+        app(PeopleImporter::class)->rollback($batch);
+
+        try {
+            app(PeopleImporter::class)->rollback($stale);
+            $this->fail('a batch is rolled back once');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('already rolled back', $e->getMessage());
+        }
+        $this->assertSame(1, DB::table('audit_events')->where('action', 'import.batch_rolled_back')->count());
+    }
+
+    public function test_the_start_of_a_block_is_noted_on_the_batch_as_it_is_in_the_database_not_as_it_was_read(): void
+    {
+        $batch = app(PeopleImporter::class)->start($this->rows(60), 'club');
+        $stale = ImportBatch::query()->findOrFail($batch->id);
+        app(PeopleImporter::class)->continue($batch); // another process imports the next block meanwhile
+        $this->assertSame(2 * PeopleImporter::BLOCK, $batch->refresh()->stats['done'] ?? null);
+
+        // The first process notes the start of its next block with the batch it read before.
+        (new ReflectionMethod(PeopleImporter::class, 'attempt'))->invoke(app(PeopleImporter::class), $stale);
+        $stats = (array) ImportBatch::query()->findOrFail($batch->id)->stats;
+        $this->assertSame(2 * PeopleImporter::BLOCK, $stats['done'] ?? null, 'the progress of the other process stays');
+        $this->assertSame(2 * PeopleImporter::BLOCK, $stats['created'] ?? null);
+
+        app(PeopleImporter::class)->continue($stale);
+        $this->assertSame(['imported', 60], [$stale->refresh()->status, $stale->stats['created'] ?? null]);
+        $this->assertSame(60, Person::query()->where('first_name', 'like', 'Child%')->count(), 'no row was imported twice');
+    }
+
+    public function test_a_legal_guardian_anonymised_between_two_blocks_gets_no_further_child(): void
+    {
+        $this->actingAs($this->admin);
+        $rows = [];
+        for ($i = 0; $i < 30; $i++) {
+            $rows[] = ['source_id' => 's'.$i, 'first_name' => 'Kid'.$i, 'last_name' => 'Same', 'birth_date' => '2016-03-01', 'family' => 'one',
+                'guardian1_first_name' => 'Robin', 'guardian1_last_name' => 'Same'];
+        }
+        $batch = app(PeopleImporter::class)->start($rows, 'club');
+        $guardian = Person::query()->where('first_name', 'Robin')->sole();
+        app(Privacy::class)->anonymise($guardian, 'test');
+
+        app(PeopleImporter::class)->continue($batch);
+        $kid = Person::query()->where('first_name', 'Kid29')->sole();
+        $this->assertNotContains((int) $guardian->id, $kid->guardians()->pluck('people.id')->map(fn ($id) => (int) $id)->all(), 'not the anonymised person');
+        $this->assertSame(1, DB::table('guardianships')->where('child_id', $kid->id)->count(), 'a new legal guardian of the name instead');
+    }
+
+    public function test_an_error_of_the_database_is_logged_without_the_values_of_the_row(): void
+    {
+        Exceptions::fake();
+        $batch = app(PeopleImporter::class)->start($this->rows(60), 'club');
+        Person::creating(fn (Person $person) => $person->first_name === 'Child30'
+            ? throw new QueryException('mysql', 'insert into `people` (`first_name`, `last_name`) values (?, ?)', ['Child30', 'Family15'], new PDOException("SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry 'Child30' for key 'x'"))
+            : null);
+
+        $this->assertSame('failed', app(PeopleImporter::class)->continue($batch)->status);
+        Exceptions::assertNotReported(QueryException::class); // its message holds the values of the row
+        Exceptions::assertReported(function (RuntimeException $e): bool {
+            for ($text = '', $next = $e; $next !== null; $next = $next->getPrevious()) {
+                $text .= $next->getMessage();
+            }
+
+            return str_contains($text, 'database error (SQLSTATE') && ! str_contains($text, 'Child30') && ! str_contains($text, 'Family15');
+        });
     }
 }

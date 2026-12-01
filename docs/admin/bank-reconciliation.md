@@ -171,7 +171,12 @@ ignored); the navigation shows how many are open. Each line has:
 - **Show bookings** – the bookings the line confirms or suggests, with their lines.
 
 **Book** – for money that left the account without a booking in Kasmin. Booked on the **day of the line**, from **its bank
-account**, and the line confirms the new booking:
+account**, and the line confirms the new booking. If the period of that day is closed – a line that still waited on *Unclear
+payments* when its year was closed and was carried into the new year with it – the booking gets **today** (the day of the line
+is added to its text), like the booking that takes the line off *Unclear payments* again. Example: a card payment of 20.00 on
+30 December 2026, booked on *Bank fees* on 15 July 2027 after 2026 was closed, is an expense of 2027 and the bank stays the
+statement.
+
 
 | What is it? | What Kasmin does |
 |---|---|

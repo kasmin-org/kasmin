@@ -648,4 +648,32 @@ class BankAndPayoutsTest extends TestCase
             $this->assertStringContainsString('for update', $queries[(int) array_key_last($locked)]);
         }
     }
+
+    // ---------------------------------------------------------------- review after 0.43.0
+
+    /**
+     * A line that waits on Unclear payments when its year is closed (carried into the new year with the closing) is booked
+     * today: on its day the period is closed. Before, booking it was refused – only ignoring was left, which takes money that
+     * did leave the account back into the bank.
+     */
+    public function test_a_line_of_a_closed_period_that_waits_on_unclear_payments_is_booked_today(): void
+    {
+        $old = app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
+        $this->import(['30.12.2026;-20,00;Card payment;Hardware store;', '29.12.2026;-35,00;Direct debit;Insurance;', '28.12.2026;-61,70;Refund;Kim Example;']);
+        $kim = $this->claim();
+        $old->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        $this->assertSame([-11670, 11670], [$this->balance('bank'), $this->balance('suspense')], 'carried over: on Unclear payments');
+
+        $this->bank->book($this->line(2000), ['account_id' => Account::query()->where('name', 'Bank fees')->value('id')], $this->treasurer);
+        $entry = JournalEntry::query()->where('kind', 'manual')->sole();
+        $this->assertSame('2027-07-15', $entry->date->toDateString(), 'today: the day of the line is in a closed period');
+        $this->assertStringContainsString('(12/30/2026)', $entry->text, 'with the day of the line');
+        $this->assertSame(['matched', 'booked'], [$this->line(2000)->status, $this->line(2000)->match]);
+
+        // Also the payout of an expense claim transferred in online banking.
+        $this->bank->book($this->line(6170), ['kind' => 'expense_claims', 'expense_claim_ids' => [$kim->id]], $this->treasurer);
+        $this->assertSame(['paid', '2027-07-15'], [$kim->refresh()->status, $kim->paid_on?->toDateString()]);
+        $this->assertSame([-11670, 3500], [$this->balance('bank'), $this->balance('suspense')], 'the bank is the statement; only the insurance waits');
+        $this->assertBalanced();
+    }
 }

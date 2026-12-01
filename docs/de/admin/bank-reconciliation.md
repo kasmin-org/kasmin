@@ -180,7 +180,12 @@ zugeordnet, ignoriert); die Navigation zeigt, wie viele offen sind. Jede Zeile h
 - **Buchungen anzeigen** – die Buchungen, die die Zeile bestätigt oder vorschlägt, mit ihren Zeilen.
 
 **Buchen** – für Geld, das ohne Buchung in Kasmin vom Konto gegangen ist. Gebucht mit dem **Tag der Zeile**, von **ihrem
-Bankkonto**, und die Zeile bestätigt die neue Buchung:
+Bankkonto**, und die Zeile bestätigt die neue Buchung. Ist die Periode dieses Tages abgeschlossen – eine Zeile, die beim
+Jahresabschluss noch auf *Ungeklärte Zahlungen* wartete und damit ins neue Jahr vorgetragen wurde –, bekommt die Buchung den
+**heutigen Tag** (der Tag der Zeile steht im Buchungstext), wie die Buchung, die die Zeile wieder von *Ungeklärte Zahlungen*
+nimmt. Beispiel: eine Kartenzahlung über 20,00 vom 30. Dezember 2026, am 15. Juli 2027 nach dem Abschluss von 2026 auf
+*Bankspesen* gebucht, ist eine Ausgabe von 2027, und die Bank bleibt gleich dem Auszug.
+
 
 | Was ist es? | Was Kasmin macht |
 |---|---|

@@ -358,10 +358,13 @@ class Forms
         $guardian?->loadMissing(['contactPoints', 'emergencyContacts']);
         if ($guardian !== null) {
             $phones = $guardian->contactPoints->where('type', 'phone')->sortByDesc('is_primary')->pluck('value')->implode(', ');
-            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'email' => (string) $guardian->primaryEmail(), 'note' => ''];
+            $email = $guardian->contactPoints->where('type', 'email')->sortByDesc('is_primary')->first()?->value;
+            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'email' => (string) $email, 'note' => ''];
         }
         $seen = [];
-        foreach ([...$person->emergencyContacts()->get()->all(), ...($guardian?->emergencyContacts->all() ?? [])] as $contact) {
+        // The contacts loaded with the person (lists of an event) or read now; both in the order of the relation.
+        $own = $person->relationLoaded('emergencyContacts') ? $person->emergencyContacts : $person->emergencyContacts()->get();
+        foreach ([...$own->all(), ...($guardian?->emergencyContacts->all() ?? [])] as $contact) {
             $key = mb_strtolower(trim($contact->name)).'|'.preg_replace('/\D/', '', $contact->phone);
             if (isset($seen[$key])) {
                 continue;

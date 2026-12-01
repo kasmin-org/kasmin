@@ -12,6 +12,7 @@ use App\Models\Role;
 use App\Support\Finance\Billing;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\Lists\EventLists;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
 use App\Support\Settings;
@@ -19,6 +20,7 @@ use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Facades\Schema;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -344,5 +346,41 @@ class OneLegalGuardianTest extends TestCase
         }
         $this->assertSame('Legal guardian', __('calendar.attendance.columns.guardians'));
         $this->assertSame('Erziehungsberechtigte Person', __('calendar.attendance.columns.guardians', [], 'de'));
+    }
+    public function test_the_emergency_list_reads_the_legal_guardians_once_and_by_an_index(): void
+    {
+        // Review after 0.44: the list of emergency contacts of an event looked up the legal guardian, its e-mail address and the
+        // contacts of every participant again (3 queries each; 2,000 children: 6,000 queries, 8.7 s on SQLite), although the
+        // list loads them with the participants; on SQLite guardianships.child_id had no index.
+        $this->assertTrue(Schema::hasIndex('guardianships', ['child_id']));
+        $this->assertTrue(Schema::hasIndex('emergency_contacts', ['person_id']));
+        $event = Event::query()->create(['title' => 'Camp', 'starts_at' => '2027-08-01 09:00', 'ends_at' => '2027-08-08 16:00', 'status' => 'open']);
+        $add = function (int $n) use ($event): void {
+            for ($i = 0; $i < $n; $i++) {
+                $guardian = $this->person('G'.$i.uniqid(), '1985-01-01', uniqid().'@example.org');
+                $guardian->contactPoints()->create(['type' => 'phone', 'value' => '+43 1 '.$i, 'is_primary' => true]);
+                $child = $this->person('C'.$i.uniqid(), '2016-01-01');
+                $this->link($child, $guardian);
+                $child->emergencyContacts()->create(['name' => 'Other '.$i, 'relation' => 'legal guardian', 'phone' => '+43 2 '.$i, 'sort' => 0]);
+                Participation::query()->create(['event_id' => $event->id, 'person_id' => $child->id, 'role_key' => 'child', 'status' => 'registered', 'registered_at' => now()]);
+            }
+        };
+        $count = function () use ($event): int {
+            $queries = 0;
+            DB::listen(function () use (&$queries) {
+                $queries++;
+            });
+            $table = app(EventLists::class)->build($event, 'emergency');
+            $this->assertNotEmpty($table->rows);
+
+            return $queries;
+        };
+        $add(2);
+        $two = $count();
+        $add(4);
+        $this->assertSame($two, $count(), 'the same number of queries for 2 and for 6 participants');
+        $rows = app(EventLists::class)->build($event, 'emergency')->rows;
+        $this->assertStringContainsString('(legal guardian) +43 1 0', $rows[0][2]);
+        $this->assertStringContainsString('Other 0 (legal guardian) +43 2 0', $rows[0][2]);
     }
 }

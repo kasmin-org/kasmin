@@ -77,7 +77,9 @@ class PersonFields
         try {
             return $callback();
         } finally {
-            foreach (self::$heldBack as $personId => $ids) {
+            /** @var array<int, list<int>> $held filled by assignOnEvent() while the callback ran */
+            $held = self::$heldBack;
+            foreach ($held as $personId => $ids) {
                 $heldBack[$personId] = array_values(array_unique([...($heldBack[$personId] ?? []), ...$ids]));
             }
             [self::$withoutNumbers, self::$heldBack] = [$before, $beforeHeld];

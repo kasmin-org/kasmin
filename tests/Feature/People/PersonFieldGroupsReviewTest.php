@@ -154,7 +154,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         Audience::setGroups($form, 'groups', [$this->team->id]);
         $form = Form::query()->findOrFail($form->id);
         $people = collect(range(1, 10))->map(fn () => Person::factory()->create());
-        GroupMembers::join($this->team, $people[0]->id, 'manual');
+        GroupMembers::join($this->team, $people->firstOrFail()->id, 'manual');
 
         $reads = 0;
         DB::listen(function ($query) use (&$reads): void {

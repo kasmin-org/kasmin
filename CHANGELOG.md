@@ -6,6 +6,33 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Safety sheet with "Co-insured with" the other legal guardian (0.44):** a field *Person* that names somebody who is no longer
+  the legal guardian (the other legal guardian after the upgrade, or a change) is kept as *Another person* with its name and
+  number; before, confirming the sheet unchanged failed ("The selected value is invalid") and the page showed no choice.
+- **Minimum age of public forms without children (0.44):** with *Use children and legal guardians* off the form says only
+  "This form is for people aged 18 or older." – no more "let your legal guardian register you" and no link to the portal,
+  as nobody registers anybody else there. The help of the field says the same.
+- **Import:** a second legal guardian (`guardian2_…`) becomes an emergency contact of the child only with first name and phone
+  number, as every emergency contact; before, the import made contacts without a phone number that the portal, the person page,
+  REST and MCP refuse to save again, and left out one given only by its e-mail address without a word. The preview and the result
+  say so for the row.
+- **Emergency contacts without a phone number** (e.g. the other legal guardian made a contact by the upgrade with only its
+  e-mail address) show the e-mail address on the safety sheet in the portal, its summary and the camp folder; a contact without
+  a relation no longer shows "()".
+- **The list of emergency contacts of an event** uses the legal guardians and contacts it loads with the participants instead of
+  reading them again per participant (2,000 children: 6,000 queries and 8.7 s on SQLite → 8 queries, 3.1 s). SQLite gets the
+  indexes of `guardianships.child_id`, `emergency_contacts.person_id` and `contact_points.person_id` that MariaDB and MySQL have.
+- Portal: the page of a child says *There is currently no matching event open for registration* when the child is registered
+  for every open event already (the heading stood alone).
+- Texts that still spoke of several legal guardians of one child (0.44): filter *Has a legal guardian*, the column *Legal
+  guardian* of the lists of participants and of attendance, hints of forms (*Show the emergency contacts*, *For*), own fields,
+  early logins, *What a child registers itself*, the import, MCP descriptions (`get_settings` named the removed number of legal
+  guardians per child, `list_public_forms` now names `min_age`); documentation besides *Children and their legal guardian*
+  (README, lists, mails, invoices, membership fees, automations, login, forms, own fields, import, letters, roles, migrating with
+  AI) and the tick of the minimum age on the newsletter page.
+
 ## [0.44.0] - 2026-12-01
 
 ### Changed

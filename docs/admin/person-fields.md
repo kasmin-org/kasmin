@@ -385,8 +385,11 @@ hidden; in 2028 Alex is back in the team and the car is there again.
 ```
 
 **Groups by rules are recalculated every hour** (and with *Recalculate*). So that a value is not refused for that,
-`PATCH /people/{id}/fields`, MCP and the import first recalculate the groups by rules of the field **for this person**: a
-counsellor entered a minute ago can get *Car* at once. The person page and the portal show the memberships as last
+`PATCH /people/{id}/fields` and MCP first recalculate the groups by rules of the field **for this person**: a counsellor
+entered a minute ago joins the group (its automations *Person joins a group* run) and gets *Car* at once. The import only
+**checks** the rules for the person: it runs without automations, so it does not put anybody into a group itself – the value
+is kept and shown after the next hourly calculation, which puts the person in and runs the automations of the group as for
+everybody. A person is never in a group twice, also when two requests add it at the same moment. The person page and the portal show the memberships as last
 calculated. The rights per field stay as they are: *Who sees it* and *Who edits it* count in addition – a field of the area
 *Safety* for the group *Counsellors* is seen only by the safety role, and there only for counsellors.
 

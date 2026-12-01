@@ -574,8 +574,8 @@ class PeopleImporter
         $restricted = array_values(array_filter(array_map(fn (int|string $id) => $this->customFields['#'.$id] ?? null, array_keys($values)), fn (?PersonField $f) => $f !== null && $f->forGroups()));
         if ($restricted !== []) {
             $service = app(PersonFields::class);
-            $service->refreshGroups($person, $restricted);
-            $groups = PersonFields::groupsOf($person);
+            // Only checked, not joined: the hourly run puts the person in and runs the automations of the group (F2).
+            $groups = $service->refreshGroups($person, $restricted, join: false);
             foreach ($restricted as $field) {
                 if (! PersonFields::appliesTo($field, $person, $groups)) {
                     unset($values[$field->id]);

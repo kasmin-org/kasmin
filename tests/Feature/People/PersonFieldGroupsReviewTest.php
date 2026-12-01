@@ -4,6 +4,8 @@ namespace Tests\Feature\People;
 
 use App\Http\Controllers\Api\PersonFieldsController;
 use App\Mcp\Tools\AssignPersonNumbers;
+use App\Models\ApiToken;
+use App\Models\Automation;
 use App\Models\Form;
 use App\Models\Group;
 use App\Models\MembershipType;
@@ -18,9 +20,12 @@ use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
+use Illuminate\Database\Schema\Blueprint;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Schema;
 use Laravel\Mcp\Server\Attributes\Description;
 use Tests\TestCase;
 
@@ -179,6 +184,139 @@ class PersonFieldGroupsReviewTest extends TestCase
         foreach ([$tool, $method] as $text) {
             $this->assertStringNotContainsString('"members"', $text);
             $this->assertStringContainsString('year_membership', $text);
+        }
+    }
+
+    /** An own automation that puts whoever joins $from into $to. */
+    private function onJoined(Group $from, Group $to): Automation
+    {
+        return Automation::query()->create(['key' => 'own_'.uniqid(), 'name' => ['de' => 'Eigene', 'en' => 'Own'], 'action' => 'custom',
+            'config' => ['target' => ['source' => 'subject'], 'steps' => [['type' => 'add_group', 'group_id' => $to->id]]],
+            'trigger' => 'on_group_joined', 'trigger_config' => ['group' => $from->id], 'mode' => 'automatic', 'active' => true]);
+    }
+
+    /**
+     * F2 (decided: b): the import runs without automations; it put people into groups by rules at once, so the hourly run
+     * found them there and "joins the group" never ran for them. The import only checks the rules now: the value is kept
+     * (shown after the hourly run), and the hourly run puts the person in and runs the automation as for everybody.
+     */
+    public function test_the_import_checks_groups_by_rules_and_leaves_joining_to_the_hourly_run(): void
+    {
+        $adults = Group::query()->create(['name' => 'Adults', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18]]]]);
+        $welcomed = Group::query()->create(['name' => 'Welcomed', 'kind' => 'manual']);
+        $this->onJoined($adults, $welcomed);
+        $car = $this->field('Car', 'text', [], [$adults->id]);
+
+        $batch = app(PeopleImporter::class)->import([
+            ['source_id' => '1', 'first_name' => 'Gina', 'last_name' => 'Doe', 'birth_date' => '1990-01-01', 'field:Car' => 'VW'],
+            ['source_id' => '2', 'first_name' => 'Kim', 'last_name' => 'Doe', 'birth_date' => '2017-01-01', 'field:Car' => 'Fiat'],
+        ], 'old');
+        $gina = Person::query()->where('first_name', 'Gina')->sole();
+        $kim = Person::query()->where('first_name', 'Kim')->sole();
+
+        $this->assertFalse($adults->people()->whereKey($gina->id)->exists(), 'not put into the group by the import');
+        $this->assertSame([$car->id => 'VW'], app(PersonFields::class)->values($gina, all: true), 'the value is kept');
+        $this->assertSame([], app(PersonFields::class)->values($kim, all: true), 'not for a child');
+        $this->assertCount(1, $batch->refresh()->stats['errors'] ?? []);
+
+        app(GroupMembers::class)->updateAll(); // the hourly run
+        $this->assertSame([$car->id => 'VW'], app(PersonFields::class)->values($gina));
+        $this->assertTrue($welcomed->people()->whereKey($gina->id)->exists(), 'the automation of the group ran');
+    }
+
+    /** F2: through REST/MCP the person is put into the group at once – and the automation of the group runs. */
+    public function test_the_api_puts_the_person_into_the_group_and_runs_its_automation(): void
+    {
+        $adults = Group::query()->create(['name' => 'Adults', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 18]]]]);
+        $welcomed = Group::query()->create(['name' => 'Welcomed', 'kind' => 'manual']);
+        $this->onJoined($adults, $welcomed);
+        $this->field('Car', 'text', [], [$adults->id]);
+        $gina = Person::factory()->create(['birth_date' => '1990-01-01']);
+        $admin = Person::factory()->create();
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $token = ApiToken::issue(self::loginAddress($admin->id, 'admin@example.org'), 'test', ['people:read', 'people:write'], false)['plain'];
+
+        $this->withToken($token)->patchJson('/api/v1/people/'.$gina->public_id.'/fields', ['values' => ['Car' => 'VW']])->assertOk();
+        $this->assertTrue($adults->people()->whereKey($gina->id)->exists());
+        $this->assertTrue($welcomed->people()->whereKey($gina->id)->exists(), 'the automation of the group ran');
+    }
+
+    /**
+     * F8: two requests at the same moment put a person into a group twice (two running rows, the automation twice). The
+     * database keeps one running membership per group and person; ended ones stay as history.
+     */
+    public function test_a_person_has_one_running_membership_of_a_group_also_at_the_same_moment(): void
+    {
+        $welcomed = Group::query()->create(['name' => 'Welcomed', 'kind' => 'manual']);
+        $this->onJoined($this->team, $welcomed);
+        $gina = Person::factory()->create();
+
+        // The other request adds Gina right after this one found that she is no member yet.
+        $done = false;
+        DB::listen(function ($query) use (&$done, $gina): void {
+            if (! $done && str_contains($query->sql, 'exists') && str_contains($query->sql, 'group_memberships')) {
+                $done = true;
+                DB::table('group_memberships')->insert(['group_id' => $this->team->id, 'person_id' => $gina->id, 'starts_on' => now()->toDateString(), 'source' => 'api', 'created_at' => now(), 'updated_at' => now()]);
+            }
+        });
+        $this->assertFalse(GroupMembers::join($this->team, $gina->id, 'manual'), 'added meanwhile: nothing to do');
+        $this->assertSame(1, DB::table('group_memberships')->where('group_id', $this->team->id)->where('person_id', $gina->id)->count());
+        $this->assertFalse($welcomed->people()->whereKey($gina->id)->exists(), 'the automation did not run for a join that did not happen');
+
+        $this->assertThrows(fn () => DB::table('group_memberships')->insert(['group_id' => $this->team->id, 'person_id' => $gina->id, 'created_at' => now(), 'updated_at' => now()]),
+            UniqueConstraintViolationException::class);
+        // History: leaving and joining again is allowed.
+        $this->assertTrue(GroupMembers::leave($this->team, $gina->id, 'manual'));
+        $this->assertTrue(GroupMembers::join($this->team, $gina->id, 'manual'));
+        $this->assertSame(2, DB::table('group_memberships')->where('group_id', $this->team->id)->where('person_id', $gina->id)->count());
+        $this->assertSame(1, $this->team->people()->whereKey($gina->id)->count());
+    }
+
+    /** F8: the update cleans up running doubles before the unique index (the earliest stays) and marks ended rows. */
+    public function test_the_update_removes_running_doubles_before_the_unique_index(): void
+    {
+        $migration = require database_path('migrations/2027_09_10_000200_one_running_membership_per_group_and_person.php');
+        Schema::table('group_memberships', function (Blueprint $table) {
+            $table->dropUnique(['group_id', 'person_id', 'ended_id']);
+        });
+        Schema::table('group_memberships', function (Blueprint $table) {
+            $table->dropColumn('ended_id');
+        });
+        $gina = Person::factory()->create();
+        $row = fn (?string $ends) => DB::table('group_memberships')->insertGetId(['group_id' => $this->team->id, 'person_id' => $gina->id, 'starts_on' => '2026-01-01', 'ends_on' => $ends, 'created_at' => now(), 'updated_at' => now()]);
+        $old = $row('2026-06-30');
+        $first = $row(null);
+        $row(null);
+
+        $migration->up();
+        $migration->up(); // safe to run twice
+
+        $this->assertEquals([['id' => $old, 'ended_id' => $old], ['id' => $first, 'ended_id' => 0]],
+            DB::table('group_memberships')->where('person_id', $gina->id)->orderBy('id')->get(['id', 'ended_id'])->map(fn ($r) => ['id' => (int) $r->id, 'ended_id' => (int) $r->ended_id])->all());
+        $this->assertTrue(Schema::hasIndex('group_memberships', ['group_id', 'person_id', 'ended_id'], 'unique'));
+    }
+
+    /**
+     * F8: whether a person has a number was read without a lock – on MariaDB/MySQL from the snapshot of a transaction that
+     * began earlier, so two requests at the same moment could give one person two numbers. The person and its number are
+     * read under a lock now (SQLite has no row locks: there the rule is checked, MariaDB/MySQL see the SQL).
+     */
+    public function test_a_number_is_chosen_with_the_person_locked(): void
+    {
+        $number = $this->field('Member number', 'auto_number', ['number_format' => 'M-{number}', 'auto_assign' => 'manual']);
+        $gina = Person::factory()->create();
+        $this->assertTrue(PersonFields::numberOf($gina, $number)->getQuery()->lock === true);
+
+        $sql = [];
+        DB::listen(function ($query) use (&$sql): void {
+            $sql[] = $query->sql;
+        });
+        $this->assertSame('M-1', app(PersonFields::class)->assignNumber($gina, $number));
+        $this->assertNull(app(PersonFields::class)->assignNumber($gina, $number), 'never a second number');
+        if (DB::getDriverName() !== 'sqlite') {
+            $locked = array_filter($sql, fn (string $q) => str_contains(strtolower($q), 'for update'));
+            $this->assertNotEmpty(array_filter($locked, fn (string $q) => str_contains($q, 'people')), 'the person is locked');
+            $this->assertNotEmpty(array_filter($locked, fn (string $q) => str_contains($q, 'person_field_values')), 'its number is read under the lock');
         }
     }
 }

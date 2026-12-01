@@ -12,8 +12,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   hand and groups by rules). For a person in none of the groups the field is hidden everywhere – person page, portal, columns and
   export of the list of people, lists of events, filters, rules of groups, mails, reminders – and not required; a stored value is
   kept (only hidden) and is back when the person joins a group again. `PATCH /people/{id}/fields` and MCP refuse a value for such
-  a person (422; emptying is allowed) after recalculating the groups by rules of the field for the person; the import leaves
-  the value out and reports it for the row; `GET /people/{id}/fields` gives `applies`. REST/MCP: `applies_to`, `groups` when
+  a person (422; emptying is allowed) after recalculating the groups by rules of the field for the person (who fits joins at
+  once, with the automations of the group); the import only checks these rules (the hourly run puts the person in) and leaves
+  the value out for anybody else, reported for the row; `GET /people/{id}/fields` gives `applies`. REST/MCP: `applies_to`, `groups` when
   creating or changing a field. A group that a field or form is for cannot be deleted.
 - **Sections of custom fields (P8):** headings in an order (*People → Custom fields → Sections*, e.g. *For the camp*); the
   person page and the portal show the fields under their section. REST `GET|POST /person-field-sections`,
@@ -34,6 +35,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   memberships); new `any_membership`. The update changes existing fields; the default of a new field is `year_membership`
   (was `new`).
 - The import sets fields for groups after the groups, membership and participations of the row (the other fields as before).
+- A person has at most one running membership of a group (a unique index; the update removes running doubles, the earliest
+  stays): two requests at the same moment add it once and run the automations of the group once. An automatic number is chosen
+  with the person locked, so a person never gets two numbers of a field.
 
 ## [0.42.0] - 2026-12-01
 

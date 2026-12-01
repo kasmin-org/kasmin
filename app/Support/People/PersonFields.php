@@ -278,19 +278,27 @@ class PersonFields
     /**
      * Before values are written for a person (API, import): the groups with rules among the groups of these fields are
      * recalculated for this person first – rules are otherwise checked hourly, and a value for a person who already fits a
-     * rule must not be refused for that.
+     * rule must not be refused for that. Returns the groups of the person today, as recalculated.
+     *
+     * With $join (REST, MCP) the person joins or leaves these groups at once, and their automations run. Without (the import,
+     * whose automations are muted) the rules are only checked: the hourly run puts the person in later and runs the
+     * automations of the group as for everybody (review 0.43, F2).
      *
      * @param  iterable<PersonField>  $fields
+     * @return list<int>
      */
-    public function refreshGroups(Person $person, iterable $fields): void
+    public function refreshGroups(Person $person, iterable $fields, bool $join = true): array
     {
         $ids = [];
         foreach ($fields as $field) {
             array_push($ids, ...self::groupIds($field));
         }
-        if ($ids !== []) {
-            app(GroupMembers::class)->refreshPerson($person, Group::query()->whereIn('id', array_unique($ids))->whereIn('kind', ['dynamic', 'event'])->get());
-        }
+        $groups = Group::query()->whereIn('id', array_unique($ids))->whereIn('kind', ['dynamic', 'event'])->get();
+        $fits = $groups->isEmpty() ? [] : app(GroupMembers::class)->refreshPerson($person, $groups, $join);
+        $now = self::groupsOf($person);
+        $checked = array_map('intval', $groups->modelKeys());
+
+        return $join ? $now : array_values(array_unique([...array_diff($now, $checked), ...$fits]));
     }
 
     /**
@@ -313,8 +321,7 @@ class PersonFields
         if ($fields === []) {
             return;
         }
-        $this->refreshGroups($person, $fields);
-        $groups = self::groupsOf($person);
+        $groups = $this->refreshGroups($person, $fields);
         $errors = [];
         foreach ($fields as $ref => $field) {
             if (! self::appliesTo($field, $person, $groups)) {
@@ -756,7 +763,9 @@ class PersonFields
     /**
      * Gives the person the next free number of the field, unless it has one. The row of the field is locked while the
      * number is chosen, and the database refuses a number twice: two requests at the same moment never get the same
-     * number. A number that is already taken (typed in by hand) is skipped.
+     * number. A number that is already taken (typed in by hand) is skipped. The person is locked as well and whether it has
+     * a number is read under a lock – a current read on MariaDB/MySQL, also inside a transaction that began earlier (e.g. a
+     * membership for an event): two requests at the same moment never give one person two numbers (review 0.43, F8).
      */
     public function assignNumber(Person $person, PersonField $field): ?string
     {
@@ -765,8 +774,9 @@ class PersonFields
         }
 
         return DB::transaction(function () use ($person, $field): ?string {
+            Person::query()->whereKey($person->id)->lockForUpdate()->value('id'); // the person first, then the field: always in this order
             $locked = PersonField::query()->whereKey($field->id)->lockForUpdate()->first();
-            if ($locked === null || PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->exists()) {
+            if ($locked === null || self::numberOf($person, $field)->exists()) {
                 return null;
             }
             $next = max(1, $locked->next_number);
@@ -793,6 +803,12 @@ class PersonFields
             }
             throw new RuntimeException('No free number for '.$field->name);
         });
+    }
+
+    /** @return Builder<PersonFieldValue> the number of the person in the field, read under a lock (current, not a snapshot) */
+    public static function numberOf(Person $person, PersonField $field): Builder
+    {
+        return PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->lockForUpdate();
     }
 
     /**

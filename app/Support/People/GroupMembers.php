@@ -74,27 +74,34 @@ class GroupMembers
 
     /**
      * Recalculates the groups with rules (dynamic, event) for one person only, e.g. before a value of a custom field for
-     * these groups is written (P8, 0.43). The same as the hourly run does, only earlier and for this person.
+     * these groups is written (P8, 0.43). The same as the hourly run does, only earlier and for this person. Without $join
+     * the rules are only checked (the import, review 0.43 F2). Returns the ids of the groups the person fits now.
      *
      * @param  iterable<Group>  $groups
+     * @return list<int>
      */
-    public function refreshPerson(Person $person, iterable $groups): void
+    public function refreshPerson(Person $person, iterable $groups, bool $join = true): array
     {
+        $result = [];
         foreach ($groups as $group) {
             if (! in_array($group->kind, ['dynamic', 'event'], true)) {
                 continue;
             }
             $fits = $this->matching($group, $person->id)->contains($person->id);
-            $has = $group->people()->whereKey($person->id)->exists();
-            if ($fits && ! $has) {
-                self::join($group, $person->id, $group->kind);
-            } elseif (! $fits && $has) {
-                self::leave($group, $person->id);
+            if ($fits) {
+                $result[] = (int) $group->id;
             }
-            if ($fits !== $has) {
+            if (! $join) {
+                continue;
+            }
+            // Only a change that really happened is logged (a request at the same moment may have made it already, F8).
+            $changed = $fits ? self::join($group, $person->id, $group->kind) : self::leave($group, $person->id);
+            if ($changed) {
                 Audit::record('group.members_updated', $group, null, ['joined' => $fits ? 1 : 0, 'left' => $fits ? 0 : 1], 'system');
             }
         }
+
+        return $result;
     }
 
     /** @return Collection<int, int> ids of the people who belong to the group now (or only whether $only does) */
@@ -309,13 +316,23 @@ class GroupMembers
     /**
      * Returns false if the person already was a member, or may not be added from this source: a group with roles takes new
      * members only from administrators (V17, GroupRoles). $trigger = false for the ways that never started automations.
+     *
+     * A person has at most one running membership of a group: the database refuses a second one (ended_id 0, review 0.43
+     * F8), so two requests at the same moment (API and the hourly run, two API calls) add one row and run the automations
+     * of the group once.
      */
     public static function join(Group $group, int $personId, string $source, bool $trigger = true): bool
     {
         if ($group->people()->whereKey($personId)->exists() || ! GroupRoles::mayChangeMembers($group, $source, true)) {
             return false;
         }
-        DB::table('group_memberships')->insert(['group_id' => $group->id, 'person_id' => $personId, 'starts_on' => now()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
+        // A row whose end has passed without leave() (data from before 0.43) is no longer the running one.
+        DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)->where('ended_id', 0)
+            ->whereNotNull('ends_on')->where('ends_on', '<', now()->toDateString())->update(['ended_id' => DB::raw('id')]);
+        $added = DB::table('group_memberships')->insertOrIgnore(['group_id' => $group->id, 'person_id' => $personId, 'ended_id' => 0, 'starts_on' => now()->toDateString(), 'source' => $source, 'created_at' => now(), 'updated_at' => now()]);
+        if ($added === 0) {
+            return false; // added at the same moment by another request
+        }
         Permissions::forget(); // roles through the group (V17)
         GroupRoles::membersChanged($group, $personId, true, $source);
         if ($trigger) {
@@ -329,18 +346,20 @@ class GroupMembers
      * Ends the membership at the end of yesterday, so that roles of the group are gone at once. $source as for join; null for
      * the system (automations, payments), which may always end a membership.
      */
-    public static function leave(Group $group, int $personId, ?string $source = null): void
+    public static function leave(Group $group, int $personId, ?string $source = null): bool
     {
         if (! GroupRoles::mayChangeMembers($group, $source, false)) {
-            return;
+            return false;
         }
         $ended = DB::table('group_memberships')->where('group_id', $group->id)->where('person_id', $personId)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhere('ends_on', '>=', now()->toDateString()))
-            ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
+            ->update(['ends_on' => now()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (F8)
         if ($ended > 0) {
             Permissions::forget(); // roles through the group (V17)
             GroupRoles::membersChanged($group, $personId, false, $source);
             Triggers::group('on_group_left', $group, $personId);
         }
+
+        return $ended > 0;
     }
 }

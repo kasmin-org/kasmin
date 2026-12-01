@@ -398,8 +398,12 @@ Alex – das Auto ist verborgen; 2028 ist Alex wieder im Team, und das Auto ist 
 ```
 
 **Regelgruppen werden stündlich neu berechnet** (und mit *Neu berechnen*). Damit ein Wert deshalb nicht abgelehnt wird,
-berechnen `PATCH /people/{id}/fields`, MCP und der Import die Regelgruppen des Felds zuerst **für diese Person** neu: Eine
-Betreuerin, die vor einer Minute eingetragen wurde, kann *Auto* sofort bekommen. Personenseite und Portal zeigen die
+berechnen `PATCH /people/{id}/fields` und MCP die Regelgruppen des Felds zuerst **für diese Person** neu: Eine Betreuerin,
+die vor einer Minute eingetragen wurde, kommt in die Gruppe (ihre Automationen *Person tritt Gruppe bei* laufen) und bekommt
+*Auto* sofort. Der Import **prüft** die Regeln für die Person nur: Er läuft ohne Automationen und nimmt deshalb niemanden selbst
+in eine Gruppe auf – der Wert wird gespeichert und ist nach der nächsten stündlichen Berechnung sichtbar, die die Person
+aufnimmt und die Automationen der Gruppe wie für alle anderen ausführt. Eine Person ist nie doppelt in einer Gruppe, auch wenn
+zwei Anfragen sie im selben Moment aufnehmen. Personenseite und Portal zeigen die
 Mitgliedschaften so, wie sie zuletzt berechnet wurden. Die Rechte je Feld bleiben, wie sie sind: *Wer sieht es* und *Wer
 bearbeitet es* zählen zusätzlich – ein Feld des Bereichs *Sicherheit* für die Gruppe *Betreuer:innen* sieht nur die
 Sicherheits-Rolle, und dort nur bei Betreuer:innen.

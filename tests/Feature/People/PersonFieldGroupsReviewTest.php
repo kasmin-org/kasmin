@@ -2,12 +2,15 @@
 
 namespace Tests\Feature\People;
 
+use App\Models\Form;
 use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Models\PersonFieldValue;
 use App\Models\Role;
+use App\Support\Forms\Audience;
+use App\Support\Forms\Forms;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\People\Duplicates;
@@ -136,5 +139,27 @@ class PersonFieldGroupsReviewTest extends TestCase
 
         $this->assertSame([$car->id => 'Audi'], app(PersonFields::class)->values($keep->refresh()), 'the value that was shown');
         $this->assertSame([$car->id => 'Fiat'], app(PersonFields::class)->values($both->refresh()), 'both shown: the kept person\'s, as before');
+    }
+
+    /**
+     * F5: the status of a person form for groups read the groups of the form again for every person – a list of 200
+     * participants with a form for groups asked 200 times.
+     */
+    public function test_the_groups_of_a_form_are_read_once_for_a_list(): void
+    {
+        $form = Form::query()->create(['name' => 'Camp sheet', 'kind' => 'person', 'applies_to' => 'groups']);
+        Audience::setGroups($form, 'groups', [$this->team->id]);
+        $form = Form::query()->findOrFail($form->id);
+        $people = collect(range(1, 10))->map(fn () => Person::factory()->create());
+        GroupMembers::join($this->team, $people[0]->id, 'manual');
+
+        $reads = 0;
+        DB::listen(function ($query) use (&$reads): void {
+            $reads += str_contains($query->sql, '"form_groups"') || str_contains($query->sql, '`form_groups`') ? 1 : 0;
+        });
+        $statuses = $people->map(fn (Person $p) => app(Forms::class)->status($form, $p))->all();
+
+        $this->assertSame(['missing', ...array_fill(0, 9, 'not_applicable')], $statuses);
+        $this->assertSame(1, $reads);
     }
 }

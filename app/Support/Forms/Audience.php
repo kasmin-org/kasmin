@@ -44,10 +44,10 @@ final class Audience
         };
     }
 
-    /** @return list<int> the groups of a form for groups */
+    /** @return list<int> the groups of a form for groups (read once per form: lists ask for every person, review 0.43 F5) */
     public static function groupIds(Form $form): array
     {
-        return array_values(array_map('intval', $form->relationLoaded('groups') ? $form->groups->modelKeys() : $form->groups()->pluck('groups.id')->all()));
+        return array_values(array_map('intval', $form->loadMissing('groups')->groups->modelKeys()));
     }
 
     /**

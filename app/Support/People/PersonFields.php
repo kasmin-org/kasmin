@@ -976,16 +976,24 @@ class PersonFields
 
     /**
      * Before two people are merged: the values of the duplicate that the kept person has as well are dropped (the kept
-     * person's value wins); the others move with everything else.
+     * person's value wins); the others move with everything else. Only a value that is shown wins over a hidden one (a
+     * field for groups, P8): the kept person's hidden value is dropped for the duplicate's shown one (review 0.43, F4).
      */
     public function beforeMerge(Person $keep, Person $duplicate): void
     {
         if (! self::ready()) {
             return;
         }
+        [$keepGroups, $duplicateGroups] = [self::groupsOf($keep), self::groupsOf($duplicate)];
         foreach (PersonFieldValue::query()->where('person_id', $duplicate->id)->with('field')->get() as $row) {
             $field = $row->field;
             $kept = PersonFieldValue::query()->where('person_id', $keep->id)->where('person_field_id', $row->person_field_id);
+            if ($field !== null && ! $field->isMultiple() && $field->forGroups() && ! self::appliesTo($field, $keep, $keepGroups)
+                && self::appliesTo($field, $duplicate, $duplicateGroups) && (clone $kept)->exists()) {
+                $kept->delete();
+
+                continue;
+            }
             if ($field !== null && ($field->isMultiple() ? $kept->where('text_value', $row->text_value)->exists() : $kept->exists())) {
                 $row->delete();
             }

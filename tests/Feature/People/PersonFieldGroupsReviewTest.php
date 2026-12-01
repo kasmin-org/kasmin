@@ -10,6 +10,7 @@ use App\Models\PersonFieldValue;
 use App\Models\Role;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
+use App\Support\People\Duplicates;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -109,5 +110,31 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertSame(0, $roleRows, 'only the roles of Gina (none)');
         app(GroupMembers::class)->refreshPerson($gina, [$group]);
         $this->assertTrue($group->people()->whereKey($gina->id)->exists());
+    }
+
+    /**
+     * F4: merging two people kept the value of the kept person also where it was hidden (the field is not for it) and the
+     * duplicate's value was the one shown – after the merge the person is in the group and showed the old, hidden value.
+     */
+    public function test_merging_keeps_the_value_that_was_shown(): void
+    {
+        $car = $this->field('Car', 'text', [], [$this->team->id]);
+        $keep = Person::factory()->create(['first_name' => 'Gina', 'last_name' => 'Doe']);
+        app(PersonFields::class)->setMany($keep, [$car->id => 'VW']); // from an earlier time in the team: hidden now
+        $duplicate = Person::factory()->create(['first_name' => 'Gina', 'last_name' => 'Doe']);
+        GroupMembers::join($this->team, $duplicate->id, 'manual');
+        app(PersonFields::class)->setMany($duplicate, [$car->id => 'Audi']);
+        $both = Person::factory()->create();
+        GroupMembers::join($this->team, $both->id, 'manual');
+        app(PersonFields::class)->setMany($both, [$car->id => 'Fiat']);
+        $other = Person::factory()->create();
+        GroupMembers::join($this->team, $other->id, 'manual');
+        app(PersonFields::class)->setMany($other, [$car->id => 'Opel']);
+
+        app(Duplicates::class)->merge($keep, $duplicate);
+        app(Duplicates::class)->merge($both, $other);
+
+        $this->assertSame([$car->id => 'Audi'], app(PersonFields::class)->values($keep->refresh()), 'the value that was shown');
+        $this->assertSame([$car->id => 'Fiat'], app(PersonFields::class)->values($both->refresh()), 'both shown: the kept person\'s, as before');
     }
 }

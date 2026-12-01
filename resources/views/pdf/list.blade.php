@@ -22,16 +22,20 @@
 <div class="footer">@if ($list->confidential){{ __('lists.confidential') }} · @endif{{ now()->isoFormat('LLL') }}</div>
 <h1>{{ $list->title }}</h1>
 <div class="sub">{{ $subtitle }}@if ($list->confidential) <span class="secret">· {{ __('lists.confidential') }}</span>@endif</div>
+{{-- One table per 30 rows, each with its header, as in the attendance list: one long table needs DomPDF's memory and
+     time for all its rows at once – 400 participants took 86 MB, too much for 128 MB at a web hoster (0.45). --}}
+@foreach (($list->rows === [] ? [[]] : array_chunk($list->rows, 30, true)) as $block)
 <table>
     <thead><tr>@foreach ($list->headers as $h)<th>{{ $h }}</th>@endforeach</tr></thead>
     <tbody>
-    @forelse ($list->rows as $r => $row)
+    @forelse ($block as $r => $row)
         <tr>@foreach ($row as $c => $cell)<td @class(['changed' => $list->marked($r, $c)])>{{ $cell }}</td>@endforeach</tr>
     @empty
         <tr><td colspan="{{ max(1, count($list->headers)) }}">{{ __('lists.empty') }}</td></tr>
     @endforelse
     </tbody>
 </table>
+@endforeach
 @if ($list->marks !== [])<p class="sub"><span class="changed">{{ __('lists.changed') }}</span></p>@endif
 </body>
 </html>

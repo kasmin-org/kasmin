@@ -8,16 +8,71 @@ use App\Support\Install\Requirements;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Barryvdh\DomPDF\PDF as Document;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use RuntimeException;
 
 /**
  * The journal of a span printed for the PDF: aligned columns of a monospace font, one line per booking line. A year of a
  * camp has a few thousand lines; as an HTML table the PDF library needed more than 500 MB and a minute for 1,300 lines,
  * as text it needs less than 100 MB and a few seconds – so the report pack also works on a small web hosting.
+ *
+ * A long journal is printed in parts (0.45): whole days, at most $linesPerPdf lines each. Printing takes about 1.2 ms and
+ * 4 KB per line (10,000 lines: 12 s, 40 MB), so a year of 10,000 bookings (about 50,000 lines: a minute, 200 MB) would not
+ * fit into the 30 seconds and 128 MB of a web hoster as one PDF.
  */
 class JournalPrint
 {
     /** Characters per column: number, date, receipt, text or account, debit, credit, cost centre or fund. */
     private const WIDTHS = [6, 10, 12, 48, 14, 14, 21];
+
+    /** Lines of the print in one PDF at most: about 15 s and 50 MB. A property, so that tests can lower it. */
+    public static int $linesPerPdf = 12000;
+
+    /**
+     * The parts of a span for one PDF each, by whole days in the order of the journal; one part when it fits. The lines of a
+     * day are estimated: every booking line, and two for the booking itself (number, date, text, which may wrap).
+     *
+     * @return list<array{from: Carbon, to: Carbon}>
+     */
+    public function parts(Carbon $from, Carbon $to): array
+    {
+        $days = DB::table('journal_entries')->join('journal_lines', 'journal_lines.journal_entry_id', '=', 'journal_entries.id')
+            ->whereDate('journal_entries.date', '>=', $from->toDateString())->whereDate('journal_entries.date', '<=', $to->toDateString())
+            ->groupBy('journal_entries.date')->orderBy('journal_entries.date')
+            ->selectRaw('journal_entries.date as day, count(*) as line_count, count(distinct journal_entries.id) as entry_count')->get();
+        $parts = [];
+        $start = $from->copy()->startOfDay();
+        $lines = 0;
+        foreach ($days as $day) {
+            $date = Carbon::parse((string) $day->day)->startOfDay();
+            $more = (int) $day->line_count + 2 * (int) $day->entry_count;
+            if ($lines > 0 && $lines + $more > self::$linesPerPdf) {
+                $parts[] = ['from' => $start, 'to' => $date->copy()->subDay()];
+                $start = $date;
+                $lines = 0;
+            }
+            $lines += $more;
+        }
+        $parts[] = ['from' => $start, 'to' => $to->copy()->startOfDay()];
+
+        return $parts;
+    }
+
+    /**
+     * The title of a part, e.g. "Journal 2026, part 2 of 5 (01/04/2026 – 30/06/2026)"; the title itself for a journal in
+     * one part.
+     *
+     * @param  list<array{from: Carbon, to: Carbon}>  $parts
+     */
+    public static function partTitle(string $title, array $parts, int $part): string
+    {
+        if (count($parts) < 2) {
+            return $title;
+        }
+        $range = $parts[$part - 1];
+
+        return (string) __('statements.journal.part', ['title' => $title, 'part' => $part, 'parts' => count($parts), 'from' => $range['from']->isoFormat('L'), 'to' => $range['to']->isoFormat('L')]);
+    }
 
     /**
      * The lines of the print, the first two are the header.
@@ -60,12 +115,17 @@ class JournalPrint
         return $lines;
     }
 
-    /** The journal alone as a PDF (export of the report "Journal"). */
-    public function pdf(string $title, Carbon $from, Carbon $to): string
+    /**
+     * The journal alone as a PDF (export of the report "Journal"): one part of it (from 1, see parts()); a part that does not
+     * exist is refused.
+     */
+    public function pdf(string $title, Carbon $from, Carbon $to, int $part = 1): string
     {
         Requirements::moreMemory();
+        $parts = $this->parts($from, $to);
+        $range = $parts[$part - 1] ?? throw new RuntimeException((string) __('statements.journal.no_part', ['parts' => count($parts)]));
 
-        return self::numbered(Pdf::loadView('pdf.journal', ['title' => $title, 'lines' => $this->lines($from, $to)])->setPaper('a4'));
+        return self::numbered(Pdf::loadView('pdf.journal', ['title' => self::partTitle($title, $parts, $part), 'lines' => $this->lines($range['from'], $range['to'])])->setPaper('a4'));
     }
 
     /** Renders a PDF with "Page n / m" in the bottom right corner of every page (CSS cannot count the pages). */

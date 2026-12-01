@@ -65,9 +65,13 @@
 @foreach ($pack['tables'] as $key => $table)
     <div class="report">
         <h1>{{ $table->title }}</h1>
-        @if ($key === 'journal' && isset($journal))
+        @if ($key === 'journal' && ($journalParts ?? []) !== [] && ($journal ?? null) === null)
+        {{-- Too long for one PDF (0.45): printed in parts as the report "Journal". --}}
+        <p>{{ __('statements.journal.in_parts', ['count' => count($journalParts)]) }}</p>
+        <ul>@foreach ($journalParts as $label)<li>{{ $label }}</li>@endforeach</ul>
+        @elseif ($key === 'journal' && isset($journal))
         {{-- As text: a table of a year of bookings is too big for the PDF library (see JournalPrint). --}}
-        <pre class="journal">{{ implode("\n", $journal) }}</pre>
+        @foreach (array_chunk($journal, 60) as $block)<pre class="journal">{{ implode("\n", $block) }}</pre>@endforeach
         @else
         <table>
             {{-- Right-aligned: the columns with amounts; in reports with several text columns only those named here. --}}

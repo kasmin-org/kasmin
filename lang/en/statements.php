@@ -23,6 +23,10 @@ return [
     ],
     'journal' => [
         'title' => 'Journal :from – :to', 'of_period' => 'Journal :period', 'total' => 'Total', 'where' => 'Cost centre / fund',
+        // 0.45: a long journal is printed in parts
+        'part' => ':title, part :part of :parts (:from – :to)', 'no_part' => 'The journal has :parts parts: choose one of them.',
+        'in_parts' => 'The journal of this period is long: it is printed in :count parts by date, each as its own PDF (Reports → Journal → PDF, part). The parts:',
+        'part_label' => 'Part :part: :from – :to',
     ],
     'pack' => [
         'action' => 'Report pack (PDF)', 'heading' => 'Report pack for the audit',

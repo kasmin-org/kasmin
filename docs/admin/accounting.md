@@ -1032,6 +1032,12 @@ earlier view.
 | closed (e.g. 2026) | *other receipts and payments*: *Payables to suppliers* −1,000.00 – as presented |
 | open (e.g. 2027) or created later | *Accommodation* 1,000.00 expenditure |
 
+**The year of the update:** a deposit paid in a period that was already closed then, for an event of a later period (the usual
+case: paid in autumn 2026 for the camp of 2027), stands in the closed year as *other receipts and payments* and – as on a cash
+basis no money moves when it goes into the result of 2027 – in no later income and expenditure account as income or
+expenditure. Over the years the sums of income and expenditure then differ from the income statement by such deposits. Note it
+for the tax adviser; from the deposits paid after the update on, both views come to the same sum again.
+
 ### Statement of assets
 
 The statement of assets lists on a day what the organisation **has** and what it **owes**:

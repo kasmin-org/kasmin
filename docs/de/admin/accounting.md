@@ -1065,6 +1065,13 @@ später wiedereröffnete alte Periode behält ihre frühere Darstellung.
 | abgeschlossen (z. B. 2026) | *sonstige Ein- und Auszahlungen*: *Verbindlichkeiten aus Lieferungen* −1.000,00 – wie vorgelegt |
 | offen (z. B. 2027) oder später angelegt | *Unterkunft* 1.000,00 Ausgabe |
 
+**Das Jahr des Updates:** Eine Anzahlung, die in einer damals schon abgeschlossenen Periode für eine Veranstaltung einer späteren
+Periode bezahlt wurde (der übliche Fall: im Herbst 2026 für das Lager 2027 bezahlt), steht im abgeschlossenen Jahr unter *sonstige
+Ein- und Auszahlungen* und – weil nach dem Zufluss-Prinzip beim Umbuchen ins Ergebnis 2027 kein Geld fließt – in keiner späteren
+Einnahmen-Ausgaben-Rechnung als Einnahme oder Ausgabe. Über die Jahre unterscheiden sich die Summen der Einnahmen und Ausgaben dann
+um solche Anzahlungen von der Gewinn- und Verlustrechnung. Vermerken Sie das für die Steuerberatung; ab den nach dem Update
+bezahlten Anzahlungen ergeben beide Sichten wieder dieselbe Summe.
+
 ### Vermögensübersicht
 
 Die Vermögensübersicht zeigt an einem Tag, was die Organisation **hat** und was sie **schuldet**:

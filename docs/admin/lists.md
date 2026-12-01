@@ -22,8 +22,8 @@ or CSV. Only people who take part are listed (registered, confirmed, attended).
 | Changes since the last event | field and new value | **administrator and safety officer only** |
 
 - Which field appears on which list is set per field in the form builder (*list use*).
-- *Emergency contacts* shows per person its legal guardians first (in the order they chose), then the further contacts of
-  the person and those its legal guardians entered, each once – the same as the camp folder and the safety sheet (see
+- *Emergency contacts* shows per person its legal guardian first, then the further contacts of the person (e.g. the other
+  legal guardian of a child) and those its legal guardian entered, each once – the same as the camp folder and the safety sheet (see
   [Families](families.md#emergency-contacts)).
 - Someone **without a safety sheet stays on the kitchen and medical lists as "Still missing"** – so a missing sheet never
   looks like "no allergies".

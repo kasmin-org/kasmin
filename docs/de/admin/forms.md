@@ -56,20 +56,20 @@ verwendet *Für: Erwachsene*.
 *Für: Nur Mitglieder ausgewählter Gruppen* mit einer oder mehreren **Gruppen** – von Hand gepflegte Gruppen und Regelgruppen
 gleichermaßen – macht ein Formular zu einem Formular nur für diese Personen. Alle anderen sehen nichts davon: keine Aufgabe im
 Portal, keine Erinnerung, auf der Personenseite und in der API der Status *gilt nicht*. Wer ausfüllt, entscheidet sich wie
-immer: für ein Kind die Erziehungsberechtigten, sonst die Person selbst. *Gilt bis zum Alter* zählt zusätzlich. Wer nur Mitglied
+immer: für ein Kind die erziehungsberechtigte Person, sonst die Person selbst. *Gilt bis zum Alter* zählt zusätzlich. Wer nur Mitglied
 einer **Untergruppe** ist, ist kein Mitglied der Gruppe (dann die Untergruppe mit auswählen).
 
 **Beispiel:** Der Schwimmkurs braucht ein Formular *Schwimmerlaubnis*, der Vorstand keines. Mit *Für: Nur Mitglieder
 ausgewählter Gruppen* und den Gruppen *Schwimmkurs Frühling* und *Schwimmkurs Herbst* werden nur die 30 Teilnehmenden (ihre
-Erziehungsberechtigten) gefragt:
+erziehungsberechtigte Person) gefragt:
 
 ```
                          Kim, 9                Ben, 11          Sam, 34
                          Schwimmkurs Frühling  keine Gruppe     Vorstand
   ─────────────────────  ────────────────────  ───────────────  ───────────
-  Schwimmerlaubnis       gilt – die Erzie-     gilt nicht       gilt nicht
-  (Gruppen: Schwimmkurs  hungsberechtigten
-  Frühling, Herbst)      füllen aus
+  Schwimmerlaubnis       gilt – die erzie-     gilt nicht       gilt nicht
+  (Gruppen: Schwimmkurs  hungsberechtigte
+  Frühling, Herbst)      Person füllt aus
 ```
 
 Regelgruppen werden stündlich neu berechnet: Ein Kind, das zu den Regeln der Gruppe passt, bekommt das Formular mit der
@@ -93,8 +93,10 @@ Jahr und Verwendung in Listen. Jede Änderung erzeugt eine neue **Version des Fo
 - **Zahlen und Datumsangaben** können einen kleinsten und größten Wert haben.
 - **Nummer prüfen**: Textfelder können die Prüfziffer einer österreichischen, deutschen oder Schweizer Versicherungsnummer prüfen. Erweiterungen
   ergänzen weitere Formate und Listen in einem Service-Provider (`Formats::register()`, `ChoiceLists::register()`).
-- **Person**: eine erziehungsberechtigte Person des Kindes oder eine andere Person, auf Wunsch mit ihrer Versicherungsnummer. Eine Nummer, die schon
-  bei einem Geschwisterkind angegeben wurde, wird eingesetzt – nur bei einer Person, die für beide Kinder erziehungsberechtigt ist.
+- **Person**: die erziehungsberechtigte Person des Kindes oder eine andere Person, auf Wunsch mit ihrer Versicherungsnummer. Eine Nummer, die schon
+  bei einem Geschwisterkind angegeben wurde, wird eingesetzt (Geschwister haben dieselbe erziehungsberechtigte Person). Ist die gewählte
+  Person nicht mehr erziehungsberechtigt (ein Wechsel, oder die andere erziehungsberechtigte Person nach dem Update auf 0.44), behält
+  das Blatt sie als *andere Person* mit Name und Nummer.
 
 - **Stammdatenfeld** (nur Fragen einer Veranstaltung): siehe [Fragen, die in Stammdatenfelder schreiben](#fragen-die-in-stammdatenfelder-schreiben).
 

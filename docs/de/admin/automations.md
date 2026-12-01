@@ -72,7 +72,7 @@ hält nie die Änderung auf, die sie gestartet hat. Mitgelieferte Automatisierun
 
 ### Rechnungsentwürfe einer eigenen Automatisierung
 
-Der Schritt *Rechnungsentwurf erstellen* erstellt eine Einzelrechnung für die Person (an ihre zahlende erziehungsberechtigte Person, wenn sie
+Der Schritt *Rechnungsentwurf erstellen* erstellt eine Einzelrechnung für die Person (an ihre erziehungsberechtigte Person, wenn sie
 eine hat – siehe [Familien](families.md)) mit einer Position: Beschreibung und Betrag. Wie jede Position einer Einzelrechnung ([Rechnungen](invoices.md)) wird sie auf
 ein **Ertragskonto** und eine **Kostenstelle** des Schritts gebucht:
 
@@ -193,6 +193,6 @@ Das Update stellt einmal um; ein weiterer Lauf ändert nichts.
 
 ## Angebote im Portal
 
-Wird ein Platz angeboten, sehen ihn die Erziehungsberechtigten auf der Seite des Kindes mit **Platz annehmen** und
+Wird ein Platz angeboten, sieht ihn die erziehungsberechtigte Person auf der Seite des Kindes mit **Platz annehmen** und
 **Absagen**. Annehmen bucht den Platz (oder macht daraus eine Anfrage, wenn die Veranstaltung Anmeldungen von Hand bestätigt);
 bei einer Absage oder ohne Antwort geht er an die nächste Person auf der Warteliste.

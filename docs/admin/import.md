@@ -32,7 +32,7 @@ Health and safety data are not imported this way.
 | `birth_date` | `YYYY-MM-DD` or `DD.MM.YYYY` |
 | `gender` | |
 | `email`, `phone` | of the person itself (adults; the e-mail address becomes their login address, unless another person already logs in with it – see [Login](login.md#who-may-log-in)) |
-| `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardians without an address |
+| `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardian without an address |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | the legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child) |
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
 | `guardian2_…` | a second legal guardian, same fields: since 0.44 it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address; first name and phone are needed, as for every emergency contact – otherwise the row says *guardian2 is no emergency contact … – left out*), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
@@ -79,7 +79,7 @@ fields in step 2; on the command line use `"field:member_number": "Mitgliedsnumm
 
 ## Recognising families
 
-Rows of one family share their legal guardians. Rows are joined into one family when they share an **e-mail address** or a **phone number** – confidence *high*. Rows
+Rows of one family share their legal guardian. Rows are joined into one family when they share an **e-mail address** or a **phone number** – confidence *high*. Rows
 that only share the **names of the legal guardians** (with the same last name) or the **address** are shown as
 suggestions with confidence *medium* and are not merged automatically; add a `family` column to merge them. Why: two
 families can have a legal guardian of the same name (e.g. *Anna Huber*); merged, a child would be linked with a stranger. Nothing of this is stored as a family.

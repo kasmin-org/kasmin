@@ -72,7 +72,7 @@ never stops the change that started it. Shipped automations can be switched off,
 
 ### Invoice drafts of an own automation
 
-The step *Create invoice draft* makes a single invoice for the person (to its paying legal guardian, if it has one – see [Families](families.md)) with one line:
+The step *Create invoice draft* makes a single invoice for the person (to its legal guardian, if it has one – see [Families](families.md)) with one line:
 description and amount. Like every line of a single invoice ([Invoices](invoices.md)) the line is booked on an **income account** and a
 **cost centre** of the step:
 
@@ -192,6 +192,6 @@ The update makes the change once; running it again changes nothing.
 
 ## Offers in the portal
 
-When a place is offered, the legal guardians see it on the child's page with **Accept the place** and
+When a place is offered, the legal guardian sees it on the child's page with **Accept the place** and
 **Decline**. Accepting books the place (or makes it a request if the event confirms registrations by hand);
 declining or not answering passes it on to the next person on the waitlist.

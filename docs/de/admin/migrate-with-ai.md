@@ -29,8 +29,8 @@ Ein Umstieg gibt personenbezogene Daten an den KI-Dienst weiter. Prüfen Sie, be
 3. Lassen Sie ihn die Spalten den [Importfeldern](import.md#felder) **zuordnen** und **`import_preview`** mit einem gleichbleibenden
    Namen der Quelle (z. B. `webling`) und den IDs der Quelle ausführen. Ohne Kinder lassen Sie die Spalten für Erziehungsberechtigte
    leer: Solange *Kinder und Erziehungsberechtigte verwenden* aus ist, werden solche Zeilen abgelehnt.
-4. **Prüfen** Sie den Probelauf mit dem Assistenten: Fehler, doppelte Einträge, Vorschläge für Familien – Zeilen, deren
-   Erziehungsberechtigte dieselben Personen sind („mittel“ = nur dieselbe Adresse). Korrigieren Sie die Daten oder ergänzen Sie
+4. **Prüfen** Sie den Probelauf mit dem Assistenten: Fehler, doppelte Einträge, Vorschläge für Familien – Zeilen mit derselben
+   erziehungsberechtigten Person („mittel“ = nur dieselben Namen der Erziehungsberechtigten oder dieselbe Adresse). Korrigieren Sie die Daten oder ergänzen Sie
    Schlüssel in `family`.
 5. **`import_people`**. Prüfen Sie einige Kinder in Kasmin: die erziehungsberechtigte Person (die zahlt), die Notfallkontakte, die Adresse.
 6. Wenn etwas schiefgegangen ist: **`rollback_import`** (oder *Personen → Importe → Zurückrollen*), korrigieren, noch einmal importieren.

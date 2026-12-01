@@ -266,17 +266,17 @@ Solange *Kinder und Erziehungsberechtigte verwenden* an ist, meldet sich ein Kin
 Organisation → Kinder und Erziehungsberechtigte → Eigener Zugang ab Alter*, 6 bis 18, Standard **14**). Das Mindestalter ist am
 Geburtstag erreicht.
 
-- **Ab dem Mindestalter** können die Erziehungsberechtigten ihrem Kind im Portal auf der Seite des Kindes eine eigene Anmelde-Adresse
+- **Ab dem Mindestalter** kann die erziehungsberechtigte Person ihrem Kind im Portal auf der Seite des Kindes eine eigene Anmelde-Adresse
   geben, wenn es noch keine hat. Das Kind bekommt sofort eine Anmeldemail; seine erste Anmeldung bestätigt die Adresse. Ein Kind mit
   eigenem Zugang liest seine Formulare (auch das Sicherheitsblatt), ändert sie aber nicht, und storniert oder ändert keine
-  Anmeldungen, die seine Erziehungsberechtigten gemacht haben, und antwortet nicht auf einen dafür angebotenen Platz; die
-  Erziehungsberechtigten sehen weiterhin alles.
+  Anmeldungen, die seine erziehungsberechtigte Person gemacht hat, und antwortet nicht auf einen dafür angebotenen Platz; die
+  erziehungsberechtigte Person sieht weiterhin alles.
 - **Vor dem Mindestalter** kann sich das Kind nicht anmelden, auch nicht mit einer Anmelde-Adresse: Die Seite der Person sagt *Noch
   keine Anmeldung: jünger als das Mindestalter für einen eigenen Zugang*.
 - **Eine Ausnahme für ein Kind:** Wer *Personen – Bearbeiten* hat, kann auf der Seite der Person *Anmeldung vor dem Mindestalter
   erlauben* drücken. Die Bestätigung warnt: „Die Person ist 12; die Einstellungen erlauben einen eigenen Zugang erst ab 14. Das weicht
   von der globalen Einstellung ab – nur bewusst erlauben.“ Das Kind braucht eine Anmelde-Adresse, die die Verwaltung im Formular der
-  Person einträgt (das Portal bietet sie den Erziehungsberechtigten erst ab dem Mindestalter an). Im Audit-Protokoll als
+  Person einträgt (das Portal bietet sie der erziehungsberechtigten Person erst ab dem Mindestalter an). Im Audit-Protokoll als
   `login.early_allowed` mit Alter und Mindestalter; die Seite der Person zeigt *Darf sich vor dem Mindestalter anmelden (seit …)*.
 - ***Frühe Anmeldung zurücknehmen*** beendet die Ausnahme: Bis zum Mindestalter kann sich das Kind nicht mehr anmelden und wird überall
   abgemeldet (Sitzungen, Links, Tokens), `login.early_withdrawn`.

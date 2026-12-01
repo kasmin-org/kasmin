@@ -44,6 +44,9 @@ abstract class WebhosterTestCase extends TestCase
         // lifts it to see how much an operation needs that fails (the assertions stay as they are).
         ini_set('memory_limit', ((int) getenv('WEBHOSTER_MEMORY_MB') ?: self::MEMORY_MB).'M');
         config(['kasmin.memory_raise' => false]);
+        // Mails are rendered and sent as at the hoster, then dropped: the array mailer of the tests would keep every mail with
+        // its PDFs in the memory of the process, which an SMTP server does not.
+        config(['mail.default' => 'log', 'mail.mailers.log.channel' => 'null']);
         $this->travelTo(Carbon::parse('2027-03-15 10:00'));
         app(Defaults::class)->install('en');
         app()->setLocale('en');
@@ -85,8 +88,7 @@ abstract class WebhosterTestCase extends TestCase
             file_put_contents($file, "| Operation | Time | Peak memory of the process | Added by the operation |\n|---|---:|---:|---:|\n");
         }
         $line = sprintf("| %s | %.1f s | %.1f MB | %.1f MB |\n", $label, $seconds, $peak / 1048576, $added / 1048576);
-        file_put_contents($file, $line, FILE_APPEND);
-        fwrite(STDERR, $line);
+        file_put_contents($file, $line, FILE_APPEND); // not to STDERR: PHPUnit takes that as an error of a test in its own process
     }
 
     /** An administrator, logged in (also for the API: the tokens act for this person). */

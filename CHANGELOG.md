@@ -44,7 +44,8 @@ Theme of 0.45: **the limits of a web hoster** – 128 MB and 30 seconds per requ
   pack 3 s.
 - The reports page shows at most 1,000 rows of a report (the downloads have all).
 - PDF lists are tables of 30 rows (participant list of 400 children 86 → 57 MB).
-- The mail queue stops after 20 seconds and goes on with the next run (100 invoice mails with their PDFs took longer than 30 s).
+- The mail queue stops after 20 seconds and goes on with the next run (100 invoice mails with their PDFs took longer than 30 s),
+  and frees the memory every invoice PDF leaves behind (a run: 100 → 50 MB).
 - The web cron finishes its tasks when the cron service stops waiting for the answer (`ignore_user_abort`).
 - System status: below 128 MB a warning as before, from 128 MB 256 MB are recommended; `kasmin:requirements` names
   `memory_mb` and `recommended_memory_mb`. `KASMIN_MEMORY_RAISE=false` makes Kasmin behave like a hoster with a fixed limit.

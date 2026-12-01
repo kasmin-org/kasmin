@@ -131,7 +131,8 @@ jobs:
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       # Heavy operations (tests/Webhoster) as a request at a small web hoster: memory_limit 128M and 30 seconds, set in
-      # phpunit.webhoster.xml (phpunit.xml has 2G). One process, not ParaTest, whose workers would not see the limit; OPcache
+      # phpunit.webhoster.xml (phpunit.xml has 2G). Not ParaTest, whose workers would not see the limit: every test in a
+      # process of its own, as a request starts fresh (a long process fragments its memory); OPcache
       # as at every hoster (otherwise the compiled code counts towards the limit); one database file. Each test asserts the
       # peak memory and the time of every operation. See docs/development/ci.md.
       - name: Heavy operations within 128 MB and 30 s

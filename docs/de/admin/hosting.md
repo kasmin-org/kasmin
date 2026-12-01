@@ -25,20 +25,20 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 
 | Vorgang | Zeit | Spitzenspeicher |
 |---|---:|---:|
-| Briefe-PDF: 40 Briefe mit ihren Rechnungen (das meiste in einem PDF) | 9 s | 63 MB |
-| Etiketten: 200 Personen | 1 s | 45 MB |
-| Anwesenheitsliste von 400 Kindern als PDF | 3 s | 53 MB |
-| Teilnehmendenliste von 400 Kindern als PDF | 7 s | 81 MB |
-| Rechnungslauf: 400 Kinder, 250 zahlende Personen (Entwürfe) | 11 s | 33 MB |
-| *Ausstellen und senden* von 250 Rechnungen auf einmal | 9 s | 58 MB |
-| ein Lauf der Mail-Warteschlange mit Rechnungs-PDFs | 20 s (hört dann auf, siehe unten) | 100 MB |
-| 10.000 Buchungen: Journal als PDF (ein Teil, siehe unten) | 15 s | 77 MB |
-| 10.000 Buchungen: Berichtspaket als PDF | 3 s | 50 MB |
-| 10.000 Buchungen: Journal als XLSX / JSON | 14 s / 10 s | 35 MB |
-| Import von 2.000 Personen | 5 Anfragen zu etwa 20 s | 48 MB |
-| Nummern für 4.000 Personen | 9 s | 23 MB |
-| Gruppen mit Regeln, 4.000 Personen (stündlicher Lauf) | 4 s | 26 MB |
-| tägliche Datensicherung (10.000 Buchungen) | 1 s | 27 MB |
+| Briefe-PDF: 40 Briefe mit ihren Rechnungen (das meiste in einem PDF) | 9 s | 61 MB |
+| Etiketten: 200 Personen | 1 s | 43 MB |
+| Anwesenheitsliste von 400 Kindern als PDF | 4 s | 51 MB |
+| Teilnehmendenliste von 400 Kindern als PDF | 7 s | 79 MB |
+| Rechnungslauf: 400 Kinder, 250 zahlende Personen (Entwürfe) | 12 s | 31 MB |
+| *Ausstellen und senden* von 250 Rechnungen auf einmal | 9 s | 56 MB |
+| ein Lauf der Mail-Warteschlange mit Rechnungs-PDFs | 20 s (hört dann auf, siehe unten) | 50 MB |
+| 10.000 Buchungen: Journal als PDF (ein Teil, siehe unten) | 16 s | 74 MB |
+| 10.000 Buchungen: Berichtspaket als PDF | 3 s | 48 MB |
+| 10.000 Buchungen: Journal als XLSX / JSON | 14 s / 9 s | 33 MB |
+| Import von 2.000 Personen | 5 Anfragen zu etwa 20 s | 46 MB |
+| Nummern für 4.000 Personen | 10 s | 21 MB |
+| Gruppen mit Regeln, 4.000 Personen (stündlicher Lauf) | 4 s | 24 MB |
+| tägliche Datensicherung (10.000 Buchungen) | 1 s | 24 MB |
 
 **Warum trotzdem 256 MB empfohlen sind:** Platz für das, was mit Ihrem Verein wächst und nicht in Teile geteilt wird – vor
 allem die **Lagermappe** (eine Seite je Person; mehr als etwa 60 Personen brauchen mehr als 128 MB). Für solche PDFs verlangt

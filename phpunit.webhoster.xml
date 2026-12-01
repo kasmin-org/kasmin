@@ -3,11 +3,14 @@
          xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
          bootstrap="vendor/autoload.php"
          colors="true"
+         processIsolation="true"
 >
     <!--
         Heavy operations under the limits of a small web hosting (0.45, CI job "Webhoster limits"): 128 MB and 30 seconds,
-        one process (ParaTest workers would not see the limit), one database file, with OPcache as at every hoster (otherwise
-        the compiled code counts towards the memory limit). Run:
+        not with ParaTest (its workers would not see the limit) but each test in a process of its own (a long process
+        fragments its memory over the tests: PHP counts the reserved blocks, not only the used bytes), one database file,
+        with OPcache as at every hoster (otherwise the compiled code counts towards the memory limit). The measurements are
+        written to storage/logs/webhoster-limits.md. Run:
         touch database/webhoster.sqlite && DB_DATABASE=$PWD/database/webhoster.sqlite php -d opcache.enable_cli=1 vendor/bin/phpunit -c phpunit.webhoster.xml
     -->
     <testsuites>

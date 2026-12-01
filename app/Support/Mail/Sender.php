@@ -67,6 +67,7 @@ class Sender
                 continue;
             }
             $this->send($mail, $account) ? $result['sent']++ : $result['failed']++;
+            gc_collect_cycles(); // the PDF of an invoice leaves cycles of objects behind: 100 of them took over 60 MB (0.45)
         }
 
         return $result;

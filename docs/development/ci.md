@@ -123,7 +123,11 @@ smallest packages, cron jobs that call a web address. The job **Webhoster limits
 into these limits. Its suite `tests/Webhoster` has its own configuration `phpunit.webhoster.xml`:
 
 - `memory_limit` **128M** and `max_execution_time` **30**: `phpunit.xml` sets 2 GB for the other tests, and the workers
-  of ParaTest do not see `php -d` – so this suite runs **in one process**, without `--parallel`.
+  of ParaTest do not see `php -d` – so this suite runs without `--parallel`, **each test in a process of its own**
+  (`processIsolation`): a process that runs one heavy test after the other fragments its memory, and PHP counts the
+  reserved blocks of 2 MB against the limit, not only the bytes in use – the fifth test failed at 128 MB with 55 MB in use.
+  A request at the hoster starts fresh as well. The measurements go to a file, not to STDERR (which PHPUnit takes as an
+  error of an isolated test).
 - **OPcache** (`php -d opcache.enable_cli=1`): at every hoster the compiled code lies in the shared memory of OPcache and
   does not count towards `memory_limit`; without it, the code of Laravel and Filament alone takes about 70 MB of the 128
   in the test process. The tests refuse to run without it.

@@ -25,20 +25,20 @@ which also holds the framework and the test data – a real request needs less):
 
 | Operation | Time | Peak memory |
 |---|---:|---:|
-| letters PDF: 40 letters with their invoices (the most in one PDF) | 9 s | 63 MB |
-| labels: 200 people | 1 s | 45 MB |
-| attendance list of 400 children as PDF | 3 s | 53 MB |
-| participant list of 400 children as PDF | 7 s | 81 MB |
-| invoice run: 400 children, 250 paying people (drafts) | 11 s | 33 MB |
-| *Issue and send* of 250 invoices at once | 9 s | 58 MB |
-| one run of the mail queue with invoice PDFs | 20 s (stops then, see below) | 100 MB |
-| 10,000 bookings: journal as PDF (one part, see below) | 15 s | 77 MB |
-| 10,000 bookings: report pack as PDF | 3 s | 50 MB |
-| 10,000 bookings: journal as XLSX / JSON | 14 s / 10 s | 35 MB |
-| import of 2,000 people | 5 requests of about 20 s | 48 MB |
-| numbers for 4,000 people | 9 s | 23 MB |
-| groups with rules, 4,000 people (hourly run) | 4 s | 26 MB |
-| daily backup (10,000 bookings) | 1 s | 27 MB |
+| letters PDF: 40 letters with their invoices (the most in one PDF) | 9 s | 61 MB |
+| labels: 200 people | 1 s | 43 MB |
+| attendance list of 400 children as PDF | 4 s | 51 MB |
+| participant list of 400 children as PDF | 7 s | 79 MB |
+| invoice run: 400 children, 250 paying people (drafts) | 12 s | 31 MB |
+| *Issue and send* of 250 invoices at once | 9 s | 56 MB |
+| one run of the mail queue with invoice PDFs | 20 s (stops then, see below) | 50 MB |
+| 10,000 bookings: journal as PDF (one part, see below) | 16 s | 74 MB |
+| 10,000 bookings: report pack as PDF | 3 s | 48 MB |
+| 10,000 bookings: journal as XLSX / JSON | 14 s / 9 s | 33 MB |
+| import of 2,000 people | 5 requests of about 20 s | 46 MB |
+| numbers for 4,000 people | 10 s | 21 MB |
+| groups with rules, 4,000 people (hourly run) | 4 s | 24 MB |
+| daily backup (10,000 bookings) | 1 s | 24 MB |
 
 **Why 256 MB are recommended anyway:** room for what grows with your organisation and is not split into parts – above all
 the **camp folder** (one page per person; more than about 60 people need more than 128 MB). For such PDFs Kasmin asks PHP

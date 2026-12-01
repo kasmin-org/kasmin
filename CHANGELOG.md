@@ -6,6 +6,15 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Security
+
+### Fixed
+
+- **Help links to the documentation:** the website now publishes every release under its full version number
+  (`/docs/0.46.2/…`), so the links of the admin interface and the system page lead to the documentation of exactly the
+  installed version instead of the minor version (`/docs/0.46/…`, which now redirects to its newest patch). Development
+  versions keep linking to `/docs/dev/…`.
+
 ## [0.46.1] - 2026-12-02
 
 ### Changed

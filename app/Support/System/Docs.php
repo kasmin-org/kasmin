@@ -5,8 +5,9 @@ namespace App\Support\System;
 use App\Support\Schema\SchemaGuard;
 
 /**
- * Links to the documentation of the installed version (H03, V04). The website publishes the documentation per
- * minor version (docs/0.22/…) and for the development branch (docs/dev/…).
+ * Links to the documentation of the installed version (H03, V04). The website publishes the documentation of every
+ * release under its full version number (docs/0.46.2/…) and of the development branch under docs/dev/…; links of the
+ * old form with only the minor version (docs/0.46/…) redirect to the newest patch of that minor version.
  */
 class Docs
 {
@@ -78,15 +79,12 @@ class Docs
         return $base.self::versionSlug().'/'.trim($page, '/').'/';
     }
 
-    /** "0.22" for 0.22.3, "dev" for a development version. */
+    /** The full version, e.g. "0.46.2" for 0.46.2; "dev" for a development version (0.47.0-dev, 0.46.2+branch.abc1234). */
     public static function versionSlug(?string $version = null): string
     {
         $version ??= app(SchemaGuard::class)->codeVersion();
-        if (str_contains($version, '-') || preg_match('/^(\d+\.\d+)\.\d+$/', $version, $m) !== 1) {
-            return 'dev';
-        }
 
-        return $m[1];
+        return preg_match('/^\d+\.\d+\.\d+$/', $version) === 1 ? $version : 'dev';
     }
 
     /** The documentation page for an admin route, or null if there is none. */

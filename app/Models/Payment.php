@@ -27,6 +27,7 @@ use Illuminate\Support\Carbon;
  * @property int|null $booked_cost_center_id its cost centre, for an income or expense account
  * @property Carbon|null $booked_on the day it was booked there
  * @property string|null $booked_text what it was (e.g. "Donation of the parish")
+ * @property Carbon|null $move_due_on the day of a move of its money that waits for its period (Q28): booked with that day once it exists
  */
 class Payment extends Model
 {
@@ -45,7 +46,7 @@ class Payment extends Model
 
     protected function casts(): array
     {
-        return ['paid_on' => 'date', 'booked_on' => 'date'];
+        return ['paid_on' => 'date', 'booked_on' => 'date', 'move_due_on' => 'date'];
     }
 
     /** @return BelongsTo<Invoice, $this> */

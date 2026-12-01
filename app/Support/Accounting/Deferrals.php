@@ -41,8 +41,8 @@ final class Deferrals
     /** The system account a line is deferred on, by the type of its real account. */
     public const ACCOUNTS = ['expense' => 'prepaid_expenses', 'income' => 'deferred_income'];
 
-    /** Kinds that are never deferred: the opening, Kasmin's year-end and its own moves. */
-    public const NOT_DEFERRED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'deferral_postponed', 'opening'];
+    /** Kinds that are never deferred: the opening, Kasmin's year-end and its own moves (also between cost centres, 0.42). */
+    public const NOT_DEFERRED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'deferral_postponed', 'opening', CostCenterMoves::KIND];
 
     /** Kinds whose result lines stay where they are when an event is postponed: Kasmin's year-end and its moves of deposits. */
     private const NOT_POSTPONED = ['closing', 'allocation', 'deferral', 'deferral_manual', 'opening'];
@@ -118,7 +118,8 @@ final class Deferrals
                 SUM(journal_lines.debit_cents) - SUM(journal_lines.credit_cents) AS balance,
                 SUM(CASE WHEN journal_entries.kind = 'deferral' THEN journal_lines.credit_cents ELSE 0 END) - SUM(CASE WHEN journal_entries.kind = 'deferral' THEN journal_lines.debit_cents ELSE 0 END) AS moved,
                 MAX(journal_entries.date) AS last")
-            ->orderBy('journal_lines.event_id')->get();
+            // In the order they were booked, on every database (MariaDB returns groups in no fixed order).
+            ->orderBy('journal_lines.event_id')->orderByRaw('MIN(journal_lines.id)')->get();
         /** @var array<int, list<Key>> $result */
         $result = [];
         foreach ($rows as $row) {
@@ -331,9 +332,12 @@ final class Deferrals
 
     /**
      * Books everything that is deferred for the event into the result now, on its real accounts and cost centres – e.g.
-     * the deposit of a cancelled event that is lost. Final: later automatic moves leave it alone.
+     * the deposit of a cancelled event that is lost. Final: later automatic moves leave it alone. $only (0.42, Q36): just
+     * these deposits, as keys "real account:cost centre" (key()); the others stay deferred.
+     *
+     * @param  list<string>|null  $only
      */
-    public function writeOff(Event $event, \DateTimeInterface|string|null $date, string $reason, ?Person $by = null): JournalEntry
+    public function writeOff(Event $event, \DateTimeInterface|string|null $date, string $reason, ?Person $by = null, ?array $only = null): JournalEntry
     {
         $reason = trim($reason);
         if ($reason === '') {
@@ -341,12 +345,18 @@ final class Deferrals
         }
         $day = Carbon::parse($date ?? today())->startOfDay();
 
-        $entry = DB::transaction(function () use ($event, $day, $reason, $by) {
+        $entry = DB::transaction(function () use ($event, $day, $reason, $by, $only) {
             Event::query()->whereKey($event->id)->lockForUpdate()->first();
             $keys = $this->balances([$event->id])->get($event->id, []);
+            if ($only !== null) {
+                $unknown = array_diff($only, array_map(fn (array $k) => self::key($k), array_filter($keys, fn (array $k) => $k['balance'] !== 0)));
+                if ($unknown !== []) {
+                    throw AccountingException::because('deferral_unknown', ['event' => $event->title]);
+                }
+            }
             $lines = [];
             foreach ($keys as $key) {
-                if ($key['balance'] !== 0) {
+                if ($key['balance'] !== 0 && ($only === null || in_array(self::key($key), $only, true))) {
                     $lines[] = ['deferral_id' => $key['deferral_id'], 'account_id' => $key['account_id'], 'cost_center_id' => $key['cost_center_id'], 'cents' => -$key['balance']];
                 }
             }
@@ -363,6 +373,16 @@ final class Deferrals
         Audit::record('deferral.written_off', $event, null, ['booking' => $entry->number, 'reason' => $reason]);
 
         return $entry;
+    }
+
+    /**
+     * The key of a deposit of an event (0.42): its real account and cost centre, e.g. "12:3" (or "12:" without one).
+     *
+     * @param  array{account_id: int, cost_center_id: int|null}  $key
+     */
+    public static function key(array $key): string
+    {
+        return $key['account_id'].':'.($key['cost_center_id'] ?? '');
     }
 
     /**

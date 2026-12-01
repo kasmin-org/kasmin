@@ -86,7 +86,8 @@ class McpParityTest extends TestCase
         'roles:write,approvals:decide' => ['assign_role', 'remove_role'],
         'events:read' => ['get_event_schedule', 'list_event_series', 'list_event_templates', 'list_registration_rounds', 'list_event_documents', 'list_divisions', 'list_event_lists', 'get_event_list', 'get_statistics', 'get_dashboard'],
         'events:write' => ['update_participation_status', 'assign_reserve_place', 'offer_place', 'release_reserve_places', 'create_event_series', 'update_event_series', 'create_event_template', 'update_event_template',
-            'delete_event_template', 'save_registration_rounds', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit'],
+            'delete_event_template', 'save_registration_rounds', 'delete_event_document', 'create_division', 'delete_division', 'propose_division', 'move_division_member', 'add_division_unit', 'update_division_unit', 'delete_division_unit',
+            'cancel_event', 'preview_event_series_deletion', 'delete_event_series'], // 0.42
         'finance:read' => ['list_payments', 'list_refunds', 'list_archived_invoices'],
         'finance:write' => ['create_invoice', 'issue_invoice', 'send_invoice', 'cancel_invoice', 'assign_payment', 'mark_refund_done', 'keep_refund_as_credit'],
         'automations:read' => ['get_automation_run'],
@@ -94,7 +95,8 @@ class McpParityTest extends TestCase
         'import:write' => ['suggest_import_families'],
         'mail:read' => ['list_mail_template_versions', 'list_outgoing_mails', 'list_bad_addresses', 'list_sender_profiles'],
         'mail:write' => ['update_mail_template', 'restore_mail_template_version', 'clear_bad_address'],
-        'settings:write' => ['create_sender_profile', 'update_sender_profile', 'get_settings', 'update_settings', 'list_webhooks', 'update_webhook', 'delete_webhook'],
+        'settings:write' => ['create_sender_profile', 'update_sender_profile', 'get_settings', 'update_settings', 'list_webhooks', 'update_webhook', 'delete_webhook',
+            'cost_centers_switch_on_preview', 'switch_on_cost_centers'], // 0.42
         'audit:read' => ['list_consents', 'list_deletion_requests'],
         'audit:read,people:read' => ['export_person_data'],
         'events:read,people:read' => ['get_age_group_members'],
@@ -365,8 +367,8 @@ class McpParityTest extends TestCase
         }
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
-        $this->assertCount(82, $new);
-        $this->assertCount(250, $names);
+        $this->assertCount(87, $new);
+        $this->assertCount(255, $names);
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

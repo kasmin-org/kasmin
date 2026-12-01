@@ -6,6 +6,46 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.42.0] - 2026-12-01
+
+### Added
+
+- **Cancelling an event asks about its deposits (Q36):** the dialog lists the deposits deferred for the event with a tick each –
+  *Book deposits into the result now?* The ticked ones are booked into the result on their account and cost centre (day and
+  reason), the others stay deferred and are held; *Take place after all* takes the hold back. Cancelling holds the deposits also
+  via `PATCH /events/{id}`. REST `POST /events/{id}/cancel` with `deposits_into_result`, MCP `cancel_event`.
+- **Switching cost centres on later (Q38):** *Global settings → Switch on cost centres …* lists the series without a cost centre
+  with a tick *create a cost centre* and previews the booking lines with an event in open periods that move from the standard cost
+  centre onto the cost centre of their series (number and sums per cost centre); switching on books the moves (kind
+  `cost_center_move`), lines without an event stay, closed periods stay unchanged; audit log. REST
+  `GET|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
+- **Deleting an event series whose events book on its cost centre (Q45):** with confirmation; the dialog asks where the events go
+  – no series (standard cost centre, preselected) or another series – and previews the lines of open periods that move onto that
+  cost centre; closed periods stay; audit log. REST `GET /event-series/{id}/deletion`, `DELETE /event-series/{id}` with `into`;
+  MCP `preview_event_series_deletion`, `delete_event_series`.
+
+### Changed
+
+- **BREAKING (API): `PATCH /settings` with `use_cost_centers` `true`** answers 422 while a series has no cost centre or booking
+  lines would move – use `POST /accounting/cost-centers/switch-on` (Q38). In the global settings the toggle is only shown to
+  switch them off; switching on is the new action.
+- **BREAKING (report): deposits in the income and expenditure account by the cash principle (Q37):** a deposit for a later event
+  is expenditure or income of the year the money moves, on the account and cost centre it goes into the result on – no longer
+  under *other receipts and payments*. This applies to periods open at the update and every later one; periods already closed keep
+  the earlier view, as presented (marked by the update: `periods.deposits_cash_basis`). The bookings, the balance sheet, the
+  statement of assets, the journal and the statistics per event keep the deferral. To be confirmed with the tax adviser
+  (documentation with an example).
+
+- **A move of a payment that waits for its period keeps its day (Q28):** assigning, splitting or crediting a payment on a day
+  without an open period (e.g. early January, before the new period exists) books the move with the day it was made once the
+  period is created – no longer with the day the period was created. A day in a period closed meanwhile books today. The
+  payment shows the day as `move_due_on` in REST (`GET /payments`) and MCP (`list_payments`).
+- **BREAKING (API): booking deposits into the result needs `approvals:decide` (PA2):** a decision about money, like releasing
+  money (0.40) – for every token, on REST as on MCP: `POST /events/{id}/cancel` with `deposits_into_result` (`cancel_event`)
+  and `POST /accounting/deferrals/{event}/write-off` (`write_off_deferrals`) need it in addition to `finance:write`, else 403.
+  Switching cost centres on needs `settings:write`, deleting a series with `into` `events:write`. The table *Parity of REST
+  and MCP: special rights* (en, de) names them, `RestMcpParityTest` checks them on both ways.
+
 ## [0.41.0] - 2026-11-30
 
 ### Added
@@ -1820,7 +1860,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.41.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.42.0...develop
+[0.42.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.42.0
 [0.41.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.41.0
 [0.40.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.40.0
 [0.39.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.39.1

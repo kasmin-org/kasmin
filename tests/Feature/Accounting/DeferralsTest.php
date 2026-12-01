@@ -17,6 +17,7 @@ use App\Models\Period;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Accounting\AccountingException;
+use App\Support\Accounting\AnnualReports;
 use App\Support\Accounting\Balances;
 use App\Support\Accounting\Closing;
 use App\Support\Accounting\Deferrals;
@@ -28,12 +29,15 @@ use App\Support\Accounting\ReportPack;
 use App\Support\Accounting\SupplierInvoices;
 use App\Support\Finance\Invoices;
 use App\Support\Finance\Organisations;
+use App\Support\Finance\Payments;
 use App\Support\Install\Defaults;
 use App\Support\Reports\Statistics;
 use App\Support\Settings;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Schema;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -140,7 +144,9 @@ class DeferralsTest extends TestCase
         $pack = app(ReportPack::class)->build($y2027->refresh());
         $this->assertSame(['cash' => 0, 'assets' => 0, 'journal' => 0], $pack['checks']);
         $cash = collect($pack['tables']['cash']->rows)->mapWithKeys(fn (array $r) => [trim((string) $r[0]) => $r[1] ?? null])->all();
-        $this->assertSame([Money::format(0), Money::format(-100000)], [$cash['Total expenditure'], $cash['Payables to suppliers']], 'no expenditure, another payment');
+        // Q37 (0.42): on a cash basis the deposit is expenditure of 2027 on its real account – not another payment.
+        $this->assertSame([Money::format(100000), Money::format(100000)], [$cash['Total expenditure'], $cash['Accommodation']], 'expenditure of the year of the payment');
+        $this->assertArrayNotHasKey('Payables to suppliers', $cash);
 
         // 2028: the period of the event does not exist yet – nothing moves, also not at the closing of 2028.
         app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
@@ -327,6 +333,77 @@ class DeferralsTest extends TestCase
         $this->assertSame('Food', $this->first($entry)->account?->name);
     }
 
+    /**
+     * Q37 (0.42), the example of the documentation: in the income and expenditure account a deposit is expenditure or income
+     * of the year the money moves, on the account it goes into the result on; the balance sheet, the statement of assets and
+     * the statistics of the event keep the deferral, and the move into the year of the event is no movement of money.
+     */
+    public function test_the_income_and_expenditure_account_counts_deposits_in_the_year_of_the_payment(): void
+    {
+        $rows = function (Period $period, ?CostCenter $center = null): array {
+            $rows = [];
+            foreach (app(AnnualReports::class)->incomeAndExpenditure($period->refresh(), $center)->rows as $row) {
+                $text = $row[1] ?? '';
+                $rows[trim((string) $row[0])] = $text === '' ? null : (int) round(((float) str_replace(['.', ',', ' ', ' ', '€'], ['', '.', '', '', ''], (string) $text)) * 100);
+            }
+
+            return $rows;
+        };
+        app(Journal::class)->post(['date' => '2027-01-01', 'text' => 'Start', 'kind' => 'opening'], [['account' => 'bank', 'debit' => 500000], ['account' => 'funds', 'credit' => 500000]]);
+        // 10.03./15.03.2027: deposit of 1,000.00 for the camp house of 2029, paid from the bank.
+        $this->deposit();
+        // 01.04.2027: food ordered for 2029, 200.00 in cash (typed in with the event).
+        app(Journal::class)->post(['date' => '2027-04-01', 'text' => 'Advance order of food for 2029'], [
+            ['account' => Account::query()->where('name', 'Food')->firstOrFail(), 'debit' => 20000, 'event' => $this->camp], ['account' => 'cash', 'credit' => 20000]]);
+        // 15.11.2027: a payer is invoiced 400.00 for the camp of 2029 and pays on 20.11.2027.
+        $draft = app(Invoices::class)->single(Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Ash']), [['description' => 'Deposit camp 2029', 'amount_cents' => 40000,
+            'revenue_account_id' => Account::system('event_income')->id, 'cost_center_id' => $this->center->id]]);
+        $draft->update(['event_id' => $this->camp->id]);
+        $this->travelTo(Carbon::parse('2027-11-15 10:00'));
+        $invoice = app(Invoices::class)->issue($draft);
+        $this->travelTo(Carbon::parse('2027-11-20 10:00'));
+        app(Payments::class)->record($invoice, 40000, Carbon::parse('2027-11-20'));
+
+        $y2027 = Period::query()->where('name', '2027')->firstOrFail();
+        $cash = $rows($y2027);
+        $this->assertSame([100000, 20000, 120000, 40000, 40000, -80000, 0], [$cash['Accommodation'], $cash['Food'], $cash['Total expenditure'], $cash['Income from events'],
+            $cash['Total income'], $cash['Surplus (+) or deficit (−)'], $cash['Check (must be 0)']]);
+        foreach (['Prepaid expenses', 'Deferred income', 'Payables to suppliers', 'Receivables'] as $other) {
+            $this->assertArrayNotHasKey($other, $cash, "{$other} is no other receipt or payment any more");
+        }
+        // With the cost centre chosen: the deposits are income and expenditure of the cost centre of their series.
+        $this->assertSame([100000, 40000], [$rows($y2027, $this->center)['Accommodation'], $rows($y2027, $this->center)['Income from events']]);
+        // The accrual side stays: no expense in 2027, the statement of assets shows the deferrals.
+        $this->assertSame([0, 0], [$this->expense('Accommodation', '2027'), $this->expense('Income from events', '2027')]);
+        $assets = collect(app(AnnualReports::class)->assets(Carbon::parse('2027-12-31'))->rows)->mapWithKeys(fn (array $r) => [trim((string) $r[0]) => $r[1] ?? null])->all();
+        $this->assertSame([Money::format(120000), Money::format(40000)], [$assets['Prepaid expenses'], $assets['Deferred income']]);
+        $this->travelTo(Carbon::parse('2028-01-10 10:00'));
+        app(Closing::class)->close($y2027);
+
+        // 2029: the deposits move into the result – no money moves, so the income and expenditure account of 2029 has none of them.
+        app(Periods::class)->create('2028', '2028-01-01', '2028-12-31');
+        $this->travelTo(Carbon::parse('2029-01-05 10:00'));
+        app(Periods::class)->create('2029', '2029-01-01', '2029-12-31');
+        $this->assertSame(1, JournalEntry::query()->where('kind', 'deferral')->count());
+        $cash2029 = $rows(Period::query()->where('name', '2029')->firstOrFail());
+        $this->assertSame([0, 0, 0], [$cash2029['Total expenditure'], $cash2029['Total income'], $cash2029['Check (must be 0)']]);
+        $this->assertArrayNotHasKey('Accommodation', $cash2029);
+        $this->assertSame([100000, -40000], [$this->expense('Accommodation', '2029'), $this->expense('Income from events', '2029')], 'the income statement of 2029 has them');
+        $this->assertSame(['Accommodation' => 100000, 'Food' => 20000], app(Statistics::class)->costs($this->camp)['costs_by_account']);
+        $this->assertSame((int) JournalLine::query()->sum('debit_cents'), (int) JournalLine::query()->sum('credit_cents'), 'debit = credit');
+
+        // A period closed before the update to 0.42 keeps the view it was presented with: the migration marks it, its report
+        // shows the deposits under other receipts and payments; open periods and later ones use the new view.
+        Schema::table('periods', fn (Blueprint $table) => $table->dropColumn('deposits_cash_basis'));
+        (require database_path('migrations/2027_08_30_100100_add_deposits_cash_basis_to_periods.php'))->up();
+        $this->assertSame(['2027' => false, '2028' => true, '2029' => true], Period::query()->orderBy('starts_on')->pluck('deposits_cash_basis', 'name')->map(fn ($v) => (bool) $v)->all());
+        $old = $rows($y2027);
+        $this->assertSame([0, 0, -100000, -20000, 0], [$old['Total expenditure'], $old['Total income'], $old['Payables to suppliers'], $old['Prepaid expenses'], $old['Check (must be 0)']]);
+        $this->assertArrayNotHasKey('Accommodation', $old);
+        $this->assertSame([0, 0], [$rows(Period::query()->where('name', '2029')->firstOrFail())['Total expenditure'], $rows(Period::query()->where('name', '2029')->firstOrFail())['Check (must be 0)']]);
+        $this->assertSame(true, Period::query()->create(['name' => '2030', 'starts_on' => '2030-01-01', 'ends_on' => '2030-12-31'])->refresh()->deposits_cash_basis, 'a new period uses the new view');
+    }
+
     public function test_the_page_rest_and_mcp(): void
     {
         $this->deposit();
@@ -354,7 +431,11 @@ class DeferralsTest extends TestCase
         Livewire::test(ManageJournalEntries::class)->mountAction('book')->assertFormFieldExists('lines');
 
         Settings::set('ai_processing', 'non_confidential');
-        $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        // Booking deposits into the result is a decision about money (PA2): approvals:decide in addition to finance:write.
+        $finance = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write'])['plain'];
+        $this->withToken($finance)->postJson("/api/v1/accounting/deferrals/{$this->camp->public_id}/write-off", ['reason' => 'Lost'])->assertForbidden()
+            ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: booking deposits into the result.');
+        $token = ApiToken::issue($this->admin, 'test', ['finance:read', 'finance:write', 'approvals:decide'])['plain'];
         $list = $this->withToken($token)->getJson('/api/v1/accounting/deferrals')->assertOk();
         $list->assertJsonPath('data.0.event.id', $this->camp->public_id)->assertJsonPath('data.0.prepaid_expenses', 1000)->assertJsonPath('data.0.moves_on', null)
             ->assertJsonPath('data.0.lines.0.real_account.name', 'Accommodation')->assertJsonPath('data.0.lines.0.cost_center.name', 'Summer camp');
@@ -363,7 +444,7 @@ class DeferralsTest extends TestCase
         $this->withToken($token)->postJson("/api/v1/accounting/deferrals/{$this->camp->public_id}/write-off", [])->assertJsonValidationErrors('reason');
         $this->withToken($token)->postJson('/api/v1/accounting/deferrals/nope/write-off', ['reason' => 'x'])->assertNotFound();
 
-        $mcp = ApiToken::issue($this->admin, 'assistant', ['finance:read', 'finance:write'], true)['plain'];
+        $mcp = ApiToken::issue($this->admin, 'assistant', ['finance:read', 'finance:write', 'approvals:decide'], true)['plain'];
         $call = fn (string $name, array $arguments) => (array) json_decode((string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
             ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => $name, 'arguments' => $arguments]])->assertOk()->json('result.content.0.text'), true);
         $this->assertTrue($call('list_deferrals', [])['data'][0]['held'] ?? null);

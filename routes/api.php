@@ -116,6 +116,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::post('/events', [EventsController::class, 'store']);
     Route::get('/events/{event}', [EventsController::class, 'show']);
     Route::patch('/events/{event}', [EventsController::class, 'update']);
+    Route::post('/events/{event}/cancel', [EventsController::class, 'cancel']);
     Route::get('/events/{event}/participations', [EventsController::class, 'participations']);
     Route::post('/events/{event}/registrations', [EventsController::class, 'register']);
     Route::patch('/participations/{participation}', [EventsController::class, 'updateParticipation'])->whereNumber('participation');
@@ -126,6 +127,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/event-series', [EventSeriesController::class, 'index']);
     Route::post('/event-series', [EventSeriesController::class, 'store']);
     Route::patch('/event-series/{series}', [EventSeriesController::class, 'update'])->whereNumber('series');
+    Route::get('/event-series/{series}/deletion', [EventSeriesController::class, 'deletion'])->whereNumber('series');
+    Route::delete('/event-series/{series}', [EventSeriesController::class, 'destroy'])->whereNumber('series');
     Route::get('/event-templates', [EventsController::class, 'templates']);
     Route::post('/event-templates', [EventsController::class, 'storeTemplate']);
     Route::patch('/event-templates/{template}', [EventsController::class, 'updateTemplate']);
@@ -215,6 +218,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
         Route::patch('/accounts/{account}', [AccountsController::class, 'update']);
         Route::delete('/accounts/{account}', [AccountsController::class, 'destroy']);
         Route::get('/cost-centers', [CostCentersController::class, 'index']);
+        Route::get('/cost-centers/switch-on', [CostCentersController::class, 'switchOnPreview']);
+        Route::post('/cost-centers/switch-on', [CostCentersController::class, 'switchOn']);
         Route::post('/cost-centers', [CostCentersController::class, 'store']);
         Route::patch('/cost-centers/{center}', [CostCentersController::class, 'update']);
         Route::post('/cost-centers/{center}/kind', [CostCentersController::class, 'kind']);

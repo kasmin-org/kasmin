@@ -284,7 +284,17 @@ Scopes `events:read` / `events:write`.
 - Veranstaltungsreihen: `GET|POST /event-series` (`name`, `cost_center` = ID oder genauer Name der Kostenstelle, auf die
   ihre Veranstaltungen gebucht werden), `PATCH /event-series/{number}`. Solange Buchhaltung und Kostenstellen verwendet werden,
   legt `POST` ohne `cost_center` eine Kostenstelle mit dem Namen der Reihe an (oder nimmt die mit diesem Namen); `null` wird
-  abgelehnt.
+  abgelehnt. Löschen (0.42): `GET /event-series/{number}/deletion` zeigt, was geschieht – `events`, `from` und `to` (die
+  Kostenstellen), `lines`, `income`, `expense`, `deferred` –, `DELETE /event-series/{number}` löscht; beide nehmen `into` = die ID einer
+  anderen Reihe, in die ihre Veranstaltungen kommen (ohne: keine Reihe, sie buchen auf die Standard-Kostenstelle). Die Buchungszeilen
+  ihrer Veranstaltungen in offenen Perioden werden auf diese Kostenstelle umgebucht (Buchungen der Art `cost_center_move`),
+  abgeschlossene Perioden bleiben ([Buchhaltung → Eine Reihe löschen](accounting.md#eine-reihe-löschen)). MCP
+  `preview_event_series_deletion`, `delete_event_series`.
+- `POST /events/{id}/cancel` (0.42) sagt eine Veranstaltung ab: Kasmin hält ihre abgegrenzten Anzahlungen an;
+  `deposits_into_result` = `"all"` oder eine Liste von `{real_account, cost_center}` (IDs oder Objekte einer Zeile aus
+  `GET /accounting/deferrals`, die unverändert geschickt werden kann) bucht diese sofort ins Ergebnis, mit `reason` und `date` (braucht zusätzlich `finance:write` und `approvals:decide`, sonst 403); ein
+  Schritt – lässt sich eine Anzahlung nicht buchen, bleibt die Veranstaltung, wie sie war. Die Antwort enthält `event`,
+  `deposits_held` und `booking`. MCP `cancel_event`. Siehe [Kalender → Eine Veranstaltung absagen](calendar.md#eine-veranstaltung-absagen).
 - `GET /events/{id}/participations` (`status`, `role`), `POST /events/{id}/registrations` (`person`, `role`).
 - `PATCH /participations/{number}` ändert `status` oder `travel` (`bus`, `car`). Mit `status` `cancelled` wird ein
   optionaler `reason` gespeichert; die Familie wird informiert, der Platz geht an die Warteliste, und Rechnungsentwürfe werden
@@ -426,7 +436,12 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   (wird umgelegt), `fund`, `sort`; eine neue ist in allen offenen Perioden aktiv), `PATCH /accounting/cost-centers/{id}` (`name`,
   `fund`, `sort`), `POST /accounting/cost-centers/{id}/kind` (`kind`, `fund`), `PUT /accounting/cost-centers/{id}/periods/{period}`
   mit `active` `true` oder `false` (die Antwort enthält `warnings`, z. B. Geld, das noch im Fonds liegt),
-  `POST /accounting/cost-centers/{id}/default` macht sie zur Standard-Kostenstelle. `DELETE /accounting/cost-centers/{id}` mit
+  `POST /accounting/cost-centers/{id}/default` macht sie zur Standard-Kostenstelle. Nachträglich einschalten (0.42,
+  `settings:write`): `GET /accounting/cost-centers/switch-on` (Vorschau: `series` mit `create` und `cost_center`, `moves` je Reihe,
+  `total`, `bookings`; `create` = IDs der Reihen, die eine Kostenstelle bekommen, ohne Angabe alle ohne) und
+  `POST /accounting/cost-centers/switch-on` mit `create` (MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`), siehe
+  [Buchhaltung → Kostenstellen nachträglich einschalten](accounting.md#kostenstellen-nachträglich-einschalten).
+  `DELETE /accounting/cost-centers/{id}` mit
   `move_to` (die Kostenstelle, die die Buchungen bekommt) oder mit `delete_bookings` `true` und `confirm_count` – der Zahl ihrer
   Buchungen (`bookings` in der Liste) statt des Satzes, den man in der Verwaltung eintippt; löschen lassen sich nur eingegebene
   Buchungen in offenen Perioden, und vorher wird eine Datensicherung erstellt. `cannot_delete` in der Liste nennt die Gründe, warum
@@ -506,7 +521,9 @@ Scopes `finance:read` / `finance:write`; Begriffe und Regeln stehen unter [Buchh
   mit **`409`** und dem Grund (MCP: der Fehler `HTTP 409`); Rechnungen, Zahlungen, Rückzahlungen und das Rechnungsarchiv gehen wie
   gewohnt.
 - **Schalter:** `use_cost_centers`, `use_funds` und `use_budgets` in `GET|PATCH /settings` (`settings:write`, MCP
-  `update_settings`), mit den Regeln der globalen Einstellungen (`use_budgets` lässt sich immer ändern; mit altem und neuem Wert im
+  `update_settings`), mit den Regeln der globalen Einstellungen (seit 0.42 antwortet `use_cost_centers` `true` mit `422`, solange eine
+  Reihe keine Kostenstelle hat oder eine Buchungszeile umzubuchen wäre – einschalten mit `POST /accounting/cost-centers/switch-on`;
+  `use_budgets` lässt sich immer ändern; mit altem und neuem Wert im
   Änderungsprotokoll); dort auch `expense_four_eyes` (Freigabe von Auslagen durch eine zweite Person), einschaltbar nur, solange
   mindestens zwei Personen freigeben können – sonst `422` mit dem Grund (siehe [Auslagen](expenses.md#freigabe-durch-eine-zweite-person-vier-augen-prinzip)).
 - **Aufbewahrung:** `retention_receipt_years` und `retention_iban_days` (`null` = unbegrenzt aufbewahrt) stehen in
@@ -644,7 +661,7 @@ Veranstaltungen über ihre öffentliche ID.
 - `POST /accounting/deferrals/{event}/hold` mit `hold` = `true` (Kasmin bucht sie nicht mehr um, z. B. weil die Veranstaltung
   abgesagt ist) oder `false` (sofort umgebucht, wenn die Periode der Veranstaltung begonnen hat).
 - `POST /accounting/deferrals/{event}/write-off` mit `reason` und `date` (in einer offenen Periode, Vorschlag heute, nicht vor der
-  letzten Buchung der Anzahlung): bucht alles Abgegrenzte auf seine eigentlichen Konten ins Ergebnis; endgültig. Die Antwort ist die
+  letzten Buchung der Anzahlung): bucht alles Abgegrenzte auf seine eigentlichen Konten ins Ergebnis; endgültig; braucht zusätzlich `approvals:decide` (0.42). Die Antwort ist die
   Buchung.
 - Jede Zeile einer Buchung hat `real_account` (das Konto, auf das eine abgegrenzte Zeile umgebucht wird, sonst `null`); die
   Abschlussvorschau hat `deferrals` mit `moved` (in die Periode: `booked` oder beim Abschluss) und `carried` (in spätere Perioden).
@@ -867,7 +884,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Doppelte Einträge | `list_duplicates` / `merge_duplicates`, `dismiss_duplicate` | `people:read` / `people:write` |
 | Gruppen | `list_groups`, `get_group` / `create_group`, `update_group`, `add_group_member`, `remove_group_member` | `people:read` / `people:write` |
 | Veranstaltungen | `list_events`, `get_event`, `get_event_schedule` / `create_event`, `update_event` (das ganze Veranstaltungsformular: Bus, Preise, Ratenplan) | `events:read` / `events:write` |
-| Veranstaltungsreihen und Vorlagen | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
+| Veranstaltungsreihen und Vorlagen | `list_event_series`, `list_event_templates` / `create_event_series`, `update_event_series`, `preview_event_series_deletion`, `delete_event_series`, `cancel_event`, `create_event_template`, `update_event_template`, `delete_event_template` | `events:read` / `events:write` |
 | Wiederkehrende Termine | `list_recurrences`, `get_recurrence` / `create_recurrence`, `update_recurrence`, `apply_to_recurrence`, `delete_recurrence` | `events:read` / `events:write` |
 | Kalender | `get_calendar_addresses` / `get_calendar_link` / `revoke_calendar_link` | `events:read` / `people:read` / `people:write` |
 | Anmelderunden, Dokumente | `list_registration_rounds`, `list_event_documents` / `save_registration_rounds`, `delete_event_document` | `events:read` / `events:write` |
@@ -884,6 +901,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Adressbuch (Lieferant:innen und Kund:innen), Eingangsrechnungen | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (Geld freigeben: auch `approvals:decide`; SEPA-Datei: auch `finance:sepa`) |
 | Anlagen | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
 | Anzahlungen für spätere Veranstaltungen | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
+| Kostenstellen nachträglich einschalten | `cost_centers_switch_on_preview` / `switch_on_cost_centers` | `settings:write` |
 | Zahlungsausgänge des Kontoauszugs | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automatisierungen | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
 | Importe | `import_preview`, `suggest_import_families`, `import_people`, `list_imports`, `rollback_import` | `import:write` |
@@ -1043,6 +1061,9 @@ Was mehr braucht als den Scope des Bereichs:
 | Auslagen als bereits überwiesen oder bar auszahlen (`way` `transferred` / `cash`; ohne `finance:sepa` und ohne `way` wird eine Auszahlung vom Bankkonto als bereits überwiesen erfasst) | `finance:write` **und** `approvals:decide` | – | 0.41 (Q34) |
 | SEPA-Datei (`sepa_xml`) einer Auszahlung oder Zahlung an Lieferant:innen (`way` `sepa`, `sepa` true) | `finance:write`, `approvals:decide` **und** `finance:sepa` (ohne den Scope `403`) | – | 0.40, `way` 0.41 |
 | Zurückgekommene Auszahlung zurückbuchen, Eingang ignorieren, Zahlungsausgang als `overpaid` buchen (die Differenz als Vorschuss) – geben kein Geld frei | `finance:write` | – | 0.41 (Q33, Q27), `overpaid` 0.39 |
+| Anzahlungen ins Ergebnis buchen: beim Absagen einer Veranstaltung (`POST /events/{id}/cancel` mit `deposits_into_result`, MCP `cancel_event`) oder auf der Seite *Anzahlungen* (`POST /accounting/deferrals/{event}/write-off`, MCP `write_off_deferrals`) – eine Entscheidung über Geld, endgültig | `events:write` (Absagen), `finance:write` **und** `approvals:decide` (Absagen ohne Anzahlungen: `events:write`) | – | 0.42 (Q36, PA2) |
+| Kostenstellen nachträglich einschalten (`GET\|POST /accounting/cost-centers/switch-on`, MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`) – eine globale Einstellung; bucht Zeilen um, kein Geld | `settings:write` (nicht `finance:write`) | – | 0.42 (Q38) |
+| Reihe mit `into` löschen (`GET /event-series/{id}/deletion`, `DELETE /event-series/{id}`, MCP `preview_event_series_deletion`, `delete_event_series`) – bucht Zeilen auf die neue Kostenstelle um, kein Geld | `events:write` | – | 0.42 (Q45) |
 | Gesundheits- und Sicherheitsdaten lesen oder ändern | `health:read` / `health:write` **und** der Schalter *Gesundheits- und Sicherheitsdaten* | „KI-Verarbeitung erlaubt“ = „Alle Daten“ | 0.40 |
 | Schalter „Buchhaltung verwenden“ | `settings:write` **oder** `finance:write` | – | 0.40 (Q47) |
 | Rollen geben oder nehmen (auch über eine Gruppe mit Rollen) | `roles:write` | `approvals:decide` | 0.34, in REST seit 0.40 |
@@ -1127,7 +1148,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Wiederkehrende Termine: wiederholen, für mehrere Termine ändern, neue Regel, einzelne Veranstaltungen | ja | ja | ja | – |
 | Kalender-Feeds, Terminliste für Websites | ja | ja (Adressen; der persönliche Link: Stand und beenden) | ja (wie REST) | n/a: die persönliche Adresse erstellt nur die Person im Portal |
 | Veranstaltungen: Grunddaten, Rollen | ja | ja | ja | – |
-| Veranstaltungen: absagen, findet doch statt | ja | ja (`PATCH /events/{id}` mit `status` `cancelled` oder einem anderen Status) | ja (`update_event`) | – |
+| Veranstaltungen: absagen, findet doch statt | ja | ja (`POST /events/{id}/cancel` mit den Anzahlungen; `PATCH /events/{id}` mit `status` `cancelled` oder einem anderen Status) | ja (`cancel_event`, `update_event`) | – |
 | Veranstaltungen: Bus gebucht, Sitzplätze | ja | ja | ja | – |
 | Veranstaltungen: Preise, Raten, Runden, Dokumente | ja | ja (Bild in der Verwaltung) | teils (Dokumente: anführen und löschen) | MCP: keine Dateien (hochladen, herunterladen) |
 | Anmeldung, Teilnehmende, Anreise | ja | ja | ja | – |

@@ -153,6 +153,42 @@ Every booking needs an **open period on its day**. What happens when there is no
 
 Limitation: as long as a period is missing, the documents of its days are in no report – create the period in time.
 
+#### A move waits with its own day
+
+Some bookings of a payment are not made on the day it was paid but on the day its money **moves**: it is assigned to an invoice
+(*Unclear payments* to *Receivables*), split, becomes a credit, or its invoice is cancelled. When that day has no open period yet
+(typically in the first days of a year, before the new period is created), the move waits like a document – and **Kasmin keeps
+its day** (since 0.42). Creating the period books the move with the day it was made, not with the day the period was created:
+
+```
+ 22.12.2027  payment 300.00 arrives, nobody knows yet what for
+              │  Bank 300.00 to Unclear payments 300.00             (period 2027)
+              ▼
+ 05.01.2028  the treasurer assigns it to invoice 2027-031
+              │  no period 2028 yet: not booked, Kasmin keeps "05.01.2028" with the payment
+              ▼
+ 08.01.2028  nightly run: still no period – nothing changes, the day stays 05.01.2028
+              ▼
+ 12.01.2028  New period "2028"
+              │
+              ▼
+ booking "Payment of 22.12.2027, …: now …" on 05.01.2028: Unclear payments 300.00 to Receivables 300.00
+```
+
+| Situation | Day of the move |
+|---|---|
+| the day of the change has an open period | that day, at once (as before) |
+| the period of the day is created later | **the day of the change** (kept with the payment) |
+| the payment changes again while it waits | the day of the **latest** change: one booking takes the money where it is now |
+| the day kept lies in a period that was **closed** in the meantime | today (Kasmin never books into a closed period) |
+| a booking elsewhere (*Book on another account*) | the day chosen for it, as always |
+
+So the open items per person and the *Unclear payments* are right on every day of the new year as soon as the period exists – a
+report for 10 January shows the invoice as paid since 5 January. The REST API shows the day a move waits with as `move_due_on` of
+the payment (`GET /payments`, MCP `list_payments`; null when nothing waits). **Limits:** when a payment changes several times while it
+waits (e.g. assigned to one invoice, then to another), only its last state is booked, with the day of the last change. Moves that
+waited before the update to 0.42 have no day kept: they are booked on the day the period is created, as before.
+
 When the first period is created – or its start is moved earlier – Kasmin books every invoice, credit note, payment and refund
 dated from its start on, and makes the **opening of the open items** for what is older (next section).
 
@@ -391,7 +427,88 @@ still tell the events of a series apart (see [The event of a booking](#the-event
 **Limits:** the field is only there while the accounting and cost centres are used; a series created before (or while they were
 switched off) has none – choose one when editing it. Renaming a series does not rename its cost centre. **BREAKING (0.33):** the
 cost centre of a single event is gone; the update gave a series without a cost centre the one of its latest event that had one.
-REST and MCP refuse `cost_center` on an event and show the one of its series.
+REST and MCP refuse `cost_center` on an event and show the one of its series. Switched on later, Kasmin creates the cost centres
+of the series for you (next section).
+
+### Switching cost centres on later
+
+While *Use cost centres* is off, everything is booked on the standard cost centre and a new series gets no cost centre. Switching
+them on later is an action of its own since 0.42: *Global settings → Switch on cost centres …* (administrators; the toggle in the
+settings is only there to switch them off again). The dialog shows
+
+1. **the series without a cost centre**, each with a tick *Create a cost centre for these series* (all ticked) – with the name of
+   the series, or the cost centre that already has that name;
+2. **the preview:** per cost centre how many booking lines move and their sums – income, expenses and deposits still deferred.
+
+Switching on then
+
+- creates the cost centres ticked (they carry their result into the general fund and are active in every open period) and gives
+  them to their series;
+- **moves the booking lines with an event** of a series with a cost centre – from invoices, payments, expense claims, supplier
+  invoices and typed bookings with an event – from the standard cost centre onto the cost centre of the series, in **open periods**,
+  by one booking per period of the kind *Moved to another cost centre*, dated today (or on the last day of the period, never before
+  the latest line it moves);
+- leaves **lines without an event** (e.g. the insurance of the organisation) on the standard cost centre, and **closed periods**
+  unchanged: their result and the funds stay as they were closed;
+- writes the audit log (*cost centres switched on*, with the series, the bookings and the number of lines).
+
+Example – period 2026 closed, 2027 open, two series without a cost centre; *Summer camp* is ticked, *Alumni weekend* not:
+
+```text
+ 2027, all on "General" before                      after switching on (04.03.2027)
+   Income from events  Summer camp 2027  −400.00      Income from events  Summer camp     −400.00
+   Income from events  Alumni weekend     −50.00      Income from events  General          −50.00   (no cost centre: stays)
+   Food                Summer camp 2027    100.00     Food                Summer camp       100.00
+   Insurance           (no event)           50.00     Insurance           General            50.00   (no event: stays)
+   Prepaid → Accommodation Summer camp 2028 200.00    Prepaid → Accommodation Summer camp 200.00   (deposit, moved later)
+ 2026 (closed): Income from events Summer camp 2026 −300.00 stays on "General"
+
+ Preview: "Summer camp": 3 lines – income 400.00, expenses 100.00, deposits still deferred 200.00
+ Booking 04.03.2027 "Moved to another cost centre":
+   Income from events (General) 400.00 to Income from events (Summer camp) 400.00
+   Food (Summer camp) 100.00 to Food (General) 100.00
+   Prepaid → Accommodation (Summer camp) 200.00 to Prepaid → Accommodation (General) 200.00
+```
+
+Debit and credit stay equal on every account: the bank, the open items and the total result do not change, only the cost centre.
+When the period of the camp of 2028 begins, the deposit goes into the result on *Summer camp*.
+
+**Limits:** lines whose cost centre is not the standard one are left alone. A series not ticked keeps no cost centre: its events
+book on the standard cost centre until you choose one when editing it – the lines booked until then are **not** moved later (book
+a correction by hand if needed). Without an open period (e.g. the year is closed and the next one not created yet) nothing is moved:
+deposits still deferred then stay on the standard cost centre and go into the result there. The **income and expenditure account
+per cost centre** follows the money, not these moves: what was paid or received before switching on stays on the cost centre it
+was booked on then (the income statement and the statistics show the new one). REST: `GET /accounting/cost-centers/switch-on` (preview, `create` = ids of the series) and
+`POST /accounting/cost-centers/switch-on`, scope `settings:write`; MCP `cost_centers_switch_on_preview`, `switch_on_cost_centers`.
+`PATCH /settings` with `use_cost_centers` `true` only works while there is nothing to create or move (otherwise `422`).
+
+### Deleting a series
+
+A series whose events book on its cost centre can be deleted since 0.42 (Q45) – with a dialog on its page (*Delete*), not in the list
+with several at once. There is no cost centre per event, so the dialog asks **where the events go**:
+
+| Choice | The events then | Their booking lines in open periods |
+|---|---|---|
+| *No series* (preselected) | have no series | move to the standard cost centre |
+| another series, e.g. *Alumni weekend – cost centre "Alumni weekend"* | belong to that series | move to its cost centre |
+
+The dialog shows the number of events and the lines that move with their sums, e.g. *3 events. In open periods 3 booking lines move
+from "Summer camp" to "Alumni weekend" (income 400.00, expenses 100.00, deposits still deferred 200.00). Closed periods stay as they
+are.* Deleting books one booking per open period (kind *Moved to another cost centre*), as switching on does, and writes the audit
+log. The cost centre of the series stays – with its bookings of closed years and its fund; delete or deactivate it on its own if it
+is no longer needed. The limits of switching on apply here too: without an open period nothing is moved, and the income and expenditure account
+per cost centre keeps money paid before on the cost centre it was booked on. The cost centre of the series the events go into is
+read when deleting (not when the dialog was opened); if that series was deleted meanwhile, nothing happens and Kasmin asks again.
+
+```text
+ series "Summer camp" ─── deleted, events into "Alumni weekend"
+   Summer camp 2026 (closed period) ── lines stay on "Summer camp"
+   Summer camp 2027 (open period) ──── Income, Food: "Summer camp" ──► "Alumni weekend"
+   Summer camp 2028 (deposit) ──────── Prepaid → Accommodation: "Summer camp" ──► "Alumni weekend"
+```
+
+REST: `GET /event-series/{id}/deletion` (preview) and `DELETE /event-series/{id}`, both with `into`; scope `events:write`; MCP
+`preview_event_series_deletion`, `delete_event_series`.
 
 ## Funds
 
@@ -660,7 +777,7 @@ dated 1 January. Created in advance (e.g. in November 2028), the nightly run mov
 | The event is moved into a period that **has begun** (or into the year of the payment) | moved at once, dated on the first day of that period – never before the latest booking of the deposit |
 | The event is **postponed** into a later period after they were moved | the move is taken back, dated today (*Deposit … deferred again*), and they wait for the new period |
 | The event is **postponed** into a later period after income or expenses were booked with it **straight into the result** (the event was in the period of the booking then) | they are deferred in their period – dated today, or on its last day if today is later, never before the latest of them – (kind *Deferred: event postponed*) and wait for the new period like a deposit; moved back into that period, they are moved back. Only open periods: a closed period keeps its result |
-| The event is **cancelled** | *Accounting → Deposits → Hold*: Kasmin no longer moves them. A refund booked **with the event** while it is still in a later period takes the deposit back by itself (the credit goes on *Prepaid expenses* too). What is lost: **Book into the result now** (date and reason) – on the real account and cost centre, final |
+| The event is **cancelled** | since 0.42 the dialog of cancelling asks *Book deposits into the result now?* with a tick per deposit and holds the others ([Calendar → Deposits of a cancelled event](calendar.md#deposits-of-a-cancelled-event)); held, Kasmin no longer moves them, *Take place after all* takes the hold back. Also by hand: *Accounting → Deposits → Hold*. A refund booked **with the event** while it is still in a later period takes the deposit back by itself (the credit goes on *Prepaid expenses* too). What is lost: **Book into the result now** (date and reason) – on the real account and cost centre, final |
 | A booking for an event whose period has begun already (an old receipt booked late) | deferred in its own year and moved at once into the year of the event |
 
 *Accounting → Deposits* lists every event with something deferred: the amounts on both accounts, the day they will be moved and the
@@ -677,9 +794,10 @@ account. Nothing is typed in on the two system accounts – Kasmin keeps them.
   balance sheet shows the claim (prepaid) and the obligation (deferred income) in between.
 - **Only with an event:** the event must exist when the deposit is booked – create the event of the year after next early, as a
   draft. A deposit booked without the event is an expense of its year.
-- **Cash basis:** the income and expenditure account counts money when it moves: the deposit is money that left in 2027 and appears
-  there under *other receipts and payments* (for a supplier invoice as *Payables to suppliers*, for a typed booking as *Prepaid
-  expenses*) – not as an expenditure of 2029, because the account of a closed year never changes.
+- **Cash basis (since 0.42):** the income and expenditure account counts money when it moves: the deposit is money that left in 2027,
+  so it is **expenditure of 2027** on the account it goes into the result on (*Accommodation*, cost centre *Summer camp*) – a deposit
+  received is income of the year it comes in. The deferral stays in the balance sheet, the statement of assets, the journal and the
+  statistics of the event; see [Deposits on a cash basis](#deposits-on-a-cash-basis).
 - **Dates of periods:** if the dates of a period are changed after Kasmin moved deposits into it, the move keeps its day.
 - Documents from before the start of the accounting are not deferred (they belong to the time before, see the opening). Fixed
   assets, allocations and closings are never deferred.
@@ -858,6 +976,60 @@ as it is.
 | An expense claim approved in December, paid back in January | next year | this year |
 | Equipment for 1,200.00 kept as an asset | 1,200.00 under other payments when paid | its depreciation over the years |
 | Goes together with | the statement of assets | the balance sheet |
+
+### Deposits on a cash basis
+
+A [deposit for a later event](#deposits-for-later-events) is **expenditure or income of the year the money moves** in the income and
+expenditure account (since 0.42, Q37) – on its real account and cost centre, the account it goes into the result on later. That is
+the cash principle (*Zufluss-Abfluss-Prinzip*): what is paid in a year is expenditure of that year, what comes in is income of that
+year. Kasmin books internally always double-entry; the income and expenditure account is only a view of the money – **no switch**,
+both views are always there:
+
+| View | Deposit of 1,000.00 paid in 2027 for the camp of 2029 |
+|---|---|
+| Income and expenditure account 2027 | *Accommodation* (Summer camp) 1,000.00 expenditure |
+| Income and expenditure account 2029 | nothing – no money moves when Kasmin moves the deposit into its period |
+| Balance sheet / statement of assets 31.12.2027 and 2028 | *Prepaid expenses* 1,000.00 |
+| Income statement 2027 / 2029 | – / *Accommodation* 1,000.00 |
+| Journal | the deposit on *Prepaid expenses → Accommodation*, the move on 1 January 2029 |
+| Statistics of *Summer camp 2029* | *Accommodation* 1,000.00 |
+
+The example of [Deposits for later events](#the-example-a-deposit-of-100000-two-years-ahead-a-test-of-kasmin), with 200.00 of food
+for 2029 paid in cash on 1 April 2027 and the invoice of 400.00 paid on 20 November 2027:
+
+```text
+ Income and expenditure account 2027                     Income statement 2027
+   Income from events (Summer camp)      400.00            Income from events          –
+   Accommodation (Summer camp)        −1,000.00            Accommodation               –
+   Food (Summer camp)                   −200.00            Food                        –
+   surplus or deficit                   −800.00            result                    0.00
+                                                         Statement of assets 31.12.2027
+                                                           Prepaid expenses       1,200.00
+                                                           Deferred income          400.00
+ Income and expenditure account 2029                     Income statement 2029
+   (the move of 01.01.2029 is no money)                    Accommodation          1,000.00
+                                                           Food                     200.00
+                                                           Income from events       400.00
+```
+
+Over the years both views come to the same sum (−800.00); they only put it into different years. Chosen with a cost centre, the
+income and expenditure account shows the deposits on the cost centre they were paid on (the one of their series then; a later move
+to another cost centre is no money and does not change it). A refund of a deposit (e.g. the camp house
+pays it back after a cancellation) is money that comes back: it reduces the expenditure of the year it comes in.
+
+**Have your tax adviser confirm this treatment** when checking the export (see [Export for the tax adviser](#export-for-the-tax-adviser)):
+it is our reading of the cash principle for associations in Austria.
+
+**Closed periods stay as they were presented.** Before 0.42 deposits stood under *other receipts and payments* (a supplier invoice
+as *Payables to suppliers*, a typed booking as *Prepaid expenses*). A period that was already **closed** when the update to 0.42 ran
+keeps exactly that view – a closing that was presented never changes. Periods that were open then, and every period created later,
+show deposits as expenditure or income. The bookings themselves are the same either way; a closed period reopened later keeps its
+earlier view.
+
+| Period at the update to 0.42 | Deposit of 1,000.00 paid in it |
+|---|---|
+| closed (e.g. 2026) | *other receipts and payments*: *Payables to suppliers* −1,000.00 – as presented |
+| open (e.g. 2027) or created later | *Accommodation* 1,000.00 expenditure |
 
 ### Statement of assets
 

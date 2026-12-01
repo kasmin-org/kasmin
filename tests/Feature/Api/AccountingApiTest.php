@@ -79,7 +79,7 @@ class AccountingApiTest extends TestCase
                 }
             }
         }
-        $this->assertCount(60, $routes);
+        $this->assertCount(62, $routes); // 0.42: switching cost centres on (preview and switch)
         foreach ($routes as [$method, $path]) {
             $this->withToken($none)->json($method, $path)->assertForbidden();
             if ($method !== 'GET') {

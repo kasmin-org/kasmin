@@ -154,6 +154,44 @@ Jede Buchung braucht eine **offene Periode an ihrem Tag**. Was passiert, wenn es
 
 Grenze: Solange eine Periode fehlt, stehen die Belege ihrer Tage in keinem Bericht – legen Sie die Periode rechtzeitig an.
 
+#### Eine Umbuchung wartet mit ihrem eigenen Tag
+
+Manche Buchungen einer Zahlung entstehen nicht am Zahlungstag, sondern an dem Tag, an dem ihr Geld **weiterwandert**: Sie wird einer
+Rechnung zugeordnet (*Ungeklärte Zahlungen* an *Forderungen*), aufgeteilt, wird zum Guthaben, oder ihre Rechnung wird storniert. Hat
+dieser Tag noch keine offene Periode (typisch in den ersten Tagen eines Jahres, bevor die neue Periode angelegt ist), wartet die
+Umbuchung wie ein Beleg – und **Kasmin merkt sich ihren Tag** (seit 0.42). Das Anlegen der Periode bucht die Umbuchung mit dem Tag, an
+dem sie gemacht wurde, nicht mit dem Tag, an dem die Periode entsteht:
+
+```
+ 22.12.2027  Zahlung über 300,00 kommt an, noch unklar wofür
+              │  Bank 300,00 an Ungeklärte Zahlungen 300,00          (Periode 2027)
+              ▼
+ 05.01.2028  die Kassierin ordnet sie der Rechnung 2027-031 zu
+              │  noch keine Periode 2028: nicht gebucht, Kasmin merkt sich „05.01.2028“ bei der Zahlung
+              ▼
+ 08.01.2028  nächtlicher Lauf: noch immer keine Periode – nichts ändert sich, der Tag bleibt 05.01.2028
+              ▼
+ 12.01.2028  Neue Periode „2028“
+              │
+              ▼
+ Buchung „Zahlung vom 22.12.2027, …: jetzt …“ am 05.01.2028: Ungeklärte Zahlungen 300,00 an Forderungen 300,00
+```
+
+| Lage | Tag der Umbuchung |
+|---|---|
+| der Tag der Änderung hat eine offene Periode | dieser Tag, sofort (wie bisher) |
+| die Periode des Tages wird später angelegt | **der Tag der Änderung** (bei der Zahlung gemerkt) |
+| die Zahlung ändert sich erneut, während sie wartet | der Tag der **letzten** Änderung: eine Buchung bringt das Geld dorthin, wo es jetzt ist |
+| der gemerkte Tag liegt in einer inzwischen **abgeschlossenen** Periode | heute (Kasmin bucht nie in eine abgeschlossene Periode) |
+| Buchung auf ein anderes Konto (*Auf ein anderes Konto buchen*) | der dafür gewählte Tag, wie immer |
+
+So stimmen die offenen Posten je Person und die *Ungeklärten Zahlungen* an jedem Tag des neuen Jahres, sobald die Periode existiert –
+ein Bericht zum 10. Jänner zeigt die Rechnung als bezahlt seit 5. Jänner. Die REST-API zeigt den Tag, mit dem eine Umbuchung wartet,
+als `move_due_on` der Zahlung (`GET /payments`, MCP `list_payments`; null, wenn nichts wartet). **Grenzen:** Ändert sich eine Zahlung
+mehrmals, während sie wartet (z. B. erst der einen, dann einer anderen Rechnung zugeordnet), wird nur ihr letzter Stand gebucht, mit dem
+Tag der letzten Änderung. Umbuchungen, die schon vor dem Update auf 0.42 gewartet haben, haben keinen gemerkten Tag: Sie werden wie
+bisher am Tag gebucht, an dem die Periode angelegt wird.
+
 Wird die erste Periode angelegt – oder ihr Beginn nach vorne verschoben –, bucht Kasmin jede Rechnung, Gutschrift, Zahlung und
 Rückzahlung ab ihrem Beginn und legt für das Ältere die **Eröffnung der offenen Posten** an (nächster Abschnitt).
 
@@ -403,7 +441,95 @@ Zeilen einer Buchung unterscheiden die Veranstaltungen einer Reihe trotzdem (sie
 ausgeschaltet waren) angelegt wurde, hat keine – wählen Sie eine beim Bearbeiten. Eine Reihe umzubenennen benennt ihre Kostenstelle
 nicht um. **BREAKING (0.33):** Die Kostenstelle einer einzelnen Veranstaltung gibt es nicht mehr; das Update hat einer Reihe ohne
 Kostenstelle die ihrer letzten Veranstaltung gegeben, die eine hatte. REST und MCP lehnen `cost_center` bei einer Veranstaltung ab und
-zeigen die ihrer Reihe.
+zeigen die ihrer Reihe. Werden Kostenstellen später eingeschaltet, legt Kasmin die Kostenstellen der Reihen für Sie an (nächster
+Abschnitt).
+
+### Kostenstellen nachträglich einschalten
+
+Solange *Kostenstellen verwenden* aus ist, wird alles auf die Standard-Kostenstelle gebucht, und eine neue Reihe bekommt keine
+Kostenstelle. Das spätere Einschalten ist seit 0.42 eine eigene Aktion: *Globale Einstellungen → Kostenstellen einschalten …*
+(Administration; den Schalter in den Einstellungen gibt es nur noch zum Ausschalten). Der Dialog zeigt
+
+1. **die Reihen ohne Kostenstelle**, jede mit einem Häkchen *Kostenstelle anlegen für diese Reihen* (alle angehakt) – mit dem Namen
+   der Reihe oder der Kostenstelle, die diesen Namen schon hat;
+2. **die Vorschau:** je Kostenstelle, wie viele Buchungszeilen umgebucht werden, und ihre Summen – Erträge, Aufwände und noch
+   abgegrenzte Anzahlungen.
+
+Das Einschalten
+
+- legt die angehakten Kostenstellen an (sie tragen ihr Ergebnis in den Allgemeinen Fonds und sind in jeder offenen Periode aktiv) und
+  gibt sie ihren Reihen;
+- **bucht die Buchungszeilen mit Veranstaltung** einer Reihe mit Kostenstelle – aus Rechnungen, Zahlungen, Auslagen,
+  Eingangsrechnungen und eingegebenen Buchungen mit Veranstaltung – von der Standard-Kostenstelle auf die Kostenstelle der Reihe um,
+  in **offenen Perioden**, mit einer Buchung je Periode der Art *Auf andere Kostenstelle umgebucht*, datiert heute (oder am letzten Tag
+  der Periode, nie vor der letzten Zeile, die sie umbucht);
+- lässt **Zeilen ohne Veranstaltung** (z. B. die Versicherung des Vereins) auf der Standard-Kostenstelle und **abgeschlossene
+  Perioden** unverändert: Ihr Ergebnis und die Fonds bleiben, wie sie abgeschlossen wurden;
+- schreibt das Änderungsprotokoll (*Kostenstellen eingeschaltet*, mit den Reihen, den Buchungen und der Zahl der Zeilen).
+
+Beispiel – Periode 2026 abgeschlossen, 2027 offen, zwei Reihen ohne Kostenstelle; *Sommerlager* ist angehakt, *Ehemaligentreffen*
+nicht:
+
+```text
+ 2027, vorher alles auf „Allgemein“                       nach dem Einschalten (04.03.2027)
+   Einnahmen aus Veranst.  Sommerlager 2027     −400,00     Einnahmen aus Veranst.  Sommerlager     −400,00
+   Einnahmen aus Veranst.  Ehemaligentreffen     −50,00     Einnahmen aus Veranst.  Allgemein        −50,00  (keine KSt: bleibt)
+   Verpflegung             Sommerlager 2027      100,00     Verpflegung             Sommerlager      100,00
+   Versicherung            (ohne Veranstaltung)   50,00     Versicherung            Allgemein         50,00  (ohne V.: bleibt)
+   Geleistete Anz. → Unterkunft  Sommerlager 2028 200,00    Geleistete Anz. → Unterkunft Sommerlager 200,00 (Anzahlung)
+ 2026 (abgeschlossen): Einnahmen aus Veranstaltungen Sommerlager 2026 −300,00 bleibt auf „Allgemein“
+
+ Vorschau: „Sommerlager“: 3 Zeilen – Erträge 400,00, Aufwände 100,00, noch abgegrenzte Anzahlungen 200,00
+ Buchung 04.03.2027 „Auf andere Kostenstelle umgebucht“:
+   Einnahmen aus Veranstaltungen (Allgemein) 400,00 an Einnahmen aus Veranstaltungen (Sommerlager) 400,00
+   Verpflegung (Sommerlager) 100,00 an Verpflegung (Allgemein) 100,00
+   Geleistete Anzahlungen → Unterkunft (Sommerlager) 200,00 an Geleistete Anzahlungen → Unterkunft (Allgemein) 200,00
+```
+
+Soll und Haben bleiben auf jedem Konto gleich: Bank, offene Posten und das Gesamtergebnis ändern sich nicht, nur die Kostenstelle.
+Beginnt die Periode des Lagers 2028, geht die Anzahlung auf *Sommerlager* ins Ergebnis.
+
+**Grenzen:** Zeilen, deren Kostenstelle nicht die Standard-Kostenstelle ist, bleiben unberührt. Eine nicht angehakte Reihe bekommt
+keine Kostenstelle: Ihre Veranstaltungen buchen auf die Standard-Kostenstelle, bis Sie beim Bearbeiten eine wählen – die bis dahin
+gebuchten Zeilen werden später **nicht** umgebucht (bei Bedarf von Hand korrigieren). Ohne offene Periode (z. B. das Jahr ist
+abgeschlossen und das nächste noch nicht angelegt) wird nichts umgebucht: Noch abgegrenzte Anzahlungen bleiben dann auf der
+Standard-Kostenstelle und gehen dort ins Ergebnis. Die **Einnahmen-Ausgaben-Rechnung je Kostenstelle** folgt dem Geld, nicht diesen
+Umbuchungen: Was vor dem Einschalten bezahlt oder eingenommen wurde, bleibt auf der Kostenstelle, auf der es damals gebucht wurde
+(die Erfolgsrechnung und die Statistik zeigen die neue). REST: `GET /accounting/cost-centers/switch-on`
+(Vorschau, `create` = IDs der Reihen) und `POST /accounting/cost-centers/switch-on`, Scope `settings:write`; MCP
+`cost_centers_switch_on_preview`, `switch_on_cost_centers`. `PATCH /settings` mit `use_cost_centers` `true` geht nur, solange nichts
+anzulegen oder umzubuchen ist (sonst `422`).
+
+### Eine Reihe löschen
+
+Eine Reihe, deren Veranstaltungen auf ihre Kostenstelle buchen, lässt sich seit 0.42 (Q45) löschen – mit einem Dialog auf ihrer Seite
+(*Löschen*), nicht in der Liste mit mehreren auf einmal. Es gibt keine Kostenstelle je Veranstaltung, daher fragt der Dialog, **wohin
+die Veranstaltungen kommen**:
+
+| Auswahl | Die Veranstaltungen dann | Ihre Buchungszeilen in offenen Perioden |
+|---|---|---|
+| *Keine Reihe* (vorbelegt) | haben keine Reihe | auf die Standard-Kostenstelle |
+| eine andere Reihe, z. B. *Ehemaligentreffen – Kostenstelle „Ehemaligentreffen“* | gehören zu dieser Reihe | auf deren Kostenstelle |
+
+Der Dialog zeigt die Zahl der Veranstaltungen und die umgebuchten Zeilen mit ihren Summen, z. B. *3 Veranstaltungen. In offenen Perioden
+werden 3 Buchungszeilen von „Sommerlager“ auf „Ehemaligentreffen“ umgebucht (Erträge 400,00, Aufwände 100,00, noch abgegrenzte
+Anzahlungen 200,00). Abgeschlossene Perioden bleiben unverändert.* Das Löschen bucht wie das Einschalten eine Buchung je offene Periode
+(Art *Auf andere Kostenstelle umgebucht*) und schreibt das Änderungsprotokoll. Die Kostenstelle der Reihe bleibt – mit ihren Buchungen
+abgeschlossener Jahre und ihrem Fonds; löschen oder deaktivieren Sie sie eigens, wenn sie nicht mehr gebraucht wird. Die Grenzen des
+Einschaltens gelten auch hier: Ohne offene Periode wird nichts umgebucht, und die Einnahmen-Ausgaben-Rechnung je Kostenstelle lässt
+vorher bezahltes Geld auf der Kostenstelle, auf der es gebucht wurde. Die Kostenstelle der Reihe, in die die Veranstaltungen wechseln,
+gilt so, wie sie beim Löschen ist (nicht beim Öffnen des Dialogs); wurde diese Reihe inzwischen gelöscht, geschieht nichts und Kasmin
+fragt neu.
+
+```text
+ Reihe „Sommerlager“ ─── gelöscht, Veranstaltungen in „Ehemaligentreffen“
+   Sommerlager 2026 (abgeschlossene Periode) ── Zeilen bleiben auf „Sommerlager“
+   Sommerlager 2027 (offene Periode) ────────── Einnahmen, Verpflegung: „Sommerlager“ ──► „Ehemaligentreffen“
+   Sommerlager 2028 (Anzahlung) ─────────────── Geleistete Anzahlungen → Unterkunft: „Sommerlager“ ──► „Ehemaligentreffen“
+```
+
+REST: `GET /event-series/{id}/deletion` (Vorschau) und `DELETE /event-series/{id}`, beide mit `into`; Scope `events:write`; MCP
+`preview_event_series_deletion`, `delete_event_series`.
 
 ## Fonds
 
@@ -679,7 +805,7 @@ mit Datum 1. Jänner. Im Voraus angelegt (z. B. im November 2028), bucht der Nac
 | Die Veranstaltung wird in eine Periode verschoben, die **begonnen hat** (oder ins Jahr der Zahlung) | sofort umgebucht, mit dem ersten Tag dieser Periode – nie vor der letzten Buchung der Anzahlung |
 | Die Veranstaltung wird nach dem Umbuchen in eine spätere Periode **verschoben** | die Umbuchung wird zurückgenommen, mit Datum heute (*Anzahlung … wieder abgegrenzt*), und sie warten auf die neue Periode |
 | Die Veranstaltung wird in eine spätere Periode **verschoben**, nachdem Erträge oder Aufwände mit ihr **direkt ins Ergebnis** gebucht wurden (die Veranstaltung lag damals in der Periode der Buchung) | sie werden in ihrer Periode abgegrenzt – mit Datum heute oder, wenn heute später ist, dem letzten Tag der Periode, nie vor der letzten von ihnen – (Art *Abgegrenzt: Veranstaltung verschoben*) und warten wie eine Anzahlung auf die neue Periode; zurück in diese Periode verschoben, werden sie zurückgebucht. Nur offene Perioden: Eine abgeschlossene Periode behält ihr Ergebnis |
-| Die Veranstaltung wird **abgesagt** | *Buchhaltung → Anzahlungen → Anhalten*: Kasmin bucht sie nicht mehr um. Eine Rückzahlung, **mit der Veranstaltung** gebucht, solange sie noch in einer späteren Periode liegt, nimmt die Anzahlung von selbst zurück (die Gutschrift kommt auch auf *Geleistete Anzahlungen*). Was verloren ist: **Jetzt ins Ergebnis buchen** (Datum und Grund) – auf das eigentliche Konto und die Kostenstelle, endgültig |
+| Die Veranstaltung wird **abgesagt** | seit 0.42 fragt der Dialog beim Absagen *Anzahlungen sofort ins Ergebnis buchen?* mit einem Häkchen je Anzahlung und hält die anderen an ([Kalender → Anzahlungen einer abgesagten Veranstaltung](calendar.md#anzahlungen-einer-abgesagten-veranstaltung)); angehalten bucht Kasmin sie nicht mehr um, *Findet doch statt* hebt das auf. Auch von Hand: *Buchhaltung → Anzahlungen → Anhalten*. Eine Rückzahlung, **mit der Veranstaltung** gebucht, solange sie noch in einer späteren Periode liegt, nimmt die Anzahlung von selbst zurück (die Gutschrift kommt auch auf *Geleistete Anzahlungen*). Was verloren ist: **Jetzt ins Ergebnis buchen** (Datum und Grund) – auf das eigentliche Konto und die Kostenstelle, endgültig |
 | Eine Buchung für eine Veranstaltung, deren Periode schon begonnen hat (ein alter Beleg, spät gebucht) | in ihrem eigenen Jahr abgegrenzt und sofort ins Jahr der Veranstaltung umgebucht |
 
 *Buchhaltung → Anzahlungen* zeigt jede Veranstaltung mit Abgrenzungen: die Beträge auf beiden Konten, den Tag der Umbuchung und das
@@ -696,10 +822,10 @@ Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin fü
   zeigt dazwischen den Anspruch (geleistete) und die Verpflichtung (erhaltene Anzahlungen).
 - **Nur mit Veranstaltung:** Die Veranstaltung muss es geben, wenn die Anzahlung gebucht wird – legen Sie die Veranstaltung des
   übernächsten Jahres früh an, als Entwurf. Eine Anzahlung ohne Veranstaltung ist Aufwand ihres Jahres.
-- **Nach Zahlung:** Die Einnahmen-Ausgaben-Rechnung zählt Geld, wenn es fließt: Die Anzahlung ist Geld, das 2027 gegangen ist, und steht
-  dort unter *sonstige Ein- und Auszahlungen* (bei einer Eingangsrechnung als *Verbindlichkeiten aus Lieferungen*, bei einer
-  eingegebenen Buchung als *Geleistete Anzahlungen*) – nicht als Ausgabe von 2029, weil sich die Rechnung eines abgeschlossenen Jahres nie
-  ändert.
+- **Nach Zahlung (seit 0.42):** Die Einnahmen-Ausgaben-Rechnung zählt Geld, wenn es fließt: Die Anzahlung ist Geld, das 2027 gegangen ist,
+  also **Ausgabe von 2027** auf dem Konto, auf das sie im Ergebnis geht (*Unterkunft*, Kostenstelle *Sommerlager*) – eine erhaltene
+  Anzahlung ist Einnahme des Jahres, in dem sie eingeht. Die Abgrenzung bleibt in Bilanz, Vermögensübersicht, Journal und Statistik der
+  Veranstaltung; siehe [Anzahlungen nach dem Zufluss-Prinzip](#anzahlungen-nach-dem-zufluss-prinzip).
 - **Daten der Perioden:** Ändern sich die Daten einer Periode, nachdem Kasmin Anzahlungen in sie umgebucht hat, behält die Umbuchung
   ihren Tag.
 - Belege von vor dem Beginn der Buchhaltung werden nicht abgegrenzt (sie gehören in die Zeit davor, siehe die Eröffnung). Anlagen,
@@ -881,6 +1007,61 @@ Rechnung von 2027 bleibt, wie sie ist.
 | Eine Auslage, im Dezember freigegeben, im Jänner erstattet | nächstes Jahr | dieses Jahr |
 | Ausrüstung um 1.200,00, als Vermögen geführt | 1.200,00 unter sonstigen Auszahlungen, wenn bezahlt | ihre Abschreibung über die Jahre |
 | Gehört zusammen mit | der Vermögensübersicht | der Bilanz |
+
+### Anzahlungen nach dem Zufluss-Prinzip
+
+Eine [Anzahlung für eine spätere Veranstaltung](#anzahlungen-für-spätere-veranstaltungen) ist in der Einnahmen-Ausgaben-Rechnung
+**Ausgabe oder Einnahme des Jahres, in dem das Geld fließt** (seit 0.42, Q37) – auf ihrem eigentlichen Konto und ihrer Kostenstelle, also
+dem Konto, auf das sie später ins Ergebnis geht. Das ist das Zufluss-Abfluss-Prinzip: Was in einem Jahr bezahlt wird, ist Ausgabe dieses
+Jahres, was hereinkommt, Einnahme dieses Jahres. Kasmin bucht intern immer doppelt; die Einnahmen-Ausgaben-Rechnung ist nur eine Sicht auf
+das Geld – **kein Schalter**, beide Sichten gibt es immer:
+
+| Sicht | Anzahlung von 1.000,00, 2027 bezahlt, für das Lager 2029 |
+|---|---|
+| Einnahmen-Ausgaben-Rechnung 2027 | *Unterkunft* (Sommerlager) 1.000,00 Ausgabe |
+| Einnahmen-Ausgaben-Rechnung 2029 | nichts – beim Umbuchen in ihre Periode fließt kein Geld |
+| Bilanz / Vermögensübersicht 31.12.2027 und 2028 | *Geleistete Anzahlungen* 1.000,00 |
+| Gewinn- und Verlustrechnung 2027 / 2029 | – / *Unterkunft* 1.000,00 |
+| Journal | die Anzahlung auf *Geleistete Anzahlungen → Unterkunft*, die Umbuchung am 1. Jänner 2029 |
+| Statistik von *Sommerlager 2029* | *Unterkunft* 1.000,00 |
+
+Das Beispiel aus [Anzahlungen für spätere Veranstaltungen](#das-beispiel-eine-anzahlung-von-100000-zwei-jahre-im-voraus-ein-test-von-kasmin),
+dazu 200,00 Verpflegung für 2029, am 1. April 2027 bar bezahlt, und die Rechnung über 400,00, bezahlt am 20. November 2027:
+
+```text
+ Einnahmen-Ausgaben-Rechnung 2027                        Gewinn- und Verlustrechnung 2027
+   Einnahmen aus Veranstaltungen (Sommerlager) 400,00       Einnahmen aus Veranstaltungen –
+   Unterkunft (Sommerlager)                −1.000,00       Unterkunft                    –
+   Verpflegung (Sommerlager)                 −200,00       Verpflegung                   –
+   Überschuss oder Fehlbetrag                −800,00       Ergebnis                   0,00
+                                                         Vermögensübersicht 31.12.2027
+                                                           Geleistete Anzahlungen  1.200,00
+                                                           Erhaltene Anzahlungen     400,00
+ Einnahmen-Ausgaben-Rechnung 2029                        Gewinn- und Verlustrechnung 2029
+   (die Umbuchung vom 01.01.2029 ist kein Geld)            Unterkunft              1.000,00
+                                                           Verpflegung               200,00
+                                                           Einnahmen aus Veranstaltungen 400,00
+```
+
+Über die Jahre ergeben beide Sichten dieselbe Summe (−800,00); sie legen sie nur in verschiedene Jahre. Mit einer Kostenstelle gewählt,
+zeigt die Einnahmen-Ausgaben-Rechnung die Anzahlungen auf der Kostenstelle, auf der sie bezahlt wurden (damals die ihrer Reihe; eine
+spätere Umbuchung auf eine andere Kostenstelle ist kein Geld und ändert das nicht). Eine Rückzahlung einer Anzahlung (z. B. zahlt das
+Lagerhaus sie nach einer Absage zurück) ist Geld, das zurückkommt: Sie vermindert die Ausgaben des Jahres, in dem sie eingeht.
+
+**Lassen Sie diese Behandlung von Ihrer Steuerberatung bestätigen**, wenn sie den Export prüft (siehe
+[Export für die Steuerberatung](#export-für-die-steuerberatung)): Sie ist unser Verständnis des Zufluss-Prinzips für Vereine in
+Österreich.
+
+**Abgeschlossene Perioden bleiben, wie sie vorgelegt wurden.** Vor 0.42 standen Anzahlungen unter *sonstige Ein- und Auszahlungen* (eine
+Eingangsrechnung als *Verbindlichkeiten aus Lieferungen*, eine eingegebene Buchung als *Geleistete Anzahlungen*). Eine Periode, die beim
+Update auf 0.42 schon **abgeschlossen** war, zeigt genau das weiter – ein vorgelegter Abschluss ändert sich nie. Perioden, die damals offen
+waren, und jede später angelegte zeigen Anzahlungen als Ausgabe oder Einnahme. Die Buchungen selbst sind in beiden Fällen dieselben; eine
+später wiedereröffnete alte Periode behält ihre frühere Darstellung.
+
+| Periode beim Update auf 0.42 | Darin bezahlte Anzahlung von 1.000,00 |
+|---|---|
+| abgeschlossen (z. B. 2026) | *sonstige Ein- und Auszahlungen*: *Verbindlichkeiten aus Lieferungen* −1.000,00 – wie vorgelegt |
+| offen (z. B. 2027) oder später angelegt | *Unterkunft* 1.000,00 Ausgabe |
 
 ### Vermögensübersicht
 

@@ -5,7 +5,10 @@ namespace App\Http\Controllers\Api;
 use App\Filament\Resources\EventSeries\Schemas\EventSeriesForm;
 use App\Models\CostCenter;
 use App\Models\EventSeries;
+use App\Models\Person;
 use App\Support\Accounting\CostCenters;
+use App\Support\Accounting\SeriesDeletion;
+use App\Support\Api\AccountingPresenter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
@@ -58,6 +61,49 @@ class EventSeriesController extends ApiController
         $model->update($data);
 
         return response()->json(['data' => $this->present($model->loadCount('events'))]);
+    }
+
+    /**
+     * What deleting the series would do (0.42, Q45): its events go into the series into (id, default none – then they book
+     * on the standard cost centre); their booking lines in open periods move from its cost centre onto the new one. The
+     * number of events, both cost centres, the lines moved and their sums. Changes nothing.
+     */
+    public function deletion(Request $request, int $series): JsonResponse
+    {
+        $this->scope('events:write');
+        [$model, $into] = $this->deletionArguments($request, $series);
+        $preview = app(SeriesDeletion::class)->preview($model, $into);
+
+        return response()->json(['data' => [
+            'events' => $preview['events'], 'from' => $preview['from']?->name, 'to' => $preview['to']->name, 'into' => $into?->id, 'bookings' => count($preview['moves']),
+            'lines' => $preview['sums']['lines'], 'income' => AccountingPresenter::amount($preview['sums']['income']),
+            'expense' => AccountingPresenter::amount($preview['sums']['expense']), 'deferred' => AccountingPresenter::amount($preview['sums']['deferred']),
+        ]]);
+    }
+
+    /**
+     * Deletes the series (0.42, Q45). Its events go into the series into (id, default none: they book on the standard
+     * cost centre from then on); their booking lines in open periods are moved onto that cost centre by bookings (kind
+     * cost_center_move), closed periods stay. Written in the audit log. The answer names what was done.
+     */
+    public function destroy(Request $request, int $series): JsonResponse
+    {
+        $this->scope('events:write');
+        [$model, $into] = $this->deletionArguments($request, $series);
+        $person = auth()->user();
+        $done = app(SeriesDeletion::class)->delete($model, $into, $person instanceof Person ? $person : null);
+
+        return response()->json(['data' => ['deleted' => true] + $done]);
+    }
+
+    /** @return array{0: EventSeries, 1: EventSeries|null} */
+    private function deletionArguments(Request $request, int $series): array
+    {
+        $model = EventSeries::query()->findOrFail($series);
+        $data = $request->validate(['into' => ['sometimes', 'nullable', 'integer', 'exists:event_series,id', 'not_in:'.$model->id]]);
+        $into = isset($data['into']) ? EventSeries::query()->find((int) $data['into']) : null;
+
+        return [$model, $into];
     }
 
     /**

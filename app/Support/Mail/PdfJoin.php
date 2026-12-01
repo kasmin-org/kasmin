@@ -26,14 +26,21 @@ class PdfJoin
         if ($files === []) {
             throw new RuntimeException('Nothing to join.');
         }
-        $out = fopen($target, 'wb');
+        $out = @fopen($target, 'wb');
         if ($out === false) {
             throw new RuntimeException('Cannot write the joined PDF.');
         }
+        $written = false;
         try {
             $offset = 0;
-            $write = function (string $text) use ($out, &$offset): void {
-                fwrite($out, $text);
+            // Every write is checked (review 0.46): a full disk or quota made an empty or cut file that counted as done.
+            $put = function (string $text) use ($out): void {
+                if ($text !== '' && @fwrite($out, $text) !== strlen($text)) {
+                    throw new RuntimeException('Cannot write the joined PDF (disk full?).');
+                }
+            };
+            $write = function (string $text) use ($put, &$offset): void {
+                $put($text);
                 $offset += strlen($text);
             };
             $write("%PDF-1.7\n%\xE2\xE3\xCF\xD3\n");
@@ -44,7 +51,7 @@ class PdfJoin
             $placeholder = str_repeat(' ', 14); // room for "<number> 0 R"
             $parts = [];
             foreach ($files as $file) {
-                $data = file_get_contents($file);
+                $data = is_file($file) ? file_get_contents($file) : false;
                 if ($data === false || ! str_starts_with($data, '%PDF-')) {
                     throw new RuntimeException('Not a PDF: '.basename($file));
                 }
@@ -58,12 +65,18 @@ class PdfJoin
             // reference to their new parent, which is filled in now.
             $root = $next++;
             $catalog = $next++;
-            fflush($out);
-            foreach ($parts as $part) {
-                fseek($out, $part['parent_at']);
-                fwrite($out, str_pad($root.' 0 R', strlen($placeholder)));
+            if (! @fflush($out)) {
+                throw new RuntimeException('Cannot write the joined PDF (disk full?).');
             }
-            fseek($out, 0, SEEK_END);
+            foreach ($parts as $part) {
+                if (@fseek($out, $part['parent_at']) !== 0) {
+                    throw new RuntimeException('Cannot write the joined PDF.');
+                }
+                $put(str_pad($root.' 0 R', strlen($placeholder)));
+            }
+            if (@fseek($out, 0, SEEK_END) !== 0 || ftell($out) !== $offset) {
+                throw new RuntimeException('Cannot write the joined PDF (disk full?).');
+            }
             $offsets[$root] = $offset;
             $write($root." 0 obj\n<< /Type /Pages\n/Kids [".implode(' ', array_map(fn (int $k) => $k.' 0 R', $kids))."]\n/Count {$pages}\n>>\nendobj\n");
             $offsets[$catalog] = $offset;
@@ -74,8 +87,18 @@ class PdfJoin
                 $table .= sprintf("%010d 00000 n \n", $offsets[$n]);
             }
             $write($table."trailer\n<< /Size {$next}\n/Root {$catalog} 0 R\n>>\nstartxref\n{$xref}\n%%EOF\n");
+            if (! @fflush($out)) {
+                throw new RuntimeException('Cannot write the joined PDF (disk full?).');
+            }
+            $written = true;
         } finally {
-            fclose($out);
+            $closed = @fclose($out);
+            if (! $written || ! $closed) {
+                @unlink($target); // never a half file: who joins sees the error, not a broken PDF
+            }
+        }
+        if (! $closed) {
+            throw new RuntimeException('Cannot write the joined PDF (disk full?).');
         }
 
         return $pages;
@@ -96,7 +119,7 @@ class PdfJoin
         if (preg_match('/\/Encrypt\b/', $trailer) === 1) {
             throw new RuntimeException('Encrypted PDFs cannot be joined.');
         }
-        $catalog = $this->object($data, $objects[$catalogNumber] ?? throw new RuntimeException('PDF without a catalogue.'));
+        $catalog = $this->object($data, $objects[$catalogNumber] ?? throw new RuntimeException('PDF without a catalogue.'), $catalogNumber);
         $pagesNumber = preg_match('/\/Pages\s+(\d+)\s+\d+\s+R/', $catalog['head'], $m) === 1 ? (int) $m[1] : throw new RuntimeException('PDF without pages.');
         $map = [];
         foreach (array_keys($objects) as $number) {
@@ -106,11 +129,11 @@ class PdfJoin
         }
         $result = ['pages' => $map[$pagesNumber] ?? throw new RuntimeException('PDF without pages.'), 'count' => 0, 'parent_at' => 0];
         foreach ($map as $old => $new) {
-            $object = $this->object($data, $objects[$old]);
+            $object = $this->object($data, $objects[$old], $old);
             $head = $this->renumber($object['head'], $map);
             $offsets[$new] = $offset;
             if ($old === $pagesNumber) {
-                $result['count'] = preg_match('/\/Count\s+(\d+)/', $head, $m) === 1 ? (int) $m[1] : 0;
+                $result['count'] = preg_match('/\/Count\s+(\d+)/', $head, $m) === 1 && (int) $m[1] > 0 ? (int) $m[1] : throw new RuntimeException('PDF without pages.');
                 $at = strpos($head, '<<');
                 if ($at === false || preg_match('/\/Parent\s/', $head) === 1) {
                     throw new RuntimeException('Unexpected page tree.');
@@ -170,14 +193,18 @@ class PdfJoin
 
     /**
      * One object at its offset: the part before its stream (or before "endobj") and the rest – the stream data unchanged,
-     * up to and with "endobj".
+     * up to and with "endobj". The object there must be the one the cross-reference table names (review 0.46: a wrong
+     * offset copied another object and gave a broken file without an error).
      *
      * @return array{head: string, rest: string}
      */
-    private function object(string $data, int $at): array
+    private function object(string $data, int $at, int $number): array
     {
         if (preg_match('/\G(\d+)\s+(\d+)\s+obj\b\s*/', $data, $m, 0, $at) !== 1) {
             throw new RuntimeException('Broken PDF: no object at '.$at.'.');
+        }
+        if ((int) $m[1] !== $number) {
+            throw new RuntimeException('Broken PDF: object '.$m[1].' where the cross-reference table names object '.$number.'.');
         }
         $from = $at + strlen($m[0]);
         $i = $from;

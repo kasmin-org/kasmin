@@ -129,4 +129,63 @@ class PdfJoinTest extends TestCase
         $this->expectExceptionMessage('classic cross-reference table');
         (new PdfJoin)->join([$this->dir.'/stream.pdf'], $this->dir.'/out.pdf');
     }
+
+    /** Review 0.46: a broken part ends with an error and leaves no file – never a broken PDF that counts as done. */
+    public function test_a_part_with_a_wrong_offset_in_its_table_is_refused_and_no_file_is_left(): void
+    {
+        $part = $this->pdf('second', 2);
+        $data = (string) file_get_contents($part);
+        preg_match('/startxref\s+(\d+)/', $data, $m, 0, (int) strrpos($data, 'startxref'));
+        $lines = explode("\n", substr($data, (int) $m[1]));
+        // Two entries of the table swapped (here objects 6 and 7: neither the catalogue nor the page tree).
+        [$lines[8], $lines[9]] = [$lines[9], $lines[8]];
+        file_put_contents($part, substr($data, 0, (int) $m[1]).implode("\n", $lines));
+        $target = $this->dir.'/joined.pdf';
+        try {
+            (new PdfJoin)->join([$this->pdf('first', 1), $part], $target);
+            $this->fail('a part whose table points at the wrong objects is refused');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('cross-reference table names object', $e->getMessage());
+        }
+        $this->assertFileDoesNotExist($target, 'no half file');
+    }
+
+    public function test_a_part_without_pages_is_refused(): void
+    {
+        $part = $this->pdf('second', 2);
+        $data = (string) file_get_contents($part);
+        // Same length, so that the offsets stay right: only the number of pages is gone.
+        file_put_contents($part, (string) preg_replace('#/Count (\d)#', '/Cnt   $1', $data));
+        $this->expectExceptionMessage('PDF without pages');
+        (new PdfJoin)->join([$this->pdf('first', 1), $part], $this->dir.'/joined.pdf');
+    }
+
+    public function test_a_full_disk_ends_with_an_error_not_with_a_cut_file(): void
+    {
+        if (! is_writable('/dev/full')) {
+            $this->markTestSkipped('needs /dev/full (Linux)');
+        }
+        $parts = [$this->pdf('first', 2), $this->pdf('second', 1)];
+        set_error_handler(fn () => true, E_NOTICE | E_WARNING); // PHP's own "write failed" notices (suppressed in PdfJoin)
+        try {
+            (new PdfJoin)->join($parts, '/dev/full');
+            $this->fail('a write that fails is an error');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Cannot write the joined PDF', $e->getMessage());
+        } finally {
+            restore_error_handler();
+        }
+    }
+
+    public function test_a_missing_part_is_refused_and_no_file_is_left(): void
+    {
+        $target = $this->dir.'/joined.pdf';
+        try {
+            (new PdfJoin)->join([$this->pdf('first', 1), $this->dir.'/gone.pdf'], $target);
+            $this->fail('a missing part is refused');
+        } catch (RuntimeException $e) {
+            $this->assertStringContainsString('Not a PDF', $e->getMessage());
+        }
+        $this->assertFileDoesNotExist($target);
+    }
 }

@@ -71,7 +71,6 @@ class McpParityTest extends TestCase
         'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
         'GET /letters/pdf' => 'binary PDF of the letters to print; the letters are in list_letters',
         'GET /labels' => 'binary PDF of address labels',
-        'GET /letters/jobs/{job}/download' => 'binary PDF of a print job (0.46); start, status and continue are tools, the file is downloaded by the human',
         // The signing secret is shown exactly once and belongs to the human who sets up the receiving system; an
         // assistant must also not be able to send data of the organisation to an address of its choice.
         'POST /webhooks' => 'answers with the signing secret, shown once; creates a new address that receives data',
@@ -146,7 +145,7 @@ class McpParityTest extends TestCase
     private const POST_TOOLS = [
         'finance:read' => ['list_organisations', 'get_organisation'],
         'finance:write' => ['create_organisation', 'update_organisation', 'delete_organisation'],
-        'mail:read' => ['list_letters', 'start_letters_pdf', 'get_letters_pdf', 'continue_letters_pdf'], // 0.46: PDF in the background (the file only via REST)
+        'mail:read' => ['list_letters', 'start_letters_pdf', 'get_letters_pdf', 'continue_letters_pdf', 'download_letters_pdf'], // 0.46: PDF in the background
         'mail:write' => ['mark_letters_printed'],
     ];
 
@@ -370,7 +369,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(87, $new);
-        $this->assertCount(263, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: three of the letters PDF
+        $this->assertCount(264, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -743,7 +742,7 @@ class McpParityTest extends TestCase
         $finance = $this->listed($this->token(['finance:read', 'finance:write']));
         $this->assertContains('list_letters', $finance);
         $this->assertContains('start_letters_pdf', $finance);
-        $this->assertNotContains('download_letters_pdf', $finance, 'files are not given over MCP');
+        $this->assertContains('download_letters_pdf', $finance);
         $this->assertContains('mark_letters_printed', $finance);
         $this->assertNotContains('mark_letters_printed', $this->listed($this->token(['finance:read'])));
         // The address book is part of the invoicing: also without the accounting.

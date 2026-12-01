@@ -74,6 +74,13 @@ class LettersAndLabelsTest extends WebhosterTestCase
         $this->assertSame(['done', 120], [$done->status, (int) ($done->stats['letters'] ?? 0)]);
         $this->assertGreaterThanOrEqual(240, (int) ($done->stats['pages'] ?? 0), 'letter and invoice: two pages or more each');
         $this->measure('Letters in the background: download of the file (REST)', fn () => $this->withToken($token)->get('/api/v1/letters/jobs/'.$job.'/download')->assertOk());
+        // The same file over MCP as base64 (review 0.46): file, base64 and JSON in memory at once.
+        Settings::set('ai_processing', 'non_confidential');
+        $mcp = ApiToken::issue($admin, 'assistant', ['mail:read'], true)['plain'];
+        $answer = $this->measure('Letters in the background: download of the file over MCP (base64)', fn () => $this->withToken($mcp)
+            ->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'download_letters_pdf', 'arguments' => ['id' => $job]]])->assertOk());
+        $this->assertStringContainsString('"base64', (string) $answer->getContent());
 
         // With the time budget of a request: as many blocks as fit into 20 s.
         TimeBudget::$seconds = null;

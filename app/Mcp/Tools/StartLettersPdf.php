@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('start_letters_pdf')]
-#[Description('Starts the PDF of letters of the print queue ("To print") in the background: kind letters (default; every letter for a window envelope with its invoices) or labels (address labels of the letters, needs people:read as well). The letters are printed in blocks of 40 within the time limit of a request and joined into one file. Answers the job (id, status running or done, block of blocks); call continue_letters_pdf while it is running – the cron job also goes on by itself. The file itself is not given over MCP: when it is done, the human downloads it on the page "To print" (or a script via REST GET /letters/jobs/{id}/download). The same letters while a job runs give that job. Marks nothing: printed_ids are the letters in the file.')]
+#[Description('Starts the PDF of letters of the print queue ("To print") in the background: kind letters (default; every letter for a window envelope with its invoices) or labels (address labels of the letters, needs people:read as well). The letters are printed in blocks of 40 within the time limit of a request and joined into one file. Answers the job (id, status running or done, block of blocks); call continue_letters_pdf while it is running – the cron job also goes on by itself – and download_letters_pdf when it is done. The same letters while a job runs give that job. Marks nothing: printed_ids are the letters in the file.')]
 class StartLettersPdf extends ApiTool
 {
     public const ENDPOINT = ['POST', '/letters/jobs'];

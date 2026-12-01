@@ -40,6 +40,13 @@ abstract class ApiTool extends Tool
      */
     protected array $alsoNeeds = [];
 
+    /**
+     * A tool that hands over a PDF of the API as base64 (0.46: only download_letters_pdf, decided by the product owner):
+     * the largest file in bytes; 0 for every other tool – their answers that are files are refused (review 0.46). The file,
+     * its base64 and the JSON of the answer are in memory at once (about five times the file): 8 MB stays within 128 MB.
+     */
+    protected int $maxFileBytes = 0;
+
     public function shouldRegister(): bool
     {
         foreach ($this->alsoNeeds as $scope) {
@@ -133,13 +140,13 @@ abstract class ApiTool extends Tool
             app()->instance('request', $outer);
             ApiContext::set($token, $viaMcp);
         }
-        // Files are never given over MCP (0.46, review): a PDF or another file holds names, addresses, invoices – it would go
-        // through the assistant and its provider. The endpoints of files are in McpParityTest::NOT_FOR_MCP; this is the guard
-        // behind it (nothing is read into memory).
+        // Files over MCP (review 0.46): a PDF holds names, addresses, invoices and goes through the assistant to its provider.
+        // Only a tool made for it (maxFileBytes) hands one over, a PDF from the disk up to its size; every other tool refuses
+        // an answer that is a file instead of reading it into memory (the endpoints of files are in McpParityTest::NOT_FOR_MCP).
         $type = strtolower((string) $response->headers->get('Content-Type'));
         if ($response instanceof BinaryFileResponse || $response instanceof StreamedResponse
             || ($type !== '' && ! str_contains($type, 'json') && ! str_starts_with($type, 'text/'))) {
-            return Response::error('The API answered with a file. Files are not given over MCP: the human downloads it in the admin interface or via REST.');
+            return $this->file($response, $type);
         }
         $body = (string) $response->getContent();
         if ($response->getStatusCode() >= 400) {
@@ -149,6 +156,28 @@ abstract class ApiTool extends Tool
         }
 
         return Response::text($body);
+    }
+
+    /**
+     * An answer of the API that is a file: as base64 in JSON for a tool made for it (a tool answer cannot carry a blob,
+     * laravel/mcp refuses it), only a PDF from the disk and only up to maxFileBytes; otherwise an error.
+     *
+     * @param  \Symfony\Component\HttpFoundation\Response  $response
+     */
+    private function file($response, string $type): Response
+    {
+        if ($this->maxFileBytes <= 0 || ! $response instanceof BinaryFileResponse || ! str_starts_with($type, 'application/pdf')) {
+            return Response::error('The API answered with a file. This tool does not give files over MCP: the human downloads it in the admin interface or via REST.');
+        }
+        $path = $response->getFile()->getPathname();
+        $size = (int) filesize($path);
+        if ($size > $this->maxFileBytes) {
+            return Response::error('The file has '.round($size / 1048576, 1).' MB, more than MCP hands over ('.intdiv($this->maxFileBytes, 1048576).' MB): download it via REST or in the admin interface.');
+        }
+        $body = (string) file_get_contents($path);
+        $name = preg_match('/filename="?([^";]+)"?/', (string) $response->headers->get('Content-Disposition'), $m) === 1 ? $m[1] : 'file.pdf';
+
+        return Response::json(['data' => ['file_name' => $name, 'content_type' => 'application/pdf', 'size' => strlen($body), 'base64' => base64_encode($body)]]);
     }
 
     /**

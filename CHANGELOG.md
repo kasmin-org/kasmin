@@ -25,9 +25,9 @@ Theme of 0.46: **letters PDF in the background** (B10).
   `notification_events` gets `person_id` and `read_at`.
 - **REST and MCP:** `POST /letters/jobs` (`kind` letters or labels, `ids`, `layout`, `start`; `201` done, `202` running),
   `GET /letters/jobs/{job}`, `POST /letters/jobs/{job}/continue`, `GET /letters/jobs/{job}/download` (`409` not ready, `410`
-  deleted); MCP `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf` – the file itself is not given over MCP (as
-  every PDF: names, addresses and invoices do not go through the assistant). Scopes `mail:read` or `finance:read` (labels also
-  `people:read`), checked in the REST layer; MCP passes the calls through (263 tools).
+  deleted); MCP `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as base64 in
+  the answer, at most 8 MB – a tool answer cannot carry a file; the PDF then goes to the provider of the assistant). Scopes `mail:read` or `finance:read` (labels also `people:read`), checked in
+  the REST layer; MCP passes the calls through (264 tools).
 - **Webhoster limits:** 120 letters with their invoices in the background – each block 8 s and 62 MB of 128, a request with the
   time budget (two blocks) 17 s and 63 MB.
 
@@ -46,8 +46,9 @@ Theme of 0.46: **letters PDF in the background** (B10).
 ### Fixed
 
 - The message "N letters have no address" showed both forms of the plural.
-- An MCP tool refuses every answer of the API that is a file (before, a PDF would have been passed on as a blob); no tool
-  points at a file of the API.
+- MCP and files: only `download_letters_pdf` hands over a file (a PDF, up to 8 MB); every other tool refuses an answer of the
+  API that is a file instead of reading it into memory (before, a PDF would have been passed on as a blob, which laravel/mcp
+  refuses; no other tool points at a file of the API).
 
 ## [0.45.1] - 2026-12-01
 

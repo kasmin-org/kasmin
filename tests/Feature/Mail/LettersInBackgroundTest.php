@@ -5,6 +5,7 @@ namespace Tests\Feature\Mail;
 use App\Filament\Resources\Letters\Pages\ListLetters;
 use App\Filament\Resources\Letters\Widgets\PrintJobsWidget;
 use App\Livewire\NotificationBell;
+use App\Mcp\Tools\DownloadLettersPdf;
 use App\Mcp\Tools\GetLettersPdf;
 use App\Models\ApiToken;
 use App\Models\AuditEvent;
@@ -23,6 +24,7 @@ use App\Support\Mail\Labels;
 use App\Support\Mail\Letters;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
+use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -452,7 +454,7 @@ class LettersInBackgroundTest extends TestCase
         $this->withToken($token)->get('/api/v1/letters/jobs/'.$id.'/download')->assertStatus(410);
     }
 
-    public function test_mcp_passes_start_status_and_continue_through_to_rest_but_not_the_file(): void
+    public function test_mcp_passes_start_status_continue_and_download_through_to_rest(): void
     {
         $this->letters(3);
         $mcp = ApiToken::issue($this->admin, 'assistant', ['mail:read'], true)['plain'];
@@ -467,14 +469,13 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame(['running', 2, 2], [$job['status'] ?? null, $job['block'] ?? null, $job['blocks'] ?? null]);
         $this->assertSame('running', $call('get_letters_pdf', ['id' => $job['id']])['data']['status'] ?? null);
         $this->assertSame('done', $call('continue_letters_pdf', ['id' => $job['id']])['data']['status'] ?? null);
+        $file = $call('download_letters_pdf', ['id' => $job['id']])['data'] ?? [];
+        $this->assertSame(['letters-2027-03-01.pdf', 'application/pdf'], [$file['file_name'] ?? null, $file['content_type'] ?? null]);
+        $this->assertSame(3, self::pages((string) base64_decode((string) ($file['base64'] ?? ''), true)));
         $this->assertSame('mcp', PrintJob::query()->sole()->channel);
 
-        // The file is never given over MCP (review 0.46): there is no tool for it, and an API answer that is a file is refused
-        // by every tool (the guard behind McpParityTest::NOT_FOR_MCP), not passed on as a blob or base64.
-        $unknown = $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
-            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'download_letters_pdf', 'arguments' => ['id' => $job['id']]]]);
-        $this->assertStringNotContainsString('%PDF', (string) $unknown->getContent());
-        $this->assertStringNotContainsString('base64', (string) $unknown->getContent());
+        // Review 0.46: only download_letters_pdf hands over a file, and only up to its size; every other tool refuses an API
+        // answer that is a file (the guard behind McpParityTest::NOT_FOR_MCP), not passing it on as a blob or base64.
         $outer = request();
         $this->app->instance('request', Request::create('/mcp', 'POST', [], [], [], ['HTTP_AUTHORIZATION' => 'Bearer '.$mcp]));
         ApiContext::set(ApiToken::query()->where('mcp', true)->sole(), true);
@@ -484,8 +485,14 @@ class LettersInBackgroundTest extends TestCase
                 $answer = $call->invoke(new GetLettersPdf, 'GET', $path, []);
                 $this->assertInstanceOf(McpResponse::class, $answer);
                 $this->assertTrue($answer->isError(), $path);
-                $this->assertStringContainsString('Files are not given over MCP', (string) $answer->content(), $path);
+                $this->assertStringContainsString('does not give files over MCP', (string) $answer->content(), $path);
             }
+            $small = new DownloadLettersPdf;
+            (new \ReflectionProperty(DownloadLettersPdf::class, 'maxFileBytes'))->setValue($small, 1000);
+            $answer = (new \ReflectionMethod(DownloadLettersPdf::class, 'call'))->invoke($small, 'GET', '/letters/jobs/'.$job['id'].'/download', []);
+            $this->assertInstanceOf(McpResponse::class, $answer);
+            $this->assertTrue($answer->isError());
+            $this->assertStringContainsString('more than MCP hands over', (string) $answer->content());
         } finally {
             ApiContext::set(null);
             $this->app->instance('request', $outer);
@@ -639,7 +646,7 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame('running', $running->status);
         Storage::disk('local')->assertExists((string) $done->file);
 
-        app(\App\Support\Privacy\Privacy::class)->anonymise($this->kim, 'asked for it');
+        app(Privacy::class)->anonymise($this->kim, 'asked for it');
         $this->assertSame(['expired', null], [$done->refresh()->status, $done->file]);
         Storage::disk('local')->assertMissing('print-jobs/'.$done->id);
         $this->assertSame('failed', $running->refresh()->status);

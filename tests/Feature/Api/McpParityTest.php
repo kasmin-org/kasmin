@@ -146,7 +146,7 @@ class McpParityTest extends TestCase
         'finance:read' => ['list_organisations', 'get_organisation'],
         'finance:write' => ['create_organisation', 'update_organisation', 'delete_organisation'],
         'mail:read' => ['list_letters', 'start_letters_pdf', 'get_letters_pdf', 'continue_letters_pdf', 'download_letters_pdf'], // 0.46: PDF in the background
-        'mail:write' => ['mark_letters_printed'],
+        'mail:write' => ['mark_letters_printed', 'mark_letters_pdf_printed'], // 0.46.1: the letters of a PDF in the background
     ];
 
     /**
@@ -369,7 +369,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(87, $new);
-        $this->assertCount(264, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF
+        $this->assertCount(265, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -744,7 +744,9 @@ class McpParityTest extends TestCase
         $this->assertContains('start_letters_pdf', $finance);
         $this->assertContains('download_letters_pdf', $finance);
         $this->assertContains('mark_letters_printed', $finance);
+        $this->assertContains('mark_letters_pdf_printed', $finance);
         $this->assertNotContains('mark_letters_printed', $this->listed($this->token(['finance:read'])));
+        $this->assertNotContains('mark_letters_pdf_printed', $this->listed($this->token(['finance:read', 'mail:read'])));
         // The address book is part of the invoicing: also without the accounting.
         Settings::set('use_accounting', '0');
         $this->assertContains('list_organisations', $this->listed($this->token(['finance:read'])));

@@ -111,14 +111,15 @@ class LetterResource extends Resource
     }
 
     /**
-     * The download of the letters: one PDF; marked as printed if asked (and allowed).
+     * The download of the letters: one PDF; marked as printed if asked (and allowed). More than 40 letters are made in the
+     * background and never marked by themselves (0.46.1): the button "Mark as printed" next to their download does it.
      *
      * @param  Collection<int, OutgoingMail>  $letters
      */
     public static function download(Collection $letters, bool $mark, ?Component $livewire = null): ?StreamedResponse
     {
         if (PrintJobs::inBackground($letters->count())) {
-            return self::inBackground('letters', $letters, ['mark' => $mark && self::mayMark()], $livewire); // 0.46
+            return self::inBackground('letters', $letters, [], $livewire); // 0.46
         }
         try {
             $pdf = app(Letters::class)->pdf($letters);
@@ -169,7 +170,7 @@ class LetterResource extends Resource
      * labels, a fast server): downloaded at once.
      *
      * @param  Collection<int, OutgoingMail>  $letters
-     * @param  array{mark?: bool, layout?: string, start?: int}  $options
+     * @param  array{layout?: string, start?: int}  $options
      */
     public static function inBackground(string $kind, Collection $letters, array $options, ?Component $livewire = null): ?StreamedResponse
     {
@@ -189,9 +190,7 @@ class LetterResource extends Resource
         }
         $file = $job->file;
         if ($job->status === 'done' && $file !== null) {
-            $person = auth()->user();
-            app(PrintJobs::class)->markOnDownload($job, $person instanceof Person ? $person : null, self::mayMark());
-            self::skippedNotice($job);
+            self::skippedNotice($job); // marked as printed with the button next to the job (0.46.1), not by the download
 
             return Storage::disk('local')->download($file, PrintJobs::fileName($job), ['Content-Type' => 'application/pdf']);
         }
@@ -199,6 +198,17 @@ class LetterResource extends Resource
             ->body(__('letters.jobs.started_hint'))->info()->persistent()->send();
 
         return null;
+    }
+
+    /**
+     * "Then mark them as printed" for a PDF made at once (up to 40 letters, a Livewire action: POST with its token). More
+     * letters are made in the background and marked with the button next to their download (0.46.1) – the hint says so.
+     */
+    public static function markToggle(?int $count = null): Toggle
+    {
+        return Toggle::make('mark')->label(__('letters.mark_after'))->default(true)
+            ->visible(fn () => self::mayMark() && ($count === null || ! PrintJobs::inBackground($count)))
+            ->helperText(fn () => $count === null ? __('letters.jobs.mark_background', ['max' => Letters::$perPdf]) : null);
     }
 
     /** How many letters of a finished job had no address (they stay in the queue). */
@@ -266,7 +276,7 @@ class LetterResource extends Resource
                 ->action(fn (OutgoingMail $record) => self::download(collect([$record]), false)),
         ])->toolbarActions([
             BulkAction::make('print')->label(__('letters.pdf'))->icon('heroicon-o-printer')
-                ->schema([Toggle::make('mark')->label(__('letters.mark_after'))->default(true)->visible(fn () => self::mayMark())])
+                ->schema([self::markToggle()])
                 ->action(fn (Collection $records, array $data, Component $livewire) => self::download(self::ordered($records), (bool) ($data['mark'] ?? false), $livewire)),
             BulkAction::make('labels')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->schema(self::labelFields())
                 ->action(fn (Collection $records, array $data, Component $livewire) => self::labels(self::ordered($records), $data, $livewire)),

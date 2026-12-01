@@ -158,7 +158,7 @@ class LettersInBackgroundTest extends TestCase
         }
     }
 
-    public function test_the_page_makes_the_pdf_in_blocks_polls_offers_the_download_and_marks_on_the_first_download(): void
+    public function test_the_page_makes_the_pdf_in_blocks_polls_and_offers_the_download(): void
     {
         $ids = $this->letters(5);
         $this->actAs($this->admin);
@@ -178,17 +178,13 @@ class LettersInBackgroundTest extends TestCase
         $this->assertSame(5, count($job->stats['printed'] ?? []));
         $this->assertTrue($job->expires_at?->eq(now()->addHours(PrintJobs::KEEP_HOURS)));
 
-        // One file with every letter; the letters are still waiting until somebody downloads it.
+        // One file with every letter; the letters are still waiting: the download marks nothing (0.46.1, the button does).
         $this->assertSame(5, Letters::waiting()->count());
         $download = $this->get(route('admin.print-jobs.download', $job))->assertOk()->assertDownload('letters-2027-03-01.pdf');
         $pdf = (string) $download->streamedContent();
         $this->assertStringStartsWith('%PDF-', $pdf);
         $this->assertSame(5, self::pages($pdf), 'one page per letter, in one file');
-        $this->assertSame(0, Letters::waiting()->count(), 'marked as printed with the first download');
-        // A second download marks nothing again (a letter put back in between stays where it is).
-        app(Letters::class)->unmark([$ids[0]]);
-        $this->get(route('admin.print-jobs.download', $job))->assertOk();
-        $this->assertSame(1, Letters::waiting()->count());
+        $this->assertSame(5, Letters::waiting()->count());
     }
 
     public function test_the_cron_job_and_rest_go_on_with_a_job_of_the_page_and_the_starter_is_notified_at_the_bell(): void
@@ -256,10 +252,11 @@ class LettersInBackgroundTest extends TestCase
         Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true])->assertFileDownloaded();
         $job->refresh();
         $this->assertSame(1, PrintJob::query()->count(), 'a second person: the same job');
-        $this->assertSame([[$board->id], true], [$job->watchers, $job->options['mark'] ?? null]);
-        Livewire::test(PrintJobsWidget::class)->assertSee('Letters PDF (5 letters)');
-        // That click made the last block and the file: downloaded at once (and marked, as asked); both are told at the bell.
-        $this->assertSame(0, Letters::waiting()->count());
+        $this->assertSame([$board->id], $job->watchers);
+        Livewire::test(PrintJobsWidget::class)->assertSee('Letters PDF (5 letters)')->assertSee('Mark as printed');
+        // That click made the last block and the file: downloaded at once, marked by nobody (0.46.1: only the button marks,
+        // by who presses it – question 9 of the review list); both are told at the bell.
+        $this->assertSame(5, Letters::waiting()->count());
 
         $this->assertSame('done', $job->refresh()->status);
         $this->assertEqualsCanonicalizing([$this->admin->id, $board->id], NotificationEvent::query()->pluck('person_id')->map(fn ($id) => (int) $id)->all(), 'who asked as well is told too');
@@ -651,5 +648,119 @@ class LettersInBackgroundTest extends TestCase
         Storage::disk('local')->assertMissing('print-jobs/'.$done->id);
         $this->assertSame('failed', $running->refresh()->status);
         Storage::disk('local')->assertMissing('print-jobs/'.$running->id);
+    }
+
+    // Review after 0.46.0 (hotfix 0.46.1): marking by a button (POST) instead of on the first download (question 8B).
+
+    /** A finished letters PDF of the page with $n letters to Kim, started by the administrator. */
+    private function finishedJob(int $n): PrintJob
+    {
+        $this->letters($n);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true]);
+        $job = PrintJob::query()->latest('id')->firstOrFail();
+        while ($job->status === PrintJobs::RUNNING) {
+            $job = app(PrintJobs::class)->continue($job);
+        }
+        $this->assertSame('done', $job->status);
+
+        return $job;
+    }
+
+    public function test_the_download_link_marks_nothing_the_button_marks_exactly_the_letters_of_the_file_once(): void
+    {
+        $job = $this->finishedJob(5);
+        $ids = $job->mail_ids;
+        $this->assertSame([], (array) $job->options, 'no "mark" any more at the start');
+        // A foreign page or mail that makes the browser of a logged-in person open the download link: nothing is marked.
+        $this->get(route('admin.print-jobs.download', $job))->assertOk();
+        $this->get(route('admin.print-jobs.download', $job))->assertOk();
+        $this->assertSame(5, Letters::waiting()->count(), 'GET marks nothing');
+
+        // Meanwhile: a new letter in the queue (not in the file), one of the file marked by somebody else, one deleted.
+        $added = $this->letters(1)[0];
+        $other = $this->role('letter_clerk', ['mailings' => 'edit']);
+        app(Letters::class)->markPrinted([$ids[1]], $other);
+        OutgoingMail::query()->whereKey($ids[4])->delete();
+
+        // The button: a Livewire call (POST with the token of the page), after the confirmation.
+        $this->actAs($this->admin);
+        Livewire::test(PrintJobsWidget::class)->assertSee('Mark as printed')->assertSeeHtml('wire:confirm')
+            ->call('markPrinted', $job->id)->assertNotified('3 letters marked as printed')
+            ->assertDontSeeHtml('wire:click="markPrinted')->assertSee('Marked as printed on');
+        $printed = OutgoingMail::query()->whereKey($ids)->pluck('printed_by_id', 'id')->map(fn ($id) => (int) $id)->all();
+        $this->assertSame([$ids[0] => $this->admin->id, $ids[1] => $other->id, $ids[2] => $this->admin->id, $ids[3] => $this->admin->id], $printed, 'by who pressed it; the one marked before stays as it was');
+        $this->assertSame([$added], Letters::waiting()->pluck('id')->map(fn ($id) => (int) $id)->all(), 'the letter added since stays in the queue');
+        $this->assertNotNull($job->refresh()->stats['marked_at'] ?? null);
+
+        // Idempotent: a second press (a double click, a second person) marks nothing, also after a letter was put back.
+        app(Letters::class)->unmark([$ids[0]]);
+        Livewire::test(PrintJobsWidget::class)->call('markPrinted', $job->id)->assertNotified(__('letters.jobs.mark_already', ['at' => now()->isoFormat('L LT')]));
+        $this->assertSame('print', OutgoingMail::query()->findOrFail($ids[0])->status);
+    }
+
+    public function test_only_who_may_mark_and_see_every_letter_presses_the_button_and_only_for_a_finished_letters_pdf(): void
+    {
+        $job = $this->finishedJob(3);
+        // May see the letters but not mark them: no button, and the call is refused.
+        $reader = $this->role('letter_reader', ['mailings' => 'view']);
+        $this->actAs($reader);
+        $this->get(route('admin.print-jobs.download', $job))->assertOk();
+        Livewire::test(PrintJobsWidget::class)->call('markPrinted', $job->id)->assertForbidden();
+        // May mark letters about invoices only (finance): the file holds other letters.
+        $treasurer = $this->role('cashier', ['finance' => 'edit']);
+        $this->actAs($treasurer);
+        Livewire::test(PrintJobsWidget::class)->call('markPrinted', $job->id)->assertForbidden();
+        $this->assertSame(3, Letters::waiting()->count());
+
+        // Address labels and a PDF still being made are not marked.
+        $this->actAs($this->admin);
+        $labels = PrintJob::query()->create(['kind' => 'labels', 'status' => 'done', 'mail_ids' => $job->mail_ids, 'stats' => ['printed' => $job->mail_ids], 'blocks' => 1, 'done' => 1, 'channel' => 'page', 'created_by_id' => $this->admin->id, 'finished_at' => now(), 'expires_at' => now()->addDay()]);
+        $running = PrintJob::query()->create(['kind' => 'letters', 'status' => 'running', 'mail_ids' => $job->mail_ids, 'stats' => ['printed' => $job->mail_ids], 'blocks' => 2, 'done' => 1, 'channel' => 'page', 'created_by_id' => $this->admin->id]);
+        Livewire::test(PrintJobsWidget::class)->call('markPrinted', $labels->id)->assertNotified(__('letters.jobs.mark_only_letters'))
+            ->call('markPrinted', $running->id)->assertNotified(__('letters.jobs.mark_not_ready'));
+        $this->assertSame(3, Letters::waiting()->count());
+    }
+
+    public function test_rest_and_mcp_mark_the_letters_of_a_finished_pdf_with_a_call_of_their_own(): void
+    {
+        $ids = $this->letters(3);
+        $write = ApiToken::issue($this->admin, 'script', ['mail:read', 'mail:write'])['plain'];
+        $read = ApiToken::issue($this->admin, 'reader', ['mail:read'])['plain'];
+        $finance = ApiToken::issue($this->admin, 'finance', ['finance:read', 'finance:write'])['plain'];
+        $id = (int) $this->withToken($write)->postJson('/api/v1/letters/jobs')->assertStatus(202)->json('data.id');
+        $this->withToken($write)->postJson('/api/v1/letters/jobs/'.$id.'/printed')->assertStatus(409)->assertJsonPath('data.status', 'running');
+        $this->withToken($write)->postJson('/api/v1/letters/jobs/'.$id.'/continue')->assertOk()->assertJsonPath('data.marked_at', null);
+        $this->withToken($write)->get('/api/v1/letters/jobs/'.$id.'/download')->assertOk();
+        $this->assertSame(3, Letters::waiting()->count(), 'the download marks nothing');
+
+        $this->withToken($read)->postJson('/api/v1/letters/jobs/'.$id.'/printed')->assertForbidden();
+        $this->withToken($finance)->postJson('/api/v1/letters/jobs/'.$id.'/printed')->assertNotFound(); // letters of a mailing
+        $added = $this->letters(1)[0];
+        $answer = $this->withToken($write)->postJson('/api/v1/letters/jobs/'.$id.'/printed')->assertOk();
+        $this->assertSame([3, false, 1, $ids], [$answer->json('data.changed'), $answer->json('data.already_marked'), $answer->json('data.waiting'), $answer->json('data.job.printed_ids')]);
+        $this->assertNotNull($answer->json('data.job.marked_at'));
+        $this->assertSame([$added], Letters::waiting()->pluck('id')->map(fn ($v) => (int) $v)->all());
+        $this->assertSame([$this->admin->id], OutgoingMail::query()->whereKey($ids)->pluck('printed_by_id')->unique()->map(fn ($v) => (int) $v)->values()->all());
+        // Called again: nothing more.
+        $again = $this->withToken($write)->postJson('/api/v1/letters/jobs/'.$id.'/printed')->assertOk();
+        $this->assertSame([0, true], [$again->json('data.changed'), $again->json('data.already_marked')]);
+
+        // MCP passes the call through: the same answer, the same refusals (the checks are in REST, on the token).
+        app(Letters::class)->unmark($ids);
+        $job = PrintJob::query()->findOrFail($id);
+        $job->forceFill(['stats' => array_diff_key((array) $job->stats, ['marked_at' => 1, 'marked' => 1])])->save();
+        $mcp = fn (string ...$scopes) => ApiToken::issue($this->admin, 'assistant', array_values($scopes), true)['plain'];
+        $call = fn (string $token) => $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'mark_letters_pdf_printed', 'arguments' => ['id' => $id]]]);
+        $refused = $call($mcp('mail:read'));
+        $this->assertTrue((bool) ($refused->json('error') ?? $refused->json('result.isError')), 'refused without mail:write');
+        $refused = $call($mcp('finance:read', 'finance:write'));
+        $this->assertTrue((bool) $refused->json('result.isError'), 'the letters of a mailing: not found, as in REST');
+        $this->assertStringContainsString('HTTP 404', (string) $refused->json('result.content.0.text'));
+        $this->assertSame(4, Letters::waiting()->count());
+        $marked = (array) json_decode((string) $call($mcp('mail:read', 'mail:write'))->assertOk()->json('result.content.0.text'), true);
+        $this->assertSame([3, false], [$marked['data']['changed'] ?? null, $marked['data']['already_marked'] ?? null]);
+        $this->assertSame([$added], Letters::waiting()->pluck('id')->map(fn ($v) => (int) $v)->all());
     }
 }

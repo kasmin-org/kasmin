@@ -58,6 +58,13 @@ return [
         'failed' => 'Das PDF konnte nicht erstellt werden.',
         'expired' => 'Die Datei wurde nach einem Tag gelöscht – starten Sie das PDF neu.',
         'download' => 'Herunterladen',
+        // 0.46.1: markieren per Knopf (POST) statt beim ersten Herunterladen (ein GET-Link).
+        'mark_confirm' => 'Die :count Briefe dieser Datei als gedruckt markieren? Markiert werden nur die Briefe in der Datei – nicht die, die seither zu „Zu drucken“ dazugekommen sind.',
+        'marked_at' => 'Am :at als gedruckt markiert.',
+        'mark_already' => 'Die Briefe dieser Datei wurden schon am :at als gedruckt markiert.',
+        'mark_only_letters' => 'Als gedruckt markiert werden nur die Briefe eines Briefe-PDFs, keine Adressetiketten.',
+        'mark_not_ready' => 'Die Briefe werden als gedruckt markiert, wenn das PDF fertig ist.',
+        'mark_background' => 'Mehr als :max Briefe (im Hintergrund erstellt): markieren mit dem Knopf „Als gedruckt markieren“ neben dem Download, nicht von selbst.',
         'background_hint' => 'Mehr als :max Briefe: Das PDF entsteht im Hintergrund in Blöcken zu :max und wird zu einer Datei zusammengefügt. Diese Seite zeigt den Fortschritt; die Glocke oben meldet, wenn es fertig ist, auch auf einer anderen Seite.',
         'started_letters' => 'Das PDF mit :count Briefen wird im Hintergrund erstellt (:blocks Blöcke).',
         'started_labels' => 'Die Adressetiketten von :count Briefen werden im Hintergrund erstellt (:blocks Blöcke).',

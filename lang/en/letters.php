@@ -58,6 +58,13 @@ return [
         'failed' => 'The PDF could not be made.',
         'expired' => 'The file was deleted after a day – start the PDF again.',
         'download' => 'Download',
+        // 0.46.1: marking by a button (POST) instead of on the first download (a GET link).
+        'mark_confirm' => 'Mark the :count letters of this file as printed? Only the letters in the file are marked – not those added to “To print” since.',
+        'marked_at' => 'Marked as printed on :at.',
+        'mark_already' => 'The letters of this file were already marked as printed on :at.',
+        'mark_only_letters' => 'Only the letters of a letters PDF are marked as printed, not address labels.',
+        'mark_not_ready' => 'The letters are marked as printed when the PDF is ready.',
+        'mark_background' => 'More than :max letters (made in the background): marked with the button “Mark as printed” next to the download, not by themselves.',
         'background_hint' => 'More than :max letters: the PDF is made in the background in blocks of :max and joined into one file. This page shows how far it is; the bell at the top tells you when it is ready, also on another page.',
         'started_letters' => 'The PDF of :count letters is being made in the background (:blocks blocks).',
         'started_labels' => 'The address labels of :count letters are being made in the background (:blocks blocks).',

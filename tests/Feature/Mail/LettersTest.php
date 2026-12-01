@@ -4,6 +4,7 @@ namespace Tests\Feature\Mail;
 
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Letters\Pages\ListLetters;
+use App\Filament\Resources\Letters\Widgets\PrintJobsWidget;
 use App\Filament\Resources\People\Pages\CreatePerson;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Models\ApiToken;
@@ -336,6 +337,8 @@ class LettersTest extends TestCase
         $job = PrintJob::query()->sole();
         $this->assertSame(['done', 2], [$job->status, $job->blocks]);
         $this->get(route('admin.print-jobs.download', $job))->assertOk()->assertDownload();
+        $this->assertSame(3, Letters::waiting()->count(), 'the download marks nothing (0.46.1)');
+        Livewire::test(PrintJobsWidget::class)->call('markPrinted', $job->id)->assertNotified('3 letters marked as printed');
         $this->assertSame(0, Letters::waiting()->count(), 'all three are printed, in one file');
     }
 

@@ -41,6 +41,10 @@ use Throwable;
  *   see all its letters; it is deleted KEEP_HOURS after it was finished (the job stays in the list as "expired").
  * - Who started the job on the page – and who asked for the same selection while it ran – gets a notification at the bell
  *   when it is done or failed, if it was not done in the request that started it.
+ * - Nothing is marked by itself (0.46.1, decision of the product owner): the letters of the file are marked as printed with
+ *   the button "Mark as printed" (POST) or POST /letters/jobs/{id}/printed – by who presses it, exactly the letters in the
+ *   file, once. Before, the first download marked them: a GET link that a foreign page or mail could make a logged-in person
+ *   open.
  *
  * Address labels are light (200 in about 1 s): their blocks are whole sheets of at most Labels::$perPdf labels, so that the
  * sheets of the file are full except the last one.
@@ -77,7 +81,7 @@ class PrintJobs
      * job of the same selection – and works on it within the time budget.
      *
      * @param  Collection<int, OutgoingMail>  $letters
-     * @param  array{mark?: bool, layout?: string, start?: int}  $options
+     * @param  array{layout?: string, start?: int}  $options
      */
     public function start(string $kind, Collection $letters, array $options = [], ?TimeBudget $budget = new TimeBudget): PrintJob
     {
@@ -95,7 +99,7 @@ class PrintJobs
             $layout = array_key_exists($layout, Labels::LAYOUTS) ? $layout : '3x8';
             $options = ['layout' => $layout, 'start' => max(1, min(Labels::perSheet($layout), (int) ($options['start'] ?? 1)))];
         } else {
-            $options = ['mark' => (bool) ($options['mark'] ?? false)];
+            $options = []; // nothing is marked by itself (0.46.1): the button "Mark as printed" after the download
         }
         if ($ids === []) {
             throw new RuntimeException((string) __($kind === 'labels' ? 'letters.labels.none' : 'letters.nothing'));
@@ -122,7 +126,7 @@ class PrintJobs
             throw new RuntimeException('The print job could not be started; try again.');
         }
         if ($job->id !== $this->starting) {
-            $this->join($job, $person, (bool) ($options['mark'] ?? false));
+            $this->join($job, $person);
         }
         try {
             return $this->continue($job, $budget);
@@ -137,20 +141,19 @@ class PrintJobs
         return PrintJob::query()->where('running_key', $key)->where('status', self::RUNNING)->first();
     }
 
-    /** Somebody asks for the same selection while the job runs: told as well when it is done; "mark" is kept if asked. */
-    private function join(PrintJob $job, ?Person $person, bool $mark): void
+    /** Somebody asks for the same selection while the job runs: told as well when it is done. */
+    private function join(PrintJob $job, ?Person $person): void
     {
-        DB::transaction(function () use ($job, $person, $mark) {
+        if ($person === null) {
+            return;
+        }
+        DB::transaction(function () use ($job, $person) {
             $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
             $watchers = array_map('intval', (array) $fresh->watchers);
-            if ($person !== null && $person->id !== $fresh->created_by_id && ! in_array($person->id, $watchers, true)) {
+            if ($person->id !== $fresh->created_by_id && ! in_array($person->id, $watchers, true)) {
                 $watchers[] = $person->id;
+                $fresh->forceFill(['watchers' => $watchers])->save();
             }
-            $options = (array) $fresh->options;
-            if ($mark && $fresh->kind === 'letters') {
-                $options['mark'] = true;
-            }
-            $fresh->forceFill(['watchers' => $watchers, 'options' => $options])->save();
         });
     }
 
@@ -583,25 +586,38 @@ class PrintJobs
     }
 
     /**
-     * The letters of the file are marked as printed when it is downloaded on the page the first time, if the job was started
-     * with "Then mark them as printed" and the person may mark letters. Returns how many were marked.
+     * Marks the letters of the file as printed (0.46.1): the button "Mark as printed" on the page "To print" (POST, after the
+     * download) and POST /letters/jobs/{id}/printed. Exactly the letters in the file (stats.printed) that still wait to be
+     * printed: letters added to the queue since are not in the file and stay; letters deleted or marked since are left as they
+     * are. Once per file: a second press – a double click, a second person, the API called again – marks nothing, also when
+     * letters were put back into the queue meanwhile (a paper jam). The letters count as printed by who pressed it. Only a
+     * finished file (also after it was deleted: the letters may have been printed); the caller checks the rights.
+     *
+     * @return array{changed: int, already: bool}
      */
-    public function markOnDownload(PrintJob $job, ?Person $by, bool $mayMark): int
+    public function markPrinted(PrintJob $job, ?Person $by): array
     {
-        if ($job->kind !== 'letters' || ! (bool) ($job->options['mark'] ?? false) || ! $mayMark) {
-            return 0;
+        if ($job->kind !== 'letters') {
+            throw new RuntimeException((string) __('letters.jobs.mark_only_letters'));
         }
 
-        return DB::transaction(function () use ($job, $by) {
+        return DB::transaction(function () use ($job, $by): array {
             $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
-            $stats = (array) $fresh->stats;
-            if (isset($stats['marked_at'])) {
-                return 0; // once: a second download marks nothing (letters put back in the meantime stay where they are)
+            if (! in_array($fresh->status, ['done', 'expired'], true)) {
+                throw new RuntimeException((string) __('letters.jobs.mark_not_ready'));
             }
-            $stats['marked_at'] = now()->toIso8601String();
-            $fresh->forceFill(['stats' => $stats])->save();
+            $stats = (array) $fresh->stats;
+            $already = isset($stats['marked_at']);
+            $count = 0;
+            if (! $already) {
+                $count = app(Letters::class)->markPrinted(array_map('intval', (array) ($stats['printed'] ?? [])), $by);
+                $stats['marked_at'] = now()->toIso8601String();
+                $stats['marked'] = $count;
+                $fresh->forceFill(['stats' => $stats])->save();
+            }
+            $job->setRawAttributes($fresh->getAttributes(), true);
 
-            return app(Letters::class)->markPrinted(array_map('intval', (array) ($stats['printed'] ?? [])), $by);
+            return ['changed' => $count, 'already' => $already];
         });
     }
 
@@ -624,7 +640,7 @@ class PrintJobs
             'id' => $job->id, 'kind' => $job->kind, 'status' => $job->status, 'block' => min($job->blocks, $job->done + ($job->status === self::RUNNING ? 1 : 0)),
             'blocks' => $job->blocks, 'selected' => count($job->mail_ids), 'letters' => (int) ($stats['letters'] ?? 0), 'without_address' => (int) ($stats['without_address'] ?? 0),
             'pages' => $stats['pages'] ?? null, 'size' => $job->size, 'options' => (array) $job->options, 'printed_ids' => array_map('intval', (array) ($stats['printed'] ?? [])),
-            'error' => $job->error, 'created_at' => $job->created_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
+            'marked_at' => $stats['marked_at'] ?? null, 'error' => $job->error, 'created_at' => $job->created_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
             'expires_at' => $job->status === 'done' ? $job->expires_at?->toIso8601String() : null,
         ];
     }

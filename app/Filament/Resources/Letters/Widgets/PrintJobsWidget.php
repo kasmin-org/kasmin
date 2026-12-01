@@ -6,14 +6,19 @@ use App\Filament\Resources\Letters\LetterResource;
 use App\Models\Person;
 use App\Models\PrintJob;
 use App\Support\Mail\PrintJobs;
+use Filament\Notifications\Notification;
 use Filament\Widgets\Widget;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Livewire\Attributes\On;
+use RuntimeException;
 
 /**
  * The letters PDFs in the background on the page "To print" (0.46): "PDF is being made … (block 2 of 3)", then the
  * download. While one of them runs, the widget asks by itself every few seconds (Livewire poll, no websocket) and makes the
- * next block itself – with the page open, a PDF of 120 letters is ready in about half a minute.
+ * next block itself – with the page open, a PDF of 120 letters is ready in about half a minute. A finished letters PDF has the
+ * button "Mark as printed" next to its download (0.46.1): a Livewire call (POST with the token of the page), never the
+ * download link.
  */
 class PrintJobsWidget extends Widget
 {
@@ -44,6 +49,28 @@ class PrintJobsWidget extends Widget
         }
     }
 
+    /**
+     * The button "Mark as printed" (0.46.1): the letters of the file, by who presses it – who may mark letters and see every
+     * letter of the file (the rights of the download). Once per file; the job is named by the page, so it is checked here.
+     */
+    public function markPrinted(int $job): void
+    {
+        $person = auth()->user();
+        $model = PrintJob::query()->find($job);
+        abort_unless($person instanceof Person && $model !== null && LetterResource::mayMark() && PrintJobs::maySee($model, LetterResource::seesAll()), 403);
+        try {
+            $result = app(PrintJobs::class)->markPrinted($model, $person);
+        } catch (RuntimeException $e) {
+            Notification::make()->title($e->getMessage())->warning()->send();
+
+            return;
+        }
+        $at = Carbon::parse((string) ($model->stats['marked_at'] ?? now()->toIso8601String()))->isoFormat('L LT');
+        $result['already']
+            ? Notification::make()->title(__('letters.jobs.mark_already', ['at' => $at]))->warning()->send()
+            : Notification::make()->title(trans_choice('letters.marked', $result['changed'], ['count' => $result['changed']]))->success()->send();
+    }
+
     /** @return Collection<int, PrintJob> */
     private function jobs(): Collection
     {
@@ -57,6 +84,7 @@ class PrintJobsWidget extends Widget
     {
         $jobs = $this->jobs();
 
-        return ['jobs' => $jobs->sortByDesc('id')->values(), 'polling' => $jobs->contains(fn (PrintJob $job) => $job->status === PrintJobs::RUNNING), 'seconds' => self::POLL_SECONDS];
+        return ['jobs' => $jobs->sortByDesc('id')->values(), 'polling' => $jobs->contains(fn (PrintJob $job) => $job->status === PrintJobs::RUNNING), 'seconds' => self::POLL_SECONDS,
+            'mayMark' => LetterResource::mayMark()];
     }
 }

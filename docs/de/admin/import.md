@@ -47,8 +47,8 @@ Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000
   (*Fehlgeschlagen*, der Fehler steht in der Liste): Was er importiert hat, wird entfernt, der Rest nicht mehr importiert.
 - **Jeder Block läuft mit den Rechten dessen, der den Import gestartet hat** – der Person auf der Importseite oder des Tokens
   von REST und MCP –, auch die Blöcke, die der Cronjob importiert. Ein Stammdatenfeld, das Sie nicht ändern dürfen, bleibt in
-  jeder Zeile abgelehnt. Darf diese Person keine Personen mehr ändern (oder ist der Token widerrufen, abgelaufen oder ohne
-  `import:write`), bleibt der Import als *Fehlgeschlagen* stehen.
+  jeder Zeile abgelehnt. Darf diese Person keine Personen mehr ändern (oder ist der Token widerrufen oder abgelaufen), bleibt
+  der Import als *Fehlgeschlagen* stehen.
 - **Ein Block, den der Server dreimal abbricht** (Zeit- oder Speichergrenze des Hosters, der Block wird nie fertig), beendet
   den Import als *Fehlgeschlagen*, damit seine Zeilen nicht ewig warten. Ein Fehler der Datenbank steht nur mit seinem Code da
   (`Database error (SQLSTATE …)`), nie mit den Werten der Zeile.

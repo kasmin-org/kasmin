@@ -46,7 +46,7 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
   shown in the list): what it imported is removed, the rest is not imported any more.
 - **Every block runs with the rights of who started the import** – the person on the import page, or the token of REST and
   MCP – also the blocks the cron job imports. A custom field you may not change stays refused in every row. If that person
-  may not change people any more (or the token is revoked, expired or lost `import:write`), the import stops as *Failed*.
+  may not change people any more (or the token is revoked or expired), the import stops as *Failed*.
 - **A block that the server stops three times** (time or memory limit of the hoster, the block is never finished) ends the
   import as *Failed*, so that its rows do not wait for ever. An error of the database is shown with its code only
   (`Database error (SQLSTATE …)`), never with the values of the row.

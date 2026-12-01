@@ -157,7 +157,9 @@ class PeopleImporter
             'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
             'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []],
             // Personal data only until the import is done (MI09): encrypted, removed with the last block.
-            'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'without_family' => 0, 'mcp' => ApiContext::viaMcp()],
+            'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'without_family' => 0,
+                // for the audit log of the blocks only (the way never decides anything)
+                'channel' => ApiContext::viaMcp() ? 'mcp' : 'api'],
         ]);
 
         return $this->continue($batch, $budget);
@@ -177,7 +179,7 @@ class PeopleImporter
         // Every block with the rights of who started the import (review 0.45): the person of the page or the token of REST
         // and MCP – also when the cron job or another request goes on with it. Without that, the rows of the cron job were
         // imported without any check of rights (custom fields of other areas, legal guardian over an administrative role).
-        $previous = [Auth::user(), ApiContext::token(), ApiContext::viaMcp()];
+        $previous = [Auth::user(), ApiContext::token(), ApiContext::viaMcp() ? 'mcp' : 'api'];
         try {
             return Triggers::muted(function () use ($batch, $budget) {
                 $batch->refresh();
@@ -204,7 +206,7 @@ class PeopleImporter
                 return $batch;
             });
         } finally {
-            ApiContext::set($previous[1], $previous[2]);
+            ApiContext::set($previous[1], $previous[2] === 'mcp');
             $previous[0] !== null ? Auth::setUser($previous[0]) : Auth::forgetUser();
             $lock->release();
         }
@@ -247,11 +249,11 @@ class PeopleImporter
         if ($batch->api_token_id !== null) {
             $token = ApiToken::query()->with('person')->find($batch->api_token_id);
             $owner = $token?->person;
-            if ($token === null || $owner === null || ! $token->isUsable() || ! $token->can('import:write')
-                || ($token->mcp && Settings::get('ai_processing', 'none') === 'none')) {
-                return 'The API token that started this import may not import any more (revoked, expired or without import:write).';
+            // Its scopes were checked when it started the import (import:write, or people:write for POST /people).
+            if ($token === null || $owner === null || ! $token->isUsable() || ($token->mcp && Settings::get('ai_processing', 'none') === 'none')) {
+                return 'The API token that started this import may not be used any more (revoked or expired).';
             }
-            ApiContext::set($token, (bool) (((array) $batch->pending)['mcp'] ?? false));
+            ApiContext::set($token, (((array) $batch->pending)['channel'] ?? 'api') === 'mcp');
             Auth::setUser($owner);
 
             return null;

@@ -327,4 +327,22 @@ class OneLegalGuardianTest extends TestCase
 
         return ApiToken::issue($user, 'test', $scopes)['plain'];
     }
+    public function test_texts_name_the_one_legal_guardian_of_a_child(): void
+    {
+        // Review after 0.44: texts of the interface and of MCP that still spoke of several legal guardians of one child, of
+        // their order or of a number of legal guardians per child.
+        $phrases = ['legal guardians of a child', 'legal guardians as emergency contacts', 'legal guardians per child', 'A other legal guardian',
+            'Has legal guardians', 'their legal guardians fill', 'keep seeing everything', 'hidden from the legal guardians',
+            'Erziehungsberechtigten eines Kindes', 'Erziehungsberechtigten als Notfallkontakte', 'Hat Erziehungsberechtigte\'', 'ihre Erziehungsberechtigten füllen',
+            'Erziehungsberechtigten sehen weiterhin', 'bleibt den Erziehungsberechtigten'];
+        $files = [...glob(base_path('lang/{de,en}/*.php'), GLOB_BRACE) ?: [], ...glob(app_path('Mcp/Tools/*.php')) ?: []];
+        foreach ($files as $file) {
+            $text = (string) file_get_contents($file);
+            foreach ($phrases as $phrase) {
+                $this->assertStringNotContainsString($phrase, $text, basename(dirname($file)).'/'.basename($file));
+            }
+        }
+        $this->assertSame('Legal guardian', __('calendar.attendance.columns.guardians'));
+        $this->assertSame('Erziehungsberechtigte Person', __('calendar.attendance.columns.guardians', [], 'de'));
+    }
 }

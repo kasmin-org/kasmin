@@ -161,6 +161,26 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertNull(app(Forms::class)->personOptions($this->sheet, $field, $sibling, $other)[0]['number']);
     }
 
+    public function test_co_insured_with_a_former_legal_guardian_becomes_another_person(): void
+    {
+        // Review after 0.44: Kim is co-insured with Robin; the administration makes Alex the legal guardian (or the upgrade made
+        // Robin an emergency contact). Confirming the sheet unchanged failed ("selected value is invalid") and the page showed
+        // no choice: Robin is no legal guardian any more. Robin stays the person Kim is co-insured with – as "another person".
+        [$user, $guardian, $child] = $this->family();
+        $url = '/portal/children/'.$child->public_id.'/forms/'.self::formId('safety_sheet');
+        $this->actingAs($user)->post($url, ['values' => ['co_insured_with' => ['person' => $guardian->public_id, 'number' => '1237010180']] + $this->answers()])->assertSessionHasNoErrors();
+
+        $alex = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Example', 'birth_date' => '1980-01-01']);
+        app(Guardianships::class)->change($child, $alex, 'test');
+        $this->assertSame(['name' => 'Robin Example', 'number' => '1237010180'], app(Forms::class)->prefill($this->sheet, $child)['co_insured_with']);
+
+        auth()->forgetUser();
+        $this->actingAs(self::loginAddress($alex->id, 'alex@example.org'));
+        $this->get($url)->assertOk()->assertSee('value="Robin Example"', false);
+        $this->post($url.'/confirm')->assertSessionHasNoErrors();
+        $this->assertSame(['name' => 'Robin Example', 'number' => '1237010180'], app(Forms::class)->current($this->sheet, $child)->values['co_insured_with'] ?? null);
+    }
+
     public function test_vaccination_years_accept_the_words_of_the_language(): void
     {
         [$user, $guardian, $child] = $this->family();

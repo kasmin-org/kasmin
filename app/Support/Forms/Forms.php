@@ -137,7 +137,9 @@ class Forms
     }
 
     /**
-     * Values to pre-fill: the current version, without fields that are not carried over once a new period starts.
+     * Values to pre-fill: the current version, without fields that are not carried over once a new period starts. A field
+     * "person" that names somebody who is no longer the legal guardian (a change, or the other legal guardian after the upgrade
+     * to 0.44) names that person as "another person" with its stored name: the choice offers the legal guardian only.
      *
      * @return array<string, mixed>
      */
@@ -148,10 +150,14 @@ class Forms
             return [];
         }
         $values = $current->values;
-        if ($this->status($form, $person) === 'expired') {
-            foreach ($form->fields as $field) {
-                if (! $field->carry_over) {
-                    unset($values[$field->key]);
+        $guardian = null;
+        foreach ($form->fields as $field) {
+            if ($this->status($form, $person) === 'expired' && ! $field->carry_over) {
+                unset($values[$field->key]);
+            } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
+                $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;
+                if ($values[$field->key]['person'] !== $guardian) {
+                    $values[$field->key] = array_filter(['name' => (string) ($values[$field->key]['name'] ?? ''), 'number' => $values[$field->key]['number'] ?? null], fn ($v) => $v !== null && $v !== '');
                 }
             }
         }

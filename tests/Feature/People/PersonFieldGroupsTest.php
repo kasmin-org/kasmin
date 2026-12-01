@@ -407,7 +407,8 @@ class PersonFieldGroupsTest extends TestCase
         $this->withToken($token)->putJson('/api/v1/forms/Kitchen sheet/definition', ['name' => 'Kitchen sheet', 'groups' => ['Nobody']] + $definition)->assertUnprocessable()->assertJsonValidationErrors(['groups.0']);
         $copy = $this->withToken($token)->putJson('/api/v1/forms/Kitchen sheet/definition', array_merge($definition, ['key' => null, 'name' => 'Kitchen sheet']))->assertOk()->json('data');
         $this->assertSame(['groups', ['Team']], [$copy['applies_to'], $copy['groups']]);
-        $this->assertSame(['Team'], collect($this->withToken($token)->getJson('/api/v1/forms')->assertOk()->json('data'))->firstWhere('name', 'Kitchen sheet')['groups']);
+        $listed = (array) $this->withToken($token)->getJson('/api/v1/forms')->assertOk()->json('data');
+        $this->assertSame(['Team'], Arr::first($listed, fn (array $f) => $f['name'] === 'Kitchen sheet')['groups'] ?? null);
         // Back to everybody: the groups are dropped.
         $this->withToken($token)->putJson('/api/v1/forms/Kitchen sheet/definition', array_merge($definition, ['key' => null, 'name' => 'Kitchen sheet', 'applies_to' => 'all']))->assertOk();
         $this->assertSame([], Audience::groupIds(Form::query()->get()->firstOrFail(fn (Form $f) => $f->label() === 'Kitchen sheet')));

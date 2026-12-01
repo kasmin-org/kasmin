@@ -692,7 +692,7 @@ class LettersInBackgroundTest extends TestCase
         Livewire::test(PrintJobsWidget::class)->assertSee('Mark as printed')->assertSeeHtml('wire:confirm')
             ->call('markPrinted', $job->id)->assertNotified('3 letters marked as printed')
             ->assertDontSeeHtml('wire:click="markPrinted')->assertSee('Marked as printed on');
-        $printed = OutgoingMail::query()->whereKey($ids)->pluck('printed_by_id', 'id')->map(fn ($id) => (int) $id)->all();
+        $printed = OutgoingMail::query()->whereKey($ids)->orderBy('id')->pluck('printed_by_id', 'id')->map(fn ($id) => (int) $id)->all();
         $this->assertSame([$ids[0] => $this->admin->id, $ids[1] => $other->id, $ids[2] => $this->admin->id, $ids[3] => $this->admin->id], $printed, 'by who pressed it; the one marked before stays as it was');
         $this->assertSame([$added], Letters::waiting()->pluck('id')->map(fn ($id) => (int) $id)->all(), 'the letter added since stays in the queue');
         $this->assertNotNull($job->refresh()->stats['marked_at'] ?? null);

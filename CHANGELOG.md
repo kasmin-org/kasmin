@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.44.1] - 2026-12-01
+
 ### Fixed
 
 - **Safety sheet with "Co-insured with" the other legal guardian (0.44):** a field *Person* that names somebody who is no longer
@@ -2005,7 +2007,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.44.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.44.1...develop
+[0.44.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.44.1
 [0.44.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.44.0
 [0.43.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.43.1
 [0.43.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.43.0

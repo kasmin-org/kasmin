@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-01
+
 Theme of 0.46: **letters PDF in the background** (B10).
 
 ### Added
@@ -2144,7 +2146,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.45.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.46.0...develop
+[0.46.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.0
 [0.45.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.45.1
 [0.45.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.45.0
 [0.44.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.44.1

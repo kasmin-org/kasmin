@@ -9,6 +9,7 @@ use App\Models\PrintJob;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
 use Illuminate\View\View;
+use Livewire\Attributes\On;
 use Livewire\Component;
 
 /**
@@ -19,6 +20,13 @@ use Livewire\Component;
 class NotificationBell extends Component
 {
     public const POLL_SECONDS = 15;
+
+    /**
+     * A PDF was started on this page (review 0.46): the bell renders again and polls from now on. Before, it was rendered
+     * with the page only, so on the page where the PDF was started it never asked and never showed "ready".
+     */
+    #[On('print-jobs-changed')]
+    public function refreshBell(): void {}
 
     /** Opening the list: what it shows counts as seen. */
     public function markRead(): void

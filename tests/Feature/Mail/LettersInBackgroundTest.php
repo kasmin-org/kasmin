@@ -225,8 +225,10 @@ class LettersInBackgroundTest extends TestCase
     {
         $this->letters(3);
         $this->actAs($this->admin);
-        Livewire::test(NotificationBell::class)->assertDontSeeHtml('wire:poll');
-        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false]);
+        $bell = Livewire::test(NotificationBell::class)->assertDontSeeHtml('wire:poll');
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => false])->assertDispatched('print-jobs-changed');
+        // The bell of the same page starts to poll when the page tells that a PDF was started (review 0.46).
+        $bell->dispatch('print-jobs-changed')->assertSeeHtml('wire:poll.15s');
         Livewire::test(NotificationBell::class)->assertSeeHtml('wire:poll.15s');
         $this->get('/admin/letters')->assertOk()->assertSee('aria-label="Notifications"', false)->assertSee('wire:poll.15s', false);
     }

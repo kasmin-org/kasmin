@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.44.0] - 2026-12-01
+
 ### Changed
 
 - **BREAKING: exactly one legal guardian per child (P38).** The legal guardian registers the child, pays for it, changes its
@@ -1976,7 +1978,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.43.1...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.44.0...develop
+[0.44.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.44.0
 [0.43.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.43.1
 [0.43.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.43.0
 [0.42.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.42.0

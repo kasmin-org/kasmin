@@ -250,7 +250,8 @@ class RestMcpParityTest extends TestCase
             $this->assertNotNull($route, $class.': '.$method.' '.$uri);
             [$controller, $action] = explode('@', (string) $route->getActionName()) + [1 => ''];
             $reflection = new \ReflectionMethod($controller, $action);
-            $lines = array_slice((array) file((string) $reflection->getFileName()), $reflection->getStartLine(), $reflection->getEndLine() - $reflection->getStartLine());
+            $start = (int) $reflection->getStartLine();
+            $lines = array_slice((array) file((string) $reflection->getFileName()), $start, (int) $reflection->getEndLine() - $start);
             // A check at the top level of the method (not inside a condition): eight spaces, as Pint formats it.
             $always = preg_grep('/^        ApiContext::(requireMoneyRelease|requireApprovalRightForAi)\(/', $lines) !== [];
             if ($always) {

@@ -6,16 +6,23 @@ use App\Filament\Pages\ImportPeoplePage;
 use App\Models\ApiToken;
 use App\Models\ImportBatch;
 use App\Models\Person;
+use App\Models\PersonField;
+use App\Models\PersonFieldValue;
 use App\Models\Role;
+use App\Support\Api\ApiContext;
+use App\Support\Auth\Permissions;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\System\TimeBudget;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Database\QueryException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
+use PDOException;
 use RuntimeException;
 use Tests\TestCase;
 
@@ -154,5 +161,119 @@ class ImportInBlocksTest extends TestCase
         $page->call('continueImport')->assertRedirect();
         $this->assertSame('imported', ImportBatch::query()->sole()->status);
         $this->assertSame(30, Person::query()->where('first_name', 'like', 'Child%')->count());
+    }
+
+    // --- Review 0.45 ---------------------------------------------------------------------------------------------------
+
+    public function test_the_cron_job_goes_on_with_the_rights_of_the_token_that_started_the_import(): void
+    {
+        // The token may import, but not change custom fields (no people:write): every row with the field is refused – also
+        // the rows that the cron job imports later, without a token of its own.
+        $field = PersonField::query()->create(['name' => 'Shirt size', 'type' => 'text']);
+        $token = ApiToken::issue($this->admin, 'import', ['import:write'])['plain'];
+        $rows = array_map(fn (array $row) => $row + ['field:'.$field->id => 'XL'], $this->rows(30));
+        $this->withToken($token)->postJson('/api/v1/imports/people', ['source' => 'club', 'rows' => $rows])->assertStatus(202)
+            ->assertJsonPath('data.stats.skipped', PeopleImporter::BLOCK);
+        $this->assertNull(ApiContext::token());
+        Auth::forgetUser(); // the cron job: no person, no token
+
+        Artisan::call('kasmin:continue');
+        $batch = ImportBatch::query()->sole();
+        $this->assertSame(['imported', 30, 0], [$batch->status, $batch->stats['skipped'] ?? null, $batch->stats['created'] ?? null]);
+        $this->assertSame(0, PersonFieldValue::query()->where('person_field_id', $field->id)->count(), 'no value without the right to change it');
+        $this->assertNull(ApiContext::token(), 'the context of the cron job is restored');
+        $this->assertNull(Auth::user());
+    }
+
+    public function test_the_cron_job_acts_as_the_person_who_started_the_import_and_stops_without_its_right(): void
+    {
+        $this->actingAs($this->admin);
+        $batch = app(PeopleImporter::class)->start($this->rows(60), 'club');
+        Auth::forgetUser();
+        $actors = [];
+        Person::creating(function () use (&$actors): void {
+            $actors[] = Auth::id();
+        });
+        Artisan::call('kasmin:continue');
+        $this->assertSame([(int) $this->admin->id], array_values(array_unique($actors)), 'the rows of the cron job are imported as the person who started');
+        $this->assertNull(Auth::user());
+
+        // The person lost the right to change people meanwhile: the import stops, the rows still to do are deleted.
+        DB::table('role_assignments')->where('person_id', $this->admin->id)->delete();
+        Permissions::forget(); // a new run of the cron job
+        Artisan::call('kasmin:continue');
+        $batch->refresh();
+        $this->assertSame('failed', $batch->status);
+        $this->assertStringContainsString('may not import people any more', (string) ($batch->stats['error'] ?? ''));
+        $this->assertNull(DB::table('import_batches')->where('id', $batch->id)->value('pending'));
+    }
+
+    public function test_a_revoked_token_stops_its_import(): void
+    {
+        ['plain' => $plain, 'token' => $model] = ApiToken::issue($this->admin, 'import', ['import:write']);
+        $id = (int) $this->withToken($plain)->postJson('/api/v1/imports/people', ['source' => 'club', 'rows' => $this->rows(30)])->assertStatus(202)->json('data.batch');
+        $model->forceFill(['revoked_at' => now()])->save();
+        Artisan::call('kasmin:continue');
+        $batch = ImportBatch::query()->findOrFail($id);
+        $this->assertSame(['failed', PeopleImporter::BLOCK], [$batch->status, $batch->stats['done'] ?? null]);
+        $this->assertNull(DB::table('import_batches')->where('id', $id)->value('pending'));
+    }
+
+    public function test_a_block_the_server_stops_again_and_again_ends_the_batch_and_deletes_the_rows(): void
+    {
+        $batch = app(PeopleImporter::class)->start($this->rows(60), 'club');
+        // The block from row 26 was started three times and never answered (the hoster stopped the process each time).
+        $stats = (array) $batch->stats;
+        $stats['attempt'] = ['done' => PeopleImporter::BLOCK, 'count' => PeopleImporter::ATTEMPTS];
+        $batch->forceFill(['stats' => $stats])->save();
+
+        $batch = app(PeopleImporter::class)->continue($batch);
+        $this->assertSame('failed', $batch->status);
+        $this->assertStringContainsString('row 26 was stopped 3 times', (string) ($batch->stats['error'] ?? ''));
+        $this->assertNull(DB::table('import_batches')->where('id', $batch->id)->value('pending'));
+        $this->assertSame(PeopleImporter::BLOCK, Person::query()->where('first_name', 'like', 'Child%')->count());
+
+        // A block that ends normally starts counting again; a finished batch keeps no counter.
+        $other = app(PeopleImporter::class)->start($this->rows(30), 'other');
+        $this->assertSame(['done' => 0, 'count' => 1], $other->stats['attempt'] ?? null);
+        $other = app(PeopleImporter::class)->continue($other);
+        $this->assertSame('imported', $other->status);
+        $this->assertArrayNotHasKey('attempt', (array) $other->stats);
+    }
+
+    public function test_the_error_of_the_database_is_kept_without_the_values_of_the_row(): void
+    {
+        $batch = app(PeopleImporter::class)->start($this->rows(60), 'club');
+        Person::creating(fn (Person $person) => $person->first_name === 'Child30'
+            ? throw new QueryException('sqlite', 'insert into "people" ("first_name", "last_name") values (?, ?)', ['Child30', 'Family15'], new PDOException('SQLSTATE[HY000]: General error: 13 database or disk is full'))
+            : null);
+
+        $batch = app(PeopleImporter::class)->continue($batch);
+        $this->assertSame('failed', $batch->status);
+        $error = (string) ($batch->stats['error'] ?? '');
+        $this->assertStringStartsWith('Database error', $error);
+        $this->assertStringNotContainsString('Child30', $error);
+        $this->assertStringNotContainsString('Family15', $error);
+    }
+
+    public function test_the_import_page_waits_while_another_request_imports_and_says_when_the_batch_was_rolled_back(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $page = Livewire::test(ImportPeoplePage::class);
+        $key = (string) $page->get('cacheKey');
+        Cache::put($key, array_map(fn (array $row) => $row + ['__id' => $row['source_id']], $this->rows(60)), now()->addHour());
+        $mapping = array_combine(PeopleImporter::FIELDS, array_map(fn (string $f) => in_array($f, ['source_id', 'first_name', 'last_name', 'birth_date', 'family', 'guardian1_first_name', 'guardian1_last_name', 'groups'], true) ? $f : null, PeopleImporter::FIELDS));
+        $page->set('data.source', 'club')->set('data.mapping', $mapping)->call('import')->assertJs('$wire.continueImport()');
+        $batch = ImportBatch::query()->sole();
+
+        // The cron job is on the batch: the page asks again in a few seconds, not at once (no flood of requests).
+        $lock = Cache::lock('import-batch-'.$batch->id, 60);
+        $lock->get();
+        $page->call('continueImport')->assertJs('setTimeout(() => $wire.continueImport(), '.ImportPeoplePage::WAIT_MS.')');
+        $lock->release();
+
+        // Rolled back in the list of imports meanwhile: the page says so instead of "imported".
+        app(PeopleImporter::class)->rollback($batch);
+        $page->call('continueImport')->assertNotified((string) __('import.rolled_back'))->assertRedirect();
     }
 }

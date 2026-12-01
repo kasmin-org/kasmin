@@ -61,6 +61,9 @@ class ImportPeoplePage extends Page
     #[Locked]
     public ?int $running = null;
 
+    /** How long the page waits before it asks again while another request imports the block (milliseconds). */
+    public const WAIT_MS = 5000;
+
     public static function getNavigationLabel(): string
     {
         return __('import.title');
@@ -193,20 +196,28 @@ class ImportPeoplePage extends Page
 
             return;
         }
-        $this->progress($batch->status === PeopleImporter::RUNNING ? app(PeopleImporter::class)->continue($batch) : $batch);
+        $done = (int) ($batch->stats['done'] ?? 0);
+        $batch = $batch->status === PeopleImporter::RUNNING ? app(PeopleImporter::class)->continue($batch) : $batch;
+        // Nothing done: the cron job (or another tab) is on it right now. Ask again in a few seconds, not at once – otherwise
+        // the browser sends request after request for as long as the other one works (review 0.45).
+        $this->progress($batch, (int) ($batch->stats['done'] ?? 0) === $done);
     }
 
-    private function progress(ImportBatch $batch): void
+    private function progress(ImportBatch $batch, bool $wait = false): void
     {
         if ($batch->status === PeopleImporter::RUNNING) {
             $this->running = $batch->id;
-            $this->js('$wire.continueImport()'); // the next request, as soon as this one is answered
+            // the next request, as soon as this one is answered (or a little later while somebody else imports the block)
+            $this->js($wait ? 'setTimeout(() => $wire.continueImport(), '.self::WAIT_MS.')' : '$wire.continueImport()');
 
             return;
         }
         $this->running = null;
         $stats = ['batch' => $batch->id, 'created' => $batch->stats['created'] ?? 0, 'updated' => $batch->stats['updated'] ?? 0, 'skipped' => $batch->stats['skipped'] ?? 0];
-        if ($batch->status === 'failed') {
+        if ($batch->status === 'rolled_back') {
+            // rolled back in the list of imports while this page went on with it
+            Notification::make()->title(__('import.rolled_back'))->warning()->persistent()->send();
+        } elseif ($batch->status === 'failed') {
             Notification::make()->title(__('import.failed', $stats))->body((string) ($batch->stats['error'] ?? ''))->danger()->persistent()->send();
         } else {
             Notification::make()->title(__('import.imported', $stats))->success()->persistent()->send();

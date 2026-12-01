@@ -811,7 +811,9 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   `"imported"`), und der Cronjob macht jede Minute von selbst weiter. `201` wie bisher, wenn alles in die erste Anfrage
   passte. Beispiel: 2.000 Personen brauchten fünf Anfragen zu je etwa 20 Sekunden. Ein Import, der mit einem Fehler stehen
   bleibt, ist `"failed"` (`stats.error`); was er importiert hat, lässt sich zurückrollen. Die noch offenen Zeilen liegen
-  verschlüsselt im Import und werden mit dem letzten Block gelöscht.
+  verschlüsselt im Import und werden mit dem letzten Block gelöscht. Jeder Block – auch mit `continue` von einem anderen Token
+  oder mit dem Cronjob – läuft mit den Rechten des Tokens, der den Import gestartet hat (seine Scopes entscheiden, welche
+  Stammdatenfelder er ändern darf); ein widerrufener oder abgelaufener Token beendet den Import (`"failed"`).
 - `POST /person-fields/{id}/numbers` vergibt so viele Nummern, wie in die Zeitgrenze der Anfrage passen; `remaining` > 0:
   den Rest vergibt der Cronjob in den nächsten Minuten (oder noch einmal aufrufen). Seit 0.45 in Blöcken zu 100 Personen:
   4.000 Nummern etwa 9 s.

@@ -2,6 +2,7 @@
 
 namespace App\Support\Import;
 
+use App\Models\ApiToken;
 use App\Models\Event;
 use App\Models\EventRole;
 use App\Models\Group;
@@ -14,6 +15,7 @@ use App\Models\PersonFieldValue;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
+use App\Support\Auth\Permissions;
 use App\Support\Automations\Triggers;
 use App\Support\People\Children;
 use App\Support\People\EmergencyContacts;
@@ -21,11 +23,14 @@ use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use App\Support\Records\Records;
+use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use App\Support\Webhooks\Webhooks;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -73,6 +78,12 @@ class PeopleImporter
 
     /** Kinds of the batches that import people in blocks; running and failed batches keep no rows any more when done. */
     public const RUNNING = 'running';
+
+    /**
+     * Starts of the same block that may end without an answer (the hoster stops the process at its time or memory limit)
+     * before the batch fails: the rows must not wait in the batch for ever (review 0.45).
+     */
+    public const ATTEMPTS = 3;
 
     /** @var list<string> what could not be done for the current row, e.g. a legal guardian too many */
     private array $rowMessages = [];
@@ -146,7 +157,7 @@ class PeopleImporter
             'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
             'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []],
             // Personal data only until the import is done (MI09): encrypted, removed with the last block.
-            'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'without_family' => 0],
+            'pending' => ['rows' => $rows, 'locale' => $locale, 'families' => app(FamilyBuilder::class)->familyKeys($rows), 'guardians' => [], 'without_family' => 0, 'mcp' => ApiContext::viaMcp()],
         ]);
 
         return $this->continue($batch, $budget);
@@ -163,20 +174,27 @@ class PeopleImporter
         if (! $lock->get()) {
             return $batch->refresh(); // another request or the cron job is on it
         }
+        // Every block with the rights of who started the import (review 0.45): the person of the page or the token of REST
+        // and MCP – also when the cron job or another request goes on with it. Without that, the rows of the cron job were
+        // imported without any check of rights (custom fields of other areas, legal guardian over an administrative role).
+        $previous = [Auth::user(), ApiContext::token(), ApiContext::viaMcp()];
         try {
             return Triggers::muted(function () use ($batch, $budget) {
                 $batch->refresh();
+                if ($batch->status === self::RUNNING && ($refused = $this->actAsStarter($batch)) !== null) {
+                    return $this->fail($batch, $refused);
+                }
                 while ($batch->status === self::RUNNING) {
+                    if (($attempt = $this->attempt($batch)) > self::ATTEMPTS) {
+                        return $this->fail($batch, 'The block from row '.(((int) ($batch->stats['done'] ?? 0)) + 1).' was stopped '.self::ATTEMPTS.' times without an answer (time or memory limit of the server).');
+                    }
                     try {
                         $batch = DB::transaction(fn () => $this->block($batch));
                     } catch (\Throwable $e) {
                         report($e);
-                        $stats = (array) $batch->refresh()->stats;
-                        $stats['error'] = mb_substr($e->getMessage(), 0, 500);
-                        $batch->forceFill(['status' => 'failed', 'pending' => null, 'stats' => $stats])->save();
-                        Audit::record('import.batch_failed', $batch, null, ['source' => $batch->source, 'done' => $stats['done'] ?? 0]);
 
-                        return $batch;
+                        // The message of the database names the values of the row (personal data): only its code is kept.
+                        return $this->fail($batch->refresh(), $e instanceof QueryException ? 'Database error (SQLSTATE '.$e->getCode().').' : mb_substr($e->getMessage(), 0, 500));
                     }
                     if ($budget?->over() === true) {
                         break;
@@ -186,8 +204,71 @@ class PeopleImporter
                 return $batch;
             });
         } finally {
+            ApiContext::set($previous[1], $previous[2]);
+            $previous[0] !== null ? Auth::setUser($previous[0]) : Auth::forgetUser();
             $lock->release();
         }
+    }
+
+    /** Ends a batch as failed: what was imported stays for the rollback, the rows still to do are deleted. */
+    private function fail(ImportBatch $batch, string $error): ImportBatch
+    {
+        $stats = (array) $batch->stats;
+        unset($stats['attempt']);
+        $stats['error'] = $error;
+        $batch->forceFill(['status' => 'failed', 'pending' => null, 'stats' => $stats])->save();
+        Audit::record('import.batch_failed', $batch, null, ['source' => $batch->source, 'done' => $stats['done'] ?? 0]);
+
+        return $batch;
+    }
+
+    /**
+     * Notes the start of the next block before it runs (outside its transaction): returns how often this block was started.
+     * A block that ends normally moves "done" on; one that the server stops counts up.
+     */
+    private function attempt(ImportBatch $batch): int
+    {
+        $stats = (array) $batch->stats;
+        $done = (int) ($stats['done'] ?? 0);
+        $last = (array) ($stats['attempt'] ?? []);
+        $count = ($last['done'] ?? null) === $done ? (int) ($last['count'] ?? 0) + 1 : 1;
+        $stats['attempt'] = ['done' => $done, 'count' => $count];
+        $batch->forceFill(['stats' => $stats])->save();
+
+        return $count;
+    }
+
+    /**
+     * Acts as who started the batch for its blocks: the token (REST, MCP) or the person (import page); nobody for the command
+     * line. Returns why the import may not go on, if the starter may not import any more.
+     */
+    private function actAsStarter(ImportBatch $batch): ?string
+    {
+        if ($batch->api_token_id !== null) {
+            $token = ApiToken::query()->with('person')->find($batch->api_token_id);
+            $owner = $token?->person;
+            if ($token === null || $owner === null || ! $token->isUsable() || ! $token->can('import:write')
+                || ($token->mcp && Settings::get('ai_processing', 'none') === 'none')) {
+                return 'The API token that started this import may not import any more (revoked, expired or without import:write).';
+            }
+            ApiContext::set($token, (bool) (((array) $batch->pending)['mcp'] ?? false));
+            Auth::setUser($owner);
+
+            return null;
+        }
+        ApiContext::set(null);
+        if ($batch->created_by_id !== null) {
+            $person = Person::query()->find($batch->created_by_id);
+            if ($person === null || ! $person->mayLogIn() || ! Permissions::allows($person, 'people', 'edit')) {
+                return 'The person who started this import may not import people any more.';
+            }
+            Auth::setUser($person);
+
+            return null;
+        }
+        Auth::forgetUser(); // the command line
+
+        return null;
     }
 
     /** The batches that wait for their next blocks, for the cron job: returns the rows imported. */
@@ -251,6 +332,7 @@ class PeopleImporter
 
             return $batch;
         }
+        unset($stats['attempt']);
         $batch->forceFill(['stats' => $stats, 'pending' => null, 'status' => 'imported'])->save();
         Audit::record('import.batch_imported', $batch, null, ['source' => $batch->source, 'created' => $stats['created'], 'updated' => $stats['updated'], 'skipped' => $stats['skipped']]);
         app(Webhooks::class)->emit('import.finished', ['batch' => $batch->id, 'source' => $batch->source, 'created' => $stats['created'], 'updated' => $stats['updated'], 'skipped' => $stats['skipped']]);

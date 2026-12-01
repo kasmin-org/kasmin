@@ -780,7 +780,9 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   `POST /imports/{number}/continue` goes on with the next blocks (`202` while running, `200` when `"imported"`), and the cron
   job goes on by itself every minute. `201` as before when everything fit into the first request. Example: 2,000 people took
   five requests of about 20 seconds each. A batch that stops with an error is `"failed"` (`stats.error`); what it imported
-  can be rolled back. The rows still to import are kept in the batch, encrypted, and removed with the last block.
+  can be rolled back. The rows still to import are kept in the batch, encrypted, and removed with the last block. Every
+  block – also with `continue` from another token or with the cron job – runs with the rights of the token that started the
+  import (its scopes decide which custom fields it may change); a revoked or expired token stops the import (`"failed"`).
 - `POST /person-fields/{id}/numbers` gives as many numbers as fit into the time limit of the request; `remaining` > 0: the
   cron job gives the rest in the next minutes (or call again). Since 0.45 in blocks of 100 people: 4,000 numbers about 9 s.
 - `GET /accounting/reports/journal?format=pdf`: a long journal comes in parts by date (0.45; about 12,000 printed lines,

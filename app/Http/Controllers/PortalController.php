@@ -11,7 +11,6 @@ use App\Support\Auth\PortalPerson;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Forms\Forms;
 use App\Support\People\Children;
-use App\Support\People\Guardians;
 use App\Support\People\Tasks;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
@@ -28,7 +27,7 @@ class PortalController extends Controller
         $user = $request->user();
         $person = PortalPerson::for($request);
         // Children and legal guardians (V6): without them, the portal shows only the person's own things.
-        $children = $person !== null && Children::used() ? $person->wards()->with(['guardians', 'payer'])->orderBy('first_name')->get() : collect();
+        $children = $person !== null && Children::used() ? $person->wards()->orderBy('first_name')->get() : collect();
         // Only the invoices the person pays (R2), not those another legal guardian pays.
         $invoices = $person !== null ? Invoice::query()->where('status', '!=', 'draft')->where('payer_id', $person->id)
             ->with('event')->latest('id')->limit(20)->get() : collect();
@@ -44,7 +43,6 @@ class PortalController extends Controller
             // Not in the preview of somebody else's portal.
             'teamEvents' => $person !== null && $user->id === $person->id ? Event::query()->whereIn('id', PortalTeamController::events($user))->orderBy('starts_at')->get() : collect(),
             'expenses' => $person !== null && $user->id === $person->id && PortalExpensesController::mayUse($person),
-            'invitable' => $person !== null ? app(Guardians::class)->invitable($person) : collect(),
             // Members see their memberships (V17: what the portal shows depends on the links of the person).
             'memberships' => $person !== null ? $person->memberships()->with('type')->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->subYear()->toDateString()))
                 ->orderByDesc('starts_on')->get() : collect(),

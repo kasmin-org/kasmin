@@ -29,11 +29,15 @@ class Corrections
     /** @var array<int, string> registration => invoice group (the paying person), while invoices are compared */
     private array $groups = [];
 
+    /** @var array<string, array<int, int>> day of issue => person => family key, while issued invoices are compared */
+    private array $keysOn = [];
+
     public function __construct(private readonly Billing $billing, private readonly Invoices $invoices) {}
 
     private function remember(Event $event): void
     {
         $this->groups = [];
+        $this->keysOn = [];
         $this->participations = [$event->id => Participation::query()->where('event_id', $event->id)->with('person')->get()->each(fn (Participation $p) => $p->setRelation('event', $event))];
         $this->keys = Families::keys($this->participations[$event->id]->pluck('person_id')->all(), $event->starts_at);
     }
@@ -67,6 +71,7 @@ class Corrections
 
         $this->participations = [];
         $this->keys = [];
+        $this->keysOn = [];
 
         return $result;
     }
@@ -164,7 +169,26 @@ class Corrections
         $locale = $invoice->payer->locale ?? app()->getLocale();
         $all = $this->participations[$event->id] ?? null;
 
-        return $this->billing->lines($event, $installment, $this->family($event, $installment, $invoice), $locale, $all?->whereIn('status', Billing::BILLED)->values()->toBase(), $all !== null ? $this->keys : null);
+        return $this->billing->lines($event, $installment, $this->family($event, $installment, $invoice), $locale, $all?->whereIn('status', Billing::BILLED)->values()->toBase(), $all !== null ? $this->keysFor($event, $invoice) : null);
+    }
+
+    /**
+     * The families an invoice is compared with (P38, 0.44): those of the first day of the event – for an invoice issued
+     * before that day, those of the day it was issued. A change of the legal guardian after the invoice was issued
+     * proposes no correction of it (its sibling discount stays as it was issued); only the next invoices count the new
+     * family. A cancellation, a new child or a new price still does.
+     *
+     * @return array<int, int>
+     */
+    private function keysFor(Event $event, Invoice $invoice): array
+    {
+        $issued = $invoice->issued_on;
+        if ($issued === null || ! $issued->copy()->startOfDay()->lt($event->starts_at->copy()->startOfDay())) {
+            return $this->keys;
+        }
+        $day = $issued->toDateString();
+
+        return $this->keysOn[$day] ??= Families::keys(array_keys($this->keys), $issued);
     }
 
     /**

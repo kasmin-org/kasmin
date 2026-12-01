@@ -27,7 +27,6 @@ class Settings
         'invoice_reminder_days_before' => '3',
         'invoice_overdue_days' => '7,21',
         'own_event_days' => '180',        // RO01: roles for the own events count this long after the end
-        'max_guardians' => '3',            // RG07; per child (0.34, R2), only global
         'use_children' => '1',             // V6 (0.34): off = no legal guardians, no children in the portal, no sibling discount
         'min_login_age' => '14',           // PE04
         'guardian_until_age' => '18',      // PE05

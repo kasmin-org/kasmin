@@ -21,7 +21,6 @@ use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
-use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Notifier;
 use App\Support\People\Families;
 use App\Support\People\Guardianships;
@@ -101,19 +100,15 @@ class Privacy
             $person->participations()->update(['price_reason' => null, 'cancel_reason' => null, 'waitlist_flags' => null, 'waitlist_note' => null, 'skip_reason' => null]);
             DB::table('group_waitlist_entries')->where('person_id', $person->id)->delete();
             PublicSubmission::query()->where('person_id', $person->id)->delete();
-            $children = DB::table('guardianships')->where('guardian_id', $person->id)->pluck('child_id');
-            DB::table('guardianships')->where('child_id', $person->id)->orWhere('guardian_id', $person->id)->delete(); // also ended ones
-            // Who the person paid for gets the next legal guardian as payer (R2).
-            foreach (Person::query()->whereIn('id', $children)->where('payer_id', $person->id)->get() as $child) {
-                Guardianships::repairPayer($child);
-            }
+            // Also ended ones. Its children have no legal guardian any more (P38) until the administration gives them one.
+            DB::table('guardianships')->where('child_id', $person->id)->orWhere('guardian_id', $person->id)->delete();
             $person->emergencyContacts()->delete();
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
             Permissions::forget();
             DB::table('calendar_links')->where('person_id', $person->id)->delete(); // the personal calendar feed (V14)
             $person->forceFill([
                 'first_name' => __('privacy.anonymous'), 'last_name' => '#'.$person->id, 'gender' => null, 'payout_iban' => null,
-                'street' => null, 'postal_code' => null, 'city' => null, 'country' => null, 'payer_id' => null,
+                'street' => null, 'postal_code' => null, 'city' => null, 'country' => null,
                 'birth_date' => $person->birth_date?->copy()->startOfYear(), 'anonymised_at' => now(),
                 'remember_token' => null, 'two_factor_secret' => null, 'two_factor_confirmed_at' => null, 'last_login_at' => null,
                 'login_locked_at' => null, 'login_locked_reason' => null, 'login_locked_by_id' => null, 'early_login_allowed_at' => null, 'early_login_allowed_by_id' => null,
@@ -128,12 +123,10 @@ class Privacy
     {
         $name = $person->fullName();
         $anonymous = __('privacy.anonymous').' #'.$person->id;
-        // Answers given once for the family and kept at this person go to another child of the family in the event (R2) –
-        // one with exactly the same legal guardians, as they are shared (Q1): never to a half sibling, whose other legal
-        // guardians would then read them.
-        $guardians = RegistrationAnswers::guardiansOf($person->id);
-        $family = array_values(array_filter(array_diff(Families::members($person->id), [$person->id]),
-            fn (int $id) => $guardians !== [] && RegistrationAnswers::guardiansOf($id) === $guardians));
+        // Answers given once for the family and kept at this person go to another child of the same legal guardian in the
+        // event (P38): they are shared by the children of one legal guardian.
+        $guardian = Guardianships::guardianId($person->id);
+        $family = $guardian !== null ? array_values(array_diff(Families::members($person->id), [$person->id, $guardian])) : [];
         foreach (RegistrationAnswer::query()->whereNull('participation_id')->where('person_id', $person->id)->get() as $answer) {
             $other = Participation::query()->where('event_id', $answer->event_id)->whereIn('person_id', $family)->orderBy('id')->value('person_id');
             $other !== null ? $answer->forceFill(['person_id' => (int) $other])->save() : $answer->delete();

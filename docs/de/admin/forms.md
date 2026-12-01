@@ -155,12 +155,14 @@ Formularfelder*, Warnung), bis je Paar eine Bezeichnung geändert ist; dann erle
 
 ## Notfallkontakte
 
-Die **Erziehungsberechtigten sind immer die ersten Notfallkontakte**. Sie werden automatisch mit ihren Telefonnummern übernommen;
-ihre Reihenfolge legen sie im Portal auf der Seite *Notfallkontakte* fest. Weitere Notfallkontakte (z. B. Großeltern) gehören der
-**Person**, die sie einträgt – im Portal oder auf der Personenseite mit dem Recht *Sicherheitsblätter und Gesundheitsdaten* (Ansehen
-zum Sehen, Bearbeiten zum Ändern), bis zu zehn –, und erscheinen auf ihrem eigenen Sicherheitsblatt und auf dem jedes ihrer Kinder.
-Das Sicherheitsblatt eines Kindes zeigt seine Erziehungsberechtigten, seine eigenen Kontakte und die seiner Erziehungsberechtigten,
-jeden Kontakt einmal (siehe [Familien](families.md#notfallkontakte)).
+Die **erziehungsberechtigte Person ist immer der erste Notfallkontakt**. Sie wird automatisch mit ihren Telefonnummern und ihrer
+E-Mail-Adresse übernommen (0.44: jedes Kind hat genau eine). Weitere Notfallkontakte (z. B. die andere erziehungsberechtigte Person,
+Großeltern) haben Name, Beziehung, Telefonnummer und wahlweise eine E-Mail-Adresse und gehören der **Person**, für die sie eingetragen
+sind – im Portal (durch die erziehungsberechtigte Person: ihre eigenen und die jedes Kindes) oder auf der Personenseite mit dem Recht
+*Sicherheitsblätter und Gesundheitsdaten* (Ansehen zum Sehen, Bearbeiten zum Ändern), bis zu zehn –, und erscheinen auf ihrem eigenen
+Sicherheitsblatt und auf dem jedes ihrer Kinder. Das Sicherheitsblatt eines Kindes zeigt seine erziehungsberechtigte Person, seine
+eigenen Kontakte und die seiner erziehungsberechtigten Person, jeden Kontakt einmal (siehe
+[Kinder und ihre erziehungsberechtigte Person](families.md#notfallkontakte)).
 
 ## Bestätigung und Verlauf
 

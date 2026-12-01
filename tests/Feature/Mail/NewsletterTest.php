@@ -116,7 +116,7 @@ class NewsletterTest extends TestCase
     {
         Mail::fake();
         $this->on();
-        $this->post('/f/news', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'locale' => 'en', 'privacy' => '1'])->assertSessionHasNoErrors();
+        $this->post('/f/news', ['first_name' => 'Robin', 'last_name' => 'Example', 'email' => 'robin@example.org', 'locale' => 'en', 'privacy' => '1', 'age_confirmed' => '1'])->assertSessionHasNoErrors();
         $this->assertSame([], Newsletter::subscribers());
         $token = '';
         Mail::assertSent(ConfirmSubmissionMail::class, function (ConfirmSubmissionMail $mail) use (&$token) {

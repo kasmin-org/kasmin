@@ -152,13 +152,13 @@ class SafetySheetCompleteTest extends TestCase
         // The number already given for a sibling is offered.
         $this->get($url($sibling))->assertSee('data-number="1237010180"', false);
 
-        // Another guardian of the sibling who is not responsible for this child does not get the number.
-        $other = Person::factory()->create();
-        app(Guardianships::class)->add($sibling, $other, 'test');
-        $this->assertNull(app(Forms::class)->personOptions($this->sheet, $field, $sibling, $other)[0]['number']);
-
         $this->post($url($sibling), ['values' => ['co_insured_with' => ['person' => FormField::OTHER]] + $this->answers(), 'other' => ['co_insured_with' => 'Alex Aunt']])->assertSessionHasNoErrors();
         $this->assertSame(['name' => 'Alex Aunt'], app(Forms::class)->current($this->sheet, $sibling)->values['co_insured_with'] ?? null);
+
+        // A new legal guardian of the sibling (changed by the administration) does not get the number given for the child.
+        $other = Person::factory()->create();
+        app(Guardianships::class)->change($sibling, $other, 'test');
+        $this->assertNull(app(Forms::class)->personOptions($this->sheet, $field, $sibling, $other)[0]['number']);
     }
 
     public function test_vaccination_years_accept_the_words_of_the_language(): void
@@ -183,26 +183,19 @@ class SafetySheetCompleteTest extends TestCase
         $this->assertSame('at_social_insurance', $sheet->fields->firstWhere('key', 'insurance_number')->options['format'] ?? null);
     }
 
-    public function test_guardians_choose_the_order_of_the_emergency_contacts_per_child(): void
+    public function test_the_legal_guardian_is_the_first_emergency_contact_of_each_child(): void
     {
         [$user, $guardian, $child] = $this->family();
-        $second = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Second']);
-        app(Guardianships::class)->add($child, $second, 'test');
-        $sibling = $this->child([$guardian, $second], 'Lou');
+        $sibling = $this->child([$guardian], 'Lou');
         $forms = app(Forms::class);
-        $this->assertSame('Robin Example', $forms->emergencyContacts($child)[0]['name']);
-
-        $url = '/portal/emergency-contacts';
-        $this->actingAs($user)->get($url)->assertOk()->assertSee('Sam Second')->assertSee('order['.$child->public_id.']['.$second->public_id.']', false);
-        $this->post($url, ['order' => [$child->public_id => [$guardian->public_id => 2, $second->public_id => 1]]])->assertRedirect('/portal');
-        $this->assertSame(['Sam Second', 'Robin Example'], array_column($forms->emergencyContacts($child), 'name'));
-        $this->assertSame('Sam', $forms->orderedGuardians($child)[0]->first_name);
-        $this->assertSame(['Robin Example', 'Sam Second'], array_column($forms->emergencyContacts($sibling), 'name'), 'the order of each child is its own');
-
-        // Not for a child of other legal guardians.
-        $foreign = $this->child([$second, Person::factory()->create(['first_name' => 'Pat', 'last_name' => 'Third'])], 'Max');
-        $this->post($url, ['order' => [$foreign->public_id => [$second->public_id => 2]]])->assertRedirect('/portal');
-        $this->assertSame(['Sam Second', 'Pat Third'], array_column($forms->emergencyContacts($foreign), 'name'));
+        // P38: no order of several legal guardians any more – the one legal guardian first, then the contacts of the child.
+        $child->emergencyContacts()->create(['name' => 'Sam Second', 'relation' => 'legal guardian', 'phone' => '+43 9', 'sort' => 0]);
+        $this->assertSame(['Robin Example', 'Sam Second'], array_column($forms->emergencyContacts($child), 'name'));
+        $this->assertSame(['Robin Example'], array_column($forms->emergencyContacts($sibling), 'name'), 'the contacts of each child are its own');
+        $this->actingAs($user)->get('/portal/emergency-contacts')->assertOk()->assertDontSee('order[', false)->assertSee('Sam Second');
+        // An old form with an order changes nothing.
+        $this->post('/portal/emergency-contacts', ['order' => [$child->public_id => [$guardian->public_id => 2]], 'children' => [$child->public_id => [['name' => 'Sam Second', 'phone' => '+43 9']]]])->assertRedirect('/portal');
+        $this->assertSame(['Robin Example', 'Sam Second'], array_column($forms->emergencyContacts($child), 'name'));
     }
 
     public function test_confirmation_period_per_event(): void

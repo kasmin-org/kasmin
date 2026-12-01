@@ -133,7 +133,7 @@ class SafetySheetTest extends TestCase
 
         // They apply to every child of the person who entered them, and not to other children.
         $sibling = Person::factory()->create(['first_name' => 'Lou', 'birth_date' => now()->subYears(8)]);
-        app(Guardianships::class)->add($sibling, $guardian, 'test');
+        app(Guardianships::class)->add($sibling, $guardian, 'portal'); // the guardian adds its own child in the portal
         $this->assertSame(['Robin Example', 'Alex Grand'], array_column($forms->emergencyContacts($sibling), 'name'));
         $this->assertSame([], $forms->emergencyContacts(Person::factory()->create(['birth_date' => now()->subYears(8)])));
 

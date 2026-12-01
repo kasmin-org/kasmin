@@ -136,12 +136,13 @@ class ApiCompleteTest extends TestCase
     public function test_settings_without_the_dangerous_ones(): void
     {
         $token = $this->token(['settings:write']);
-        $this->withToken($token)->patchJson('/api/v1/settings', ['organisation_name' => 'New', 'max_guardians' => 4])->assertOk()->assertJsonPath('data.organisation_name', 'New');
+        $this->withToken($token)->patchJson('/api/v1/settings', ['organisation_name' => 'New', 'invoice_due_days' => 15])->assertOk()->assertJsonPath('data.organisation_name', 'New');
         foreach (['public_url', 'mail_test_address', 'ai_processing', 'organisation_iban', 'embed_origins', 'timezone'] as $key) {
             $this->withToken($token)->patchJson('/api/v1/settings', [$key => 'https://attacker.example.org'])->assertUnprocessable();
             $this->assertArrayNotHasKey($key, (array) $this->withToken($token)->getJson('/api/v1/settings')->json('data'));
         }
-        $this->assertSame('4', Settings::get('max_guardians'));
+        $this->assertSame('15', Settings::get('invoice_due_days'));
+        $this->withToken($token)->patchJson('/api/v1/settings', ['max_guardians' => 4])->assertUnprocessable(); // gone in 0.44 (P38)
 
         // "Use children and legal guardians" (V6) is switched off only while nobody has a running legal guardian.
         $this->withToken($token)->getJson('/api/v1/settings')->assertOk()->assertJsonPath('data.use_children', '1');
@@ -172,8 +173,8 @@ class ApiCompleteTest extends TestCase
         $this->getJson('/api/v1/public/forms/off')->assertNotFound();
         $data = ['first_name' => 'A', 'last_name' => 'B', 'email' => 'a@example.org', 'locale' => 'en'];
         $this->postJson('/api/v1/public/forms/news', $data)->assertUnprocessable();
-        $known = $this->postJson('/api/v1/public/forms/news', ['email' => 'owner@example.org', 'privacy' => true] + $data)->assertStatus(202)->getContent();
-        $this->assertSame($known, $this->postJson('/api/v1/public/forms/news', ['privacy' => true] + $data)->assertStatus(202)->getContent(), 'known addresses are not revealed');
+        $known = $this->postJson('/api/v1/public/forms/news', ['email' => 'owner@example.org', 'privacy' => true, 'age_confirmed' => true] + $data)->assertStatus(202)->getContent();
+        $this->assertSame($known, $this->postJson('/api/v1/public/forms/news', ['privacy' => true, 'age_confirmed' => true] + $data)->assertStatus(202)->getContent(), 'known addresses are not revealed');
         Mail::assertSent(ConfirmSubmissionMail::class, 2);
         $this->assertSame(2, PublicSubmission::query()->where('status', 'unconfirmed')->count());
     }

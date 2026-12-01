@@ -35,7 +35,6 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
-use RuntimeException;
 
 /**
  * Legal guardians add children and register them for events (RG04, RG05, GP20, GP21).
@@ -50,7 +49,7 @@ class PortalChildController extends Controller
             return redirect()->route('portal')->with('status', __('portal.add_child_closed'));
         }
 
-        return view('portal.child-create', ['genderNotes' => Settings::genderNotes(), 'coGuardians' => $this->coGuardians(PortalPerson::for($request))]);
+        return view('portal.child-create', ['genderNotes' => Settings::genderNotes()]);
     }
 
     public function store(Request $request): RedirectResponse
@@ -64,21 +63,12 @@ class PortalChildController extends Controller
         $guardian = $this->guardian($request);
         // The first child of somebody who has none is signing up: only with a sign-up form on (B16).
         abort_unless(SignUps::mayAddChildren($guardian), 403);
-        $others = (array) ($request->validate(['co_guardians' => ['nullable', 'array', 'max:10'], 'co_guardians.*' => ['string', 'max:40']])['co_guardians'] ?? []);
 
-        // The child takes the address of its paying legal guardian: the one who adds it (R2).
-        $child = DB::transaction(function () use ($data, $guardian, $others) {
+        // The child takes the address of its legal guardian: the one who adds it (P38: the only one; the other legal guardian is an
+        // emergency contact of the child).
+        $child = DB::transaction(function () use ($data, $guardian) {
             $child = Person::query()->create($data + ['street' => $guardian->street, 'postal_code' => $guardian->postal_code, 'city' => $guardian->city, 'country' => $guardian->country]);
-            $links = app(Guardianships::class);
-            $links->add($child, $guardian, 'portal');
-            // Further legal guardians of the own children, as chosen (all of them are suggested), up to the highest number.
-            foreach ($this->coGuardians($guardian)->whereIn('public_id', $others) as $other) {
-                try {
-                    $links->add($child, $other, 'portal');
-                } catch (RuntimeException) {
-                    break; // full
-                }
-            }
+            app(Guardianships::class)->add($child, $guardian, 'portal');
 
             return $child;
         });
@@ -106,8 +96,6 @@ class PortalChildController extends Controller
             'childInvoices' => Invoice::query()->where('status', '!=', 'draft')->whereHas('lines', fn ($q) => $q->where('person_id', $child->id))->latest('id')->limit(20)->get()->filter(fn (Invoice $i) => $request->user() instanceof Person && InvoicePdfController::visibleTo($i, $request->user(), $viewer)),
             'consents' => Consent::query()->where('person_id', $child->id)->latest('id')->get()->unique(fn (Consent $c) => $c->getAttribute('kind').$c->getAttribute('subject_id')),
             'mayHaveLogin' => ! $child->is($this->guardian($request)) && app(Guardians::class)->mayHaveLogin($child),
-            'guardians' => $child->is($viewer) ? collect() : $child->guardians()->orderBy('first_name')->get(),
-            'payer' => $child->is($viewer) ? null : Guardianships::payerOf($child),
             'guestsLeft' => $participations->mapWithKeys(fn (Participation $p) => [$p->id => app(Guests::class)->left($p)])->all(),
             'registeredIds' => $participations->whereNotIn('status', ['cancelled', 'declined'])->pluck('event_id')->all(),
             'forms' => Form::query()->where('kind', 'person')->where('active', true)->orderBy('sort')->get()
@@ -324,21 +312,6 @@ class PortalChildController extends Controller
         app(Notifier::class)->event('profile_updates', __('portal.notify_profile', ['name' => $child->fullName()]), url('/admin/people/'.$child->id));
 
         return back()->with('status', __('portal.saved'));
-    }
-
-    /**
-     * Who else is a legal guardian of the own children: suggested as legal guardians of a new child.
-     *
-     * @return Collection<int, Person>
-     */
-    private function coGuardians(?Person $guardian): Collection
-    {
-        if ($guardian === null) {
-            return collect();
-        }
-        $children = $guardian->wards()->pluck('people.id');
-
-        return Person::query()->whereKeyNot($guardian->id)->whereHas('wards', fn ($q) => $q->whereIn($q->qualifyColumn('id'), $children))->orderBy('first_name')->get()->toBase();
     }
 
     /** Only children of the logged-in legal guardian, and the person itself, are reachable. */

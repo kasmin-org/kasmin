@@ -30,8 +30,8 @@ class RegistrationAnswers
     }
 
     /**
-     * Family questions are asked once: not again for the next child of the family (everybody linked through legal
-     * guardians, R2).
+     * Family questions are asked once: not again for the next child of the same legal guardian (P38: the family is a legal
+     * guardian and its children).
      */
     public function asksFamily(Event $event, Form $form, Person $person): bool
     {
@@ -39,41 +39,16 @@ class RegistrationAnswers
     }
 
     /**
-     * The answer to the family questions given for any child of the family; null for a person without legal guardians
-     * or children (it answers everything itself).
+     * The answer to the family questions given for any child of the same legal guardian in the event. A person without a
+     * legal guardian answers everything itself (an answer kept at the person by an earlier version still counts).
      */
     private function familyAnswer(int $eventId, Form $form, Person $person): ?RegistrationAnswer
     {
-        $family = Families::members($person->id);
-        if (count($family) < 2) {
-            return null;
-        }
-        // Shared only between children with exactly the same legal guardians (running guardianships): in a patchwork family
-        // the legal guardians of a half sibling must not read or overwrite what the other side answered. The sibling
-        // discount still counts the whole family (Billing).
-        $mine = self::guardiansOf($person->id);
-        foreach (RegistrationAnswer::query()->where('event_id', $eventId)->where('form_id', $form->id)->whereNull('participation_id')
-            ->whereIn('person_id', $family)->latest('id')->get() as $answer) {
-            if ((int) $answer->person_id === $person->id || ($mine !== [] && self::guardiansOf((int) $answer->person_id) === $mine)) {
-                return $answer;
-            }
-        }
+        $guardian = Guardianships::guardianId($person->id);
+        $children = $guardian !== null ? array_values(array_diff(Families::members($person->id), [$guardian])) : [$person->id];
 
-        return null;
-    }
-
-    /**
-     * The running legal guardians of a person, sorted: answers "once per family" are shared only by children for whom this
-     * is the same (and not empty).
-     *
-     * @return list<int>
-     */
-    public static function guardiansOf(int $personId): array
-    {
-        $ids = Guardianships::guardianIds($personId);
-        sort($ids);
-
-        return $ids;
+        return RegistrationAnswer::query()->where('event_id', $eventId)->where('form_id', $form->id)->whereNull('participation_id')
+            ->whereIn('person_id', $children)->latest('id')->first();
     }
 
     /**
@@ -132,12 +107,12 @@ class RegistrationAnswers
     {
         DB::transaction(function () use ($participation, $form, $values, $by) {
             $person = $participation->person;
-            $inFamily = $person !== null && count(Families::members($person->id)) > 1;
+            $inFamily = $person !== null && Guardianships::guardianId($person->id) !== null;
             $family = $form->fields->where('scope', 'family');
             $own = ! $inFamily ? $form->fields : $form->fields->where('scope', '!=', 'family');
             $changed = $this->store($participation, $form, $own, $values, $by, ['participation_id' => $participation->id, 'person_id' => null]);
             if ($inFamily && $family->contains(fn (FormField $f) => array_key_exists($f->key, $values))) {
-                // Kept at the child they were first given for; another child of the family changes the same answer.
+                // Kept at the child they were first given for; another child of the same legal guardian changes the same answer.
                 $existing = $this->familyAnswer($participation->event_id, $form, $person);
                 $changed = array_merge($changed, $this->store($participation, $form, $family, $values, $by, ['participation_id' => null, 'person_id' => $existing->person_id ?? $person->id]));
             }

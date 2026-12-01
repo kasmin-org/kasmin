@@ -227,17 +227,13 @@ class LoginTest extends TestCase
         $this->actingAs($user)->get('/admin')->assertForbidden();
     }
 
-    public function test_portal_shows_the_children_with_their_legal_guardians_and_who_pays(): void
+    public function test_portal_shows_the_children_of_the_legal_guardian(): void
     {
         $user = $this->guardian();
-        $guardian = $user;
-        $other = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Other']);
         $child = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears(10)]);
-        app(Guardianships::class)->add($child, $guardian, 'test');
-        app(Guardianships::class)->add($child, $other, 'test');
+        app(Guardianships::class)->add($child, $user, 'test');
 
-        $this->actingAs($user)->get('/portal')->assertOk()->assertSee(__('portal.children'))->assertSee('Kim Example')->assertSee(__('portal.age', ['age' => 10]))
-            ->assertSee('Sam Other')->assertSee(__('portal.payer').': Robin Example');
+        $this->actingAs($user)->get('/portal')->assertOk()->assertSee(__('portal.children'))->assertSee('Kim Example')->assertSee(__('portal.age', ['age' => 10]));
     }
 
     private function admin(string $role, string $email): Person

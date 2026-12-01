@@ -31,7 +31,7 @@ A migration passes personal data to the AI service. Before you start, check:
    children and legal guardians* is off, such rows are refused.
 4. **Review** the dry run with the assistant: errors, duplicates, family suggestions – rows whose legal guardians are
    the same people ("medium" = only the same address). Correct the data or add `family` keys.
-5. **`import_people`**. Check a few children in Kasmin: legal guardians, who pays, address.
+5. **`import_people`**. Check a few children in Kasmin: the legal guardian (who pays), the emergency contacts, the address.
 6. If something went wrong: **`rollback_import`** (or *People → Imports → Roll back*), fix, import again.
 7. While both systems run in parallel, repeat steps 3–5 with the same source; rows are updated, not duplicated.
 

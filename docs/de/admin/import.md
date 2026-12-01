@@ -33,9 +33,9 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 | `gender` | |
 | `email`, `phone` | der Person selbst (Erwachsene; die E-Mail-Adresse wird ihre Anmelde-Adresse, außer eine andere Person meldet sich schon damit an – siehe [Anmelden](login.md#wer-sich-anmelden-darf)) |
 | `street`, `postal_code`, `city`, `country` | Adresse der Person; in der Zeile eines Kindes auch die seiner neuen Erziehungsberechtigten ohne Adresse |
-| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | erste erziehungsberechtigte Person (macht die Zeile zu einem Kind; die erziehungsberechtigte Person bekommt einen eigenen Eintrag, ihre E-Mail-Adresse als Anmelde-Adresse – außer eine andere Person meldet sich schon damit an – und zahlt für das Kind, wenn es noch keine zahlende erziehungsberechtigte Person hat) |
+| `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | die erziehungsberechtigte Person (macht die Zeile zu einem Kind; die erziehungsberechtigte Person bekommt einen eigenen Eintrag, ihre E-Mail-Adresse als Anmelde-Adresse – außer eine andere Person meldet sich schon damit an – und zahlt für das Kind) |
 | `guardian1_name` | wahlweise der ganze Name in einem Feld („Vorname Nachname“) |
-| `guardian2_…` | zweite erziehungsberechtigte Person, dieselben Felder |
+| `guardian2_…` | eine zweite erziehungsberechtigte Person, dieselben Felder: seit 0.44 wird sie **Notfallkontakt des Kindes** (Name, Beziehung „erziehungsberechtigt“, Telefon, E-Mail-Adresse), keine Person mit Zugang – jedes Kind hat genau eine erziehungsberechtigte Person ([Kinder und ihre erziehungsberechtigte Person](families.md)) |
 | `family` | optionaler Schlüssel der Familie: In Zeilen mit demselben Schlüssel werden Erziehungsberechtigte ohne E-Mail-Adresse an ihrem Namen als dieselbe Person erkannt |
 | `groups` | Namen von Gruppen, durch Beistriche getrennt (werden angelegt, wenn sie fehlen) |
 | `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Kind (außerordentliches Mitglied)`) |
@@ -43,9 +43,8 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 | `field:<Feld>` | ein [Stammdatenfeld](person-fields.md), mit seinem internen Schlüssel, seiner ID oder seinem Namen: `field:mitgliedsnummer`, `field:Eintrittsdatum` |
 | `postal_mail` | Briefe statt Mails ([Briefe](letters.md)): `ja`/`nein` (auch `yes`/`no`, `1`/`0`). Leer: Eine neue Person ohne E-Mail-Adresse und ohne Erziehungsberechtigte bekommt *per Post*, eine bestehende behält, was sie hat (seit 0.37) |
 
-Der Import folgt den Regeln der Verwaltung: Eine erziehungsberechtigte Person zu viel (*Erziehungsberechtigte pro Kind
-(höchstens)*) wird nicht verknüpft, ebenso wenig die Erziehungsberechtigten einer Person, die *Erziehungsberechtigung endet mit
-Alter* erreicht hat; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
+Der Import folgt den Regeln der Verwaltung: Eine Person, die schon eine andere erziehungsberechtigte Person hat, bekommt keine
+zweite (wechseln auf der Seite der Person), ebenso wenig eine Person, die *Erziehungsberechtigung endet mit Alter* erreicht hat; die Zeile wird importiert, und das Ergebnis nennt sie. Solange *Kinder und Erziehungsberechtigte verwenden*
 aus ist, werden Zeilen mit Spalten für Erziehungsberechtigte mit einer Meldung abgelehnt. Importierte E-Mail-Adressen gelten als
 *noch nicht bestätigt*, bis sich die Person zum ersten Mal mit einer davon anmeldet ([Anmelden](login.md#bestätigte-adressen)); eine
 eigene Bestätigungsmail ist nicht nötig. Wer schon eine bestätigte Anmelde-Adresse hat, meldet sich mit einer weiteren importierten

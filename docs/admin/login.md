@@ -96,7 +96,7 @@ guardian, the invoices of a member, the admin interface of a role (see [The port
 
 - A new e-mail address in the person form is used for *Login*, *Information* and *Invoices* by default. Remove *Login* if the
   person should not log in with it.
-- Sign-up, public forms, invitations of further legal guardians and the import give the address *Login* – unless another person
+- Sign-up, public forms and the import give the address *Login* – unless another person
   already logs in with it ([One person per address](#one-person-per-address)).
 - REST and MCP: only when `purposes` contains `login` (`POST /people/{id}/contact-points`).
 - A person who gets a role for the admin interface – directly or through a group – and has no login address gets its primary
@@ -163,7 +163,6 @@ An address is **confirmed** when Kasmin knows that the person reads the mails of
 |---|---|
 | Sign-up form (*Sign-up (family account)*) | by the link in the confirmation mail, before the person is created |
 | Public forms (register for an event, also as a guest; application; newsletter) | by the link in the confirmation mail, before anything is stored |
-| Invitation of a further legal guardian | by the link of the invitation |
 | Change of the own address in the portal | by the link to the new address (valid 24 hours) |
 | Person form of the admin interface | with the first login with a code or the link of a login mail |
 | REST and MCP (`POST /people`, `POST /people/{id}/contact-points`) | with the first login, as above |
@@ -305,8 +304,7 @@ an AI assistant does not lock anybody out on its own. Such a token does not see 
 - all login links and codes, and the links in mails (invoices, reminders, newsletter);
 - open approval links of automations;
 - a pending change of the address in the portal;
-- open invitations of further legal guardians the person sent (whoever read the mailbox must not become a legal guardian of the
-  children);
+- the personal calendar feed;
 - all API tokens of the person (they are revoked).
 
 Whatever stores the sessions (database, file, Redis …), the login only finds people who may log in – so also a session outside the

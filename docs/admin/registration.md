@@ -2,7 +2,7 @@
 
 ## Questions of an event
 
-1. *Events → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family* (shared by the children with exactly the same legal guardians, see [families.md](families.md)); consents that
+1. *Events → Forms → New*: kind **Questions of an event**. Each question is asked *per participant* or *once per family* (shared by the children of the same legal guardian, see [families.md](families.md)); consents that
    are marked required must be given.
 2. *Events → edit → Roles*: choose the form under **Questions when registering**. Every role can have its own form.
 
@@ -43,7 +43,7 @@ Nothing happens before the link in the mail is opened **and** confirmed with the
 recognised by address **and** name; their data is never overwritten. The page never shows whether an address is known.
 Submitted data is encrypted and deleted once it is carried out, declined or expired.
 
-### Address and minors
+### Address
 
 **Address** (*Ask for the address*: *No* – the default –, *Optional* or *Required*; for forms of the kinds *Register for an
 event* and *Application*, since 0.37). The form then asks for street, postal code and town (and a country in two letters,
@@ -52,62 +52,54 @@ person gets it, a known person (e-mail address and name) without an address gets
 its own – a public form never overwrites data. With the address, invoices of people who registered through a form have the
 address on them, and letters by post reach them (see [Letters](letters.md)).
 
-**Minors** name a legal guardian – on every form with a date of birth (event, application) while *Use children and legal
-guardians* is on, without a setting of the form. Who is younger than the age at which guardianships end (*Guardianship ends at
-age*, by default 18) on the day of sending sees the box *Legal guardian (under 18)* as soon as the date of birth is
-entered (without JavaScript the box is always there, with the hint): first and last name, e-mail address and the box
-*My legal guardian agrees to the registration and to the processing of my data*. All four are required for a minor.
+`GET /public-forms` names `ask_address`; applications that wait for an approval show the address under *Events → Forms →
+Submissions* and in `GET /public-submissions`.
+
+### Minimum age of public forms
+
+Every public form has a **minimum age** (*Minimum age*, 0 to 99 years, since 0.44). A new form starts with the age of
+majority of the installation – *Guardianship ends at age*, by default **18**; 0 means everybody. Whoever is younger is **not
+taken**: nothing is sent, no mail goes out, and the page says
+
+> This form is for people aged 18 or older. Please let your legal guardian register you.
+
+with the link *To the login of the portal (for your legal guardian)*. Children are registered by their legal guardian in the
+portal – the one person that registers, pays and sees the child (see [Children and their legal guardian](families.md)).
+
+| Kind of form | How the age is checked |
+|---|---|
+| Register for an event, Application | by the **date of birth** (required): younger than the minimum age on the day of sending → refused. The page names the minimum age above the date of birth |
+| Newsletter, Sign-up (family account) | these forms ask no date of birth: a required tick **"I am at least 18 years old."** (with the minimum age of the form); without it the form is refused with the same message |
+
+The minimum age counts on the **birthday**: with minimum age 18, somebody born on 1 March 2009 is taken on 1 March 2027, not on
+28 February. It is checked **again when the address is confirmed**: if the form's minimum age was raised between sending and
+confirming and the person is too young now, the submission ends as *failed* with the message as note (in the audit log:
+*public_form.too_young*), and no person is made. A person Kasmin **already knows** (same e-mail address and name) counts with
+the **date of birth stored** for it too: a child cannot pass the minimum age with an older date on the form.
 
 ```text
-Mia (13) sends the form ──► confirms her e-mail address (link, 3 days)
-                              │
-                              ├─ Mia is found or made (e-mail address + name), her address is filled in,
-                              │  she is registered (age rule, places, waitlist as always)
-                              ├─ the consent Mia gave is saved with its text (Communication → Consents and opt-outs)
-                              └─ mail to the legal guardian Sam Lee: "<organisation>: please confirm …" (14 days)
-                                    │
-                                    ├─ Sam confirms ──► Sam is found or made (e-mail address + name),
-                                    │                   linked with Mia as legal guardian, pays for Mia from now on,
-                                    │                   gets Mia's address if Sam has none, can log in with the address
-                                    └─ Sam does nothing ─► nothing is linked; the link expires
+Mia (12) sends the camp form (minimum age 18)
+   └─► refused: "… Please let your legal guardian register you."   (nothing sent, no mail)
+          └─► Mia's legal guardian logs in to the portal ──► Add a child (Mia) ──► registers Mia
+Alex (36) sends the same form ──► confirmation link ──► Alex is registered
 ```
 
-Rules, so that nobody becomes the legal guardian of a stranger:
+Example of a youth event: a weekend for young people from 14, where they register themselves. Set *Minimum age* to **14**:
+Kai (15) is taken and registers himself – he is a person of his own without a legal guardian and pays himself, like any
+adult; Mia (12) is refused. For children who are registered by their legal guardians, keep the default (18) or link the form
+not at all – the portal is the way for them.
 
-- **Only the confirmation links.** The form itself links nobody; the mail proves the mailbox of the legal guardian (double
-  opt-in), and the consent is saved twice: the one the minor gave in the form, and the one of the legal guardian with the link.
-- **People are found as with every public form:** by e-mail address **and** name; otherwise a new person. The address of
-  somebody else is never taken over as a login: a legal guardian with an address that another person logs in with gets the
-  address without *Login*. The e-mail address of a minor never becomes a login address (it is often the mailbox of the legal
-  guardians); the legal guardians give the child an own login from the minimum age, as always.
-- **A minor that already has legal guardians gets none from a form.** Kasmin asks nobody, notes it in the audit log and tells
-  the administration (notification *Registrations*) – add the legal guardian on the person page if it is right. The same when
-  the minor cannot get another legal guardian (the most legal guardians per child, a role for the admin interface).
-- **No mail with a subject a stranger chose, and at most 3 a day.** The mail to the legal guardian has a neutral subject
-  with the name of the organisation ("Club: please confirm a legal guardianship"); the name typed into the form is only in
-  the text, with letters, spaces, apostrophes and hyphens only (no address or link a mail program would make clickable).
-  At most **3** such mails a day go to one address and come from one address of a form; above that Kasmin sends nothing,
-  the sender sees no difference, and the administration is told (notification *Registrations*). Example: somebody sends
-  the form four times on one day and names `boss@example.org` each time – three mails go out, the fourth not.
-- **Only a person the form made new gets a legal guardian from it.** If the form finds a person who was known before (same
-  e-mail address and name), Kasmin asks nobody either and tells the administration. The link of the form proves only that
-  somebody reads the mailbox – a shared family mailbox or an old address –, not that it is this person. Example: Mia (13) was
-  imported without legal guardians with the family address `lee@example.org`; somebody else who reads that mailbox sends the
-  form as "Mia Lee" and names themselves – Mia keeps no new legal guardian, the administration checks and links on Mia's page.
-- When the legal guardian confirms, the rules of every link count again: if the date of birth was corrected meanwhile so that
-  the person is of age, or the minor got a legal guardian in another way, the page says why nothing is linked.
-- A minor's registration does not wait for the legal guardian: it is made when the minor confirms, under the rules of the
-  role (minimum age, places). Invoices made before the legal guardian confirmed are to the minor; later ones to the legal
-  guardian: with the confirmation the registrations the minor made through a form count as made by the legal guardian
-  (since 0.39.1), so Sam sees them in the portal and the next invoice run bills Sam – also with the sibling discount, like
-  any registration of a child by its legal guardians. Example: Mia's deposit invoice was issued before Sam confirmed and
-  stays Mia's; the invoice of the balance goes to Sam.
+**What was before (0.37–0.43):** minors named a legal guardian on the form (name, e-mail address, consent); the legal guardian
+confirmed by mail and was then linked with the minor. That way is **gone** (0.44, BREAKING): with exactly one legal guardian
+per child (P38) a form must never make somebody the legal guardian of a child, and a child's registration belongs in the hands
+of its legal guardian. Open confirmations of such legal guardians lead nowhere after the update; fields `guardian_…` sent to a
+form are ignored.
 
-Applications that wait for an approval show the address and the named legal guardian under *Events → Forms → Submissions*
-and in `GET /public-submissions` (`answers.guardian`); `GET /public-forms` has `ask_address`. A website that sends the form
-through the public API (`POST /api/v1/public/forms/{slug}`) is asked the same since 0.39.1: `GET /api/v1/public/forms/{slug}`
-names `ask_address` and `minors_born_after`, and a minor's submission without `guardian_first_name`, `guardian_last_name`,
-`guardian_email` and `guardian_consent` – or a required address – is refused with 422 (before, the API took both without).
+**In the admin interface** the forms list shows the minimum age (*from 18*, *everybody*). **REST and MCP:** `GET
+/public-forms` / `list_public_forms` have `min_age`. **Public API** for websites (`GET /api/v1/public/forms/{slug}`):
+`min_age`, `asks_birth_date`, `asks_age_confirmation` and `login_url`; `POST /api/v1/public/forms/{slug}` refuses a person
+who is too young with 422 and the error `too_young` (with the message above), a missing tick with the error `age_confirmed`;
+send `age_confirmed: true` where `asks_age_confirmation` is true. `minors_born_after` and the fields `guardian_…` are gone.
 
 ## Adults and guests
 
@@ -122,40 +114,42 @@ for the **consent** to that membership (required) and keep it with the registrat
 
 ## Children and legal guardians
 
-Families are not stored: everybody linked through legal guardians is one family, every child has one paying legal guardian,
-and every person has its own address and emergency contacts – see [Families, legal guardians and who pays](families.md).
+Every child has exactly one legal guardian, who registers it, pays for it and sees it in the portal; the other legal guardian is an
+emergency contact of the child. A family is a legal guardian and its children, and every person has its own address and
+emergency contacts – see [Children and their legal guardian](families.md).
 
 *Administration → Organisation → Children and legal guardians*:
 
 | Setting | Default |
 |---|---|
-| Legal guardians per child (at most) | 3 – the same for every child, no exception for a single child; guardians invite each other in the portal; administrators are notified |
-| Own login from age | 14 (6 to 18) – from this age the legal guardians give their child an own login address in the portal; the child sees its safety sheet but cannot change it, and does not cancel or change the registrations its legal guardians made. The administration can allow the login of one child earlier ([Login](login.md#children-and-the-minimum-age)) |
-| Guardianship ends at age | 18 – both sides get a mail; future invoices go to the person |
-| What a child registers itself | hidden; or the legal guardians are told that there is a registration; or visible |
+| Own login from age | 14 (6 to 18) – from this age the legal guardian gives the child an own login address in the portal; the child sees its safety sheet but cannot change it, and does not cancel or change the registrations its legal guardian made. The administration can allow the login of one child earlier ([Login](login.md#children-and-the-minimum-age)) |
+| Guardianship ends at age | 18 – both sides get a mail; future invoices go to the person. Also the minimum age of new public forms |
+| What a child registers itself | hidden; or the legal guardian is told that there is a registration; or visible |
 
 Without children (global switch *Use children and legal guardians* off) the settings for children are hidden; see
 [families.md](families.md#switch-use-children-and-legal-guardians).
 
 ## Person page
 
-*People → (person)* shows the master data with the address and an **overview**: legal guardians, who pays, children, roles,
+*People → (person)* shows the master data with the address and an **overview**: legal guardian, children, roles,
 groups, memberships, events with role and status, invoices, consents and the **login**: may log in or why not, every login address
 with *confirmed* / *not confirmed yet*, a lock, an early login of a child, last login, second factor ([Login](login.md#login-status)).
 Events, invoices and consents appear only for roles with the right for them; answers of forms such as the safety sheet stay
-with the safety role. Below, people who may edit people add and end **legal guardians** (and choose who pays), link
-**children**; the role for safety data keeps the further **emergency contacts** of the person.
+with the safety role. Below, people who may edit people set, change and end the **legal guardian** (see
+[Changing the legal guardian](families.md#changing-the-legal-guardian)), link **children**; the role for safety data keeps the
+further **emergency contacts** of the person (e.g. the other legal guardian of a child).
 
 ## Duplicates
 
 *People → Duplicates* (administrator, board) lists probable duplicates: same name, similar name and same date of birth, or same
 address and similar first name. **Merge** lets you choose each field; everything else moves to the kept record. This cannot
-be undone. A merge never gives more rights, and it is refused if both have an invoiced registration for the same event.
+be undone. A merge never gives more rights, and it is refused if both have an invoiced registration for the same event or
+different legal guardians (every child has exactly one).
 
 ## Portal: my data
 
-Legal guardians change phone numbers, e-mail addresses, their own address and those of their children, who of them pays for a child and
-their emergency contacts themselves; subscribers of the topic
+Legal guardians change phone numbers, e-mail addresses, their own address and those of their children, and the emergency
+contacts – their own and those of each child – themselves; subscribers of the topic
 *profile updates* are notified. A new e-mail address counts after it was confirmed with a link (24 hours); all other addresses of the person
 are told. Links sent to the old login address end. The mail with the link and the page it opens both say which address is replaced by
 which, or that an address is added. This is the way to change a confirmed login address: the administration cannot remove it (only

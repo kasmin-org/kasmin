@@ -13,7 +13,7 @@ use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[IsReadOnly]
 #[Name('get_emergency_contacts')]
-#[Description('The emergency contacts of a person: "all" as on its safety sheet (its legal guardians first, then the further contacts of the person and those its legal guardians entered) and "own", the further contacts the person entered itself (they apply to it and to its children). Safety data: also needs health:read and the switch "Health and safety data" of the token, and is refused while the organisation does not allow AI processing of all data.')]
+#[Description('The emergency contacts of a person: "all" as on its safety sheet (its legal guardian first, then the further contacts of the person – e.g. the other legal guardian – and those its legal guardian entered) and "own", the further contacts the person entered itself (they apply to it and to its children). Safety data: also needs health:read and the switch "Health and safety data" of the token, and is refused while the organisation does not allow AI processing of all data.')]
 class GetEmergencyContacts extends ApiTool
 {
     public const ENDPOINT = ['GET', '/people/{person}/emergency-contacts'];

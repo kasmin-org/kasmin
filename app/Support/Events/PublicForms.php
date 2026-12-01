@@ -18,10 +18,8 @@ use App\Support\Language;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
-use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\People\GroupMembers;
-use App\Support\People\Guardians;
 use App\Support\People\Memberships;
 use App\Support\Settings;
 use Illuminate\Support\Carbon;
@@ -110,34 +108,68 @@ class PublicForms
     }
 
     /**
-     * Whether the form asks minors for a legal guardian (V9): forms with a date of birth and a person of their own (event,
-     * application), while children and legal guardians are used.
+     * The minimum age of a form (B1, 0.44): who is younger is not taken – a child is registered by its legal guardian in the
+     * portal. 0: everybody. New forms start with the age at which guardianships end (by default 18).
      */
-    public static function asksGuardian(PublicForm $form): bool
+    public static function minimumAge(PublicForm $form): int
     {
-        return Children::used() && in_array($form->kind, ['event', 'application'], true);
+        return max(0, (int) $form->min_age);
     }
 
-    /** Minors are born after this day: younger than the age at which guardianships end (by default 18). */
-    public static function minorsBornAfter(): Carbon
+    /** The minimum age for a new form: the age of majority of the installation (setting "Guardianship ends at age"). */
+    public static function defaultMinimumAge(): int
     {
-        return today()->subYears(Settings::int('guardian_until_age'));
+        return Settings::int('guardian_until_age');
     }
 
-    /** Whether a date of birth is the one of a minor. */
-    public static function isMinor(mixed $birthDate): bool
+    /** Whether the form asks the date of birth: all but newsletter and sign-up forms. */
+    public static function asksBirthDate(PublicForm $form): bool
     {
+        return ! in_array($form->kind, ['newsletter', 'signup'], true);
+    }
+
+    /**
+     * Whether the person has to confirm the minimum age with a tick (B1): on forms without a date of birth (newsletter,
+     * sign-up) that have a minimum age.
+     */
+    public static function asksAgeConfirmation(PublicForm $form): bool
+    {
+        return ! self::asksBirthDate($form) && self::minimumAge($form) > 0;
+    }
+
+    /** Whether a date of birth is younger than the minimum age of the form today. A date that cannot be read is not. */
+    public static function tooYoung(PublicForm $form, mixed $birthDate): bool
+    {
+        $age = self::minimumAge($form);
+        if ($age === 0 || ! is_string($birthDate) || $birthDate === '') {
+            return false;
+        }
         try {
-            return is_string($birthDate) && $birthDate !== '' && Carbon::parse($birthDate)->startOfDay()->gt(self::minorsBornAfter());
+            return Carbon::parse($birthDate)->startOfDay()->gt(today()->subYears($age));
         } catch (\Throwable) {
             return false;
         }
     }
 
+    /** The answer for somebody younger than the minimum age: let the legal guardian register you, with the way to the portal. */
+    public static function tooYoungMessage(PublicForm $form): string
+    {
+        return (string) __('public.too_young', ['age' => self::minimumAge($form)]);
+    }
+
     private function carryOut(PublicSubmission $submission, PublicForm $form): void
     {
         $data = $submission->data ?? [];
-        $person = $this->person($data, isset($data['guardian']));
+        // The minimum age (B1) also when the address is confirmed: the form may have changed since it was sent. A person Kasmin
+        // knows counts with its stored date of birth too – a child must not pass with an older date on the form.
+        $birthDate = $this->existing($data)?->birth_date?->toDateString();
+        if (self::tooYoung($form, $data['birth_date'] ?? null) || self::tooYoung($form, $birthDate)) {
+            $submission->forceFill(['status' => 'failed', 'note' => Str::limit(self::tooYoungMessage($form), 250), 'data' => null])->save();
+            Audit::record('public_form.too_young', $submission, null, ['form' => $form->slug], 'system');
+
+            return;
+        }
+        $person = $this->person($data);
         $values = (array) ($data['values'] ?? []);
         $submission->person_id = $person->id;
         if ($form->kind === 'event') {
@@ -184,11 +216,6 @@ class PublicForms
             }
             app(Composer::class)->queue('application_welcome', $person);
         }
-        // A minor named a legal guardian (V9): it is asked by mail; only its confirmation links the two. Only for a person this
-        // submission made: the link of the form proves a mailbox, not that its reader is a known person (F1, 0.36).
-        if (isset($data['guardian']) && is_array($data['guardian']) && Children::used()) {
-            app(Guardians::class)->requestConsent($person, $data['guardian'], $form, $person->wasRecentlyCreated);
-        }
         $submission->forceFill(['status' => 'done', 'data' => null])->save();
         Audit::record('public_form.done', $person, null, ['form' => $form->slug], 'system');
     }
@@ -196,18 +223,14 @@ class PublicForms
     /**
      * The person of a confirmed address, if the name fits; otherwise a new person, with the address confirmed (the link in
      * the mail proved it) and – unless another person already logs in with it – as its login address (V17). The postal
-     * address of the form (V9) becomes the address of a new person and fills a missing one; it never replaces one. A minor
-     * gets its e-mail address without "login": often it is the mailbox of its legal guardians, and children get their own
-     * login from them (0.34).
+     * address of the form (V9) becomes the address of a new person and fills a missing one; it never replaces one.
      *
      * @param  array<string, mixed>  $data
      */
-    public function person(array $data, bool $minor = false): Person
+    public function person(array $data): Person
     {
         $email = Str::lower(trim((string) $data['email']));
-        $same = fn (Person $p) => $p->getAttribute('anonymised_at') === null && Str::lower($p->fullName()) === Str::lower(trim($data['first_name'].' '.$data['last_name']));
-        $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
-        $person = Person::query()->whereIn('id', $ids)->get()->first($same);
+        $person = $this->existing($data);
         $address = self::address($data);
         if ($person !== null) {
             if ($person->birth_date === null && filled($data['birth_date'] ?? null)) {
@@ -226,13 +249,27 @@ class PublicForms
             return $person;
         }
         $person = Person::query()->create(['first_name' => $data['first_name'], 'last_name' => $data['last_name'], 'birth_date' => $data['birth_date'] ?? null] + $address);
-        $purposes = $minor ? ['information'] : Logins::purposesFor($email, $person->id, ['login', 'information', 'invoices']);
+        $purposes = Logins::purposesFor($email, $person->id, ['login', 'information', 'invoices']);
         $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => $purposes, 'is_primary' => true, 'verified_at' => now()]);
         if (filled($data['phone'] ?? null)) {
             $person->contactPoints()->create(['type' => 'phone', 'value' => $data['phone'], 'is_primary' => true]);
         }
 
         return $person;
+    }
+
+    /**
+     * The person Kasmin knows with the e-mail address and the name of the answers (not anonymised), or null.
+     *
+     * @param  array<string, mixed>  $data
+     */
+    private function existing(array $data): ?Person
+    {
+        $email = Str::lower(trim((string) ($data['email'] ?? '')));
+        $name = Str::lower(trim(($data['first_name'] ?? '').' '.($data['last_name'] ?? '')));
+        $ids = ContactPoint::query()->where('type', 'email')->where('value', $email)->pluck('person_id');
+
+        return Person::query()->whereIn('id', $ids)->get()->first(fn (Person $p) => $p->getAttribute('anonymised_at') === null && Str::lower($p->fullName()) === $name);
     }
 
     /**

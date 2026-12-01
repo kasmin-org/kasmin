@@ -13,10 +13,8 @@ use App\Support\Forms\RegistrationAnswers;
 use App\Support\Mail\Newsletter;
 use App\Support\People\EventMemberships;
 use App\Support\People\SignUps;
-use App\Support\Settings;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
-use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 use Illuminate\View\View;
 
@@ -59,11 +57,11 @@ class PublicFormController extends Controller
             'title' => $form->titleText(), 'intro' => $form->introText(), 'state' => $form->state(), 'form' => $form,
             'fields' => $this->forms->questions($form)->fields ?? collect(), 'action' => route('public.form.store', [$form->slug] + (request()->boolean('embed') ? ['embed' => 1] : [])),
             'askNewsletter' => Newsletter::asks($form),
-            'askEmail' => true, 'askBirthDate' => $form->kind !== 'newsletter', 'places' => $this->places($form),
+            'askEmail' => true, 'askBirthDate' => PublicForms::asksBirthDate($form), 'places' => $this->places($form),
             'membershipConsent' => $this->membershipConsent($form->event, (string) $form->role_key, $form->kind === 'event'),
-            // V9: the address as the form says; a legal guardian for minors.
-            'askAddress' => $form->asksAddress() ? $form->ask_address : null, 'minorsFrom' => PublicForms::asksGuardian($form) ? PublicForms::minorsBornAfter()->toDateString() : null,
-            'guardianAge' => Settings::int('guardian_until_age'),
+            // V9: the address as the form says. B1: the minimum age – by the date of birth, or a tick where there is none.
+            'askAddress' => $form->asksAddress() ? $form->ask_address : null,
+            'minAge' => PublicForms::minimumAge($form), 'askAgeConfirmation' => PublicForms::asksAgeConfirmation($form),
         ]);
     }
 
@@ -77,7 +75,7 @@ class PublicFormController extends Controller
         if ((string) $request->input('website') === '') {
             abort_unless($form->state() === 'open', 403);
             try {
-                $data = $this->data($request, $this->forms->questions($form), true, $form->kind !== 'newsletter', $form);
+                $data = $this->data($request, $this->forms->questions($form), true, PublicForms::asksBirthDate($form), $form);
                 if (! ProofOfWork::valid($request->input('pow'))) {
                     throw ValidationException::withMessages(['pow' => __('public.check_failed')]);
                 }
@@ -162,9 +160,10 @@ class PublicFormController extends Controller
     }
 
     /**
-     * The answers. A public form (V9) also takes the address – optional or required, as the form says – and, from a minor,
-     * name, e-mail address and consent of a legal guardian (kept as "guardian"). Also for the public REST API of the forms
-     * (App\Http\Controllers\Api\PublicController): it asks what the page asks.
+     * The answers. A public form (V9) also takes the address – optional or required, as the form says. Who is younger than
+     * the minimum age of the form (B1) is not taken: the error "too_young" says to let the legal guardian register (in the
+     * portal); a form without a date of birth asks for a tick "I am at least … years old" instead. Also for the public REST
+     * API of the forms (App\Http\Controllers\Api\PublicController): it asks what the page asks.
      *
      * @return array<string, mixed>
      */
@@ -175,7 +174,7 @@ class PublicFormController extends Controller
         }
         $address = $form?->asksAddress() === true ? $form->ask_address : 'no';
         $need = $address === 'required' ? 'required' : 'nullable';
-        $minor = $form !== null && $birthDate && PublicForms::asksGuardian($form) && PublicForms::isMinor($request->input('birth_date'));
+        $confirmAge = $form !== null && ! $birthDate && PublicForms::asksAgeConfirmation($form);
 
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
@@ -184,20 +183,16 @@ class PublicFormController extends Controller
             'privacy' => ['accepted'],
         ] + ($email ? ['email' => ['required', 'email', 'max:254']] : [])
           + ($birthDate ? ['birth_date' => ['required', 'date', 'before:today', 'after:1900-01-01']] : [])
+          + ($confirmAge ? ['age_confirmed' => ['accepted']] : [])
           + ($address !== 'no' ? [
               'street' => [$need, 'required_with:postal_code,city', 'nullable', 'string', 'max:200'], 'postal_code' => [$need, 'required_with:street', 'nullable', 'string', 'max:16', 'regex:/^[A-Za-z0-9 -]+$/'],
               'city' => [$need, 'required_with:street', 'nullable', 'string', 'max:120'], 'country' => ['nullable', 'string', 'size:2', 'alpha'],
           ] : [])
-          + ($minor ? [
-              'guardian_first_name' => ['required', 'string', 'max:120'], 'guardian_last_name' => ['required', 'string', 'max:120'],
-              'guardian_email' => ['required', 'email', 'max:254'], 'guardian_consent' => ['accepted'],
-          ] : [])
-          + ($questions !== null ? $this->answers->rules($questions) : []), [], $minor ? (array) __('public_minors.attributes') : []);
-        if ($minor) {
-            $data['guardian'] = ['first_name' => trim((string) $data['guardian_first_name']), 'last_name' => trim((string) $data['guardian_last_name']),
-                'email' => Str::lower(trim((string) $data['guardian_email'])), 'consent' => (string) __('public_minors.consent', ['name' => trim($data['guardian_first_name'].' '.$data['guardian_last_name'])])];
+          + ($questions !== null ? $this->answers->rules($questions) : []), $form !== null ? ['age_confirmed.accepted' => PublicForms::tooYoungMessage($form)] : []);
+        if ($form !== null && $birthDate && PublicForms::tooYoung($form, $data['birth_date'] ?? null)) {
+            throw ValidationException::withMessages(['too_young' => PublicForms::tooYoungMessage($form)]);
         }
-        unset($data['guardian_first_name'], $data['guardian_last_name'], $data['guardian_email'], $data['guardian_consent']);
+        unset($data['age_confirmed']);
         foreach (['street', 'postal_code', 'city', 'country'] as $field) {
             if (array_key_exists($field, $data) && blank($data[$field])) {
                 unset($data[$field]);

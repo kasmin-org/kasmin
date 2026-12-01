@@ -6,7 +6,6 @@ use App\Models\AuditEvent;
 use App\Models\EmergencyContact;
 use App\Models\Person;
 use App\Support\People\Families;
-use App\Support\People\Guardianships;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Facades\Schema;
 use LogicException;
@@ -44,7 +43,7 @@ class AuditAndDemoTest extends TestCase
         $this->assertGreaterThan(0, $children->count());
         $this->assertSame(5, count(array_unique(Families::keys($children->pluck('id')->all()))), 'one family per demo family');
         foreach ($children as $child) {
-            $this->assertContains($child->payer_id, Guardianships::guardianIds($child->id), 'a legal guardian pays');
+            $this->assertSame(1, $child->guardians()->count(), 'exactly one legal guardian (P38)');
             $this->assertTrue($child->hasAddress());
         }
         $this->assertTrue(Person::query()->whereHas('wards')->get()->every(fn (Person $guardian) => $guardian->hasAddress()));

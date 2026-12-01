@@ -75,21 +75,22 @@ class PeopleImporterTest extends TestCase
         $ann = Person::query()->where('first_name', 'Ann')->firstOrFail();
         $ben = Person::query()->where('first_name', 'Ben')->firstOrFail();
         $chris = Person::query()->where('first_name', 'Chris')->sole();
-        $dana = Person::query()->where('first_name', 'Dana')->sole();
+        $this->assertSame(0, Person::query()->where('first_name', 'Dana')->count(), 'a second legal guardian is no person of its own');
         $this->assertSame('2015-04-03', $ann->birth_date?->toDateString());
         $this->assertSame(['Chris'], $ann->guardians()->pluck('first_name')->all());
-        $this->assertEqualsCanonicalizing(['Chris', 'Dana'], $ben->guardians()->pluck('first_name')->all());
-        // No families are stored: the shared legal guardian makes the siblings one family (R2).
+        // P38: the first legal guardian of the row is the legal guardian, the second one an emergency contact of the child.
+        $this->assertSame(['Chris'], $ben->guardians()->pluck('first_name')->all());
+        $this->assertSame([['Dana Stone', 'legal guardian', '', 'dana@example.org']], $ben->emergencyContacts()->get()->map(fn ($c) => [$c->name, $c->relation, $c->phone, $c->email])->all());
+        // No families are stored: the same legal guardian makes the siblings one family.
         $this->assertSame(Families::members($ann->id), Families::members($ben->id), 'siblings are one family');
-        $this->assertEqualsCanonicalizing([$ann->id, $ben->id, $chris->id, $dana->id], Families::members($ann->id));
-        // The first legal guardian of the row pays.
-        $this->assertSame($chris->id, Guardianships::payerOf($ann)?->id);
-        $this->assertSame($chris->id, Guardianships::payerOf($ben)?->id);
-        $this->assertSame($chris->id, $ben->payer_id);
+        $this->assertEqualsCanonicalizing([$ann->id, $ben->id, $chris->id], Families::members($ann->id));
+        // The legal guardian pays.
+        $this->assertSame($chris->id, Guardianships::guardianOf($ann)?->id);
+        $this->assertSame($chris->id, Guardianships::guardianOf($ben)?->id);
         // The address belongs to the person of the row and goes to new legal guardians without an address.
         $this->assertSame("Main street 1\n1010 Vienna", $ann->addressLines());
         $this->assertSame("Main street 1\n1010 Vienna", $chris->addressLines());
-        $this->assertSame(['', ''], [$ben->addressLines(), $dana->addressLines()], 'no address in the row of Ben');
+        $this->assertSame('', $ben->addressLines(), 'no address in the row of Ben');
         $this->assertTrue(self::canLogIn('chris.brook@example.org'));
         $this->assertTrue(self::canLogIn('hana@example.org'));
         $this->assertSame(['Camp 2027'], $ann->groups()->pluck('name')->all());
@@ -108,7 +109,8 @@ class PeopleImporterTest extends TestCase
         $this->assertSame($people, Person::query()->count(), 'no duplicates on re-import');
         $this->assertSame($links, DB::table('guardianships')->count(), 'no second link to the same legal guardians');
         $this->assertSame('Anna', $ann->refresh()->first_name, 'changes in the source update the record');
-        $this->assertSame($chris->id, Guardianships::payerOf($ann)?->id);
+        $this->assertSame($chris->id, Guardianships::guardianOf($ann)?->id);
+        $this->assertSame(1, $ben->emergencyContacts()->count(), 'the other legal guardian once');
     }
 
     public function test_a_known_legal_guardian_keeps_its_own_address(): void

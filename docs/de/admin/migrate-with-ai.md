@@ -32,7 +32,7 @@ Ein Umstieg gibt personenbezogene Daten an den KI-Dienst weiter. Prüfen Sie, be
 4. **Prüfen** Sie den Probelauf mit dem Assistenten: Fehler, doppelte Einträge, Vorschläge für Familien – Zeilen, deren
    Erziehungsberechtigte dieselben Personen sind („mittel“ = nur dieselbe Adresse). Korrigieren Sie die Daten oder ergänzen Sie
    Schlüssel in `family`.
-5. **`import_people`**. Prüfen Sie einige Kinder in Kasmin: Erziehungsberechtigte, wer zahlt, Adresse.
+5. **`import_people`**. Prüfen Sie einige Kinder in Kasmin: die erziehungsberechtigte Person (die zahlt), die Notfallkontakte, die Adresse.
 6. Wenn etwas schiefgegangen ist: **`rollback_import`** (oder *Personen → Importe → Zurückrollen*), korrigieren, noch einmal importieren.
 7. Solange beide Systeme nebeneinander laufen, wiederholen Sie die Schritte 3–5 mit derselben Quelle; Zeilen werden aktualisiert, nicht verdoppelt.
 

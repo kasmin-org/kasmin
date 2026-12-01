@@ -10,7 +10,7 @@ use App\Support\Finance\Invoices;
 use App\Support\Finance\MembershipFees;
 
 /**
- * PR04: invoices for the yearly membership fee per paying person (a child's paying legal guardian).
+ * PR04: invoices for the yearly membership fee per paying person (a child's legal guardian).
  */
 class MembershipInvoices implements Action
 {

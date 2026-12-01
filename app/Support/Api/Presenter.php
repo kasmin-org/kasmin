@@ -38,11 +38,11 @@ class Presenter
         ];
         if ($details) {
             $data['contacts'] = $p->contactPoints->map(fn (ContactPoint $c) => ['id' => (int) $c->getKey(), 'type' => $c->type, 'value' => $c->value, 'purposes' => $c->purposes, 'primary' => (bool) $c->is_primary])->values()->all();
-            $data['legal_guardians'] = $p->guardians->map(fn (Person $g) => ['id' => $g->public_id, 'name' => $g->fullName()])->values()->all();
+            // P38 (0.44): exactly one legal guardian, who also pays for the person; null: none (it pays for itself).
+            $guardian = $p->guardians->isNotEmpty() ? Guardianships::guardianOf($p) : null;
+            $data['legal_guardian'] = $guardian !== null ? ['id' => $guardian->public_id, 'name' => $guardian->fullName()] : null;
             $data['children'] = $p->wards->map(fn (Person $c) => ['id' => $c->public_id, 'name' => $c->fullName()])->values()->all();
             $data['address'] = ['street' => $p->street, 'postal_code' => $p->postal_code, 'city' => $p->city, 'country' => $p->country];
-            $payer = $p->guardians->isNotEmpty() ? Guardianships::payerOf($p) : null;
-            $data['payer'] = $payer !== null ? ['id' => $payer->public_id, 'name' => $payer->fullName()] : null;
             $data['groups'] = $p->groups->map(fn ($g) => ['id' => $g->id, 'name' => $g->name])->values()->all();
             $data['participations'] = $p->participations->map(fn (Participation $x) => self::participation($x))->values()->all();
             $data['fields'] = app(PersonFields::class)->forApi($p); // own fields (V8) the token may see

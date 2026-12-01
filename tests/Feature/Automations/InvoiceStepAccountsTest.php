@@ -21,7 +21,6 @@ use App\Support\People\Guardianships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
-use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
 
@@ -108,16 +107,14 @@ class InvoiceStepAccountsTest extends TestCase
         $this->assertSame([$this->shirts->id, $this->camp->id], [$this->line($sam)->revenue_account_id, $this->line($sam)->cost_center_id]);
     }
 
-    /** 0.34.1: the draft went to a legal guardian picked by the database, not to the one who pays for the child (R2). */
-    public function test_the_draft_goes_to_the_paying_legal_guardian(): void
+    /** 0.34.1: the draft goes to the one who pays for the child – since 0.44 its legal guardian, also after a change (P38). */
+    public function test_the_draft_goes_to_the_legal_guardian(): void
     {
         $kim = $this->participant('Kim');
         $alex = Person::factory()->create(['first_name' => 'Alex', 'locale' => 'en']);
         $robin = Person::factory()->create(['first_name' => 'Robin', 'locale' => 'en']);
         app(Guardianships::class)->add($kim, $alex, 'admin');
-        app(Guardianships::class)->add($kim, $robin, 'admin');
-        app(Guardianships::class)->setPayer($kim, $robin, 'admin');
-        DB::table('guardianships')->where('guardian_id', $robin->id)->update(['id' => 1000]); // the database may give any of them first
+        app(Guardianships::class)->change($kim, $robin, 'admin');
 
         $this->start($this->own([]));
 

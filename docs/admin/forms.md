@@ -152,12 +152,13 @@ each pair is changed; then the notification is resolved by itself.
 
 ## Emergency contacts
 
-The **legal guardians are always the first emergency contacts**, taken automatically with their phone numbers; they
-choose their order on the page *Emergency contacts* in the portal. Further emergency contacts (e.g. grandparents)
-belong to the **person** who enters them – in the portal, or on the person page with the right *Safety sheets and health
-data* (view to see them, edit to change them), up to ten – and appear on its own safety sheet and on that of each of its
-children. A child's sheet shows its legal guardians, its own contacts and those of its legal guardians, each contact once
-(see [Families](families.md#emergency-contacts)).
+The **legal guardian is always the first emergency contact**, taken automatically with its phone numbers and e-mail
+address (0.44: every child has exactly one). Further emergency contacts (e.g. the other legal guardian, grandparents) have
+a name, a relation, a phone number and optionally an e-mail address and belong to the **person** they are entered for – in
+the portal (by the legal guardian: its own ones and those of each child), or on the person page with the right *Safety
+sheets and health data* (view to see them, edit to change them), up to ten – and appear on its own safety sheet and on that
+of each of its children. A child's sheet shows its legal guardian, its own contacts and those of its legal guardian, each
+contact once (see [Children and their legal guardian](families.md#emergency-contacts)).
 
 ## Confirmation and history
 

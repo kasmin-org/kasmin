@@ -164,27 +164,25 @@ class RoundsTest extends TestCase
         $this->assertSame('offered', $this->statusOf($ben));
     }
 
-    public function test_rounds_offer_per_automatic_family_and_invoice_per_paying_person(): void
+    public function test_rounds_offer_per_family_and_invoice_per_legal_guardian(): void
     {
-        // Patchwork family: Kim is a child of Alex, Sam of Alex and Robin (Robin pays), Lou of Robin only.
+        // P38: Kim and Sam are children of Alex, Lou of Robin – two families.
         $alex = $this->guardian('Alex');
         $robin = $this->guardian('Robin');
         $kim = $this->child('Kim', '2016-01-01', [2026], $alex);
         $sam = $this->child('Sam', '2016-01-01', [2026], $alex);
-        app(Guardianships::class)->add($sam, $robin, 'test');
-        app(Guardianships::class)->setPayer($sam, $robin, 'test');
         $lou = $this->child('Lou', '2017-01-01', [2026], $robin);
         $this->round('returning', 'child', ['mode' => 'payment']);
         $automation = Automation::query()->where('key', 'registration_rounds')->firstOrFail();
-        $this->assertCount(1, app(Engine::class)->preview($automation, $this->event), 'one offer for the whole family');
+        $this->assertCount(2, app(Engine::class)->preview($automation, $this->event), 'one offer per family');
         $this->runRounds();
         $this->assertSame(['offered', 'offered', 'offered'], array_map(fn (Person $p) => $this->statusOf($p), [$kim, $sam, $lou]));
 
-        // One invoice per paying person: Alex pays for Kim, Robin for Sam and Lou.
+        // One invoice per legal guardian: Alex pays for Kim and Sam, Robin for Lou.
         $invoices = Invoice::query()->where('status', 'issued')->with('lines')->get();
         $this->assertCount(2, $invoices);
         $byPayer = $invoices->mapWithKeys(fn (Invoice $i) => [$i->payer_id => $i->lines->pluck('person_id')->sort()->values()->all()])->all();
-        $this->assertEquals([$alex->id => [$kim->id], $robin->id => [$sam->id, $lou->id]], $byPayer);
+        $this->assertEquals([$alex->id => [$kim->id, $sam->id], $robin->id => [$lou->id]], $byPayer);
 
         // Each legal guardian hears about its own children, with the invoice it pays.
         $mails = OutgoingMail::query()->where('subject', 'like', 'Camp 2027: place for%')->get()->keyBy('to_address');
@@ -196,7 +194,7 @@ class RoundsTest extends TestCase
         $this->assertNotNull($ofAlex);
         $this->assertNotNull($ofRobin);
         $this->assertSame('Camp 2027: place for Kim and Sam', $toAlex->subject);
-        $this->assertSame('Camp 2027: place for Sam and Lou', $toRobin->subject);
+        $this->assertSame('Camp 2027: place for Lou', $toRobin->subject);
         $this->assertEquals([['invoice_id' => $ofAlex->id, 'paid' => false]], $toAlex->attachments);
         $this->assertEquals([['invoice_id' => $ofRobin->id, 'paid' => false]], $toRobin->attachments);
     }

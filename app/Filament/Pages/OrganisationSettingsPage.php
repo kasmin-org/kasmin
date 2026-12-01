@@ -52,7 +52,7 @@ class OrganisationSettingsPage extends SettingsPage
     protected static function keys(): array
     {
         return ['organisation_name', 'organisation_address', 'organisation_email', 'organisation_website', 'organisation_legal_footer', 'mail_logo', 'mail_color', 'mail_footer',
-            'max_guardians', 'own_event_days', 'min_login_age', 'guardian_until_age', 'own_registrations', 'gender_note_female', 'gender_note_male', 'gender_note_diverse',
+            'own_event_days', 'min_login_age', 'guardian_until_age', 'own_registrations', 'gender_note_female', 'gender_note_male', 'gender_note_diverse',
             'retention_safety_years', 'retention_mail_years', 'retention_invoice_years', 'audit_ip_days', 'retention_audit_years'];
     }
 
@@ -81,7 +81,6 @@ class OrganisationSettingsPage extends SettingsPage
                 Textarea::make('mail_footer')->label(__('admin.settings.mail_footer'))->rows(3)->maxLength(1000)->columnSpanFull()->hintIcon(...$hint('mail_footer')),
             ]),
             Section::make(fn () => __(Children::used() ? 'admin.settings.families' : 'admin.settings.own_events'))->visible(fn () => Permissions::current('settings', 'edit'))->columns(2)->schema([
-                TextInput::make('max_guardians')->label(__('admin.settings.max_guardians'))->visible(fn () => Children::used())->numeric()->minValue(1)->maxValue(20)->required()->hintIcon(...$hint('max_guardians')),
                 TextInput::make('min_login_age')->label(__('admin.settings.min_login_age'))->visible(fn () => Children::used())->numeric()->minValue(6)->maxValue(18)->required(),
                 TextInput::make('guardian_until_age')->label(__('admin.settings.guardian_until_age'))->visible(fn () => Children::used())->numeric()->minValue(14)->maxValue(25)->required(),
                 TextInput::make('own_event_days')->label(__('admin.settings.own_event_days'))->numeric()->minValue(0)->maxValue(3650)->required()->hintIcon(...$hint('own_event_days')),

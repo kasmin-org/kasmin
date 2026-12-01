@@ -122,8 +122,8 @@
     <h2 class="mb-2 text-lg font-semibold">{{ __('portal.open_events') }}</h2>
     <div class="grid gap-3">
         @php($rolesPerEvent = collect($open)->countBy(fn ($i) => $i['event']->id))
-        @forelse ($open as $item)
-            @continue(in_array($item['event']->id, $registeredIds, true))
+        {{-- Events the child is registered for already are left out; if that leaves none, the page says so. --}}
+        @forelse (collect($open)->reject(fn ($i) => in_array($i['event']->id, $registeredIds, true)) as $item)
             <article class="rounded-xl border border-kasmin-100 p-4">
                 {{-- Several roles fit (V4): each is its own offer with its name. --}}
                 <h3 class="font-semibold">{{ $item['event']->title }}@if (($rolesPerEvent[$item['event']->id] ?? 1) > 1) · {{ $item['role']->label() }}@endif</h3>

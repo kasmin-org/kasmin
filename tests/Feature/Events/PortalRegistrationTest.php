@@ -99,6 +99,21 @@ class PortalRegistrationTest extends TestCase
         $this->get('/portal')->assertSee('Kim Example')->assertSee('Waitlist');
     }
 
+    public function test_the_child_page_says_so_when_every_open_event_is_registered_already(): void
+    {
+        // Review after 0.44: once the child was registered for the only open event, the page showed the heading "Open events"
+        // with nothing below it.
+        $guardian = Person::factory()->create();
+        $user = self::loginAddress($guardian->id, 'g@example.org');
+        $event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => now()->addMonths(6), 'ends_at' => now()->addMonths(6)->addWeek(), 'status' => 'open']);
+        $event->roles()->create(['role_key' => 'child', 'capacity' => 10, 'min_age' => 8, 'max_age' => 13]);
+        $this->actingAs($user)->post('/portal/children', ['first_name' => 'Kim', 'last_name' => 'Example', 'birth_date' => now()->subYears(10)->toDateString(), 'gender' => 'female']);
+        $child = $guardian->wards()->firstOrFail();
+        $this->get('/portal/children/'.$child->public_id)->assertDontSee('There is currently no matching event open for registration.');
+        $this->post('/portal/children/'.$child->public_id.'/register', ['event' => $event->public_id, 'role' => 'child'])->assertRedirect();
+        $this->get('/portal/children/'.$child->public_id)->assertOk()->assertSee('There is currently no matching event open for registration.');
+    }
+
     public function test_guardians_cannot_open_other_families_children(): void
     {
         $other = Person::factory()->create();

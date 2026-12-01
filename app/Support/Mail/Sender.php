@@ -12,6 +12,7 @@ use App\Support\Audit\Audit;
 use App\Support\Finance\InvoicePdf;
 use App\Support\Forms\SummaryPdf;
 use App\Support\Settings;
+use App\Support\System\TimeBudget;
 use DirectoryTree\ImapEngine\Mailbox;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Storage;
@@ -39,17 +40,24 @@ class Sender
     private array $transports = [];
 
     /**
+     * Sends up to $limit queued mails within the time budget of one run (0.45): a mail with an invoice makes its PDF, and
+     * 100 of them took longer than the 30 seconds of a web hoster. What is left waits for the next run of the cron job.
+     *
      * @return array{sent: int, failed: int, deferred: int}
      */
     public function process(int $limit = 100): array
     {
         $result = ['sent' => 0, 'failed' => 0, 'deferred' => 0];
+        $budget = new TimeBudget;
         $mails = OutgoingMail::query()->where('status', 'queued')
             ->where(fn ($q) => $q->whereNull('send_after')->orWhere('send_after', '<=', now()))
             ->orderBy('id')->limit($limit)->get();
         $account = MailAccount::main(); // one account and one sender for all mails
 
         foreach ($mails as $mail) {
+            if ($result['sent'] + $result['failed'] > 0 && $budget->over()) {
+                break; // at least one mail per run
+            }
             if (self::notSubscribedAnyMore($mail)) {
                 continue;
             }

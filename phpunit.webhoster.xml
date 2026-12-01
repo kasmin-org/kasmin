@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<phpunit xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+         xsi:noNamespaceSchemaLocation="vendor/phpunit/phpunit/phpunit.xsd"
+         bootstrap="vendor/autoload.php"
+         colors="true"
+>
+    <!--
+        Heavy operations under the limits of a small web hosting (0.45, CI job "Webhoster limits"): 128 MB and 30 seconds,
+        one process (ParaTest workers would not see the limit), one database file, with OPcache as at every hoster (otherwise
+        the compiled code counts towards the memory limit). Run:
+        touch database/webhoster.sqlite && DB_DATABASE=$PWD/database/webhoster.sqlite php -d opcache.enable_cli=1 vendor/bin/phpunit -c phpunit.webhoster.xml
+    -->
+    <testsuites>
+        <testsuite name="Webhoster">
+            <directory>tests/Webhoster</directory>
+        </testsuite>
+    </testsuites>
+    <source>
+        <include>
+            <directory>app</directory>
+        </include>
+    </source>
+    <php>
+        <ini name="memory_limit" value="128M"/>
+        <!-- WebhosterTestCase lifts it while the test data are made and sets it again (set_time_limit) for each measured operation -->
+        <ini name="max_execution_time" value="30"/>
+        <env name="APP_ENV" value="testing"/>
+        <env name="APP_MAINTENANCE_DRIVER" value="file"/>
+        <env name="BCRYPT_ROUNDS" value="4"/>
+        <env name="BROADCAST_CONNECTION" value="null"/>
+        <env name="KASMIN_PROOF_OF_WORK" value="false"/>
+        <env name="CACHE_STORE" value="array"/>
+        <env name="DB_CONNECTION" value="sqlite"/>
+        <!-- a file (DB_DATABASE from outside wins): SQLite in memory would live in the memory of the process -->
+        <env name="DB_DATABASE" value="database/webhoster.sqlite"/>
+        <env name="KASMIN_MEMORY_RAISE" value="false"/>
+        <env name="DB_URL" value=""/>
+        <!-- forced (also in $_SERVER, which Laravel reads first): compose.dev.yaml sets MAIL_MAILER=smtp, and tests never send real mails -->
+        <env name="MAIL_MAILER" value="array" force="true"/>
+        <server name="MAIL_MAILER" value="array" force="true"/>
+        <env name="QUEUE_CONNECTION" value="sync"/>
+        <env name="SESSION_DRIVER" value="array"/>
+        <env name="PULSE_ENABLED" value="false"/>
+        <env name="TELESCOPE_ENABLED" value="false"/>
+        <env name="NIGHTWATCH_ENABLED" value="false"/>
+    </php>
+</phpunit>

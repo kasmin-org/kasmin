@@ -210,10 +210,11 @@ class PeopleImporter
             'gender' => $row['gender'] ?? null, 'locale' => $row['locale'] ?? null,
         ], fn ($v) => $v !== null && $v !== '') + $address;
         $fieldValues = $this->fieldValues($row);
+        // A number from the file is taken as it is: no automatic number is given out for that field first.
+        $numbered = array_values(array_filter(array_map(fn (int|string $id) => (int) $id, array_keys($fieldValues)), fn (int $id) => $this->customFields['#'.$id]?->type === 'auto_number'));
+        $heldBack = [];
         if ($person === null) {
-            // A number from the file is taken as it is: no automatic number is given out for that field first.
-            $numbered = array_values(array_filter(array_map(fn (int|string $id) => (int) $id, array_keys($fieldValues)), fn (int $id) => $this->customFields['#'.$id]?->type === 'auto_number'));
-            $person = PersonFields::withoutNumbers($numbered, fn () => Person::query()->create($attributes));
+            $person = PersonFields::withoutNumbers($numbered, fn () => Person::query()->create($attributes), $heldBack);
             $this->recordCreated($person);
         } else {
             $this->recordUpdated($person);
@@ -255,10 +256,21 @@ class PeopleImporter
         if (is_bool($post) || ($created && ! $isChild && empty($row['email']))) {
             $person->forceFill(['postal_mail' => is_bool($post) ? $post : true])->save();
         }
-        $this->groups($person, (string) ($row['groups'] ?? ''));
-        $this->membership($person, $row);
-        $this->participations($person, (string) ($row['participations'] ?? ''));
+        // The membership of the row gives out no number of a field for groups that the file brings (review 0.43, F1) …
+        $numberedForGroups = array_values(array_intersect($numbered, array_map('intval', array_keys($forGroups))));
+        PersonFields::withoutNumbers($numberedForGroups, function () use ($person, $row): void {
+            $this->groups($person, (string) ($row['groups'] ?? ''));
+            $this->membership($person, $row);
+            $this->participations($person, (string) ($row['participations'] ?? ''));
+        }, $heldBack);
         $this->importFields($person, $forGroups);
+        // … unless that number was left out (the field is not for the person): then the number is given out as without the file.
+        foreach (array_intersect($heldBack[$person->id] ?? [], $numberedForGroups) as $id) {
+            $field = $this->customFields['#'.$id] ?? null;
+            if ($field !== null && PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $id)->doesntExist()) {
+                app(PersonFields::class)->assignNumber($person, $field);
+            }
+        }
 
         return $created;
     }

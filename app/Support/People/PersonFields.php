@@ -55,23 +55,32 @@ class PersonFields
     /** @var list<int> automatic fields that give out no number for now (an import brings its own numbers) */
     private static array $withoutNumbers = [];
 
+    /** @var array<int, list<int>> person id => automatic fields whose number was held back by withoutNumbers() */
+    private static array $heldBack = [];
+
     /**
-     * Runs the callback without giving out numbers of these automatic fields to people created meanwhile.
+     * Runs the callback without giving out numbers of these automatic fields to people created meanwhile (or getting a
+     * membership meanwhile). $heldBack gets the numbers that were held back: person id => field ids.
      *
      * @template T
      *
      * @param  list<int>  $fieldIds
      * @param  callable(): T  $callback
+     * @param  array<int, list<int>>|null  $heldBack
      * @return T
      */
-    public static function withoutNumbers(array $fieldIds, callable $callback): mixed
+    public static function withoutNumbers(array $fieldIds, callable $callback, ?array &$heldBack = null): mixed
     {
-        $before = self::$withoutNumbers;
+        [$before, $beforeHeld] = [self::$withoutNumbers, self::$heldBack];
         self::$withoutNumbers = array_values(array_unique([...$before, ...$fieldIds]));
+        self::$heldBack = [];
         try {
             return $callback();
         } finally {
-            self::$withoutNumbers = $before;
+            foreach (self::$heldBack as $personId => $ids) {
+                $heldBack[$personId] = array_values(array_unique([...($heldBack[$personId] ?? []), ...$ids]));
+            }
+            [self::$withoutNumbers, self::$heldBack] = [$before, $beforeHeld];
         }
     }
 
@@ -736,6 +745,8 @@ class PersonFields
         foreach ($fields as $field) {
             if (! in_array($field->id, self::$withoutNumbers, true)) {
                 $this->assignNumber($person, $field);
+            } else {
+                self::$heldBack[$person->id][] = $field->id;
             }
         }
     }

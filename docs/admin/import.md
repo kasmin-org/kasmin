@@ -23,6 +23,30 @@ Health and safety data are not imported this way.
    standard fields) are assigned automatically.
 3. **Dry run**, check errors and family suggestions, then **Import**.
 
+### Long imports work in blocks (since 0.45)
+
+A web hoster stops a request after 30 seconds, and an import needs about 50 ms per row – 2,000 people took up to two
+minutes in one request before 0.45. Now an import works in **blocks of 25 rows**, each in one transaction, for about 20
+seconds per request (two thirds of the time limit of your server), and then goes on:
+
+```
+Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows imported"
+                     request 2: rows  426–850  (20 s)   the page asks for the next block by itself
+                     …
+                     request 5: rows 1701–2000 (11 s)  ─▶ "Import 12: 2,000 new, 0 updated, 0 skipped"
+```
+
+- **Keep the page open** and the import is done quickly (2,000 people: about 2 minutes). The page shows how far it is.
+- **Closed the page?** The cron job goes on with it – one block of about 20 seconds per run: with a cron job every 5 minutes
+  about 25 minutes for the rest of 2,000 people, every minute about 5. *Import → Imports* shows *Running* and
+  "1,250 of 2,000 rows imported".
+- **The rows wait encrypted** in the import while it runs (the encryption of confidential data) and are deleted with the
+  last block. Before 0.45 they were only in the cache of the wizard.
+- **Roll back** works also while an import runs, and for an import that stopped with an error (*Failed*, the error is
+  shown in the list): what it imported is removed, the rest is not imported any more.
+- The REST API and MCP work the same way: `202` with `"status": "running"`, then `POST /imports/{number}/continue`
+  (`continue_import`) – see [API](api.md). The command `php artisan kasmin:import:people` imports everything at once.
+
 ## Fields
 
 | Field | Meaning |

@@ -27,8 +27,10 @@ to two hours earlier or later.
 - PHP version and the date until which it receives security updates
 - PHP extensions, functions and write permissions: *Show every item* lists each one with what it is needed for and
   whether it is there (the full list: [Hosting](hosting.md#what-the-server-must-offer))
-- the memory PHP may use (128 MB are needed)
-- whether the cron job runs (last run of the scheduler)
+- the memory PHP may use: a **warning below 128 MB**; from 128 MB fine, with **256 MB recommended** until they are reached,
+  and whether the server lets Kasmin take 256 MB for large PDFs (see [Hosting](hosting.md#why-128-mb-and-30-seconds-are-enough))
+- whether the cron job runs (last run of the scheduler; an **error after 15 minutes** without a run, see
+  [Hosting → The cron job](hosting.md#the-cron-job-required))
 - old mails waiting in the queue
 - database: product and version of the server (for example "MariaDB 11.4") and the schema version
 - **storage engine of the tables** (MariaDB/MySQL only): an **error** if a table does not use InnoDB – see

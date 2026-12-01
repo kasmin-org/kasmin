@@ -9,10 +9,18 @@ Kasmin is an open-source **association management for organisations with events,
 camps**: people, legal guardians and children, memberships, events with registrations, waitlists and safety sheets, invoices,
 accounting and mailings. Clubs without children's camps use it as well – the camp is its strength, not a condition.
 
-Requirements: PHP 8.3 or newer with 128 MB of memory and the usual extensions, MariaDB or MySQL with **InnoDB** (the
-standard of both; the installers refuse a server without it), and a cron job. The
-full list, with what each item is needed for, is in [Hosting](hosting.md#what-the-server-must-offer); the set-up
-script checks it before it starts.
+> **Minimum requirements**
+>
+> - **PHP 8.3** or newer (8.3–8.6; 8.6 is still experimental) with the usual extensions
+> - **`memory_limit` 128 MB** – **256 MB recommended** (room for large PDFs such as the camp folder; every other heavy
+>   operation fits into 128 MB, tested automatically)
+> - **`max_execution_time` 30 seconds** – long tasks (imports, numbers, the mail queue) work in blocks of 20 seconds
+> - **MariaDB 10.11 or MySQL 8.0** or newer with **InnoDB** (the standard of both; the installers refuse a server without it)
+> - a **cron job – mandatory**: every 5 minutes (every minute is faster), as a command or as a web address
+> - **JavaScript** in the browser for the administration (the portal and the public forms work without)
+>
+> Why, with measured numbers, and the full list of extensions: [Hosting](hosting.md#what-the-server-must-offer); the
+> set-up script checks it before it starts, the system status afterwards.
 
 ## On ordinary web hosting (recommended way)
 
@@ -30,7 +38,11 @@ script checks it before it starts.
    children*), **standard content** in this language (or none – not recommended), whether the [**accounting**](#accounting)
    is used – with it the boxes *Budgets*, *Cost centres* and *Funds* – and the first administrator. Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
    The installer also checks that the database offers InnoDB and stops with a clear message if it does not.
-7. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
+7. **Set up the cron job** (mandatory): without it no mail goes out, not even login codes. Without SSH: put
+   `KASMIN_HOOK_TOKEN` (at least 32 random characters) into `.env` and let the cron job of your hosting call
+   `https://<your domain>/system/cron?token=<token>` every 5 minutes (or every minute) – see
+   [Hosting → The cron job](hosting.md#the-cron-job-required), with the typical errors.
+8. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
    key*). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
    see [System → Saving the key](system.md#saving-the-key). Kasmin reminds the administrators until it is done.
 

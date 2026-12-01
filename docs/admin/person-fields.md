@@ -223,6 +223,14 @@ number in the form does nothing (a number is not taken away by mistake); the API
 **Numbering everybody once**: after creating the field, *Give numbers to everybody without one* numbers the people in
 the order they were added to Kasmin (with the setting *with the first yearly membership*: all people with a yearly membership).
 
+**Many people at once (since 0.45):** numbers are given in **blocks of 100 people**, each in one transaction (the people of
+the block are locked first, then the field – the same order as a single number, so the two never block each other), for at
+most about 20 seconds per click or API call. 4,000 people take about 9 seconds and are done at once; before 0.45, one
+transaction per person took almost a minute. If more people wait than fit into the time of one request, the message says
+"… people still wait for their number", the list of fields shows *… still to give* under the count, and the **cron job** gives
+the rest in the next minutes (one block of 20 seconds per run) – or click again to go on at once. A selection of the bulk
+action waits as this selection; *Give numbers to everybody* wins over a selection. The API answers `remaining`.
+
 ## 5. Reminders before a date expires
 
 A date field with *Reminder before expiry: 30* sends **one notification** per person and date 30 days before the date,

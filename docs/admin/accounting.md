@@ -856,6 +856,18 @@ Every report can be downloaded as Excel, CSV or PDF; every download is recorded 
 aligned columns of plain text instead of a table: a year has a few thousand lines, and as a table the PDF would need more memory
 than a small web hosting gives.
 
+**A long journal comes in parts (since 0.45).** One PDF holds at most about **12,000 printed lines** – about 3,000 bookings of
+three lines, about 15 seconds and 80 MB on a small web hosting. A longer journal is printed in **parts by whole days** (a day
+is never split): the page shows *Part* next to the buttons (*Part 2: 01/04/2026 – 30/06/2026*), PDF prints the chosen one; each
+part has its own title ("Journal 2026, part 2 of 4 (…)") and its own total. Excel and CSV always have the whole journal.
+Example: 10,000 bookings of three lines (about 50,000 printed lines) → 4–5 parts of about 15 s each; as one PDF they took
+several minutes and more than 256 MB. The **report pack** then contains every report but lists the parts instead of the
+journal ("The journal of this period is long: it is printed in 5 parts …"). REST: `?format=pdf&part=2`, the header
+`X-Journal-Parts` says how many.
+
+The page shows at most **1,000 rows** of a report (a note says how many there are); the downloads have all of them – the
+journal of 10,000 bookings as a page needed more memory than a small web hosting gives.
+
 Two more buttons at the top of the page: **Report pack (PDF)** for the audit and **Export for the tax adviser** – both below.
 
 ## Income and expenditure account and statement of assets

@@ -10,10 +10,20 @@ Personen, Erziehungsberechtigte und Kinder, Mitgliedschaften, Veranstaltungen mi
 Rechnungen, Buchhaltung und Aussendungen. Auch Vereine ohne Kinderlager verwenden es – das Lager ist seine Stärke,
 keine Bedingung.
 
-Voraussetzungen: PHP 8.3 oder neuer mit 128 MB Speicher und den üblichen Erweiterungen, MariaDB oder MySQL mit
-**InnoDB** (der Standard beider; die Installer lehnen einen Server ohne InnoDB ab) und ein Cronjob. Die
-ganze Liste, mit dem Zweck jedes Punktes, steht unter [Hosting](hosting.md#was-der-server-bieten-muss); das Skript zur
-Einrichtung prüft sie, bevor es beginnt.
+> **Mindestanforderungen**
+>
+> - **PHP 8.3** oder neuer (8.3–8.6; 8.6 ist noch experimentell) mit den üblichen Erweiterungen
+> - **`memory_limit` 128 MB** – **256 MB empfohlen** (Platz für große PDFs wie die Lagermappe; jeder andere schwere Vorgang
+>   passt in 128 MB, automatisch getestet)
+> - **`max_execution_time` 30 Sekunden** – lange Aufgaben (Importe, Nummern, die Mail-Warteschlange) arbeiten in Blöcken zu
+>   20 Sekunden
+> - **MariaDB 10.11 oder MySQL 8.0** oder neuer mit **InnoDB** (der Standard beider; die Installer lehnen einen Server ohne
+>   InnoDB ab)
+> - ein **Cronjob – Pflicht**: alle 5 Minuten (jede Minute ist schneller), als Befehl oder als Webadresse
+> - **JavaScript** im Browser für die Verwaltung (das Portal und die öffentlichen Formulare funktionieren ohne)
+>
+> Warum, mit gemessenen Zahlen, und die ganze Liste der Erweiterungen: [Hosting](hosting.md#was-der-server-bieten-muss); das
+> Skript zur Einrichtung prüft sie, bevor es beginnt, der Systemstatus danach.
 
 ## Auf gewöhnlichem Webhosting (empfohlener Weg)
 
@@ -32,7 +42,11 @@ Einrichtung prüft sie, bevor es beginnt.
    dann die Häkchen *Budgets*, *Kostenstellen* und *Fonds* – und die erste Person mit Administrationsrechten. Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
    ohne Bestätigung wird nichts installiert. Der Installer prüft auch, dass die Datenbank InnoDB kann, und bricht sonst
    mit einer klaren Meldung ab.
-7. Nach der ersten Anmeldung: **den Schlüssel der Installation sichern** (*Administration → System → Systemstatus →
+7. **Den Cronjob einrichten** (Pflicht): Ohne ihn geht keine Mail hinaus, auch kein Anmeldecode. Ohne SSH: `KASMIN_HOOK_TOKEN`
+   (mindestens 32 zufällige Zeichen) in `.env` eintragen und den Cronjob des Hostings alle 5 Minuten (oder jede Minute)
+   `https://<Ihre Domain>/system/cron?token=<Token>` aufrufen lassen – siehe
+   [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich), mit den typischen Fehlern.
+8. Nach der ersten Anmeldung: **den Schlüssel der Installation sichern** (*Administration → System → Systemstatus →
    Schlüssel sichern*). Er ist in keinem Backup enthalten; ohne ihn lassen sich Sicherheitsblätter und IBANs nach dem
    Verlust des Servers nicht mehr lesen – siehe [System → Schlüssel sichern](system.md#schlüssel-sichern). Kasmin
    erinnert die Administrator:innen, bis es erledigt ist.

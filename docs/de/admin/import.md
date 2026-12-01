@@ -23,6 +23,31 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
    Standardfelder von Webling), werden automatisch zugeordnet.
 3. **Probelauf**, Fehler und Vorschläge für Familien prüfen, dann **Importieren**.
 
+### Lange Importe arbeiten in Blöcken (seit 0.45)
+
+Ein Webhoster bricht eine Anfrage nach 30 Sekunden ab, und ein Import braucht etwa 50 ms je Zeile – 2.000 Personen dauerten
+vor 0.45 bis zu zwei Minuten in einer Anfrage. Jetzt arbeitet ein Import in **Blöcken zu 25 Zeilen**, jeder in einer
+Transaktion, etwa 20 Sekunden je Anfrage (zwei Drittel der Zeitgrenze Ihres Servers), und macht dann weiter:
+
+```
+Import 2.000 Zeilen ─▶ Anfrage 1: Zeilen    1–425  (20 s)  „425 von 2000 Zeilen importiert“
+                       Anfrage 2: Zeilen  426–850  (20 s)   die Seite fragt selbst nach dem nächsten Block
+                       …
+                       Anfrage 5: Zeilen 1701–2000 (11 s)  ─▶ „Import 12: 2000 neu, 0 aktualisiert, 0 übersprungen“
+```
+
+- **Lassen Sie die Seite offen**, dann ist der Import schnell fertig (2.000 Personen: etwa 2 Minuten). Die Seite zeigt, wie
+  weit er ist.
+- **Seite geschlossen?** Der Cronjob macht weiter – ein Block von etwa 20 Sekunden je Lauf: mit einem Cronjob alle 5 Minuten
+  etwa 25 Minuten für den Rest von 2.000 Personen, jede Minute etwa 5. *Import → Importe* zeigt *Läuft* und
+  „1250 von 2000 Zeilen importiert“.
+- **Die Zeilen warten verschlüsselt** im Import, solange er läuft (die Verschlüsselung der vertraulichen Daten), und werden mit
+  dem letzten Block gelöscht. Vor 0.45 lagen sie nur im Zwischenspeicher des Assistenten.
+- **Zurückrollen** geht auch, während ein Import läuft, und bei einem Import, der mit einem Fehler stehen geblieben ist
+  (*Fehlgeschlagen*, der Fehler steht in der Liste): Was er importiert hat, wird entfernt, der Rest nicht mehr importiert.
+- Die REST-API und MCP arbeiten genauso: `202` mit `"status": "running"`, dann `POST /imports/{nummer}/continue`
+  (`continue_import`) – siehe [API](api.md). Der Befehl `php artisan kasmin:import:people` importiert alles auf einmal.
+
 ## Felder
 
 | Feld | Bedeutung |

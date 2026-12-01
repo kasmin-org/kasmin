@@ -87,7 +87,7 @@ des Bereichs *Sicherheit* selbst öffnen (in der API braucht das Token die Scope
 | Eindeutig | Text und Zahl: keine zwei Personen haben denselben Wert (Groß- und Kleinschreibung zählen nicht) |
 | Wer sieht es / Wer bearbeitet es | ein Bereich der Rechte der Rollen (siehe unten) |
 | Erinnerung vor Ablauf | Datumsfelder: eine Benachrichtigung so viele Tage vor dem Datum |
-| Format, nächste Nummer, Vergabe | automatische Nummern, siehe Abschnitt 4 |
+| Format, nächste Nummer, Nummer vergeben bei | automatische Nummern, siehe Abschnitt 4 |
 | Gilt für, Gruppen | *alle Personen* (Voreinstellung) oder *nur Mitglieder ausgewählter Gruppen*, siehe Abschnitt 15 |
 | Feldgruppe | die Überschrift, unter der das Feld auf der Personenseite und im Portal steht, siehe Abschnitt 16; leer: *Weitere Angaben* |
 | Aktiv | ausgeschaltet verschwindet das Feld überall; seine Werte bleiben (auch in der Datenauskunft) |
@@ -145,7 +145,7 @@ Die Personenseite zeigt einen Abschnitt **Weitere Angaben** mit den Feldern, die
 einen Abschnitt je [Feldgruppe](#16-feldgruppen-überschriften) (z. B. *Für das Lager*); *Bearbeiten* hat dieselben Abschnitte
 zum Ausfüllen. Ein Feld nur für bestimmte Gruppen fehlt für alle anderen (Abschnitt 15) – auch bei einer neuen Person, die
 noch in keiner Gruppe ist. Eine neue Person bekommt ihre automatischen Nummern beim Speichern
-(mit der Vergabe *an jede neue Person*).
+(bei *Nummer vergeben bei: jeder neuen Person*).
 
 Datumswerte mit Erinnerung sind eingefärbt: **orange** mit *läuft in 12 Tagen ab* innerhalb der Tage der Erinnerung,
 **rot** mit *abgelaufen*, wenn das Datum vorbei ist, sonst grün. Eine automatische Nummer, die noch leer ist, hat einen
@@ -182,8 +182,8 @@ Eine automatische Nummer ist ein Text, den Kasmin aus einem **Format** und einem
 | `M-{number:4}` | 42 | M-0042, M-0043 … (mindestens 4 Stellen; 10000 bleibt 10000) |
 | `{year}-{number:3}` | 7 | 2027-007, 2027-008 … (das Jahr der Vergabe; der Zähler beginnt nicht jedes Jahr neu) |
 
-Das Format braucht `{number}` oder `{number:N}` genau einmal. **Nummer vergeben bei** (seit 0.43 je Feld, Einstellung
-*Vergabe*):
+Das Format braucht `{number}` oder `{number:N}` genau einmal. **Nummer vergeben bei** (seit 0.43 je Feld, vier
+Einstellungen):
 
 | Einstellung | Wer bekommt eine Nummer, und wann | Typisch für |
 |---|---|---|
@@ -343,7 +343,7 @@ Eine Frage der Art *Stammdatenfeld* in den Fragen einer Veranstaltung oder eines
 Antwort in das Feld – in ein leeres Feld immer, über einen Wert nur im Portal und nur, wenn die Person das Feld dort ändern
 darf: siehe [Formulare](forms.md#fragen-die-in-stammdatenfelder-schreiben). **Beispiel:** Der Mitgliedsantrag (öffentliches
 Formular, Art *Bewerbung*) fragt *Kraftname* und *Eintrittsdatum*; nach der Bestätigung hat das neue Mitglied beide Felder
-ausgefüllt und, bei der Vergabe *mit der ersten Mitgliedschaft*, seine Mitgliedsnummer.
+ausgefüllt und, bei *Nummer vergeben bei: erster Jahres-Mitgliedschaft*, mit seiner Mitgliedschaft seine Mitgliedsnummer.
 
 ## 14. REST-API und MCP
 

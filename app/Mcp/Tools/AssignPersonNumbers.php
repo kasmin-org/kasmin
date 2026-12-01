@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('assign_person_numbers')]
-#[Description('Gives out the next numbers of an automatic number field (e.g. member number) to the given people, or to everybody without one (with the mode "members": every member without one). Numbers are never given twice; people who have one keep it.')]
+#[Description('Gives out the next numbers of an automatic number field (e.g. member number) to the given people, or to everybody without one (by the mode of the field: with year_membership everybody with a yearly membership, with any_membership everybody with any membership). Numbers are never given twice; people who have one keep it.')]
 class AssignPersonNumbers extends ApiTool
 {
     public const ENDPOINT = ['POST', '/person-fields/{field}/numbers'];

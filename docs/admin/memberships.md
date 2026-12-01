@@ -40,8 +40,8 @@ ended). Who may see people (view) sees it; who may change people (edit) can
 
 Every change is in the audit log (*Membership.created*, *.updated*, *.deleted*).
 
-A **member number** is a custom field of the type *Automatic number*; given out *with the first membership*, a person gets
-the next number when the first membership is added – on the person page, by the API, MCP or an import alike (see
+A **member number** is a custom field of the type *Automatic number*; given out *with the first yearly membership* (the default), a
+person gets the next number when its first membership of a yearly type is added – on the person page, by the API, MCP or an import alike (see
 [Custom fields](person-fields.md), section *Automatic numbers*).
 
 ## In the list of people

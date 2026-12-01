@@ -2,6 +2,8 @@
 
 namespace Tests\Feature\People;
 
+use App\Http\Controllers\Api\PersonFieldsController;
+use App\Mcp\Tools\AssignPersonNumbers;
 use App\Models\Form;
 use App\Models\Group;
 use App\Models\MembershipType;
@@ -19,6 +21,7 @@ use App\Support\People\PersonFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
+use Laravel\Mcp\Server\Attributes\Description;
 use Tests\TestCase;
 
 /**
@@ -161,5 +164,21 @@ class PersonFieldGroupsReviewTest extends TestCase
 
         $this->assertSame(['missing', ...array_fill(0, 9, 'not_applicable')], $statuses);
         $this->assertSame(1, $reads);
+    }
+
+    /**
+     * F6: the German setting read "Vergabe: erster Jahres-Mitgliedschaft"; the description of assign_person_numbers and of
+     * POST /person-fields/{field}/numbers still named the mode "members", which the API refuses since 0.43.
+     */
+    public function test_the_modes_of_numbers_are_named_as_they_are(): void
+    {
+        $this->assertSame('Nummer vergeben bei', __('person_fields.auto_assign', [], 'de'));
+        $this->assertSame('erster Jahres-Mitgliedschaft', __('person_fields.auto_assign_options.year_membership', [], 'de'));
+        $tool = (new \ReflectionClass(AssignPersonNumbers::class))->getAttributes(Description::class)[0]->getArguments()[0];
+        $method = (string) (new \ReflectionMethod(PersonFieldsController::class, 'numbers'))->getDocComment();
+        foreach ([$tool, $method] as $text) {
+            $this->assertStringNotContainsString('"members"', $text);
+            $this->assertStringContainsString('year_membership', $text);
+        }
     }
 }

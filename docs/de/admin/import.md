@@ -64,7 +64,7 @@ dieser Zeile bleiben, wie sie waren.
 ```
   first_name;last_name;source_id;Mitgliedsnummer;Eintrittsdatum;Dienstgrad
   Ann;Ash;17;M-0500;01.03.2001;korporal       → M-0500, 2001-03-01, Korporal
-  Ben;Ash;18;;;                               → bekommt die nächste freie Nummer (bei „an jede neue Person“)
+  Ben;Ash;18;;;                               → bekommt die nächste freie Nummer (bei „jeder neuen Person“)
 ```
 
 **Felder nur für bestimmte Gruppen** (siehe [Stammdatenfelder](person-fields.md#15-nur-für-manche-personen-felder-für-gruppen))

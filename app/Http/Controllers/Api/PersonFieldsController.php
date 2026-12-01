@@ -123,7 +123,8 @@ class PersonFieldsController extends ApiController
 
     /**
      * Gives out the next numbers of an automatic field: to the people named in "people" (ids), or to everybody without
-     * a number (with the mode "members": every member without one).
+     * a number (by the mode of the field: with year_membership everybody with a yearly membership, with any_membership
+     * everybody with any membership).
      */
     public function numbers(Request $request, string $field): JsonResponse
     {

@@ -13,6 +13,7 @@ use App\Models\Mailing;
 use App\Models\MailTemplate;
 use App\Models\OutgoingMail;
 use App\Models\Person;
+use App\Models\PrintJob;
 use App\Models\Role;
 use App\Support\Audit\AuditCategories;
 use App\Support\Finance\InvoicePdf;
@@ -33,6 +34,8 @@ use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Storage;
 use Livewire\Livewire;
 use RuntimeException;
 use Tests\TestCase;
@@ -323,9 +326,17 @@ class LettersTest extends TestCase
         $labels = $this->withToken($token)->get('/api/v1/labels?letters=1&part=2')->assertOk();
         $this->assertSame(['3', '2'], [$labels->headers->get('X-Labels-Total'), $labels->headers->get('X-Labels-Parts')]);
 
+        Storage::fake('local');
+        // The page (0.46): more than fit in one PDF are made in the background in blocks and joined into one file – these
+        // three in the click (one block, the rest by the page or the cron job, see LettersInBackgroundTest).
         $this->actAsAdmin();
-        Livewire::test(ListLetters::class)->callAction('print_all', ['part' => 2, 'mark' => true])->assertFileDownloaded();
-        $this->assertSame([$ids[0], $ids[1]], Letters::waiting()->pluck('id')->map(fn ($id) => (int) $id)->all(), 'only the second part is printed');
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true])->assertNotified();
+        $this->assertSame(3, Letters::waiting()->count(), 'nothing is marked before the download');
+        Artisan::call('kasmin:continue');
+        $job = PrintJob::query()->sole();
+        $this->assertSame(['done', 2], [$job->status, $job->blocks]);
+        $this->get(route('admin.print-jobs.download', $job))->assertOk()->assertDownload();
+        $this->assertSame(0, Letters::waiting()->count(), 'all three are printed, in one file');
     }
 
     public function test_address_labels_for_a_selection_a_group_and_from_a_start_label(): void

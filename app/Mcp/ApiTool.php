@@ -7,6 +7,7 @@ use Illuminate\Http\Request as HttpRequest;
 use Laravel\Mcp\Request;
 use Laravel\Mcp\Response;
 use Laravel\Mcp\Server\Tool;
+use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 /**
  * An MCP tool that calls the REST API v1 internally with the same token (X04): same scopes, validation and audit
@@ -131,14 +132,18 @@ abstract class ApiTool extends Tool
             app()->instance('request', $outer);
             ApiContext::set($token, $viaMcp);
         }
-        $body = (string) $response->getContent();
+        // A file of the API (0.46: the letters PDF of a print job) is answered from the disk, not from memory.
+        $body = $response instanceof BinaryFileResponse ? (string) file_get_contents($response->getFile()->getPathname()) : (string) $response->getContent();
         if ($response->getStatusCode() >= 400) {
             $decoded = json_decode($body, true);
 
             return Response::error('HTTP '.$response->getStatusCode().': '.(is_array($decoded) ? json_encode($decoded, JSON_UNESCAPED_UNICODE) : substr($body, 0, 500)));
         }
         if (str_starts_with((string) $response->headers->get('Content-Type'), 'application/pdf')) {
-            return Response::blob($body);
+            // A tool answer cannot carry a blob (laravel/mcp refuses it): the file as base64 in JSON (0.46, download_letters_pdf).
+            $name = preg_match('/filename="?([^";]+)"?/', (string) $response->headers->get('Content-Disposition'), $m) === 1 ? $m[1] : 'file.pdf';
+
+            return Response::json(['data' => ['file_name' => $name, 'content_type' => 'application/pdf', 'size' => strlen($body), 'base64' => base64_encode($body)]]);
         }
 
         return Response::text($body);

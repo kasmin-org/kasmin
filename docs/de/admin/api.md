@@ -31,8 +31,9 @@ jedes Token zuletzt verwendet wurde. Jeder schreibende Zugriff über die API ste
 | `privacy:write` | Personen anonymisieren (kann nicht rückgängig gemacht werden). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 | `logins:write` | die Anmeldung einer Person sperren und die Sperre aufheben (Notfall-Aktion). Ein Token für KI-Assistenten braucht zusätzlich `approvals:decide` (REST und MCP). Geben Sie den Scope nur Tokens, über die ein Mensch bestimmt |
 
-Die Briefe (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`) gehen mit `mail:*` oder `finance:*`; nur mit `finance:*` nur die Briefe zu
-Rechnungen und an Organisationen. Über MCP (`list_letters`, `mark_letters_printed`) ebenso seit 0.39.1 (bis 0.39.0 nur mit `mail:*`).
+Die Briefe (`GET /letters`, `GET /letters/pdf`, `POST /letters/printed`, die PDFs im Hintergrund `/letters/jobs`) gehen mit
+`mail:*` oder `finance:*`; nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen. Über MCP (`list_letters`,
+`mark_letters_printed`, `start_letters_pdf` …) ebenso seit 0.39.1 (bis 0.39.0 nur mit `mail:*`).
 
 Begrenzung: 120 Anfragen pro Minute und Token.
 
@@ -729,6 +730,16 @@ Scopes `mail:read` / `mail:write`.
   (`ids`, `printed` true/false) markiert sie als gedruckt oder legt sie zurück. `GET /labels` (`people:read`: `people` = öffentliche
   IDs, `group` oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`) – Adressetiketten als PDF. Das Mailprotokoll
   listet Briefe mit dem Status `print` oder `printed`; `postal_mail` einer Person schaltet sie ein.
+- Briefe-PDF im Hintergrund (seit 0.46, [Briefe](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046)):
+  `POST /letters/jobs` (`kind` = `letters` (Vorgabe) oder `labels` (zusätzlich `people:read`); `ids`, Vorgabe alle wartenden; für
+  Etiketten `layout`, `start`) startet ein PDF, das in Blöcken zu 40 Briefen entsteht und zu einer Datei zusammengefügt wird;
+  `201`, wenn es in der Anfrage fertig wird, sonst `202` mit `status` `running` und `block`/`blocks`. Dieselben Briefe, während ein
+  Auftrag läuft, geben diesen Auftrag. `GET /letters/jobs/{number}` – wie weit er ist (`running`, `done`, `failed`, `expired`);
+  `POST /letters/jobs/{number}/continue` macht die nächsten Blöcke (`202`, solange er läuft, `200`, wenn fertig) – der Cronjob macht
+  von selbst weiter; `GET /letters/jobs/{number}/download` – die Datei (`409`, solange sie entsteht oder wenn sie fehlschlug,
+  `410`, nachdem sie gelöscht wurde, einen Tag nach dem Fertigwerden). Markiert wird nichts: `printed_ids` sind die Briefe in der
+  Datei, für `POST /letters/printed`. Jeder Block läuft mit den Rechten des Tokens, das den Auftrag gestartet hat; ein inzwischen
+  widerrufenes Token beendet ihn (`failed`).
 - `GET /bad-addresses` – Adressen, die als nicht vorhanden zurückgekommen sind; `POST /bad-addresses/{number}/clear`, wenn eine
   Adresse wieder funktioniert.
 - `GET /sender-profiles` – der eine Absender der Installation (Name, Absender, Antwortadresse, Name des Mailkontos).
@@ -941,7 +952,8 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Aussendungen | `list_mailings`, `get_mailing` / `create_mailing`, `prepare_mailing`, `request_mailing_release` | `mail:read` / `mail:write` |
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mailprotokoll, Absenderprofile | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
-| Briefe für Personen ohne E-Mail (die PDFs nur über REST) | `list_letters` / `mark_letters_printed` | `mail:read` oder `finance:read` / `mail:write` oder `finance:write` (nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen, seit 0.39.1) |
+| Briefe für Personen ohne E-Mail (`GET /letters/pdf` und `GET /labels` nur über REST) | `list_letters` / `mark_letters_printed` | `mail:read` oder `finance:read` / `mail:write` oder `finance:write` (nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen, seit 0.39.1) |
+| Briefe-PDF im Hintergrund (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (die Datei als Base64 in der Antwort) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
 | Datenschutz | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` und `people:read` / `privacy:write` |
 | Einstellungen, Webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` nur mit `use_accounting`: auch `finance:write`, 0.40) |
 | Audit-Protokoll | `read_audit_log` | `audit:read` |

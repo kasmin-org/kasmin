@@ -139,6 +139,12 @@ received immediately or as a daily digest (07:00, last 24 hours) or weekly diges
 contain confidential values. *Expiring dates (custom fields)* announces dates of [custom fields](person-fields.md#5-reminders-before-a-date-expires)
 with a reminder; it only reaches people who may also see the field.
 
+**The bell (since 0.46):** at the top right of the administration, next to the user menu, the bell shows the notifications
+for **you alone** – today when a letters PDF you started in the background is ready (with the link to the download) or could
+not be made ([Letters](letters.md#2a-more-than-40-letters-in-the-background-since-046)). A red number counts the new ones;
+opening the bell or this page marks them as seen. They are not mailed and are no topic to choose. The bell asks the server
+every 15 seconds only while one of your PDFs is being made (polling, no permanent connection).
+
 ## Test mode
 
 *Administration → Global settings → Mail test mode* (administrators; `KASMIN_MAIL_TEST_ADDRESS` for Docker): **every** mail goes to

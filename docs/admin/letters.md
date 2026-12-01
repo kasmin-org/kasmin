@@ -5,7 +5,8 @@ invitation to the general meeting and the club news by post; in a club of older 
 leave them out: a person marked **by post** gets everything Kasmin would mail to it **as a letter** – the invoices,
 the reminders, the invitations, the mailings and the mails of automations. The letters wait on one page, *Communication
 → To print*, and are printed together as **one PDF for window envelopes**. **Address labels** for a selection of people,
-a group or the letters complete it (since 0.37).
+a group or the letters complete it (since 0.37). Since 0.46 a PDF of **more than 40 letters** is made **in the background**
+and offered as one file (section 2a).
 
 Who can use it: the page *To print* and the PDF for the roles with the permission *Mailings and mail log* or *Finance*
 (view) – the treasurer prints the invoices, the board the invitations; marking letters as printed for those who may change
@@ -57,12 +58,12 @@ waiting letters is shown next to the menu item.
 
 | Action | What it does |
 |---|---|
-| **Print all** | one PDF of all waiting letters – at most **40**, more in parts (*Part* 1–40, 41–80 …; before 0.39.1: 200); *Then mark them as printed* (on by default, only with *Mailings: edit*) takes them out of the list |
+| **Print all** | one PDF of all waiting letters – up to **40** at once, more **in the background** in one file (section 2a; until 0.45 in parts of 40); *Then mark them as printed* (on by default, only with *Mailings: edit*) takes them out of the list when the PDF is downloaded |
 | **Letters as PDF** (selected rows) | the same for the chosen letters |
 | **PDF** (one row) | one letter, marks nothing – e.g. to look at it first |
 | **Mark as printed** | without a PDF, e.g. after printing from another download |
 | **Back to “To print”** | a printed letter is printed again (paper jam, wrong printer) |
-| **Address labels** | labels with the addresses of the waiting or the chosen letters (section 4) |
+| **Address labels** | labels with the addresses of the waiting or the chosen letters (section 4); of more than 40 letters in the background as well |
 
 The filter *Status* shows *to print* (default), *printed*, *held* (letters of a mailing that has not been sent yet) and
 *cancelled* (a mailing that is cancelled also cancels its letters not printed yet). In the **mail log** (*Communication → Mail log*) a letter has the address *by post* and the status *To print*
@@ -71,6 +72,80 @@ or *Printed*; the filter *Way* separates e-mails and letters. The queue that sen
 **The address is taken when printing:** a letter shows the address the person or organisation has at the moment of
 printing, so an address corrected after the letter was made is on it. A letter of somebody **without an address** is
 marked in red, left out of the PDF (with a message how many) and stays in the queue until an address is entered.
+
+## 2a. More than 40 letters in the background (since 0.46)
+
+DomPDF makes a PDF in the memory and the time of **one request**. 40 letters with their invoices take about 8 seconds and
+40 MB; 200 took 70 seconds and 140 MB – more than a web host allows (often 30 seconds and 128 MB, see
+[Hosting](hosting.md)). So a selection of **more than 40 letters** is not refused and not split into parts any more: Kasmin
+makes it **in the background** in **blocks of 40 letters**, each block into a PDF of its own, and **joins** them into **one
+file** at the end. Up to 40 letters are downloaded at once, as before.
+
+```text
+Print all (120 letters)
+  │
+  ├─ the click: block 1 (letters 1–40), ~8 s ──► "PDF is being made … (block 2 of 3)"
+  │
+  ├─ whoever comes first makes the next blocks, each with the rights of who started:
+  │     the page "To print" (it asks by itself every 5 seconds while it is open)
+  │     the cron job (every run, within 20 seconds)
+  │     the API (POST /letters/jobs/{number}/continue)
+  │
+  ├─ block 2 (41–80), block 3 (81–120)
+  ├─ joining: one file, 120 letters with their invoices
+  │
+  └─ ready ──► "To print" shows Download · the bell at the top shows "Letters PDF ready: 120 letters – download"
+```
+
+**What you see:** after the click a message says *The PDF of 120 letters is being made in the background (3 blocks)*. Above
+the list, the section **PDFs in the background** shows *PDF is being made … (block 2 of 3)*; while a PDF is being made the page
+asks by itself every 5 seconds (no reload needed) and makes the next block itself. When it is ready the line says *Ready: 120
+letters. The file is deleted on 2 March 2027 10:15* with the button **Download**.
+
+**The bell:** at the top right, next to your picture, the **bell** shows the notifications that are for you alone, with the
+number of new ones. When a PDF you started is ready – or could not be made – you find it there, with the link to the download,
+on every page of the administration. The bell asks the server every 15 seconds only while one of your PDFs is being made;
+otherwise it is read with every page. No mail is sent. The same notifications are under *Notifications* in the user menu.
+(Who started the PDF and it was done in the click itself downloads it at once and gets no notification.)
+
+**Marking as printed:** with *Then mark them as printed* the letters in the file are marked when it is **downloaded the
+first time** by somebody who may mark letters – not when it is ready (a PDF that nobody downloads does not take letters out of
+the list). A second download marks nothing again.
+
+**One PDF per selection:** while a PDF of the same letters is being made, a second click – a double click, a second tab, a
+second person – gets the **running** one, no second one; the second person is told at the bell as well. (If one of them asked
+for *Then mark them as printed*, the letters are marked.) The database makes sure of it, also when two clicks arrive at the
+same moment. Another selection is another PDF.
+
+**Rights:** every block is made with the rights of **who started** the PDF – also when the cron job or a colleague's page
+makes it. Who has only *Finance* gets only the letters about invoices and to organisations (as on the page). Who lost the
+right to the letters (role taken, login locked) ends the PDF: *could not be made*. The file is downloaded only through Kasmin
+and only by who may see **every letter** in it – the treasurer cannot download a PDF with the letters of a mailing.
+
+**Where the file is, and for how long:** in the **private storage** of Kasmin (`storage/app/private/print-jobs/`), which is not
+reachable from the web. The blocks are deleted as soon as they are joined; the file **24 hours** after it was finished (it
+holds names, addresses and invoices; letters are printed the same day). Afterwards the line says *The file was deleted after a
+day – start the PDF again*; the list forgets the PDF after 30 days.
+
+**When it fails:** a block that the server stops three times without an end (its time or memory limit) ends the PDF as
+*failed*, and its files are deleted – the letters stay in the list, start it again (perhaps for fewer letters). The cron job
+finds such a block again after at most 10 minutes (the lock of a block).
+
+**How long it takes** (measured with 128 MB and 30 seconds, letters with invoices, about 8 seconds per block of 40):
+
+| | 120 letters (3 blocks) | 400 letters (10 blocks) |
+|---|---|---|
+| page *To print* open | about 30 seconds | about 2 minutes |
+| page closed, cron job every **minute** | about 1–2 minutes | about 5 minutes |
+| page closed, cron job every **5 minutes** | about 5–10 minutes | about 20–25 minutes |
+
+A request or a run of the cron job works for at most 20 seconds and makes another block only if it still fits (and if the
+memory is enough): about two blocks per run on the test server, more on a fast one. Joining the blocks takes a moment.
+
+**Address labels** of more than 40 letters are made the same way, as one file. Labels are light (200 in about a second): a
+block is **whole sheets** of at most 200 labels (on 3 × 8: 192), the first one from the start label on, so that every sheet
+of the file is full except the last; letters without an address are left out at once. The labels of 120 letters are usually
+ready in the click.
 
 ## 3. The PDF
 
@@ -152,13 +227,14 @@ fees on 15 January:
 | with e-mail address | 64 | 64 mails with the invoice as PDF |
 | by post | 120 | 120 letters in *To print* |
 
-*To print → Print all* asks for the part: at most **40 letters** go into one PDF (since 0.39.1; before 200). So the 120
-letters are three PDFs of 80 pages each (letter + invoice): *1–40* with *Then mark them as printed*, then *Print all*
-again – now *1–40* are the next 40 waiting –, and once more. Printed, folded, into DL window envelopes; the list is empty.
-Why 40: DomPDF works in the memory and time of one request – 200 letters with invoices took 70 s and 140 MB on a fast
-computer, more than a web host allows (often 30 s and 128 MB), 40 take about 8 s. A selection of more than 40 letters
-is refused with a hint. **Address labels** are light: up to **200** in one PDF; the labels of a big group are offered in
-parts of 200, those of the letters waiting in the parts of the letters, so that they match the letters of the part.)
+*To print → Print all* with *Then mark them as printed*: more than 40 letters, so the PDF is made in the background – 3 blocks
+of 40 (section 2a). The treasurer keeps the page open; after about half a minute the line says *Ready: 120 letters* and she
+downloads **one PDF of 240 pages** (letter + invoice) – the 120 letters leave the list with this download. Printed, folded,
+into DL window envelopes; the list is empty. Had she closed the page after the click, the cron job (every 5 minutes) would have
+gone on, and the bell would have told her within about 10 minutes. (Until 0.45 she printed three parts of 40, one after the
+other. Why 40: DomPDF works in the memory and time of one request – 200 letters with invoices took 70 s and 140 MB on a fast
+computer, more than a web host allows; 40 take about 8 s.) **Address labels** are light: up to **200** in one PDF; the labels
+of a big group are offered in parts of 200.
 
 Four weeks later the automation *Payment reminders* puts the reminders of the 9
 members by post who have not paid into *To print* – the badge in the menu shows 9.
@@ -174,6 +250,7 @@ letters: five sheets.
 | by post on a person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
 | the letters | `GET /letters` (`status` = `print` (default), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` or `finance:read` (MCP the same since 0.39.1) |
 | the PDF | `GET /letters/pdf` (`ids`, default: all waiting; at most 40, `part` = 1, 2 … for more; headers `X-Letters-Total`, `X-Letters-Parts`; marks nothing) | – (a file) | `mail:read` or `finance:read` |
+| the PDF in the background, one file (0.46) | `POST /letters/jobs` (`kind` = `letters` or `labels`, `ids`, `layout`, `start`; `201` done, `202` running), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` not ready, `410` deleted); marks nothing, `printed_ids` for `POST /letters/printed` | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (base64) | `mail:read` or `finance:read` (labels also `people:read`) |
 | mark as printed / put back | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` or `finance:write` (MCP the same since 0.39.1) |
 | address labels | `GET /labels` (`people` = public ids, or `group` = id, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; at most 200 – with `letters` the parts of the letters, 40 –, `part` for more); headers `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (a file) | `people:read` (letters also `mail:read` or `finance:read`) |
 
@@ -184,5 +261,7 @@ The mail log (`GET /outgoing-mails`) lists letters with the status `print` or `p
 - Kasmin does not send letters itself (no printing service) – it makes the PDF.
 - Only invoices are printed behind a letter; other attachments are named and printed separately.
 - One label per person: two members living at the same address get two labels.
+- A PDF made in the background is kept for 24 hours; then it is made again if needed. It is not mailed: it is downloaded on
+  *To print*, from the bell or via the API.
 - Mails Kasmin sends without a template – notifications for administrators, login links and codes, the confirmation of a
   public form, the mails about expense claims – are never letters: they need a mailbox.

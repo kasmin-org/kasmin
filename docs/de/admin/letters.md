@@ -5,7 +5,8 @@ Vorschreibung, die Einladung zur Generalversammlung und die Vereinsnachrichten p
 ist es ähnlich. Kasmin lässt sie nicht aus: Eine Person mit **per Post** bekommt alles, was Kasmin ihr mailen würde, **als
 Brief** – Rechnungen, Mahnungen, Einladungen, Aussendungen und die Mails von Automationen. Die Briefe warten auf einer Seite,
 *Kommunikation → Zu drucken*, und werden gemeinsam als **ein PDF fürs Fensterkuvert** gedruckt. **Adressetiketten** für eine
-Auswahl von Personen, eine Gruppe oder die Briefe ergänzen das (seit 0.37).
+Auswahl von Personen, eine Gruppe oder die Briefe ergänzen das (seit 0.37). Seit 0.46 entsteht ein PDF mit **mehr als 40
+Briefen** **im Hintergrund** und kommt als eine Datei (Abschnitt 2a).
 
 Wer es nutzen kann: die Seite *Zu drucken* und das PDF die Rollen mit dem Recht *Aussendungen und Mail-Protokoll* oder
 *Finanzen* (ansehen) – die Kassierin druckt die Rechnungen, der Vorstand die Einladungen; als gedruckt markieren, wer eines
@@ -61,12 +62,12 @@ der wartenden Briefe steht neben dem Menüpunkt.
 
 | Aktion | Was sie tut |
 |---|---|
-| **Alle drucken** | ein PDF aller wartenden Briefe – höchstens **40**, mehr in Teilen (*Teil* 1–40, 41–80 …; vor 0.39.1: 200); *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie aus der Liste |
+| **Alle drucken** | ein PDF aller wartenden Briefe – bis **40** sofort, mehr **im Hintergrund** in einer Datei (Abschnitt 2a; bis 0.45 in Teilen zu 40); *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie beim Herunterladen des PDFs aus der Liste |
 | **Briefe als PDF** (gewählte Zeilen) | dasselbe für die gewählten Briefe |
 | **PDF** (eine Zeile) | ein Brief, markiert nichts – z. B. um ihn vorher anzusehen |
 | **Als gedruckt markieren** | ohne PDF, z. B. nach dem Druck aus einem anderen Download |
 | **Zurück zu „Zu drucken“** | ein gedruckter Brief wird noch einmal gedruckt (Papierstau, falscher Drucker) |
-| **Adressetiketten** | Etiketten mit den Anschriften der wartenden oder der gewählten Briefe (Abschnitt 4) |
+| **Adressetiketten** | Etiketten mit den Anschriften der wartenden oder der gewählten Briefe (Abschnitt 4); bei mehr als 40 Briefen ebenfalls im Hintergrund |
 
 Der Filter *Status* zeigt *Zu drucken* (vorbelegt), *Gedruckt*, *Zurückgehalten* (Briefe einer Aussendung, die noch nicht
 gesendet ist) und *Abgebrochen* (eine abgebrochene Aussendung bricht auch ihre noch nicht gedruckten Briefe ab). Im **Mail-Protokoll** (*Kommunikation → Mail-Protokoll*) hat ein Brief die Adresse *per Post*
@@ -76,6 +77,83 @@ rührt keinen Brief an.
 **Die Anschrift gilt beim Drucken:** Ein Brief zeigt die Anschrift, die die Person oder Organisation im Moment des Drucks hat –
 eine Anschrift, die nach dem Entstehen des Briefs korrigiert wurde, steht also darauf. Ein Brief an jemanden **ohne Anschrift**
 ist rot markiert, fehlt im PDF (mit einer Meldung, wie viele) und bleibt im Stapel, bis eine Anschrift eingetragen ist.
+
+## 2a. Mehr als 40 Briefe im Hintergrund (seit 0.46)
+
+DomPDF erzeugt ein PDF im Speicher und in der Zeit **einer Anfrage**. 40 Briefe mit ihren Rechnungen brauchen etwa 8 Sekunden
+und 40 MB; 200 brauchten 70 Sekunden und 140 MB – mehr, als ein Webhoster erlaubt (oft 30 Sekunden und 128 MB, siehe
+[Hosting](hosting.md)). Deshalb wird eine Auswahl von **mehr als 40 Briefen** nicht mehr abgelehnt oder in Teile zerlegt:
+Kasmin erstellt sie **im Hintergrund** in **Blöcken zu 40 Briefen**, jeden Block als eigenes PDF, und **fügt** sie am Ende zu
+**einer Datei** zusammen. Bis 40 Briefe kommen wie bisher sofort.
+
+```text
+Alle drucken (120 Briefe)
+  │
+  ├─ der Klick: Block 1 (Briefe 1–40), ~8 s ──► „PDF wird erstellt … (Block 2 von 3)“
+  │
+  ├─ wer zuerst kommt, macht die nächsten Blöcke, immer mit den Rechten dessen, der gestartet hat:
+  │     die Seite „Zu drucken“ (sie fragt selbst alle 5 Sekunden nach, solange sie offen ist)
+  │     der Cronjob (jeder Lauf, höchstens 20 Sekunden)
+  │     die API (POST /letters/jobs/{number}/continue)
+  │
+  ├─ Block 2 (41–80), Block 3 (81–120)
+  ├─ zusammenfügen: eine Datei, 120 Briefe mit ihren Rechnungen
+  │
+  └─ fertig ──► „Zu drucken“ zeigt Herunterladen · die Glocke oben zeigt „Briefe-PDF fertig: 120 Briefe – herunterladen“
+```
+
+**Was Sie sehen:** Nach dem Klick meldet Kasmin *Das PDF mit 120 Briefen wird im Hintergrund erstellt (3 Blöcke)*. Über der
+Liste zeigt der Abschnitt **PDFs im Hintergrund** *PDF wird erstellt … (Block 2 von 3)*; solange ein PDF entsteht, fragt die
+Seite alle 5 Sekunden selbst nach (kein Neuladen nötig) und macht dabei den nächsten Block. Ist es fertig, steht dort *Fertig:
+120 Briefe. Die Datei wird am 02.03.2027 10:15 gelöscht.* mit dem Knopf **Herunterladen**.
+
+**Die Glocke:** Rechts oben neben Ihrem Bild zeigt die **Glocke** die Benachrichtigungen nur für Sie, mit der Zahl der neuen.
+Ist ein PDF fertig, das Sie gestartet haben – oder konnte es nicht erstellt werden –, finden Sie es dort mit dem Link zum
+Herunterladen, auf jeder Seite der Verwaltung. Die Glocke fragt nur alle 15 Sekunden beim Server nach, solange eines Ihrer PDFs
+entsteht; sonst wird sie mit jeder Seite gelesen. Es geht keine Mail hinaus. Dieselben Meldungen stehen unter
+*Benachrichtigungen* im Benutzermenü. (Wurde das PDF schon im Klick fertig, laden Sie es sofort herunter und bekommen keine
+Meldung.)
+
+**Als gedruckt markieren:** Mit *Danach als gedruckt markieren* werden die Briefe der Datei markiert, wenn sie **zum ersten Mal
+heruntergeladen** wird – von jemandem, der Briefe markieren darf –, nicht schon beim Fertigwerden (ein PDF, das niemand
+herunterlädt, nimmt keine Briefe aus der Liste). Ein zweites Herunterladen markiert nichts mehr.
+
+**Ein PDF je Auswahl:** Während ein PDF derselben Briefe entsteht, bekommt ein zweiter Klick – Doppelklick, zweiter Tab, zweite
+Person – das **laufende**, kein zweites; die zweite Person bekommt die Meldung an der Glocke ebenfalls. (Wollte eine der beiden
+*Danach als gedruckt markieren*, werden die Briefe markiert.) Die Datenbank stellt das sicher, auch wenn zwei Klicks im selben
+Moment ankommen. Eine andere Auswahl ist ein anderes PDF.
+
+**Rechte:** Jeder Block entsteht mit den Rechten **dessen, der das PDF gestartet hat** – auch wenn der Cronjob oder die Seite
+einer Kollegin ihn macht. Wer nur *Finanzen* hat, bekommt nur die Briefe zu Rechnungen und an Organisationen (wie auf der
+Seite). Hat die Person das Recht auf die Briefe verloren (Rolle entzogen, Anmeldung gesperrt), endet das PDF: *konnte nicht
+erstellt werden*. Die Datei gibt es nur über Kasmin und nur für Personen, die **jeden Brief** darin sehen dürfen – die
+Kassierin kann kein PDF mit den Briefen einer Aussendung herunterladen.
+
+**Wo die Datei liegt und wie lange:** im **privaten Speicher** von Kasmin (`storage/app/private/print-jobs/`), der aus dem
+Internet nicht erreichbar ist. Die Blöcke werden gelöscht, sobald sie zusammengefügt sind; die Datei **24 Stunden** nach dem
+Fertigwerden (sie enthält Namen, Anschriften und Rechnungen; Briefe werden am selben Tag gedruckt). Danach steht dort *Die Datei
+wurde nach einem Tag gelöscht – starten Sie das PDF neu*; nach 30 Tagen vergisst die Liste das PDF.
+
+**Wenn es scheitert:** Ein Block, den der Server dreimal ohne Ende abbricht (seine Zeit- oder Speichergrenze), beendet das PDF
+als *fehlgeschlagen*, seine Dateien werden gelöscht – die Briefe bleiben in der Liste, starten Sie es neu (vielleicht mit
+weniger Briefen). Der Cronjob nimmt einen solchen Block nach höchstens 10 Minuten wieder auf (die Sperre eines Blocks).
+
+**Wie lange es dauert** (gemessen mit 128 MB und 30 Sekunden, Briefe mit Rechnung, etwa 8 Sekunden je Block zu 40):
+
+| | 120 Briefe (3 Blöcke) | 400 Briefe (10 Blöcke) |
+|---|---|---|
+| Seite *Zu drucken* offen | etwa 30 Sekunden | etwa 2 Minuten |
+| Seite zu, Cronjob jede **Minute** | etwa 1–2 Minuten | etwa 5 Minuten |
+| Seite zu, Cronjob alle **5 Minuten** | etwa 5–10 Minuten | etwa 20–25 Minuten |
+
+Eine Anfrage oder ein Lauf des Cronjobs arbeitet höchstens 20 Sekunden und macht einen weiteren Block nur, wenn er noch
+hineinpasst (und der Speicher reicht): auf dem Testserver etwa zwei Blöcke je Lauf, auf einem schnellen mehr. Das
+Zusammenfügen dauert einen Augenblick.
+
+**Adressetiketten** von mehr als 40 Briefen entstehen genauso, als eine Datei. Etiketten sind leicht (200 in etwa einer
+Sekunde): Ein Block sind **ganze Bögen** mit höchstens 200 Etiketten (bei 3 × 8: 192), der erste ab dem Start-Etikett, damit
+jeder Bogen der Datei voll ist außer dem letzten; Briefe ohne Anschrift fallen gleich heraus. Die Etiketten von 120 Briefen
+sind meist schon im Klick fertig.
 
 ## 3. Das PDF
 
@@ -157,14 +235,14 @@ Mitgliedsbeiträge:
 | mit E-Mail-Adresse | 64 | 64 Mails mit der Rechnung als PDF |
 | per Post | 120 | 120 Briefe unter *Zu drucken* |
 
-*Zu drucken → Alle drucken* fragt nach dem Teil: Höchstens **40 Briefe** kommen in ein PDF (seit 0.39.1; vorher 200). Die
-120 Briefe sind also drei PDFs mit je 80 Seiten (Brief + Rechnung): *1–40* mit *Danach als gedruckt markieren*, dann noch
-einmal *Alle drucken* – jetzt sind *1–40* die nächsten 40 wartenden –, und ein drittes Mal. Gedruckt, gefaltet, in
-DL-Fensterkuverts; die Liste ist leer. Warum 40: DomPDF arbeitet im Speicher und in der Zeit einer Anfrage – 200 Briefe mit
-Rechnung brauchten auf einem schnellen Rechner 70 s und 140 MB, mehr als ein Webhoster erlaubt (oft 30 s und 128 MB), 40
-etwa 8 s. Eine Auswahl von mehr als 40 Briefen wird mit einem Hinweis abgelehnt. **Adressetiketten** sind leicht: bis zu
-**200** in einem PDF; die Etiketten einer großen Gruppe gibt es in Teilen zu 200, die der wartenden Briefe in den Teilen der
-Briefe, damit sie zu den Briefen des Teils passen.)
+*Zu drucken → Alle drucken* mit *Danach als gedruckt markieren*: mehr als 40 Briefe, also entsteht das PDF im Hintergrund –
+3 Blöcke zu 40 (Abschnitt 2a). Die Kassierin lässt die Seite offen; nach etwa einer halben Minute steht dort *Fertig: 120
+Briefe*, und sie lädt **ein PDF mit 240 Seiten** (Brief + Rechnung) herunter – mit diesem Herunterladen verlassen die 120 Briefe
+die Liste. Gedruckt, gefaltet, in DL-Fensterkuverts; die Liste ist leer. Hätte sie die Seite nach dem Klick geschlossen, hätte
+der Cronjob (alle 5 Minuten) weitergemacht, und die Glocke hätte es ihr nach etwa 10 Minuten gemeldet. (Bis 0.45 druckte sie
+drei Teile zu 40 nacheinander. Warum 40: DomPDF arbeitet im Speicher und in der Zeit einer Anfrage – 200 Briefe mit Rechnung
+brauchten auf einem schnellen Rechner 70 s und 140 MB, mehr als ein Webhoster erlaubt; 40 etwa 8 s.) **Adressetiketten** sind
+leicht: bis zu **200** in einem PDF; die Etiketten einer großen Gruppe gibt es in Teilen zu 200.
 
 Vier Wochen später legt die Automation *Zahlungserinnerungen* die Mahnungen der 9
 Mitglieder per Post, die noch nicht gezahlt haben, unter *Zu drucken* – die Zahl im Menü zeigt 9.
@@ -180,6 +258,7 @@ die 120 Briefe: fünf Bögen.
 | per Post bei einer Person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
 | die Briefe | `GET /letters` (`status` = `print` (Vorgabe), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` oder `finance:read` (MCP ebenso seit 0.39.1) |
 | das PDF | `GET /letters/pdf` (`ids`, Vorgabe: alle wartenden; höchstens 40, `part` = 1, 2 … für mehr; Kopfzeilen `X-Letters-Total`, `X-Letters-Parts`; markiert nichts) | – (eine Datei) | `mail:read` oder `finance:read` |
+| das PDF im Hintergrund, eine Datei (0.46) | `POST /letters/jobs` (`kind` = `letters` oder `labels`, `ids`, `layout`, `start`; `201` fertig, `202` läuft), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` nicht fertig, `410` gelöscht); markiert nichts, `printed_ids` für `POST /letters/printed` | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (Base64) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
 | als gedruckt markieren / zurücklegen | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` oder `finance:write` (MCP ebenso seit 0.39.1) |
 | Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; höchstens 200 – mit `letters` die Teile der Briefe, 40 –, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (eine Datei) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
 
@@ -190,5 +269,7 @@ Das Mail-Protokoll (`GET /outgoing-mails`) listet Briefe mit dem Status `print` 
 - Kasmin verschickt Briefe nicht selbst (kein Druckdienst) – er macht das PDF.
 - Nur Rechnungen werden hinter einem Brief gedruckt; andere Anhänge werden genannt und getrennt gedruckt.
 - Ein Etikett je Person: Zwei Mitglieder an derselben Anschrift bekommen zwei Etiketten.
+- Ein PDF aus dem Hintergrund bleibt 24 Stunden; danach wird es bei Bedarf neu erstellt. Es wird nicht gemailt: Man lädt es
+  unter *Zu drucken*, über die Glocke oder über die API herunter.
 - Mails, die Kasmin ohne Vorlage schickt – Benachrichtigungen für die Verwaltung, Login-Links und -Codes, die Bestätigung eines
   öffentlichen Formulars, Mails zu Auslagen –, sind nie Briefe: Sie brauchen ein Postfach.

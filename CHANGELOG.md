@@ -6,6 +6,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- MCP: `write_off_deferrals` is offered only to a token with `approvals:decide`, like the other tools whose endpoint always
+  needs it (booking deposits into the result, 0.42); before, it was offered and always answered 403. A test now checks this for
+  every tool.
+
 ## [0.43.0] - 2026-12-01
 
 ### Added

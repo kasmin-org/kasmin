@@ -302,7 +302,7 @@ class Payments
      *
      * @param  array<string, mixed>  $mapping
      * @param  array<string, int>  $seen
-     * @param  array<string, int>  $result
+     * @param  array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int}  $result
      */
     private function importRows(BankImport $import, string $path, string $fileName, array $mapping, int $skip, BankReconciliation $reconciliation, bool $outgoing, string $own, array &$seen, array &$result, ?float $until = null): void
     {

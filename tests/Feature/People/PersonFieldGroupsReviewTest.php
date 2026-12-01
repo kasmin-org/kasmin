@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\People;
 
+use App\Filament\Resources\People\Pages\ListPeople;
 use App\Filament\Support\PeopleBulkActions;
 use App\Http\Controllers\Api\PersonFieldsController;
 use App\Mcp\Tools\AssignPersonNumbers;
@@ -25,9 +26,11 @@ use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Laravel\Mcp\Server\Attributes\Description;
+use Livewire\Livewire;
 use Tests\TestCase;
 
 /**
@@ -365,7 +368,7 @@ class PersonFieldGroupsReviewTest extends TestCase
         {
             public int $calls = 0;
 
-            public function values(Person $person, ?iterable $rows = null, ?\Illuminate\Support\Collection $fields = null, bool $all = false): array
+            public function values(Person $person, ?iterable $rows = null, ?Collection $fields = null, bool $all = false): array
             {
                 $this->calls++;
 
@@ -373,7 +376,7 @@ class PersonFieldGroupsReviewTest extends TestCase
             }
         };
         $this->app->instance(PersonFields::class, $spy);
-        \Livewire\Livewire::test(\App\Filament\Resources\People\Pages\ListPeople::class)->toggleAllTableColumns()->assertOk();
+        Livewire::test(ListPeople::class)->toggleAllTableColumns()->assertOk();
         $rows = $people->count() + 1;
         $this->assertGreaterThan(0, $spy->calls);
         $this->assertLessThanOrEqual(3 * $rows, $spy->calls, 'once per row and rendering, not per column: '.$spy->calls);

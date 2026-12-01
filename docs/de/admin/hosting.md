@@ -25,7 +25,9 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 
 | Vorgang | Zeit | Spitzenspeicher |
 |---|---:|---:|
-| Briefe-PDF: 40 Briefe mit ihren Rechnungen (das meiste in einem PDF) | 9 s | 61 MB |
+| Briefe-PDF: 40 Briefe mit ihren Rechnungen (das meiste auf einmal) | 9 s | 61 MB |
+| Briefe-PDF im Hintergrund: ein Block zu 40 Briefen mit Rechnung (120 Briefe: 3 Blöcke, dann zusammengefügt) | 8 s je Block | 62 MB |
+| Briefe-PDF im Hintergrund: eine Anfrage mit dem Zeitbudget (zwei Blöcke zu 40) | 17 s | 63 MB |
 | Etiketten: 200 Personen | 1 s | 43 MB |
 | Anwesenheitsliste von 400 Kindern als PDF | 4 s | 51 MB |
 | Teilnehmendenliste von 400 Kindern als PDF | 7 s | 79 MB |
@@ -59,16 +61,29 @@ mit der nächsten Anfrage oder dem nächsten Lauf des Cronjobs weiter:
 | Mail-Warteschlange | bis zu 100 Mails je Lauf, hört auf, wenn die 20 Sekunden um sind | dem nächsten Lauf des Cronjobs |
 | Bankimport | hört nach einer Zeile auf, wenn die Zeit um ist | derselben Datei, noch einmal hochgeladen (siehe [Bankabgleich](bank-reconciliation.md)) |
 | Journal als PDF | ein Teil hat höchstens etwa 12.000 gedruckte Zeilen (etwa 3.000 Buchungen) | dem nächsten Teil, auf der Berichtsseite gewählt (*Teil*) oder mit `?part=` |
-| Briefe-PDF | höchstens 40 Briefe | dem nächsten Teil (*Teil* 41–80 …) |
+| Briefe-PDF und Etiketten von Briefen (seit 0.46) | 40 Briefe (Etiketten: ganze Bögen mit höchstens 200); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Zu drucken* (sie fragt selbst alle 5 Sekunden nach), `POST /letters/jobs/{nummer}/continue`, dem Cronjob |
 
 **Beispiel – Import von 2.000 Personen:** etwa 47 ms je Zeile → 5 Anfragen zu 20 s. Mit offener Importseite: nach etwa zwei
 Minuten fertig. Seite geschlossen: Der Cronjob importiert je Lauf einen Block von etwa 20 Sekunden – mit einem Cronjob alle
 **5 Minuten** dauert der Rest etwa 25 Minuten, jede **Minute** etwa 5 Minuten. Die noch offenen Zeilen warten verschlüsselt im
 Import und werden mit dem letzten Block gelöscht; ein laufender Import lässt sich jederzeit zurückrollen (*Import → Importe*).
 
-**Beispiel – Briefe-PDF (ab 0.46):** Ab 0.46 entsteht ein Druck von mehr als 40 Briefen im Hintergrund in Blöcken zu 40, einer
-je Lauf des Cronjobs. 120 Briefe = 3 Blöcke zu 40: mit einem Cronjob alle 5 Minuten ist das PDF nach etwa **10–15 Minuten**
-fertig, jede Minute nach etwa 3 Minuten. Bis 0.45 drucken Sie sie selbst in Teilen zu 40.
+**Beispiel – Briefe-PDF:** Ein Druck von mehr als 40 Briefen entsteht im Hintergrund in Blöcken zu 40 und wird zu einer Datei
+zusammengefügt (siehe [Briefe](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046)). 120 Briefe mit ihren Rechnungen =
+**3 Blöcke zu 40**, auf dem Testserver je etwa 8 Sekunden:
+
+```text
+Klick „Alle drucken“   Block 1 (8 s)                          „PDF wird erstellt … (Block 2 von 3)“
+Seite offen            alle 5 s: Blöcke 2 und 3, zusammenfügen  fertig nach etwa 30 Sekunden
+Seite zu               der nächste Lauf des Cronjobs:         Blöcke 2 und 3 (16 s seiner 20), zusammenfügen
+                         alle 5 Minuten                       fertig nach etwa 5–10 Minuten
+                         jede Minute                          fertig nach etwa 1–2 Minuten
+```
+
+Ein Lauf macht so viele Blöcke, wie in seine 20 Sekunden passen – auf dem Testserver zwei; auf einem langsameren Server (etwa
+12 s je Block) einen je Lauf, dann brauchen 120 Briefe zwei Läufe: etwa **10 Minuten** mit einem Cronjob alle 5 Minuten. Die
+Glocke oben in der Verwaltung meldet der Person, die das PDF gestartet hat, wenn es fertig ist. Jeder Block bleibt weit unter den
+Grenzen (8 s, 62 MB von 128). Bis 0.45 druckten Sie sie selbst in Teilen zu 40.
 
 ## Der Cronjob (erforderlich)
 
@@ -82,7 +97,7 @@ Jeder Aufruf führt den Scheduler einmal aus. Er sieht auf die Uhr und startet, 
 | Aufgabe | Wann |
 |---|---|
 | Mail-Warteschlange (`kasmin:mail:send`) | bei jedem Aufruf: bis zu 100 Mails, höchstens 20 Sekunden |
-| lange Aufgaben in Blöcken (`kasmin:continue`: Importe, Nummern) | bei jedem Aufruf, höchstens 20 Sekunden |
+| lange Aufgaben in Blöcken (`kasmin:continue`: Importe, Nummern, Briefe-PDFs; löscht Briefe-PDFs nach 24 Stunden) | bei jedem Aufruf, höchstens 20 Sekunden (mindestens ein Block) |
 | Veranstaltungen: Status (Anmeldung öffnet, schließt, endet) | bei jedem Aufruf |
 | Webhooks | bei jedem Aufruf |
 | automatisches Update (wenn eingeschaltet) | bei jedem Aufruf, wenn eines fällig ist |
@@ -140,7 +155,7 @@ wartet.
 
 Alle 5 Minuten reichen für alles, was Kasmin von selbst tut. Jede Minute ist schneller, wo Sie auf etwas warten: Mails (ein
 Anmeldecode kommt innerhalb einer Minute statt bis zu fünf), lange Importe bei geschlossener Seite (ein Block je Minute statt
-je fünf Minuten) und ab 0.46 Briefe-PDFs mit mehr als 40 Briefen. Wenn Ihr Paket es erlaubt, wählen Sie jede Minute; nichts
+je fünf Minuten) und Briefe-PDFs mit mehr als 40 Briefen bei geschlossener Seite. Wenn Ihr Paket es erlaubt, wählen Sie jede Minute; nichts
 läuft doppelt.
 
 ### Typische Fehler

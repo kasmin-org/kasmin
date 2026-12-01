@@ -145,7 +145,7 @@ class McpParityTest extends TestCase
     private const POST_TOOLS = [
         'finance:read' => ['list_organisations', 'get_organisation'],
         'finance:write' => ['create_organisation', 'update_organisation', 'delete_organisation'],
-        'mail:read' => ['list_letters'],
+        'mail:read' => ['list_letters', 'start_letters_pdf', 'get_letters_pdf', 'continue_letters_pdf', 'download_letters_pdf'], // 0.46: PDF in the background
         'mail:write' => ['mark_letters_printed'],
     ];
 
@@ -369,7 +369,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(87, $new);
-        $this->assertCount(260, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import
+        $this->assertCount(264, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void
@@ -741,6 +741,8 @@ class McpParityTest extends TestCase
         // The letters about invoices are the treasurer's too (F2, 0.37): with the finance scopes alone, as in REST (0.39.1).
         $finance = $this->listed($this->token(['finance:read', 'finance:write']));
         $this->assertContains('list_letters', $finance);
+        $this->assertContains('start_letters_pdf', $finance);
+        $this->assertContains('download_letters_pdf', $finance);
         $this->assertContains('mark_letters_printed', $finance);
         $this->assertNotContains('mark_letters_printed', $this->listed($this->token(['finance:read'])));
         // The address book is part of the invoicing: also without the accounting.

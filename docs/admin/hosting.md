@@ -25,7 +25,9 @@ which also holds the framework and the test data – a real request needs less):
 
 | Operation | Time | Peak memory |
 |---|---:|---:|
-| letters PDF: 40 letters with their invoices (the most in one PDF) | 9 s | 61 MB |
+| letters PDF: 40 letters with their invoices (the most at once) | 9 s | 61 MB |
+| letters PDF in the background: one block of 40 letters with invoices (120 letters: 3 blocks, then joined) | 8 s per block | 62 MB |
+| letters PDF in the background: one request with the time budget (two blocks of 40) | 17 s | 63 MB |
 | labels: 200 people | 1 s | 43 MB |
 | attendance list of 400 children as PDF | 4 s | 51 MB |
 | participant list of 400 children as PDF | 7 s | 79 MB |
@@ -59,16 +61,29 @@ request or the next run of the cron job:
 | mail queue | up to 100 mails per run, stops when the 20 seconds are used up | the next run of the cron job |
 | bank import | stops after a line when the time is used up | the same file uploaded again (see [Bank reconciliation](bank-reconciliation.md)) |
 | journal as PDF | a part has at most about 12,000 printed lines (about 3,000 bookings) | the next part, chosen on the reports page (*Part*) or with `?part=` |
-| letters PDF | at most 40 letters | the next part (*Part* 41–80 …) |
+| letters PDF and labels of letters (since 0.46) | 40 letters (labels: whole sheets of at most 200); another block only if it fits into the time and the memory left; joined into one file at the end | the page *To print* (it asks by itself every 5 seconds), `POST /letters/jobs/{number}/continue`, the cron job |
 
 **Example – import of 2,000 people:** about 47 ms per row → 5 requests of 20 s. With the import page open: done after about
 two minutes. Page closed: the cron job imports one block of about 20 seconds per run – with a cron job every **5 minutes**
 the rest takes about 25 minutes, every **minute** about 5 minutes. The rows still to import wait in the import, encrypted,
 and are deleted with the last block; a running import can be rolled back at any time (*Import → Imports*).
 
-**Example – letters PDF (from 0.46):** from 0.46 a print of more than 40 letters is made in the background in blocks of 40,
-one per run of the cron job. 120 letters = 3 blocks of 40: with a cron job every 5 minutes the PDF is ready after about
-**10–15 minutes**, every minute after about 3 minutes. Until 0.45 you print them yourself in parts of 40.
+**Example – letters PDF:** a print of more than 40 letters is made in the background in blocks of 40 and joined into one file
+(see [Letters](letters.md#2a-more-than-40-letters-in-the-background-since-046)). 120 letters with their invoices = **3 blocks of
+40**, about 8 seconds each on the test server:
+
+```text
+click "Print all"      block 1 (8 s)                         "PDF is being made … (block 2 of 3)"
+page open              every 5 s: blocks 2 and 3, joining    ready after about 30 seconds
+page closed            the next run of the cron job:         blocks 2 and 3 (16 s of its 20), joining
+                         every 5 minutes                     ready after about 5–10 minutes
+                         every minute                        ready after about 1–2 minutes
+```
+
+A run makes as many blocks as fit into its 20 seconds – two on the test server; on a slower server (say 12 s per block) one
+per run, then 120 letters take two runs: about **10 minutes** with a cron job every 5 minutes. The bell at the top of the
+administration tells who started the PDF when it is ready. Each block stays far below the limits (8 s, 62 MB of 128). Until
+0.45 you printed them yourself in parts of 40.
 
 ## The cron job (required)
 
@@ -82,7 +97,7 @@ Every call runs the scheduler once. It looks at the clock and starts what is due
 | Task | When |
 |---|---|
 | mail queue (`kasmin:mail:send`) | every call: up to 100 mails, at most 20 seconds |
-| long tasks in blocks (`kasmin:continue`: imports, numbers) | every call, at most 20 seconds |
+| long tasks in blocks (`kasmin:continue`: imports, numbers, letters PDFs; deletes letters PDFs after 24 hours) | every call, at most 20 seconds (at least one block) |
 | events: status (registration opens, closes, ends) | every call |
 | webhooks | every call |
 | automatic update (when switched on) | every call, when one is due |
@@ -138,7 +153,7 @@ and what the scheduler did. Kasmin finishes a call even when the cron service st
 
 Every 5 minutes is enough for everything Kasmin does on its own. Every minute is faster where you wait for something:
 mails (a login code arrives within a minute instead of up to five), long imports with the page closed (one block per
-minute instead of per five minutes), and from 0.46 letters PDFs of more than 40 letters. If your package allows it, choose
+minute instead of per five minutes), and letters PDFs of more than 40 letters with the page closed. If your package allows it, choose
 every minute; nothing runs twice.
 
 ### Typical errors

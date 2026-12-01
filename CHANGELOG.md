@@ -6,6 +6,66 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+Theme of 0.46: **letters PDF in the background** (B10).
+
+### Added
+
+- **Letters PDF of more than 40 letters in the background:** *To print → Print all* and *Letters as PDF* no longer refuse or
+  split a big selection. Up to 40 letters are downloaded at once as before; more are printed in **blocks of 40** (one in the
+  click, the next ones by the page, the API or the cron job, each within the time budget of its request and only when another
+  block still fits into the time and memory left) and **joined into one file** (`PdfJoin`, no new dependency). The *Address
+  labels* of more than 40 letters the same way, in blocks of whole sheets (at most 200 labels), so that every sheet is full.
+  New table `print_jobs` (migration `2027_11_20_000100`).
+- **Status on *To print*:** "PDF is being made … (block 2 of 3)"; the page asks by itself every 5 seconds (Livewire poll, no
+  websocket) and makes the next block itself; then *Download*. 120 letters with invoices: about 30 seconds with the page open,
+  5–10 minutes with the page closed and a cron job every 5 minutes.
+- **The bell** in the top bar of the administration: notifications for one person only, with the number of new ones – the
+  starter (and whoever asked for the same PDF while it was made) is told when the PDF is ready, with the link to the download,
+  or that it failed. Polling every 15 seconds only while one of the person's PDFs is being made; also under *Notifications*.
+  `notification_events` gets `person_id` and `read_at`.
+- **REST and MCP:** `POST /letters/jobs` (`kind` letters or labels, `ids`, `layout`, `start`; `201` done, `202` running),
+  `GET /letters/jobs/{job}`, `POST /letters/jobs/{job}/continue`, `GET /letters/jobs/{job}/download` (`409` not ready, `410`
+  deleted); MCP `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as base64 in
+  the answer, at most 8 MB – a tool answer cannot carry a file; the PDF then goes to the provider of the assistant). Scopes `mail:read` or `finance:read` (labels also `people:read`), checked in
+  the REST layer; MCP passes the calls through (264 tools).
+- **Webhoster limits:** 120 letters with their invoices in the background – each block 8 s and 62 MB of 128, a request with the
+  time budget (two blocks) 17 s and 63 MB.
+
+### Changed
+
+- **Rules of a print job:** every block runs with the rights of who started it (the person of the page or the token); who lost
+  the right to the letters, or a revoked token, ends the job. A block started three times without an end (time or memory
+  limit of the server) ends it as failed. One job per selection: a double click, a second tab or a second person gets the
+  running job (unique key in the database). The file lies in the private storage, is downloaded only by who may see every
+  letter in it, and is deleted **24 hours** after it was finished; the parts as soon as they are joined, failed jobs at once.
+- *Then mark them as printed* now marks the letters of a PDF from the background when it is **downloaded the first time** (by
+  somebody who may mark letters), not when it is ready.
+- The page *To print* no longer asks for a *Part*; `GET /letters/pdf?part=` and `GET /labels?part=` stay for scripts.
+- `kasmin:continue` also goes on with letters PDFs and deletes their old files; `TimeBudget::remaining()`.
+
+### Fixed
+
+- The message "N letters have no address" showed both forms of the plural.
+- MCP and files: only `download_letters_pdf` hands over a file (a PDF, up to 8 MB); every other tool refuses an answer of the
+  API that is a file instead of reading it into memory (before, a PDF would have been passed on as a blob, which laravel/mcp
+  refuses; no other tool points at a file of the API).
+
+### Fixed (review before the release)
+
+- **Joining the blocks:** a part whose cross-reference table points at the wrong object, a part without pages and a full disk
+  gave a broken or cut file that counted as done; a process stopped while joining (or a lost part) gave a file without some
+  letters, which the first download marked as printed. Now every block with a PDF must be there, the file is joined under a
+  name of its own and becomes the file only together with *done*, every write is checked, and any error fails the job
+  without leaving a half file. A second process after the lock ran out no longer turns a finished job into failed.
+- **Rights:** a starter who may see only some of the letters any more (mailings taken away, finance kept) ends the job
+  instead of a file that silently lacks them; a file with letters deleted since is only for who sees all letters (before,
+  the finance alone was enough once the letters of a mailing were deleted).
+- **Data protection:** anonymising a person ends the print jobs with its letters at once (file deleted, running job failed);
+  the cron job deletes files of no running or finished job (a block that ended after its job failed).
+- **The page:** the own job was missing after 20 jobs of others within a day; the bell of the page where a PDF was started
+  did not poll and did not show that it was ready.
+- Tests compare JSON options with `assertEquals` (MySQL orders the keys).
+
 ## [0.45.1] - 2026-12-01
 
 ### Fixed

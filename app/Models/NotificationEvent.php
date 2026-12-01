@@ -12,6 +12,8 @@ use Illuminate\Support\Carbon;
  * @property string $summary
  * @property string|null $url
  * @property string|null $area a right the reader needs besides the one of the topic (0.34)
+ * @property int|null $person_id only for this person (0.46: "your PDF is ready"), not for the subscribers of the topic
+ * @property Carbon|null $read_at when that person saw it
  * @property Carbon $created_at
  */
 class NotificationEvent extends Model
@@ -22,6 +24,6 @@ class NotificationEvent extends Model
 
     protected function casts(): array
     {
-        return ['created_at' => 'datetime'];
+        return ['created_at' => 'datetime', 'read_at' => 'datetime'];
     }
 }

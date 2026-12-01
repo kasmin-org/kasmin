@@ -24,6 +24,7 @@ use App\Http\Controllers\PortalFormController;
 use App\Http\Controllers\PortalNewsletterController;
 use App\Http\Controllers\PortalProfileController;
 use App\Http\Controllers\PortalTeamController;
+use App\Http\Controllers\PrintJobController;
 use App\Http\Controllers\PublicEventController;
 use App\Http\Controllers\PublicFormController;
 use App\Http\Controllers\PublicRegistrationController;
@@ -137,6 +138,8 @@ Route::middleware('auth')->group(function () {
     });
     Route::get('/admin/invoice-archive/{archived}/pdf', [InvoicePdfController::class, 'archived'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('archived')->name('admin.invoice-archive.pdf');
     Route::get('/admin/invoices/{invoice}/pdf', [InvoicePdfController::class, 'admin'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->name('admin.invoices.pdf');
+    // 0.46: a letters PDF made in the background (private file, only for who may see all its letters).
+    Route::get('/admin/print-jobs/{job}/download', [PrintJobController::class, 'download'])->middleware([RequireSecondFactor::class, RequireFullLogin::class])->whereNumber('job')->name('admin.print-jobs.download');
     Route::middleware([RequireSecondFactor::class, RequireFullLogin::class])->group(function () {
         Route::get('/admin/events/{event}/lists/{key}.{format}', [EventListController::class, 'list'])->whereNumber('event')->where('key', '[a-z_]+')->where('format', 'pdf|xlsx|csv')->name('admin.lists.export');
         Route::get('/admin/reports/events/{event}/age-groups.{format}', [StatisticsExportController::class, 'ageGroups'])->whereNumber('event')->where('format', 'pdf|xlsx|csv')->name('admin.reports.age-groups');

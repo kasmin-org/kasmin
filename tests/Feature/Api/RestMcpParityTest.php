@@ -4,9 +4,13 @@ namespace Tests\Feature\Api;
 
 use App\Mcp\ApiTool;
 use App\Mcp\KasminServer;
+use App\Models\Account;
 use App\Models\ApiToken;
 use App\Models\Automation;
+use App\Models\Event as KasminEvent;
+use App\Models\EventSeries;
 use App\Models\ExpenseClaim;
+use App\Models\JournalEntry;
 use App\Models\Organisation;
 use App\Models\Person;
 use App\Models\Role;
@@ -14,6 +18,7 @@ use App\Models\Webhook;
 use App\Support\Accounting\ExpenseClaims;
 use App\Support\Accounting\Periods;
 use App\Support\Auth\LoginLock;
+use App\Support\Finance\Invoices;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use Illuminate\Database\Schema\Blueprint;
@@ -450,6 +455,61 @@ class RestMcpParityTest extends TestCase
         $this->assertArrayHasKey('update_settings', $this->listed($finance));
         $this->assertSameDecision($finance, 'update_settings', ['use_accounting' => false], 200);
         $this->assertSameDecision($finance, 'update_settings', ['organisation_name' => 'Other'], 403);
+    }
+
+    public function test_the_tools_of_0_42_decide_alike_and_booking_deposits_needs_approvals_decide(): void
+    {
+        // Q36 and PA2 (Felix): booking the deposits of a cancelled event into the result is a decision about money – like
+        // releasing money it needs approvals:decide in addition to finance:write, for every token and on both ways; also
+        // write_off_deferrals. Q38 and Q45 alike on both ways.
+        Settings::set('ai_processing', 'non_confidential');
+        Settings::set('use_cost_centers', '0');
+        app(Periods::class)->create('2027', '2027-01-01', '2027-12-31');
+        $series = EventSeries::query()->create(['name' => 'Summer camps']);
+        $other = EventSeries::query()->create(['name' => 'Weekend trips']);
+        $camp = KasminEvent::query()->create(['title' => 'Summer camp 2028', 'starts_at' => '2028-07-17 10:00', 'ends_at' => '2028-07-24 16:00', 'event_series_id' => $series->id, 'status' => 'open']);
+        $draft = app(Invoices::class)->single(Person::factory()->create(), [['description' => 'Deposit camp 2028', 'amount_cents' => 40000,
+            'revenue_account_id' => Account::system('event_income')->id]]);
+        $draft->update(['event_id' => $camp->id]);
+        app(Invoices::class)->issue($draft);
+        $deposits = ['event' => $camp->public_id, 'deposits_into_result' => ['all'], 'date' => '2027-06-15', 'reason' => 'Camp cancelled'];
+        $writeOff = ['event' => $camp->public_id, 'date' => '2027-06-15', 'reason' => 'Camp cancelled'];
+
+        $events = $this->token(['events:read', 'events:write']);
+        $this->assertSameDecision($events, 'cancel_event', ['event' => $camp->public_id], 200);
+        $this->assertSameDecision($events, 'cancel_event', $deposits, 403);
+        $scopes = ['events:read', 'events:write', 'finance:read', 'finance:write'];
+        foreach ([false, true] as $ai) {
+            $finance = $this->token($scopes, $ai);
+            if ($ai) {
+                $this->assertSameDecision($finance, 'cancel_event', $deposits, 403);
+                $this->assertSameDecision($finance, 'write_off_deferrals', $writeOff, 403);
+            }
+            $this->withToken($finance)->postJson("/api/v1/events/{$camp->public_id}/cancel", $deposits)->assertForbidden()
+                ->assertJsonPath('message', 'Releasing money needs the scope approvals:decide in addition to finance:write: booking deposits into the result.');
+            $this->withToken($finance)->postJson("/api/v1/accounting/deferrals/{$camp->public_id}/write-off", $writeOff)->assertForbidden();
+            $this->reset();
+        }
+        $finance = $this->token($scopes);
+        $this->assertSameDecision($finance, 'cancel_event', ['event' => $camp->public_id], 200);
+        $decider = $this->token([...$scopes, 'approvals:decide']);
+        $this->assertSameDecision($decider, 'cancel_event', $deposits, 200);
+        $this->assertSameDecision($decider, 'cancel_event', [...$deposits, 'reason' => ''], 422);
+        $this->assertSameDecision($decider, 'write_off_deferrals', $writeOff, 201);
+        $this->assertSame(0, JournalEntry::query()->where('kind', 'deferral_manual')->count(), 'every call above was rolled back or refused');
+
+        $this->assertSameDecision($events, 'preview_event_series_deletion', ['series' => $series->id, 'into' => $other->id], 200);
+        $this->assertSameDecision($events, 'delete_event_series', ['series' => $series->id, 'into' => $series->id], 422);
+        $this->assertSameDecision($events, 'delete_event_series', ['series' => $series->id, 'into' => $other->id], 200);
+
+        // A global setting: settings:write, not finance:write – the tool is not offered and REST refuses as well.
+        $this->assertArrayNotHasKey('switch_on_cost_centers', $this->listed($finance));
+        $this->withToken($finance)->postJson('/api/v1/accounting/cost-centers/switch-on')->assertForbidden();
+        $settings = $this->token(['settings:write']);
+        $this->assertSameDecision($settings, 'cost_centers_switch_on_preview', ['create' => [$series->id]], 200);
+        $this->assertSameDecision($settings, 'switch_on_cost_centers', ['create' => [$series->id, $other->id]], 200);
+        Settings::set('use_cost_centers', '1');
+        $this->assertSameDecision($settings, 'switch_on_cost_centers', [], 409);
     }
 
     public function test_settings_that_delete_something_are_interface_only(): void

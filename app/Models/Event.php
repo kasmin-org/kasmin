@@ -4,6 +4,7 @@ namespace App\Models;
 
 use App\Casts\OneText;
 use App\Models\Concerns\Auditable;
+use App\Support\Accounting\Accounting;
 use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\Deferrals;
 use App\Support\Events\Organisers;
@@ -94,6 +95,19 @@ class Event extends Model
         static::updated(function (Event $event) {
             if ($event->wasChanged('starts_at') && ! $event->is_template) {
                 DB::afterCommit(fn () => app(Deferrals::class)->safelyFor($event));
+            }
+        });
+        // Cancelled (0.42, Q36): Kasmin holds its deposits (no longer moves them into the result of its period); taking place
+        // after all takes the hold back. On a fresh model, so the changes of this save stay as they are for the other listeners.
+        static::updated(function (Event $event) {
+            if ($event->wasChanged('status') && ! $event->is_template && Accounting::used()
+                && ($event->status === 'cancelled' || $event->getOriginal('status') === 'cancelled')) {
+                $fresh = self::query()->find($event->id);
+                $deferrals = app(Deferrals::class);
+                if ($fresh !== null && ($event->status !== 'cancelled' || $deferrals->balances([$event->id])->isNotEmpty())) {
+                    $deferrals->hold($fresh, $event->status === 'cancelled');
+                    $event->setRawAttributes(['deferrals_held' => $fresh->deferrals_held] + $event->getAttributes());
+                }
             }
         });
         // Memberships for the duration of the event move with it (V3).

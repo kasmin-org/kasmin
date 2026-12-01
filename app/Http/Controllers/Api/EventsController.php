@@ -12,10 +12,14 @@ use App\Models\Invoice;
 use App\Models\MembershipType;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Support\Accounting\Deferrals;
+use App\Support\Api\AccountingPresenter;
 use App\Support\Api\Amount;
+use App\Support\Api\ApiContext;
 use App\Support\Api\Presenter;
 use App\Support\Automations\Schedule;
 use App\Support\Events\Bus;
+use App\Support\Events\Cancellation;
 use App\Support\Events\EventCopier;
 use App\Support\Events\Offers;
 use App\Support\Events\RegistrationException;
@@ -98,6 +102,61 @@ class EventsController extends ApiController
         $model = $this->change($request, $this->event($event));
 
         return response()->json(['data' => Presenter::event($model->load('series', 'roles', 'installments', 'prices'), true)]);
+    }
+
+    /**
+     * Cancels the event (status cancelled; 0.42, Q36): Kasmin holds the deposits deferred for it, and books those named in
+     * deposits_into_result into the result now – "all", or a list of {real_account, cost_center}: the real account and cost
+     * centre (ids, or the objects; cost_center null for none) of a deposit as GET /accounting/deferrals lists it ("account" is
+     * taken as the real account too) – on date (default today, in an open
+     * period) with reason. The others stay deferred and held. Booking deposits needs finance:write and approvals:decide as well. One step: a
+     * deposit that cannot be booked leaves the event as it was (422). PATCH with status cancelled holds them too.
+     */
+    public function cancel(Request $request, string $event): JsonResponse
+    {
+        $this->scope('events:write');
+        $model = $this->event($event);
+        $data = $request->validate([
+            'deposits_into_result' => ['sometimes', 'nullable'],
+            'date' => ['sometimes', 'nullable', 'date'], 'reason' => ['sometimes', 'nullable', 'string', 'max:200'],
+        ]);
+        $wanted = $data['deposits_into_result'] ?? [];
+        $deposits = app(Cancellation::class)->deposits($model);
+        $wrong = ValidationException::withMessages(['deposits_into_result' => ['Send "all" (or ["all"]) or a list of {real_account, cost_center}: the real account and cost centre of a deposit as GET /accounting/deferrals lists it.']]);
+        if ($wanted === 'all' || $wanted === ['all']) {
+            $keys = array_column($deposits, 'key');
+        } elseif (is_array($wanted)) {
+            $keys = [];
+            foreach ($wanted as $d) {
+                // The real account as GET /accounting/deferrals names it (real_account, its id or the object of the list) or as
+                // account; the cost centre by its id or the object of the list. A line of the list can be sent as it is.
+                $account = is_array($d) ? ($d['real_account'] ?? $d['account'] ?? null) : null;
+                $account = is_array($account) ? ($account['id'] ?? null) : $account;
+                $center = is_array($d) ? ($d['cost_center'] ?? null) : null;
+                $center = is_array($center) ? ($center['id'] ?? null) : $center;
+                if (! is_numeric($account) || ($center !== null && ! is_numeric($center))) {
+                    throw $wrong;
+                }
+                $keys[] = Deferrals::key(['account_id' => (int) $account, 'cost_center_id' => $center !== null ? (int) $center : null]);
+            }
+        } else {
+            throw $wrong;
+        }
+        if ($keys !== []) {
+            $this->scope('finance:write');
+            // A decision about money (Felix, PA2): booking deposits into the result also needs approvals:decide, for every token.
+            ApiContext::requireMoneyRelease('booking deposits into the result');
+            if (trim((string) ($data['reason'] ?? '')) === '') {
+                throw ValidationException::withMessages(['reason' => ['A reason is needed to book deposits into the result.']]);
+            }
+        }
+        $person = auth()->user();
+        $done = app(Cancellation::class)->cancel($model, $keys, $data['date'] ?? null, $data['reason'] ?? null, $person instanceof Person ? $person : null);
+
+        return response()->json(['data' => [
+            'event' => Presenter::event($done['event']->load('series', 'roles', 'installments', 'prices'), true), 'deposits_held' => $done['held'],
+            'booking' => $done['booking'] !== null ? AccountingPresenter::booking($done['booking']->load(AccountingPresenter::BOOKING_WITH), true) : null,
+        ]]);
     }
 
     /** Event templates: events that are never shown or registered for, only the source of new events. */

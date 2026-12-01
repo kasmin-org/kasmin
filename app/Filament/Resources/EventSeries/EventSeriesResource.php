@@ -51,8 +51,16 @@ class EventSeriesResource extends Resource
         return EventSeriesTable::configure($table);
     }
 
-    /** A series whose events book on its cost centre is not deleted (0.33): they would move to the standard cost centre. */
+    /**
+     * Deleting a series (0.42, Q45): with the dialog on its page, which moves its events and their bookings in open periods.
+     * Deleting several at once (the table) only takes series whose events do not book on their cost centre.
+     */
     public static function canDelete(Model $record): bool
+    {
+        return static::mayEdit();
+    }
+
+    public static function canDeleteAtOnce(Model $record): bool
     {
         return static::mayEdit() && ! ($record instanceof EventSeries && $record->bindsEvents());
     }

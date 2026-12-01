@@ -38,7 +38,7 @@ class EventSeriesTable
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
-                    DeleteBulkAction::make()->authorizeIndividualRecords(fn (EventSeries $record) => EventSeriesResource::canDelete($record)),
+                    DeleteBulkAction::make()->authorizeIndividualRecords(fn (EventSeries $record) => EventSeriesResource::canDeleteAtOnce($record)),
                 ]),
             ]);
     }

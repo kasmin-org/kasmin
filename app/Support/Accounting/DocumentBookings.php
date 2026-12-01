@@ -70,7 +70,9 @@ class DocumentBookings
         if (! Accounting::used()) {
             return;
         }
-        DB::afterCommit(fn () => $this->safely($this->describe($payment), fn () => $this->bookPayment($payment)));
+        // The day of the change (Q28): a move that has to wait for its period is booked with this day once the period exists.
+        $day = Carbon::today();
+        DB::afterCommit(fn () => $this->safely($this->describe($payment), fn () => $this->bookPayment($payment, $day)));
     }
 
     /** A refund was paid out; booked once the change is saved. */
@@ -186,13 +188,31 @@ class DocumentBookings
      * of its invoice, to the credits of the family, to the account it was booked on instead, or to "Unclear payments"
      * while it is not assigned (R18). The first booking takes in the money on the day it was paid; later moves are booked
      * on the day they happen (a booking elsewhere on the day chosen for it). Null if nothing changed.
+     *
+     * $changedOn is the day the payment was changed (assigned, split, became a credit …), given when the change books it. A
+     * move whose day has no open period yet is refused like every booking, but keeps that day (Q28, payments.move_due_on):
+     * once the period exists, the backfill books the move with it – not with the day it is finally booked.
      */
-    public function bookPayment(Payment $payment): ?JournalEntry
+    public function bookPayment(Payment $payment, ?Carbon $changedOn = null): ?JournalEntry
     {
         $rootId = $payment->parent_id ?? $payment->id;
+        $waiting = null;
+        try {
+            return $this->bookPaymentNow($rootId, $changedOn, $waiting);
+        } catch (AccountingException $e) {
+            if ($waiting !== null) {
+                // Outside the transaction that was rolled back: the day stays with the payment until the move is booked.
+                Payment::query()->whereKey($rootId)->update(['move_due_on' => $waiting]);
+            }
+            throw $e;
+        }
+    }
 
+    /** @param  string|null  $waiting  set to the day of a move before it is posted (kept if the posting is refused) */
+    private function bookPaymentNow(int $rootId, ?Carbon $changedOn, ?string &$waiting): ?JournalEntry
+    {
         // One booking at a time per payment: what is missing is worked out from what is booked.
-        return DB::transaction(function () use ($rootId) {
+        return DB::transaction(function () use ($rootId, $changedOn, &$waiting) {
             Payment::query()->whereKey($rootId)->lockForUpdate()->value('id');
             $rows = Payment::query()->where(fn ($q) => $q->whereKey($rootId)->orWhere('parent_id', $rootId))->with('invoice')->get();
             $root = $rows->firstWhere('id', $rootId);
@@ -216,10 +236,14 @@ class DocumentBookings
             $money = $this->bookedMoney($booked) ?? $this->moneyAccount($root);
             $delta = $this->subtract($this->wanted($rows, $money), $this->balances($booked));
             if ($delta === []) {
+                if ($root->move_due_on !== null) {
+                    Payment::query()->whereKey($root->id)->update(['move_due_on' => null]); // the changes cancelled out
+                }
+
                 return null;
             }
 
-            return $this->postPayment($root, $rows, $delta, $money, $this->creditParty($booked, $rows));
+            return $this->postPayment($root, $rows, $delta, $money, $this->creditParty($booked, $rows), $changedOn, $waiting);
         });
     }
 
@@ -230,7 +254,7 @@ class DocumentBookings
      * @param  Collection<int, Payment>  $rows
      * @param  array<string, int>  $delta
      */
-    private function postPayment(Payment $root, Collection $rows, array $delta, Account $money, string $creditParty): JournalEntry
+    private function postPayment(Payment $root, Collection $rows, array $delta, Account $money, string $creditParty, ?Carbon $changedOn, ?string &$waiting): JournalEntry
     {
         $lines = [];
         // The event of the invoices it pays, when they are of one event (0.33) – on the money and the open items only: a part
@@ -251,25 +275,53 @@ class DocumentBookings
         $paidOn->locale($this->locale());
         $text = $receipt ? $this->text('payment', ['payer' => $payer, 'what' => $what]) : $this->text('moved', ['date' => $paidOn->isoFormat('L'), 'payer' => $payer, 'what' => $what]);
         $numbers = $rows->map(fn (Payment $p) => $p->invoice?->number)->filter()->unique()->implode(', ');
-
-        return $this->journal->post([
-            'date' => $receipt ? $root->paid_on : $this->moveDay($rows, $delta)->max($root->paid_on), 'text' => $text, 'receipt' => $numbers !== '' ? mb_substr($numbers, 0, 120) : null,
+        if ($receipt) {
+            $day = $root->paid_on->copy();
+        } elseif (($chosen = $this->chosenDay($rows, $delta)) !== null) {
+            $day = $chosen->max($root->paid_on);
+        } else {
+            $day = $this->intendedDay($root, $changedOn)->max($root->paid_on);
+            // Kept with the payment if the day has no open period yet (Q28) – only the day of a change: a run without one (the
+            // nightly run, "Book missing documents") leaves the day kept, or none for a move that waited before 0.42.
+            $waiting = $changedOn !== null ? $day->toDateString() : null;
+        }
+        $entry = $this->journal->post([
+            'date' => $day, 'text' => $text, 'receipt' => $numbers !== '' ? mb_substr($numbers, 0, 120) : null,
             'kind' => $receipt ? 'payment' : 'credit', 'source' => $root, 'once' => false,
         ], $lines);
+        if ($root->move_due_on !== null) {
+            Payment::query()->whereKey($root->id)->update(['move_due_on' => null]); // booked: nothing waits any more
+        }
+
+        return $entry;
     }
 
     /**
-     * The day of a move: today – the day it happens –, or the day chosen for a booking elsewhere that the move books.
+     * The day chosen for a booking elsewhere that the move books, or null.
      *
      * @param  Collection<int, Payment>  $rows
      * @param  array<string, int>  $delta
      */
-    private function moveDay(Collection $rows, array $delta): Carbon
+    private function chosenDay(Collection $rows, array $delta): ?Carbon
     {
         $days = $rows->filter(fn (Payment $p) => $p->match === 'other' && $p->booked_on !== null && $p->booked_account_id !== null
             && array_key_exists($this->otherKey($p), $delta))->map(fn (Payment $p) => $p->booked_on?->copy());
 
-        return $days->filter()->max() ?? Carbon::today();
+        return $days->filter()->max();
+    }
+
+    /**
+     * The day of a move (Q28): the day of the change that books it; when the backfill books a move that waited for its period,
+     * the day kept with the payment – today if that day lies in a closed period now (Kasmin never books into a closed one).
+     */
+    private function intendedDay(Payment $root, ?Carbon $changedOn): Carbon
+    {
+        if ($changedOn !== null) {
+            return $changedOn->copy()->startOfDay();
+        }
+        $kept = $root->move_due_on?->copy()->startOfDay();
+
+        return $kept !== null && Period::of($kept)?->isClosed() !== true ? $kept : Carbon::today();
     }
 
     /**

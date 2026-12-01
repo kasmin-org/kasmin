@@ -27,6 +27,7 @@ use App\Support\Mail\PrintJobs;
 use App\Support\Privacy\Privacy;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
+use Filament\Notifications\Notification;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Request;
@@ -162,7 +163,9 @@ class LettersInBackgroundTest extends TestCase
     {
         $ids = $this->letters(5);
         $this->actAs($this->admin);
-        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true])->assertNotified(__('letters.jobs.started_letters', ['count' => 5, 'blocks' => 3]));
+        // The message goes by itself after 10 s (review after 0.46.0: it stayed and covered the bell on phone and desktop).
+        Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true])->assertNotified(Notification::make()
+            ->title(__('letters.jobs.started_letters', ['count' => 5, 'blocks' => 3]))->body(__('letters.jobs.started_hint'))->info()->duration(10000));
         $job = PrintJob::query()->sole();
         $this->assertSame(['running', 3, 1, 'page', $this->admin->id], [$job->status, $job->blocks, $job->done, $job->channel, $job->created_by_id]);
         $this->assertSame($ids, $job->mail_ids);
@@ -445,6 +448,7 @@ class LettersInBackgroundTest extends TestCase
         $labels = $this->withToken($token)->postJson('/api/v1/letters/jobs', ['kind' => 'labels', 'layout' => '3x7', 'start' => 2])->assertCreated();
         $this->assertSame(['labels', 'done', 1], [$labels->json('data.kind'), $labels->json('data.status'), $labels->json('data.blocks')]);
         $this->assertEquals(['layout' => '3x7', 'start' => 2], $labels->json('data.options')); // MySQL orders the keys of JSON
+        $this->assertSame(1, $labels->json('data.pages'), 'a job of one block knows its pages as well (review after 0.46.0)');
         $this->withToken($mailOnly)->getJson('/api/v1/letters/jobs/'.$labels->json('data.id'))->assertForbidden();
 
         $this->travel(PrintJobs::KEEP_HOURS + 1)->hours();
@@ -762,5 +766,43 @@ class LettersInBackgroundTest extends TestCase
         $marked = (array) json_decode((string) $call($mcp('mail:read', 'mail:write'))->assertOk()->json('result.content.0.text'), true);
         $this->assertSame([3, false], [$marked['data']['changed'] ?? null, $marked['data']['already_marked'] ?? null]);
         $this->assertSame([$added], Letters::waiting()->pluck('id')->map(fn ($v) => (int) $v)->all());
+    }
+
+    public function test_the_reasons_of_a_failed_pdf_are_in_the_language_of_the_installation(): void
+    {
+        app()->setLocale('de');
+        $this->letters(5);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', []);
+        $job = PrintJob::query()->sole();
+        $this->admin->roleAssignments()->delete();
+        Auth::forgetUser();
+        Permissions::forget();
+        Artisan::call('kasmin:continue');
+        $this->assertSame(['failed', 'Die Person, die dieses PDF gestartet hat, darf die Briefe nicht mehr sehen.'], [$job->refresh()->status, $job->error]);
+    }
+
+    public function test_anonymising_deletes_the_file_of_a_job_finished_in_the_moment_it_was_read(): void
+    {
+        $this->letters(3);
+        $this->actAs($this->admin);
+        Livewire::test(ListLetters::class)->callAction('print_all', []);
+        $job = PrintJob::query()->sole();
+        $this->assertSame('running', $job->status);
+        // Another process finishes the job right after anonymising read it as running.
+        $file = 'print-jobs/'.$job->id.'/letters.pdf';
+        $once = false;
+        PrintJob::retrieved(function (PrintJob $read) use ($job, $file, &$once) {
+            if (! $once && $read->id === $job->id && $read->status === 'running') {
+                $once = true;
+                Storage::disk('local')->put($file, '%PDF-1.7 Kim Krause');
+                DB::table('print_jobs')->where('id', $job->id)->update(['status' => 'done', 'running_key' => null, 'file' => $file, 'finished_at' => now(), 'expires_at' => now()->addDay()]);
+            }
+        });
+        Auth::forgetUser();
+        app(Privacy::class)->anonymise($this->kim, 'asked for it');
+        $this->assertTrue($once);
+        $this->assertSame(['expired', null], [$job->refresh()->status, $job->file]);
+        Storage::disk('local')->assertMissing($file);
     }
 }

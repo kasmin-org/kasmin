@@ -204,7 +204,7 @@ class PrintJobs
             }
             while ($job->status === self::RUNNING) {
                 if ($this->attempt($job) > self::ATTEMPTS) {
-                    return $this->fail($job, 'Block '.($job->done + 1).' of '.$job->blocks.' was stopped '.self::ATTEMPTS.' times without an end (time or memory limit of the server).');
+                    return $this->fail($job, (string) __('letters.jobs.errors.attempts', ['block' => $job->done + 1, 'blocks' => $job->blocks, 'times' => self::ATTEMPTS]));
                 }
                 $started = microtime(true);
                 $memory = memory_get_usage();
@@ -214,7 +214,7 @@ class PrintJobs
                     // A database error names values (addresses): only its code, in the job and in the log (as the import).
                     report($e instanceof QueryException ? new RuntimeException('Print job '.$job->id.': database error (SQLSTATE '.$e->getCode().')') : $e);
 
-                    return $this->fail($job->refresh(), $e instanceof QueryException ? 'Database error (SQLSTATE '.$e->getCode().').' : mb_substr($e->getMessage(), 0, 400));
+                    return $this->fail($job->refresh(), $e instanceof QueryException ? (string) __('letters.jobs.errors.database', ['code' => $e->getCode()]) : mb_substr($e->getMessage(), 0, 400));
                 }
                 $took = microtime(true) - $started;
                 // What a block takes on top (about 40 MB for 40 letters): from the peak of the request, so rather too much.
@@ -273,11 +273,11 @@ class PrintJobs
             $token = $job->api_token_id !== null ? ApiToken::query()->with('person')->find($job->api_token_id) : null;
             $owner = $token?->person;
             if ($token === null || $owner === null || ! $token->isUsable() || ($token->mcp && Settings::get('ai_processing', 'none') === 'none')) {
-                return 'The API token that started this PDF may not be used any more (revoked or expired).';
+                return (string) __('letters.jobs.errors.token');
             }
             ApiContext::set($token, $job->channel === 'mcp');
             if ((! ApiContext::allows('mail:read') && ! ApiContext::allows('finance:read')) || ($job->kind === 'labels' && ! ApiContext::allows('people:read'))) {
-                return 'The API token that started this PDF may not read letters.';
+                return (string) __('letters.jobs.errors.token_scope');
             }
             Auth::setUser($owner);
 
@@ -287,7 +287,7 @@ class PrintJobs
         if ($job->channel === 'page') {
             $person = $job->created_by_id !== null ? Person::query()->find($job->created_by_id) : null;
             if ($person === null || ! $person->mayLogIn() || (! Permissions::allows($person, 'mailings') && ! Permissions::allows($person, 'finance'))) {
-                return 'The person who started this PDF may not see the letters any more.';
+                return (string) __('letters.jobs.errors.starter');
             }
             Auth::setUser($person);
 
@@ -340,7 +340,7 @@ class PrintJobs
         // Who started the job and may now see only some of its letters (e.g. the mailings taken away, the finance kept) ends
         // it, as who may see none (review 0.46): the letters were not left out silently as "without an address".
         if ($letters->count() < OutgoingMail::query()->where('channel', 'post')->whereIntegerInRaw('id', $ids)->count()) {
-            return $this->fail($job, 'Who started this PDF may not see all its letters any more.');
+            return $this->fail($job, (string) __('letters.jobs.errors.some_letters'));
         }
         $printable = $letters->filter(fn (OutgoingMail $m) => $m->isLetter() && Letters::address($m) !== null)->values();
         $pdf = null;
@@ -398,22 +398,17 @@ class PrintJobs
         $parts = [];
         foreach ($expected as $n) {
             if (! $disk->exists(self::part($job, $n))) {
-                return $this->fail($job, 'The PDF of block '.($n + 1).' is missing; start the PDF again.');
+                return $this->fail($job, (string) __('letters.jobs.errors.part_missing', ['block' => $n + 1]));
             }
             $parts[] = $disk->path(self::part($job, $n));
         }
         $file = self::DIRECTORY.'/'.$job->id.'/'.($job->kind === 'labels' ? 'labels' : 'letters').'.pdf';
         $temp = self::DIRECTORY.'/'.$job->id.'/joining-'.bin2hex(random_bytes(6)).'.pdf';
-        $pages = null;
         $mine = false;
         try {
-            if (count($parts) === 1) {
-                if (! $disk->copy(self::part($job, $expected[0]), $temp)) {
-                    throw new RuntimeException('Cannot write the PDF.');
-                }
-            } else {
-                $pages = app(PdfJoin::class)->join($parts, $disk->path($temp));
-            }
+            // Also a single part (review after 0.46.0): it is checked the same way and the job knows its pages (before, the
+            // labels of up to 200 letters and every job of one block said "pages": null).
+            $pages = app(PdfJoin::class)->join($parts, $disk->path($temp));
             $job = DB::transaction(function () use ($job, $file, $temp, $pages, $disk, &$mine) {
                 $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
                 if ($fresh->status !== self::RUNNING || $fresh->done < $fresh->blocks) {
@@ -549,9 +544,9 @@ class PrintJobs
                 continue;
             }
             $count++;
-            if ($job->status === self::RUNNING) {
-                $this->fail($job, 'Letters of this PDF were deleted (a person was anonymised); start the PDF again.');
-
+            // A running job fails – unless it was finished in the moment since it was read (review after 0.46.0): then its
+            // file is deleted as that of every finished job, instead of staying for a day.
+            if ($job->status === self::RUNNING && $this->fail($job, (string) __('letters.jobs.errors.anonymised'))->status !== 'done') {
                 continue;
             }
             DB::transaction(function () use ($job) {

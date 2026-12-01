@@ -216,6 +216,10 @@ class LettersTest extends TestCase
         Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true])->assertFileDownloaded();
         $this->assertSame(0, Letters::waiting()->count());
         $this->assertSame('printed', OutgoingMail::query()->where('channel', 'post')->sole()->status);
+        // The messages of marking and putting back count (review after 0.46.0: they showed the whole plural rule with "|").
+        $letters = OutgoingMail::query()->where('channel', 'post')->get();
+        Livewire::test(ListLetters::class)->filterTable('status', 'printed')->callTableBulkAction('back', $letters)->assertNotified('1 letter put back');
+        Livewire::test(ListLetters::class)->callTableBulkAction('printed', $letters)->assertNotified('1 letter marked as printed');
 
         // Who may only see the mail log downloads, but marks nothing.
         $letter = app(Composer::class)->queue('application_welcome', $this->kim);

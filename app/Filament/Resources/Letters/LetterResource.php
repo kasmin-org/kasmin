@@ -194,8 +194,10 @@ class LetterResource extends Resource
 
             return Storage::disk('local')->download($file, PrintJobs::fileName($job), ['Content-Type' => 'application/pdf']);
         }
+        // Not persistent (review after 0.46.0): it stayed until closed and covered the bell it points to (phone and desktop);
+        // the section "PDFs in the background" shows the same.
         Notification::make()->title(__('letters.jobs.started_'.$kind, ['count' => count($job->mail_ids), 'blocks' => $job->blocks]))
-            ->body(__('letters.jobs.started_hint'))->info()->persistent()->send();
+            ->body(__('letters.jobs.started_hint'))->info()->duration(10000)->send();
 
         return null;
     }
@@ -284,12 +286,12 @@ class LetterResource extends Resource
                 ->action(function (Collection $records) {
                     $person = auth()->user();
                     $count = app(Letters::class)->markPrinted($records->pluck('id')->map(fn ($id) => (int) $id)->values()->all(), $person instanceof Person ? $person : null);
-                    Notification::make()->title(__('letters.marked', ['count' => $count]))->success()->send();
+                    Notification::make()->title(trans_choice('letters.marked', $count, ['count' => $count]))->success()->send();
                 }),
             BulkAction::make('back')->label(__('letters.unmark'))->icon('heroicon-o-arrow-uturn-left')->color('gray')->visible(fn () => self::mayMark())
                 ->requiresConfirmation()->action(function (Collection $records) {
                     $count = app(Letters::class)->unmark($records->pluck('id')->map(fn ($id) => (int) $id)->values()->all());
-                    Notification::make()->title(__('letters.unmarked', ['count' => $count]))->success()->send();
+                    Notification::make()->title(trans_choice('letters.unmarked', $count, ['count' => $count]))->success()->send();
                 }),
         ]);
     }

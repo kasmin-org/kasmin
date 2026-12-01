@@ -145,7 +145,7 @@ class ChildrenSwitchTest extends TestCase
         $event->roles()->create(['role_key' => 'child', 'capacity' => 1, 'registered_by' => 'guardian']);
         $waiting = Participation::query()->create(['event_id' => $event->id, 'person_id' => Person::factory()->create()->id, 'role_key' => 'child', 'status' => 'waitlist', 'registered_at' => now()]);
 
-        Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'adults']);
+        Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'adults', 'groups']);
         Livewire::test(CreateMailing::class)->assertFormFieldIsHidden('one_per_family');
         Livewire::test(CreateAutomation::class)->fillForm(['action' => 'send_template'])
             ->assertFormFieldExists('config.to', fn (Select $field) => array_keys($field->getOptions()) === ['person']);
@@ -154,7 +154,7 @@ class ChildrenSwitchTest extends TestCase
         $this->get('/events/'.$event->public_id)->assertOk()->assertDontSee(__('public.register_child'));
 
         Settings::set(Children::SETTING, '1');
-        Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'children', 'adults']);
+        Livewire::test(CreateForm::class)->assertFormFieldExists('applies_to', fn (Select $field) => array_keys($field->getOptions()) === ['all', 'children', 'adults', 'groups']);
         Livewire::test(CreateMailing::class)->assertFormFieldIsVisible('one_per_family');
         $this->get('/events/'.$event->public_id)->assertOk()->assertSee(__('public.register_child'));
     }

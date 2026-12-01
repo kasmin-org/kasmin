@@ -5,8 +5,10 @@ namespace App\Filament\Resources\PersonFields;
 use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
 use App\Filament\Support\AreaAccess;
 use App\Filament\Support\InArea;
+use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
 use App\Support\Auth\Permissions;
 use App\Support\People\PersonFields;
@@ -16,6 +18,8 @@ use Closure;
 use Filament\Actions\Action;
 use Filament\Actions\DeleteAction;
 use Filament\Actions\EditAction;
+use Filament\Forms\Components\Hidden;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\TextInput;
@@ -28,6 +32,8 @@ use Filament\Support\Icons\Heroicon;
 use Filament\Tables\Columns\IconColumn;
 use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
+use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Support\Facades\DB;
 
 /**
  * Own fields for people (V8), managed by roles with the right to edit the settings: name, type, required, order, who
@@ -78,6 +84,22 @@ class PersonFieldResource extends Resource
             TagsInput::make('choices')->label(__('person_fields.choices'))->helperText(__('person_fields.choices_hint'))->reorderable()->visible($is('choice', 'choices'))
                 ->required($is('choice', 'choices'))->rule(fn (?PersonField $record) => self::choicesRule($record)),
             TextInput::make('help')->label(__('person_fields.help'))->helperText(__('person_fields.help_hint'))->maxLength(255),
+            // Sections (P8, 0.43): the heading the field is shown under on the person page and in the portal.
+            Select::make('section_id')->label(__('person_fields.section_field'))->helperText(__('person_fields.section_field_hint'))->placeholder(__('person_fields.section'))
+                ->relationship('section', 'name', fn (Builder $query) => $query->orderBy('sort')->orderBy('id'))
+                ->createOptionForm([TextInput::make('name')->label(__('person_fields.section_name'))->required()->maxLength(150)->rule(new UniqueName(PersonFieldSection::query()))])
+                ->createOptionUsing(fn (array $data): int => (int) PersonFieldSection::query()->create(['name' => trim((string) $data['name']), 'sort' => (int) PersonFieldSection::query()->max('sort') + 10])->getKey()),
+            // For whom (P8, 0.43): everybody, or only the members of some groups (hand-kept groups and groups with rules).
+            Grid::make(2)->schema([
+                Select::make('applies_to')->label(__('person_fields.applies_to'))->helperText(__('person_fields.applies_to_hint'))->options(__('person_fields.applies_to_options'))
+                    ->default('all')->required()->live()->selectablePlaceholder(false)
+                    ->saveRelationshipsUsing(fn (PersonField $record, $get) => PersonFields::setAppliesTo($record, (string) $get('applies_to'), array_values(array_map('intval', (array) $get('groups'))), 'data.groups')),
+                Select::make('groups')->label(__('person_fields.groups'))->multiple()->searchable()->preload()
+                    ->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->visible(fn ($get) => $get('applies_to') === 'groups')->required(fn ($get) => $get('applies_to') === 'groups')
+                    ->dehydrated(false)
+                    ->loadStateFromRelationshipsUsing(fn (Select $component, ?PersonField $record) => $component->state($record !== null ? PersonFields::groupIds($record) : [])),
+            ]),
             Grid::make(2)->schema([
                 Select::make('view_area')->label(__('person_fields.view_area'))->options(self::areas())->default('people')->required()->selectablePlaceholder(false)
                     ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.areas_hint'))->disabled(fn (?PersonField $record) => self::areaLocked($record))->helperText(fn (?PersonField $record) => self::areaLocked($record) ? __('person_fields.area_protected') : null),
@@ -96,7 +118,8 @@ class PersonFieldResource extends Resource
                         }
                     }),
                 TextInput::make('next_number')->label(__('person_fields.next_number'))->helperText(__('person_fields.next_number_hint'))->integer()->minValue(1)->maxValue(PersonFields::MAX_NUMBER)->default(1),
-                Select::make('auto_assign')->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_options'))->default('new')->selectablePlaceholder(false),
+                Select::make('auto_assign')->label(__('person_fields.auto_assign'))->options(__('person_fields.auto_assign_options'))->default(PersonField::DEFAULT_AUTO_ASSIGN)->selectablePlaceholder(false)
+                    ->hintIcon('heroicon-m-question-mark-circle', tooltip: __('person_fields.auto_assign_hint')),
             ]),
             Select::make('portal')->label(__('person_fields.portal'))->helperText(__('person_fields.portal_hint'))->default('hidden')->required()->selectablePlaceholder(false)->disabled(fn (?PersonField $record) => self::areaLocked($record))
                 ->options(fn ($get) => $get('type') === 'auto_number' ? array_diff_key((array) __('person_fields.portal_options'), ['editable' => 1]) : __('person_fields.portal_options')),
@@ -147,7 +170,7 @@ class PersonFieldResource extends Resource
         } else {
             $data['required'] = false;
             $data['number_format'] = trim((string) ($data['number_format'] ?? '')) ?: PersonField::DEFAULT_FORMAT;
-            $data['auto_assign'] = in_array($data['auto_assign'] ?? null, PersonField::AUTO_ASSIGN, true) ? $data['auto_assign'] : 'new';
+            $data['auto_assign'] = in_array($data['auto_assign'] ?? null, PersonField::AUTO_ASSIGN, true) ? $data['auto_assign'] : PersonField::DEFAULT_AUTO_ASSIGN;
         }
         if (! in_array($type, ['text', 'number'], true)) {
             $data['is_unique'] = false;
@@ -170,6 +193,9 @@ class PersonFieldResource extends Resource
             TextColumn::make('view_area')->label(__('person_fields.view_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
             TextColumn::make('edit_area')->label(__('person_fields.edit_area'))->formatStateUsing(fn ($state) => self::areas()[$state] ?? $state)->toggleable(),
             TextColumn::make('portal')->label(__('person_fields.portal'))->formatStateUsing(fn ($state) => __('person_fields.portal_options.'.$state))->toggleable(),
+            TextColumn::make('applies_to')->label(__('person_fields.applies_to'))->wrap()
+                ->formatStateUsing(fn ($state, PersonField $record) => $record->forGroups() ? PersonFields::groupNames($record) : __('person_fields.applies_to_options.all')),
+            TextColumn::make('section.name')->label(__('person_fields.section_field'))->placeholder('–')->toggleable(),
             TextColumn::make('people_count')->label(__('person_fields.values_count'))->alignEnd()
                 ->state(fn (PersonField $record) => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')),
             IconColumn::make('active')->label(__('person_fields.active'))->boolean(),
@@ -183,6 +209,49 @@ class PersonFieldResource extends Resource
                 }),
             DeleteAction::make()->visible(fn (PersonField $record) => ! self::areaLocked($record))->modalDescription(fn (PersonField $record) => __('person_fields.delete_hint', ['count' => PersonFieldValue::query()->where('person_field_id', $record->id)->distinct()->count('person_id')])),
         ]);
+    }
+
+    /**
+     * The sections of the fields (P8, 0.43): headings in an order, kept in one dialogue. A section that is removed keeps
+     * its fields; they are shown under "More details" afterwards.
+     */
+    public static function sectionsAction(): Action
+    {
+        return Action::make('sections')->label(__('person_fields.sections'))->icon('heroicon-o-queue-list')->color('gray')
+            ->visible(fn () => static::mayEdit())
+            ->modalDescription(__('person_fields.sections_hint'))
+            ->fillForm(fn () => ['sections' => PersonFieldSection::query()->orderBy('sort')->orderBy('id')->get()->map(fn (PersonFieldSection $s) => ['id' => $s->id, 'name' => $s->name])->all()])
+            ->schema([
+                Repeater::make('sections')->hiddenLabel()->reorderable()->addActionLabel(__('person_fields.section_add'))->defaultItems(0)
+                    ->schema([Hidden::make('id'), TextInput::make('name')->label(__('person_fields.section_name'))->required()->maxLength(150)])
+                    ->rule(fn () => function (string $attribute, mixed $value, Closure $fail): void {
+                        $names = array_map(fn ($row) => mb_strtolower(trim((string) (is_array($row) ? ($row['name'] ?? '') : ''))), is_array($value) ? array_values($value) : []);
+                        if (count($names) !== count(array_unique($names))) {
+                            $fail((string) __('admin.form.name_taken'));
+                        }
+                    }),
+            ])
+            ->action(function (array $data): void {
+                self::saveSections(array_values((array) ($data['sections'] ?? [])));
+                Notification::make()->title(__('person_fields.sections_saved'))->success()->send();
+            });
+    }
+
+    /** @param  list<mixed>  $rows  [{id?, name}] in their order */
+    public static function saveSections(array $rows): void
+    {
+        DB::transaction(function () use ($rows): void {
+            $kept = array_values(array_filter(array_map(fn ($row) => is_array($row) ? (int) ($row['id'] ?? 0) : 0, $rows)));
+            PersonFieldSection::query()->whereNotIn('id', $kept)->get()->each(fn (PersonFieldSection $s) => $s->delete());
+            foreach ($rows as $i => $row) {
+                if (! is_array($row)) {
+                    continue;
+                }
+                $values = ['name' => trim((string) ($row['name'] ?? '')), 'sort' => ($i + 1) * 10];
+                $section = (int) ($row['id'] ?? 0) > 0 ? PersonFieldSection::query()->find((int) $row['id']) : null;
+                $section === null ? PersonFieldSection::query()->create($values) : $section->fill($values)->save();
+            }
+        });
     }
 
     public static function getPages(): array

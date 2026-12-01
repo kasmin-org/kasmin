@@ -22,6 +22,7 @@ Every person form says whom it is for (*For*), and that decides who fills it in:
 | Children | people with a running legal guardian | their legal guardians; the child itself only reads it |
 | Adults | people without a running legal guardian | the person itself, in the portal |
 | Everybody (default) | both | each as above |
+| Only members of chosen groups (0.43) | people who are a member of at least one of the chosen groups today | as above: legal guardians for a child, the person itself otherwise |
 
 *Applies until age* counts in addition: the safety sheet of the camp template is for everybody **until 16**, so it
 applies to children and to the few people under 16 without a legal guardian. A person is an adult for its forms as soon
@@ -46,6 +47,33 @@ person itself. Versions, encryption, rights and the audit log are the same as fo
 **Example:** a camp wants its team (adults) to fill in a safety sheet too. Set the safety sheet to *For: everybody* and
 empty *Applies until age*. From then on the 40 counsellors see the sheet in the portal; the kitchen and medical lists of
 the camp show children and counsellors in one list. A club without children uses *For: adults*.
+
+### Only for members of some groups
+
+*For: Only members of chosen groups* with one or more **groups** – groups kept by hand and groups by rules alike – makes a
+form one for these people only. Everybody else sees nothing of it: no task in the portal, no reminder, the status *not
+applicable* on the person page and in the API. Who fills it in is decided as always: the legal guardians for a child, the
+person itself otherwise. *Applies until age* counts in addition. A member of a **subgroup** only is no member of the group
+(choose the subgroup as well).
+
+**Example:** the swimming course needs a form *Swimming permission*, the board needs none. With *For: Only members of chosen
+groups* and the groups *Swimming course spring* and *Swimming course autumn* only the 30 participants (their legal
+guardians) are asked:
+
+```
+                         Kim, 9                Ben, 11          Sam, 34
+                         Swimming spring       no group         Board
+  ─────────────────────  ────────────────────  ───────────────  ──────────────
+  Swimming permission    applies – the legal   not applicable   not applicable
+  (groups: Swimming      guardians fill in
+  spring, autumn)
+```
+
+Groups by rules are recalculated every hour: a child that fits the rules of the group gets the form with the next
+recalculation (or at once with *Recalculate* on the page of the group). A group that a form is for **cannot be deleted** –
+take it out of the form first. In the definition of a form (export, `GET|PUT /forms/{form}/definition`, MCP) the groups
+are named by their **names** (`"applies_to": "groups", "groups": ["Swimming spring"]`), because ids differ between
+installations; every group must exist in the installation that imports it.
 
 ## Form builder
 

@@ -22,6 +22,7 @@ Jedes Personenformular sagt, für wen es ist (*Für*), und das entscheidet, wer 
 | Kinder | Personen mit einer laufenden Erziehungsberechtigung | ihren Erziehungsberechtigten; das Kind selbst liest es nur |
 | Erwachsene | Personen ohne laufende Erziehungsberechtigung | der Person selbst, im Portal |
 | Alle (Voreinstellung) | beide | jeweils wie oben |
+| Nur Mitglieder ausgewählter Gruppen (0.43) | Personen, die heute Mitglied mindestens einer der gewählten Gruppen sind | wie oben: für ein Kind die Erziehungsberechtigten, sonst die Person selbst |
 
 *Gilt bis zum Alter* zählt zusätzlich: Das Sicherheitsblatt der Vorlage für Lager ist für alle **bis 16** und gilt damit
 für Kinder und die wenigen Personen unter 16 ohne Erziehungsberechtigte. Für ihre Formulare ist eine Person erwachsen,
@@ -49,6 +50,33 @@ Protokoll sind dieselben wie bei Kindern.
 Sicherheitsblatt auf *Für: alle* und leeren Sie *Gilt bis zum Alter*. Ab dann sehen die 40 Betreuerinnen und Betreuer das
 Blatt im Portal; Küchen- und Gesundheitsliste des Lagers zeigen Kinder und Team in einer Liste. Ein Verein ohne Kinder
 verwendet *Für: Erwachsene*.
+
+### Nur für Mitglieder bestimmter Gruppen
+
+*Für: Nur Mitglieder ausgewählter Gruppen* mit einer oder mehreren **Gruppen** – von Hand gepflegte Gruppen und Regelgruppen
+gleichermaßen – macht ein Formular zu einem Formular nur für diese Personen. Alle anderen sehen nichts davon: keine Aufgabe im
+Portal, keine Erinnerung, auf der Personenseite und in der API der Status *gilt nicht*. Wer ausfüllt, entscheidet sich wie
+immer: für ein Kind die Erziehungsberechtigten, sonst die Person selbst. *Gilt bis zum Alter* zählt zusätzlich. Wer nur Mitglied
+einer **Untergruppe** ist, ist kein Mitglied der Gruppe (dann die Untergruppe mit auswählen).
+
+**Beispiel:** Der Schwimmkurs braucht ein Formular *Schwimmerlaubnis*, der Vorstand keines. Mit *Für: Nur Mitglieder
+ausgewählter Gruppen* und den Gruppen *Schwimmkurs Frühling* und *Schwimmkurs Herbst* werden nur die 30 Teilnehmenden (ihre
+Erziehungsberechtigten) gefragt:
+
+```
+                         Kim, 9                Ben, 11          Sam, 34
+                         Schwimmkurs Frühling  keine Gruppe     Vorstand
+  ─────────────────────  ────────────────────  ───────────────  ───────────
+  Schwimmerlaubnis       gilt – die Erzie-     gilt nicht       gilt nicht
+  (Gruppen: Schwimmkurs  hungsberechtigten
+  Frühling, Herbst)      füllen aus
+```
+
+Regelgruppen werden stündlich neu berechnet: Ein Kind, das zu den Regeln der Gruppe passt, bekommt das Formular mit der
+nächsten Berechnung (oder sofort mit *Neu berechnen* auf der Seite der Gruppe). Eine Gruppe, für die ein Formular gilt, **lässt
+sich nicht löschen** – zuerst aus dem Formular nehmen. In der Definition eines Formulars (Export, `GET|PUT
+/forms/{form}/definition`, MCP) stehen die Gruppen mit ihren **Namen** (`"applies_to": "groups", "groups": ["Schwimmkurs
+Frühling"]`), weil IDs in jeder Installation andere sind; jede Gruppe muss in der Installation, die importiert, vorhanden sein.
 
 ## Formulare bearbeiten
 

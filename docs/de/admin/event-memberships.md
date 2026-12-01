@@ -47,7 +47,8 @@ Mitgliedschaften dieser Art entstehen nur durch Anmeldungen (ein Mitgliedsantrag
 ein Kalenderjahr).
 
 Mitgliedschaften für die Dauer einer Veranstaltung kommen **nie** in den Jahreslauf der Mitgliedsbeiträge, schulden **keine
-Beitrittsgebühr** (die Art hat keine) und zählen **nicht** als *erste Mitgliedschaft* für eine automatische Mitgliedsnummer. Zwei
+Beitrittsgebühr** (die Art hat keine) und zählen **nicht** als *erste Jahres-Mitgliedschaft* für eine automatische Mitgliedsnummer (wohl aber bei der Einstellung
+*erster Mitgliedschaft, auch für die Dauer einer Veranstaltung*, siehe [Stammdatenfelder](person-fields.md)). Zwei
 Mitgliedschaften derselben Art überschneiden sich nie: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine
 Mitgliedschaft (und zahlt den Beitrag jeder Veranstaltung).
 

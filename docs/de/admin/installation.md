@@ -72,7 +72,7 @@ fragt, wofür die Standardinhalte gemacht sind:
 |---|---|---|
 | Kinder und Erziehungsberechtigte | an | **aus** ([Schalter](families.md#schalter-kinder-und-erziehungsberechtigte-verwenden)) |
 | Personenformulare | *Sicherheitsblatt* (für alle bis 16, von den Erziehungsberechtigten ausgefüllt) und *Allgemeine Angaben* | *Notfallkontakt und Gesundheit* (für Erwachsene, von der Person selbst ausgefüllt, jährlich bestätigt) |
-| Stammdatenfelder | – | *Mitgliedsnummer* (`M-0001`, mit der ersten Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* |
+| Stammdatenfelder | – | *Mitgliedsnummer* (`M-0001`, mit der ersten Jahres-Mitgliedschaft, im Portal sichtbar) und *Eintrittsdatum* |
 | Mitgliedsarten | Kind (außerordentliches Mitglied), Nachwuchs-Betreuung, Ordentliches Mitglied (Team, Vorstand), Ehemaliges Mitglied | Ordentliches Mitglied, Unterstützendes Mitglied, Ehrenmitglied, Ehemaliges Mitglied |
 | Veranstaltungsarten | Lager mit den Rollen Kind, Nachwuchs-Betreuung und Team und gestaffeltem Geschwisterrabatt; Ehemaligen-/Team-Veranstaltung; Treffen gratis | Veranstaltung mit Anmeldung (Rollen *Teilnahme* und *Team*, Preis); Treffen gratis; Generalversammlung (Rolle *Mitglied*) |
 | Automationen (alle ausgeschaltet) | alle Standard-Automationen | ohne *Saison starten* und *Hinweis: Kind wird 14*; die Erinnerungen gelten *Notfallkontakt und Gesundheit*, die Informationen vor der Veranstaltung gehen an die Person |

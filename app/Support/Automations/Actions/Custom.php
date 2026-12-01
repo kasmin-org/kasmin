@@ -83,7 +83,9 @@ class Custom implements Action
             'add_group' => $this->group($step, function (Group $g) use ($person): void {
                 GroupMembers::join($g, $person->id, 'automation');
             }),
-            'remove_group' => $this->group($step, fn (Group $g) => GroupMembers::leave($g, $person->id)),
+            'remove_group' => $this->group($step, function (Group $g) use ($person): void {
+                GroupMembers::leave($g, $person->id);
+            }),
             'send_mail' => $this->mail($step, $person, $participation, $event),
             'set_status' => $this->status($step, $participation),
             'notify_team' => $this->notify($step, $automation, $person),

@@ -40,8 +40,9 @@ beendet). Wer Personen sehen darf (Ansehen), sieht ihn; wer Personen ändern dar
 
 Jede Änderung steht im Protokoll (*Membership.created*, *.updated*, *.deleted*).
 
-Eine **Mitgliedsnummer** ist ein Stammdatenfeld der Art *automatische Nummer*; bei der Vergabe *mit der ersten Mitgliedschaft*
-bekommt eine Person die nächste Nummer, sobald ihre erste Mitgliedschaft eingetragen wird – auf der Personenseite, über die API,
+Eine **Mitgliedsnummer** ist ein Stammdatenfeld der Art *automatische Nummer*; bei *Nummer vergeben bei: erster
+Jahres-Mitgliedschaft* (Voreinstellung) bekommt eine Person die nächste Nummer, sobald ihre erste Mitgliedschaft einer Art, die
+nach Jahren gilt, eingetragen wird – auf der Personenseite, über die API,
 MCP oder einen Import gleichermaßen (siehe [Stammdatenfelder](person-fields.md), Abschnitt *Automatische Nummern*).
 
 ## In der Personenliste

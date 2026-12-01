@@ -76,7 +76,7 @@ class ClubDefaults
             return;
         }
         foreach ([
-            ['name' => $de ? 'Mitgliedsnummer' : 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'members', 'edit_area' => 'settings', 'portal' => 'visible', 'sort' => 10],
+            ['name' => $de ? 'Mitgliedsnummer' : 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'year_membership', 'edit_area' => 'settings', 'portal' => 'visible', 'sort' => 10],
             ['name' => $de ? 'Eintrittsdatum' : 'Member since', 'type' => 'date', 'help' => $de ? 'Tag des Eintritts in den Verein.' : 'Day of joining the club.', 'portal' => 'visible', 'sort' => 20],
         ] as $attributes) {
             (new PersonField)->fill($attributes)->save();

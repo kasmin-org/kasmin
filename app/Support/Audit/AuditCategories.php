@@ -58,7 +58,7 @@ final class AuditCategories
     private const MODELS = [
         'Role' => 'security', 'RoleAssignment' => 'security', 'GroupRoleAssignment' => 'security', 'User' => 'security', // User: logins up to 0.33
         'Person' => 'people', 'ContactPoint' => 'people', 'Membership' => 'people', 'MembershipType' => 'people', 'Group' => 'people',
-        'GroupWaitlistEntry' => 'people', 'PersonField' => 'people',
+        'GroupWaitlistEntry' => 'people', 'PersonField' => 'people', 'PersonFieldSection' => 'people',
         'Event' => 'events', 'EventSeries' => 'events', 'EventRole' => 'events', 'EventPrice' => 'events', 'EventInstallment' => 'events',
         'EventDocument' => 'events', 'EventTemplate' => 'events', 'RegistrationRound' => 'events', 'Participation' => 'events', 'EventRecurrence' => 'events',
         'Form' => 'forms', 'FormField' => 'forms', 'PublicForm' => 'forms',

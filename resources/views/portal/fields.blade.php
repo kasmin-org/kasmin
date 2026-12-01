@@ -1,11 +1,15 @@
-{{-- Custom fields of a person in the portal (V8): shown or changed as set per field. Needs $subject. --}}
+{{-- Custom fields of a person in the portal (V8): shown or changed as set per field, under the headings of their sections (P8). Needs $subject. --}}
 @php($fieldItems = app(\App\Support\People\PortalFields::class)->for($subject))
 @if ($fieldItems !== [])
     <section class="mb-6" data-portal-fields>
-        <h2 class="mb-2 text-lg font-semibold">{{ __('person_fields.section') }}</h2>
         @php($editable = collect($fieldItems)->contains('editable', true))
         @if ($editable)<form method="post" action="{{ route('portal.fields.save', $subject->public_id) }}" class="space-y-3">@csrf @endif
+        @php($heading = null)
         @foreach ($fieldItems as $item)
+            @if ($item['section'] !== $heading)
+                @php($heading = $item['section'])
+                <h2 class="mb-2 mt-4 text-lg font-semibold first:mt-0" data-field-section>{{ $heading }}</h2>
+            @endif
             @php($f = $item['field'])
             @php($id = 'pf_'.$f->id)
             <div class="rounded-xl border border-kasmin-100 p-4">

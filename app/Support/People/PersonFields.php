@@ -2,10 +2,13 @@
 
 namespace App\Support\People;
 
+use App\Models\Form;
+use App\Models\Group;
 use App\Models\Membership;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Models\PersonFieldSection;
 use App\Models\PersonFieldValue;
 use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
@@ -52,23 +55,34 @@ class PersonFields
     /** @var list<int> automatic fields that give out no number for now (an import brings its own numbers) */
     private static array $withoutNumbers = [];
 
+    /** @var array<int, list<int>> person id => automatic fields whose number was held back by withoutNumbers() */
+    private static array $heldBack = [];
+
     /**
-     * Runs the callback without giving out numbers of these automatic fields to people created meanwhile.
+     * Runs the callback without giving out numbers of these automatic fields to people created meanwhile (or getting a
+     * membership meanwhile). $heldBack gets the numbers that were held back: person id => field ids.
      *
      * @template T
      *
      * @param  list<int>  $fieldIds
      * @param  callable(): T  $callback
+     * @param  array<int, list<int>>|null  $heldBack
      * @return T
      */
-    public static function withoutNumbers(array $fieldIds, callable $callback): mixed
+    public static function withoutNumbers(array $fieldIds, callable $callback, ?array &$heldBack = null): mixed
     {
-        $before = self::$withoutNumbers;
+        [$before, $beforeHeld] = [self::$withoutNumbers, self::$heldBack];
         self::$withoutNumbers = array_values(array_unique([...$before, ...$fieldIds]));
+        self::$heldBack = [];
         try {
             return $callback();
         } finally {
-            self::$withoutNumbers = $before;
+            /** @var array<int, list<int>> $held filled by assignOnEvent() while the callback ran */
+            $held = self::$heldBack;
+            foreach ($held as $personId => $ids) {
+                $heldBack[$personId] = array_values(array_unique([...($heldBack[$personId] ?? []), ...$ids]));
+            }
+            [self::$withoutNumbers, self::$heldBack] = [$before, $beforeHeld];
         }
     }
 
@@ -79,10 +93,13 @@ class PersonFields
         Person::created(fn (Person $person) => app(self::class)->assignOnEvent($person, 'new'));
         Membership::created(function (Membership $membership): void {
             $person = Person::query()->whereKey($membership->getAttribute('person_id'))->first();
-            // A membership for the duration of an event does not count as the first membership (V3).
+            if (! $person instanceof Person) {
+                return;
+            }
+            // A membership for the duration of an event (V3) counts only for the mode "any membership" (P7, 0.43).
             $forEvent = MembershipType::query()->whereKey((int) $membership->getAttribute('membership_type_id'))->value('validity') === 'event';
-            if ($person instanceof Person && ! $forEvent) {
-                app(self::class)->assignOnEvent($person, 'members');
+            foreach ($forEvent ? ['any_membership'] : ['year_membership', 'any_membership'] as $mode) {
+                app(self::class)->assignOnEvent($person, $mode);
             }
         });
     }
@@ -103,7 +120,7 @@ class PersonFields
     /** @return Collection<int, PersonField> in their order */
     public function fields(bool $withInactive = false): Collection
     {
-        return PersonField::query()->when(! $withInactive, fn ($q) => $q->where('active', true))->orderBy('sort')->orderBy('id')->get();
+        return PersonField::query()->when(! $withInactive, fn ($q) => $q->where('active', true))->with('groups')->orderBy('sort')->orderBy('id')->get();
     }
 
     /** The field with this id or exact name (B8), or null. */
@@ -211,11 +228,190 @@ class PersonFields
         return $field !== null && $field->active ? $field : null;
     }
 
+    // --- For whom (P8, 0.43) ------------------------------------------------------------------------------------------
+
+    /** @return list<int> ids of the groups of a field for groups (empty for a field for everybody) */
+    public static function groupIds(PersonField $field): array
+    {
+        if (! $field->forGroups()) {
+            return [];
+        }
+
+        return array_values(array_map('intval', $field->relationLoaded('groups') ? $field->groups->modelKeys() : $field->groups()->pluck('groups.id')->all()));
+    }
+
+    /** @return list<int> the groups the person is a member of today (also through rules, as last calculated) */
+    public static function groupsOf(Person $person): array
+    {
+        return array_values(array_map('intval', DB::table('group_memberships')->where('person_id', $person->id)
+            ->where(fn (QueryBuilder $q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))->distinct()->pluck('group_id')->all()));
+    }
+
+    /**
+     * Whether the field is for the person: a field for everybody always, a field for groups when the person is a member
+     * of one of them today. Subgroups do not count: a member of "Team summer camp" only is no member of "Team".
+     *
+     * @param  list<int>|null  $groupsOfPerson  the groups of the person, when known already
+     */
+    public static function appliesTo(PersonField $field, Person $person, ?array $groupsOfPerson = null): bool
+    {
+        if (! $field->forGroups()) {
+            return true;
+        }
+
+        return array_intersect(self::groupIds($field), $groupsOfPerson ?? self::groupsOf($person)) !== [];
+    }
+
+    /**
+     * The fields of the list that are for the person (one query for its groups).
+     *
+     * @param  Collection<int, PersonField>  $fields
+     * @return Collection<int, PersonField>
+     */
+    public function applyingTo(Person $person, Collection $fields): Collection
+    {
+        $groups = $fields->contains(fn (PersonField $f) => $f->forGroups()) ? self::groupsOf($person) : [];
+
+        return $fields->filter(fn (PersonField $f) => self::appliesTo($f, $person, $groups))->values();
+    }
+
+    /**
+     * Before values are written for a person (API, import): the groups with rules among the groups of these fields are
+     * recalculated for this person first – rules are otherwise checked hourly, and a value for a person who already fits a
+     * rule must not be refused for that. Returns the groups of the person today, as recalculated.
+     *
+     * With $join (REST, MCP) the person joins or leaves these groups at once, and their automations run. Without (the import,
+     * whose automations are muted) the rules are only checked: the hourly run puts the person in later and runs the
+     * automations of the group as for everybody (review 0.43, F2).
+     *
+     * @param  iterable<PersonField>  $fields
+     * @return list<int>
+     */
+    public function refreshGroups(Person $person, iterable $fields, bool $join = true): array
+    {
+        $ids = [];
+        foreach ($fields as $field) {
+            array_push($ids, ...self::groupIds($field));
+        }
+        $groups = Group::query()->whereIn('id', array_unique($ids))->whereIn('kind', ['dynamic', 'event'])->get();
+        $fits = $groups->isEmpty() ? [] : app(GroupMembers::class)->refreshPerson($person, $groups, $join);
+        $now = self::groupsOf($person);
+        $checked = array_map('intval', $groups->modelKeys());
+
+        return $join ? $now : array_values(array_unique([...array_diff($now, $checked), ...$fits]));
+    }
+
+    /**
+     * Refuses a value (not an empty one) for a field that is not for the person (REST and MCP): the field would be hidden
+     * at once. Emptying such a field is allowed, so a value that is kept hidden can be removed.
+     *
+     * @param  array<int|string, mixed>  $values  field id or exact name => value
+     *
+     * @throws ValidationException
+     */
+    public function refuseNotApplying(Person $person, array $values, string $errorPrefix = 'values.'): void
+    {
+        $fields = [];
+        foreach ($values as $ref => $value) {
+            $field = $this->find($ref);
+            if ($field !== null && $field->forGroups() && ! ($value === null || $value === '' || $value === [])) {
+                $fields[(string) $ref] = $field;
+            }
+        }
+        if ($fields === []) {
+            return;
+        }
+        $groups = $this->refreshGroups($person, $fields);
+        $errors = [];
+        foreach ($fields as $ref => $field) {
+            if (! self::appliesTo($field, $person, $groups)) {
+                $errors[$errorPrefix.$ref] = (string) __('person_fields.errors.not_applying', ['field' => $field->name, 'groups' => self::groupNames($field)]);
+            }
+        }
+        if ($errors !== []) {
+            throw ValidationException::withMessages($errors);
+        }
+    }
+
+    /**
+     * Sets for whom the field is (interface and API alike): "all", or "groups" with at least one group. A change of the
+     * groups is logged with their names.
+     *
+     * @param  list<int>  $groupIds
+     *
+     * @throws ValidationException
+     */
+    public static function setAppliesTo(PersonField $field, string $appliesTo, array $groupIds, string $errorKey = 'groups'): void
+    {
+        $groupIds = $appliesTo === 'groups' ? array_values(array_unique(array_map('intval', $groupIds))) : [];
+        if ($appliesTo === 'groups' && $groupIds === []) {
+            throw ValidationException::withMessages([$errorKey => (string) __('person_fields.groups_needed')]);
+        }
+        $before = self::groupIds($field);
+        $field->forceFill(['applies_to' => $appliesTo === 'groups' ? 'groups' : 'all'])->save();
+        $field->groups()->sync($groupIds);
+        $field->unsetRelation('groups');
+        sort($before);
+        sort($groupIds);
+        if ($before !== $groupIds) {
+            Audit::record('person.field_groups_changed', $field, null, ['groups' => Group::query()->whereIn('id', $groupIds)->orderBy('name')->pluck('name')->all()]);
+        }
+    }
+
+    /**
+     * The fields by section (P8, 0.43): first those without a section under "More details", then each section in its
+     * order. Only sections with fields.
+     *
+     * @param  \Illuminate\Support\Collection<int, PersonField>  $fields
+     * @return list<array{0: string, 1: \Illuminate\Support\Collection<int, PersonField>}> [heading, fields]
+     */
+    public static function bySection(\Illuminate\Support\Collection $fields): array
+    {
+        $result = [];
+        $without = $fields->filter(fn (PersonField $f) => $f->section_id === null)->values();
+        if ($without->isNotEmpty()) {
+            $result[] = [(string) __('person_fields.section'), $without];
+        }
+        $ids = $fields->pluck('section_id')->filter()->unique()->all();
+        foreach (PersonFieldSection::query()->whereIn('id', $ids)->orderBy('sort')->orderBy('id')->get() as $section) {
+            $result[] = [$section->name, $fields->where('section_id', $section->id)->values()];
+        }
+
+        return $result;
+    }
+
+    /** The names of the groups of a field, for messages: "Team, Counsellors". */
+    public static function groupNames(PersonField $field): string
+    {
+        return Group::query()->whereIn('id', self::groupIds($field))->orderBy('name')->pluck('name')->implode(', ');
+    }
+
+    /**
+     * Fields and person forms that are only for members of the group: the group cannot be deleted while they use it
+     * (otherwise a safety sheet for "Children" would silently be for nobody).
+     *
+     * @return list<string> names
+     */
+    public static function usedBy(Group $group): array
+    {
+        try {
+            $fields = PersonField::query()->where('applies_to', 'groups')->whereIn('id', DB::table('person_field_groups')->select('person_field_id')->where('group_id', $group->id))->orderBy('name')->pluck('name')->all();
+            $forms = Form::query()->where('applies_to', 'groups')->whereIn('id', DB::table('form_groups')->select('form_id')->where('group_id', $group->id))->get()->map(fn (Form $f) => $f->label())->all();
+        } catch (QueryException) {
+            return []; // before the migrations of 0.43 ran
+        }
+
+        return array_values(array_map('strval', [...$fields, ...$forms]));
+    }
+
     // --- Values ------------------------------------------------------------------------------------------------------
 
     /**
      * The values of a person: text and choice as text, number as int or float, date as YYYY-MM-DD, several choices as a
      * list (in the order of the choices).
+     *
+     * Only the values of fields that apply to the person (P8), unless $all: a field for some groups is empty for everybody
+     * else, whatever is stored. Rows passed in must be loaded with the scope applying() (the lists do).
      *
      * @param  iterable<PersonFieldValue>|null  $rows  rows already loaded (the list of people loads them in one query)
      * @param  \Illuminate\Support\Collection<int|string, PersonField>|null  $fields  the fields by id
@@ -223,9 +419,9 @@ class PersonFields
      *
      * @phpstan-impure
      */
-    public function values(Person $person, ?iterable $rows = null, ?\Illuminate\Support\Collection $fields = null): array
+    public function values(Person $person, ?iterable $rows = null, ?\Illuminate\Support\Collection $fields = null, bool $all = false): array
     {
-        $rows ??= PersonFieldValue::query()->where('person_id', $person->id)->orderBy('id')->get();
+        $rows ??= PersonFieldValue::query()->where('person_id', $person->id)->when(! $all, fn (Builder $q) => $q->applying())->orderBy('id')->get();
         $fields ??= $this->fields(true)->keyBy('id');
         /** @var array<int, string|int|float|list<string>> $values */
         $values = [];
@@ -388,6 +584,7 @@ class PersonFields
         }
         $plan = [];
         $errors = [];
+        $groups = null;
         foreach ($values as $ref => $value) {
             $field = $this->find($ref);
             if ($field === null) {
@@ -397,7 +594,8 @@ class PersonFields
             }
             try {
                 $normalised = $this->normalise($field, $value);
-                if ($normalised === null && $field->required) {
+                // Required only for the people the field is for (P8): emptying a kept value of anybody else is allowed.
+                if ($normalised === null && $field->required && self::appliesTo($field, $person, $field->forGroups() ? ($groups ??= self::groupsOf($person)) : [])) {
                     throw new InvalidArgumentException((string) __('person_fields.errors.required', ['field' => $field->name]));
                 }
                 if ($normalised !== null && $field->isUnique() && $this->taken($field, $normalised, $person)) {
@@ -518,25 +716,29 @@ class PersonFields
         $column = $field->column();
 
         // A subquery instead of whereHas: the relation of the values is added at runtime, not in the model of the person.
-        return $query->whereIn($query->qualifyColumn('id'), function (QueryBuilder $q) use ($field, $column, $equal, $lower, $upper): void {
-            $q->select('person_id')->from('person_field_values')->where('person_field_id', $field->id);
-            if (is_string($equal) && $column === 'text_value') {
-                $q->whereRaw('lower(text_value) = ?', [mb_strtolower($equal)]);
-            } elseif ($equal !== null && ! is_array($equal)) {
-                $q->where($column, $equal);
-            }
-            if ($lower !== null && ! is_array($lower)) {
-                $q->where($column, '>=', $lower);
-            }
-            if ($upper !== null && ! is_array($upper)) {
-                $q->where($column, '<=', $upper);
-            }
-        });
+        // Only values of people the field applies to (P8): a hidden value is not found either.
+        $q = PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id)->applying();
+        if (is_string($equal) && $column === 'text_value') {
+            $q->whereRaw('lower(text_value) = ?', [mb_strtolower($equal)]);
+        } elseif ($equal !== null && ! is_array($equal)) {
+            $q->where($column, $equal);
+        }
+        if ($lower !== null && ! is_array($lower)) {
+            $q->where($column, '>=', $lower);
+        }
+        if ($upper !== null && ! is_array($upper)) {
+            $q->where($column, '<=', $upper);
+        }
+
+        return $query->whereIn($query->qualifyColumn('id'), $q);
     }
 
     // --- Automatic numbers -------------------------------------------------------------------------------------------
 
-    /** Gives the person the next number of every active automatic field with this mode (new, members). */
+    /**
+     * Gives the person the next number of every active automatic field with this mode (new, year_membership,
+     * any_membership). The mode alone decides: "applies to" only decides who sees the number (P7/P8, 0.43).
+     */
     public function assignOnEvent(Person $person, string $mode): void
     {
         if (! self::ready() || $person->getAttribute('anonymised_at') !== null) {
@@ -552,6 +754,8 @@ class PersonFields
         foreach ($fields as $field) {
             if (! in_array($field->id, self::$withoutNumbers, true)) {
                 $this->assignNumber($person, $field);
+            } else {
+                self::$heldBack[$person->id][] = $field->id;
             }
         }
     }
@@ -559,7 +763,9 @@ class PersonFields
     /**
      * Gives the person the next free number of the field, unless it has one. The row of the field is locked while the
      * number is chosen, and the database refuses a number twice: two requests at the same moment never get the same
-     * number. A number that is already taken (typed in by hand) is skipped.
+     * number. A number that is already taken (typed in by hand) is skipped. The person is locked as well and whether it has
+     * a number is read under a lock – a current read on MariaDB/MySQL, also inside a transaction that began earlier (e.g. a
+     * membership for an event): two requests at the same moment never give one person two numbers (review 0.43, F8).
      */
     public function assignNumber(Person $person, PersonField $field): ?string
     {
@@ -568,8 +774,9 @@ class PersonFields
         }
 
         return DB::transaction(function () use ($person, $field): ?string {
+            Person::query()->whereKey($person->id)->lockForUpdate()->value('id'); // the person first, then the field: always in this order
             $locked = PersonField::query()->whereKey($field->id)->lockForUpdate()->first();
-            if ($locked === null || PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->exists()) {
+            if ($locked === null || self::numberOf($person, $field)->exists()) {
                 return null;
             }
             $next = max(1, $locked->next_number);
@@ -598,9 +805,15 @@ class PersonFields
         });
     }
 
+    /** @return Builder<PersonFieldValue> the number of the person in the field, read under a lock (current, not a snapshot) */
+    public static function numberOf(Person $person, PersonField $field): Builder
+    {
+        return PersonFieldValue::query()->where('person_id', $person->id)->where('person_field_id', $field->id)->lockForUpdate();
+    }
+
     /**
      * Numbers for everybody (or the given people) without one, in the order they were added to Kasmin; with the mode
-     * "members" only people with a membership.
+     * "year_membership" only people with a yearly membership, with "any_membership" people with any membership.
      *
      * @param  list<int>|null  $personIds
      */
@@ -612,8 +825,9 @@ class PersonFields
         $count = 0;
         Person::query()->whereNull('anonymised_at')
             ->when($personIds !== null, fn (Builder $q) => $q->whereKey($personIds ?? []))
-            // Members of a yearly type: a membership for the duration of an event does not count (V3).
-            ->when($personIds === null && $field->auto_assign === 'members', fn (Builder $q) => $q->whereHas('memberships', fn ($m) => $m->whereHas('type', fn ($t) => $t->where('validity', 'year'))))
+            // Members of a yearly type: a membership for the duration of an event counts only with "any membership" (V3, P7).
+            ->when($personIds === null && $field->auto_assign === 'year_membership', fn (Builder $q) => $q->whereHas('memberships', fn ($m) => $m->whereHas('type', fn ($t) => $t->where('validity', 'year'))))
+            ->when($personIds === null && $field->auto_assign === 'any_membership', fn (Builder $q) => $q->whereHas('memberships'))
             ->whereNotIn('id', PersonFieldValue::query()->select('person_id')->where('person_field_id', $field->id))
             ->orderBy('id')->chunkById(200, function ($people) use ($field, &$count): void {
                 foreach ($people as $person) {
@@ -637,7 +851,7 @@ class PersonFields
         $locale = Language::current();
         foreach (PersonField::query()->where('type', 'date')->where('active', true)->whereNotNull('reminder_days')->get() as $field) {
             $until = $today->copy()->addDays((int) $field->reminder_days);
-            $rows = PersonFieldValue::query()->where('person_field_id', $field->id)
+            $rows = PersonFieldValue::query()->where('person_field_id', $field->id)->applying() // a hidden date is not reminded of (P8)
                 ->whereDate('date_value', '>=', $today->toDateString())->whereDate('date_value', '<=', $until->toDateString())
                 ->where(fn ($q) => $q->whereNull('reminded_for')->orWhereColumn('reminded_for', '!=', 'date_value'))
                 ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->with('person')->orderBy('date_value')->get();
@@ -732,7 +946,7 @@ class PersonFields
     public function export(Person $person): array
     {
         $fields = $this->fields(true);
-        $values = $this->values($person, null, $fields->keyBy('id'));
+        $values = $this->values($person, null, $fields->keyBy('id'), all: true); // also values hidden for the groups (P8)
         $result = [];
         foreach ($fields as $field) {
             if (isset($values[$field->id])) {
@@ -744,7 +958,8 @@ class PersonFields
     }
 
     /**
-     * The values for the REST API and MCP, only of fields the token may see.
+     * The values for the REST API and MCP, only of fields the token may see; "applies" says whether the field is for the
+     * person (P8) – a field that is not has the value null, whatever is stored.
      *
      * @return list<array<string, mixed>>
      */
@@ -752,13 +967,15 @@ class PersonFields
     {
         $fields = $this->fields();
         $values = $this->values($person, null, $fields->keyBy('id'));
+        $applying = $this->applyingTo($person, $fields)->modelKeys();
         $result = [];
         foreach ($fields as $field) {
             if (! self::apiMayView($field)) {
                 continue;
             }
             $value = $values[$field->id] ?? null;
-            $result[] = ['id' => $field->id, 'name' => $field->name, 'type' => $field->type, 'value' => $value, 'text' => $value === null ? null : self::display($field, $value)];
+            $result[] = ['id' => $field->id, 'name' => $field->name, 'type' => $field->type, 'section' => $field->section_id, 'applies' => in_array($field->id, $applying, true),
+                'value' => $value, 'text' => $value === null ? null : self::display($field, $value)];
         }
 
         return $result;
@@ -777,16 +994,24 @@ class PersonFields
 
     /**
      * Before two people are merged: the values of the duplicate that the kept person has as well are dropped (the kept
-     * person's value wins); the others move with everything else.
+     * person's value wins); the others move with everything else. Only a value that is shown wins over a hidden one (a
+     * field for groups, P8): the kept person's hidden value is dropped for the duplicate's shown one (review 0.43, F4).
      */
     public function beforeMerge(Person $keep, Person $duplicate): void
     {
         if (! self::ready()) {
             return;
         }
+        [$keepGroups, $duplicateGroups] = [self::groupsOf($keep), self::groupsOf($duplicate)];
         foreach (PersonFieldValue::query()->where('person_id', $duplicate->id)->with('field')->get() as $row) {
             $field = $row->field;
             $kept = PersonFieldValue::query()->where('person_id', $keep->id)->where('person_field_id', $row->person_field_id);
+            if ($field !== null && ! $field->isMultiple() && $field->forGroups() && ! self::appliesTo($field, $keep, $keepGroups)
+                && self::appliesTo($field, $duplicate, $duplicateGroups) && (clone $kept)->exists()) {
+                $kept->delete();
+
+                continue;
+            }
             if ($field !== null && ($field->isMultiple() ? $kept->where('text_value', $row->text_value)->exists() : $kept->exists())) {
                 $row->delete();
             }

@@ -62,7 +62,8 @@ return new class extends Migration
         if ($children === []) {
             return;
         }
-        $german = str_starts_with((string) (DB::table('system_meta')->where('key', 'default_locale')->value('value') ?? 'de'), 'de');
+        // The language of the installation: the stored setting, otherwise the configuration (APP_LOCALE), as Language::current().
+        $german = str_starts_with((string) (DB::table('system_meta')->where('key', 'default_locale')->value('value') ?? config('app.locale', 'de')), 'de');
         $relation = $german ? 'erziehungsberechtigt' : 'legal guardian'; // as the legal guardian on the safety sheet (forms.legal_guardian)
         $payers = Schema::hasColumn('people', 'payer_id');
         $report = [];
@@ -76,11 +77,11 @@ return new class extends Migration
                     $names = [];
                     $sort = (int) DB::table('emergency_contacts')->where('person_id', $child)->max('sort');
                     foreach (DB::table('people')->whereIn('id', $others)->orderBy('id')->get() as $other) {
+                        if ($other->anonymised_at !== null) {
+                            continue; // nothing left to call: no contact, and the report does not call it one
+                        }
                         $name = mb_substr(trim($other->first_name.' '.$other->last_name), 0, 120);
                         $names[] = $name;
-                        if ($other->anonymised_at !== null) {
-                            continue; // nothing left to call
-                        }
                         $value = fn (string $type) => DB::table('contact_points')->where('person_id', $other->id)->where('type', $type)
                             ->orderByDesc('is_primary')->orderBy('id')->value('value');
                         $phone = mb_substr(trim((string) $value('phone')), 0, 40);
@@ -124,7 +125,7 @@ return new class extends Migration
         $shown = array_slice($report, 0, 100);
         $lines = fn (string $locale) => implode('; ', array_map(fn (array $row) => ($row['failed'] ?? false)
             ? $row['child'].($locale === 'de' ? ': nicht umgestellt' : ': not changed')
-            : $row['child'].' → '.$row['kept'].' ('.($locale === 'de' ? 'Notfallkontakt: ' : 'emergency contact: ').implode(', ', $row['others']).')', $shown));
+            : $row['child'].' → '.$row['kept'].($row['others'] === [] ? '' : ' ('.($locale === 'de' ? 'Notfallkontakt: ' : 'emergency contact: ').implode(', ', $row['others']).')'), $shown));
         $more = count($report) - count($shown);
         DB::table('system_notifications')->updateOrInsert(['key' => 'one_legal_guardian_per_child'], [
             'level' => 'info', 'url' => '/admin/people', 'resolved_at' => null,

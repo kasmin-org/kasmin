@@ -118,6 +118,9 @@ class OneGuardianMigrationTest extends TestCase
         $this->assertStringContainsString('Kim Ash → Robin Ash (Notfallkontakt: Alex Ash)', $note->text('message', 'de'));
         $this->assertStringContainsString('Sam Ash → Pat Ash (emergency contact: Alex Ash, Robin Ash)', $note->text('message', 'en'));
         $this->assertStringContainsString('Lou Ash → Alex Ash', $note->text('message', 'en'));
+        // The anonymised one is no contact, so the report does not call it one.
+        $this->assertStringContainsString('Max Ash → Alex Ash.', $note->text('message', 'en'));
+        $this->assertStringNotContainsString('emergency contact: '.$gone->refresh()->fullName(), $note->text('message', 'en'));
         $this->assertNull($note->resolved_at);
 
         // Gone: the payer, the order, the invitations, the highest number. Public forms got the age of majority.
@@ -132,6 +135,21 @@ class OneGuardianMigrationTest extends TestCase
         (require base_path(self::MIGRATION))->up();
         $this->assertSame(1, count($contacts($kim)));
         $this->assertSame(2, count($contacts($sam)));
+    }
+
+    /** An installation whose language is only set in its configuration (APP_LOCALE, no stored setting) gets English contacts. */
+    public function test_the_relation_is_in_the_language_of_the_configuration_without_a_stored_language(): void
+    {
+        app(Defaults::class)->install('en');
+        $this->schemaOf043();
+        DB::table('system_meta')->where('key', 'default_locale')->delete();
+        config(['app.locale' => 'en']);
+        [$alex, $robin, $kim] = [$this->person('Alex'), $this->person('Robin', phone: '+43 1 222'), $this->person('Kim', '2015-01-01')];
+        $this->link($kim, [$alex, $robin], payer: $alex);
+
+        (require base_path(self::MIGRATION))->up();
+
+        $this->assertSame('legal guardian', DB::table('emergency_contacts')->where('person_id', $kim->id)->value('relation'));
     }
 
     public function test_an_installation_without_several_legal_guardians_gets_no_notification(): void

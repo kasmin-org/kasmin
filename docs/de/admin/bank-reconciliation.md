@@ -131,10 +131,10 @@ derselben Datei; ein Monatsexport mit 150 Zeilen geht in einem durch. Zeilen fr�
 die Datei fertig ist.
 
 ```text
- Upload 1: Zeilen    1–380 importiert   → „1.620 Zeilen fehlen noch“
- Upload 2: Zeilen    1–380 erkannt, 381–760 importiert
+ Upload 1: Zeilen    1–250 importiert   → „1.750 Zeilen fehlen noch“
+ Upload 2: Zeilen    1–250 erkannt, 251–500 importiert
  …
- Upload 6: Zeilen 1–1.900 erkannt, 1.901–2.000 importiert → fertig, ältere offene Zeilen neu zugeordnet
+ Upload 8: Zeilen 1–1.750 erkannt, 1.751–2.000 importiert → fertig, ältere offene Zeilen neu zugeordnet
 ```
 
 ## 3. Wie Kasmin zuordnet – von sicher bis Vorschlag

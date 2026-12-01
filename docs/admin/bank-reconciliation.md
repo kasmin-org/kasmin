@@ -126,10 +126,10 @@ stopped. Example: a statement of 2,000 lines on a hosting with 30 s needs a few 
 of 150 lines goes through at once. Lines of earlier statements are matched again only when the file is done.
 
 ```text
- upload 1: lines    1–380 imported   → "1,620 lines are still to do"
- upload 2: lines    1–380 recognised, 381–760 imported
+ upload 1: lines    1–250 imported   → "1,750 lines are still to do"
+ upload 2: lines    1–250 recognised, 251–500 imported
  …
- upload 6: lines 1–1,900 recognised, 1,901–2,000 imported → done, older open lines matched again
+ upload 8: lines 1–1,750 recognised, 1,751–2,000 imported → done, older open lines matched again
 ```
 
 ## 3. How Kasmin matches – from certain to suggestion

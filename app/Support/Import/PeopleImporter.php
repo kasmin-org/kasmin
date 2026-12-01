@@ -193,9 +193,10 @@ class PeopleImporter
                     try {
                         $batch = DB::transaction(fn () => $this->block($batch));
                     } catch (\Throwable $e) {
-                        report($e);
+                        // The message of the database names the values of the row (personal data, also health data of custom
+                        // fields): only its code is kept – in the batch and in the log (review after 0.45).
+                        report($e instanceof QueryException ? new RuntimeException('Import of people, batch '.$batch->id.': database error (SQLSTATE '.$e->getCode().') in: '.$e->getSql()) : $e);
 
-                        // The message of the database names the values of the row (personal data): only its code is kept.
                         return $this->fail($batch->refresh(), $e instanceof QueryException ? 'Database error (SQLSTATE '.$e->getCode().').' : mb_substr($e->getMessage(), 0, 500));
                     }
                     if ($budget?->over() === true) {
@@ -230,14 +231,21 @@ class PeopleImporter
      */
     private function attempt(ImportBatch $batch): int
     {
-        $stats = (array) $batch->stats;
-        $done = (int) ($stats['done'] ?? 0);
-        $last = (array) ($stats['attempt'] ?? []);
-        $count = ($last['done'] ?? null) === $done ? (int) ($last['count'] ?? 0) + 1 : 1;
-        $stats['attempt'] = ['done' => $done, 'count' => $count];
-        $batch->forceFill(['stats' => $stats])->save();
+        // Read under the lock of the batch, not from the model in memory: a second process on the same batch (the lock of
+        // continue() ended after 10 minutes, e.g. a long import on the command line) would otherwise write back an old
+        // "done", and the rows of the last block would be imported again (review after 0.45).
+        return DB::transaction(function () use ($batch): int {
+            $fresh = ImportBatch::query()->whereKey($batch->id)->lockForUpdate()->firstOrFail();
+            $stats = (array) $fresh->stats;
+            $done = (int) ($stats['done'] ?? 0);
+            $last = (array) ($stats['attempt'] ?? []);
+            $count = ($last['done'] ?? null) === $done ? (int) ($last['count'] ?? 0) + 1 : 1;
+            $stats['attempt'] = ['done' => $done, 'count' => $count];
+            $fresh->forceFill(['stats' => $stats])->save();
+            $batch->setRawAttributes($fresh->getAttributes(), true);
 
-        return $count;
+            return $count;
+        });
     }
 
     /**
@@ -357,7 +365,12 @@ class PeopleImporter
             throw new RuntimeException('This batch is being imported right now; try again in a minute.');
         }
         try {
-            $this->rollbackStopped($batch->refresh());
+            // Read again under the lock: a second rollback that read the batch before the first one ended must not restore
+            // the old values once more (review after 0.45).
+            if ($batch->refresh()->status === 'rolled_back') {
+                throw new RuntimeException('This batch was already rolled back.');
+            }
+            $this->rollbackStopped($batch);
         } finally {
             $lock->release();
         }
@@ -482,7 +495,8 @@ class PeopleImporter
         // Without an e-mail address the name is the same person only within the family of the row (the column "family", or
         // the one Kasmin found by e-mail or phone): two families can have a legal guardian of the same name (0.33.1).
         $key = $email !== '' ? 'mail:'.$email : 'name:'.Str::lower($first.'|'.$last.'|'.($row['family'] ?? 'row-'.(++$this->rowsWithoutFamily)));
-        if (isset($this->guardians[$key]) && ($known = Person::query()->find($this->guardians[$key])) !== null) {
+        // Between two blocks (minutes with the cron job) the person may have been anonymised: then not again (review after 0.45).
+        if (isset($this->guardians[$key]) && ($known = Person::query()->whereNull('anonymised_at')->find($this->guardians[$key])) !== null) {
             return $known;
         }
         $person = null;

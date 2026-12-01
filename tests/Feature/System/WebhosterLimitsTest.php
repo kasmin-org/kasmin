@@ -26,6 +26,9 @@ use App\Support\People\PersonFields;
 use App\Support\System\SystemStatus;
 use App\Support\System\TimeBudget;
 use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Console\Scheduling\Event;
+use Illuminate\Console\Scheduling\EventMutex;
+use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -298,5 +301,33 @@ class WebhosterLimitsTest extends TestCase
         app()->setLocale('de');
         $this->assertStringContainsString('läuft nur das Lebenszeichen', (string) __('system.requirements.functions.proc_open'));
         $this->assertStringNotContainsString('ist sie abgeschaltet, nutzen Sie die Cron-Adresse', (string) __('system.requirements.functions.proc_open'));
+    }
+
+    // --- Review after the release 0.45.0 -----------------------------------------------------------------------------
+
+    public function test_a_web_cron_call_the_hoster_stops_does_not_hold_the_lock_of_a_task_for_a_day(): void
+    {
+        $events = collect(app(Schedule::class)->events());
+        $event = fn (string $name): Event => $events->first(fn (Event $e) => str_contains((string) $e->command, $name.' ') || str_ends_with((string) $e->command, $name) || $e->description === $name)
+            ?? $this->fail($name.' is not scheduled');
+        // The tasks of every call keep to 20 seconds: their lock ends after 10 minutes; the other tasks of every call or hour
+        // after an hour (the default of the scheduler is 24 hours).
+        foreach (['kasmin:mail:send', 'kasmin:continue'] as $name) {
+            $this->assertTrue($event($name)->withoutOverlapping, $name);
+            $this->assertSame(10, $event($name)->expiresAt, $name);
+        }
+        foreach (['kasmin-auto-update', 'kasmin:mail:fetch', 'kasmin:groups:update', 'kasmin:events:status', 'kasmin:automations:run', 'kasmin:webhooks:deliver'] as $name) {
+            $this->assertLessThanOrEqual(60, $event($name)->expiresAt, $name);
+        }
+
+        // The hoster stopped the call while the mail queue was being sent: nobody removed its lock.
+        $mail = $event('kasmin:mail:send');
+        $mutex = $mail->mutex;
+        $this->assertInstanceOf(EventMutex::class, $mutex);
+        $this->assertTrue($mutex->create($mail));
+        $this->travel(9)->minutes();
+        $this->assertFalse($mutex->create($mail), 'the next calls skip the mail queue');
+        $this->travel(2)->minutes();
+        $this->assertTrue($mutex->create($mail), 'after 10 minutes the mails go out again');
     }
 }

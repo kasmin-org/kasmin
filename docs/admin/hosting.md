@@ -95,7 +95,10 @@ Every call runs the scheduler once. It looks at the clock and starts what is due
 | reminders of dates of custom fields | daily from 6:45 |
 
 A daily or hourly task runs once at the first call after its time, so a call that comes a few minutes late does no harm.
-Each task runs at most once at a time (a call that comes while the one before still works skips it).
+Each task runs at most once at a time (a call that comes while the one before still works skips it). If the hoster stops a
+call in the middle, the lock of the task that was running is not removed; it ends by itself – after **10 minutes** for the
+mail queue and the long tasks in blocks, after an hour for the other tasks of every call or hour (since 0.45.1; before, such a
+task was skipped for 24 hours).
 
 **Heartbeat:** every call notes its time. The system status shows *Cron job: last run 3 minutes ago*; after **15 minutes**
 without a call, administrators get the notification **"Cron job not configured"** and the system status shows an error,
@@ -145,7 +148,7 @@ every minute; nothing runs twice.
 | notification "Cron job not configured", the cron service shows **404 Not Found** | wrong or missing token, or `KASMIN_HOOK_TOKEN` is empty or shorter than 32 characters (then the address is switched off) | copy the token from `.env` into the address exactly (`?token=…`, no spaces); set one with at least 32 characters |
 | the cron service shows **301/302** and "ok" never appears | the address starts with `http://` and the server redirects to `https://` (many cron services do not follow redirects, or lose the token on the way) | call `https://…` directly |
 | the cron service shows **200**, but the answer is an HTML page (the login page) | the address is wrong (e.g. `/admin/system/cron` or a missing `/system/`), or a redirect leads to the login | use exactly `https://<domain>/system/cron?token=…`; the right answer is JSON with `"ok":true` |
-| timeouts or **500/504** in the log of the cron service, mails go out late | the hoster or the cron service stops calls after a few seconds, or the server is slow | Kasmin's tasks keep to 20 s each and finish even when the caller gives up; if the hoster cuts the PHP process itself, ask for a longer limit or call every minute (less work per call) |
+| timeouts or **500/504** in the log of the cron service, mails go out late | the hoster or the cron service stops calls after a few seconds, or the server is slow | Kasmin's tasks keep to 20 s each and finish even when the caller gives up; if the hoster cuts the PHP process itself, ask for a longer limit or call every minute (less work per call); a task stopped this way goes on after at most 10 minutes (mails, imports) or an hour |
 | system status: last run hours or days ago | the cron job is switched off or paused (some hosters pause it after errors or when the package changes) | switch it on again in the panel of the hoster; check the address with the browser once |
 | "Not installed." (503) or the answer of another site | the address names another domain or subdomain than this installation (e.g. the old domain after a move) | use the domain under which Kasmin runs |
 | the heartbeat is fine, but mails stay in the queue | the PHP function `proc_open()` is switched off: the scheduler cannot start its tasks | ask the hoster to allow `proc_open()` (the system status lists it under *Requirements*) |

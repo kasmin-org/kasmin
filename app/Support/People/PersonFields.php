@@ -237,7 +237,8 @@ class PersonFields
             return [];
         }
 
-        return array_values(array_map('intval', $field->relationLoaded('groups') ? $field->groups->modelKeys() : $field->groups()->pluck('groups.id')->all()));
+        // Loaded once per field object: the import and the list of people ask for every row (performance after 0.43).
+        return array_values(array_map('intval', $field->loadMissing('groups')->groups->modelKeys()));
     }
 
     /** @return list<int> the groups the person is a member of today (also through rules, as last calculated) */

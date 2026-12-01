@@ -27,6 +27,9 @@ use Illuminate\Database\Eloquent\Relations\Relation;
  */
 class PersonFieldsTable
 {
+    /** @var \WeakMap<Person, array<int, mixed>>|null the values of a row, worked out once for all its columns */
+    private static ?\WeakMap $values = null;
+
     public static function apply(Table $table): Table
     {
         $person = auth()->user();
@@ -63,8 +66,12 @@ class PersonFieldsTable
     {
         return TextColumn::make('person_field_'.$field->id)->label($field->name)->toggleable(isToggledHiddenByDefault: true)
             ->state(function (Person $record) use ($field, $byId): ?string {
-                $rows = $record->relationLoaded(PersonFields::RELATION) ? $record->getRelation(PersonFields::RELATION) : null;
-                $values = app(PersonFields::class)->values($record, is_iterable($rows) ? $rows : null, new Collection($byId->all()));
+                self::$values ??= new \WeakMap;
+                $values = self::$values[$record] ??= (function () use ($record, $byId): array {
+                    $rows = $record->relationLoaded(PersonFields::RELATION) ? $record->getRelation(PersonFields::RELATION) : null;
+
+                    return app(PersonFields::class)->values($record, is_iterable($rows) ? $rows : null, new Collection($byId->all()));
+                })();
 
                 return PersonFields::display($field, $values[$field->id] ?? null) ?: null;
             })

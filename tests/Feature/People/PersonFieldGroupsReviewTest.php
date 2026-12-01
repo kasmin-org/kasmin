@@ -332,4 +332,50 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertTrue(GroupMembers::join($this->team, $ann->id, 'manual'), 'joins again');
         $this->assertSame(1, DB::table('group_memberships')->where('person_id', $ann->id)->where('ended_id', 0)->count());
     }
+
+    /** Review after 0.43.0: the import read the groups of a field for groups again for every row and value (2,000 rows: 31,000 queries). */
+    public function test_the_import_reads_the_groups_of_a_field_once(): void
+    {
+        $fields = [$this->field('Car', 'text', [], [$this->team->id]), $this->field('Licence', 'text', [], [$this->team->id])];
+        $rows = [];
+        foreach (range(1, 10) as $i) {
+            $rows[] = ['source_id' => (string) $i, 'first_name' => 'P'.$i, 'last_name' => 'Doe', 'birth_date' => '1990-01-01', 'groups' => 'Team', 'field:Car' => 'VW', 'field:Licence' => 'B'];
+        }
+        $queries = [];
+        DB::listen(function ($query) use (&$queries) {
+            $queries[] = strtolower($query->sql);
+        });
+        app(PeopleImporter::class)->import($rows, 'old');
+        $reads = array_filter($queries, fn (string $sql) => str_starts_with($sql, 'select') && str_contains($sql, 'person_field_groups'));
+        $this->assertLessThanOrEqual(2 * count($fields), count($reads), 'the groups of each field read once, not per row: '.count($reads));
+        $this->assertSame([$fields[0]->id => 'VW', $fields[1]->id => 'B'], app(PersonFields::class)->values(Person::query()->where('first_name', 'P7')->sole()));
+    }
+
+    /** Review after 0.43.0: the list of people worked out all values of a person for every column (all people, 40 fields: 252 s). */
+    public function test_the_list_of_people_works_out_the_values_of_a_row_once(): void
+    {
+        foreach (['Car', 'Licence', 'Seats'] as $name) {
+            $this->field($name, 'text');
+        }
+        $people = Person::factory()->count(3)->create();
+        $admin = Person::factory()->create(['first_name' => 'Alex', 'last_name' => 'Admin']);
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->actingAs(self::loginAddress($admin->id, 'admin@example.org'));
+        $spy = new class extends PersonFields
+        {
+            public int $calls = 0;
+
+            public function values(Person $person, ?iterable $rows = null, ?\Illuminate\Support\Collection $fields = null, bool $all = false): array
+            {
+                $this->calls++;
+
+                return parent::values($person, $rows, $fields, $all);
+            }
+        };
+        $this->app->instance(PersonFields::class, $spy);
+        \Livewire\Livewire::test(\App\Filament\Resources\People\Pages\ListPeople::class)->toggleAllTableColumns()->assertOk();
+        $rows = $people->count() + 1;
+        $this->assertGreaterThan(0, $spy->calls);
+        $this->assertLessThanOrEqual(3 * $rows, $spy->calls, 'once per row and rendering, not per column: '.$spy->calls);
+    }
 }

@@ -83,8 +83,8 @@ jeder Aussendung neu berechnet – eine Mitgliedschaft ab 1. Jänner bringt die 
 *Personen → Mitgliedsarten*: der Name (eindeutig), ob Mitglieder dieser Art einen Beitrag zahlen, der **Jahresbeitrag**, worauf er
 gebucht wird (Ertragskonto und Kostenstelle, siehe [Buchhaltung](accounting.md)), der **Beitrag im Eintrittsjahr** und die
 **Beitrittsgebühr**. Die Automation *Mitgliedsbeiträge* (*Veranstaltungen → Automationen*, von Hand mit Bestätigung gestartet)
-erstellt für ein Jahr je zahlender Person (für ein Kind seine zahlende erziehungsberechtigte Person, siehe [Familien](families.md),
-sonst das Mitglied) eine Rechnung mit allem, was fällig und noch nicht verrechnet ist – zwei Kinder mit derselben zahlenden
+erstellt für ein Jahr je zahlender Person (für ein Kind seine erziehungsberechtigte Person, siehe [Familien](families.md),
+sonst das Mitglied) eine Rechnung mit allem, was fällig und noch nicht verrechnet ist – zwei Kinder derselben
 erziehungsberechtigten Person stehen auf einer Rechnung. Sie lässt sich im Lauf des Jahres beliebig oft wieder starten: Sie
 verrechnet nur, was noch fehlt (z. B. wer seit dem letzten Lauf eingetreten ist).
 

@@ -253,16 +253,16 @@ matter of chance.
 While *Use children and legal guardians* is on, a child logs in only from the **minimum age** (*Administration → Organisation →
 Children and legal guardians → Own login from age*, 6 to 18, default **14**). The minimum age is reached on the birthday.
 
-- **From the minimum age** the legal guardians can give their child an own login address in the portal, on the page of the
+- **From the minimum age** the legal guardian can give its child an own login address in the portal, on the page of the
   child, if it has none yet. The child gets a login mail at once; its first login confirms the address. A child with an own
   login reads its forms (also the safety sheet) but does not change them, and it does not cancel or change registrations its legal
-  guardians made, nor answer a place offered for them; the legal guardians keep seeing everything.
+  guardian made, nor answer a place offered for them; the legal guardian keeps seeing everything.
 - **Before the minimum age** the child cannot log in, even with a login address: the person page says *No login yet: younger than
   the minimum age for an own login*.
 - **An exception for one child:** people with *People – Edit* can press *Allow the login before the minimum age* on the person
   page. The confirmation warns: "The person is 12; the settings allow an own login only from 14. This differs from the global
   setting – allow it only on purpose." The child needs a login address, which the administration enters in the person form (the
-  portal offers it to legal guardians only from the minimum age). In the audit log as `login.early_allowed` with age and minimum
+  portal offers it to the legal guardian only from the minimum age). In the audit log as `login.early_allowed` with age and minimum
   age; the person page shows *May log in before the minimum age (since …)*.
 - ***Withdraw the early login*** ends the exception: until the minimum age the child cannot log in and is logged out everywhere
   (sessions, links, tokens), `login.early_withdrawn`.

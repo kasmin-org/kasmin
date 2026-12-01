@@ -96,6 +96,10 @@ class Guardianships
      */
     public static function guardianOf(Person $child): ?Person
     {
+        // Lists load the running legal guardian with the people (relation guardians, the same condition): one is the one.
+        if ($child->relationLoaded('guardians') && $child->guardians->count() === 1) {
+            return $child->guardians->first();
+        }
         $id = self::guardianId($child->id);
         if ($id === null) {
             return null;

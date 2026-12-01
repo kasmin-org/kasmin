@@ -34,7 +34,7 @@ class PeopleImporterTest extends TestCase
                 'street' => 'Main street 1', 'postal_code' => '1010', 'city' => 'Vienna', 'membership_type' => 'child', 'participations' => 'Summer camp 2026:child:attended'],
             ['source_id' => '102', 'first_name' => 'Ben', 'last_name' => 'Brook', 'birth_date' => '2017-08-01',
                 'guardian1_first_name' => 'Chris', 'guardian1_last_name' => 'Brook', 'guardian1_email' => 'chris.brook@example.org',
-                'guardian2_first_name' => 'Dana', 'guardian2_last_name' => 'Stone', 'guardian2_email' => 'dana@example.org'],
+                'guardian2_first_name' => 'Dana', 'guardian2_last_name' => 'Stone', 'guardian2_email' => 'dana@example.org', 'guardian2_phone' => '+43 660 7654321'],
             ['source_id' => '103', 'first_name' => 'Eli', 'last_name' => 'Field', 'birth_date' => '2014-01-01', 'street' => 'Main street 1', 'postal_code' => '1010',
                 'guardian1_first_name' => 'Fran', 'guardian1_email' => 'fran@example.org'],
             ['source_id' => '104', 'first_name' => 'Gil', 'last_name' => '', 'birth_date' => 'yesterday'],
@@ -80,7 +80,7 @@ class PeopleImporterTest extends TestCase
         $this->assertSame(['Chris'], $ann->guardians()->pluck('first_name')->all());
         // P38: the first legal guardian of the row is the legal guardian, the second one an emergency contact of the child.
         $this->assertSame(['Chris'], $ben->guardians()->pluck('first_name')->all());
-        $this->assertSame([['Dana Stone', 'legal guardian', '', 'dana@example.org']], $ben->emergencyContacts()->get()->map(fn ($c) => [$c->name, $c->relation, $c->phone, $c->email])->all());
+        $this->assertSame([['Dana Stone', 'legal guardian', '+43 660 7654321', 'dana@example.org']], $ben->emergencyContacts()->get()->map(fn ($c) => [$c->name, $c->relation, $c->phone, $c->email])->all());
         // No families are stored: the same legal guardian makes the siblings one family.
         $this->assertSame(Families::members($ann->id), Families::members($ben->id), 'siblings are one family');
         $this->assertEqualsCanonicalizing([$ann->id, $ben->id, $chris->id], Families::members($ann->id));
@@ -111,6 +111,29 @@ class PeopleImporterTest extends TestCase
         $this->assertSame('Anna', $ann->refresh()->first_name, 'changes in the source update the record');
         $this->assertSame($chris->id, Guardianships::guardianOf($ann)?->id);
         $this->assertSame(1, $ben->emergencyContacts()->count(), 'the other legal guardian once');
+    }
+
+    public function test_a_second_legal_guardian_without_first_name_or_phone_is_no_emergency_contact(): void
+    {
+        // Review after 0.44: the import made an emergency contact without a phone number (only an e-mail address), which
+        // the portal, the person page, REST and MCP refuse – the legal guardian could not save the contacts of the child
+        // again. A second legal guardian given only by its e-mail address was left out without a word.
+        $rows = [
+            ['first_name' => 'Kim', 'last_name' => 'Lake', 'birth_date' => '2016-01-01', 'guardian1_first_name' => 'Alex', 'guardian1_email' => 'alex@example.org',
+                'guardian2_first_name' => 'Robin', 'guardian2_email' => 'robin@example.org'],
+            ['first_name' => 'Lou', 'last_name' => 'Pond', 'birth_date' => '2016-01-01', 'guardian1_first_name' => 'Sam', 'guardian1_email' => 'sam@example.org',
+                'guardian2_email' => 'pat@example.org'],
+        ];
+        $note = fn (int $n) => "guardian{$n} is no emergency contact of the child without guardian{$n}_first_name and guardian{$n}_phone – left out";
+        $plan = app(PeopleImporter::class)->plan($rows, 'test');
+        $this->assertSame([$note(2)], $plan['rows'][0]['messages']);
+        $this->assertSame([$note(2)], $plan['rows'][1]['messages']);
+
+        $batch = app(PeopleImporter::class)->import($rows, 'test');
+        $this->assertSame(2, $batch->stats['created'] ?? null);
+        $this->assertSame([['row' => 1, 'messages' => [$note(2)]], ['row' => 2, 'messages' => [$note(2)]]], $batch->stats['errors'] ?? null);
+        $this->assertSame(0, DB::table('emergency_contacts')->count());
+        $this->assertSame(['Alex'], Person::query()->where('first_name', 'Kim')->firstOrFail()->guardians()->pluck('first_name')->all());
     }
 
     public function test_a_known_legal_guardian_keeps_its_own_address(): void

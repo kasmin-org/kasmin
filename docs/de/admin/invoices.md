@@ -119,7 +119,7 @@ verrechnet, wenn eine erstattbare Rate erstattet wird.
 ### Mitgliedsbeiträge pro Jahr
 
 *Personen → Mitgliedsarten* enthält den Namen (eindeutig) und den Jahresbeitrag pro Art. Die Automatisierung *Mitgliedsbeiträge* erstellt eine Rechnung
-pro zahlender Person (für ein Kind seine zahlende erziehungsberechtigte Person, sonst das Mitglied); Beiträge, die schon als Rate
+pro zahlender Person (für ein Kind seine erziehungsberechtigte Person, sonst das Mitglied); Beiträge, die schon als Rate
 einer Veranstaltung desselben Jahres verrechnet wurden, werden übersprungen.
 
 ## 3. Rechnungslauf
@@ -358,8 +358,9 @@ Gut zu wissen:
 ## 6. Portal
 
 Unter *Rechnungen* sieht jede Person die ausgestellten Rechnungen, die sie zahlt, mit offenem Betrag, Fälligkeitsdatum, Referenz
-und Status (offen, teilweise bezahlt, bezahlt, überfällig) und kann das PDF öffnen. Eine erziehungsberechtigte Person, die nicht für
-ein Kind zahlt, sieht seine Rechnungen nicht.
+und Status (offen, teilweise bezahlt, bezahlt, überfällig) und kann das PDF öffnen. Nach einem Wechsel
+der erziehungsberechtigten Person bleiben die vorher ausgestellten Rechnungen bei der bisherigen (und nur dort sichtbar); die nächsten
+gehen an die neue ([Kinder und ihre erziehungsberechtigte Person](families.md)).
 
 ## 7. Buchungen
 

@@ -25,7 +25,7 @@
     <h1>{{ $sheet['person']->fullName() }}</h1>
     <div>{{ $sheet['person']->birth_date?->isoFormat('LL') ?? '–' }} · {{ __('admin.person.age') }} {{ $sheet['person']->ageAt($event->ageReferenceDate()) ?? '–' }} · {{ $event->title }} <span class="secret">· {{ __('lists.confidential') }}</span></div>
     <h2>{{ __('forms.emergency_contacts') }}</h2>
-    <table>@foreach ($sheet['contacts'] as $c)<tr><td class="l">{{ $c['name'] }} ({{ $c['relation'] }})</td><td>{{ $c['phone'] }}</td></tr>@endforeach</table>
+    <table>@foreach ($sheet['contacts'] as $c)<tr><td class="l">{{ $c['name'] }}@if ($c['relation'] !== '') ({{ $c['relation'] }})@endif</td><td>{{ $c['phone'] !== '' ? $c['phone'] : $c['email'] }}</td></tr>@endforeach</table>
     @foreach ($sheet['forms'] as $f)
         <h2>{{ $f['title'] }} – {{ $f['status'] }}</h2>
         <table>@foreach ($f['fields'] as $row)<tr><td class="l">{{ $row['label'] }}</td><td @class(['changed' => $row['changed']])>{{ $row['value'] }}</td></tr>@endforeach</table>

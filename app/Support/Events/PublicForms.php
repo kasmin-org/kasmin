@@ -18,6 +18,7 @@ use App\Support\Language;
 use App\Support\Mail\Composer;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
+use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\People\GroupMembers;
 use App\Support\People\Memberships;
@@ -151,10 +152,19 @@ class PublicForms
         }
     }
 
-    /** The answer for somebody younger than the minimum age: let the legal guardian register you, with the way to the portal. */
+    /**
+     * The answer for somebody younger than the minimum age: let the legal guardian register you, with the way to the portal.
+     * Without children and legal guardians (V6) nobody registers anybody else: only the minimum age.
+     */
     public static function tooYoungMessage(PublicForm $form): string
     {
-        return (string) __('public.too_young', ['age' => self::minimumAge($form)]);
+        return (string) __(Children::used() ? 'public.too_young' : 'public.for_age', ['age' => self::minimumAge($form)]);
+    }
+
+    /** The hint above the date of birth: who is younger is registered by the legal guardian – while children are used (V6). */
+    public static function minimumAgeHint(PublicForm $form): string
+    {
+        return (string) __(Children::used() ? 'public.min_age_hint' : 'public.for_age', ['age' => self::minimumAge($form)]);
     }
 
     private function carryOut(PublicSubmission $submission, PublicForm $form): void

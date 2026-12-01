@@ -280,7 +280,7 @@ your member number is {{ recipient.fields.member_number|default('') }}.
 | Where | What a field does there | Who |
 |---|---|---|
 | Person page, list of people, filter, export, mails | see sections 2–6 | who may see / edit the field |
-| **Portal** | shown or changed by the person (section 9) | the person, the legal guardians of a child |
+| **Portal** | shown or changed by the person (section 9) | the person, the legal guardian of a child |
 | **Lists of an event** | further columns of the list of participants (also PDF, XLSX, CSV) | who may see the field |
 | **Rules of groups** and conditions of automations | has a value, is, contains, from–to | who may see the field |
 | **Import** (file, Webling, API) | columns `field:<field>` | who may change the field |
@@ -300,7 +300,7 @@ Per field, *In the portal*:
 | shown to the person | under *My data* (a child's on the page of the child) | – |
 | changed by the person | as above | yes, checked like on the person page (required, unique, choices) |
 
-The legal guardians of a child see and change its fields on the page of the child, like its address. Automatic numbers
+The legal guardian of a child sees and changes its fields on the page of the child, like its address. Automatic numbers
 are never changed in the portal (*changed by the person* is not offered for them); what a browser sends for a field that
 may not be changed is ignored. Every change is in the audit log (*person.fields_changed*, names of the fields only) and
 in the notifications *Updated information*.

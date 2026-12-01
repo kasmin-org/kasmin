@@ -17,7 +17,9 @@ to people who subscribed, and everybody can subscribe and unsubscribe in several
 
 The page also shows how many people are subscribed. While the newsletter is on, its sign-up form cannot be deactivated, deleted
 or changed to another kind – switch the newsletter off or link another form first. A form of the kind *Newsletter* is open only
-while the newsletter is on; otherwise it shows that it is closed.
+while the newsletter is on; otherwise it shows that it is closed. Like every public form it has a minimum age (by default 18):
+as it asks no date of birth, it asks for a tick *I am at least 18 years old.* (see
+[Minimum age of public forms](registration.md#minimum-age-of-public-forms)).
 
 Each change of these settings is in the audit log (*newsletter.settings_changed*, with the old and the new values).
 

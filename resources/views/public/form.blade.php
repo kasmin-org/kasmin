@@ -11,7 +11,7 @@
         @if ($places)<p class="mb-4 font-medium">{{ $places }}</p>@endif
         @if ($errors->any())<div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">@foreach ($errors->all() as $e)<p>{{ $e }}</p>@endforeach
             {{-- Younger than the minimum age of the form (B1): the legal guardian registers the child in the portal. --}}
-            @if ($errors->has('too_young') || $errors->has('age_confirmed'))<p class="mt-2"><a href="{{ route('login') }}" target="_top" class="font-semibold underline">{{ __('public.too_young_link') }}</a></p>@endif
+            @if (($errors->has('too_young') || $errors->has('age_confirmed')) && \App\Support\People\Children::used())<p class="mt-2"><a href="{{ route('login') }}" target="_top" class="font-semibold underline">{{ __('public.too_young_link') }}</a></p>@endif
         </div>@endif
         <form method="post" action="{{ $action }}" class="space-y-4">
             @csrf
@@ -28,7 +28,7 @@
                     <input type="email" name="email" required maxlength="254" value="{{ old('email') }}" autocomplete="email" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
             @endif
             @if ($askBirthDate)
-                @if (($minAge ?? 0) > 0)<p class="text-sm text-kasmin-700">{{ __('public.min_age_hint', ['age' => $minAge]) }}</p>@endif
+                @if (($minAge ?? 0) > 0)<p class="text-sm text-kasmin-700">{{ \App\Support\Events\PublicForms::minimumAgeHint($form) }}</p>@endif
                 <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('admin.person.birth_date') }}</span>
                     <input type="date" name="birth_date" required value="{{ old('birth_date') }}" autocomplete="bday" class="w-full rounded-lg border border-kasmin-200 px-3 py-3"></label>
                 <label class="block"><span class="mb-1 block text-sm font-medium">{{ __('lists.phone') }}</span>

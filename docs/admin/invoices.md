@@ -117,7 +117,7 @@ a refundable instalment is refunded.
 ### Membership fees per year
 
 *People → Membership types* holds the name (unique) and the yearly fee per type. The automation *Membership fees* creates one invoice
-per paying person (for a child its paying legal guardian, otherwise the member); fees already invoiced as an instalment of an
+per paying person (for a child its legal guardian, otherwise the member); fees already invoiced as an instalment of an
 event of the same year are skipped.
 
 ## 3. Invoice run
@@ -355,8 +355,9 @@ Good to know:
 ## 6. Portal
 
 Under *Invoices* everybody sees the issued invoices they pay, with open amount, due date, reference and status (open,
-partially paid, paid, overdue), and can open the PDF. A legal guardian who does not pay for a child does not see its
-invoices.
+partially paid, paid, overdue), and can open the PDF. After a change of
+the legal guardian the invoices issued before stay with the previous legal guardian (and only there); the next ones go to the new
+one ([Children and their legal guardian](families.md)).
 
 ## 7. Bookings
 

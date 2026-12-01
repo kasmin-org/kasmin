@@ -42,9 +42,9 @@ Kasmin would mail something to the person (invoice, reminder, mailing, automatio
 ```
 
 - *By post* also wins over an e-mail address: who wants paper gets paper.
-- A **child** with legal guardians keeps getting its mails through them (they get a letter if *they* are by post). An
-  adult by post without legal guardians gets the mails "to the person" itself instead of nobody. A mailing "to the person
-  and its legal guardians" makes no extra letter for a person without e-mail address whose legal guardians get it.
+- A **child** with a legal guardian keeps getting its mails through it (it gets a letter if *it* is by post). An
+  adult by post without a legal guardian gets the mails "to the person" itself instead of nobody. A mailing "to the person
+  and its legal guardian" makes no extra letter for a person without e-mail address whose legal guardian gets it.
 - The **newsletter** is never a letter: it is subscribed with an e-mail address and unsubscribed with the link in it.
 - Organisations of the [address book](organisations.md) have the same switch (*Invoices by post*); one without an e-mail
   address always gets letters.

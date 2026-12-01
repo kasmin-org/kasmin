@@ -19,7 +19,7 @@
 <h1>{{ $form->label() }}</h1>
 <div>{{ $person->fullName() }} · {{ __('forms.confirmed_on', ['date' => $response->confirmed_at?->isoFormat('LL') ?? '–']) }}</div>
 <h2>{{ __('forms.emergency_contacts') }}</h2>
-<table>@foreach ($contacts as $c)<tr><td class="l">{{ $c['name'] }} ({{ $c['relation'] }})</td><td>{{ $c['phone'] }}</td></tr>@endforeach</table>
+<table>@foreach ($contacts as $c)<tr><td class="l">{{ $c['name'] }}@if ($c['relation'] !== '') ({{ $c['relation'] }})@endif</td><td>{{ $c['phone'] !== '' ? $c['phone'] : $c['email'] }}</td></tr>@endforeach</table>
 <h2>{{ $form->label() }}</h2>
 <table>@foreach ($rows as $row)<tr><td class="l">{{ $row['label'] }}</td><td>{{ $row['value'] }}</td></tr>@endforeach</table>
 </body>

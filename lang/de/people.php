@@ -45,7 +45,7 @@ return [
         'unlock' => 'Sperre aufheben', 'unlock_hint' => 'Die Person kann sich mit einem neuen Login-Link oder Code wieder anmelden. Links und Token, die mit der Sperre geendet haben, bleiben ungültig.', 'unlock_note' => 'Notiz (im Protokoll, freiwillig)',
         'unlocked' => 'Die Sperre von :name ist aufgehoben.',
         'allow_early' => 'Anmeldung vor dem Mindestalter erlauben',
-        'allow_early_warning' => 'Die Person ist :age; die Einstellungen erlauben einen eigenen Zugang erst ab :minimum. Das weicht von der globalen Einstellung ab – nur bewusst erlauben. Die Person meldet sich mit ihrer eigenen Anmelde-Adresse an; die Erziehungsberechtigten sehen weiterhin alles.',
+        'allow_early_warning' => 'Die Person ist :age; die Einstellungen erlauben einen eigenen Zugang erst ab :minimum. Das weicht von der globalen Einstellung ab – nur bewusst erlauben. Die Person meldet sich mit ihrer eigenen Anmelde-Adresse an; die erziehungsberechtigte Person sieht weiterhin alles.',
         'early_allowed' => 'Die Person darf sich vor dem Mindestalter anmelden.', 'early_not_needed' => 'Die Person hat das Mindestalter (:minimum) schon erreicht.',
         'withdraw_early' => 'Frühe Anmeldung zurücknehmen', 'withdraw_early_hint' => 'Bis zum Mindestalter kann sich die Person nicht mehr anmelden und wird überall abgemeldet.',
         'early_withdrawn' => 'Die frühe Anmeldung ist zurückgenommen.', 'early_since' => 'Darf sich vor dem Mindestalter anmelden (seit :date)',

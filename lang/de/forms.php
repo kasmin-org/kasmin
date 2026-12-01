@@ -32,7 +32,6 @@ return [
     'format_invalid' => 'Bitte prüfen Sie die Nummer: Die Angabe ist nicht gültig (:format).',
     'formats' => ['at_social_insurance' => 'Österreich: Sozialversicherungsnummer', 'de_health_insurance' => 'Deutschland: Krankenversichertennummer', 'ch_ahv' => 'Schweiz: AHV-Nummer'],
     'choice_lists' => ['carriers_at' => 'Krankenversicherungen: Österreich', 'carriers_de' => 'Krankenversicherungen: Deutschland', 'carriers_ch' => 'Krankenversicherungen: Schweiz'],
-    'order' => 'Reihenfolge der Erziehungsberechtigten als Notfallkontakte',
     'summary' => 'Zusammenfassung per E-Mail an mich selbst', 'summary_none' => 'Keine Zusammenfassung', 'summary_without_numbers' => 'Alle Angaben außer Versicherungsnummern', 'summary_hint' => 'Die Zusammenfassung enthält Gesundheitsdaten und geht nur an Ihre eigene E-Mail-Adresse.',
     // R14: eine Bezeichnung nur einmal je Formular
     'duplicate_labels' => 'Eine Bezeichnung darf in einem Formular nur einmal vorkommen; doppelt sind: :labels. Bitte den Feldern unterschiedliche Bezeichnungen geben.',

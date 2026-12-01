@@ -26,8 +26,8 @@ not a condition.
 
 ## What Kasmin is meant to do
 
-- **Legal guardians and children:** legal guardians manage their children and their data themselves; whoever is linked
-  through children and legal guardians counts as one family for the sibling discount (switch off for clubs without children).
+- **Legal guardians and children:** every child has one legal guardian, who manages it and its data; a legal guardian and
+  its children are one family for the sibling discount (switch off for clubs without children).
 - **Login without passwords:** sign-in with the e-mail address and one-time login links.
 - **Registrations and waitlist:** automatic waitlist positions, moving up when a place becomes free, reserve places.
 - **Safety sheet:** emergency contacts, allergies, medication and consents, confirmed once a year instead of filled in again.

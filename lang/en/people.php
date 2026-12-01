@@ -45,7 +45,7 @@ return [
         'unlock' => 'Lift the lock', 'unlock_hint' => 'The person can log in again with a new login link or code. Links and tokens that ended with the lock stay invalid.', 'unlock_note' => 'Note (in the audit log, optional)',
         'unlocked' => 'The lock of :name is lifted.',
         'allow_early' => 'Allow the login before the minimum age',
-        'allow_early_warning' => 'The person is :age; the settings allow an own login only from :minimum. This differs from the global setting – allow it only on purpose. The person logs in with its own login address; the legal guardians keep seeing everything.',
+        'allow_early_warning' => 'The person is :age; the settings allow an own login only from :minimum. This differs from the global setting – allow it only on purpose. The person logs in with its own login address; the legal guardian keeps seeing everything.',
         'early_allowed' => 'The person may log in before the minimum age.', 'early_not_needed' => 'The person has reached the minimum age (:minimum) already.',
         'withdraw_early' => 'Withdraw the early login', 'withdraw_early_hint' => 'Until the minimum age, the person can no longer log in and is logged out everywhere.',
         'early_withdrawn' => 'The early login is withdrawn.', 'early_since' => 'May log in before the minimum age (since :date)',

@@ -137,7 +137,9 @@ class Forms
     }
 
     /**
-     * Values to pre-fill: the current version, without fields that are not carried over once a new period starts.
+     * Values to pre-fill: the current version, without fields that are not carried over once a new period starts. A field
+     * "person" that names somebody who is no longer the legal guardian (a change, or the other legal guardian after the upgrade
+     * to 0.44) names that person as "another person" with its stored name: the choice offers the legal guardian only.
      *
      * @return array<string, mixed>
      */
@@ -148,10 +150,14 @@ class Forms
             return [];
         }
         $values = $current->values;
-        if ($this->status($form, $person) === 'expired') {
-            foreach ($form->fields as $field) {
-                if (! $field->carry_over) {
-                    unset($values[$field->key]);
+        $guardian = null;
+        foreach ($form->fields as $field) {
+            if ($this->status($form, $person) === 'expired' && ! $field->carry_over) {
+                unset($values[$field->key]);
+            } elseif ($field->type === 'person' && is_array($values[$field->key] ?? null) && ! empty($values[$field->key]['person'])) {
+                $guardian ??= (string) Guardianships::guardianOf($person)?->public_id;
+                if ($values[$field->key]['person'] !== $guardian) {
+                    $values[$field->key] = array_filter(['name' => (string) ($values[$field->key]['name'] ?? ''), 'number' => $values[$field->key]['number'] ?? null], fn ($v) => $v !== null && $v !== '');
                 }
             }
         }
@@ -352,10 +358,13 @@ class Forms
         $guardian?->loadMissing(['contactPoints', 'emergencyContacts']);
         if ($guardian !== null) {
             $phones = $guardian->contactPoints->where('type', 'phone')->sortByDesc('is_primary')->pluck('value')->implode(', ');
-            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'email' => (string) $guardian->primaryEmail(), 'note' => ''];
+            $email = $guardian->contactPoints->where('type', 'email')->sortByDesc('is_primary')->first()?->value;
+            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'email' => (string) $email, 'note' => ''];
         }
         $seen = [];
-        foreach ([...$person->emergencyContacts()->get()->all(), ...($guardian?->emergencyContacts->all() ?? [])] as $contact) {
+        // The contacts loaded with the person (lists of an event) or read now; both in the order of the relation.
+        $own = $person->relationLoaded('emergencyContacts') ? $person->emergencyContacts : $person->emergencyContacts()->get();
+        foreach ([...$own->all(), ...($guardian?->emergencyContacts->all() ?? [])] as $contact) {
             $key = mb_strtolower(trim($contact->name)).'|'.preg_replace('/\D/', '', $contact->phone);
             if (isset($seen[$key])) {
                 continue;

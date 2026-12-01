@@ -19,6 +19,8 @@ ein- und austragen.
 Die Seite zeigt auch, wie viele Personen eingetragen sind. Solange der Newsletter an ist, lässt sich sein Anmeldeformular nicht
 deaktivieren, löschen oder in eine andere Art ändern – zuerst den Newsletter ausschalten oder ein anderes Formular verknüpfen.
 Ein Formular der Art *Newsletter* ist nur offen, solange der Newsletter an ist; sonst zeigt es, dass es geschlossen ist.
+Wie jedes öffentliche Formular hat es ein Mindestalter (Standard 18): Da es kein Geburtsdatum fragt, verlangt es ein Häkchen
+*Ich bin mindestens 18 Jahre alt.* (siehe [Mindestalter öffentlicher Formulare](registration.md#mindestalter-öffentlicher-formulare)).
 
 Jede Änderung dieser Einstellungen steht im Protokoll (*newsletter.settings_changed*, mit altem und neuem Wert).
 

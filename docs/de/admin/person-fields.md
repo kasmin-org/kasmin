@@ -292,7 +292,7 @@ Ihre Mitgliedsnummer ist {{ recipient.fields.mitgliedsnummer|default('') }}.
 | Wo | Was ein Feld dort tut | Wer |
 |---|---|---|
 | Personenseite, Personenliste, Filter, Export, Mails | siehe Abschnitte 2–6 | wer das Feld sehen / bearbeiten darf |
-| **Portal** | von der Person gesehen oder geändert (Abschnitt 9) | die Person, die Erziehungsberechtigten eines Kindes |
+| **Portal** | von der Person gesehen oder geändert (Abschnitt 9) | die Person, die erziehungsberechtigte Person eines Kindes |
 | **Listen einer Veranstaltung** | weitere Spalten der Liste der Teilnehmenden (auch PDF, XLSX, CSV) | wer das Feld sehen darf |
 | **Regeln von Gruppen** und Bedingungen von Automationen | hat einen Wert, ist, enthält, von–bis | wer das Feld sehen darf |
 | **Import** (Datei, Webling, API) | Spalten `field:<Feld>` | wer das Feld ändern darf |
@@ -312,7 +312,7 @@ Je Feld, *Im Portal*:
 | für die Person sichtbar | unter *Meine Daten* (bei einem Kind auf der Seite des Kindes) | – |
 | von der Person änderbar | wie oben | ja, geprüft wie auf der Personenseite (Pflicht, eindeutig, Auswahl) |
 
-Die Erziehungsberechtigten eines Kindes sehen und ändern seine Felder auf der Seite des Kindes, wie seine Adresse.
+Die erziehungsberechtigte Person eines Kindes sieht und ändert seine Felder auf der Seite des Kindes, wie seine Adresse.
 Automatische Nummern lassen sich im Portal nie ändern (*von der Person änderbar* wird für sie nicht angeboten); was ein
 Browser für ein Feld schickt, das nicht geändert werden darf, wird ignoriert. Jede Änderung steht im Protokoll
 (*person.fields_changed*, nur die Namen der Felder) und in den Benachrichtigungen *Geänderte Angaben*.

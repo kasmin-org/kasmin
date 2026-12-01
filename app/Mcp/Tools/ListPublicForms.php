@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('list_public_forms')]
-#[Description('The public forms (registration, application, newsletter, sign-up) with their address, kind and where they lead (event, role, group).')]
+#[Description('The public forms (registration, application, newsletter, sign-up) with their address, kind, where they lead (event, role, group) and their minimum age (min_age; 0: everybody).')]
 #[IsReadOnly]
 class ListPublicForms extends ApiTool
 {

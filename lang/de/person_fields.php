@@ -46,7 +46,7 @@ return [
         'not_applying' => ':field gilt nur für Mitglieder von :groups – nicht für diese Person.',
     ],
     'portal' => 'Im Portal', 'portal_options' => ['hidden' => 'nicht angezeigt', 'visible' => 'für die Person sichtbar', 'editable' => 'von der Person änderbar'],
-    'portal_hint' => 'Ob die Person das Feld im Portal unter „Meine Daten“ sieht und dort ändern darf; die Erziehungsberechtigten eines Kindes sehen und ändern es auf der Seite des Kindes. Automatische Nummern lassen sich im Portal nie ändern.',
+    'portal_hint' => 'Ob die Person das Feld im Portal unter „Meine Daten“ sieht und dort ändern darf; die erziehungsberechtigte Person eines Kindes sieht und ändert es auf der Seite des Kindes. Automatische Nummern lassen sich im Portal nie ändern.',
     'rule' => 'Stammdatenfeld', 'rule_op' => 'Bedingung', 'rule_ops' => ['filled' => 'hat einen Wert', 'equals' => 'ist', 'contains' => 'enthält', 'range' => 'von … bis'],
     'rule_range_hint' => 'Zahlen, oder Daten als 2027-06-30 – auch „today“, „today+30“ oder „today-7“. Eine Seite darf leer bleiben.',
     'question_hint' => 'Die Antwort kommt in dieses Stammdatenfeld der Person, wenn es noch leer ist. Im Portal ersetzt sie auch einen Wert, wenn die Person das Feld dort ändern darf. Öffentliche Formulare überschreiben nie einen Wert.',

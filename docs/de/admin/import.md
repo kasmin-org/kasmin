@@ -32,10 +32,10 @@ Gesundheits- und Sicherheitsdaten werden auf diesem Weg nicht importiert.
 | `birth_date` | `YYYY-MM-DD` oder `DD.MM.YYYY` |
 | `gender` | |
 | `email`, `phone` | der Person selbst (Erwachsene; die E-Mail-Adresse wird ihre Anmelde-Adresse, außer eine andere Person meldet sich schon damit an – siehe [Anmelden](login.md#wer-sich-anmelden-darf)) |
-| `street`, `postal_code`, `city`, `country` | Adresse der Person; in der Zeile eines Kindes auch die seiner neuen Erziehungsberechtigten ohne Adresse |
+| `street`, `postal_code`, `city`, `country` | Adresse der Person; in der Zeile eines Kindes auch die seiner neuen erziehungsberechtigten Person ohne Adresse |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | die erziehungsberechtigte Person (macht die Zeile zu einem Kind; die erziehungsberechtigte Person bekommt einen eigenen Eintrag, ihre E-Mail-Adresse als Anmelde-Adresse – außer eine andere Person meldet sich schon damit an – und zahlt für das Kind) |
 | `guardian1_name` | wahlweise der ganze Name in einem Feld („Vorname Nachname“) |
-| `guardian2_…` | eine zweite erziehungsberechtigte Person, dieselben Felder: seit 0.44 wird sie **Notfallkontakt des Kindes** (Name, Beziehung „erziehungsberechtigt“, Telefon, E-Mail-Adresse), keine Person mit Zugang – jedes Kind hat genau eine erziehungsberechtigte Person ([Kinder und ihre erziehungsberechtigte Person](families.md)) |
+| `guardian2_…` | eine zweite erziehungsberechtigte Person, dieselben Felder: seit 0.44 wird sie **Notfallkontakt des Kindes** (Name, Beziehung „erziehungsberechtigt“, Telefon, E-Mail-Adresse; Vorname und Telefon sind nötig wie bei jedem Notfallkontakt – sonst meldet die Zeile *guardian2 is no emergency contact … – left out*), keine Person mit Zugang – jedes Kind hat genau eine erziehungsberechtigte Person ([Kinder und ihre erziehungsberechtigte Person](families.md)) |
 | `family` | optionaler Schlüssel der Familie: In Zeilen mit demselben Schlüssel werden Erziehungsberechtigte ohne E-Mail-Adresse an ihrem Namen als dieselbe Person erkannt |
 | `groups` | Namen von Gruppen, durch Beistriche getrennt (werden angelegt, wenn sie fehlen) |
 | `membership_type`, `membership_start`, `membership_end` | Mitgliedschaft (der Name der Mitgliedsart wie unter *Personen → Mitgliedsarten*, z. B. `Kind (außerordentliches Mitglied)`) |
@@ -82,7 +82,7 @@ in `fields.json`.
 
 ## Familien erkennen
 
-Zeilen einer Familie teilen sich ihre Erziehungsberechtigten. Zeilen werden zu einer Familie verbunden, wenn sie eine **E-Mail-Adresse** oder eine **Telefonnummer** gemeinsam haben – Sicherheit
+Zeilen einer Familie teilen sich ihre erziehungsberechtigte Person. Zeilen werden zu einer Familie verbunden, wenn sie eine **E-Mail-Adresse** oder eine **Telefonnummer** gemeinsam haben – Sicherheit
 *hoch*. Zeilen, die nur die **Namen der Erziehungsberechtigten** (mit demselben Nachnamen) oder die **Adresse** gemeinsam haben, werden als
 Vorschläge mit der Sicherheit *mittel* angezeigt und nicht automatisch zusammengeführt; ergänzen Sie eine Spalte `family`, um sie
 zusammenzuführen. Warum: Zwei Familien können eine erziehungsberechtigte Person mit demselben Namen haben (z. B. *Anna Huber*); zusammengeführt

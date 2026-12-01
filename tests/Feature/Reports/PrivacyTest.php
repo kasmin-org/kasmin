@@ -17,6 +17,7 @@ use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Mail\Notifier;
 use App\Support\People\Guardianships;
+use App\Support\Privacy\DataExport;
 use App\Support\Privacy\Privacy;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -31,6 +32,19 @@ class PrivacyTest extends TestCase
         parent::setUp();
         app(Defaults::class)->install('en');
         app()->setLocale('en');
+    }
+
+    /** The copy of the data (Art. 15 GDPR) has the emergency contacts complete: also their e-mail address (P38, 0.44). */
+    public function test_the_copy_of_the_data_has_the_email_address_of_an_emergency_contact(): void
+    {
+        $sam = Person::factory()->create(['first_name' => 'Sam', 'last_name' => 'Ash', 'birth_date' => '1985-01-01']);
+        $kim = Person::factory()->create(['first_name' => 'Kim', 'last_name' => 'Ash', 'birth_date' => now()->subYears(9)->toDateString()]);
+        app(Guardianships::class)->add($kim, $sam, 'test');
+        $kim->emergencyContacts()->create(['name' => 'Alex Ash', 'relation' => 'legal guardian', 'phone' => '+43 1 234', 'email' => 'alex@example.org', 'sort' => 0]);
+
+        $export = app(DataExport::class)->for($sam);
+
+        $this->assertSame([['name' => 'Alex Ash', 'relation' => 'legal guardian', 'phone' => '+43 1 234', 'email' => 'alex@example.org', 'note' => null]], $export['children'][0]['emergency_contacts']);
     }
 
     public function test_anonymisation_deletes_personal_data_and_keeps_statistics(): void

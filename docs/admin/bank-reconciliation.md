@@ -118,6 +118,20 @@ exports them, the name and the IBAN of the other side. The columns are remembere
 
 The message after the import says how many outgoing lines were imported and how many were matched at once.
 
+**Long statements and the time limit of the server (0.43.1).** A web hoster stops a request after about 30 seconds; matching
+and booking take some time per line (on a small hosting roughly 10–20 lines per second). The import therefore stops after
+two thirds of the time limit of PHP (`max_execution_time`; 20 s at 30 s, 40 s without a limit) and says how many lines are
+still to do. Import **the same file again**: the lines done are recognised and skipped, and the import goes on where it
+stopped. Example: a statement of 2,000 lines on a hosting with 30 s needs a few uploads of the same file; a monthly export
+of 150 lines goes through at once. Lines of earlier statements are matched again only when the file is done.
+
+```text
+ upload 1: lines    1–380 imported   → "1,620 lines are still to do"
+ upload 2: lines    1–380 recognised, 381–760 imported
+ …
+ upload 6: lines 1–1,900 recognised, 1,901–2,000 imported → done, older open lines matched again
+```
+
 ## 3. How Kasmin matches – from certain to suggestion
 
 Kasmin looks at the bookings that take money **out of the bank account of the line**, are not reversed, are not yet

@@ -122,6 +122,21 @@ Bank sie exportiert, Name und IBAN der Gegenseite angeben. Die Spalten werden ge
 
 Die Meldung nach dem Import sagt, wie viele Ausgänge importiert und wie viele sofort zugeordnet wurden.
 
+**Lange Auszüge und das Zeitlimit des Servers (0.43.1).** Ein Webhoster bricht eine Anfrage nach etwa 30 Sekunden ab; Zuordnen
+und Buchen brauchen je Zeile etwas Zeit (auf einem kleinen Hosting grob 10–20 Zeilen je Sekunde). Der Import hört deshalb nach
+zwei Dritteln des Zeitlimits von PHP auf (`max_execution_time`; 20 s bei 30 s, 40 s ohne Limit) und sagt, wie viele Zeilen noch
+fehlen. Importieren Sie **dieselbe Datei noch einmal**: Die erledigten Zeilen werden erkannt und übersprungen, und der Import
+macht dort weiter, wo er aufgehört hat. Beispiel: Ein Auszug mit 2.000 Zeilen braucht auf einem Hosting mit 30 s einige Uploads
+derselben Datei; ein Monatsexport mit 150 Zeilen geht in einem durch. Zeilen früherer Auszüge werden erst neu zugeordnet, wenn
+die Datei fertig ist.
+
+```text
+ Upload 1: Zeilen    1–380 importiert   → „1.620 Zeilen fehlen noch“
+ Upload 2: Zeilen    1–380 erkannt, 381–760 importiert
+ …
+ Upload 6: Zeilen 1–1.900 erkannt, 1.901–2.000 importiert → fertig, ältere offene Zeilen neu zugeordnet
+```
+
 ## 3. Wie Kasmin zuordnet – von sicher bis Vorschlag
 
 Kasmin schaut auf die Buchungen, die Geld **vom Bankkonto der Zeile** nehmen, nicht storniert sind, noch von keiner

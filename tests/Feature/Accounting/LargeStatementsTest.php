@@ -6,6 +6,7 @@ use App\Models\Account;
 use App\Models\Invoice;
 use App\Models\JournalEntry;
 use App\Models\OutgoingPayment;
+use App\Models\Payment;
 use App\Models\Person;
 use App\Support\Accounting\BankReconciliation;
 use App\Support\Accounting\DocumentBookings;
@@ -107,5 +108,28 @@ class LargeStatementsTest extends TestCase
         foreach (['journal_lines' => 'journal_entry_id', 'transfer_batch_entries' => 'journal_entry_id', 'payments' => 'invoice_id', 'invoice_lines' => 'invoice_id'] as $table => $column) {
             $this->assertTrue(Schema::hasIndex($table, [$column]), "{$table}.{$column}");
         }
+    }
+
+    /** A statement too long for the time limit stops after a row and goes on when the same file is imported again. */
+    public function test_a_long_statement_goes_on_where_it_stopped_when_imported_again(): void
+    {
+        $lines = ['01.07.2027;10,00;Donation;Friend;', '02.07.2027;-5,00;Fee;Bank;', '03.07.2027;20,00;Donation;Friend;', '03.07.2027;20,00;Donation;Friend;'];
+        $path = (string) tempnam(sys_get_temp_dir(), 'statement');
+        file_put_contents($path, "Date;Amount;Reference;Name;IBAN\n".implode("\n", $lines)."\n");
+        $results = [];
+        try {
+            for ($pass = 0; $pass < 5; $pass++) {
+                $results[] = $r = app(Payments::class)->import($path, 'statement.csv', self::MAPPING, null, 0.0);
+                if ($r['remaining'] === 0) {
+                    break;
+                }
+            }
+        } finally {
+            @unlink($path);
+        }
+        $this->assertSame([3, 2, 1, 0], array_column($results, 'remaining'), 'one new row per pass with no time left');
+        $this->assertSame([0, 1, 2, 3], array_column($results, 'duplicates'), 'the rows done are recognised');
+        $this->assertSame(3, Payment::query()->count(), 'both identical rows, each once');
+        $this->assertSame(1, OutgoingPayment::query()->count());
     }
 }

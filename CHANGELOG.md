@@ -8,6 +8,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **Bank import and nightly run within the limits of a web hoster:** a statement of 2,000 lines took 282 s on MariaDB (793 s
+  on SQLite) in one request, the nightly run 30 s even with nothing to do. The import reads the open invoices once and looks
+  at the numbers in a reference without a pattern per invoice; it stops after two thirds of the time limit of PHP and says how
+  many lines are left – the same file imported again goes on where it stopped (documentation with an example). The nightly
+  run reads what every line has on *Unclear payments* in one query and only books the lines that differ. SQLite (the Docker
+  image) gets the indexes of the foreign keys bookings and payments are looked up by, which MariaDB and MySQL have already
+  (matching 635 open lines again: 330 s → 11 s).
+- **Custom fields at scale (0.43):** the list of people worked out all values of a person again for every column (all 2,112
+  people with 40 fields: 252 s, 357 MB); the import read the groups of a field for groups again for every row and value
+  (31,000 queries for 2,000 rows).
 - **Income and expenditure account with outgoing lines on *Unclear payments* (0.41):** an outgoing line of the statement that
   waited on *Unclear payments* was set off against incoming money waiting there. A payment assigned to an invoice later was then
   no longer income: e.g. 100.00 received (not assigned yet), a fee of 30.00 not matched yet, the payment assigned – the report

@@ -264,13 +264,17 @@ class Payments
      * row imported again is skipped; identical rows within one file are all imported (e.g. two fees of the same amount
      * on one day).
      *
+     * $seconds (review after 0.43.0): a web hoster stops a request after 30 s, a statement of 2,000 lines takes longer. With
+     * a limit, the import stops after the row at which it is reached and "remaining" counts the rows not looked at; the
+     * same file imported again goes on where it stopped (the rows done are recognised as already imported).
+     *
      * @param  array<string, mixed>  $mapping
-     * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int}
+     * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int}
      */
-    public function import(string $path, string $fileName, array $mapping, ?string $account = null): array
+    public function import(string $path, string $fileName, array $mapping, ?string $account = null, ?float $seconds = null): array
     {
         $import = BankImport::query()->create(['account' => $account, 'file_name' => $fileName, 'mapping' => $mapping, 'created_by_id' => auth()->id()]);
-        $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0];
+        $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0];
         $skip = (int) ($mapping['skip_rows'] ?? 1);
         $reconciliation = app(BankReconciliation::class);
         $outgoing = Accounting::used();
@@ -281,12 +285,12 @@ class Payments
         $seen = []; // identical rows of this file, counted
         $this->open = $this->openInvoices();
         try {
-            $this->importRows($import, $path, $fileName, $mapping, $skip, $reconciliation, $outgoing, $own, $seen, $result);
+            $this->importRows($import, $path, $fileName, $mapping, $skip, $reconciliation, $outgoing, $own, $seen, $result, $seconds !== null ? microtime(true) + $seconds : null);
         } finally {
             $this->open = null;
         }
         $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
-        if ($result['outgoing'] > 0) {
+        if ($result['outgoing'] > 0 && $result['remaining'] === 0) {
             $result['outgoing_matched'] += $reconciliation->matchOpen(exceptImport: $import->id); // older lines whose payout was recorded since
         }
 
@@ -294,20 +298,27 @@ class Payments
     }
 
     /**
-     * The rows of the file, one by one.
+     * The rows of the file, one by one; after $until (a microtime) the rest is only counted.
      *
      * @param  array<string, mixed>  $mapping
      * @param  array<string, int>  $seen
      * @param  array<string, int>  $result
      */
-    private function importRows(BankImport $import, string $path, string $fileName, array $mapping, int $skip, BankReconciliation $reconciliation, bool $outgoing, string $own, array &$seen, array &$result): void
+    private function importRows(BankImport $import, string $path, string $fileName, array $mapping, int $skip, BankReconciliation $reconciliation, bool $outgoing, string $own, array &$seen, array &$result, ?float $until = null): void
     {
+        $stopped = false;
         foreach ($this->rows($path, $fileName, (string) ($mapping['delimiter'] ?? ';')) as $i => $row) {
             if ($i < $skip) {
                 continue;
             }
             $amount = $this->amount((string) ($row[(int) $mapping['amount']] ?? ''));
             if ($amount === null || $amount === 0) {
+                continue;
+            }
+            if ($stopped || ($until !== null && microtime(true) > $until && $result['imported'] + $result['outgoing'] > 0)) {
+                $stopped = true;
+                $result['remaining']++; // looked at when the same file is imported again
+
                 continue;
             }
             $date = $this->date($row[(int) $mapping['date']] ?? null, (string) ($mapping['date_format'] ?? 'd.m.Y'));
@@ -396,12 +407,24 @@ class Payments
         return count($amounts) > 1 && array_sum($amounts) === $payment->amount_cents ? $amounts : null;
     }
 
+    /** @var array{0: string, 1: string, 2: string}|null the reference of the last payment looked at, as text and compact */
+    private ?array $haystacks = null;
+
     private function mentions(Payment $payment, Invoice $invoice): bool
     {
-        $text = Str::upper((string) preg_replace('/\s+/', ' ', (string) $payment->reference));
-        $compact = str_replace(' ', '', $text);
+        $reference = (string) $payment->reference;
+        if ($this->haystacks === null || $this->haystacks[0] !== $reference) {
+            $text = Str::upper((string) preg_replace('/\s+/', ' ', $reference));
+            $this->haystacks = [$reference, $text, str_replace(' ', '', $text)];
+        }
+        [, $text, $compact] = $this->haystacks;
         foreach (array_filter([$invoice->reference, $invoice->number]) as $value) {
-            $value = preg_quote(Str::upper(str_replace(' ', '', $value)), '/');
+            $value = Str::upper(str_replace(' ', '', $value));
+            // A number that is not in the reference at all (the usual case) needs no pattern; spaces are left out of both.
+            if ($value === '' || ! str_contains($compact, $value)) {
+                continue;
+            }
+            $value = preg_quote($value, '/');
             foreach ([$text, $compact] as $haystack) {
                 if (preg_match('/(^|[^A-Z0-9])'.$value.'($|[^A-Z0-9])/', $haystack) === 1) {
                     return true;

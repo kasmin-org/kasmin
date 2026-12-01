@@ -61,13 +61,31 @@ final class BankImportAction
                 $bank = Accounting::used() && filled($data['account_id'] ?? null) ? self::banks()->firstWhere('id', (int) $data['account_id']) : null;
                 $path = (string) $data['file'];
                 try {
-                    $result = app(Payments::class)->import(Storage::disk('local')->path($path), basename($path), $mapping, $bank !== null ? BankReconciliation::importName($bank) : null);
+                    $result = app(Payments::class)->import(Storage::disk('local')->path($path), basename($path), $mapping, $bank !== null ? BankReconciliation::importName($bank) : null, self::seconds());
                 } finally {
                     Storage::disk('local')->delete($path); // bank data is not kept as a file
                 }
-                Notification::make()->title(__('admin.finance.import_done', $result))
-                    ->body($result['outgoing'] > 0 ? (string) __('accounting.bank.import_outgoing', $result) : null)->success()->persistent()->send();
+                $notification = Notification::make()->title(__('admin.finance.import_done', $result))
+                    ->body($result['outgoing'] > 0 ? (string) __('accounting.bank.import_outgoing', $result) : null)->persistent();
+                if ($result['remaining'] > 0) {
+                    // Stopped before the time limit of the server (review after 0.43.0): the same file again goes on.
+                    $notification->body(trim(($result['outgoing'] > 0 ? __('accounting.bank.import_outgoing', $result).' ' : '').__('admin.finance.import_partial', $result)))->warning();
+                } else {
+                    $notification->success();
+                }
+                $notification->send();
             });
+    }
+
+    /**
+     * How long one import may run: two thirds of the time limit of PHP (30 s at most web hosters: 20 s), 40 s without a
+     * limit (a proxy in front of PHP usually waits 60 s). The rest of a long statement follows with the next upload.
+     */
+    public static function seconds(): float
+    {
+        $limit = (int) ini_get('max_execution_time');
+
+        return $limit > 0 ? max(5.0, $limit * 2 / 3) : 40.0;
     }
 
     /** @return Collection<int, Account> the active bank accounts */

@@ -86,6 +86,7 @@ return [
         'functions' => ['proc_open' => 'the cron job starts its single tasks with it; if it is switched off, use the cron address by HTTP (see the documentation)', 'set_time_limit' => 'long tasks such as an upgrade or a big import can ask for more time', 'dns_get_record' => 'check of the DNS entries for mail (SPF, DKIM, DMARC)'],
         'directories' => ['storage' => 'uploads, backups, logs, sessions', 'bootstrap/cache' => 'prepared files of the framework'],
         'memory' => 'Memory for PHP', 'memory_ok' => ':mb MB (needed: :needed MB).', 'memory_unlimited' => 'no limit.', 'memory_low' => 'only :mb MB – Kasmin needs :needed MB. Ask your hoster to raise memory_limit.',
+        'memory_recommended' => ':mb MB – enough (needed: :needed MB); :recommended MB are recommended for large PDFs such as the camp folder.', // 0.45
         'memory_more' => 'Large PDFs may take 256 MB for a moment; the server allows that.', 'memory_fixed' => 'The server does not let Kasmin take more for large PDFs: a camp folder for more than about 60 people can fail – then raise memory_limit to 256M.',
     ],
     'phpinfo' => ['title' => 'PHP configuration (phpinfo)', 'intro' => 'What the server offers: versions, extensions, limits. Hosters ask for it. Keys and passwords of the installation are left out.', 'show' => 'Show / hide', 'new_tab' => 'open in a new tab'],
@@ -128,5 +129,12 @@ return [
         'shown_done' => 'Done – back to the system page',
         'notification_title' => 'Save the key of the installation', 'notification' => 'The key of this installation (APP_KEY) has never been saved. It is not part of any backup: if the server is lost, safety sheets and IBANs cannot be read again. Save it on the system page.',
         'mail_subject' => ':organisation: code to confirm', 'mail_text' => 'Hello :name, your code to confirm saving the key of the installation: :code', 'mail_note' => 'The code is valid for :minutes minutes and only once. If you did not ask for it, somebody is logged in with your account: end the sessions and tell the other administrators.',
+    ],
+    // 0.45: the admin interface needs JavaScript
+    'javascript' => [
+        'title' => 'Please switch on JavaScript',
+        'admin' => 'The administration of Kasmin needs JavaScript: without it, buttons, forms and lists do not work. Please switch JavaScript on in your browser (or allow it for this site) and reload the page.',
+        'portal' => 'The portal for legal guardians and participants and the public forms also work without JavaScript.',
+        'hint' => 'JavaScript is switched off in your browser. Logging in to the portal works without it; the administration needs JavaScript.',
     ],
 ];

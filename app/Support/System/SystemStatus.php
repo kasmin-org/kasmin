@@ -83,10 +83,10 @@ class SystemStatus
             'detail' => $missing->isEmpty() ? __('system.requirements.all', ['count' => count($items)]) : __('system.requirements.some', ['names' => $missing->pluck('name')->implode(', ')]),
         ];
         $memory = Requirements::memoryLimitMb();
+        [$memoryStatus, $memoryText] = Requirements::memoryStatus($memory); // 0.45: below 128 MB a warning, 256 MB recommended
         $checks[] = [
-            'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('admin/hosting'),
-            'status' => $memory === null || $memory >= Requirements::MEMORY_MB ? 'ok' : 'warning',
-            'detail' => __($memory === null ? 'system.requirements.memory_unlimited' : ($memory >= Requirements::MEMORY_MB ? 'system.requirements.memory_ok' : 'system.requirements.memory_low'), ['mb' => $memory, 'needed' => Requirements::MEMORY_MB])
+            'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('admin/hosting'), 'status' => $memoryStatus,
+            'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::MEMORY_MB, 'recommended' => Requirements::RECOMMENDED_MEMORY_MB])
                 .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_fixed'),
         ];
         $last = $this->lastSchedulerRun();

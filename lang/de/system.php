@@ -86,6 +86,7 @@ return [
         'functions' => ['proc_open' => 'damit startet der Cronjob seine einzelnen Aufgaben; ist sie abgeschaltet, nutzen Sie die Cron-Adresse per HTTP (siehe Dokumentation)', 'set_time_limit' => 'lange Aufgaben wie ein Upgrade oder ein großer Import können mehr Zeit anfordern', 'dns_get_record' => 'Prüfung der DNS-Einträge für Mail (SPF, DKIM, DMARC)'],
         'directories' => ['storage' => 'Uploads, Sicherungen, Protokolle, Sitzungen', 'bootstrap/cache' => 'vorbereitete Dateien des Frameworks'],
         'memory' => 'Arbeitsspeicher für PHP', 'memory_ok' => ':mb MB (benötigt: :needed MB).', 'memory_unlimited' => 'keine Grenze.', 'memory_low' => 'nur :mb MB – Kasmin braucht :needed MB. Bitten Sie Ihren Hoster, memory_limit zu erhöhen.',
+        'memory_recommended' => ':mb MB – reicht (benötigt: :needed MB); empfohlen sind :recommended MB für große PDFs wie die Lagermappe.', // 0.45
         'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.', 'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen: Eine Lagermappe für mehr als etwa 60 Personen kann scheitern – dann memory_limit auf 256M erhöhen.',
     ],
     'phpinfo' => ['title' => 'PHP-Konfiguration (phpinfo)', 'intro' => 'Was der Server bietet: Versionen, Erweiterungen, Grenzen. Hoster fragen danach. Schlüssel und Passwörter der Installation sind ausgelassen.', 'show' => 'Anzeigen / verbergen', 'new_tab' => 'in neuem Tab öffnen'],
@@ -128,5 +129,12 @@ return [
         'shown_done' => 'Fertig – zurück zur Systemseite',
         'notification_title' => 'Schlüssel der Installation sichern', 'notification' => 'Der Schlüssel dieser Installation (APP_KEY) wurde noch nie gesichert. Er ist in keinem Backup enthalten: Geht der Server verloren, lassen sich Sicherheitsblätter und IBANs nicht mehr lesen. Sichern Sie ihn auf der Systemseite.',
         'mail_subject' => ':organisation: Code zur Bestätigung', 'mail_text' => 'Guten Tag :name, Ihr Code, um das Sichern des Schlüssels der Installation zu bestätigen: :code', 'mail_note' => 'Der Code gilt :minutes Minuten und nur einmal. Wenn Sie ihn nicht angefordert haben, ist jemand mit Ihrem Konto angemeldet: Beenden Sie die Sitzungen und informieren Sie die anderen Administrator:innen.',
+    ],
+    // 0.45: die Verwaltung braucht JavaScript
+    'javascript' => [
+        'title' => 'Bitte schalten Sie JavaScript ein',
+        'admin' => 'Die Verwaltung von Kasmin braucht JavaScript: Ohne funktionieren Knöpfe, Formulare und Listen nicht. Bitte schalten Sie JavaScript in Ihrem Browser ein (oder erlauben Sie es für diese Seite) und laden Sie die Seite neu.',
+        'portal' => 'Das Portal für Erziehungsberechtigte und Teilnehmende und die öffentlichen Formulare funktionieren auch ohne JavaScript.',
+        'hint' => 'JavaScript ist in Ihrem Browser ausgeschaltet. Die Anmeldung zum Portal funktioniert auch ohne; die Verwaltung braucht JavaScript.',
     ],
 ];

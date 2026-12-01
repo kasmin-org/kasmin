@@ -1,0 +1,237 @@
+<?php
+
+namespace Tests\Feature\System;
+
+use App\Filament\Pages\AccountingReportsPage;
+use App\Filament\Resources\PersonFields\Pages\ManagePersonFields;
+use App\Models\Account;
+use App\Models\ApiToken;
+use App\Models\Group;
+use App\Models\OutgoingMail;
+use App\Models\Period;
+use App\Models\Person;
+use App\Models\PersonField;
+use App\Models\PersonFieldValue;
+use App\Models\Role;
+use App\Support\Accounting\Journal;
+use App\Support\Accounting\JournalPrint;
+use App\Support\Accounting\Periods;
+use App\Support\Accounting\ReportPack;
+use App\Support\Install\Defaults;
+use App\Support\Install\Requirements;
+use App\Support\Mail\Composer;
+use App\Support\Mail\Sender;
+use App\Support\People\GroupMembers;
+use App\Support\People\PersonFields;
+use App\Support\System\SystemStatus;
+use App\Support\System\TimeBudget;
+use Filament\Http\Middleware\AuthenticateSession;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\DB;
+use Livewire\Livewire;
+use Tests\TestCase;
+
+/**
+ * 0.45, limits of a web hosting (128 MB, 30 seconds per request): numbers in blocks, the journal in parts, the mail queue
+ * within its time, groups in blocks, the memory in the system status and the notice without JavaScript. The heavy
+ * operations themselves are measured by the suite tests/Webhoster (CI job "Webhoster limits").
+ */
+class WebhosterLimitsTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private Person $admin;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->travelTo(Carbon::parse('2027-03-15 10:00'));
+        app(Defaults::class)->install('en');
+        app()->setLocale('en');
+        $this->withoutMiddleware(AuthenticateSession::class);
+        $person = Person::factory()->create(['first_name' => 'Ada', 'last_name' => 'Admin', 'birth_date' => '1980-01-01']);
+        $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $this->admin = self::loginAddress($person->id, 'admin@example.org');
+    }
+
+    protected function tearDown(): void
+    {
+        TimeBudget::$seconds = null;
+        JournalPrint::$linesPerPdf = 12000;
+        parent::tearDown();
+    }
+
+    private function actAsAdmin(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+    }
+
+    public function test_the_time_budget_is_two_thirds_of_the_time_limit_and_at_most_twenty_seconds(): void
+    {
+        $before = ini_get('max_execution_time');
+        try {
+            set_time_limit(30);
+            $this->assertSame(20.0, TimeBudget::seconds());
+            set_time_limit(9);
+            $this->assertSame(6.0, TimeBudget::seconds());
+            set_time_limit(300);
+            $this->assertSame(20.0, TimeBudget::seconds(), 'the web cron runs all tasks in one call');
+            set_time_limit(0);
+            $this->assertSame(20.0, TimeBudget::seconds(), 'command line');
+        } finally {
+            set_time_limit((int) $before);
+        }
+        $this->assertTrue((new TimeBudget(0.0))->over());
+        $this->assertFalse((new TimeBudget(5.0))->over());
+    }
+
+    public function test_numbers_for_many_people_are_given_in_blocks_and_the_cron_job_gives_the_rest(): void
+    {
+        TimeBudget::$seconds = 0.0; // one block per call
+        $ids = [];
+        for ($i = 0; $i < 230; $i++) {
+            $ids[] = (int) Person::factory()->create(['first_name' => 'P'.$i, 'last_name' => 'Example'])->id;
+        }
+        $field = PersonField::query()->create(['name' => 'Member number', 'type' => 'auto_number', 'auto_assign' => 'manual', 'number_format' => 'M-{number}']);
+        // A number typed in by hand is skipped.
+        PersonFieldValue::query()->create(['person_id' => $ids[150], 'person_field_id' => $field->id, 'text_value' => 'M-5', 'unique_value' => 'm-5']);
+
+        // 231 people (the administrator first), one of them with a number: 100 now, 130 wait.
+        $this->assertSame(['assigned' => PersonFields::NUMBER_BLOCK, 'remaining' => 130], app(PersonFields::class)->assignInTime($field));
+        $this->assertSame(['all' => true], $field->refresh()->numbers_pending);
+        $this->assertSame(130, app(PersonFields::class)->pendingCount($field));
+        Artisan::call('kasmin:continue');
+        Artisan::call('kasmin:continue');
+        $this->assertNull($field->refresh()->numbers_pending);
+        $this->assertSame(231, PersonFieldValue::query()->where('person_field_id', $field->id)->count());
+        $numbers = PersonFieldValue::query()->where('person_field_id', $field->id)->pluck('text_value')->all();
+        $this->assertSame(231, count(array_unique($numbers)), 'never twice');
+        $this->assertNotContains('M-232', $numbers, 'one after the other, M-5 skipped');
+        $this->assertSame(['M-2', 'M-6', 'M-7'], PersonFieldValue::query()->where('person_field_id', $field->id)->whereIn('person_id', [$ids[0], $ids[3], $ids[4]])->orderBy('person_id')->pluck('text_value')->all());
+        $this->assertSame(232, $field->refresh()->next_number);
+        $this->assertSame(230, DB::table('audit_events')->where('action', 'person.number_assigned')->count(), 'every number in the log of its person');
+
+        // A selection that does not fit waits as a selection; REST says how many wait.
+        $other = PersonField::query()->create(['name' => 'Badge', 'type' => 'auto_number', 'auto_assign' => 'manual']);
+        $token = ApiToken::issue($this->admin, 'numbers', ['people:write', 'people:read'])['plain'];
+        $public = Person::query()->whereIn('id', array_slice($ids, 0, 120))->pluck('public_id')->map(fn ($id) => (string) $id)->all();
+        $this->withToken($token)->postJson('/api/v1/person-fields/'.$other->id.'/numbers', ['people' => $public])->assertOk()
+            ->assertJsonPath('data.assigned', 100)->assertJsonPath('data.remaining', 20);
+        $this->assertSame(array_slice($ids, 0, 120), $other->refresh()->numbers_pending['people'] ?? null);
+        Artisan::call('kasmin:continue');
+        $this->assertSame(120, PersonFieldValue::query()->where('person_field_id', $other->id)->count(), 'only the selection');
+        $this->assertNull($other->refresh()->numbers_pending);
+
+        // The page shows what waits and says it after the action.
+        $third = PersonField::query()->create(['name' => 'Locker', 'type' => 'auto_number', 'auto_assign' => 'manual']);
+        $this->actAsAdmin();
+        Livewire::test(ManagePersonFields::class)->callTableAction('assign_missing', $third)->assertNotified();
+        $this->assertSame(131, app(PersonFields::class)->pendingCount($third->refresh()));
+        Livewire::test(ManagePersonFields::class)->assertSee('131 still to give');
+    }
+
+    public function test_a_long_journal_is_printed_in_parts_by_days_and_the_pack_lists_them(): void
+    {
+        app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
+        $food = Account::query()->where('type', 'expense')->orderBy('id')->firstOrFail();
+        foreach (['2026-01-10', '2026-01-10', '2026-02-01', '2026-03-05', '2026-03-05', '2026-11-30'] as $n => $date) {
+            app(Journal::class)->post(['date' => $date, 'text' => 'Shop '.$n], [['account' => $food, 'debit' => 1000 + $n], ['account' => 'bank', 'credit' => 1000 + $n]]);
+        }
+        $print = app(JournalPrint::class);
+        $from = Carbon::parse('2026-01-01');
+        $to = Carbon::parse('2026-12-31');
+        $this->assertCount(1, $print->parts($from, $to), 'a short journal is one PDF');
+        // A booking of two lines counts four (two for number, date and text); a day is never split.
+        JournalPrint::$linesPerPdf = 9;
+        $parts = array_map(fn (array $p) => [$p['from']->toDateString(), $p['to']->toDateString()], $print->parts($from, $to));
+        $this->assertSame([['2026-01-01', '2026-01-31'], ['2026-02-01', '2026-03-04'], ['2026-03-05', '2026-11-29'], ['2026-11-30', '2026-12-31']], $parts);
+        $this->assertSame('Journal 2026, part 2 of 4 (01/02/2026 – 04/03/2026)', JournalPrint::partTitle('Journal 2026', $print->parts($from, $to), 2));
+
+        $period = Period::query()->where('name', '2026')->firstOrFail();
+        $token = ApiToken::issue($this->admin, 'reports', ['finance:read'])['plain'];
+        $pdf = $this->withToken($token)->get('/api/v1/accounting/reports/journal?format=pdf&part=2&period='.$period->id)->assertOk();
+        $this->assertSame((string) count($parts), $pdf->headers->get('X-Journal-Parts'));
+        $this->withToken($token)->getJson('/api/v1/accounting/reports/journal?format=pdf&part=9&period='.$period->id)->assertStatus(422)->assertJsonValidationErrors('part');
+
+        $this->actingAs($this->admin);
+        $html = view('pdf.report-pack', ['pack' => app(ReportPack::class)->build($period, journal: false), 'journal' => null, 'journalParts' => ['Part 1: 01/01/2026 – 01/31/2026', 'Part 2: 02/01/2026 – 12/31/2026']])->render();
+        $this->assertStringContainsString('it is printed in 2 parts', $html);
+        $this->assertStringContainsString('Part 2: 02/01/2026 – 12/31/2026', $html);
+        $this->assertStringStartsWith('%PDF', app(ReportPack::class)->pdf($period));
+
+        $this->actAsAdmin();
+        Livewire::test(AccountingReportsPage::class)->set('period', $period->id)->set('report', 'journal')->assertSee('Part '.count($parts).':')
+            ->set('part', 2)->call('export', 'pdf')->assertFileDownloaded();
+    }
+
+    public function test_the_mail_queue_stops_when_its_time_is_used_up(): void
+    {
+        foreach (range(1, 3) as $i) {
+            $person = Person::factory()->create(['first_name' => 'M'.$i, 'last_name' => 'Example']);
+            $person->contactPoints()->create(['type' => 'email', 'value' => 'm'.$i.'@example.org', 'purposes' => ['information'], 'is_primary' => true]);
+            app(Composer::class)->queue('application_welcome', $person);
+        }
+        $this->assertSame(3, OutgoingMail::query()->where('status', 'queued')->count());
+        TimeBudget::$seconds = 0.0;
+        $this->assertSame(1, app(Sender::class)->process()['sent'], 'one mail, then the next run');
+        TimeBudget::$seconds = null;
+        $this->assertSame(2, app(Sender::class)->process()['sent']);
+    }
+
+    public function test_groups_with_rules_are_worked_out_in_blocks_of_people(): void
+    {
+        DB::transaction(function () {
+            for ($i = 0; $i < 1203; $i++) {
+                Person::factory()->create(['first_name' => 'G'.$i, 'last_name' => 'Example', 'birth_date' => $i % 3 === 0 ? '2016-01-01' : '1990-01-01']);
+            }
+        });
+        $group = Group::query()->create(['name' => 'Children 8 to 14', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 8, 'max' => 14]]]]);
+        $queries = 0;
+        DB::listen(function ($query) use (&$queries) {
+            $queries += preg_match('/^select \* from "people" where .*limit 500$/', $query->sql) === 1 ? 1 : 0;
+        });
+        $this->assertSame(401, app(GroupMembers::class)->update($group));
+        $this->assertSame(3, $queries, 'three blocks of 500 people');
+        $this->assertSame(0, app(GroupMembers::class)->update($group));
+    }
+
+    public function test_the_system_status_warns_below_128_mb_and_recommends_256_mb(): void
+    {
+        foreach ([[96, 'warning', 'only 96 MB'], [128, 'ok', '256 MB are recommended'], [200, 'ok', '256 MB are recommended'], [256, 'ok', '256 MB (needed: 128 MB)'], [null, 'ok', 'no limit']] as [$mb, $status, $text]) {
+            [$is, $key] = Requirements::memoryStatus($mb);
+            $this->assertSame($status, $is, (string) $mb);
+            $this->assertStringContainsString($text, (string) __($key, ['mb' => $mb, 'needed' => 128, 'recommended' => 256]), (string) $mb);
+        }
+        $this->assertNotNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'memory'));
+        Artisan::call('kasmin:requirements');
+        $json = (array) json_decode(Artisan::output(), true);
+        $this->assertSame([128, 256], [$json['memory_mb'] ?? null, $json['recommended_memory_mb'] ?? null]);
+        $this->assertSame([128, 256], [Requirements::MEMORY_MB, Requirements::RECOMMENDED_MEMORY_MB]);
+    }
+
+    public function test_without_javascript_the_admin_interface_is_covered_by_a_notice_the_portal_is_not(): void
+    {
+        // The admin interface: every page has the blocking notice.
+        $this->actAsAdmin();
+        foreach (['/admin', '/admin/people', '/admin/system'] as $url) {
+            $html = (string) $this->get($url)->assertOk()->getContent();
+            $this->assertStringContainsString('data-needs-javascript', $html, $url);
+            $this->assertStringContainsString('The administration of Kasmin needs JavaScript', $html, $url);
+        }
+        auth()->logout();
+        // The login page on the way to the admin interface: blocking; otherwise (portal) only a hint.
+        $this->get('/admin/people')->assertRedirect('/login');
+        $this->get('/login')->assertOk()->assertSee('data-needs-javascript', false)->assertDontSee('data-needs-javascript-hint', false);
+        $this->flushSession();
+        $this->get('/login')->assertOk()->assertSee('data-needs-javascript-hint', false)->assertDontSee('data-needs-javascript ', false)
+            ->assertSee('Logging in to the portal works without it');
+        // The portal and the forms of the portal: no notice.
+        $guardian = self::loginAddress(Person::factory()->create(['first_name' => 'Gina', 'last_name' => 'Guardian', 'birth_date' => '1985-01-01'])->id, 'gina@example.org');
+        $this->actingAs($guardian);
+        $this->get('/portal')->assertOk()->assertDontSee('needs-javascript', false);
+        app()->setLocale('de');
+        $this->assertSame('Bitte schalten Sie JavaScript ein', __('system.javascript.title'));
+    }
+}

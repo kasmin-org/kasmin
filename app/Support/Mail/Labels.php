@@ -33,6 +33,18 @@ class Labels
         '2x7' => ['columns' => 2, 'rows' => 7, 'width' => 105.0, 'height' => 42.3, 'top' => 0.4],
     ];
 
+    /**
+     * How many labels a sheet of the layout has.
+     *
+     * @return positive-int
+     */
+    public static function perSheet(string $layout): int
+    {
+        $sheet = self::LAYOUTS[$layout] ?? self::LAYOUTS['3x8'];
+
+        return max(1, $sheet['columns'] * $sheet['rows']);
+    }
+
     /** @return array<string, string> the layouts by name for a choice: "3 × 8 (70 × 37 mm, 24 per sheet)" */
     public static function options(): array
     {
@@ -106,14 +118,27 @@ class Labels
      */
     public function pdf(array $addresses, string $layout = '3x8', int $start = 1, string $about = ''): string
     {
+        $pdf = $this->render($addresses, $layout, $start);
+        Audit::record('labels.printed', null, null, ['count' => count($addresses), 'layout' => $layout, 'about' => $about]);
+
+        return $pdf;
+    }
+
+    /**
+     * The PDF without an entry in the audit log: one block of a print job in the background (0.46), which notes the labels
+     * once when the whole file is done.
+     *
+     * @param  list<array{name: string, lines: list<string>}>  $addresses
+     */
+    public function render(array $addresses, string $layout = '3x8', int $start = 1): string
+    {
         $sheet = self::LAYOUTS[$layout] ?? throw new RuntimeException('Unknown layout of labels.');
         if ($addresses === []) {
             throw new RuntimeException((string) __('letters.labels.none'));
         }
         Letters::fits(count($addresses), self::$perPdf); // F10
-        $perPage = $sheet['columns'] * $sheet['rows'];
+        $perPage = self::perSheet($layout);
         $cells = [...array_fill(0, max(0, min($start, $perPage) - 1), null), ...$addresses];
-        Audit::record('labels.printed', null, null, ['count' => count($addresses), 'layout' => $layout, 'about' => $about]);
 
         return Pdf::loadView('pdf.labels', ['pages' => array_chunk($cells, $perPage), 'sheet' => $sheet, 'left' => (210 - $sheet['columns'] * $sheet['width']) / 2])
             ->setPaper('a4')->output();

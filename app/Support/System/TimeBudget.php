@@ -30,6 +30,12 @@ final class TimeBudget
         return $limit > 0 ? max(2.0, min(20.0, $limit * 2 / 3)) : 20.0;
     }
 
+    /** Seconds left (0 when the time is used up): whether another unit of a known length still fits (0.46, letters PDF). */
+    public function remaining(): float
+    {
+        return max(0.0, $this->until - microtime(true));
+    }
+
     /** Whether the time is used up: finish the current unit, then stop. */
     public function over(): bool
     {

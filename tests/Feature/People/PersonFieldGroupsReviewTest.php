@@ -6,12 +6,15 @@ use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\Person;
 use App\Models\PersonField;
+use App\Models\PersonFieldValue;
+use App\Models\Role;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
 use Tests\TestCase;
 
 /**
@@ -67,5 +70,44 @@ class PersonFieldGroupsReviewTest extends TestCase
         $this->assertSame([$number->id => 'M-100'], app(PersonFields::class)->values($mia, all: true), 'the number of the file, no automatic one');
         $this->assertSame([$number->id => 'M-1'], app(PersonFields::class)->values($otto, all: true), 'not for Otto: the number of his membership');
         $this->assertSame(2, (int) $number->refresh()->next_number, 'only one number was given out');
+    }
+
+    /**
+     * F3: recalculating the groups by rules for one person (API, import) read the values of the rule's field and the roles
+     * through groups of everybody – for every person written, an import of many rows read the whole table each row.
+     */
+    public function test_recalculating_for_one_person_reads_only_that_person(): void
+    {
+        $role = Role::query()->where('key', '!=', 'administrator')->firstOrFail();
+        $level = $this->field('Level', 'number');
+        $group = Group::query()->create(['name' => 'Advanced', 'kind' => 'dynamic', 'filter' => ['match' => 'any', 'rules' => [
+            ['field' => 'person_field', 'person_field' => $level->id, 'op' => 'range', 'from' => 3],
+            ['field' => 'role', 'value' => $role->id],
+        ]]]);
+        foreach (range(1, 20) as $i) {
+            $other = Person::factory()->create();
+            app(PersonFields::class)->setMany($other, [$level->id => 5]);
+            GroupMembers::join($this->team, $other->id, 'manual');
+        }
+        $this->team->roleAssignments()->create(['role_id' => $role->id]); // the others have the role through the team
+        $gina = Person::factory()->create();
+        app(PersonFields::class)->setMany($gina, [$level->id => 4]);
+
+        $values = 0;
+        PersonFieldValue::retrieved(function () use (&$values): void {
+            $values++;
+        });
+        $roleQueries = [];
+        DB::listen(function ($query) use (&$roleQueries): void {
+            if (str_contains($query->sql, 'group_role_assignments')) {
+                $roleQueries[] = [$query->sql, $query->bindings];
+            }
+        });
+        $this->assertSame([$gina->id], app(GroupMembers::class)->matching($group, $gina->id)->all(), 'what refreshPerson asks');
+        $roleRows = array_sum(array_map(fn (array $q) => count(DB::select($q[0], $q[1])), $roleQueries));
+        $this->assertSame(1, $values, 'only the value of Gina');
+        $this->assertSame(0, $roleRows, 'only the roles of Gina (none)');
+        app(GroupMembers::class)->refreshPerson($gina, [$group]);
+        $this->assertTrue($group->people()->whereKey($gina->id)->exists());
     }
 }

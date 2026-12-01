@@ -88,14 +88,14 @@ final class GroupRoles
     }
 
     /**
-     * The ids of the roles every person has today through groups (one query), for the rules of groups.
+     * The ids of the roles every person (or only the person $only) has today through groups (one query), for the rules of groups.
      *
      * @return array<int, list<int>> person id => role ids
      */
-    public static function rolesByPerson(): array
+    public static function rolesByPerson(?int $only = null): array
     {
         $today = now()->toDateString();
-        $rows = DB::table('group_memberships')->join('group_role_assignments', 'group_role_assignments.group_id', '=', 'group_memberships.group_id')
+        $rows = DB::table('group_memberships')->when($only !== null, fn ($q) => $q->where('group_memberships.person_id', $only))->join('group_role_assignments', 'group_role_assignments.group_id', '=', 'group_memberships.group_id')
             ->join('groups', 'groups.id', '=', 'group_memberships.group_id')->join('roles', 'roles.id', '=', 'group_role_assignments.role_id')
             ->where('groups.kind', 'manual')->where('roles.key', '!=', 'administrator')
             ->where(fn ($q) => $q->whereNull('group_memberships.starts_on')->orWhereDate('group_memberships.starts_on', '<=', $today))

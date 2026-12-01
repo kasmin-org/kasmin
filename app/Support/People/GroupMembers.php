@@ -115,10 +115,11 @@ class GroupMembers
         }
         $any = ($filter['match'] ?? 'all') === 'any';
         $event = $group->event_id !== null ? Event::query()->find($group->event_id) : null;
-        $this->loadFieldValues($rules);
+        // For one person (refreshPerson) only its values and roles are read, not those of everybody (review 0.43, F3).
+        $this->loadFieldValues($rules, $only);
 
         // Roles through groups count as well (V17), read once for everybody.
-        $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson() : [];
+        $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson($only) : [];
 
         return Person::query()->whereNull('anonymised_at')->when($only !== null, fn ($q) => $q->whereKey($only))->with(['memberships', 'participations.event', 'groups', 'roleAssignments.role'])->get()
             ->filter(function (Person $person) use ($rules, $any, $event, $group) {
@@ -184,7 +185,7 @@ class GroupMembers
     }
 
     /** @param  list<array<string, mixed>>  $rules */
-    private function loadFieldValues(array $rules): void
+    private function loadFieldValues(array $rules, ?int $only = null): void
     {
         $this->fieldValues = [];
         $fields = collect($rules)->filter(fn (array $r) => $r['field'] === 'person_field')->map(fn (array $r) => $this->ruleField($r))->filter()->keyBy('id');
@@ -192,7 +193,7 @@ class GroupMembers
             return;
         }
         // Only values of people the field is for (P8): a hidden value does not put anybody into a group.
-        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->applying()->get() as $row) {
+        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->when($only !== null, fn ($q) => $q->where('person_id', $only))->applying()->get() as $row) {
             $field = $fields->get($row->person_field_id);
             $value = match ($field?->type) {
                 'number' => $row->number_value === null ? null : (float) $row->number_value,

@@ -33,4 +33,7 @@ return [
     'too_young' => 'This form is for people aged :age or older. Please let your legal guardian register you.',
     'too_young_link' => 'To the login of the portal (for your legal guardian)',
     'age_confirmation' => 'I am at least :age years old.',
+    // Without children and legal guardians (V6): only the minimum age (review after 0.44).
+    'for_age' => 'This form is for people aged :age or older.',
+    'min_age_help_adults' => 'Younger people are not taken. Forms without a date of birth (newsletter, sign-up) ask for a tick “I am at least … years old”. 0: everybody.',
 ];

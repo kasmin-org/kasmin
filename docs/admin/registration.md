@@ -66,6 +66,11 @@ taken**: nothing is sent, no mail goes out, and the page says
 with the link *To the login of the portal (for your legal guardian)*. Children are registered by their legal guardian in the
 portal – the one person that registers, pays and sees the child (see [Children and their legal guardian](families.md)).
 
+**Without children and legal guardians** (switch *Use children and legal guardians* off, e.g. the template *Club without
+children*) nobody registers anybody else: the page only says *This form is for people aged 18 or older.*, without a word about
+legal guardians and without the link to the portal. Set the minimum age the club wants (e.g. 16 for a youth group that signs
+up itself, or 0).
+
 | Kind of form | How the age is checked |
 |---|---|
 | Register for an event, Application | by the **date of birth** (required): younger than the minimum age on the day of sending → refused. The page names the minimum age above the date of birth |

@@ -68,6 +68,11 @@ Volljährigkeit der Installation – *Erziehungsberechtigung endet mit Alter*, S
 mit dem Link *Zur Anmeldung im Portal (für deine erziehungsberechtigte Person)*. Kinder meldet ihre erziehungsberechtigte Person im
 Portal an – die eine Person, die anmeldet, zahlt und das Kind sieht (siehe [Kinder und ihre erziehungsberechtigte Person](families.md)).
 
+**Ohne Kinder und Erziehungsberechtigte** (Schalter *Kinder und Erziehungsberechtigte verwenden* aus, z. B. Vorlage *Verein ohne
+Kinder*) meldet niemand jemand anderen an: Die Seite sagt dann nur *Dieses Formular ist für Personen ab 18 Jahren.*, ohne Hinweis
+auf Erziehungsberechtigte und ohne Link zum Portal. Stellen Sie das Mindestalter ein, das der Verein braucht (z. B. 16 für eine
+Jugendgruppe, die sich selbst anmeldet, oder 0).
+
 | Art des Formulars | Wie das Alter geprüft wird |
 |---|---|
 | Für eine Veranstaltung anmelden, Antrag | über das **Geburtsdatum** (Pflicht): am Tag des Absendens jünger als das Mindestalter → abgelehnt. Die Seite nennt das Mindestalter über dem Geburtsdatum |

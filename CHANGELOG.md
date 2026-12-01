@@ -19,6 +19,9 @@ All notable changes to Kasmin are documented in this file. The format is based o
   the legal guardian*; REST `PUT /people/{id}/guardian`, MCP `change_guardian`. The old guardianship ends yesterday, the new one
   runs from today; the child and its future invoices go to the new legal guardian, issued invoices (with their payments and
   credits) stay; audit log *guardian.changed*. `POST /people/{id}/guardians` and the portal refuse a second legal guardian.
+  A change after an invoice was issued proposes no correction of it: an issued invoice is compared with the family of the day it
+  was issued. Nobody but an administrator makes itself the legal guardian of a child (admin interface, import; REST and MCP
+  tokens are administrators' anyway); in the portal a person still adds its own new child.
 - **BREAKING (API):** `GET|POST|DELETE /people/{id}/guardians` answer the legal guardian as one object (`id`, `name`, `since`) or
   `null`, no list with `pays`; `GET /people/{id}` has `legal_guardian` instead of `legal_guardians` and `payer`; emergency
   contacts have `email`. `PATCH /settings` refuses `max_guardians` (422). Public form API: `min_age`, `asks_birth_date`,

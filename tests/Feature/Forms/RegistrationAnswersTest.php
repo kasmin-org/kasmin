@@ -118,7 +118,7 @@ class RegistrationAnswersTest extends TestCase
         app(Guardianships::class)->change($this->ben, $robin, 'test');
         $this->assertTrue(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $this->ben->refresh()), 'Ben has another legal guardian now than Ann');
         $twin = Person::factory()->create(['birth_date' => '2016-01-01']);
-        app(Guardianships::class)->add($twin, Person::query()->findOrFail($this->person->id), 'test');
+        app(Guardianships::class)->add($twin, Person::query()->findOrFail($this->person->id), 'portal'); // the guardian adds its own child in the portal
         $this->assertFalse(app(RegistrationAnswers::class)->asksFamily($this->event, $form, $twin), 'the same legal guardian as Ann: shared');
     }
 

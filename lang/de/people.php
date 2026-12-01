@@ -16,7 +16,7 @@ return [
     ],
     'guardianship' => [
         'title' => 'Erziehungsberechtigte Person', 'since' => 'seit',
-        'self' => 'Eine Person kann nicht ihre eigene erziehungsberechtigte Person sein.', 'too_old' => 'Die Person ist zu alt für eine erziehungsberechtigte Person.',
+        'self' => 'Eine Person kann nicht ihre eigene erziehungsberechtigte Person sein.', 'not_yourself' => 'Nur Administrator:innen können sich selbst zur erziehungsberechtigten Person eines Kindes machen.', 'too_old' => 'Die Person ist zu alt für eine erziehungsberechtigte Person.',
         'circle' => 'Diese Person ist ein Kind der Person.',
         'taken' => 'Das Kind hat schon eine erziehungsberechtigte Person (:name). Jedes Kind hat genau eine; wechseln kann sie nur die Verwaltung auf der Seite des Kindes.',
         'add' => 'Erziehungsberechtigte Person festlegen', 'add_child' => 'Kind hinzufügen', 'end' => 'Erziehungsberechtigung beenden',

@@ -112,7 +112,7 @@ class PortalRegistrationTest extends TestCase
 
         // Only its legal guardian opens a child (P38: exactly one).
         $own = Person::factory()->create(['birth_date' => now()->subYears(8)]);
-        app(Guardianships::class)->add($own, $guardian, 'test');
+        app(Guardianships::class)->add($own, $guardian, 'portal'); // the guardian adds its own child in the portal
         $this->actingAs($user)->get('/portal/children/'.$own->public_id)->assertOk();
         $this->actingAs($user)->get('/portal/children/'.$foreignChild->public_id)->assertNotFound();
     }

@@ -35,7 +35,7 @@ class Guardianships
      */
     public function add(Person $child, Person $guardian, string $source): bool
     {
-        $this->check($child, $guardian);
+        $this->check($child, $guardian, $source);
 
         return DB::transaction(function () use ($child, $guardian, $source) {
             Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
@@ -60,7 +60,7 @@ class Guardianships
      */
     public function change(Person $child, Person $guardian, string $source): bool
     {
-        $this->check($child, $guardian);
+        $this->check($child, $guardian, $source);
 
         return DB::transaction(function () use ($child, $guardian, $source) {
             Person::query()->whereKey($child->id)->lockForUpdate()->firstOrFail();
@@ -115,8 +115,13 @@ class Guardianships
         return $id !== null ? (int) $id : null;
     }
 
-    /** The rules of every link, before the lock: not itself, not too old, never over somebody with an administrative role. */
-    private function check(Person $child, Person $guardian): void
+    /**
+     * The rules of every link, before the lock: not itself, not too old, never over somebody with an administrative role, and
+     * nobody but an administrator makes itself the legal guardian of a child (it would see the safety sheet in the portal) –
+     * in the admin interface, the import, REST and MCP alike. The portal is the exception: there a person adds its own new
+     * child (source "portal").
+     */
+    private function check(Person $child, Person $guardian, string $source): void
     {
         Children::ensureUsed();
         if ($guardian->is($child)) {
@@ -130,6 +135,9 @@ class Guardianships
         $person = Auth::user();
         if ($person instanceof Person && ! $person->isAdministrator() && Permissions::administrative($child)) {
             throw new RuntimeException((string) __('roles.contact_protected'));
+        }
+        if ($source !== 'portal' && $person instanceof Person && ! $person->isAdministrator() && $guardian->is($person)) {
+            throw new RuntimeException((string) __('people.guardianship.not_yourself'));
         }
     }
 

@@ -16,7 +16,7 @@ return [
     ],
     'guardianship' => [
         'title' => 'Legal guardian', 'since' => 'since',
-        'self' => 'A person cannot be its own legal guardian.', 'too_old' => 'The person is too old for a legal guardian.',
+        'self' => 'A person cannot be its own legal guardian.', 'not_yourself' => 'Only administrators can make themselves the legal guardian of a child.', 'too_old' => 'The person is too old for a legal guardian.',
         'circle' => 'This person is a child of the person.',
         'taken' => 'The child already has a legal guardian (:name). Every child has exactly one; only the administration changes it, on the page of the child.',
         'add' => 'Set the legal guardian', 'add_child' => 'Add child', 'end' => 'End guardianship',

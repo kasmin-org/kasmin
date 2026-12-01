@@ -112,7 +112,9 @@ guardian of Kim (born 2015), Sam (2016) and Lou (2017); Robin is the legal guard
 ## Changing the legal guardian
 
 Only the administration changes the legal guardian of a child – a legal guardian cannot pass a child on, and nobody can take
-it over in the portal. On the person page of the child, section *Legal guardian*: *Change the legal guardian*, choose the
+it over in the portal. Nobody but an **administrator** can make **itself** the legal guardian of a child – in the admin
+interface and in the import (with REST and MCP only administrators have tokens anyway): the legal guardian sees the safety sheet
+of the child in the portal, also without the right for safety data. In the portal a person still adds its own new child. On the person page of the child, section *Legal guardian*: *Change the legal guardian*, choose the
 new person, confirm. The same with REST `PUT /people/{id}/guardian` (`guardian` = id of the new legal guardian, scope
 `people:write`) and MCP `change_guardian`; both answer with the new legal guardian and the day it runs from.
 
@@ -142,6 +144,13 @@ instalments: the deposit was issued to Alex on 1 February, the balance is invoic
 The sibling discount counts the family on the first day of the event (1 August): Kim is then a child of Robin, so Robin's
 other children who take part count as siblings – Alex's children no longer do. If the event had already begun before the
 change, Kim would still count in Alex's family for that event.
+
+**An issued invoice stays exactly as it was issued.** The check of the invoices (*proposals of corrections*) compares an invoice
+issued before the event with the family on the **day it was issued**: a change of the legal guardian afterwards proposes no
+correction of it. Example: Alex has Kim and Sam; the balance is issued to Alex (Kim 350.00, Sam 330.00 with the sibling
+discount). The administration then changes Sam to Robin. Alex's invoice stays at 680.00 – no proposal; the next invoices count
+Sam in Robin's family. A cancellation, a new child or a new price still proposes a correction (if Sam cancels, Alex's invoice
+becomes 350.00).
 
 To keep the previous legal guardian reachable in an emergency, enter it as an emergency contact of the child (see below).
 

@@ -118,7 +118,10 @@ erziehungsberechtigt für Kim (geboren 2015), Sam (2016) und Lou (2017); Robin f
 ## Erziehungsberechtigte Person wechseln
 
 Nur die Verwaltung wechselt die erziehungsberechtigte Person eines Kindes – eine erziehungsberechtigte Person kann ein Kind
-nicht weitergeben, und niemand kann es im Portal übernehmen. Auf der Personenseite des Kindes, Abschnitt *Erziehungsberechtigte
+nicht weitergeben, und niemand kann es im Portal übernehmen. Niemand außer **Administrator:innen** kann **sich selbst** zur erziehungsberechtigten Person eines
+Kindes machen – in der Verwaltung und im Import (für REST und MCP haben ohnehin nur Administrator:innen Tokens): Die
+erziehungsberechtigte Person sieht das Sicherheitsblatt des Kindes im Portal, auch ohne Recht auf Sicherheitsdaten. Im Portal
+legt eine Person weiterhin ihr eigenes neues Kind an. Auf der Personenseite des Kindes, Abschnitt *Erziehungsberechtigte
 Person*: *Erziehungsberechtigte Person wechseln*, die neue Person wählen, bestätigen. Dasselbe mit REST
 `PUT /people/{id}/guardian` (`guardian` = ID der neuen erziehungsberechtigten Person, Scope `people:write`) und MCP
 `change_guardian`; beide antworten mit der neuen erziehungsberechtigten Person und dem Tag, ab dem sie gilt.
@@ -149,6 +152,13 @@ hat zwei Raten: Die Anzahlung ging am 1. Februar an Alex, die Restzahlung wird a
 Der Geschwisterrabatt zählt die Familie am ersten Tag der Veranstaltung (1. August): Kim ist dann ein Kind von Robin, also
 zählen Robins andere teilnehmende Kinder als Geschwister – Alex' Kinder nicht mehr. Hätte die Veranstaltung schon vor dem
 Wechsel begonnen, zählte Kim für diese Veranstaltung noch zur Familie von Alex.
+
+**Eine ausgestellte Rechnung bleibt genau so, wie sie ausgestellt wurde.** Die Rechnungsprüfung (*Korrekturvorschläge*)
+vergleicht eine vor der Veranstaltung ausgestellte Rechnung mit der Familie am **Tag der Ausstellung**: Ein späterer Wechsel der
+erziehungsberechtigten Person schlägt keine Korrektur vor. Beispiel: Alex hat Kim und Sam; die Restzahlung ist an Alex
+ausgestellt (Kim 350,00, Sam 330,00 mit Geschwisterrabatt). Danach wechselt die Verwaltung Sam zu Robin. Alex' Rechnung bleibt
+bei 680,00 – kein Vorschlag; die nächsten Rechnungen zählen Sam zur Familie von Robin. Eine Stornierung, ein neues Kind oder ein
+neuer Preis schlägt weiterhin eine Korrektur vor (storniert Sam, wird Alex' Rechnung 350,00).
 
 Damit die bisherige Person im Notfall erreichbar bleibt, sie als Notfallkontakt des Kindes eintragen (siehe unten).
 

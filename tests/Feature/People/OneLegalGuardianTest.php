@@ -241,6 +241,48 @@ class OneLegalGuardianTest extends TestCase
         $this->assertSame(1, $kim->emergencyContacts()->count());
     }
 
+    /**
+     * Nobody but an administrator makes itself the legal guardian of a child (it would see the safety sheet in the portal):
+     * the admin interface, REST and MCP alike. In the portal a person still adds its own new child.
+     */
+    public function test_only_administrators_make_themselves_the_legal_guardian_of_a_child(): void
+    {
+        $board = $this->person('Board', null, 'board@example.org');
+        $board->roleAssignments()->create(['role_id' => Role::query()->where('key', 'board')->value('id')]);
+        $board = Person::query()->findOrFail($board->id);
+        [$alex, $kim, $sam] = [$this->person('Alex'), $this->person('Kim', '2015-01-01'), $this->person('Sam', '2016-01-01')];
+        $this->link($kim, $alex);
+        $message = __('people.guardianship.not_yourself');
+        $admin = $this->person('Admin', null, 'admin@example.org');
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        $admin = Person::query()->findOrFail($admin->id);
+
+        $this->actingAs($board);
+        $this->refused(fn () => app(Guardianships::class)->add($sam, $board, 'admin'), $message);
+        $this->refused(fn () => app(Guardianships::class)->change($kim, $board, 'admin'), $message);
+        $this->assertTrue(app(Guardianships::class)->change($kim, $this->person('Robin'), 'admin'), 'somebody else: yes');
+
+        // REST and MCP: only administrators have usable tokens (a token of somebody else is refused), so the same rule holds
+        // there – an administrator may make itself the legal guardian, through REST as through MCP.
+        $this->withToken(ApiToken::issue($board, 'test', ['people:read', 'people:write'])['plain'])
+            ->putJson('/api/v1/people/'.$kim->public_id.'/guardian', ['guardian' => $board->public_id])->assertUnauthorized();
+        $this->assertNotSame($board->id, Guardianships::guardianId($kim->id));
+        $this->withToken(ApiToken::issue($admin, 'test', ['people:read', 'people:write'])['plain'])
+            ->postJson('/api/v1/people/'.$sam->public_id.'/guardians', ['guardian' => $admin->public_id])->assertCreated();
+        Settings::set('ai_processing', 'all');
+        $mcp = ApiToken::issue($admin, 'assistant', ['people:read', 'people:write'], true)['plain'];
+        $answer = (string) $this->withToken($mcp)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'change_guardian', 'arguments' => ['person' => $kim->public_id, 'guardian' => $admin->public_id]]])->json('result.content.0.text');
+        $this->assertStringContainsString('"id":"'.$admin->public_id.'"', $answer);
+        $this->assertSame($admin->id, Guardianships::guardianId($kim->id));
+        // In the admin interface too.
+        $this->actingAs($admin);
+        $this->assertTrue(app(Guardianships::class)->add($this->person('Max', '2017-01-01'), $admin, 'admin'));
+        // The portal: a person adds its own new child (source "portal").
+        $this->actingAs($board);
+        $this->assertTrue(app(Guardianships::class)->add($this->person('Lou', '2018-01-01'), $board, 'portal'));
+    }
+
     public function test_rest_rules_for_the_legal_guardian_and_emergency_contacts(): void
     {
         [$alex, $robin] = [$this->person('Alex'), $this->person('Robin')];

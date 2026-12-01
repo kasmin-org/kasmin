@@ -10,11 +10,11 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Audit\Audit;
 use App\Support\Mail\Notifier;
+use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
 use App\Support\Webhooks\Webhooks;
 use Closure;
 use Illuminate\Support\Collection;
-use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
 use InvalidArgumentException;
 
@@ -331,34 +331,6 @@ class Forms
         return $response;
     }
 
-    /**
-     * Legal guardians of a child in the order of the emergency contacts (SF10).
-     *
-     * @return list<Person>
-     */
-    public function orderedGuardians(Person $child): array
-    {
-        return array_values($child->guardians()->get()->sortBy(fn (Person $g) => [$g->getRelationValue('pivot')?->getAttribute('emergency_sort') ?? PHP_INT_MAX, $g->id])->all());
-    }
-
-    /**
-     * Sets the order of the legal guardians as emergency contacts of a child.
-     *
-     * @param  array<string, int>  $order  public id of the legal guardian => position
-     */
-    public function orderGuardians(Person $child, array $order): void
-    {
-        if ($order === []) {
-            return;
-        }
-        $position = 0;
-        $guardians = collect($this->orderedGuardians($child))->sortBy(fn (Person $g) => $order[$g->public_id] ?? PHP_INT_MAX)->values();
-        foreach ($guardians as $guardian) {
-            DB::table('guardianships')->where('child_id', $child->id)->where('guardian_id', $guardian->id)->update(['emergency_sort' => ++$position, 'updated_at' => now()]);
-        }
-        Audit::record('person.emergency_order', $child, null, ['order' => $guardians->pluck('id')->all()]);
-    }
-
     public function logView(Form $form, Person $person): void
     {
         if ($form->fields->contains(fn (FormField $f) => $f->isConfidential())) {
@@ -367,28 +339,29 @@ class Forms
     }
 
     /**
-     * Emergency contacts of a person (SF10, SF11, R2): the legal guardians first (automatically, with their phone numbers,
-     * in their order), then the further contacts of the person itself, then those its legal guardians entered (they apply
-     * to their children). A contact entered twice appears once.
+     * Emergency contacts of a person (SF10, SF11, P38): its legal guardian first (automatically, with its phone numbers),
+     * then the further contacts of the person itself (e.g. the second parent, with phone and e-mail), then those its legal
+     * guardian entered (they apply to its children). A contact entered twice appears once.
      *
-     * @return list<array{name: string, relation: string, phone: string, note: string}>
+     * @return list<array{name: string, relation: string, phone: string, email: string, note: string}>
      */
     public function emergencyContacts(Person $person): array
     {
         $contacts = [];
-        $guardians = $person->guardians()->with(['contactPoints', 'emergencyContacts'])->get()->sortBy(fn (Person $g) => [$g->getRelationValue('pivot')?->getAttribute('emergency_sort') ?? PHP_INT_MAX, $g->id]);
-        foreach ($guardians as $guardian) {
+        $guardian = Guardianships::guardianOf($person);
+        $guardian?->loadMissing(['contactPoints', 'emergencyContacts']);
+        if ($guardian !== null) {
             $phones = $guardian->contactPoints->where('type', 'phone')->sortByDesc('is_primary')->pluck('value')->implode(', ');
-            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'note' => ''];
+            $contacts[] = ['name' => $guardian->fullName(), 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phones, 'email' => (string) $guardian->primaryEmail(), 'note' => ''];
         }
         $seen = [];
-        foreach ([...$person->emergencyContacts()->get()->all(), ...$guardians->flatMap(fn (Person $g) => $g->emergencyContacts)->all()] as $contact) {
+        foreach ([...$person->emergencyContacts()->get()->all(), ...($guardian?->emergencyContacts->all() ?? [])] as $contact) {
             $key = mb_strtolower(trim($contact->name)).'|'.preg_replace('/\D/', '', $contact->phone);
             if (isset($seen[$key])) {
                 continue;
             }
             $seen[$key] = true;
-            $contacts[] = ['name' => $contact->name, 'relation' => (string) $contact->relation, 'phone' => $contact->phone, 'note' => (string) $contact->note];
+            $contacts[] = ['name' => $contact->name, 'relation' => (string) $contact->relation, 'phone' => $contact->phone, 'email' => (string) $contact->email, 'note' => (string) $contact->note];
         }
 
         return $contacts;

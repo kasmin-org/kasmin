@@ -9,8 +9,9 @@ use Illuminate\Support\Facades\DB;
 
 /**
  * Further emergency contacts of a person (R2, 0.34): they belong to the person who enters them and apply to that person
- * and to its children. The same for the portal, the person page, REST and MCP. The legal guardians of a child are its
- * emergency contacts anyway and are not entered here.
+ * and to its children. The same for the portal, the person page, REST and MCP. The legal guardian of a child is its
+ * emergency contact anyway and is not entered here; a second parent is (P38, 0.44): name, relation, phone and e-mail
+ * address, without access to the child.
  */
 class EmergencyContacts
 {
@@ -21,7 +22,7 @@ class EmergencyContacts
      * Replaces the further contacts of a person. Rows without name or phone are left out (the empty rows of the portal
      * form); REST and MCP refuse them before.
      *
-     * @param  array<int|string, mixed>  $contacts  each with name, relation, phone, note
+     * @param  array<int|string, mixed>  $contacts  each with name, relation, phone, email, note
      */
     public function replace(Person $person, array $contacts, string $source): int
     {
@@ -34,7 +35,7 @@ class EmergencyContacts
                 continue;
             }
             $rows[] = ['name' => mb_substr($name, 0, 120), 'relation' => ($r = trim((string) ($contact['relation'] ?? ''))) !== '' ? mb_substr($r, 0, 60) : null,
-                'phone' => mb_substr($phone, 0, 40), 'note' => ($n = trim((string) ($contact['note'] ?? ''))) !== '' ? mb_substr($n, 0, 250) : null];
+                'phone' => mb_substr($phone, 0, 40), 'email' => ($e = mb_strtolower(trim((string) ($contact['email'] ?? '')))) !== '' ? mb_substr($e, 0, 254) : null, 'note' => ($n = trim((string) ($contact['note'] ?? ''))) !== '' ? mb_substr($n, 0, 250) : null];
         }
         $rows = array_slice($rows, 0, self::MAX);
         DB::transaction(function () use ($person, $rows) {

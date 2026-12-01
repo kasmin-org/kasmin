@@ -13,7 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
 
 /**
- * People, legal guardians and who pays. Scopes: people:read, people:write.
+ * People and their legal guardian (P38: exactly one per child, who also pays). Scopes: people:read, people:write.
  */
 class PeopleController extends ApiController
 {
@@ -40,7 +40,7 @@ class PeopleController extends ApiController
         return response()->json(['data' => $page->getCollection()->map(fn (Person $p) => Presenter::person($p))->values(), 'meta' => ['total' => $page->total(), 'page' => $page->currentPage(), 'last_page' => $page->lastPage()]]);
     }
 
-    /** One person with address, contacts, legal guardians, paying legal guardian, children, groups and participations (no health data). */
+    /** One person with address, contacts, legal guardian (legal_guardian, null for none), children, groups and participations (no health data). */
     public function show(string $person): JsonResponse
     {
         $this->scope('people:read');
@@ -50,8 +50,8 @@ class PeopleController extends ApiController
     }
 
     /**
-     * Create a person (with address, legal guardians, groups) – the same fields as one import row. Recorded as an
-     * import batch with source "api", so it can be rolled back.
+     * Create a person (with address, legal guardian, groups) – the same fields as one import row; guardian2_… becomes an
+     * emergency contact of the child (P38). Recorded as an import batch with source "api", so it can be rolled back.
      */
     public function store(Request $request): JsonResponse
     {

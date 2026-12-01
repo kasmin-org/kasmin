@@ -96,39 +96,44 @@ class PortalFormController extends Controller
     }
 
     /**
-     * The own further emergency contacts (they apply to the person and its children, R2) and the order of the legal
-     * guardians on the safety sheet of each own child with more than one.
+     * The own further emergency contacts (they apply to the person and its children, R2) and those of each own child (P38:
+     * e.g. the second parent, who is an emergency contact of the child, without access).
      */
     public function emergencyContacts(Request $request): View
     {
         $person = $this->guardian($request);
-        $children = Children::used() ? $person->wards()->orderBy('first_name')->get() : collect();
+        $children = Children::used() ? $person->wards()->with('emergencyContacts')->orderBy('first_name')->get() : collect();
 
-        return view('portal.forms.emergency', [
-            'person' => $person, 'contacts' => $person->emergencyContacts()->get(),
-            'orders' => $children->mapWithKeys(fn (Person $c) => [$c->public_id => ['child' => $c, 'guardians' => $this->forms->orderedGuardians($c)]])->filter(fn (array $o) => count($o['guardians']) > 1)->all(),
-        ]);
+        return view('portal.forms.emergency', ['person' => $person, 'contacts' => $person->emergencyContacts()->get(), 'children' => $children]);
     }
 
     public function saveEmergencyContacts(Request $request): RedirectResponse
     {
         $person = $this->guardian($request);
-        $data = $request->validate([
-            'order' => ['nullable', 'array', 'max:50'],
-            'order.*' => ['array', 'max:10'],
-            'order.*.*' => ['integer', 'min:1', 'max:10'],
-            'contacts' => ['nullable', 'array', 'max:'.EmergencyContacts::MAX],
-            // A row is empty or has both: a name without a phone number was left out without a word before.
-            'contacts.*.name' => ['nullable', 'string', 'max:120', 'required_with:contacts.*.phone'],
-            'contacts.*.relation' => ['nullable', 'string', 'max:60'],
-            'contacts.*.phone' => ['nullable', 'string', 'max:40', 'required_with:contacts.*.name'],
-            'contacts.*.note' => ['nullable', 'string', 'max:250'],
-        ], [], ['contacts.*.name' => __('forms.contact_name'), 'contacts.*.phone' => __('forms.contact_phone'), 'contacts.*.note' => __('forms.contact_note')]);
+        // A row is empty or has name and phone (the e-mail address is optional): a name without a phone number was left out
+        // without a word before.
+        $rules = fn (string $base) => [
+            $base => ['nullable', 'array', 'max:'.EmergencyContacts::MAX],
+            $base.'.*.name' => ['nullable', 'string', 'max:120', 'required_with:'.$base.'.*.phone,'.$base.'.*.email'],
+            $base.'.*.relation' => ['nullable', 'string', 'max:60'],
+            $base.'.*.phone' => ['nullable', 'string', 'max:40', 'required_with:'.$base.'.*.name'],
+            $base.'.*.email' => ['nullable', 'email', 'max:254'],
+            $base.'.*.note' => ['nullable', 'string', 'max:250'],
+        ];
+        $names = fn (string $base) => [$base.'.*.name' => __('forms.contact_name'), $base.'.*.phone' => __('forms.contact_phone'), $base.'.*.email' => __('forms.contact_email'), $base.'.*.note' => __('forms.contact_note')];
+        $wards = Children::used() ? $person->wards()->get()->keyBy('public_id') : collect();
+        $all = $rules('contacts') + ['children' => ['nullable', 'array', 'max:50']];
+        $attributes = $names('contacts');
+        foreach ($wards->keys() as $child) {
+            $all += $rules('children.'.$child);
+            $attributes += $names('children.'.$child);
+        }
+        $data = $request->validate($all, [], $attributes);
         app(EmergencyContacts::class)->replace($person, (array) ($data['contacts'] ?? []), 'portal');
-        foreach ((array) ($data['order'] ?? []) as $child => $order) {
-            $model = $person->wards()->where('people.public_id', (string) $child)->first();
-            if ($model !== null) {
-                $this->forms->orderGuardians($model, array_map('intval', (array) $order));
+        foreach ((array) ($data['children'] ?? []) as $child => $contacts) {
+            $model = $wards->get((string) $child);
+            if ($model instanceof Person) {
+                app(EmergencyContacts::class)->replace($model, (array) $contacts, 'portal');
             }
         }
 

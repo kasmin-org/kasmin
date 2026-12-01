@@ -74,7 +74,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/people/{person}/guardians', [GuardiansController::class, 'index']);
     Route::post('/people/{person}/guardians', [GuardiansController::class, 'store']);
     Route::delete('/people/{person}/guardians/{guardian}', [GuardiansController::class, 'destroy']);
-    Route::put('/people/{person}/payer', [GuardiansController::class, 'payer']);
+    Route::put('/people/{person}/guardian', [GuardiansController::class, 'change']);
     Route::get('/people/{person}/emergency-contacts', [GuardiansController::class, 'emergencyContacts']);
     Route::put('/people/{person}/emergency-contacts', [GuardiansController::class, 'saveEmergencyContacts']);
     Route::get('/people/{person}/memberships', [MembershipsController::class, 'index']);

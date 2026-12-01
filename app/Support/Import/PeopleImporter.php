@@ -16,6 +16,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\Logins;
 use App\Support\Automations\Triggers;
 use App\Support\People\Children;
+use App\Support\People\EmergencyContacts;
 use App\Support\People\GroupMembers;
 use App\Support\People\Guardianships;
 use App\Support\People\PersonFields;
@@ -40,7 +41,8 @@ use RuntimeException;
  * phone, street, postal_code, city, country, family (rows of one family: recognises the same legal guardians without
  * e-mail address; families are not stored, R2), groups (comma-separated),
  * membership_type, membership_start, membership_end, guardian1_first_name, guardian1_last_name, guardian1_email,
- * guardian1_phone, guardian2_… (same), guardian1_name / guardian2_name (full name in one field), participations
+ * guardian1_phone (the legal guardian of the child, P38), guardian2_… (same; becomes an emergency contact of the child),
+ * guardian1_name / guardian2_name (full name in one field), participations
  * ("Event title:role:status;…"), custom fields as "field:<internal key, id or exact name>" (V8; an empty cell
  * leaves the value as it is) and postal_mail (yes/no: letters instead of mails, V10; empty: a new person without e-mail
  * address and without legal guardians gets letters, an existing one keeps what it has).
@@ -228,27 +230,25 @@ class PeopleImporter
         $forGroups = array_filter($fieldValues, fn (int|string $id) => (bool) ($this->customFields['#'.$id] ?? null)?->forGroups(), ARRAY_FILTER_USE_KEY);
         $this->importFields($person, array_diff_key($fieldValues, $forGroups));
 
-        $guardians = [];
-        foreach ([1, 2] as $n) {
-            if (! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])) {
-                $guardians[] = $this->guardian($row, $n);
-            }
-        }
-        $isChild = $guardians !== [];
+        // Exactly one legal guardian (P38): the first one of the row; a further one becomes an emergency contact of the
+        // child (name, phone, e-mail address), without access.
+        $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
+        $isChild = $given !== [];
         // The address of an adult is its login address (0.34), unless another person logs in with it already.
         $this->contacts($person, $isChild ? null : ($row['email'] ?? null), $row['phone'] ?? null, $isChild ? ['emergency'] : ['login', 'information', 'invoices']);
-        // The first legal guardian of the row pays for the child, unless it has a paying legal guardian already (R2).
-        foreach ($guardians as $guardian) {
+        if ($isChild) {
+            $guardian = $this->guardian($row, $given[0]);
             try {
                 app(Guardianships::class)->add($person, $guardian, 'import');
+                if ($address !== [] && $guardian->street === null && $guardian->city === null) {
+                    $this->recordUpdated($guardian);
+                    $guardian->forceFill($address)->save(); // not linked: the address of the row is not its address
+                }
             } catch (RuntimeException $e) {
                 $this->rowMessages[] = $guardian->fullName().': '.$e->getMessage();
-
-                continue; // not linked: the address of the row is not its address
             }
-            if ($address !== [] && $guardian->street === null && $guardian->city === null) {
-                $this->recordUpdated($guardian);
-                $guardian->forceFill($address)->save();
+            foreach (array_slice($given, 1) as $n) {
+                $this->secondParent($person, $row, $n);
             }
         }
         // By post (V10): as the row says; without a value suggested for a new person nobody else gets the mails of.
@@ -299,6 +299,25 @@ class PeopleImporter
         $this->contacts($person, $email ?: null, $row["guardian{$n}_phone"] ?? null, ['login', 'information', 'invoices']);
 
         return $this->guardians[$key] = $person;
+    }
+
+    /**
+     * A further legal guardian of the row (P38): an emergency contact of the child, once.
+     *
+     * @param  array<string, mixed>  $row
+     */
+    private function secondParent(Person $child, array $row, int $n): void
+    {
+        $first = trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? ''));
+        $name = mb_substr(trim($first.' '.(trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'])), 0, 120);
+        $phone = mb_substr(trim((string) ($row["guardian{$n}_phone"] ?? '')), 0, 40);
+        $email = Str::lower(trim((string) ($row["guardian{$n}_email"] ?? '')));
+        if ($first === '' || $child->emergencyContacts()->where('name', $name)->exists() || $child->emergencyContacts()->count() >= EmergencyContacts::MAX) {
+            return;
+        }
+        $contact = $child->emergencyContacts()->create(['name' => $name, 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phone,
+            'email' => $email !== '' ? mb_substr($email, 0, 254) : null, 'sort' => (int) $child->emergencyContacts()->max('sort') + 1]);
+        $this->recordCreated($contact);
     }
 
     /** @param  list<string>  $purposes */

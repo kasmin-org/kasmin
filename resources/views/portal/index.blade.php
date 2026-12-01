@@ -29,8 +29,6 @@
                         @if ($child->birth_date)
                             <p class="text-sm text-kasmin-700">{{ __('portal.age', ['age' => $child->ageAt()]) }}</p>
                         @endif
-                        <p class="text-sm text-kasmin-700">{{ __('portal.guardians') }}: {{ $child->guardians->map->fullName()->implode(', ') }}</p>
-                        @if (($payer = \App\Support\People\Guardianships::payerOf($child)) !== null && $child->guardians->count() > 1)<p class="text-sm text-kasmin-700">{{ __('portal.payer') }}: {{ $payer->fullName() }}</p>@endif
                         @if (in_array($sheets[$child->id] ?? null, ['missing', 'expired', 'confirmed'], true))<p class="mt-1 text-sm">{{ __('portal.sheet') }}: <strong>{{ __('forms.status.'.$sheets[$child->id]) }}</strong></p>@endif
                         @foreach ($child->participations()->with('event')->whereNotIn('status', ['cancelled', 'declined'])->get()->filter(fn ($p) => $p->visibleInPortal($person)) as $p)
                             <p class="mt-1 text-sm">{{ $p->event->title }}: <strong>{{ __('events.status.'.$p->status) }}</strong>@if ($p->status === 'waitlist') ({{ __('events.waitlist_position', ['position' => $p->waitlistPosition(), 'total' => $p->event->roles()->where('role_key', $p->role_key)->first()?->waitlistLength()]) }})@endif</p>
@@ -39,25 +37,6 @@
                 @endforeach
             </div>
             <a href="{{ route('portal.emergency') }}" class="mt-3 inline-block text-sm underline">{{ __('forms.emergency_contacts') }}</a>
-            @if ($invitable->isNotEmpty())
-                <details class="mt-2 text-sm" data-invite-guardian>
-                    <summary class="cursor-pointer underline">{{ __('portal.invite_guardian') }}</summary>
-                    <form method="post" action="{{ route('portal.guardian.invite') }}" class="mt-2 space-y-2">
-                        @csrf
-                        @if ($invitable->count() > 1)
-                            <fieldset class="space-y-1"><legend class="text-sm font-medium">{{ __('portal.invite_for') }}</legend>
-                                @foreach ($invitable as $child)<label class="flex items-center gap-2"><input type="checkbox" name="children[]" value="{{ $child->public_id }}" checked> {{ $child->fullName() }}</label>@endforeach
-                            </fieldset>
-                        @else
-                            <input type="hidden" name="children[]" value="{{ $invitable->first()->public_id }}">
-                        @endif
-                        <input name="first_name" required maxlength="120" placeholder="{{ __('admin.person.first_name') }}" aria-label="{{ __('admin.person.first_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3">
-                        <input name="last_name" required maxlength="120" placeholder="{{ __('admin.person.last_name') }}" aria-label="{{ __('admin.person.last_name') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3">
-                        <input type="email" name="email" required maxlength="254" placeholder="{{ __('auth_link.email') }}" aria-label="{{ __('auth_link.email') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-3">
-                        <button class="rounded-lg bg-white px-4 py-2 font-semibold ring-1 ring-kasmin-200">{{ __('public.invite') }}</button>
-                    </form>
-                </details>
-            @endif
         </section>
     @elseif (auth()->user()?->isAdministrative())
         <p class="mb-2">{{ __('portal.no_family_admin') }}</p>

@@ -7,8 +7,7 @@
 @endphp
 <div class="text-sm" data-person-overview>
     @if (\App\Support\People\Children::used())
-        <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.person.guardians') }}</div><div style="{{ $dd }}">{!! $links($o['guardians']) ?: '–' !!}</div></div>
-        @if ($o['payer'])<div style="{{ $row }}"><div style="{{ $dt }}">{{ __('people.payer.label') }}</div><div style="{{ $dd }}">{!! $links([$o['payer']]) !!}</div></div>@endif
+        <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('people.guardianship.title') }}</div><div style="{{ $dd }}">{!! $links($o['guardians']) ?: '–' !!}</div></div>
         <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.person.children') }}</div><div style="{{ $dd }}">{!! $links($o['children']) ?: '–' !!}</div></div>
     @endif
     <div style="{{ $row }}"><div style="{{ $dt }}">{{ __('admin.overview.roles') }}</div><div style="{{ $dd }}">{{ collect($o['roles'])->map(fn ($r) => \App\Models\Role::query()->where('key', $r)->first()?->label() ?? $r)->implode(', ') ?: '–' }}</div></div>

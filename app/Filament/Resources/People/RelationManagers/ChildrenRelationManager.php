@@ -16,8 +16,8 @@ use Illuminate\Database\Eloquent\Model;
 use RuntimeException;
 
 /**
- * Children of a legal guardian (R2): link an existing person as child, end a guardianship. Who pays for a child is chosen
- * on the page of the child. Hidden without children and legal guardians (V6).
+ * Children of a legal guardian (P38): link an existing person without a legal guardian as child, end a guardianship. A child
+ * that has another legal guardian is changed on the page of the child. Hidden without children and legal guardians (V6).
  */
 class ChildrenRelationManager extends RelationManager
 {
@@ -52,7 +52,6 @@ class ChildrenRelationManager extends RelationManager
             TextColumn::make('last_name')->label(__('lists.name'))->formatStateUsing(fn (Person $record) => $record->fullName())
                 ->url(fn (Person $record) => url('/admin/people/'.$record->id)),
             TextColumn::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–'),
-            TextColumn::make('payer')->label(__('people.payer.label'))->state(fn (Person $record) => Guardianships::payerOf($record)?->fullName())->placeholder('–'),
         ])->headerActions([
             Action::make('add_child')->label(__('people.guardianship.add_child'))->icon('heroicon-o-user-plus')
                 ->visible(fn () => Permissions::current('people', 'edit'))

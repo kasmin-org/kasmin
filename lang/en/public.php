@@ -26,4 +26,11 @@ return [
     'signup_active_hint' => 'Only while this form is switched on and open can families sign up themselves; then the start page also shows “Sign up for the first time”.',
     'signup_group_hint' => 'The person who signs up joins this group after the confirmation.',
     'on_start_page' => 'Show on the start page', 'no_signup_title' => 'Sign-up not possible at the moment', 'no_signup' => 'At the moment new families cannot sign up themselves. Please contact us directly.',
+    // Minimum age of a public form (B1, 0.44).
+    'min_age' => 'Minimum age', 'years' => 'years', 'from_age' => 'from :age', 'everybody' => 'everybody',
+    'min_age_help' => 'Younger people are not taken; their legal guardian registers them in the portal. Forms without a date of birth (newsletter, sign-up) ask for a tick “I am at least … years old”. 0: everybody.',
+    'min_age_hint' => 'This form is for people aged :age or older. Children are registered by their legal guardian in the portal.',
+    'too_young' => 'This form is for people aged :age or older. Please let your legal guardian register you.',
+    'too_young_link' => 'To the login of the portal (for your legal guardian)',
+    'age_confirmation' => 'I am at least :age years old.',
 ];

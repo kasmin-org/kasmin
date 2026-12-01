@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('save_emergency_contacts')]
-#[Description('Replaces the further emergency contacts a person entered (at most 10; an empty list removes them). They apply to the person and to its children; the legal guardians of a child are its emergency contacts anyway and are not entered here. Safety data: also needs health:write and the switch "Health and safety data" of the token, and is refused while the organisation does not allow AI processing of all data.')]
+#[Description('Replaces the further emergency contacts a person entered (at most 10; an empty list removes them). They apply to the person and to its children; the legal guardian of a child is its emergency contact anyway and is not entered here, a second parent is (name, relation, phone, optional email). Safety data: also needs health:write and the switch "Health and safety data" of the token, and is refused while the organisation does not allow AI processing of all data.')]
 class SaveEmergencyContacts extends ApiTool
 {
     public const ENDPOINT = ['PUT', '/people/{person}/emergency-contacts'];
@@ -33,7 +33,7 @@ class SaveEmergencyContacts extends ApiTool
         return [
             'person' => $schema->string()->description('person id')->required(),
             'contacts' => $schema->array()->items($schema->object([
-                'name' => $schema->string()->required(), 'relation' => $schema->string(), 'phone' => $schema->string()->required(), 'note' => $schema->string(),
+                'name' => $schema->string()->required(), 'relation' => $schema->string(), 'phone' => $schema->string()->required(), 'email' => $schema->string(), 'note' => $schema->string(),
             ]))->description('the further contacts in their order')->required(),
         ];
     }

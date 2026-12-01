@@ -23,10 +23,9 @@ class PersonInfolist
                 TextEntry::make('first_name')->label(__('admin.person.first_name')),
                 TextEntry::make('last_name')->label(__('admin.person.last_name')),
                 TextEntry::make('birth_date')->label(__('admin.person.birth_date'))->date()->placeholder('–'),
-                TextEntry::make('guardians.last_name')->label(__('admin.person.guardians'))->visible(fn () => Children::used())
-                    ->formatStateUsing(fn ($state, Person $record) => $record->guardians->map->fullName()->implode(', '))->placeholder('–'),
-                TextEntry::make('payer')->label(__('people.payer.label'))->visible(fn (Person $record) => Children::used() && $record->guardians->isNotEmpty())
-                    ->state(fn (Person $record) => Guardianships::payerOf($record)?->fullName())->placeholder('–'),
+                // P38: exactly one legal guardian, who also pays for the child.
+                TextEntry::make('legal_guardian')->label(__('people.guardianship.title'))->visible(fn () => Children::used())
+                    ->state(fn (Person $record) => Guardianships::guardianOf($record)?->fullName())->placeholder('–'),
                 TextEntry::make('address')->label(__('admin.person.address'))->state(fn (Person $record) => $record->addressLines() ?: null)->placeholder('–')
                     ->formatStateUsing(fn (?string $state) => nl2br(e((string) $state)))->html(),
                 TextEntry::make('contactPoints.value')->label(__('admin.person.section_contacts'))->listWithLineBreaks()->placeholder('–'),
@@ -64,7 +63,7 @@ class PersonInfolist
             ->state(__('forms.status.'.$forms->status($form, $person)).($current?->confirmed_at ? ' · '.$current->confirmed_at->isoFormat('LL') : ''))];
         if ($form->family_emergency_contacts) {
             $entries[] = TextEntry::make('emergency_'.$form->key)->label(__('forms.emergency_contacts'))->listWithLineBreaks()
-                ->state(array_map(fn ($c) => $c['name'].' ('.$c['relation'].') '.$c['phone'], $forms->emergencyContacts($person)));
+                ->state(array_map(fn ($c) => $c['name'].' ('.$c['relation'].') '.($c['phone'] !== '' ? $c['phone'] : $c['email']), $forms->emergencyContacts($person)));
         }
         foreach ($form->fields as $field) {
             $entries[] = TextEntry::make('f_'.$form->key.'_'.$field->key)->label($field->labelText())->placeholder('–')

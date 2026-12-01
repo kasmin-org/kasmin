@@ -12,6 +12,7 @@ use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
 use App\Support\Auth\ProofOfWork;
+use App\Support\Events\PublicForms;
 use App\Support\Language;
 use App\Support\Mail\Newsletter;
 use App\Support\Mail\Notifier;
@@ -42,12 +43,13 @@ class SignUps
             return redirect()->route('login.code');
         }
         abort_unless($form->state() === 'open', 403);
+        // The minimum age of the form (B1): the form has no date of birth, so a tick confirms it.
         $data = $request->validate([
             'first_name' => ['required', 'string', 'max:120'],
             'last_name' => ['required', 'string', 'max:120'],
             'email' => ['required', 'email', 'max:254'],
             'privacy' => ['accepted'],
-        ]);
+        ] + (PublicForms::asksAgeConfirmation($form) ? ['age_confirmed' => ['accepted']] : []), ['age_confirmed.accepted' => PublicForms::tooYoungMessage($form)]);
         if (! ProofOfWork::valid($request->input('pow'))) {
             return back()->withInput()->withErrors(['pow' => __('public.check_failed')]);
         }

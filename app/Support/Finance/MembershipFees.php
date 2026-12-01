@@ -111,9 +111,9 @@ class MembershipFees
         return $first === null || (int) $first === (int) $membership->id;
     }
 
-    /** The paying legal guardian of a member who has legal guardians, else the member. */
+    /** The legal guardian of a member who has one (P38), else the member. */
     private function payer(Person $person): Person
     {
-        return Guardianships::payerOf($person) ?? $person;
+        return Guardianships::guardianOf($person) ?? $person;
     }
 }

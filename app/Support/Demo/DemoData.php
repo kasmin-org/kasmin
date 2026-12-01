@@ -82,10 +82,12 @@ class DemoData
             }
             foreach (range(1, $this->faker->numberBetween(1, 3)) as $c) {
                 $child = $this->person($lastName, $this->faker->dateTimeBetween('-15 years', '-7 years'), $locale);
-                // The first legal guardian pays (R2).
-                $child->forceFill($address + ['payer_id' => $guardians[0]->id])->save();
-                foreach ($guardians as $guardian) {
-                    $child->guardians()->attach($guardian->id);
+                $child->forceFill($address)->save();
+                // Exactly one legal guardian (P38), who also pays; a second parent is an emergency contact of the child.
+                $child->guardians()->attach($guardians[0]->id);
+                foreach (array_slice($guardians, 1) as $sort => $other) {
+                    $child->emergencyContacts()->create(['name' => $other->fullName(), 'relation' => $locale === 'en' ? 'legal guardian' : 'erziehungsberechtigt',
+                        'phone' => (string) $other->contactPoints()->where('type', 'phone')->value('value'), 'email' => $other->primaryEmail(), 'sort' => $sort]);
                 }
                 if (isset($types['child'])) {
                     $child->memberships()->create(['membership_type_id' => $types['child'], 'starts_on' => now()->subYears($this->faker->numberBetween(0, 4))->startOfYear()]);

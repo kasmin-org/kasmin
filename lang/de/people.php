@@ -3,7 +3,8 @@
 return [
     'timeline' => 'Verlauf', 'timeline_type' => 'Anzeigen', 'timeline_all' => 'Alles', 'timeline_types' => ['registration' => 'Anmeldungen', 'group' => 'Gruppen', 'mail' => 'Mails', 'finance' => 'Rechnungen und Zahlungen', 'form' => 'Formulare', 'login' => 'Zugänge', 'data' => 'Datenänderungen'], 'timeline_joined' => 'Zu :group hinzugefügt (:source)', 'timeline_left' => ':group verlassen', 'timeline_paid' => ':amount bezahlt für :number', 'login_link' => 'Anmeldelink senden', 'login_link_sent' => 'Anmeldelink gesendet.',
     'duplicates' => 'Doppelte Einträge', 'no_duplicates' => 'Keine wahrscheinlichen Doppelten.', 'merge' => 'Zusammenführen', 'different' => 'Verschiedene Personen', 'keep' => 'Diesen Eintrag behalten', 'merged' => 'Zusammengeführt.',
-    'merge_hint' => 'Alles vom anderen Eintrag wechselt zum behaltenen: Erziehungsberechtigte und Kinder, Notfallkontakte, Anmeldungen, Rechnungen, Mails, Formulare. Das kann nicht rückgängig gemacht werden.',
+    'merge_hint' => 'Alles vom anderen Eintrag wechselt zum behaltenen: die erziehungsberechtigte Person und Kinder, Notfallkontakte, Anmeldungen, Rechnungen, Mails, Formulare. Das kann nicht rückgängig gemacht werden.',
+    'merge_guardians' => 'Beide Einträge haben eine unterschiedliche erziehungsberechtigte Person. Jedes Kind hat genau eine: bitte zuerst bei einem Eintrag die Erziehungsberechtigung beenden oder wechseln.',
     'merge_login_hint' => 'Seine E-Mail-Adressen kommen ohne die Verwendung „Anmeldung“ mit: Meldet sich die Person mit einer davon an, diese Verwendung wieder setzen (Formular der Person).', 'merge_roles' => 'Der andere Eintrag hat Verwaltungsrollen. Bitte zuerst entfernen, damit ein Zusammenführen nie mehr Rechte gibt.', 'merge_invoiced' => 'Beide Einträge haben eine verrechnete Anmeldung zur selben Veranstaltung. Bitte zuerst eine stornieren.',
     'reasons' => ['name_birth' => 'Gleicher Name und gleiches Geburtsdatum', 'name' => 'Gleicher Name', 'sound_birth' => 'Ähnlicher Name, gleiches Geburtsdatum', 'mail' => 'Gleiche E-Mail-Adresse, ähnlicher Vorname'],
     'children_switch' => [
@@ -14,13 +15,18 @@ return [
         'off' => 'Kinder und Erziehungsberechtigte werden nicht verwendet (globale Einstellungen).',
     ],
     'guardianship' => [
-        'self' => 'Eine Person kann nicht ihre eigene erziehungsberechtigte Person sein.', 'too_old' => 'Die Person ist zu alt für Erziehungsberechtigte.',
-        'circle' => 'Diese Person ist ein Kind der Person.', 'full' => 'Das Kind hat schon :max Erziehungsberechtigte, die Höchstzahl (Administration → Organisation).',
-        'add' => 'Erziehungsberechtigte Person hinzufügen', 'add_child' => 'Kind hinzufügen', 'end' => 'Erziehungsberechtigung beenden', 'end_hint' => 'Endet heute. Beide bleiben als Personen erhalten; hat diese Person für das Kind gezahlt, zahlt die nächste.',
-        'none' => 'Keine Erziehungsberechtigten.', 'no_children' => 'Keine Kinder.',
+        'title' => 'Erziehungsberechtigte Person', 'since' => 'seit',
+        'self' => 'Eine Person kann nicht ihre eigene erziehungsberechtigte Person sein.', 'too_old' => 'Die Person ist zu alt für eine erziehungsberechtigte Person.',
+        'circle' => 'Diese Person ist ein Kind der Person.',
+        'taken' => 'Das Kind hat schon eine erziehungsberechtigte Person (:name). Jedes Kind hat genau eine; wechseln kann sie nur die Verwaltung auf der Seite des Kindes.',
+        'add' => 'Erziehungsberechtigte Person festlegen', 'add_child' => 'Kind hinzufügen', 'end' => 'Erziehungsberechtigung beenden',
+        'end_hint' => 'Endet heute. Beide bleiben als Personen erhalten; das Kind zahlt dann selbst, bis es wieder eine erziehungsberechtigte Person bekommt.',
+        'change' => 'Erziehungsberechtigte Person wechseln',
+        'change_hint' => 'Die bisherige Erziehungsberechtigung endet gestern, die neue gilt ab heute. Das Kind und seine künftigen Rechnungen gehen an die neue Person; bereits ausgestellte Rechnungen bleiben bei der bisherigen. Der Wechsel steht im Audit-Protokoll. Den zweiten Elternteil tragen Sie als Notfallkontakt des Kindes ein.',
+        'none' => 'Keine erziehungsberechtigte Person.', 'no_children' => 'Keine Kinder.',
     ],
-    'payer' => ['label' => 'Zahlt', 'make' => 'Zahlt ab jetzt', 'not_a_guardian' => 'Nur eine erziehungsberechtigte Person des Kindes kann für es zahlen.', 'credit_of' => 'Guthaben von'],
-    'emergency' => ['singular' => 'Notfallkontakt', 'plural' => 'Notfallkontakte', 'add' => 'Notfallkontakt hinzufügen', 'none' => 'Keine weiteren Notfallkontakte.', 'hint' => 'Die Erziehungsberechtigten sind ohnehin Notfallkontakte ihrer Kinder. Weitere Kontakte gelten für die Person und für ihre Kinder.'],
+    'payer' => ['credit_of' => 'Guthaben von'],
+    'emergency' => ['singular' => 'Notfallkontakt', 'plural' => 'Notfallkontakte', 'add' => 'Notfallkontakt hinzufügen', 'none' => 'Keine weiteren Notfallkontakte.', 'hint' => 'Die erziehungsberechtigte Person ist ohnehin Notfallkontakt ihrer Kinder. Weitere Kontakte (z. B. der zweite Elternteil) gelten für die Person und für ihre Kinder.'],
     'revoke_links' => 'Links in Mails ungültig machen', 'revoke_links_hint' => 'Alle Links in bisherigen Mails an diese Person werden ungültig (z. B. wenn eine Mail weitergeleitet wurde). Die Person kann sich jederzeit neu anmelden.',
     // Die Anmeldung einer Person (0.34): wer sich anmelden darf, die Notfall-Sperre (V17), Kinder vor dem Mindestalter (R26).
     'login' => [

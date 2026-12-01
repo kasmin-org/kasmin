@@ -24,7 +24,6 @@ class Overview
         return [
             'guardians' => $person->guardians()->get()->map($link)->all(),
             'children' => $person->wards()->get()->map($link)->all(),
-            'payer' => Children::used() && ($payer = Guardianships::payerOf($person)) !== null ? $link($payer) : null,
             'events' => ! Permissions::allows($viewer, 'events') ? null : $person->participations()->with('event.roles')->get()->filter(fn ($p) => $p->event !== null)->sortByDesc(fn ($p) => $p->event?->starts_at)
                 ->map(fn ($p) => ['title' => (string) $p->event?->title, 'role' => $p->roleName(), 'status' => $p->status,
                     'url' => Permissions::allowsEvent($viewer, $p->event_id, 'edit') ? url('/admin/events/'.$p->event_id.'/edit') : null])->values()->all(),

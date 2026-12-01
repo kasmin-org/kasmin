@@ -11,6 +11,7 @@ use App\Models\Form;
 use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\PublicForm;
+use App\Support\Events\PublicForms;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -93,10 +94,13 @@ class PublicFormResource extends Resource
             DateTimePicker::make('opens_at')->label(__('public.opens_at'))->seconds(false),
             DateTimePicker::make('closes_at')->label(__('public.closes_at'))->seconds(false)->after('opens_at'),
             Toggle::make('ask_newsletter')->label(__('public.ask_newsletter'))->visible($is('event', 'application', 'signup')),
-            // The address of the person (V9): it becomes the address of the person; minors name a legal guardian anyway.
+            // The address of the person (V9): it becomes the address of the person.
             Select::make('ask_address')->label(__('public_minors.ask_address'))->helperText(__('public_minors.ask_address_hint'))->visible($is('event', 'application'))
                 ->options(['no' => __('public_minors.address.no'), 'optional' => __('public_minors.address.optional'), 'required' => __('public_minors.address.required')])
                 ->default('no')->selectablePlaceholder(false),
+            // The minimum age (B1): younger people are not taken; their legal guardian registers them in the portal.
+            TextInput::make('min_age')->label(__('public.min_age'))->helperText(__('public.min_age_help'))->numeric()->integer()->minValue(0)->maxValue(99)->required()
+                ->default(fn () => PublicForms::defaultMinimumAge())->suffix(__('public.years')),
             Toggle::make('active')->label(__('admin.form.active'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_active_hint') : null),
             Toggle::make('on_start_page')->label(__('public.on_start_page'))->visible(fn ($get) => $get('kind') !== 'signup'),
         ]);
@@ -127,6 +131,7 @@ class PublicFormResource extends Resource
         return $table->columns([
             TextColumn::make('title')->label(__('public.title'))->state(fn (PublicForm $record) => $record->titleText())->description(fn (PublicForm $record) => $record->url()),
             TextColumn::make('kind')->label(__('public.kind'))->formatStateUsing(fn (string $state) => __('public.kinds.'.$state))->badge(),
+            TextColumn::make('min_age')->label(__('public.min_age'))->formatStateUsing(fn ($state) => (int) $state > 0 ? __('public.from_age', ['age' => (int) $state]) : __('public.everybody')),
             IconColumn::make('active')->label(__('admin.form.active'))->boolean(),
         ])->recordActions([
             Action::make('open')->label(__('public.open_page'))->icon('heroicon-o-arrow-top-right-on-square')->url(fn (PublicForm $record) => route('public.form', $record->slug), true)->visible(fn (PublicForm $record) => $record->active),

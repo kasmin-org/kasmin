@@ -26,4 +26,11 @@ return [
     'signup_active_hint' => 'Nur wenn dieses Formular eingeschaltet und offen ist, können sich Familien selbst registrieren; dann zeigt auch die Startseite „Zum ersten Mal registrieren“.',
     'signup_group_hint' => 'Die Person, die sich registriert, kommt nach der Bestätigung in diese Gruppe.',
     'on_start_page' => 'Auf der Startseite zeigen', 'no_signup_title' => 'Registrierung derzeit nicht möglich', 'no_signup' => 'Derzeit können sich keine neuen Familien selbst registrieren. Bitte wenden Sie sich direkt an uns.',
+    // Mindestalter eines öffentlichen Formulars (B1, 0.44).
+    'min_age' => 'Mindestalter', 'years' => 'Jahre', 'from_age' => 'ab :age', 'everybody' => 'alle',
+    'min_age_help' => 'Wer jünger ist, wird nicht angenommen; die erziehungsberechtigte Person meldet im Portal an. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
+    'min_age_hint' => 'Dieses Formular ist für Personen ab :age Jahren. Kinder meldet ihre erziehungsberechtigte Person im Portal an.',
+    'too_young' => 'Dieses Formular ist für Personen ab :age Jahren. Bitte lass dich von deiner erziehungsberechtigten Person anmelden.',
+    'too_young_link' => 'Zur Anmeldung im Portal (für deine erziehungsberechtigte Person)',
+    'age_confirmation' => 'Ich bin mindestens :age Jahre alt.',
 ];

@@ -91,6 +91,12 @@ class Duplicates
         if ($both->isNotEmpty() && DB::table('invoice_lines')->whereIn('participation_id', $both)->exists()) {
             throw new RuntimeException(__('people.merge_invoiced'));
         }
+        // Exactly one legal guardian per child (P38): two records of a child with different legal guardians are not merged;
+        // the administration first changes or ends one of the guardianships.
+        $guardians = array_filter([Guardianships::guardianId($keep->id), Guardianships::guardianId($duplicate->id)]);
+        if (count(array_unique($guardians)) > 1) {
+            throw new RuntimeException(__('people.merge_guardians'));
+        }
         DB::transaction(function () use ($keep, $duplicate, $fields) {
             $snapshot = array_intersect_key($duplicate->getAttributes(), array_flip([...self::FIELDS, 'id', 'public_id']));
             app(PersonFields::class)->beforeMerge($keep, $duplicate); // own fields: the kept person's value wins
@@ -119,7 +125,6 @@ class Duplicates
                 }
             }
             DB::table('guardianships')->whereColumn('guardian_id', 'child_id')->delete();
-            DB::table('people')->whereColumn('payer_id', 'id')->update(['payer_id' => null]);
             // The address: the kept person's, otherwise the duplicate's (R2).
             if (! $keep->hasAddress() && $duplicate->hasAddress()) {
                 $keep->forceFill(['street' => $duplicate->street, 'postal_code' => $duplicate->postal_code, 'city' => $duplicate->city, 'country' => $duplicate->country]);

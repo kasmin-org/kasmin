@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\People;
 
+use App\Filament\Support\PeopleBulkActions;
 use App\Http\Controllers\Api\PersonFieldsController;
 use App\Mcp\Tools\AssignPersonNumbers;
 use App\Models\ApiToken;
@@ -318,5 +319,17 @@ class PersonFieldGroupsReviewTest extends TestCase
             $this->assertNotEmpty(array_filter($locked, fn (string $q) => str_contains($q, 'people')), 'the person is locked');
             $this->assertNotEmpty(array_filter($locked, fn (string $q) => str_contains($q, 'person_field_values')), 'its number is read under the lock');
         }
+    }
+
+    /** Review after 0.43.0: the bulk action "Remove from group" ends the membership like leave() – it is no longer the running one. */
+    public function test_the_bulk_removal_ends_the_running_membership(): void
+    {
+        $ann = Person::factory()->create();
+        GroupMembers::join($this->team, $ann->id, 'manual');
+        PeopleBulkActions::removeFromGroup($this->team->id, [$ann->id]);
+        $row = DB::table('group_memberships')->where('person_id', $ann->id)->sole();
+        $this->assertSame((int) $row->id, (int) $row->ended_id, 'ended: not the running membership any more');
+        $this->assertTrue(GroupMembers::join($this->team, $ann->id, 'manual'), 'joins again');
+        $this->assertSame(1, DB::table('group_memberships')->where('person_id', $ann->id)->where('ended_id', 0)->count());
     }
 }

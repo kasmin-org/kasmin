@@ -204,6 +204,28 @@ class PayersTest extends TestCase
         $this->assertSame(['Alex' => ['Kim' => 35000], 'Robin' => ['Lou' => 33000, 'Sam' => 35000]], $this->billed('balance'));
     }
 
+    /**
+     * Issued invoices stay as they were issued: a change of the legal guardian afterwards proposes no correction – the sibling
+     * discount of Sam on Alex's invoice stays; only the next invoices count the new family.
+     */
+    public function test_a_change_of_the_legal_guardian_proposes_no_correction_of_an_issued_invoice(): void
+    {
+        $this->child('Kim', '2014-01-01', $this->alex);
+        $sam = $this->child('Sam', '2016-01-01', $this->alex);
+        $this->invoiceRun('balance');
+        $this->issueAll('balance');
+        $this->assertSame(['Alex' => ['Kim' => 35000, 'Sam' => 33000]], $this->billed('balance'));
+
+        $this->travel(2)->days();
+        $this->assertTrue(app(Guardianships::class)->change($sam, $this->robin, 'admin'));
+        $this->assertSame([], $this->proposals(), 'the issued invoice stays as it was issued');
+
+        // A cancellation still changes it: Sam cancels, Kim is the only child of the invoice anyway – Sam's line goes.
+        app(Registrations::class)->cancel(Participation::query()->where('person_id', $sam->id)->firstOrFail()->load('event'));
+        $invoice = $this->invoiceOf($this->alex, 'balance') ?? throw new RuntimeException('no invoice');
+        $this->assertSame([[$invoice->id, 68000, 35000]], $this->proposals());
+    }
+
     public function test_a_newcomer_for_a_payer_with_an_invoice_is_added_by_a_correction(): void
     {
         $this->child('Kim', '2014-01-01', $this->alex);

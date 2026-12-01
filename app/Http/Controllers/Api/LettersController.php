@@ -136,7 +136,7 @@ class LettersController extends ApiController
      * start. The letters are printed in blocks of 40 and joined into one file. Works within the time limit of the request:
      * 201 when the file is done, 202 with status "running" and block/blocks otherwise – it goes on with
      * POST /letters/jobs/{job}/continue or by itself with the cron job. The same selection while a job runs gives that job.
-     * Marks nothing: data.printed_ids are the letters in the file, for POST /letters/printed.
+     * Marks nothing: POST /letters/jobs/{job}/printed marks the letters in the file (data.printed_ids) once it is printed.
      */
     public function startJob(Request $request): JsonResponse
     {
@@ -189,6 +189,31 @@ class LettersController extends ApiController
         }
 
         return response()->download(Storage::disk('local')->path($model->file), PrintJobs::fileName($model), ['Content-Type' => 'application/pdf']);
+    }
+
+    /**
+     * Marks the letters of a finished letters PDF as printed (0.46.1): exactly those in the file (printed_ids) that still wait
+     * to be printed – not the letters added to the queue since – and only once per file (called again: changed 0,
+     * already_marked true). Needs mail:write or finance:write and a token that sees every letter of the file (as the
+     * download); 409 while the PDF is being made or when it failed, 422 for address labels. They count as printed by the
+     * person of the token.
+     */
+    public function markJobPrinted(int $job): JsonResponse
+    {
+        $this->eitherScope('mail:write', 'finance:write');
+        $model = PrintJob::query()->findOrFail($job);
+        abort_unless(PrintJobs::maySee($model, ApiContext::allows('mail:read') || ApiContext::allows('mail:write')), 404);
+        if ($model->kind !== 'letters') {
+            return response()->json(['message' => (string) __('letters.jobs.mark_only_letters')], 422);
+        }
+        try {
+            $result = app(PrintJobs::class)->markPrinted($model, ApiContext::token()?->person);
+        } catch (RuntimeException $e) {
+            return response()->json(['message' => $e->getMessage(), 'data' => PrintJobs::data($model->refresh())], 409);
+        }
+
+        return response()->json(['data' => ['changed' => $result['changed'], 'already_marked' => $result['already'], 'waiting' => $this->visible(Letters::waiting())->count(),
+            'job' => PrintJobs::data($model)]]);
     }
 
     /** A print job the token may see: all its letters (labels: also people:read); otherwise not found. */

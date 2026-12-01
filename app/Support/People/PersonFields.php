@@ -850,16 +850,23 @@ class PersonFields
     {
         $assigned = $this->assignMissing($field, $personIds, $budget ?? new TimeBudget);
         $remaining = $field->type === 'auto_number' ? $this->missing($field, $personIds)->count() : 0;
+        // Read and written under the lock of the field: the cron job may change what waits at the same moment (review 0.45).
+        DB::transaction(function () use ($field, $personIds, $remaining): void {
+            $locked = PersonField::query()->whereKey($field->id)->lockForUpdate()->first();
+            if ($locked === null) {
+                return;
+            }
+            $pending = $locked->numbers_pending ?? [];
+            if ($remaining > 0) {
+                // Everybody wins over a selection; selections add up.
+                $pending = $personIds === null || ($pending['all'] ?? false) ? ['all' => true]
+                    : ['people' => array_values(array_unique([...array_map('intval', (array) ($pending['people'] ?? [])), ...$personIds]))];
+            } elseif ($personIds === null) {
+                $pending = [];
+            }
+            $locked->forceFill(['numbers_pending' => $pending === [] ? null : $pending])->saveQuietly();
+        });
         $field->refresh();
-        $pending = $field->numbers_pending ?? [];
-        if ($remaining > 0) {
-            // Everybody wins over a selection; selections add up.
-            $pending = $personIds === null || ($pending['all'] ?? false) ? ['all' => true]
-                : ['people' => array_values(array_unique([...array_map('intval', (array) ($pending['people'] ?? [])), ...$personIds]))];
-        } elseif ($personIds === null) {
-            $pending = [];
-        }
-        $field->forceFill(['numbers_pending' => $pending === [] ? null : $pending])->saveQuietly();
 
         return ['assigned' => $assigned, 'remaining' => $remaining];
     }
@@ -886,7 +893,13 @@ class PersonFields
             $ids = self::pendingPeople($field);
             $count += $field->active ? $this->assignMissing($field, $ids, $budget) : 0; // at least one block
             if (! $field->active || $field->type !== 'auto_number' || $this->missing($field, $ids)->doesntExist()) {
-                $field->forceFill(['numbers_pending' => null])->saveQuietly();
+                // Only what this run has done: people added meanwhile (a click, an API call) keep waiting (review 0.45).
+                DB::transaction(function () use ($field): void {
+                    $locked = PersonField::query()->whereKey($field->id)->lockForUpdate()->first();
+                    if ($locked !== null && ($locked->numbers_pending == $field->numbers_pending || ! $field->active || $field->type !== 'auto_number')) {
+                        $locked->forceFill(['numbers_pending' => null])->saveQuietly();
+                    }
+                });
             }
             if ($budget->over()) {
                 break;

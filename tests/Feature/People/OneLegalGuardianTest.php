@@ -329,6 +329,7 @@ class OneLegalGuardianTest extends TestCase
 
         return ApiToken::issue($user, 'test', $scopes)['plain'];
     }
+
     public function test_texts_name_the_one_legal_guardian_of_a_child(): void
     {
         // Review after 0.44: texts of the interface and of MCP that still spoke of several legal guardians of one child, of
@@ -347,6 +348,7 @@ class OneLegalGuardianTest extends TestCase
         $this->assertSame('Legal guardian', __('calendar.attendance.columns.guardians'));
         $this->assertSame('Erziehungsberechtigte Person', __('calendar.attendance.columns.guardians', [], 'de'));
     }
+
     public function test_the_emergency_list_reads_the_legal_guardians_once_and_by_an_index(): void
     {
         // Review after 0.44: the list of emergency contacts of an event looked up the legal guardian, its e-mail address and the

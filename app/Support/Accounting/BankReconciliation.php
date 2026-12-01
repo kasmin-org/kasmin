@@ -172,14 +172,16 @@ class BankReconciliation
 
     /**
      * Matches every open line again – e.g. after a payout was recorded after the import. Certain matches are confirmed
-     * (not for lines that were reset), the others suggested.
+     * (not for lines that were reset), the others suggested. $exceptImport: not the lines of that import.
      *
      * @return int lines matched now
      */
-    public function matchOpen(?Account $bank = null): int
+    public function matchOpen(?Account $bank = null, ?int $exceptImport = null): int
     {
         $matched = 0;
         OutgoingPayment::query()->whereIn('status', OutgoingPayment::OPEN)->when($bank, fn ($query, Account $a) => $query->where('account_id', $a->id))
+            // The lines of the statement just imported were matched one by one already.
+            ->when($exceptImport, fn ($query, int $id) => $query->where(fn ($q) => $q->whereNull('bank_import_id')->orWhere('bank_import_id', '!=', $id)))
             ->orderBy('booked_on')->orderBy('id')->get()
             ->each(function (OutgoingPayment $line) use (&$matched) {
                 $matched += $this->matchLine($line) ? 1 : 0;
@@ -472,8 +474,9 @@ class BankReconciliation
             return null;
         }
         $suspense = Account::system('suspense');
-        $have = (int) JournalLine::query()->where('account_id', $suspense->id)
-            ->whereHas('entry', fn ($query) => $query->where('kind', self::UNCLEAR)->where('source_type', $line->getMorphClass())->where('source_id', $line->id))
+        // The bookings of the line first (index on the source), then their lines: not every line of "Unclear payments" each time.
+        $entries = JournalEntry::query()->where('source_type', $line->getMorphClass())->where('source_id', $line->id)->where('kind', self::UNCLEAR)->pluck('id')->all();
+        $have = $entries === [] ? 0 : (int) JournalLine::query()->where('account_id', $suspense->id)->whereIn('journal_entry_id', $entries)
             ->selectRaw('COALESCE(SUM(debit_cents), 0) - COALESCE(SUM(credit_cents), 0) AS balance')->value('balance');
         $delta = (self::waits($line) ? $line->amount_cents : 0) - $have;
         if ($delta === 0) {
@@ -525,11 +528,30 @@ class BankReconciliation
             return 0;
         }
         $made = 0;
+        $type = (new OutgoingPayment)->getMorphClass();
         $booked = fn ($query) => $query->selectRaw('1')->from('journal_entries')->where('journal_entries.kind', self::UNCLEAR)
-            ->where('journal_entries.source_type', (new OutgoingPayment)->getMorphClass())->whereColumn('journal_entries.source_id', 'outgoing_payments.id');
+            ->where('journal_entries.source_type', $type)->whereColumn('journal_entries.source_id', 'outgoing_payments.id');
+        // What is on "Unclear payments" per line, read once: a line whose balance is what it should be is left alone (the
+        // nightly run would otherwise lock and read every line ever imported). settle() decides again under the lock.
+        $have = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->where('journal_entries.kind', self::UNCLEAR)->where('journal_entries.source_type', $type)
+            ->where('journal_lines.account_id', Account::system('suspense')->id)->groupBy('journal_entries.source_id')
+            ->selectRaw('journal_entries.source_id AS line, SUM(journal_lines.debit_cents) AS debit, SUM(journal_lines.credit_cents) AS credit')->get()
+            ->mapWithKeys(fn ($row) => [(int) $row->line => (int) $row->debit - (int) $row->credit])->all();
+        $periods = Period::query()->get(['starts_on', 'ends_on', 'status']);
+        $wanted = function (OutgoingPayment $line) use ($have, $periods): int {
+            $day = $line->booked_on->toDateString();
+            $period = $periods->first(fn (Period $p) => $p->starts_on->toDateString() <= $day && $p->ends_on->toDateString() >= $day);
+            $waits = in_array($line->status, OutgoingPayment::OPEN, true) && $period !== null && (! $period->isClosed() || array_key_exists($line->id, $have));
+
+            return $waits ? $line->amount_cents : 0;
+        };
         OutgoingPayment::query()->whereDate('booked_on', '>=', Carbon::parse((string) $first)->toDateString())
             ->where(fn ($query) => $query->whereIn('status', OutgoingPayment::OPEN)->orWhereExists($booked))
-            ->lazyById(200)->each(function (OutgoingPayment $line) use (&$made) { // in the order of the ids only: lazyById pages by the id
+            ->lazyById(200)->each(function (OutgoingPayment $line) use (&$made, $have, $wanted) { // in the order of the ids only: lazyById pages by the id
+                if (($have[$line->id] ?? 0) === $wanted($line)) {
+                    return; // nothing missing
+                }
                 try {
                     $made += DB::transaction(function () use ($line) {
                         $this->lock($line);

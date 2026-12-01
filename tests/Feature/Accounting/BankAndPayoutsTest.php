@@ -638,7 +638,8 @@ class BankAndPayoutsTest extends TestCase
         $insert = array_key_first(array_filter($queries, fn (string $sql) => str_starts_with($sql, 'insert into "journal_entries"') || str_starts_with($sql, 'insert into `journal_entries`')));
         $this->assertNotNull($insert);
         $before = array_slice($queries, 0, (int) $insert);
-        $balance = array_key_last(array_filter($before, fn (string $sql) => str_contains($sql, 'as balance')));
+        $balance = array_key_last(array_filter($before, fn (string $sql) => str_contains($sql, 'as balance')
+            || (preg_match('/from [`"]journal_entries[`"]/', $sql) === 1 && str_contains($sql, 'source_id'))));
         $this->assertNotNull($balance, 'what is on Unclear payments is read first');
         $locked = array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => preg_match('/^select .* from [`"]outgoing_payments[`"] where [`"]outgoing_payments[`"].[`"]id[`"] = \\?/', $sql) === 1);
         $last = array_key_last(array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => str_contains($sql, 'outgoing_payments')));

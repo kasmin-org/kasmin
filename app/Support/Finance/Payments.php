@@ -36,6 +36,9 @@ use RuntimeException;
  */
 class Payments
 {
+    /** @var Collection<int, Invoice>|null the open invoices while a statement is imported, read once (not again per row) */
+    private ?Collection $open = null;
+
     public function __construct(private readonly DocumentBookings $bookings) {}
 
     public function record(Invoice $invoice, int $amountCents, Carbon $paidOn, string $method = 'bank', ?string $note = null, string $match = 'manual'): Payment
@@ -276,6 +279,29 @@ class Payments
         $bank = BankReconciliation::accountOf($import);
         $own = $bank->system_key === 'bank' ? '' : '|'.$bank->id;
         $seen = []; // identical rows of this file, counted
+        $this->open = $this->openInvoices();
+        try {
+            $this->importRows($import, $path, $fileName, $mapping, $skip, $reconciliation, $outgoing, $own, $seen, $result);
+        } finally {
+            $this->open = null;
+        }
+        $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
+        if ($result['outgoing'] > 0) {
+            $result['outgoing_matched'] += $reconciliation->matchOpen(exceptImport: $import->id); // older lines whose payout was recorded since
+        }
+
+        return $result;
+    }
+
+    /**
+     * The rows of the file, one by one.
+     *
+     * @param  array<string, mixed>  $mapping
+     * @param  array<string, int>  $seen
+     * @param  array<string, int>  $result
+     */
+    private function importRows(BankImport $import, string $path, string $fileName, array $mapping, int $skip, BankReconciliation $reconciliation, bool $outgoing, string $own, array &$seen, array &$result): void
+    {
         foreach ($this->rows($path, $fileName, (string) ($mapping['delimiter'] ?? ';')) as $i => $row) {
             if ($i < $skip) {
                 continue;
@@ -315,6 +341,7 @@ class Payments
             $several = $this->several($payment);
             if ($several !== null) {
                 $this->split($payment, $several, 'auto');
+                $this->paid(array_keys($several));
                 $result['matched']++;
 
                 continue;
@@ -322,6 +349,7 @@ class Payments
             [$invoice, $certain] = $this->match($payment);
             if ($invoice !== null && $certain) {
                 $this->assign($payment, $invoice, 'auto');
+                $this->paid([$invoice->id]);
                 $result['matched']++;
 
                 continue;
@@ -333,12 +361,26 @@ class Payments
             // In the bank now, but whose it is, is open: from the bank to "Unclear payments" on the day it was paid (R18).
             $this->bookings->paymentChanged($payment);
         }
-        $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
-        if ($result['outgoing'] > 0) {
-            $result['outgoing_matched'] += $reconciliation->matchOpen(); // older lines whose payout was recorded since
-        }
+    }
 
-        return $result;
+    /** @return Collection<int, Invoice> the invoices a payment can pay, as they are now */
+    private function openInvoices(): Collection
+    {
+        return Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get();
+    }
+
+    /**
+     * Invoices a row of the statement paid (part of): read again for the next rows, gone once they are paid.
+     *
+     * @param  list<int>  $ids
+     */
+    private function paid(array $ids): void
+    {
+        if ($this->open === null) {
+            return;
+        }
+        $fresh = Invoice::query()->whereKey($ids)->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get()->keyBy('id');
+        $this->open = $this->open->map(fn (Invoice $i) => in_array($i->id, $ids, true) ? $fresh->get($i->id) : $i)->filter()->values();
     }
 
     /**
@@ -348,7 +390,7 @@ class Payments
      */
     private function several(Payment $payment): ?array
     {
-        $open = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get()->filter(fn (Invoice $i) => $this->mentions($payment, $i));
+        $open = ($this->open ?? $this->openInvoices())->filter(fn (Invoice $i) => $this->mentions($payment, $i));
         $amounts = $open->mapWithKeys(fn (Invoice $i) => [$i->id => $i->openCents()])->all();
 
         return count($amounts) > 1 && array_sum($amounts) === $payment->amount_cents ? $amounts : null;
@@ -378,7 +420,7 @@ class Payments
      */
     public function match(Payment $payment): array
     {
-        $open = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get();
+        $open = $this->open ?? $this->openInvoices();
         foreach ($open as $invoice) {
             $byRef = $this->mentions($payment, $invoice);
             if ($byRef) {

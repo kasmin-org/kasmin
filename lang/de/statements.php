@@ -27,6 +27,8 @@ return [
         'part' => ':title, Teil :part von :parts (:from – :to)', 'no_part' => 'Das Journal hat :parts Teile: Wählen Sie einen davon.',
         'in_parts' => 'Das Journal dieser Periode ist lang: Es wird in :count Teilen nach Datum gedruckt, jeder als eigenes PDF (Berichte → Journal → PDF, Teil). Die Teile:',
         'part_label' => 'Teil :part: :from – :to',
+        // review 0.45: sums of a journal in parts
+        'brought_forward' => 'Übertrag aus den Teilen davor', 'part_total' => 'Summe dieses Teils', 'carried_forward' => 'Übertrag auf den nächsten Teil',
     ],
     'pack' => [
         'action' => 'Berichtspaket (PDF)', 'heading' => 'Berichtspaket für die Rechnungsprüfung',

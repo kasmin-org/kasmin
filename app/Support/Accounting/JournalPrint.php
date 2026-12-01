@@ -75,11 +75,13 @@ class JournalPrint
     }
 
     /**
-     * The lines of the print, the first two are the header.
+     * The lines of the print, the first two are the header. A part of a longer journal (review 0.45) starts with what was
+     * brought forward from $since (the start of the period) up to the day before $from and ends with the sum of the part and
+     * what is carried forward – the last part with the total of the period.
      *
      * @return list<string>
      */
-    public function lines(Carbon $from, Carbon $to): array
+    public function lines(Carbon $from, Carbon $to, ?Carbon $since = null, bool $last = true): array
     {
         $where = Accounting::costCenters();
         $header = [(string) __('accounting.number_short'), (string) __('accounting.date'), (string) __('accounting.receipt'),
@@ -87,6 +89,11 @@ class JournalPrint
         $lines = [$this->row($header), str_repeat('─', array_sum(self::WIDTHS) + count(self::WIDTHS) - 1)];
         $debit = 0;
         $credit = 0;
+        $inParts = $since !== null;
+        [$broughtDebit, $broughtCredit] = $inParts ? $this->sums($since, $from->copy()->subDay()) : [0, 0];
+        if ($inParts && $since->lt($from)) {
+            $lines[] = $this->row(['', '', '', (string) __('statements.journal.brought_forward'), Money::format($broughtDebit), Money::format($broughtCredit), '']);
+        }
         JournalEntry::query()->whereDate('date', '>=', $from->toDateString())->whereDate('date', '<=', $to->toDateString())
             ->with('lines.account', 'lines.costCenter', 'lines.fund', 'lines.person', 'lines.event')->orderBy('date')->orderBy('number')
             ->lazy(200)->each(function (JournalEntry $entry) use (&$lines, &$debit, &$credit, $where) {
@@ -110,9 +117,32 @@ class JournalPrint
                 }
             });
         $lines[] = str_repeat('─', array_sum(self::WIDTHS) + count(self::WIDTHS) - 1);
-        $lines[] = $this->row(['', '', '', (string) __('statements.journal.total'), Money::format($debit), Money::format($credit), '']);
+        if ($inParts) {
+            $lines[] = $this->row(['', '', '', (string) __('statements.journal.part_total'), Money::format($debit), Money::format($credit), '']);
+            $lines[] = $this->row(['', '', '', (string) __($last ? 'statements.journal.total' : 'statements.journal.carried_forward'),
+                Money::format($broughtDebit + $debit), Money::format($broughtCredit + $credit), '']);
+        } else {
+            $lines[] = $this->row(['', '', '', (string) __('statements.journal.total'), Money::format($debit), Money::format($credit), '']);
+        }
 
         return $lines;
+    }
+
+    /**
+     * Debit and credit of the booking lines from $from to $to (whole days; nothing when $to is before $from).
+     *
+     * @return array{0: int, 1: int}
+     */
+    private function sums(Carbon $from, Carbon $to): array
+    {
+        if ($to->lt($from)) {
+            return [0, 0];
+        }
+        $sums = DB::table('journal_lines')->join('journal_entries', 'journal_entries.id', '=', 'journal_lines.journal_entry_id')
+            ->whereDate('journal_entries.date', '>=', $from->toDateString())->whereDate('journal_entries.date', '<=', $to->toDateString())
+            ->selectRaw('coalesce(sum(journal_lines.debit_cents), 0) as debit, coalesce(sum(journal_lines.credit_cents), 0) as credit')->first();
+
+        return [(int) ($sums->debit ?? 0), (int) ($sums->credit ?? 0)];
     }
 
     /**
@@ -125,7 +155,7 @@ class JournalPrint
         $parts = $this->parts($from, $to);
         $range = $parts[$part - 1] ?? throw new RuntimeException((string) __('statements.journal.no_part', ['parts' => count($parts)]));
 
-        return self::numbered(Pdf::loadView('pdf.journal', ['title' => self::partTitle($title, $parts, $part), 'lines' => $this->lines($range['from'], $range['to'])])->setPaper('a4'));
+        return self::numbered(Pdf::loadView('pdf.journal', ['title' => self::partTitle($title, $parts, $part), 'lines' => $this->lines($range['from'], $range['to'], count($parts) > 1 ? $from->copy()->startOfDay() : null, $part === count($parts))])->setPaper('a4'));
     }
 
     /** Renders a PDF with "Page n / m" in the bottom right corner of every page (CSS cannot count the pages). */

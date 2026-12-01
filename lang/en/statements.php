@@ -27,6 +27,8 @@ return [
         'part' => ':title, part :part of :parts (:from – :to)', 'no_part' => 'The journal has :parts parts: choose one of them.',
         'in_parts' => 'The journal of this period is long: it is printed in :count parts by date, each as its own PDF (Reports → Journal → PDF, part). The parts:',
         'part_label' => 'Part :part: :from – :to',
+        // review 0.45: sums of a journal in parts
+        'brought_forward' => 'Brought forward from the parts before', 'part_total' => 'Total of this part', 'carried_forward' => 'Carried forward to the next part',
     ],
     'pack' => [
         'action' => 'Report pack (PDF)', 'heading' => 'Report pack for the audit',

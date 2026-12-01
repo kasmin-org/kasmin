@@ -20,7 +20,7 @@
             <h2 class="mb-2 font-semibold">{{ __('forms.emergency_contacts') }}</h2>
             @if ($emergency !== [])
                 <ol class="list-decimal space-y-1 pl-5 text-sm">
-                    @foreach ($emergency as $c)<li>{{ $c['name'] }} ({{ $c['relation'] }}) – {{ $c['phone'] ?: __('forms.no_phone') }}</li>@endforeach
+                    @foreach ($emergency as $c)<li>{{ $c['name'] }}@if ($c['relation'] !== '') ({{ $c['relation'] }})@endif – {{ $c['phone'] ?: ($c['email'] ?: __('forms.no_phone')) }}</li>@endforeach
                 </ol>
             @else
                 <p class="text-sm">{{ __('forms.own_contacts_none') }}</p>

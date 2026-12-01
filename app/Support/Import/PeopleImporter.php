@@ -312,12 +312,24 @@ class PeopleImporter
         $name = mb_substr(trim($first.' '.(trim((string) ($row["guardian{$n}_last_name"] ?? '')) ?: (string) $row['last_name'])), 0, 120);
         $phone = mb_substr(trim((string) ($row["guardian{$n}_phone"] ?? '')), 0, 40);
         $email = Str::lower(trim((string) ($row["guardian{$n}_email"] ?? '')));
-        if ($first === '' || $child->emergencyContacts()->where('name', $name)->exists() || $child->emergencyContacts()->count() >= EmergencyContacts::MAX) {
+        // An emergency contact has a name and a phone number, as everywhere else (portal, person page, REST, MCP): otherwise it
+        // could not be saved again. The row says what was left out (notes()).
+        if ($first === '' || $phone === '') {
+            $this->rowMessages[] = self::secondParentNote($n);
+
+            return;
+        }
+        if ($child->emergencyContacts()->where('name', $name)->exists() || $child->emergencyContacts()->count() >= EmergencyContacts::MAX) {
             return;
         }
         $contact = $child->emergencyContacts()->create(['name' => $name, 'relation' => (string) __('forms.legal_guardian'), 'phone' => $phone,
             'email' => $email !== '' ? mb_substr($email, 0, 254) : null, 'sort' => (int) $child->emergencyContacts()->max('sort') + 1]);
         $this->recordCreated($contact);
+    }
+
+    private static function secondParentNote(int $n): string
+    {
+        return "guardian{$n} is no emergency contact of the child without guardian{$n}_first_name and guardian{$n}_phone – left out";
     }
 
     /** @param  list<string>  $purposes */
@@ -512,6 +524,13 @@ class PeopleImporter
     private function notes(array $row): array
     {
         $notes = [];
+        // A further legal guardian becomes an emergency contact of the child (P38) only with a first name and a phone number.
+        $given = array_values(array_filter([1, 2], fn (int $n) => ! empty($row["guardian{$n}_first_name"]) || ! empty($row["guardian{$n}_email"])));
+        foreach (array_slice($given, 1) as $n) {
+            if (trim((string) ($row["guardian{$n}_first_name"] ?? $row["guardian{$n}_name"] ?? '')) === '' || trim((string) ($row["guardian{$n}_phone"] ?? '')) === '') {
+                $notes[] = self::secondParentNote($n);
+            }
+        }
         foreach (array_filter(array_map('trim', explode(';', (string) ($row['participations'] ?? '')))) as $entry) {
             $title = trim(explode(':', $entry)[0]);
             if (! Event::query()->where('title', $title)->exists()) {

@@ -210,7 +210,7 @@ Eigene Veranstaltungen sind Veranstaltungen,
   im Team.
 
 Sie zählen bis 180 Tage nach dem Ende (*Administration → Organisation → Eigene Veranstaltungen: Tage Zugriff nach dem Ende*). Personen mit einer solchen Rolle sehen diese Veranstaltungen, deren Teilnehmende und die Erziehungsberechtigten dieser Teilnehmenden,
-die Listen und den Zeitplan. Hat sich ein Kind selbst angemeldet, werden seine Erziehungsberechtigten nicht angezeigt. Alles andere ist gesperrt: andere
+die Listen und den Zeitplan. Hat sich ein Kind selbst angemeldet, wird seine erziehungsberechtigte Person nicht angezeigt. Alles andere ist gesperrt: andere
 Veranstaltungen, Gruppen, Importe, Statistik, Aussendungen, die Liste „Zu erledigen“ und die Suche nach anderen Personen.
 Gesundheitsdaten brauchen zusätzlich das Recht *Sicherheitsblätter und Gesundheitsdaten* in der Rolle und gelten dann ebenfalls nur
 für die eigenen Veranstaltungen.

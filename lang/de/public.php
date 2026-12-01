@@ -33,4 +33,7 @@ return [
     'too_young' => 'Dieses Formular ist für Personen ab :age Jahren. Bitte lass dich von deiner erziehungsberechtigten Person anmelden.',
     'too_young_link' => 'Zur Anmeldung im Portal (für deine erziehungsberechtigte Person)',
     'age_confirmation' => 'Ich bin mindestens :age Jahre alt.',
+    // Without children and legal guardians (V6): only the minimum age (review after 0.44).
+    'for_age' => 'Dieses Formular ist für Personen ab :age Jahren.',
+    'min_age_help_adults' => 'Wer jünger ist, wird nicht angenommen. Formulare ohne Geburtsdatum (Newsletter, Registrierung) fragen mit einem Häkchen „Ich bin mindestens … Jahre alt“. 0: alle.',
 ];

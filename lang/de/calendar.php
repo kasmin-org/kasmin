@@ -87,7 +87,7 @@ return [
     ],
     'public' => ['cancelled' => 'Diese Veranstaltung ist abgesagt.'],
     'attendance' => [
-        'columns' => ['role' => 'Rolle', 'status' => 'Status', 'birth_date' => 'Geburtsdatum', 'age' => 'Alter', 'gender' => 'Geschlecht', 'guardians' => 'Erziehungsberechtigte', 'phone' => 'Telefon', 'email' => 'E-Mail', 'address' => 'Adresse'],
+        'columns' => ['role' => 'Rolle', 'status' => 'Status', 'birth_date' => 'Geburtsdatum', 'age' => 'Alter', 'gender' => 'Geschlecht', 'guardians' => 'Erziehungsberechtigte Person', 'phone' => 'Telefon', 'email' => 'E-Mail', 'address' => 'Adresse'],
         'signature' => 'Unterschrift', 'group' => 'Gruppe', 'other' => 'In keiner dieser Gruppen', 'not_registered' => 'nicht angemeldet',
         'count' => '{0} Niemand|{1} 1 Person|[2,*] :count Personen',
         'choose' => 'Spalten', 'choose_hint' => 'Leer: die Rolle und die Fragen, die im Formular für die „Anwesenheitsliste“ markiert sind (z. B. eine Vollmacht). Vertrauliche Fragen stehen nie auf der Liste.',

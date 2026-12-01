@@ -52,20 +52,20 @@ the camp show children and counsellors in one list. A club without children uses
 
 *For: Only members of chosen groups* with one or more **groups** – groups kept by hand and groups by rules alike – makes a
 form one for these people only. Everybody else sees nothing of it: no task in the portal, no reminder, the status *not
-applicable* on the person page and in the API. Who fills it in is decided as always: the legal guardians for a child, the
+applicable* on the person page and in the API. Who fills it in is decided as always: the legal guardian for a child, the
 person itself otherwise. *Applies until age* counts in addition. A member of a **subgroup** only is no member of the group
 (choose the subgroup as well).
 
 **Example:** the swimming course needs a form *Swimming permission*, the board needs none. With *For: Only members of chosen
 groups* and the groups *Swimming course spring* and *Swimming course autumn* only the 30 participants (their legal
-guardians) are asked:
+guardian) are asked:
 
 ```
                          Kim, 9                Ben, 11          Sam, 34
                          Swimming spring       no group         Board
   ─────────────────────  ────────────────────  ───────────────  ──────────────
   Swimming permission    applies – the legal   not applicable   not applicable
-  (groups: Swimming      guardians fill in
+  (groups: Swimming      guardian fills in
   spring, autumn)
 ```
 
@@ -90,8 +90,10 @@ year and use in lists. Every change creates a new **form version**; existing ans
 - **Numbers and dates** can have a smallest and largest value.
 - **Check number**: text fields can check the check digit of an Austrian, German or Swiss insurance number. Extensions
   add further formats and lists in a service provider (`Formats::register()`, `ChoiceLists::register()`).
-- **Person**: a legal guardian of the child or another person, if wanted with their insurance number. A number already
-  given for a sibling is filled in, only for a legal guardian of both children.
+- **Person**: the legal guardian of the child or another person, if wanted with their insurance number. A number already
+  given for a sibling is filled in (siblings have the same legal guardian). If the person chosen is no longer the legal
+  guardian (a change, or the other legal guardian after the upgrade to 0.44), the sheet keeps it as *another person* with its
+  name and number.
 
 - **Custom field** (questions of an event only): see [Questions that write into custom fields](#questions-that-write-into-custom-fields).
 

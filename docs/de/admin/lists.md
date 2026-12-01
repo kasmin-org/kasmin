@@ -22,8 +22,8 @@ oder CSV öffnen. Angeführt werden nur Personen, die teilnehmen (angemeldet, be
 | Änderungen seit der letzten Veranstaltung | Feld und neuer Wert | **nur Administration und Sicherheitsdaten** |
 
 - Welches Feld auf welcher Liste erscheint, wird pro Feld im Formular eingestellt (*Verwendung in Listen*).
-- *Notfallkontakte* zeigt pro Person zuerst ihre Erziehungsberechtigten (in der Reihenfolge, die sie gewählt haben), dann die
-  weiteren Kontakte der Person und die, die ihre Erziehungsberechtigten eingetragen haben, jeden einmal – wie die Lagermappe und das
+- *Notfallkontakte* zeigt pro Person zuerst ihre erziehungsberechtigte Person, dann die weiteren Kontakte der Person (z. B. die
+  andere erziehungsberechtigte Person eines Kindes) und die, die ihre erziehungsberechtigte Person eingetragen hat, jeden einmal – wie die Lagermappe und das
   Sicherheitsblatt (siehe [Familien](families.md#notfallkontakte)).
 - Wer **kein Sicherheitsblatt hat, bleibt auf den Listen Küche und Medizinisches mit „Fehlt noch“** stehen. So sieht ein fehlendes Blatt nie
   wie „keine Allergien“ aus.

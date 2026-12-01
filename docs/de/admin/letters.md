@@ -45,10 +45,10 @@ Kasmin würde der Person etwas mailen (Rechnung, Mahnung, Aussendung, Automation
 ```
 
 - *Per Post* geht auch einer E-Mail-Adresse vor: Wer Papier will, bekommt Papier.
-- Ein **Kind** mit Erziehungsberechtigten bekommt seine Post weiter über sie (sie bekommen einen Brief, wenn *sie* per Post
-  sind). Eine erwachsene Person per Post ohne Erziehungsberechtigte bekommt die Mails „an die Person“ selbst statt niemand.
-  Eine Aussendung „an die Person und ihre Erziehungsberechtigten“ macht für eine Person ohne E-Mail-Adresse, deren
-  Erziehungsberechtigte sie bekommen, keinen zusätzlichen Brief.
+- Ein **Kind** mit einer erziehungsberechtigten Person bekommt seine Post weiter über sie (sie bekommt einen Brief, wenn *sie* per
+  Post ist). Eine erwachsene Person per Post ohne erziehungsberechtigte Person bekommt die Mails „an die Person“ selbst statt niemand.
+  Eine Aussendung „an die Person und ihre erziehungsberechtigte Person“ macht für eine Person ohne E-Mail-Adresse, deren
+  erziehungsberechtigte Person sie bekommt, keinen zusätzlichen Brief.
 - Der **Newsletter** ist nie ein Brief: Man trägt sich mit einer E-Mail-Adresse ein und mit dem Link darin aus.
 - Organisationen im [Adressbuch](organisations.md) haben denselben Schalter (*Rechnungen per Post*); eine ohne E-Mail-Adresse
   bekommt immer Briefe.

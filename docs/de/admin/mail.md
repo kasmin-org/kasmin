@@ -92,7 +92,7 @@ Erlaubt sind `{% if %}`, `{% for %}`, `{% set %}` und die Filter `upper`, `lower
 auch *Veranstaltung und Formulare* – andere Gruppen brauchen Daten, die eine Aussendung nicht hat, und Mails des Systems werden nie angeboten), Empfängerkreis (Gruppen, Teilnehmende einer Veranstaltung mit Status), senden an
 Erziehungsberechtigte / die Person selbst / beide (solange *Kinder und Erziehungsberechtigte verwenden* aus ist, gibt es diese Wahl
 und *Eine Mail pro Empfänger:in* nicht: Jede Mail geht an die Person) und *Eine Mail pro Empfänger:in*: Jede Empfängerin und jeder Empfänger bekommt eine Mail mit den
-eigenen Kindern – eine erziehungsberechtigte Person mit zwei Kindern eine Mail, zwei Erziehungsberechtigte eines Kindes je eine;
+eigenen Kindern – eine erziehungsberechtigte Person mit zwei Kindern eine Mail (mit *Beide* zusätzlich jedes Kind seine eigene);
 ausgeschaltet eine Mail pro Kind. *Vorbereiten* erstellt alle Mails und hält sie zurück: Blättern Sie sie durch,
 bearbeiten Sie auf Wunsch einzelne Mails, dann *Senden*. Wer sich abgemeldet hat, keine Adresse oder eine unzustellbare Adresse hat, wird ausgenommen und angeführt.
 Personen **per Post** bekommen stattdessen einen Brief (auch eine Einladung zur Generalversammlung): Er wird mit der Aussendung
@@ -159,7 +159,7 @@ Mail, und nichts wird gesendet, bevor jemand entscheidet.
 ## Private Anmeldungen
 
 Ist jemand nur wegen einer Anmeldung mit dem eigenen Zugang im Empfängerkreis, geht die Mail an diese Person und nicht an die
-Erziehungsberechtigten (außer *Was ein Kind selbst anmeldet* steht auf „ist für die Erziehungsberechtigten sichtbar“).
+erziehungsberechtigte Person (außer *Was ein Kind selbst anmeldet* steht auf „ist für die erziehungsberechtigte Person sichtbar“).
 
 ## Abbestellen
 

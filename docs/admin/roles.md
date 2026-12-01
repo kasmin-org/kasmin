@@ -198,7 +198,7 @@ Own events are events
   *Finance* and the others need the role for the event or a confirmed place in the team.
 
 They count until 180 days after the end (*Administration → Organisation → Own events: days of access after the end*). People with such a role see these events, their participants and the legal guardians of these,
-the lists, and the schedule. Registrations a child made itself do not show its legal guardians. Everything else is closed: other events,
+the lists, and the schedule. Registrations a child made itself do not show its legal guardian. Everything else is closed: other events,
 groups, imports, statistics, mailings, the to-do list, and searching for other people. Health data needs the additional right
 *Safety* in the role and then also only counts for the own events.
 

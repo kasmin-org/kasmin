@@ -12,6 +12,7 @@ use App\Models\Group;
 use App\Models\MembershipType;
 use App\Models\PublicForm;
 use App\Support\Events\PublicForms;
+use App\Support\People\Children;
 use BackedEnum;
 use Filament\Actions\Action;
 use Filament\Actions\EditAction;
@@ -99,7 +100,7 @@ class PublicFormResource extends Resource
                 ->options(['no' => __('public_minors.address.no'), 'optional' => __('public_minors.address.optional'), 'required' => __('public_minors.address.required')])
                 ->default('no')->selectablePlaceholder(false),
             // The minimum age (B1): younger people are not taken; their legal guardian registers them in the portal.
-            TextInput::make('min_age')->label(__('public.min_age'))->helperText(__('public.min_age_help'))->numeric()->integer()->minValue(0)->maxValue(99)->required()
+            TextInput::make('min_age')->label(__('public.min_age'))->helperText(fn () => __(Children::used() ? 'public.min_age_help' : 'public.min_age_help_adults'))->numeric()->integer()->minValue(0)->maxValue(99)->required()
                 ->default(fn () => PublicForms::defaultMinimumAge())->suffix(__('public.years')),
             Toggle::make('active')->label(__('admin.form.active'))->helperText(fn ($get) => $get('kind') === 'signup' ? __('public.signup_active_hint') : null),
             Toggle::make('on_start_page')->label(__('public.on_start_page'))->visible(fn ($get) => $get('kind') !== 'signup'),

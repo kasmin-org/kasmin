@@ -14,6 +14,7 @@ use App\Models\PublicForm;
 use App\Models\PublicSubmission;
 use App\Models\Role;
 use App\Support\Install\Defaults;
+use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -106,6 +107,21 @@ class PublicFormMinimumAgeTest extends TestCase
         $this->submit(['birth_date' => '2009-03-01', 'first_name' => 'Kai'])->assertSessionHasNoErrors();
         $this->submit($this->adult())->assertSessionHasNoErrors();
         $this->assertSame(2, PublicSubmission::query()->count());
+    }
+
+    public function test_without_children_and_legal_guardians_nobody_is_sent_to_a_legal_guardian(): void
+    {
+        // Review after 0.44: a club without children (switch off) has no legal guardians who could register anybody in the
+        // portal; the form said "Children are registered by their legal guardian in the portal" and sent a 16-year-old there.
+        Children::set(false, 'test');
+        $this->form();
+        $this->get('/f/quest')->assertOk()->assertSee('This form is for people aged 18 or older.')->assertDontSee('legal guardian');
+        $this->submit(['birth_date' => '2011-01-01'])->assertSessionHasErrors(['too_young' => 'This form is for people aged 18 or older.']);
+        $this->followingRedirects()->submit(['birth_date' => '2011-01-01'])->assertDontSee('legal guardian')->assertDontSee('To the login of the portal');
+        Settings::set('newsletter_enabled', '1');
+        PublicForm::query()->create(['slug' => 'news', 'kind' => 'newsletter', 'title' => 'News', 'active' => true, 'min_age' => 16]);
+        $this->from('/f/news')->post('/f/news', ['first_name' => 'Mia', 'last_name' => 'Lee', 'email' => 'mia@example.org', 'locale' => 'en', 'privacy' => '1'])
+            ->assertSessionHasErrors(['age_confirmed' => 'This form is for people aged 16 or older.']);
     }
 
     public function test_the_minimum_age_is_chosen_per_form_and_0_takes_everybody(): void

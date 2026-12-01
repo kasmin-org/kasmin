@@ -80,8 +80,8 @@ before every mailing – a membership that begins on 1 January puts the person i
 *People → Membership types*: the name (unique), whether members of the type pay a fee, the **yearly fee**, what it is booked on
 (income account and cost centre, see [Accounting](accounting.md)), the **fee in the year of joining** and the **joining fee**.
 The automation *Membership fees* (*Events → Automations*, run by hand with a confirmation) makes one invoice per paying
-person (for a child its paying legal guardian, see [Families](families.md), otherwise the member) for a year with every fee
-that is due and not invoiced yet – two children with the same paying legal guardian are on one invoice. It can be run again
+person (for a child its legal guardian, see [Families](families.md), otherwise the member) for a year with every fee
+that is due and not invoiced yet – two children of the same legal guardian are on one invoice. It can be run again
 at any time during the year: it only invoices what is still missing (e.g. members who joined since the last run).
 
 A type is **valid for** *a calendar year* (everything in this section) or *the duration of an event* (since 0.38): members of such

@@ -184,7 +184,7 @@ class EventLists
             $rows[] = $row;
         }
 
-        return $this->table('participants', [__('lists.no'), __('admin.person.last_name'), __('admin.person.first_name'), __('admin.person.gender'), __('admin.person.birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('admin.person.guardians'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows);
+        return $this->table('participants', [__('lists.no'), __('admin.person.last_name'), __('admin.person.first_name'), __('admin.person.gender'), __('admin.person.birth_date'), __('admin.person.age'), __('admin.event.role'), __('admin.event.status'), __('people.guardianship.title'), ...$fields->map(fn (PersonField $f) => $f->name)->all()], $rows);
     }
 
     /**
@@ -389,7 +389,7 @@ class EventLists
     {
         $rows = [];
         foreach ($participants as $p) {
-            $contacts = array_map(fn (array $c) => trim($c['name'].' ('.$c['relation'].') '.($c['phone'] !== '' ? $c['phone'] : $c['email'])), $this->forms->emergencyContacts($this->person($p)));
+            $contacts = array_map(fn (array $c) => trim($c['name'].($c['relation'] !== '' ? ' ('.$c['relation'].')' : '').' '.($c['phone'] !== '' ? $c['phone'] : $c['email'])), $this->forms->emergencyContacts($this->person($p)));
             $rows[] = [$this->person($p)->fullName(), $this->date($this->person($p)->birth_date), implode("\n", $contacts)];
         }
 

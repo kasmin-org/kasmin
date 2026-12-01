@@ -396,7 +396,9 @@ class LettersInBackgroundTest extends TestCase
         $this->actAs($this->admin);
         Livewire::test(ListLetters::class)->callAction('labels_all', ['layout' => '2x7', 'start' => 3])->assertNotified();
         $job = PrintJob::query()->sole();
-        $this->assertSame(['labels', $ids, ['layout' => '2x7', 'start' => 3], 1], [$job->kind, $job->mail_ids, $job->options, (int) ($job->stats['without_address'] ?? 0)], 'without an address: left out at once');
+        // assertEquals for the options: MySQL keeps the keys of a JSON object in an order of its own.
+        $this->assertSame(['labels', $ids, 1], [$job->kind, $job->mail_ids, (int) ($job->stats['without_address'] ?? 0)], 'without an address: left out at once');
+        $this->assertEquals(['layout' => '2x7', 'start' => 3], $job->options);
         // 30 labels from label 3: 12 + 14 + 4 on three sheets.
         $this->assertSame([[0, 12], [12, 26], [26, 30]], $job->stats['bounds'] ?? null);
         Artisan::call('kasmin:continue');
@@ -440,7 +442,8 @@ class LettersInBackgroundTest extends TestCase
         $mailOnly = ApiToken::issue($this->admin, 'mail', ['mail:read'])['plain'];
         $this->withToken($mailOnly)->postJson('/api/v1/letters/jobs', ['kind' => 'labels'])->assertForbidden();
         $labels = $this->withToken($token)->postJson('/api/v1/letters/jobs', ['kind' => 'labels', 'layout' => '3x7', 'start' => 2])->assertCreated();
-        $this->assertSame(['labels', 'done', 1, ['layout' => '3x7', 'start' => 2]], [$labels->json('data.kind'), $labels->json('data.status'), $labels->json('data.blocks'), $labels->json('data.options')]);
+        $this->assertSame(['labels', 'done', 1], [$labels->json('data.kind'), $labels->json('data.status'), $labels->json('data.blocks')]);
+        $this->assertEquals(['layout' => '3x7', 'start' => 2], $labels->json('data.options')); // MySQL orders the keys of JSON
         $this->withToken($mailOnly)->getJson('/api/v1/letters/jobs/'.$labels->json('data.id'))->assertForbidden();
 
         $this->travel(PrintJobs::KEEP_HOURS + 1)->hours();

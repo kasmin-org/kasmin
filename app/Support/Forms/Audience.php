@@ -58,10 +58,10 @@ final class Audience
      *
      * @throws ValidationException
      */
-    public static function setGroups(Form $form, array $groupIds, string $errorKey = 'groups'): void
+    public static function setGroups(Form $form, string $appliesTo, array $groupIds, string $errorKey = 'groups'): void
     {
-        $groupIds = $form->applies_to === 'groups' ? array_values(array_unique(array_map('intval', $groupIds))) : [];
-        if ($form->applies_to === 'groups' && $groupIds === []) {
+        $groupIds = $appliesTo === 'groups' ? array_values(array_unique(array_map('intval', $groupIds))) : [];
+        if ($appliesTo === 'groups' && $groupIds === []) {
             throw ValidationException::withMessages([$errorKey => (string) __('person_fields.groups_needed')]);
         }
         $before = self::groupIds($form);

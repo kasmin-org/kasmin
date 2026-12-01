@@ -75,7 +75,7 @@ class FormDefinitions
                 $form->update($attributes + ['version' => $form->version + 1]);
             }
             if ($groups !== null || array_key_exists('applies_to', $data)) {
-                Audience::setGroups($form, $groups ?? Audience::groupIds($form));
+                Audience::setGroups($form, (string) $form->applies_to, $groups ?? Audience::groupIds($form));
             }
             foreach ($form->fields()->whereNotIn('key', array_values(array_filter(array_column($data['fields'], 'key'))))->get() as $removed) {
                 $removed->delete();

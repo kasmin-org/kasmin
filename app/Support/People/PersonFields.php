@@ -566,6 +566,7 @@ class PersonFields
         }
         $plan = [];
         $errors = [];
+        $groups = null;
         foreach ($values as $ref => $value) {
             $field = $this->find($ref);
             if ($field === null) {
@@ -575,7 +576,8 @@ class PersonFields
             }
             try {
                 $normalised = $this->normalise($field, $value);
-                if ($normalised === null && $field->required) {
+                // Required only for the people the field is for (P8): emptying a kept value of anybody else is allowed.
+                if ($normalised === null && $field->required && self::appliesTo($field, $person, $field->forGroups() ? ($groups ??= self::groupsOf($person)) : [])) {
                     throw new InvalidArgumentException((string) __('person_fields.errors.required', ['field' => $field->name]));
                 }
                 if ($normalised !== null && $field->isUnique() && $this->taken($field, $normalised, $person)) {

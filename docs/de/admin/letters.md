@@ -62,8 +62,8 @@ der wartenden Briefe steht neben dem Menüpunkt.
 
 | Aktion | Was sie tut |
 |---|---|
-| **Alle drucken** | ein PDF aller wartenden Briefe – bis **40** sofort, mehr **im Hintergrund** in einer Datei (Abschnitt 2a; bis 0.45 in Teilen zu 40); *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie beim Herunterladen des PDFs aus der Liste |
-| **Briefe als PDF** (gewählte Zeilen) | dasselbe für die gewählten Briefe |
+| **Alle drucken** | ein PDF aller wartenden Briefe – bis **40** sofort, mehr **im Hintergrund** in einer Datei (Abschnitt 2a; bis 0.45 in Teilen zu 40); bis 40: *Danach als gedruckt markieren* (vorbelegt, nur mit Recht zum Bearbeiten) nimmt sie aus der Liste; mehr als 40: der Knopf **Als gedruckt markieren** neben dem Download (seit 0.46.1) |
+| **Briefe als PDF** (gewählte Zeilen) | dasselbe für die gewählten Briefe (*Danach als gedruckt markieren* nur bis 40; mehr: der Knopf neben dem Download) |
 | **PDF** (eine Zeile) | ein Brief, markiert nichts – z. B. um ihn vorher anzusehen |
 | **Als gedruckt markieren** | ohne PDF, z. B. nach dem Druck aus einem anderen Download |
 | **Zurück zu „Zu drucken“** | ein gedruckter Brief wird noch einmal gedruckt (Papierstau, falscher Drucker) |
@@ -99,13 +99,15 @@ Alle drucken (120 Briefe)
   ├─ Block 2 (41–80), Block 3 (81–120)
   ├─ zusammenfügen: eine Datei, 120 Briefe mit ihren Rechnungen
   │
-  └─ fertig ──► „Zu drucken“ zeigt Herunterladen · die Glocke oben zeigt „Briefe-PDF fertig: 120 Briefe – herunterladen“
+  └─ fertig ──► „Zu drucken“ zeigt Herunterladen und Als gedruckt markieren · die Glocke oben zeigt „Briefe-PDF fertig: 120 Briefe – herunterladen“
+                │
+                └─ gedruckt? ──► Als gedruckt markieren (Klick dessen, der gedruckt hat, mit Rückfrage) ──► die 120 Briefe verlassen die Liste
 ```
 
 **Was Sie sehen:** Nach dem Klick meldet Kasmin *Das PDF mit 120 Briefen wird im Hintergrund erstellt (3 Blöcke)*. Über der
 Liste zeigt der Abschnitt **PDFs im Hintergrund** *PDF wird erstellt … (Block 2 von 3)*; solange ein PDF entsteht, fragt die
 Seite alle 5 Sekunden selbst nach (kein Neuladen nötig) und macht dabei den nächsten Block. Ist es fertig, steht dort *Fertig:
-120 Briefe. Die Datei wird am 02.03.2027 10:15 gelöscht.* mit dem Knopf **Herunterladen**.
+120 Briefe. Die Datei wird am 02.03.2027 10:15 gelöscht.* mit den Knöpfen **Herunterladen** und **Als gedruckt markieren**.
 
 **Die Glocke:** Rechts oben neben Ihrem Bild zeigt die **Glocke** die Benachrichtigungen nur für Sie, mit der Zahl der neuen.
 Ist ein PDF fertig, das Sie gestartet haben – oder konnte es nicht erstellt werden –, finden Sie es dort mit dem Link zum
@@ -114,14 +116,32 @@ entsteht; sonst wird sie mit jeder Seite gelesen. Es geht keine Mail hinaus. Die
 *Benachrichtigungen* im Benutzermenü. (Wurde das PDF schon im Klick fertig, laden Sie es sofort herunter und bekommen keine
 Meldung.)
 
-**Als gedruckt markieren:** Mit *Danach als gedruckt markieren* werden die Briefe der Datei markiert, wenn sie **zum ersten Mal
-heruntergeladen** wird – von jemandem, der Briefe markieren darf –, nicht schon beim Fertigwerden (ein PDF, das niemand
-herunterlädt, nimmt keine Briefe aus der Liste). Ein zweites Herunterladen markiert nichts mehr.
+**Als gedruckt markieren (seit 0.46.1):** Die Briefe eines PDFs aus dem Hintergrund werden **nie von selbst markiert** – weder
+beim Fertigwerden noch beim Herunterladen. Nach dem Druck klicken Sie neben dem Download auf **Als gedruckt markieren**; Kasmin
+fragt noch einmal nach (*Die 120 Briefe dieser Datei als gedruckt markieren?*) und markiert sie dann. Danach steht dort *Am
+01.03.2027 10:20 als gedruckt markiert.*, und der Knopf ist weg.
+
+- **Genau die Briefe der Datei** werden markiert: Ein Brief, der nach dem Start des PDFs zu *Zu drucken* dazugekommen ist, ist
+  nicht in der Datei und bleibt in der Liste; ein Brief der Datei, den inzwischen jemand markiert oder gelöscht hat, bleibt, wie
+  er ist.
+- **Einmal je Datei:** Ein zweiter Klick – Doppelklick, zweite Person, zweiter Tab – markiert nichts (*wurden schon am …
+  markiert*), auch wenn inzwischen ein Brief nach *Zu drucken* zurückgelegt wurde (Papierstau): Zurückgelegt bleibt
+  zurückgelegt.
+- **Wer klickt,** markiert: Die Briefe gelten als von dieser Person gedruckt (bei jedem Brief gespeichert; das Audit-Protokoll nennt sie). Sie braucht das
+  Recht, Briefe zu markieren (*Aussendungen* oder *Finanzen*: bearbeiten), und muss jeden Brief der Datei sehen dürfen (wie
+  beim Herunterladen).
+- **Warum ein Knopf:** Bis 0.46.0 markierte das erste Herunterladen die Briefe (wenn *Danach als gedruckt markieren* gewählt
+  war). Der Download ist ein einfacher Link, und einen Link kann eine fremde Seite oder Mail im Browser einer angemeldeten
+  Person öffnen, ohne dass sie es merkt – Briefe hätten ungedruckt die Liste verlassen. Ein Knopf ist ein Formular der Seite
+  (POST mit ihrem Sicherheitsschlüssel), das eine andere Seite nicht absenden kann. Die Option *Danach als gedruckt markieren*
+  gibt es deshalb nur bis 40 Briefe (das PDF des Klicks, ebenfalls ein Formular der Seite); bei mehr sagt der Dialog, dass der
+  Knopf sie markiert.
+- Adressetiketten markieren nichts. Über die API: `POST /letters/jobs/{number}/printed` (Abschnitt 6).
 
 **Ein PDF je Auswahl:** Während ein PDF derselben Briefe entsteht, bekommt ein zweiter Klick – Doppelklick, zweiter Tab, zweite
-Person – das **laufende**, kein zweites; die zweite Person bekommt die Meldung an der Glocke ebenfalls. (Wollte eine der beiden
-*Danach als gedruckt markieren*, werden die Briefe markiert.) Die Datenbank stellt das sicher, auch wenn zwei Klicks im selben
-Moment ankommen. Eine andere Auswahl ist ein anderes PDF.
+Person – das **laufende**, kein zweites; die zweite Person bekommt die Meldung an der Glocke ebenfalls. Niemandes Wahl markiert
+Briefe für die anderen: Markiert wird nur mit *Als gedruckt markieren*, von der Person, die klickt. Die Datenbank stellt das
+sicher, auch wenn zwei Klicks im selben Moment ankommen. Eine andere Auswahl ist ein anderes PDF.
 
 **Rechte:** Jeder Block entsteht mit den Rechten **dessen, der das PDF gestartet hat** – auch wenn der Cronjob oder die Seite
 einer Kollegin ihn macht. Wer nur *Finanzen* hat, bekommt nur die Briefe zu Rechnungen und an Organisationen (wie auf der
@@ -241,10 +261,11 @@ Mitgliedsbeiträge:
 | mit E-Mail-Adresse | 64 | 64 Mails mit der Rechnung als PDF |
 | per Post | 120 | 120 Briefe unter *Zu drucken* |
 
-*Zu drucken → Alle drucken* mit *Danach als gedruckt markieren*: mehr als 40 Briefe, also entsteht das PDF im Hintergrund –
-3 Blöcke zu 40 (Abschnitt 2a). Die Kassierin lässt die Seite offen; nach etwa einer halben Minute steht dort *Fertig: 120
-Briefe*, und sie lädt **ein PDF mit 240 Seiten** (Brief + Rechnung) herunter – mit diesem Herunterladen verlassen die 120 Briefe
-die Liste. Gedruckt, gefaltet, in DL-Fensterkuverts; die Liste ist leer. Hätte sie die Seite nach dem Klick geschlossen, hätte
+*Zu drucken → Alle drucken*: mehr als 40 Briefe, also entsteht das PDF im Hintergrund – 3 Blöcke zu 40 (Abschnitt 2a). Die
+Kassierin lässt die Seite offen; nach etwa einer halben Minute steht dort *Fertig: 120 Briefe*, und sie lädt **ein PDF mit 240
+Seiten** (Brief + Rechnung) herunter. Gedruckt, gefaltet, in DL-Fensterkuverts; dann klickt sie neben dem Download auf **Als
+gedruckt markieren** – die 120 Briefe verlassen die Liste. (Zwei Briefe, die inzwischen dazugekommen sind, etwa Mahnungen einer
+Automation, bleiben: Sie sind nicht in der Datei.) Hätte sie die Seite nach dem Klick geschlossen, hätte
 der Cronjob (alle 5 Minuten) weitergemacht, und die Glocke hätte es ihr nach etwa 10 Minuten gemeldet. (Bis 0.45 druckte sie
 drei Teile zu 40 nacheinander. Warum 40: DomPDF arbeitet im Speicher und in der Zeit einer Anfrage – 200 Briefe mit Rechnung
 brauchten auf einem schnellen Rechner 70 s und 140 MB, mehr als ein Webhoster erlaubt; 40 etwa 8 s.) **Adressetiketten** sind
@@ -264,7 +285,8 @@ die 120 Briefe: fünf Bögen.
 | per Post bei einer Person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
 | die Briefe | `GET /letters` (`status` = `print` (Vorgabe), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` oder `finance:read` (MCP ebenso seit 0.39.1) |
 | das PDF | `GET /letters/pdf` (`ids`, Vorgabe: alle wartenden; höchstens 40, `part` = 1, 2 … für mehr; Kopfzeilen `X-Letters-Total`, `X-Letters-Parts`; markiert nichts) | – (eine Datei) | `mail:read` oder `finance:read` |
-| das PDF im Hintergrund, eine Datei (0.46) | `POST /letters/jobs` (`kind` = `letters` oder `labels`, `ids`, `layout`, `start`; `201` fertig, `202` läuft), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` nicht fertig, `410` gelöscht); markiert nichts, `printed_ids` für `POST /letters/printed` | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (Base64, höchstens 8 MB; das PDF geht dann an den Anbieter des KI-Assistenten) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
+| das PDF im Hintergrund, eine Datei (0.46) | `POST /letters/jobs` (`kind` = `letters` oder `labels`, `ids`, `layout`, `start`; `201` fertig, `202` läuft), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` nicht fertig, `410` gelöscht); keiner davon markiert; `printed_ids` sind die Briefe in der Datei, `marked_at`, wann sie markiert wurden | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (Base64, höchstens 8 MB; das PDF geht dann an den Anbieter des KI-Assistenten) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
+| die Briefe eines PDFs aus dem Hintergrund als gedruckt markieren (0.46.1) | `POST /letters/jobs/{number}/printed`: genau die noch wartenden Briefe der Datei, einmal je Datei (erneut: `changed` 0, `already_marked` true); `409`, solange es entsteht oder wenn es fehlschlug, `422` bei Etiketten, `404`, wenn der Token nicht jeden Brief der Datei sieht | `mark_letters_pdf_printed` | `mail:write` oder `finance:write` |
 | als gedruckt markieren / zurücklegen | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` oder `finance:write` (MCP ebenso seit 0.39.1) |
 | Adressetiketten | `GET /labels` (`people` = öffentliche IDs, oder `group` = Nummer, oder `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; höchstens 200 – mit `letters` die Teile der Briefe, 40 –, `part` für mehr); Kopfzeilen `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (eine Datei) | `people:read` (Briefe zusätzlich `mail:read` oder `finance:read`) |
 

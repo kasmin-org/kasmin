@@ -13,6 +13,7 @@
                                 @elseif ($job->status === 'done')
                                     {{ __('letters.jobs.done', ['count' => $data['letters'], 'until' => $job->expires_at?->isoFormat('L LT')]) }}
                                     @if ($data['without_address'] > 0)<span style="opacity:.75">({{ trans_choice('letters.without_address', $data['without_address'], ['count' => $data['without_address']]) }})</span>@endif
+                                    @if ($data['marked_at'] !== null)<span style="opacity:.75">{{ __('letters.jobs.marked_at', ['at' => \Illuminate\Support\Carbon::parse($data['marked_at'])->isoFormat('L LT')]) }}</span>@endif
                                 @elseif ($job->status === 'expired')
                                     {{ __('letters.jobs.expired') }}
                                 @else
@@ -22,7 +23,14 @@
                             @if ($job->status === 'running')
                                 <x-filament::loading-indicator class="h-5 w-5" />
                             @elseif ($job->status === 'done' && $job->expires_at?->isFuture())
-                                <x-filament::button tag="a" size="sm" icon="heroicon-o-arrow-down-tray" :href="route('admin.print-jobs.download', $job)">{{ __('letters.jobs.download') }}</x-filament::button>
+                                <span style="display:flex;flex-wrap:wrap;gap:.5rem">
+                                    <x-filament::button tag="a" size="sm" icon="heroicon-o-arrow-down-tray" :href="route('admin.print-jobs.download', $job)">{{ __('letters.jobs.download') }}</x-filament::button>
+                                    {{-- 0.46.1: marking is a POST of the page (with its token), never the download link --}}
+                                    @if ($job->kind === 'letters' && $mayMark && $data['marked_at'] === null)
+                                        <x-filament::button size="sm" color="gray" icon="heroicon-o-check" wire:click="markPrinted({{ $job->id }})"
+                                            wire:confirm="{{ __('letters.jobs.mark_confirm', ['count' => $data['letters']]) }}" wire:key="mark-{{ $job->id }}">{{ __('letters.mark') }}</x-filament::button>
+                                    @endif
+                                </span>
                             @endif
                         </li>
                     @endforeach

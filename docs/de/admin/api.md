@@ -737,9 +737,13 @@ Scopes `mail:read` / `mail:write`.
   Auftrag läuft, geben diesen Auftrag. `GET /letters/jobs/{number}` – wie weit er ist (`running`, `done`, `failed`, `expired`);
   `POST /letters/jobs/{number}/continue` macht die nächsten Blöcke (`202`, solange er läuft, `200`, wenn fertig) – der Cronjob macht
   von selbst weiter; `GET /letters/jobs/{number}/download` – die Datei (`409`, solange sie entsteht oder wenn sie fehlschlug,
-  `410`, nachdem sie gelöscht wurde, einen Tag nach dem Fertigwerden). Markiert wird nichts: `printed_ids` sind die Briefe in der
-  Datei, für `POST /letters/printed`. Jeder Block läuft mit den Rechten des Tokens, das den Auftrag gestartet hat; ein inzwischen
-  widerrufenes Token beendet ihn (`failed`).
+  `410`, nachdem sie gelöscht wurde, einen Tag nach dem Fertigwerden). Keiner dieser Aufrufe markiert etwas: `printed_ids` sind
+  die Briefe in der Datei. Sind sie gedruckt, markiert `POST /letters/jobs/{number}/printed` (seit 0.46.1; `mail:write` oder
+  `finance:write`) genau die davon, die noch warten – nicht die Briefe, die seither in den Stapel gekommen sind –, und nur einmal
+  je Datei: erneut aufgerufen antwortet es mit `changed` 0 und `already_marked` true (`marked_at` im Auftrag sagt, wann). `409`,
+  solange das PDF entsteht oder wenn es fehlschlug, `422` bei Etiketten, `404`, wenn der Token nicht jeden Brief der Datei sieht.
+  Die Briefe gelten als von der Person des Tokens gedruckt. Jeder Block läuft mit den Rechten des Tokens, das den Auftrag
+  gestartet hat; ein inzwischen widerrufenes Token beendet ihn (`failed`).
 - `GET /bad-addresses` – Adressen, die als nicht vorhanden zurückgekommen sind; `POST /bad-addresses/{number}/clear`, wenn eine
   Adresse wieder funktioniert.
 - `GET /sender-profiles` – der eine Absender der Installation (Name, Absender, Antwortadresse, Name des Mailkontos).
@@ -953,7 +957,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mailprotokoll, Absenderprofile | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Briefe für Personen ohne E-Mail (`GET /letters/pdf` und `GET /labels` nur über REST) | `list_letters` / `mark_letters_printed` | `mail:read` oder `finance:read` / `mail:write` oder `finance:write` (nur mit `finance:*` nur die Briefe zu Rechnungen und an Organisationen, seit 0.39.1) |
-| Briefe-PDF im Hintergrund (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (die Datei als Base64 in der Antwort, höchstens 8 MB – größere über REST; das PDF mit Namen, Anschriften und Rechnungen geht dann an den Anbieter des Assistenten) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) |
+| Briefe-PDF im Hintergrund (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (die Datei als Base64 in der Antwort, höchstens 8 MB – größere über REST; das PDF mit Namen, Anschriften und Rechnungen geht dann an den Anbieter des Assistenten) / `mark_letters_pdf_printed` (0.46.1: die Briefe der Datei, einmal) | `mail:read` oder `finance:read` (Etiketten zusätzlich `people:read`) / `mail:write` oder `finance:write` |
 | Datenschutz | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` und `people:read` / `privacy:write` |
 | Einstellungen, Webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` nur mit `use_accounting`: auch `finance:write`, 0.40) |
 | Audit-Protokoll | `read_audit_log` | `audit:read` |
@@ -1229,7 +1233,7 @@ als REST; was REST anbietet und MCP absichtlich nicht (Dateien, Geheimnisse von 
 | Versionen von Mailvorlagen, wiederherstellen | ja | ja | ja | – |
 | Aussendungen: anlegen, vorbereiten, freigeben | ja | ja | ja | – |
 | Gesendete Mails, unzustellbare Adressen | ja | ja | ja | – |
-| Briefe für Personen ohne E-Mail (Zu drucken), Adressetiketten | ja | ja (Briefe, PDF, als gedruckt markieren, Etiketten als PDF) | teils (anführen, als gedruckt markieren) | entfällt für MCP: Dateien (PDF der Briefe, Etiketten) |
+| Briefe für Personen ohne E-Mail (Zu drucken), Adressetiketten | ja | ja (Briefe, PDF, als gedruckt markieren, Etiketten als PDF; das PDF im Hintergrund mit eigenem Aufruf zum Markieren, 0.46.1) | teils (anführen, als gedruckt markieren; das PDF im Hintergrund: starten, Stand, weitermachen, herunterladen bis 8 MB, als gedruckt markieren) | entfällt für MCP: die Dateien von `GET /letters/pdf` und `GET /labels` |
 | Mailkonten, Absenderprofile | ja | teils (Absenderprofile) | teils (Absenderprofile) | entfällt für Konten und Passwörter |
 | Automatisierungen: lesen, ändern, Probelauf, ausführen, Freigaben | ja | ja | ja | – |
 | Eigene Automatisierungen: anlegen, löschen | ja | ja (Einstellungen zur Freigabe: ein Token für KI-Assistenten braucht zusätzlich approvals:decide) | ja (wie REST) | – |

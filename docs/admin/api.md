@@ -706,9 +706,13 @@ Scopes `mail:read` / `mail:write`.
   request, `202` with `status` `running` and `block`/`blocks` otherwise. The same letters while a job runs give that job.
   `GET /letters/jobs/{number}` – how far it is (`running`, `done`, `failed`, `expired`); `POST /letters/jobs/{number}/continue`
   makes the next blocks (`202` while running, `200` when done) – the cron job goes on by itself; `GET /letters/jobs/{number}/download`
-  – the file (`409` while it is made or when it failed, `410` after it was deleted, a day after it was finished). Nothing is
-  marked: `printed_ids` are the letters in the file, for `POST /letters/printed`. Every block runs with the rights of the token
-  that started the job; a token that was revoked meanwhile ends it (`failed`).
+  – the file (`409` while it is made or when it failed, `410` after it was deleted, a day after it was finished). None of these
+  marks anything: `printed_ids` are the letters in the file. Once they are printed, `POST /letters/jobs/{number}/printed` (since
+  0.46.1; `mail:write` or `finance:write`) marks exactly those of them that still wait – not letters added to the queue since –
+  and only once per file: called again it answers `changed` 0 and `already_marked` true (`marked_at` in the job says when). `409`
+  while the PDF is made or when it failed, `422` for labels, `404` when the token does not see every letter of the file. The
+  letters count as printed by the person of the token. Every block runs with the rights of the token that started the job; a
+  token that was revoked meanwhile ends it (`failed`).
 - `GET /bad-addresses` – addresses that came back as not existing; `POST /bad-addresses/{number}/clear` when an
   address works again.
 - `GET /sender-profiles` – the one sender of the installation (name, from, reply-to, name of the mail account).
@@ -918,7 +922,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Newsletter | `get_newsletter`, `list_newsletter_subscribers`, `get_person_newsletter` / `set_person_newsletter` / `update_newsletter` | `people:read` / `people:write` / `settings:write` |
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Letters for people without e-mail (`GET /letters/pdf` and `GET /labels` only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
-| Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as base64 in the answer, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) | `mail:read` or `finance:read` (labels also `people:read`) |
+| Letters PDF in the background (0.46) | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (the file as base64 in the answer, at most 8 MB – larger via REST; the PDF with names, addresses and invoices then goes to the provider of the assistant) / `mark_letters_pdf_printed` (0.46.1: the letters of the file, once) | `mail:read` or `finance:read` (labels also `people:read`) / `mail:write` or `finance:write` |
 | Privacy | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
 | Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` with only `use_accounting`: also `finance:write`, 0.40) |
 | Audit log | `read_audit_log` | `audit:read` |
@@ -1193,7 +1197,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Mail template versions, restore | yes | yes | yes | – |
 | Mailings: create, prepare, release | yes | yes | yes | – |
 | Sent mails, bad addresses | yes | yes | yes | – |
-| Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF) | part (list, mark as printed) | n/a for MCP: files (PDF of the letters, labels) |
+| Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF; the PDF in the background with its own call to mark it, 0.46.1) | part (list, mark as printed; the PDF in the background: start, status, continue, download up to 8 MB, mark as printed) | n/a for MCP: the files of `GET /letters/pdf` and `GET /labels` |
 | Mail accounts, sender profiles | yes | part (sender profiles) | part (sender profiles) | n/a for accounts and passwords |
 | Automations: read, change, preview, run, approvals | yes | yes | yes | – |
 | Own automations: create, delete | yes | yes (approval settings: a token for AI assistants also needs approvals:decide) | yes (as REST) | – |

@@ -6,6 +6,39 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.46.1] - 2026-12-02
+
+### Changed
+
+- **Letters PDF in the background: marked as printed with a button, never by the download (decision of the product owner,
+  question 8B of the review list).** Until 0.46.0 the first download of a finished PDF marked its letters as printed when
+  *Then mark them as printed* was chosen. The download is a GET link, and a link can be opened by a foreign page or mail in the
+  browser of a logged-in person – letters would have left *To print* unprinted. Now *To print* shows **Mark as printed** next
+  to the download of a finished letters PDF (a Livewire call, POST with the token of the page, after a question). It marks
+  **exactly the letters in the file** that still wait – not letters added to the queue since, nor those marked or deleted in
+  the meantime – **once per file** (a second click, a second person: nothing; a letter put back meanwhile stays put back), **by
+  who presses it** (printed by that person; this also settles question 9: the choice of one person no longer marks for
+  another). It needs the right to mark letters and to see every letter of the file, like the download. *Then mark them as
+  printed* is offered only for up to 40 letters (the PDF made at once in the click, also a POST); for more the dialog says that
+  the button marks them, and a print job no longer stores `options.mark`. REST `POST /letters/jobs/{job}/printed`
+  (`mail:write` or `finance:write`; `changed`, `already_marked`, `waiting`, `job`; `409` while it is made or failed, `422` for
+  labels, `404` when the token does not see every letter), MCP `mark_letters_pdf_printed` (passes the call through; 265
+  tools). `GET /letters/jobs/{job}` answers `marked_at`. Docs *Letters* and *API* (de/en).
+
+### Fixed
+
+- **Letters PDF in the background, review after 0.46.0:**
+  - A job of one block (the address labels of up to 200 letters, a PDF of up to 40 letters via REST) answered `pages: null`
+    and its file was taken over unchecked; now every file goes through `PdfJoin`, which checks it and counts its pages.
+  - Anonymising a person in the moment another process finished a job with its letters left the finished file for a day (the
+    job was read as running, failing it did nothing); now its file is deleted as that of every finished job.
+  - The reasons why a PDF failed were English also in a German installation (page *To print*, REST); now in the language of
+    the installation.
+  - The message *The PDF … is being made in the background* stayed until it was closed and covered the bell it points to (phone
+    and desktop); now it goes after 10 seconds.
+- *To print*: the messages of *Mark as printed* and *Back to “To print”* showed the whole plural rule ("{0} No letter
+  marked|{1} 1 letter …") instead of the number.
+
 ## [0.46.0] - 2026-12-01
 
 Theme of 0.46: **letters PDF in the background** (B10).
@@ -2146,7 +2179,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.46.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.46.1...develop
+[0.46.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.1
 [0.46.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.0
 [0.45.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.45.1
 [0.45.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.45.0

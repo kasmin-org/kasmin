@@ -6,7 +6,6 @@ use App\Filament\Resources\Letters\LetterResource;
 use App\Filament\Resources\Letters\Widgets\PrintJobsWidget;
 use App\Support\Mail\Letters;
 use Filament\Actions\Action;
-use Filament\Forms\Components\Toggle;
 use Filament\Resources\Pages\ListRecords;
 
 class ListLetters extends ListRecords
@@ -35,9 +34,10 @@ class ListLetters extends ListRecords
             // Everything waiting at once: one PDF, the letters without an address stay. More than 40 letters (0.46): made in
             // the background in blocks of 40 and joined into one file.
             Action::make('print_all')->label(__('letters.print_all'))->icon('heroicon-o-printer')->visible(fn () => LetterResource::waiting()->exists())
+                // More than 40: no toggle – the PDF is made in the background and marked with the button next to its download.
                 ->modalDescription(fn () => __('letters.print_all_hint', ['count' => LetterResource::waiting()->count()])
-                    .(LetterResource::waiting()->count() > Letters::$perPdf ? ' '.__('letters.jobs.background_hint', ['max' => Letters::$perPdf]) : ''))
-                ->schema(fn () => [Toggle::make('mark')->label(__('letters.mark_after'))->default(true)->visible(fn () => LetterResource::mayMark())])
+                    .(LetterResource::waiting()->count() > Letters::$perPdf ? ' '.__('letters.jobs.background_hint', ['max' => Letters::$perPdf]).' '.__('letters.jobs.mark_background', ['max' => Letters::$perPdf]) : ''))
+                ->schema(fn () => [LetterResource::markToggle(LetterResource::waiting()->count())])
                 ->action(fn (array $data) => LetterResource::download(LetterResource::waiting()->with('person', 'organisation')->get(), (bool) ($data['mark'] ?? false), $this)),
             Action::make('labels_all')->label(__('letters.labels.action'))->icon('heroicon-o-tag')->color('gray')->visible(fn () => LetterResource::waiting()->exists())
                 ->schema(fn () => LetterResource::labelFields())

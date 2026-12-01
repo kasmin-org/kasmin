@@ -336,6 +336,8 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/letters/jobs/{job}', [LettersController::class, 'job'])->whereNumber('job');
     Route::post('/letters/jobs/{job}/continue', [LettersController::class, 'continueJob'])->whereNumber('job');
     Route::get('/letters/jobs/{job}/download', [LettersController::class, 'downloadJob'])->whereNumber('job');
+    // 0.46.1: marking the letters of the file is a call of its own, never the download.
+    Route::post('/letters/jobs/{job}/printed', [LettersController::class, 'markJobPrinted'])->whereNumber('job');
     Route::post('/letters/printed', [LettersController::class, 'printed']);
     Route::get('/labels', [LettersController::class, 'labels']);
     Route::get('/bad-addresses', [MailLogController::class, 'badAddresses']);

@@ -4,6 +4,7 @@ namespace Tests\Feature\Mail;
 
 use App\Filament\Resources\Groups\Pages\EditGroup;
 use App\Filament\Resources\Letters\Pages\ListLetters;
+use App\Filament\Resources\Letters\Widgets\PrintJobsWidget;
 use App\Filament\Resources\People\Pages\CreatePerson;
 use App\Filament\Resources\People\Pages\ListPeople;
 use App\Models\ApiToken;
@@ -215,6 +216,10 @@ class LettersTest extends TestCase
         Livewire::test(ListLetters::class)->callAction('print_all', ['mark' => true])->assertFileDownloaded();
         $this->assertSame(0, Letters::waiting()->count());
         $this->assertSame('printed', OutgoingMail::query()->where('channel', 'post')->sole()->status);
+        // The messages of marking and putting back count (review after 0.46.0: they showed the whole plural rule with "|").
+        $letters = OutgoingMail::query()->where('channel', 'post')->get();
+        Livewire::test(ListLetters::class)->filterTable('status', 'printed')->callTableBulkAction('back', $letters)->assertNotified('1 letter put back');
+        Livewire::test(ListLetters::class)->callTableBulkAction('printed', $letters)->assertNotified('1 letter marked as printed');
 
         // Who may only see the mail log downloads, but marks nothing.
         $letter = app(Composer::class)->queue('application_welcome', $this->kim);
@@ -336,6 +341,8 @@ class LettersTest extends TestCase
         $job = PrintJob::query()->sole();
         $this->assertSame(['done', 2], [$job->status, $job->blocks]);
         $this->get(route('admin.print-jobs.download', $job))->assertOk()->assertDownload();
+        $this->assertSame(3, Letters::waiting()->count(), 'the download marks nothing (0.46.1)');
+        Livewire::test(PrintJobsWidget::class)->call('markPrinted', $job->id)->assertNotified('3 letters marked as printed');
         $this->assertSame(0, Letters::waiting()->count(), 'all three are printed, in one file');
     }
 

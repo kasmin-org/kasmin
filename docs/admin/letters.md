@@ -58,8 +58,8 @@ waiting letters is shown next to the menu item.
 
 | Action | What it does |
 |---|---|
-| **Print all** | one PDF of all waiting letters – up to **40** at once, more **in the background** in one file (section 2a; until 0.45 in parts of 40); *Then mark them as printed* (on by default, only with *Mailings: edit*) takes them out of the list when the PDF is downloaded |
-| **Letters as PDF** (selected rows) | the same for the chosen letters |
+| **Print all** | one PDF of all waiting letters – up to **40** at once, more **in the background** in one file (section 2a; until 0.45 in parts of 40); up to 40: *Then mark them as printed* (on by default, only with *Mailings: edit*) takes them out of the list; more than 40: the button **Mark as printed** next to the download (since 0.46.1) |
+| **Letters as PDF** (selected rows) | the same for the chosen letters (*Then mark them as printed* only for up to 40; more: the button next to the download) |
 | **PDF** (one row) | one letter, marks nothing – e.g. to look at it first |
 | **Mark as printed** | without a PDF, e.g. after printing from another download |
 | **Back to “To print”** | a printed letter is printed again (paper jam, wrong printer) |
@@ -94,13 +94,15 @@ Print all (120 letters)
   ├─ block 2 (41–80), block 3 (81–120)
   ├─ joining: one file, 120 letters with their invoices
   │
-  └─ ready ──► "To print" shows Download · the bell at the top shows "Letters PDF ready: 120 letters – download"
+  └─ ready ──► "To print" shows Download and Mark as printed · the bell at the top shows "Letters PDF ready: 120 letters – download"
+                │
+                └─ printed? ──► Mark as printed (a click of who printed, with a question first) ──► the 120 letters leave the list
 ```
 
 **What you see:** after the click a message says *The PDF of 120 letters is being made in the background (3 blocks)*. Above
 the list, the section **PDFs in the background** shows *PDF is being made … (block 2 of 3)*; while a PDF is being made the page
 asks by itself every 5 seconds (no reload needed) and makes the next block itself. When it is ready the line says *Ready: 120
-letters. The file is deleted on 2 March 2027 10:15* with the button **Download**.
+letters. The file is deleted on 2 March 2027 10:15* with the buttons **Download** and **Mark as printed**.
 
 **The bell:** at the top right, next to your picture, the **bell** shows the notifications that are for you alone, with the
 number of new ones. When a PDF you started is ready – or could not be made – you find it there, with the link to the download,
@@ -108,14 +110,28 @@ on every page of the administration. The bell asks the server every 15 seconds o
 otherwise it is read with every page. No mail is sent. The same notifications are under *Notifications* in the user menu.
 (Who started the PDF and it was done in the click itself downloads it at once and gets no notification.)
 
-**Marking as printed:** with *Then mark them as printed* the letters in the file are marked when it is **downloaded the
-first time** by somebody who may mark letters – not when it is ready (a PDF that nobody downloads does not take letters out of
-the list). A second download marks nothing again.
+**Marking as printed (since 0.46.1):** the letters of a PDF made in the background are **never marked by themselves** – not
+when it is ready and not when it is downloaded. After printing, press **Mark as printed** next to the download; Kasmin asks
+once more (*Mark the 120 letters of this file as printed?*) and then marks them. Afterwards the line says *Marked as printed on
+1 March 2027 10:20* and the button is gone.
+
+- **Exactly the letters in the file** are marked: a letter that came into *To print* after the PDF was started is not in the
+  file and stays in the list; a letter of the file that somebody marked or deleted in the meantime stays as it is.
+- **Once per file:** a second click – a double click, a second person, a second tab – marks nothing (*were already marked as
+  printed on …*), also when a letter was put back to *To print* in the meantime (paper jam): put back stays put back.
+- **Who presses it** marks: the letters count as printed by that person (stored with each letter; the audit log names them). The person needs the
+  right to mark letters (*Mailings* or *Finance*: edit) and must see every letter of the file (as for the download).
+- **Why a button:** until 0.46.0 the first download marked the letters (if *Then mark them as printed* was chosen). The download
+  is a simple link, and a link can be opened by a foreign page or mail in the browser of a logged-in person without them
+  noticing – letters would have left the list unprinted. A button is a form of the page (POST with its security token), which
+  another page cannot send. The option *Then mark them as printed* is therefore offered only for up to 40 letters (the PDF of
+  the click, which is also a form of the page); for more the dialog says that the button marks them.
+- Address labels mark nothing. Via the API: `POST /letters/jobs/{number}/printed` (section 6).
 
 **One PDF per selection:** while a PDF of the same letters is being made, a second click – a double click, a second tab, a
-second person – gets the **running** one, no second one; the second person is told at the bell as well. (If one of them asked
-for *Then mark them as printed*, the letters are marked.) The database makes sure of it, also when two clicks arrive at the
-same moment. Another selection is another PDF.
+second person – gets the **running** one, no second one; the second person is told at the bell as well. Nobody's choice marks
+letters for the others: only who presses *Mark as printed* marks them. The database makes sure of it, also when two clicks
+arrive at the same moment. Another selection is another PDF.
 
 **Rights:** every block is made with the rights of **who started** the PDF – also when the cron job or a colleague's page
 makes it. Who has only *Finance* gets only the letters about invoices and to organisations (as on the page). Who lost the
@@ -233,10 +249,11 @@ fees on 15 January:
 | with e-mail address | 64 | 64 mails with the invoice as PDF |
 | by post | 120 | 120 letters in *To print* |
 
-*To print → Print all* with *Then mark them as printed*: more than 40 letters, so the PDF is made in the background – 3 blocks
-of 40 (section 2a). The treasurer keeps the page open; after about half a minute the line says *Ready: 120 letters* and she
-downloads **one PDF of 240 pages** (letter + invoice) – the 120 letters leave the list with this download. Printed, folded,
-into DL window envelopes; the list is empty. Had she closed the page after the click, the cron job (every 5 minutes) would have
+*To print → Print all*: more than 40 letters, so the PDF is made in the background – 3 blocks of 40 (section 2a). The
+treasurer keeps the page open; after about half a minute the line says *Ready: 120 letters* and she downloads **one PDF of 240
+pages** (letter + invoice). Printed, folded, into DL window envelopes; then she presses **Mark as printed** next to the
+download – the 120 letters leave the list. (Two letters that came in meanwhile, say reminders of an automation, stay: they are
+not in the file.) Had she closed the page after the click, the cron job (every 5 minutes) would have
 gone on, and the bell would have told her within about 10 minutes. (Until 0.45 she printed three parts of 40, one after the
 other. Why 40: DomPDF works in the memory and time of one request – 200 letters with invoices took 70 s and 140 MB on a fast
 computer, more than a web host allows; 40 take about 8 s.) **Address labels** are light: up to **200** in one PDF; the labels
@@ -256,7 +273,8 @@ letters: five sheets.
 | by post on a person | `postal_mail` in `GET /people/{id}`, `POST /people`, `PATCH /people/{id}` | `get_person`, `create_person`, `update_person` | `people:read` / `people:write` |
 | the letters | `GET /letters` (`status` = `print` (default), `printed`, `held`, `all`; `meta.waiting`) | `list_letters` | `mail:read` or `finance:read` (MCP the same since 0.39.1) |
 | the PDF | `GET /letters/pdf` (`ids`, default: all waiting; at most 40, `part` = 1, 2 … for more; headers `X-Letters-Total`, `X-Letters-Parts`; marks nothing) | – (a file) | `mail:read` or `finance:read` |
-| the PDF in the background, one file (0.46) | `POST /letters/jobs` (`kind` = `letters` or `labels`, `ids`, `layout`, `start`; `201` done, `202` running), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` not ready, `410` deleted); marks nothing, `printed_ids` for `POST /letters/printed` | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (base64, at most 8 MB; the PDF then goes to the provider of the AI assistant) | `mail:read` or `finance:read` (labels also `people:read`) |
+| the PDF in the background, one file (0.46) | `POST /letters/jobs` (`kind` = `letters` or `labels`, `ids`, `layout`, `start`; `201` done, `202` running), `GET /letters/jobs/{number}`, `POST /letters/jobs/{number}/continue`, `GET /letters/jobs/{number}/download` (`409` not ready, `410` deleted); none of them marks; `printed_ids` are the letters in the file, `marked_at` when they were marked | `start_letters_pdf`, `get_letters_pdf`, `continue_letters_pdf`, `download_letters_pdf` (base64, at most 8 MB; the PDF then goes to the provider of the AI assistant) | `mail:read` or `finance:read` (labels also `people:read`) |
+| mark the letters of a PDF in the background as printed (0.46.1) | `POST /letters/jobs/{number}/printed`: exactly the letters in the file that still wait, once per file (again: `changed` 0, `already_marked` true); `409` while it is made or when it failed, `422` for labels, `404` when the token does not see every letter of the file | `mark_letters_pdf_printed` | `mail:write` or `finance:write` |
 | mark as printed / put back | `POST /letters/printed` (`ids`, `printed` true/false) | `mark_letters_printed` | `mail:write` or `finance:write` (MCP the same since 0.39.1) |
 | address labels | `GET /labels` (`people` = public ids, or `group` = id, or `letters` = true; `layout` = `3x8`, `3x7`, `2x8`, `2x7`; `start`; at most 200 – with `letters` the parts of the letters, 40 –, `part` for more); headers `X-Labels-Missing`, `X-Labels-Total`, `X-Labels-Parts` | – (a file) | `people:read` (letters also `mail:read` or `finance:read`) |
 

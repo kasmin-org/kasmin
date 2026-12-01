@@ -35,7 +35,7 @@ Health and safety data are not imported this way.
 | `street`, `postal_code`, `city`, `country` | address of the person; in a child's row also of its new legal guardians without an address |
 | `guardian1_first_name`, `guardian1_last_name`, `guardian1_email`, `guardian1_phone` | the legal guardian (makes the row a child; the guardian gets an own record, its e-mail address as login address – unless another person already logs in with it – and pays for the child) |
 | `guardian1_name` | alternatively the full name in one field ("First Last") |
-| `guardian2_…` | a second legal guardian, same fields: since 0.44 it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
+| `guardian2_…` | a second legal guardian, same fields: since 0.44 it becomes an **emergency contact of the child** (name, relation "legal guardian", phone, e-mail address; first name and phone are needed, as for every emergency contact – otherwise the row says *guardian2 is no emergency contact … – left out*), not a person with access – every child has exactly one legal guardian ([Children and their legal guardian](families.md)) |
 | `family` | optional family key: in rows with the same key, legal guardians without e-mail address are recognised by their name as the same person |
 | `groups` | group names, comma-separated (created if missing) |
 | `membership_type`, `membership_start`, `membership_end` | membership (the name of the membership type as in *People → Membership types*, e.g. `Child (associate member)`) |

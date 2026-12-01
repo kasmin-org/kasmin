@@ -36,6 +36,9 @@ use RuntimeException;
  */
 class Payments
 {
+    /** @var Collection<int, Invoice>|null the open invoices while a statement is imported, read once (not again per row) */
+    private ?Collection $open = null;
+
     public function __construct(private readonly DocumentBookings $bookings) {}
 
     public function record(Invoice $invoice, int $amountCents, Carbon $paidOn, string $method = 'bank', ?string $note = null, string $match = 'manual'): Payment
@@ -261,13 +264,17 @@ class Payments
      * row imported again is skipped; identical rows within one file are all imported (e.g. two fees of the same amount
      * on one day).
      *
+     * $seconds (review after 0.43.0): a web hoster stops a request after 30 s, a statement of 2,000 lines takes longer. With
+     * a limit, the import stops after the row at which it is reached and "remaining" counts the rows not looked at; the
+     * same file imported again goes on where it stopped (the rows done are recognised as already imported).
+     *
      * @param  array<string, mixed>  $mapping
-     * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int}
+     * @return array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int}
      */
-    public function import(string $path, string $fileName, array $mapping, ?string $account = null): array
+    public function import(string $path, string $fileName, array $mapping, ?string $account = null, ?float $seconds = null): array
     {
         $import = BankImport::query()->create(['account' => $account, 'file_name' => $fileName, 'mapping' => $mapping, 'created_by_id' => auth()->id()]);
-        $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0];
+        $result = ['imported' => 0, 'matched' => 0, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0];
         $skip = (int) ($mapping['skip_rows'] ?? 1);
         $reconciliation = app(BankReconciliation::class);
         $outgoing = Accounting::used();
@@ -276,12 +283,42 @@ class Payments
         $bank = BankReconciliation::accountOf($import);
         $own = $bank->system_key === 'bank' ? '' : '|'.$bank->id;
         $seen = []; // identical rows of this file, counted
+        $this->open = $this->openInvoices();
+        try {
+            $this->importRows($import, $path, $fileName, $mapping, $skip, $reconciliation, $outgoing, $own, $seen, $result, $seconds !== null ? microtime(true) + $seconds : null);
+        } finally {
+            $this->open = null;
+        }
+        $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
+        if ($result['outgoing'] > 0 && $result['remaining'] === 0) {
+            $result['outgoing_matched'] += $reconciliation->matchOpen(exceptImport: $import->id); // older lines whose payout was recorded since
+        }
+
+        return $result;
+    }
+
+    /**
+     * The rows of the file, one by one; after $until (a microtime) the rest is only counted.
+     *
+     * @param  array<string, mixed>  $mapping
+     * @param  array<string, int>  $seen
+     * @param  array{imported: int, matched: int, suggested: int, duplicates: int, outgoing: int, outgoing_matched: int, remaining: int}  $result
+     */
+    private function importRows(BankImport $import, string $path, string $fileName, array $mapping, int $skip, BankReconciliation $reconciliation, bool $outgoing, string $own, array &$seen, array &$result, ?float $until = null): void
+    {
+        $stopped = false;
         foreach ($this->rows($path, $fileName, (string) ($mapping['delimiter'] ?? ';')) as $i => $row) {
             if ($i < $skip) {
                 continue;
             }
             $amount = $this->amount((string) ($row[(int) $mapping['amount']] ?? ''));
             if ($amount === null || $amount === 0) {
+                continue;
+            }
+            if ($stopped || ($until !== null && microtime(true) > $until && $result['imported'] + $result['outgoing'] > 0)) {
+                $stopped = true;
+                $result['remaining']++; // looked at when the same file is imported again
+
                 continue;
             }
             $date = $this->date($row[(int) $mapping['date']] ?? null, (string) ($mapping['date_format'] ?? 'd.m.Y'));
@@ -315,6 +352,7 @@ class Payments
             $several = $this->several($payment);
             if ($several !== null) {
                 $this->split($payment, $several, 'auto');
+                $this->paid(array_keys($several));
                 $result['matched']++;
 
                 continue;
@@ -322,6 +360,7 @@ class Payments
             [$invoice, $certain] = $this->match($payment);
             if ($invoice !== null && $certain) {
                 $this->assign($payment, $invoice, 'auto');
+                $this->paid([$invoice->id]);
                 $result['matched']++;
 
                 continue;
@@ -333,12 +372,26 @@ class Payments
             // In the bank now, but whose it is, is open: from the bank to "Unclear payments" on the day it was paid (R18).
             $this->bookings->paymentChanged($payment);
         }
-        $import->forceFill(['rows' => $result['imported'] + $result['outgoing']])->save();
-        if ($result['outgoing'] > 0) {
-            $result['outgoing_matched'] += $reconciliation->matchOpen(); // older lines whose payout was recorded since
-        }
+    }
 
-        return $result;
+    /** @return Collection<int, Invoice> the invoices a payment can pay, as they are now */
+    private function openInvoices(): Collection
+    {
+        return Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get();
+    }
+
+    /**
+     * Invoices a row of the statement paid (part of): read again for the next rows, gone once they are paid.
+     *
+     * @param  list<int>  $ids
+     */
+    private function paid(array $ids): void
+    {
+        if ($this->open === null) {
+            return;
+        }
+        $fresh = Invoice::query()->whereKey($ids)->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get()->keyBy('id');
+        $this->open = $this->open->map(fn (Invoice $i) => in_array($i->id, $ids, true) ? $fresh->get($i->id) : $i)->filter()->values();
     }
 
     /**
@@ -348,18 +401,30 @@ class Payments
      */
     private function several(Payment $payment): ?array
     {
-        $open = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get()->filter(fn (Invoice $i) => $this->mentions($payment, $i));
+        $open = ($this->open ?? $this->openInvoices())->filter(fn (Invoice $i) => $this->mentions($payment, $i));
         $amounts = $open->mapWithKeys(fn (Invoice $i) => [$i->id => $i->openCents()])->all();
 
         return count($amounts) > 1 && array_sum($amounts) === $payment->amount_cents ? $amounts : null;
     }
 
+    /** @var array{0: string, 1: string, 2: string}|null the reference of the last payment looked at, as text and compact */
+    private ?array $haystacks = null;
+
     private function mentions(Payment $payment, Invoice $invoice): bool
     {
-        $text = Str::upper((string) preg_replace('/\s+/', ' ', (string) $payment->reference));
-        $compact = str_replace(' ', '', $text);
+        $reference = (string) $payment->reference;
+        if ($this->haystacks === null || $this->haystacks[0] !== $reference) {
+            $text = Str::upper((string) preg_replace('/\s+/', ' ', $reference));
+            $this->haystacks = [$reference, $text, str_replace(' ', '', $text)];
+        }
+        [, $text, $compact] = $this->haystacks;
         foreach (array_filter([$invoice->reference, $invoice->number]) as $value) {
-            $value = preg_quote(Str::upper(str_replace(' ', '', $value)), '/');
+            $value = Str::upper(str_replace(' ', '', $value));
+            // A number that is not in the reference at all (the usual case) needs no pattern; spaces are left out of both.
+            if ($value === '' || ! str_contains($compact, $value)) {
+                continue;
+            }
+            $value = preg_quote($value, '/');
             foreach ([$text, $compact] as $haystack) {
                 if (preg_match('/(^|[^A-Z0-9])'.$value.'($|[^A-Z0-9])/', $haystack) === 1) {
                     return true;
@@ -378,7 +443,7 @@ class Payments
      */
     public function match(Payment $payment): array
     {
-        $open = Invoice::query()->where('type', 'invoice')->whereIn('status', ['issued', 'partially_paid'])->get();
+        $open = $this->open ?? $this->openInvoices();
         foreach ($open as $invoice) {
             $byRef = $this->mentions($payment, $invoice);
             if ($byRef) {

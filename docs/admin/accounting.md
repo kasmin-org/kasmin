@@ -376,7 +376,8 @@ with the event later.
 
 ## Cost centres
 
-*Global settings → Use cost centres* switches them on. Internally every booking always has a cost centre; there is always one
+*Global settings → Switch on cost centres …* switches them on, with a preview (see
+[Switching cost centres on later](#switching-cost-centres-on-later)); the toggle *Use cost centres* only switches them off (0.42). Internally every booking always has a cost centre; there is always one
 standard cost centre, *General*. Switched off, everything is booked on it and the field is hidden. It can be switched off again
 only while there is just one cost centre and it carries its result.
 
@@ -802,7 +803,7 @@ account. Nothing is typed in on the two system accounts – Kasmin keeps them.
 - Documents from before the start of the accounting are not deferred (they belong to the time before, see the opening). Fixed
   assets, allocations and closings are never deferred.
 - REST and MCP: `GET /accounting/deferrals` (`list_deferrals`), `POST /accounting/deferrals/{event}/hold` with `hold` true or false
-  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` with `date` and `reason` (`write_off_deferrals`); every line of a
+  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` with `date` and `reason` (`write_off_deferrals`; also needs `approvals:decide`, 0.42); every line of a
   booking has `real_account`; the closing preview has `deferrals` with `moved` and `carried`.
 
 ## Closing
@@ -1030,6 +1031,12 @@ earlier view.
 |---|---|
 | closed (e.g. 2026) | *other receipts and payments*: *Payables to suppliers* −1,000.00 – as presented |
 | open (e.g. 2027) or created later | *Accommodation* 1,000.00 expenditure |
+
+**The year of the update:** a deposit paid in a period that was already closed then, for an event of a later period (the usual
+case: paid in autumn 2026 for the camp of 2027), stands in the closed year as *other receipts and payments* and – as on a cash
+basis no money moves when it goes into the result of 2027 – in no later income and expenditure account as income or
+expenditure. Over the years the sums of income and expenditure then differ from the income statement by such deposits. Note it
+for the tax adviser; from the deposits paid after the update on, both views come to the same sum again.
 
 ### Statement of assets
 

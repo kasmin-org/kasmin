@@ -638,7 +638,8 @@ class BankAndPayoutsTest extends TestCase
         $insert = array_key_first(array_filter($queries, fn (string $sql) => str_starts_with($sql, 'insert into "journal_entries"') || str_starts_with($sql, 'insert into `journal_entries`')));
         $this->assertNotNull($insert);
         $before = array_slice($queries, 0, (int) $insert);
-        $balance = array_key_last(array_filter($before, fn (string $sql) => str_contains($sql, 'as balance')));
+        $balance = array_key_last(array_filter($before, fn (string $sql) => str_contains($sql, 'as balance')
+            || (preg_match('/from [`"]journal_entries[`"]/', $sql) === 1 && str_contains($sql, 'source_id'))));
         $this->assertNotNull($balance, 'what is on Unclear payments is read first');
         $locked = array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => preg_match('/^select .* from [`"]outgoing_payments[`"] where [`"]outgoing_payments[`"].[`"]id[`"] = \\?/', $sql) === 1);
         $last = array_key_last(array_filter(array_slice($before, 0, (int) $balance), fn (string $sql) => str_contains($sql, 'outgoing_payments')));
@@ -647,5 +648,66 @@ class BankAndPayoutsTest extends TestCase
         if (DB::getDriverName() !== 'sqlite') {
             $this->assertStringContainsString('for update', $queries[(int) array_key_last($locked)]);
         }
+    }
+
+    // ---------------------------------------------------------------- review after 0.43.0
+
+    /**
+     * A line that waits on Unclear payments when its year is closed (carried into the new year with the closing) is booked
+     * today: on its day the period is closed. Before, booking it was refused – only ignoring was left, which takes money that
+     * did leave the account back into the bank.
+     */
+    public function test_a_line_of_a_closed_period_that_waits_on_unclear_payments_is_booked_today(): void
+    {
+        $old = app(Periods::class)->create('2026', '2026-01-01', '2026-12-31');
+        $this->import(['30.12.2026;-20,00;Card payment;Hardware store;', '29.12.2026;-35,00;Direct debit;Insurance;', '28.12.2026;-61,70;Refund;Kim Example;']);
+        $kim = $this->claim();
+        $old->forceFill(['status' => 'closed', 'closed_at' => now()])->save();
+        $this->assertSame([-11670, 11670], [$this->balance('bank'), $this->balance('suspense')], 'carried over: on Unclear payments');
+
+        $this->bank->book($this->line(2000), ['account_id' => Account::query()->where('name', 'Bank fees')->value('id')], $this->treasurer);
+        $entry = JournalEntry::query()->where('kind', 'manual')->sole();
+        $this->assertSame('2027-07-15', $entry->date->toDateString(), 'today: the day of the line is in a closed period');
+        $this->assertStringContainsString('(12/30/2026)', $entry->text, 'with the day of the line');
+        $this->assertSame(['matched', 'booked'], [$this->line(2000)->status, $this->line(2000)->match]);
+
+        // Also the payout of an expense claim transferred in online banking.
+        $this->bank->book($this->line(6170), ['kind' => 'expense_claims', 'expense_claim_ids' => [$kim->id]], $this->treasurer);
+        $this->assertSame(['paid', '2027-07-15'], [$kim->refresh()->status, $kim->paid_on?->toDateString()]);
+        $this->assertSame([-11670, 3500], [$this->balance('bank'), $this->balance('suspense')], 'the bank is the statement; only the insurance waits');
+        $this->assertBalanced();
+    }
+
+    /** The money of a payout that came back is taken off Unclear payments with its own text, not as "removed". */
+    public function test_the_money_of_a_payout_that_came_back_is_booked_with_its_own_text(): void
+    {
+        $kim = $this->claim();
+        $this->claims->pay([$kim], Account::system('bank'), '2027-07-01', false, $this->treasurer);
+        $this->import(['02.07.2027;-61,70;KASMIN-A'.$kim->id.' Refund;Kim Example;AT483200000012345864', '06.07.2027;61,70;Return: account closed;Bank;']);
+        $back = Payment::query()->where('amount_cents', 6170)->sole();
+        $this->claims->returnPayout($kim, 'Account closed', $this->treasurer, $back->id);
+        $entry = JournalEntry::query()->where('kind', 'payment')->where('source_id', $back->id)->orderByDesc('id')->firstOrFail();
+        $this->assertSame('Payment of 07/06/2027, Bank: a payout that came back (in the booking back of the payout)', $entry->text);
+    }
+
+    /**
+     * In the income and expenditure account an outgoing line waiting on Unclear payments (Q29) is kept apart from incoming
+     * money that waits there: an incoming payment assigned to an invoice later is income, the line stays "unclear".
+     */
+    public function test_an_open_outgoing_line_does_not_take_the_place_of_waiting_incoming_money_in_the_cash_report(): void
+    {
+        $payer = Person::factory()->create(['first_name' => 'Pat', 'last_name' => 'Payer']);
+        $invoice = app(Invoices::class)->issue(app(Invoices::class)->single($payer, [['description' => 'Camp', 'amount_cents' => 10000,
+            'revenue_account_id' => Account::system('event_income')->id]]));
+        $this->import(['01.07.2027;100,00;Thanks;Somebody;', '02.07.2027;-30,00;Fee;Bank;']);
+        app(Payments::class)->assign(Payment::query()->sole(), $invoice);
+
+        $period = Period::query()->sole();
+        $figures = app(AnnualReports::class)->figures($period);
+        $this->assertSame(['income' => 10000, 'expense' => 0, 'other' => -3000], array_intersect_key($figures, ['income' => 0, 'expense' => 0, 'other' => 0]));
+        // Also when the line is booked later: then it is an expense, nothing stays unclear.
+        $this->bank->book($this->line(3000), ['account_id' => Account::query()->where('name', 'Bank fees')->value('id')], $this->treasurer);
+        $figures = app(AnnualReports::class)->figures($period);
+        $this->assertSame(['income' => 10000, 'expense' => 3000, 'other' => 0], array_intersect_key($figures, ['income' => 0, 'expense' => 0, 'other' => 0]));
     }
 }

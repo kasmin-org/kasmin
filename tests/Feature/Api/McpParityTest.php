@@ -114,7 +114,7 @@ class McpParityTest extends TestCase
             'make_default_cost_center', 'delete_cost_center', 'create_fund', 'update_fund', 'transfer_between_funds', 'delete_fund', 'create_period', 'update_period',
             'save_allocation_key', 'copy_budgets', 'close_period', 'reopen_period', 'create_booking', 'reverse_booking', 'book_payment_elsewhere',
             'create_supplier_invoice', 'cancel_supplier_invoice', 'reverse_supplier_payment',
-            'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals', 'write_off_deferrals',
+            'create_fixed_asset', 'update_fixed_asset', 'delete_fixed_asset', 'dispose_fixed_asset', 'undo_asset_disposal', 'hold_deferrals',
             'match_outgoing_payment', 'book_outgoing_payment', 'ignore_outgoing_payment', 'reset_outgoing_payment', 'rematch_outgoing_payments',
             'ignore_payment', 'return_expense_payout'],
     ];
@@ -797,6 +797,9 @@ class McpParityTest extends TestCase
                 $this->refused($none, $name, ['period' => 1, 'id' => 1, 'cost_center' => 1, 'account' => 1, 'fund' => 1, 'report' => 'balance'], 'refused without its scope');
             }
         }
+        // Booking deposits into the result is a decision about money (PA2): only with approvals:decide as well.
+        $this->assertNotContains('write_off_deferrals', $forWriter);
+        $this->assertContains('write_off_deferrals', $this->listed($this->token(['finance:read', 'finance:write', 'approvals:decide'])));
         $this->assertStringContainsString('not found', $this->refused($reader, 'create_period', ['name' => '2027', 'starts_on' => '2027-01-01', 'ends_on' => '2027-12-31']));
         $this->assertSame(0, Period::query()->count());
 

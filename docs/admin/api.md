@@ -15,13 +15,13 @@ each token was last used. Every write via the API is recorded in the audit log w
 |---|---|
 | `people:read` / `people:write` | read / create and change people, contact data, legal guardians and who pays, memberships, groups, membership types and the values of custom fields; read roles; list / merge duplicates; read / decide public submissions; whether a person has a personal calendar link / revoke it; address labels as PDF (labels of the letters also need `mail:read` or `finance:read`) |
 | `events:read` / `events:write` | read events, participants, rounds, documents, templates, recurring dates, the addresses of the calendar feeds, lists, groups and rooms, statistics and the dashboard / create and change events (incl. prices and payment plan, cancelling), series, templates, recurring dates, rounds and documents, register, change participations, offer places, groups and rooms |
-| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide` (0.40) |
+| `finance:read` / `finance:write` | read invoices (incl. PDF), payments, refunds, the invoice archive, expense claims, advances, the flat rates of an event, the organisations of the address book, the letters about invoices and to organisations (incl. PDF); read the accounting (accounts, cost centres, funds, periods, budgets, bookings, reports, deposits, supplier invoices, fixed assets, outgoing payments of the bank statement) / write single invoices (also to an organisation), issue, send and cancel invoices, record and assign payments, book a payment on another account, settle refunds, enter, approve, reject and pay out expense claims, hand out advances, book their returns and settle them, change the flat rates of an event and assign flat rates, create, change and delete organisations of the address book, mark those letters as printed; book and reverse, close and reopen periods, plan budgets, change the chart of accounts, cost centres, funds and allocation keys, hold deposits and book them into the result, enter, pay and cancel supplier invoices, register, dispose of and delete fixed assets, match and book the outgoing payments of the bank statement. Releasing money (approving and paying out expense claims, paying supplier invoices, also by booking an outgoing line as their payment) also needs `approvals:decide` (0.40), as does booking deposits into the result (0.42) |
 | `finance:sepa` | SEPA files (pain.001) of payouts of expense claims and of supplier payments, in `sepa_xml` (0.40). Without it the payout is only recorded. Give it only to tokens a person controls |
 | `mail:read` / `mail:write` | read mail templates and their versions, mailings, the mail log, bad addresses, sender profiles and the letters to print (incl. PDF) / change and restore templates, create, prepare and release mailings, mark letters as printed |
 | `automations:read` | read automations and runs, dry runs |
 | `automations:write` | change automations: active, mode, trigger, settings, approvers. It can switch an approval off – give it only to tokens a person controls. A token for AI assistants also needs `approvals:decide` for changes to an approval (REST and MCP) |
 | `automations:run` | start runs – **as approval requests** (the approvers decide) |
-| `approvals:decide` | decide approvals (and start runs directly); release money with `finance:write` (0.40); the special rights of a token for AI assistants (see [Parity](#parity-of-rest-and-mcp-special-rights)). Give it only to tokens a person controls |
+| `approvals:decide` | decide approvals (and start runs directly); release money with `finance:write` (0.40) and book deposits into the result (0.42); the special rights of a token for AI assistants (see [Parity](#parity-of-rest-and-mcp-special-rights)). Give it only to tokens a person controls |
 | `import:write` | import people, roll imports back |
 | `audit:read` | read the audit log, consents and deletion requests; with `people:read` export the data of a person |
 | `health:read` | only with the switch **Health and safety data** of the token (0.40): confidential values of forms, e.g. the safety sheet, and the confidential lists of an event (separate on purpose; every read is logged); with `people:read` the emergency contacts of a person; the values of custom fields of the area *Safety* (`health:write` to change them) |
@@ -874,7 +874,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Flat rates of an event | `list_event_flat_rates` / `save_event_flat_rates`, `copy_event_flat_rates`, `assign_flat_rate` | `finance:read` / `finance:write` |
 | Address book (suppliers and customers), supplier invoices | `list_organisations`, `get_organisation`, `list_supplier_invoices` / `create_organisation`, `update_organisation`, `delete_organisation`, `create_supplier_invoice`, `pay_supplier_invoice`, `pay_supplier_invoices`, `cancel_supplier_invoice`, `reverse_supplier_payment` | `finance:read` / `finance:write` (releasing money: also `approvals:decide`; SEPA file: also `finance:sepa`) |
 | Fixed assets | `list_fixed_assets` / `create_fixed_asset`, `update_fixed_asset`, `delete_fixed_asset`, `dispose_fixed_asset`, `undo_asset_disposal` | `finance:read` / `finance:write` |
-| Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` |
+| Deposits for later events | `list_deferrals` / `hold_deferrals`, `write_off_deferrals` | `finance:read` / `finance:write` (book into the result: also `approvals:decide`, 0.42) |
 | Switching cost centres on later | `cost_centers_switch_on_preview` / `switch_on_cost_centers` | `settings:write` |
 | Outgoing payments of the bank statement | `list_outgoing_payments`, `list_outgoing_payment_candidates`, `list_payouts_not_on_statement` / `match_outgoing_payment`, `book_outgoing_payment`, `ignore_outgoing_payment`, `reset_outgoing_payment`, `rematch_outgoing_payments` | `finance:read` / `finance:write` |
 | Automations | `list_automations`, `get_automation`, `preview_automation`, `list_approvals`, `get_automation_run` / `create_automation`, `update_automation`, `delete_automation` / `request_automation_run` / `decide_approval` | `automations:read` / `automations:write` / `automations:run` / `approvals:decide` |
@@ -887,7 +887,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Mail log, sender profiles | `list_outgoing_mails`, `list_bad_addresses`, `list_sender_profiles` / `clear_bad_address` / `create_sender_profile`, `update_sender_profile` | `mail:read` / `mail:write` / `settings:write` |
 | Letters for people without e-mail (the PDFs only via REST) | `list_letters` / `mark_letters_printed` | `mail:read` or `finance:read` / `mail:write` or `finance:write` (with `finance:*` alone only the letters about invoices and to organisations, since 0.39.1) |
 | Privacy | `list_consents`, `list_deletion_requests` / `export_person_data` / `anonymise_person` | `audit:read` / `audit:read` and `people:read` / `privacy:write` |
-| Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` |
+| Settings, webhooks | `get_settings`, `update_settings`, `list_webhooks`, `update_webhook`, `delete_webhook` | `settings:write` (`update_settings` with only `use_accounting`: also `finance:write`, 0.40) |
 | Audit log | `read_audit_log` | `audit:read` |
 
 Tools that only read are marked read-only, tools that delete, cannot be undone or send mails to families are marked
@@ -940,7 +940,8 @@ of a login lock (free text of an administrator).
 
 **Money is released only with `approvals:decide`** – for every token (0.40, Q43): `approve_expense_claim`,
 `pay_expense_claims`, `pay_supplier_invoice(s)` are offered and allowed only with `finance:write` **and** `approvals:decide`;
-`book_outgoing_payment` with `kind` `supplier_invoice` or `expense_claims` needs it as well;
+`book_outgoing_payment` with `kind` `supplier_invoice` or `expense_claims` needs it as well; booking deposits into the result is a
+decision about money too (0.42): `write_off_deferrals` is offered only with it, and `cancel_event` with `deposits_into_result` needs it;
 `assign_flat_rate` without it makes a claim that waits for an approval. **SEPA files need `finance:sepa`**, which a human
 gives a token when creating it: without it `pay_expense_claims` from a bank account only records the payout as *already
 transferred* (a day up to today, 0.41) and `way` `sepa` is refused (403), as is `pay_supplier_invoice(s)` with `sepa`. The assistant is told to make a file only on the
@@ -1103,7 +1104,7 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 |---|---|---|---|---|
 | People: search, read, create, change | yes | yes | yes | – |
 | Contact data, legal guardians | yes | yes | yes | – |
-| Login of a person: status, early login of a child, emergency lock | yes | yes (lock with `logins:write`) | yes (lock and unlock also need approvals:decide) | – |
+| Login of a person: status, early login of a child, emergency lock | yes | yes (lock with `logins:write`; lock and unlock: a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
 | Who pays, address, emergency contacts | yes | yes (emergency contacts need health:read) | yes (as REST; a token for AI assistants only with "All data") | – |
 | Duplicates: list, merge, dismiss | yes | yes | yes | – |
 | Memberships of a person (assign type) | yes | yes | yes | – |
@@ -1111,8 +1112,8 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Membership types | yes | yes | yes | – |
 | Custom fields: fields, values, filter, automatic numbers | yes | yes | yes | – |
 | Saving the key of the installation | yes | no | no | n/a: deliberately interface only (see [System](system.md#why-not-in-the-rest-api-or-mcp)) |
-| Roles: list, assign to a person | yes | yes (not the role administrator) | yes (also needs approvals:decide) | – |
-| Roles of groups (not administrator) | yes | yes | yes (also needs approvals:decide) | – |
+| Roles: list, assign to a person | yes | yes (not the role administrator; a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
+| Roles of groups (not administrator) | yes | yes (a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
 | Newsletter: settings, subscribers, subscribe a person | yes | yes | yes | – |
 | Groups, members | yes | yes | yes | – |
 | Group waitlist | yes | no | no | both |
@@ -1143,10 +1144,10 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Accounting: bookings (type in, reverse), journal | yes | yes (receipt file as a download) | yes (no receipt file) | n/a for MCP: files |
 | Accounting: bank and cash accounts, reports | yes | yes (JSON, CSV, XLSX, PDF) | yes (table) | n/a for MCP: files |
 | Accounting: report pack, export for the tax adviser | yes | yes (JSON, PDF, CSV) | yes (tables) | n/a for MCP: files |
-| Accounting: switches (use accounting, cost centres, funds), four-eyes principle of expense claims, retention of receipts and IBAN copies | yes | yes (a shorter retention with the numbers repeated) | yes (`update_settings`; four-eyes only with `approvals:decide`) | – |
+| Accounting: switches (use accounting, cost centres, funds), four-eyes principle of expense claims, retention of receipts and IBAN copies | yes | yes (`use_accounting` alone also with `finance:write`; switching cost centres on later with `POST /accounting/cost-centers/switch-on`; four-eyes: a token for AI assistants also needs `approvals:decide`; retention periods read only) | yes (as REST: `update_settings`, `switch_on_cost_centers`) | REST and MCP: retention periods (deliberately interface only, Q42) |
 | Accounting: budgets (per cost centre and per account, taken over from the previous period), the period of a booked day | yes | yes | yes | – |
-| Accounting: deposits (list, hold, book into the result) | yes | yes | yes | – |
-| Payments not assigned yet: book on another account, ignore | yes | part (book on another account) | part (as REST) | REST and MCP: ignore a row |
+| Accounting: deposits (list, hold, book into the result) | yes | yes (book into the result: also `approvals:decide`) | yes (as REST) | – |
+| Payments not assigned yet: book on another account, ignore | yes | yes (`POST /payments/{id}/book-elsewhere`, `POST /payments/{id}/ignore`) | yes (as REST) | – |
 | Expense claims, advances | yes | yes (no receipt files; SEPA file as text with `finance:sepa`) | yes (as REST, IBAN masked) | MCP: no files |
 | Flat rates of an event: list, change, copy, assign | yes | yes | yes | – |
 | Address book (organisations), supplier invoices | yes | yes (no invoice files; SEPA file as text with `finance:sepa`) | yes (as REST, IBAN masked) | REST and MCP: invoice file, changing the due date |
@@ -1159,11 +1160,11 @@ than REST; what REST offers and MCP deliberately does not (files, webhook secret
 | Letters for people without e-mail (To print), address labels | yes | yes (letters, PDF, mark as printed, labels as PDF) | part (list, mark as printed) | n/a for MCP: files (PDF of the letters, labels) |
 | Mail accounts, sender profiles | yes | part (sender profiles) | part (sender profiles) | n/a for accounts and passwords |
 | Automations: read, change, preview, run, approvals | yes | yes | yes | – |
-| Own automations: create, delete | yes | yes | yes (approval settings need approvals:decide) | – |
+| Own automations: create, delete | yes | yes (approval settings: a token for AI assistants also needs approvals:decide) | yes (as REST) | – |
 | Season wizard / schedule of an event | yes | part (schedule) | part (schedule) | REST and MCP: season wizard |
 | Import of people | yes | yes | yes | – |
 | Statistics, dashboard figures | yes | yes | yes | – |
-| Settings | yes | yes | yes (mailing_approval_above needs approvals:decide) | – |
+| Settings | yes | yes (mailing_approval_above: a token for AI assistants also needs approvals:decide; settings that delete something or redirect money or data only in the interface) | yes (as REST) | – |
 | Audit log (with the categories and their filter) | yes | yes | yes | – |
 | Consents, deletion requests, data export, anonymise | yes | yes (retention run in the interface) | yes (export with health or safety data as REST; a token for AI assistants only with "All data") | – |
 | Notifications (own subscriptions) | yes | n/a (interface only) | no | personal to the person who is logged in |

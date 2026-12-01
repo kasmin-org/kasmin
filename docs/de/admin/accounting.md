@@ -387,7 +387,9 @@ der Buchhaltung eingetragen, eine Auslage noch nicht entschieden): Sie bucht sp�
 
 ## Kostenstellen
 
-*Globale Einstellungen → Kostenstellen verwenden* schaltet sie ein. Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
+*Globale Einstellungen → Kostenstellen einschalten …* schaltet sie ein, mit Vorschau (siehe
+[Kostenstellen nachträglich einschalten](#kostenstellen-nachträglich-einschalten)); der Schalter *Kostenstellen verwenden* schaltet
+sie nur aus (0.42). Intern hat jede Buchung immer eine Kostenstelle; es gibt immer eine
 Standard-Kostenstelle, *Allgemein*. Ausgeschaltet wird alles auf sie gebucht, und das Feld ist ausgeblendet. Wieder ausschalten geht
 nur, solange es genau eine Kostenstelle gibt und sie ihr Ergebnis trägt.
 
@@ -831,7 +833,7 @@ Konto zurück. Auf den beiden Systemkonten wird nichts eingegeben – Kasmin fü
 - Belege von vor dem Beginn der Buchhaltung werden nicht abgegrenzt (sie gehören in die Zeit davor, siehe die Eröffnung). Anlagen,
   Umlagen und Abschlüsse werden nie abgegrenzt.
 - REST und MCP: `GET /accounting/deferrals` (`list_deferrals`), `POST /accounting/deferrals/{event}/hold` mit `hold` true oder false
-  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` mit `date` und `reason` (`write_off_deferrals`); jede Zeile einer
+  (`hold_deferrals`), `POST /accounting/deferrals/{event}/write-off` mit `date` und `reason` (`write_off_deferrals`; braucht zusätzlich `approvals:decide`, 0.42); jede Zeile einer
   Buchung hat `real_account`; die Abschlussvorschau hat `deferrals` mit `moved` und `carried`.
 
 ## Abschluss
@@ -1062,6 +1064,13 @@ später wiedereröffnete alte Periode behält ihre frühere Darstellung.
 |---|---|
 | abgeschlossen (z. B. 2026) | *sonstige Ein- und Auszahlungen*: *Verbindlichkeiten aus Lieferungen* −1.000,00 – wie vorgelegt |
 | offen (z. B. 2027) oder später angelegt | *Unterkunft* 1.000,00 Ausgabe |
+
+**Das Jahr des Updates:** Eine Anzahlung, die in einer damals schon abgeschlossenen Periode für eine Veranstaltung einer späteren
+Periode bezahlt wurde (der übliche Fall: im Herbst 2026 für das Lager 2027 bezahlt), steht im abgeschlossenen Jahr unter *sonstige
+Ein- und Auszahlungen* und – weil nach dem Zufluss-Prinzip beim Umbuchen ins Ergebnis 2027 kein Geld fließt – in keiner späteren
+Einnahmen-Ausgaben-Rechnung als Einnahme oder Ausgabe. Über die Jahre unterscheiden sich die Summen der Einnahmen und Ausgaben dann
+um solche Anzahlungen von der Gewinn- und Verlustrechnung. Vermerken Sie das für die Steuerberatung; ab den nach dem Update
+bezahlten Anzahlungen ergeben beide Sichten wieder dieselbe Summe.
 
 ### Vermögensübersicht
 

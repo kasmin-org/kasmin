@@ -93,7 +93,7 @@ class PeopleBulkActions
         $members = GroupRoles::grantsRoles($group) ? $group->people()->whereIn('people.id', $personIds)->pluck('people.id')->all() : [];
         $removed = DB::table('group_memberships')->where('group_id', $group->id)->whereIn('person_id', $personIds)
             ->where(fn ($q) => $q->whereNull('ends_on')->orWhereDate('ends_on', '>=', now()->toDateString()))
-            ->update(['ends_on' => now()->subDay()->toDateString(), 'updated_at' => now()]);
+            ->update(['ends_on' => now()->subDay()->toDateString(), 'ended_id' => DB::raw('id'), 'updated_at' => now()]); // ended: no longer the running one (0.43)
         Audit::record('group.members_removed', $group, meta: ['count' => $removed]);
         foreach ($members as $id) {
             GroupRoles::membersChanged($group, (int) $id, false, 'bulk');

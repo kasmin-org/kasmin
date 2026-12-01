@@ -122,6 +122,21 @@ Bank sie exportiert, Name und IBAN der Gegenseite angeben. Die Spalten werden ge
 
 Die Meldung nach dem Import sagt, wie viele Ausgänge importiert und wie viele sofort zugeordnet wurden.
 
+**Lange Auszüge und das Zeitlimit des Servers (0.43.1).** Ein Webhoster bricht eine Anfrage nach etwa 30 Sekunden ab; Zuordnen
+und Buchen brauchen je Zeile etwas Zeit (auf einem kleinen Hosting grob 10–20 Zeilen je Sekunde). Der Import hört deshalb nach
+zwei Dritteln des Zeitlimits von PHP auf (`max_execution_time`; 20 s bei 30 s, 40 s ohne Limit) und sagt, wie viele Zeilen noch
+fehlen. Importieren Sie **dieselbe Datei noch einmal**: Die erledigten Zeilen werden erkannt und übersprungen, und der Import
+macht dort weiter, wo er aufgehört hat. Beispiel: Ein Auszug mit 2.000 Zeilen braucht auf einem Hosting mit 30 s einige Uploads
+derselben Datei; ein Monatsexport mit 150 Zeilen geht in einem durch. Zeilen früherer Auszüge werden erst neu zugeordnet, wenn
+die Datei fertig ist.
+
+```text
+ Upload 1: Zeilen    1–250 importiert   → „1.750 Zeilen fehlen noch“
+ Upload 2: Zeilen    1–250 erkannt, 251–500 importiert
+ …
+ Upload 8: Zeilen 1–1.750 erkannt, 1.751–2.000 importiert → fertig, ältere offene Zeilen neu zugeordnet
+```
+
 ## 3. Wie Kasmin zuordnet – von sicher bis Vorschlag
 
 Kasmin schaut auf die Buchungen, die Geld **vom Bankkonto der Zeile** nehmen, nicht storniert sind, noch von keiner
@@ -180,7 +195,12 @@ zugeordnet, ignoriert); die Navigation zeigt, wie viele offen sind. Jede Zeile h
 - **Buchungen anzeigen** – die Buchungen, die die Zeile bestätigt oder vorschlägt, mit ihren Zeilen.
 
 **Buchen** – für Geld, das ohne Buchung in Kasmin vom Konto gegangen ist. Gebucht mit dem **Tag der Zeile**, von **ihrem
-Bankkonto**, und die Zeile bestätigt die neue Buchung:
+Bankkonto**, und die Zeile bestätigt die neue Buchung. Ist die Periode dieses Tages abgeschlossen – eine Zeile, die beim
+Jahresabschluss noch auf *Ungeklärte Zahlungen* wartete und damit ins neue Jahr vorgetragen wurde –, bekommt die Buchung den
+**heutigen Tag** (der Tag der Zeile steht im Buchungstext), wie die Buchung, die die Zeile wieder von *Ungeklärte Zahlungen*
+nimmt. Beispiel: eine Kartenzahlung über 20,00 vom 30. Dezember 2026, am 15. Juli 2027 nach dem Abschluss von 2026 auf
+*Bankspesen* gebucht, ist eine Ausgabe von 2027, und die Bank bleibt gleich dem Auszug.
+
 
 | Was ist es? | Was Kasmin macht |
 |---|---|

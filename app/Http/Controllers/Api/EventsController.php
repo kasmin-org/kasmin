@@ -30,6 +30,7 @@ use App\Support\Finance\Corrections;
 use App\Support\People\Children;
 use App\Support\People\EventMemberships;
 use App\Support\Records\Records;
+use Dedoc\Scramble\Attributes\BodyParameter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
@@ -112,6 +113,9 @@ class EventsController extends ApiController
      * period) with reason. The others stay deferred and held. Booking deposits needs finance:write and approvals:decide as well. One step: a
      * deposit that cannot be booked leaves the event as it was (422). PATCH with status cancelled holds them too.
      */
+    #[BodyParameter('deposits_into_result', 'deposits booked into the result now: "all" (or ["all"]), or a list of {real_account, cost_center} – ids or the objects of GET /accounting/deferrals ("account" is taken as the real account too); needs finance:write and approvals:decide', type: 'string|array')]
+    #[BodyParameter('date', 'day of the booking of the deposits, in an open period (default today)', type: 'string')]
+    #[BodyParameter('reason', 'why, needed with deposits_into_result', type: 'string')]
     public function cancel(Request $request, string $event): JsonResponse
     {
         $this->scope('events:write');

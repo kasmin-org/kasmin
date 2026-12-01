@@ -202,7 +202,7 @@ class CampYearTest extends TestCase
         $birch = $this->invoice('Birch', 'deposit');
 
         $this->travelTo(Carbon::parse('2027-01-20 12:00'));
-        $this->assertSame(['imported' => 1, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0], $this->bankImport([['200,00', 'Camp '.$ash->reference, 'Alex Ash']]));
+        $this->assertSame(['imported' => 1, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 0, 'outgoing_matched' => 0, 'remaining' => 0], $this->bankImport([['200,00', 'Camp '.$ash->reference, 'Alex Ash']]));
         $this->assertSame('paid', $ash->refresh()->status);
         $this->assertEquals([['invoice_id' => $ash->id, 'paid' => true]], $this->mail('ash', 'Payment received: invoice '.$ash->number)->attachments);
 

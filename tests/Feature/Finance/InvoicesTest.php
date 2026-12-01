@@ -237,7 +237,7 @@ class InvoicesTest extends TestCase
         $mapping = ['date' => 0, 'amount' => 1, 'reference' => 2, 'name' => 3, 'iban' => 4];
         $result = app(Payments::class)->import($csv, 'bank.csv', $mapping);
 
-        $this->assertSame(['imported' => 2, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 1, 'outgoing_matched' => 0], $result, 'the fee goes to the outgoing payments (0.33)');
+        $this->assertSame(['imported' => 2, 'matched' => 1, 'suggested' => 0, 'duplicates' => 0, 'outgoing' => 1, 'outgoing_matched' => 0, 'remaining' => 0], $result, 'the fee goes to the outgoing payments (0.33)');
         $this->assertSame('paid', $invoice->fresh()?->status);
         $confirmation = OutgoingMail::query()->where('subject', 'like', 'Payment received%')->firstOrFail();
         $this->assertEquals([['invoice_id' => $invoice->id, 'paid' => true]], $confirmation->attachments); // MySQL sorts JSON keys

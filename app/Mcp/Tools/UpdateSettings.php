@@ -48,7 +48,7 @@ class UpdateSettings extends ApiTool
             'approval_days' => $schema->integer()->description('days an approval request stays open'),
             'approval_summary_time' => $schema->string()->description('time(s) of day HH:MM, comma separated, at which approvers get one mail with all open approvals; empty = each request at once'),
             'use_accounting' => $schema->boolean()->description('use the accounting: false = only invoices, payments and refunds (no periods, bookings, expense claims, reports); switched off only while nothing is booked; with finance:write alone send only this field'),
-            'use_cost_centers' => $schema->boolean()->description('use cost centres; switched off only with one cost centre that carries its result and without funds'),
+            'use_cost_centers' => $schema->boolean()->description('use cost centres; switched off only with one cost centre that carries its result and without funds. Switched on later (bookings exist) it is refused while a series has no cost centre or booking lines would move: use cost_centers_switch_on_preview and switch_on_cost_centers'),
             'use_funds' => $schema->boolean()->description('use funds (needs cost centres); switched off only with the general fund alone'),
             'use_budgets' => $schema->boolean()->description('use budgets of the periods: false = no budgets, no report budget and no budget columns (the budget tools answer HTTP 409); stored budgets stay and are back when switched on'),
             'expense_four_eyes' => $schema->boolean()->description('expense claims are approved by a second person (not the one who entered it, not the person it is for); switched on only with at least two people who can approve. Needs approvals:decide'),

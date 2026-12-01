@@ -118,6 +118,20 @@ exports them, the name and the IBAN of the other side. The columns are remembere
 
 The message after the import says how many outgoing lines were imported and how many were matched at once.
 
+**Long statements and the time limit of the server (0.43.1).** A web hoster stops a request after about 30 seconds; matching
+and booking take some time per line (on a small hosting roughly 10–20 lines per second). The import therefore stops after
+two thirds of the time limit of PHP (`max_execution_time`; 20 s at 30 s, 40 s without a limit) and says how many lines are
+still to do. Import **the same file again**: the lines done are recognised and skipped, and the import goes on where it
+stopped. Example: a statement of 2,000 lines on a hosting with 30 s needs a few uploads of the same file; a monthly export
+of 150 lines goes through at once. Lines of earlier statements are matched again only when the file is done.
+
+```text
+ upload 1: lines    1–250 imported   → "1,750 lines are still to do"
+ upload 2: lines    1–250 recognised, 251–500 imported
+ …
+ upload 8: lines 1–1,750 recognised, 1,751–2,000 imported → done, older open lines matched again
+```
+
 ## 3. How Kasmin matches – from certain to suggestion
 
 Kasmin looks at the bookings that take money **out of the bank account of the line**, are not reversed, are not yet
@@ -171,7 +185,12 @@ ignored); the navigation shows how many are open. Each line has:
 - **Show bookings** – the bookings the line confirms or suggests, with their lines.
 
 **Book** – for money that left the account without a booking in Kasmin. Booked on the **day of the line**, from **its bank
-account**, and the line confirms the new booking:
+account**, and the line confirms the new booking. If the period of that day is closed – a line that still waited on *Unclear
+payments* when its year was closed and was carried into the new year with it – the booking gets **today** (the day of the line
+is added to its text), like the booking that takes the line off *Unclear payments* again. Example: a card payment of 20.00 on
+30 December 2026, booked on *Bank fees* on 15 July 2027 after 2026 was closed, is an expense of 2027 and the bank stays the
+statement.
+
 
 | What is it? | What Kasmin does |
 |---|---|

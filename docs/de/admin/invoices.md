@@ -267,7 +267,10 @@ Eine auf ein anderes Konto gebuchte Zahlung lässt sich später noch einer Rechn
 zurück (*Spenden* an *Forderungen*, am Tag der Zuordnung). Eine Zahlung wird einmal zugeordnet: Ordnen oder teilen zwei Personen
 dieselbe Zahlung im selben Moment, bekommt die zweite *Diese Zahlung wurde inzwischen einer Rechnung zugeordnet.*, und nichts
 ändert sich. Auf *Ungeklärte Zahlungen* gibt niemand Buchungen von Hand ein – Kasmin
-führt das Konto aus den Zahlungen, es ist also immer genau das, was noch nicht zugeordnet ist. Die Seite *Buchhaltung → Bank- und
+führt das Konto aus den Zahlungen und – seit 0.41 – aus den noch nicht zugeordneten Zahlungsausgängen des Kontoauszugs (Geld, das
+vom Konto gegangen ist, gebucht *Ungeklärte Zahlungen* an *Bank*; siehe
+[Bankabgleich](bank-reconciliation.md#noch-nicht-zugeordnete-zeilen-auf-ungeklärte-zahlungen-041)), es ist also immer genau das,
+was noch nicht zugeordnet ist; der Bericht *Offene Posten* zeigt beides in eigenen Zeilen. Die Seite *Buchhaltung → Bank- und
 Kassakonten* zeigt den offenen Betrag und wie viele Zahlungen warten; der Bericht *Offene Posten* führt es als *noch nicht
 zugeordnet*, die Bilanz unter den Verbindlichkeiten. Ordnen oder buchen Sie sie, bevor Sie eine Periode abschließen, damit das Jahr
 mit den richtigen Forderungen und Erträgen schließt.

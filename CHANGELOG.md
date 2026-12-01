@@ -6,6 +6,40 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Fixed
+
+- **Bank import and nightly run within the limits of a web hoster:** a statement of 2,000 lines took 282 s on MariaDB (793 s
+  on SQLite) in one request, the nightly run 30 s even with nothing to do. The import reads the open invoices once and looks
+  at the numbers in a reference without a pattern per invoice; it stops after two thirds of the time limit of PHP and says how
+  many lines are left – the same file imported again goes on where it stopped (documentation with an example). The nightly
+  run reads what every line has on *Unclear payments* in one query and only books the lines that differ. SQLite (the Docker
+  image) gets the indexes of the foreign keys bookings and payments are looked up by, which MariaDB and MySQL have already
+  (matching 635 open lines again: 330 s → 11 s).
+- **Custom fields at scale (0.43):** the list of people worked out all values of a person again for every column (all 2,112
+  people with 40 fields: 252 s, 357 MB); the import read the groups of a field for groups again for every row and value
+  (31,000 queries for 2,000 rows).
+- **Income and expenditure account with outgoing lines on *Unclear payments* (0.41):** an outgoing line of the statement that
+  waited on *Unclear payments* was set off against incoming money waiting there. A payment assigned to an invoice later was then
+  no longer income: e.g. 100.00 received (not assigned yet), a fee of 30.00 not matched yet, the payment assigned – the report
+  showed no income and 70.00 *Unclear payments* instead of income 100.00 and −30.00 *Unclear payments*; with an unclear payment
+  from before the start it showed *Unclear payments from the time before the start* (check row and totals were right). The lines
+  now wait apart.
+- MCP: `write_off_deferrals` is offered only to a token with `approvals:decide`, like the other tools whose endpoint always
+  needs it (booking deposits into the result, 0.42); before, it was offered and always answered 403. A test now checks this for
+  every tool.
+- Bank reconciliation: an outgoing line that still waited on *Unclear payments* when its year was closed (0.41, carried into the
+  new year) can be booked again – on today, as its period is closed (the day of the line in the text); before, *Book* was
+  refused and only *Ignore* was left, which takes money that did leave the account back into the bank.
+- Groups: the bulk action *Remove from group* marks the membership as ended (`ended_id`, 0.43) like every other way out of a
+  group; before, the next join had to tidy it up.
+- The money of a payout that came back (0.41) is taken off *Unclear payments* with its own booking text (*a payout that came
+  back*) instead of the text of *Ignore* (*removed – no payment of this account*).
+- OpenAPI: `into` of `GET /event-series/{series}/deletion` and `DELETE /event-series/{series}`, `create` of
+  `GET|POST /accounting/cost-centers/switch-on` and the body of `POST /events/{event}/cancel` are documented (0.42). MCP
+  `pay_expense_claims` lists the values of `way`.
+- Documentation: older pages that still described the behaviour before 0.40–0.42 (parity table, MCP and scope tables, switching
+  cost centres on, *Unclear payments*, labels of automatic numbers, an import example).
+
 ## [0.43.0] - 2026-12-01
 
 ### Added

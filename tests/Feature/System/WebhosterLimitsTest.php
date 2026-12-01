@@ -190,7 +190,7 @@ class WebhosterLimitsTest extends TestCase
         $group = Group::query()->create(['name' => 'Children 8 to 14', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 8, 'max' => 14]]]]);
         $queries = 0;
         DB::listen(function ($query) use (&$queries) {
-            $queries += preg_match('/^select \* from "people" where .*limit 500$/', $query->sql) === 1 ? 1 : 0;
+            $queries += preg_match('/^select \* from ["`]people["`] where .*limit 500$/', $query->sql) === 1 ? 1 : 0;
         });
         $this->assertSame(401, app(GroupMembers::class)->update($group));
         $this->assertSame(3, $queries, 'three blocks of 500 people');

@@ -12,6 +12,7 @@ use App\Filament\Support\InArea;
 use App\Models\Group;
 use App\Support\Auth\GroupRoles;
 use App\Support\Auth\Permissions;
+use App\Support\People\PersonFields;
 use BackedEnum;
 use Filament\Resources\Resource;
 use Filament\Schemas\Schema;
@@ -34,7 +35,9 @@ class GroupResource extends Resource
     /** A group with roles is deleted only by administrators: it takes the roles of its members (V17). */
     public static function canDelete(Model $record): bool
     {
-        return static::mayEdit() && (! $record instanceof Group || ! GroupRoles::grantsRoles($record) || Permissions::administrator());
+        // A group that custom fields or forms are for stays until they no longer name it (P8, 0.43).
+        return static::mayEdit() && (! $record instanceof Group || ! GroupRoles::grantsRoles($record) || Permissions::administrator())
+            && (! $record instanceof Group || PersonFields::usedBy($record) === []);
     }
 
     public static function getModelLabel(): string

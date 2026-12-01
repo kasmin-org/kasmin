@@ -5,6 +5,7 @@ namespace App\Filament\Resources\Forms\Schemas;
 use App\Casts\OneText;
 use App\Models\Form;
 use App\Models\FormField;
+use App\Models\Group;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Forms\Audience;
@@ -44,7 +45,14 @@ class FormForm
                 Select::make('applies_to')->label(__('admin.form.applies_to'))
                     // Without children and legal guardians (V6) a form for children applies to nobody: not offered (kept if chosen before).
                     ->options(fn (?Form $record) => Children::used() || $record?->getAttribute('applies_to') === 'children' ? Audience::options() : array_diff_key(Audience::options(), ['children' => true]))->default('all')->required()->visible(fn ($get) => $get('kind') !== 'registration')
-                    ->hintIcon(...$hint('applies_to')),
+                    ->hintIcon(...$hint('applies_to'))->live()
+                    ->saveRelationshipsUsing(fn (Form $record, $get) => Audience::setGroups($record, array_values(array_map('intval', (array) $get('groups'))), 'data.groups')),
+                // Only for the members of some groups (P8, 0.43).
+                Select::make('groups')->label(__('admin.form.applies_to_groups'))->helperText(__('admin.form.applies_to_groups_hint'))->multiple()->searchable()->preload()
+                    ->options(fn () => Group::query()->orderBy('name')->pluck('name', 'id')->all())
+                    ->visible(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')->required(fn ($get) => $get('kind') !== 'registration' && $get('applies_to') === 'groups')
+                    ->dehydrated(false)
+                    ->loadStateFromRelationshipsUsing(fn (Select $component, ?Form $record) => $component->state($record !== null ? Audience::groupIds($record) : [])),
                 TextInput::make('applies_until_age')->label(__('admin.form.applies_until_age'))->numeric()->minValue(1)->maxValue(120)->visible(fn ($get) => $get('kind') !== 'registration')
                     ->hintIcon(...$hint('applies_until_age')),
                 TextInput::make('confirm_every_days')->label(__('admin.form.confirm_every_days'))->numeric()->minValue(1)->visible(fn ($get) => $get('kind') !== 'registration')

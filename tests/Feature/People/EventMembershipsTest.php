@@ -228,7 +228,7 @@ class EventMembershipsTest extends TestCase
 
     public function test_the_yearly_run_and_the_member_number_leave_memberships_for_the_duration_out(): void
     {
-        $field = PersonField::query()->create(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:3}', 'auto_assign' => 'members', 'next_number' => 1, 'view_area' => 'people', 'edit_area' => 'people']);
+        $field = PersonField::query()->create(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:3}', 'auto_assign' => 'year_membership', 'next_number' => 1, 'view_area' => 'people', 'edit_area' => 'people']);
         $robin = $this->adult('Robin');
         $this->register($robin);
         $this->assertSame(1, $robin->memberships()->count());

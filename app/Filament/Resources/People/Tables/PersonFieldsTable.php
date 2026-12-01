@@ -18,6 +18,7 @@ use Filament\Tables\Filters\QueryBuilder;
 use Filament\Tables\Table;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Collection;
+use Illuminate\Database\Eloquent\Relations\Relation;
 
 /**
  * The own fields of people (V8) in the list of people: a column per field (hidden until chosen under the columns, so
@@ -37,7 +38,8 @@ class PersonFieldsTable
         }
         $byId = $all->keyBy('id');
 
-        $table->modifyQueryUsing(fn (Builder $query) => $query->with(PersonFields::RELATION))
+        // Only values of fields that are for the person (P8): the column of a field for some groups is empty for the others.
+        $table->modifyQueryUsing(fn (Builder $query) => $query->with([PersonFields::RELATION => fn (Relation $q) => PersonFieldValue::onlyApplying($q->getQuery())]))
             ->pushColumns($fields->map(fn (PersonField $f) => self::column($f, $byId))->all());
 
         $filter = $table->getFilters()['queryBuilder'] ?? null;
@@ -67,7 +69,7 @@ class PersonFieldsTable
                 return PersonFields::display($field, $values[$field->id] ?? null) ?: null;
             })
             ->sortable(query: fn (Builder $query, string $direction) => $query->orderBy(
-                PersonFieldValue::query()->select($field->column())->whereColumn('person_field_values.person_id', 'people.id')->where('person_field_id', $field->id)->orderBy($field->column())->limit(1),
+                PersonFieldValue::query()->select($field->column())->whereColumn('person_field_values.person_id', 'people.id')->where('person_field_id', $field->id)->applying()->orderBy($field->column())->limit(1),
                 $direction === 'desc' ? 'desc' : 'asc',
             ));
     }
@@ -75,7 +77,11 @@ class PersonFieldsTable
     private static function constraint(PersonField $field): Constraint
     {
         $name = 'person_field_'.$field->id;
-        $scope = fn (Builder $query) => $query->where('person_field_id', $field->id);
+        $scope = function (Builder $query) use ($field): Builder {
+            PersonFieldValue::onlyApplying($query->where('person_field_id', $field->id));
+
+            return $query;
+        };
         $choices = array_combine($field->choiceList(), $field->choiceList());
 
         return match ($field->type) {

@@ -18,6 +18,10 @@ use InvalidArgumentException;
  * - when the person has no value in that field yet (public forms never overwrite what is known, PF02);
  * - in the portal also instead of a value, if the person may change the field there ("changed by the person").
  *
+ * A field only for some groups (P8, 0.43) takes the answer as well: the form decides who is asked, and a person who
+ * applies is often in no group yet (groups with rules are calculated hourly). Until the person is a member of one of
+ * the groups, the value is kept hidden.
+ *
  * A value that cannot be taken (e.g. a unique value another person has) is left out; the answer stays.
  */
 class FieldQuestions
@@ -43,8 +47,10 @@ class FieldQuestions
             } catch (InvalidArgumentException) {
                 continue;
             }
-            $current = $this->fields->values($person)[$field->id] ?? null;
-            if ($value === null || $current == $value || ($current !== null && ! ($portal && PortalFields::editable($field)))) {
+            // Also a value that is hidden because the field is not for the person (P8) is known: never overwritten.
+            $current = $this->fields->values($person, all: true)[$field->id] ?? null;
+            $editable = $portal && PortalFields::editable($field) && PersonFields::appliesTo($field, $person);
+            if ($value === null || $current == $value || ($current !== null && ! $editable)) {
                 continue;
             }
             try {

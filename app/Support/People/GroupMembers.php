@@ -72,14 +72,40 @@ class GroupMembers
         });
     }
 
-    /** @return Collection<int, int> ids of the people who belong to the group now */
-    public function matching(Group $group): Collection
+    /**
+     * Recalculates the groups with rules (dynamic, event) for one person only, e.g. before a value of a custom field for
+     * these groups is written (P8, 0.43). The same as the hourly run does, only earlier and for this person.
+     *
+     * @param  iterable<Group>  $groups
+     */
+    public function refreshPerson(Person $person, iterable $groups): void
+    {
+        foreach ($groups as $group) {
+            if (! in_array($group->kind, ['dynamic', 'event'], true)) {
+                continue;
+            }
+            $fits = $this->matching($group, $person->id)->contains($person->id);
+            $has = $group->people()->whereKey($person->id)->exists();
+            if ($fits && ! $has) {
+                self::join($group, $person->id, $group->kind);
+            } elseif (! $fits && $has) {
+                self::leave($group, $person->id);
+            }
+            if ($fits !== $has) {
+                Audit::record('group.members_updated', $group, null, ['joined' => $fits ? 1 : 0, 'left' => $fits ? 0 : 1], 'system');
+            }
+        }
+    }
+
+    /** @return Collection<int, int> ids of the people who belong to the group now (or only whether $only does) */
+    public function matching(Group $group, ?int $only = null): Collection
     {
         $filter = $group->filter ?? [];
         if ($group->kind === 'event') {
             $statuses = $filter['statuses'] ?? EventLists::STATUSES;
 
             return $group->event_id === null ? collect() : Participation::query()->where('event_id', $group->event_id)->whereIn('status', $statuses)
+                ->when($only !== null, fn ($q) => $q->where('person_id', $only))
                 ->when(! empty($filter['roles']), fn ($q) => $q->whereIn('role_key', $filter['roles']))
                 ->whereHas('person', fn ($q) => $q->whereNull('anonymised_at'))->pluck('person_id')->unique()->map(fn ($id) => (int) $id)->values();
         }
@@ -94,7 +120,7 @@ class GroupMembers
         // Roles through groups count as well (V17), read once for everybody.
         $this->groupRoles = collect($rules)->contains(fn (array $rule) => $rule['field'] === 'role') ? GroupRoles::rolesByPerson() : [];
 
-        return Person::query()->whereNull('anonymised_at')->with(['memberships', 'participations.event', 'groups', 'roleAssignments.role'])->get()
+        return Person::query()->whereNull('anonymised_at')->when($only !== null, fn ($q) => $q->whereKey($only))->with(['memberships', 'participations.event', 'groups', 'roleAssignments.role'])->get()
             ->filter(function (Person $person) use ($rules, $any, $event, $group) {
                 foreach ($rules as $rule) {
                     $fits = $this->fits($person, $rule, $event, $group);
@@ -165,7 +191,8 @@ class GroupMembers
         if ($fields->isEmpty()) {
             return;
         }
-        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->get() as $row) {
+        // Only values of people the field is for (P8): a hidden value does not put anybody into a group.
+        foreach (PersonFieldValue::query()->whereIn('person_field_id', $fields->keys())->applying()->get() as $row) {
             $field = $fields->get($row->person_field_id);
             $value = match ($field?->type) {
                 'number' => $row->number_value === null ? null : (float) $row->number_value,

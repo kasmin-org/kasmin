@@ -223,7 +223,7 @@ class PersonFieldsTest extends TestCase
     public function test_numbers_with_the_first_membership_or_by_hand(): void
     {
         $this->actAs('administrator', 'a@example.org');
-        $members = $this->field('Member number', 'auto_number', ['number_format' => '{year}-{number:3}', 'auto_assign' => 'members', 'next_number' => 40]);
+        $members = $this->field('Member number', 'auto_number', ['number_format' => '{year}-{number:3}', 'auto_assign' => 'year_membership', 'next_number' => 40]);
         $manual = $this->field('Locker', 'auto_number', ['auto_assign' => 'manual']);
         $fields = app(PersonFields::class);
         $type = MembershipType::query()->firstOrFail();

@@ -81,7 +81,7 @@ class InstallationTemplatesTest extends TestCase
         $fields = PersonField::query()->orderBy('sort')->get();
         $this->assertSame(['Mitgliedsnummer', 'Eintrittsdatum'], $fields->pluck('name')->all());
         $number = $fields->firstOrFail();
-        $this->assertSame(['auto_number', 'members', 'M-{number:4}', 'visible'], [$number->type, $number->auto_assign, $number->number_format, $number->portal]);
+        $this->assertSame(['auto_number', 'year_membership', 'M-{number:4}', 'visible'], [$number->type, $number->auto_assign, $number->number_format, $number->portal]);
 
         $this->assertFalse(Automation::query()->whereIn('key', ClubDefaults::WITHOUT)->exists());
         $reminder = Automation::query()->where('key', 'safety_sheet_reminders')->firstOrFail();

@@ -222,7 +222,10 @@ class PeopleImporter
         if (! empty($row['source_id'])) {
             $this->externalId($source, (string) $row['source_id'], $person);
         }
-        $this->importFields($person, $fieldValues);
+        // Fields for some groups (P8) come after the groups, memberships and participations of the row, which decide whether
+        // they are for the person; all others (automatic numbers among them) first, as a membership gives out numbers.
+        $forGroups = array_filter($fieldValues, fn (int|string $id) => (bool) ($this->customFields['#'.$id] ?? null)?->forGroups(), ARRAY_FILTER_USE_KEY);
+        $this->importFields($person, array_diff_key($fieldValues, $forGroups));
 
         $guardians = [];
         foreach ([1, 2] as $n) {
@@ -255,6 +258,7 @@ class PeopleImporter
         $this->groups($person, (string) ($row['groups'] ?? ''));
         $this->membership($person, $row);
         $this->participations($person, (string) ($row['participations'] ?? ''));
+        $this->importFields($person, $forGroups);
 
         return $created;
     }
@@ -546,12 +550,27 @@ class PeopleImporter
 
     /**
      * Sets the custom fields of a row; what the person had before is kept in the batch, so a rollback restores it. A
-     * value that is taken by another person (unique fields) is reported for the row and not set.
+     * value that is taken by another person (unique fields), or of a field that is not for the person (P8), is reported for
+     * the row and not set.
      *
      * @param  array<int, mixed>  $values
      */
     private function importFields(Person $person, array $values): void
     {
+        // A field only for some groups (P8, 0.43): the groups with rules are recalculated for the person first; a value for
+        // a person who is in none of the groups is not imported (reported for the row).
+        $restricted = array_values(array_filter(array_map(fn (int|string $id) => $this->customFields['#'.$id] ?? null, array_keys($values)), fn (?PersonField $f) => $f !== null && $f->forGroups()));
+        if ($restricted !== []) {
+            $service = app(PersonFields::class);
+            $service->refreshGroups($person, $restricted);
+            $groups = PersonFields::groupsOf($person);
+            foreach ($restricted as $field) {
+                if (! PersonFields::appliesTo($field, $person, $groups)) {
+                    unset($values[$field->id]);
+                    $this->rowMessages[] = (string) __('person_fields.errors.not_applying', ['field' => $field->name, 'groups' => PersonFields::groupNames($field)]);
+                }
+            }
+        }
         if ($values === []) {
             return;
         }

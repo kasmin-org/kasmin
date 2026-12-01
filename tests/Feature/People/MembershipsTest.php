@@ -137,7 +137,7 @@ class MembershipsTest extends TestCase
         // Memberships (V2) and custom fields (V8) together: the automatic number "with the first membership" and both columns.
         $this->login('administrator');
         $number = new PersonField;
-        $number->fill(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'members', 'next_number' => 7])->save();
+        $number->fill(['name' => 'Member number', 'type' => 'auto_number', 'number_format' => 'M-{number:4}', 'auto_assign' => 'year_membership', 'next_number' => 7])->save();
         $ann = $this->person('Ann');
         $this->assertSame([], app(PersonFields::class)->values($ann));
 

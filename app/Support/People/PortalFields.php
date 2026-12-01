@@ -17,21 +17,26 @@ class PortalFields
     public function __construct(private readonly PersonFields $fields) {}
 
     /**
-     * The fields shown in the portal, with the values of the person.
+     * The fields shown in the portal, with the values of the person, in the order of the person page: first those without a
+     * section, then each section (P8, 0.43).
      *
-     * @return list<array{field: PersonField, value: string|int|float|list<string>|null, text: string, editable: bool}>
+     * @return list<array{field: PersonField, section: string, value: string|int|float|list<string>|null, text: string, editable: bool}>
      */
     public function for(Person $person): array
     {
         $fields = $this->fields->fields()->filter(fn (PersonField $f) => in_array($f->portal, ['visible', 'editable'], true))->values();
+        // Only the fields that are for the person (P8): a field for some groups is missing for everybody else.
+        $fields = $fields->isEmpty() ? $fields : $this->fields->applyingTo($person, $fields);
         if ($fields->isEmpty()) {
             return [];
         }
         $values = $this->fields->values($person, null, $fields->keyBy('id'));
         $items = [];
-        foreach ($fields as $field) {
-            $value = $values[$field->id] ?? null;
-            $items[] = ['field' => $field, 'value' => $value, 'text' => PersonFields::display($field, $value), 'editable' => self::editable($field)];
+        foreach (PersonFields::bySection($fields) as [$heading, $part]) {
+            foreach ($part as $field) {
+                $value = $values[$field->id] ?? null;
+                $items[] = ['field' => $field, 'section' => $heading, 'value' => $value, 'text' => PersonFields::display($field, $value), 'editable' => self::editable($field)];
+            }
         }
 
         return $items;
@@ -53,7 +58,7 @@ class PortalFields
     public function save(Person $person, array $values): array
     {
         $allowed = [];
-        foreach ($this->fields->fields() as $field) {
+        foreach ($this->fields->applyingTo($person, $this->fields->fields()) as $field) {
             if (self::editable($field) && array_key_exists((string) $field->id, $values)) {
                 $value = $values[(string) $field->id];
                 // A list of choices arrives with an empty first entry, so that "none" can be sent.

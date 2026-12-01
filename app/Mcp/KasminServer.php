@@ -41,6 +41,7 @@ class KasminServer extends Server
         Tools\ListMembershipTypes::class, Tools\CreateMembershipType::class, Tools\UpdateMembershipType::class,
         Tools\ListPersonFields::class, Tools\CreatePersonField::class, Tools\UpdatePersonField::class, Tools\DeletePersonField::class, Tools\AssignPersonNumbers::class,
         Tools\GetPersonFieldValues::class, Tools\SetPersonFieldValues::class,
+        Tools\ListPersonFieldSections::class, Tools\CreatePersonFieldSection::class, Tools\UpdatePersonFieldSection::class, Tools\DeletePersonFieldSection::class,
         Tools\ListMemberships::class, Tools\AddMembership::class, Tools\UpdateMembership::class,
         Tools\DeleteMembership::class, Tools\EndMemberships::class, // memberships in bulk (0.34)
         Tools\GetNewsletter::class, Tools\UpdateNewsletter::class, Tools\ListNewsletterSubscribers::class, Tools\GetPersonNewsletter::class, Tools\SetPersonNewsletter::class, // newsletter (0.34)

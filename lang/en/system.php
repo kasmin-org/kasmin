@@ -90,6 +90,15 @@ return [
         'memory_more' => 'Large PDFs may take 256 MB for a moment; the server allows that.', 'memory_fixed' => 'The server does not let Kasmin take more for large PDFs: a camp folder for more than about 60 people can fail – then raise memory_limit to 256M.',
     ],
     'phpinfo' => ['title' => 'PHP configuration (phpinfo)', 'intro' => 'What the server offers: versions, extensions, limits. Hosters ask for it. Keys and passwords of the installation are left out.', 'show' => 'Show / hide', 'new_tab' => 'open in a new tab'],
+    'debug' => [
+        'label' => 'Error details (APP_DEBUG)',
+        'on' => 'APP_DEBUG is switched on: an error shows its details to everybody – with the SQL and data of people. Set APP_DEBUG=false in the file .env of the installation (via FTP or the file manager of your hoster).',
+    ],
+    'log' => [
+        'label' => 'Log',
+        'single' => 'The log is one file that grows without limit (LOG_STACK=single). Set LOG_STACK=daily and LOG_DAILY_DAYS=14 in the file .env: one file per day, kept for 14 days.',
+        'level' => 'The log also records information and debug messages (LOG_LEVEL). Set LOG_LEVEL=warning in the file .env: only warnings and errors.',
+    ],
     'database_version' => [
         'label' => 'Version of the database server',
         'old' => ':server is no longer supported: Kasmin needs MariaDB :mariadb or MySQL :mysql or newer. Kasmin keeps working, but older servers no longer receive security updates and newer versions of Kasmin are not tested with them. Ask your hoster to move the database to a newer server.',

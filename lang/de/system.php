@@ -90,6 +90,15 @@ return [
         'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.', 'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen: Eine Lagermappe für mehr als etwa 60 Personen kann scheitern – dann memory_limit auf 256M erhöhen.',
     ],
     'phpinfo' => ['title' => 'PHP-Konfiguration (phpinfo)', 'intro' => 'Was der Server bietet: Versionen, Erweiterungen, Grenzen. Hoster fragen danach. Schlüssel und Passwörter der Installation sind ausgelassen.', 'show' => 'Anzeigen / verbergen', 'new_tab' => 'in neuem Tab öffnen'],
+    'debug' => [
+        'label' => 'Fehlerdetails (APP_DEBUG)',
+        'on' => 'APP_DEBUG ist eingeschaltet: Ein Fehler zeigt allen seine Details – mit dem SQL und Daten von Personen. Setzen Sie APP_DEBUG=false in der Datei .env der Installation (per FTP oder im Dateimanager Ihres Hostings).',
+    ],
+    'log' => [
+        'label' => 'Protokoll',
+        'single' => 'Das Protokoll ist eine einzige Datei, die ohne Grenze wächst (LOG_STACK=single). Setzen Sie LOG_STACK=daily und LOG_DAILY_DAYS=14 in der Datei .env: eine Datei pro Tag, 14 Tage aufbewahrt.',
+        'level' => 'Das Protokoll schreibt auch Informationen und Debug-Meldungen (LOG_LEVEL). Setzen Sie LOG_LEVEL=warning in der Datei .env: nur Warnungen und Fehler.',
+    ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
         'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',

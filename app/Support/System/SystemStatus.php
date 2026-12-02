@@ -70,6 +70,15 @@ class SystemStatus
             'status' => $this->php->isUnsupported() ? 'error' : ($this->php->isLowestSupported() ? 'warning' : 'ok'),
             'detail' => $eol ? __('system.status.php_eol', ['date' => $eol->isoFormat('LL')]) : __('system.status.php_unknown'),
         ];
+        // P20 (0.46.2): error pages with details show data of people (and the SQL of database errors) to anybody – in
+        // production, and wherever the installation is not only reachable on this computer (a copied .env.example says local).
+        if (config('app.debug') && (app()->isProduction() || ! in_array(parse_url((string) config('app.url'), PHP_URL_HOST), ['localhost', '127.0.0.1', '::1', '[::1]'], true))) {
+            $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'warning', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
+        }
+        // P08 (0.46.2): in production one log file per day and only warnings and errors.
+        if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
+            $checks[] = ['key' => 'log', 'label' => __('system.log.label'), 'status' => 'warning', 'detail' => __('system.log.'.$problem), 'url' => self::docsUrl('admin/system')];
+        }
         foreach ($this->requirements->check(databaseVersion: false) as $req) {
             if (! $req['ok']) {
                 $checks[] = ['key' => 'requirement', 'label' => $req['label'], 'status' => 'error', 'detail' => __('system.status.missing')];
@@ -206,6 +215,23 @@ class SystemStatus
                 $latest['url']);
         }
         FieldLabels::notify($notifications); // R14
+    }
+
+    /** Why the log of a production installation is set up badly: "single" (one file that grows), "level" (more than warnings), or null. */
+    public static function logProblem(): ?string
+    {
+        $channel = (string) config('logging.default');
+        $channels = $channel === 'stack' ? (array) config('logging.channels.stack.channels') : [$channel];
+        if (in_array('single', $channels, true)) {
+            return 'single';
+        }
+        foreach ($channels as $name) {
+            if (in_array(strtolower((string) config('logging.channels.'.$name.'.level', 'debug')), ['debug', 'info', 'notice'], true)) {
+                return 'level';
+            }
+        }
+
+        return null;
     }
 
     /** @param  array<string, string>  $tables  table => engine */

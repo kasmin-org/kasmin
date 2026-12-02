@@ -23,6 +23,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use App\Support\System\DatabaseErrors;
 use Illuminate\Support\Facades\Log;
 use Throwable;
 
@@ -838,8 +839,8 @@ class DocumentBookings
     private function failed(array $document, Throwable $e): void
     {
         $name = fn (string $locale) => (string) trans('accounting.bookings.document.'.$document[0], $document[1], $locale);
-        $this->failures[] = $name(app()->getLocale()).': '.$e->getMessage();
-        Log::warning('Accounting: '.$name('en').' could not be booked: '.$e->getMessage());
+        $this->failures[] = $name(app()->getLocale()).': '.DatabaseErrors::describe($e);
+        Log::warning('Accounting: '.$name('en').' could not be booked: '.DatabaseErrors::describe($e)); // P08: no values of a query
         if (! $e instanceof AccountingException) {
             report($e); // not a rule of the accounting: a bug, with its trace
         }

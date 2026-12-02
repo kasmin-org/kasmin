@@ -84,7 +84,8 @@ class PrintJobsWidget extends Widget
     {
         $jobs = $this->jobs();
 
+        // Review before 0.47.2: whether the letters of each line still wait for the mark – one query for all lines, not one each.
         return ['jobs' => $jobs->sortByDesc('id')->values(), 'polling' => $jobs->contains(fn (PrintJob $job) => $job->status === PrintJobs::RUNNING), 'seconds' => self::POLL_SECONDS,
-            'mayMark' => LetterResource::mayMark()];
+            'mayMark' => LetterResource::mayMark(), 'waiting' => PrintJobs::awaitingMarking($jobs)];
     }
 }

@@ -46,7 +46,7 @@ Decisions of the review of 0.47.1 and fixes of the review after it.
 - **An answer of GitHub that is no list no longer empties the list of versions** (e.g. the login page of a proxy of the
   hoster); it counts as a failed check, and the last list stays.
 - **The page *To print* no longer checks every old letters PDF with a query of its own** – also those of other people, on
-  every poll while a PDF is made; one query for all.
+  every poll while a PDF is made; one query for all, also for the buttons *Mark as printed* of its lines.
 
 ## [0.47.1] - 2026-12-02
 

@@ -894,4 +894,30 @@ class LettersInBackgroundTest extends TestCase
         $this->assertNotContains($done->id, $jobs->pluck('id')->all());
         $this->assertSame([], $jobs->filter(fn (PrintJob $job) => $job->created_by_id !== $this->admin->id)->all());
     }
+
+    public function test_the_lines_of_the_page_to_print_cost_one_query_for_their_buttons_not_one_each(): void
+    {
+        // Review before 0.47.2: forPerson() asked once for all older files, but every line of the page then asked again
+        // whether its letters still wait for "Mark as printed" (PrintJobs::data()) – up to 20 queries on every poll.
+        $mine = $this->letters(2);
+        $create = fn () => PrintJob::query()->create(['kind' => 'letters', 'status' => 'expired', 'mail_ids' => $mine, 'stats' => ['printed' => $mine, 'letters' => 2],
+            'blocks' => 1, 'done' => 1, 'channel' => 'page', 'created_by_id' => $this->admin->id, 'finished_at' => now()->subDays(2)]);
+        $queries = function (int $lines): int {
+            $this->actAs($this->admin);
+            DB::flushQueryLog();
+            DB::enableQueryLog();
+            $html = Livewire::test(PrintJobsWidget::class)->html();
+            $count = count(DB::getQueryLog());
+            DB::disableQueryLog();
+            $this->assertSame($lines, substr_count($html, 'wire:click="markPrinted('), 'every line with its button');
+
+            return $count;
+        };
+        $create();
+        $one = $queries(1);
+        foreach (range(1, 14) as $i) {
+            $create();
+        }
+        $this->assertLessThanOrEqual($one + 1, $queries(15), 'not one more query per line');
+    }
 }

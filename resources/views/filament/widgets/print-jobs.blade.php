@@ -4,7 +4,7 @@
             <x-filament::section :heading="__('letters.jobs.heading')" compact>
                 <ul class="text-sm" style="display:grid;gap:.5rem">
                     @foreach ($jobs as $job)
-                        @php($data = \App\Support\Mail\PrintJobs::data($job))
+                        @php($data = \App\Support\Mail\PrintJobs::data($job, $waiting[$job->id] ?? false))
                         <li wire:key="print-job-{{ $job->id }}" style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;overflow-wrap:anywhere">
                             <span>
                                 <strong>{{ __('letters.jobs.kinds.'.$job->kind, ['count' => $data['selected']]) }}</strong> ·

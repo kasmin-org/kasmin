@@ -684,10 +684,11 @@ class PrintJobs
 
     /**
      * What the API and the page show of a job: no addresses, no texts – the ids of the letters in the file (to mark them).
+     * $awaitsMarking: known already (awaitingMarking() for all lines of the page with one query, review before 0.47.2).
      *
      * @return array<string, mixed>
      */
-    public static function data(PrintJob $job): array
+    public static function data(PrintJob $job, ?bool $awaitsMarking = null): array
     {
         $stats = (array) $job->stats;
 
@@ -698,7 +699,7 @@ class PrintJobs
             'marked_at' => $stats['marked_at'] ?? null, 'error' => $job->error, 'created_at' => $job->created_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
             'expires_at' => $job->status === 'done' ? $job->expires_at?->toIso8601String() : null,
             // 0.47.1 (13B): the page and the API say the same – the file can be downloaded, the letters still wait for the mark.
-            'file_available' => self::fileAvailable($job), 'awaits_marking' => self::awaitsMarking($job),
+            'file_available' => self::fileAvailable($job), 'awaits_marking' => $awaitsMarking ?? self::awaitsMarking($job),
         ];
     }
 

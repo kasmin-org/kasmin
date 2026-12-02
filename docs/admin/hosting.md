@@ -100,9 +100,10 @@ Every call runs the scheduler once. It looks at the clock and starts what is due
 | long tasks in blocks (`kasmin:continue`: imports, numbers, letters PDFs; deletes letters PDFs after 24 hours) | every call, at most 20 seconds (at least one block) |
 | events: status (registration opens, closes, ends) | every call |
 | webhooks | every call |
+| asking GitHub for new versions (one request; never while GitHub's limit is reached, [why](upgrading.md#checking-for-new-versions-since-0471)) | at most hourly, also after a failure (since 0.47.1) |
 | automatic update (when switched on) | every call, when one is due |
 | fetching mail (replies, bounces) | every 5 minutes |
-| system check (PHP, new versions, cron) | hourly |
+| system check (PHP, the stored list of versions, cron) | hourly |
 | groups with rules, automations | hourly |
 | notification digest | daily at its time (7:00) |
 | backup | daily from 2:30 |
@@ -237,7 +238,7 @@ characters). The token is sent as `Authorization: Bearer <token>`; services that
 | Hook | Purpose |
 |---|---|
 | `POST /system/hooks/upgrade` | Runs the upgrade (`kasmin:upgrade`, with backup) – call it after uploading a new release |
-| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one. The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
+| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one; it asks GitHub once more for the list (counted, at most once a minute, not while GitHub's limit is reached). The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
 | `GET or POST /system/cron` | Runs the scheduler once (mail queue, automations, reminders, long tasks in blocks) – call it every 5 minutes or every minute from the hosting's cron job function ([The cron job](#the-cron-job-required)) |
 | `POST /system/hooks/demo` | Demo instances only (`APP_ENV=demo`): installs Kasmin with fictitious demo data if the database is empty |
 

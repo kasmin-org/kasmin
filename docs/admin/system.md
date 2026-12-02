@@ -264,14 +264,35 @@ LOG_LEVEL=warning
 ```
 
 An installation set up before 0.46.2 has `LOG_STACK=single` and `LOG_LEVEL=debug` in its `.env` – one file that grows
-without limit and records everything. The system status shows a **warning** *Log* then; change the two lines in `.env`
-via FTP or the file manager of your hoster (no shell needed). Without the lines, production uses the values above.
+without limit and records everything. **Since 0.47.1 the update changes them by itself** (in its finish step: the
+self-update, the automatic update, and *Upgrade now* after files were uploaded by hand) – but only these exact old
+defaults, and only in production (`APP_ENV=production`):
+
+```text
+.env before the update            .env after the update
+LOG_STACK=single          ──►     LOG_STACK=daily
+LOG_LEVEL=debug           ──►     LOG_LEVEL=warning
+LOG_LEVEL=info                    LOG_LEVEL=info          (chosen by somebody: stays)
+LOG_STACK=single,slack            LOG_STACK=single,slack  (stays)
+# LOG_LEVEL=debug                 # LOG_LEVEL=debug       (a comment: stays)
+```
+
+Every other line of the file stays exactly as it was – comments, order, empty lines, quotes, line endings, the other
+values; the file is replaced in one step with its permissions. The report of the update names the change (*File .env:
+LOG_STACK changed from single to daily …*) – on the page at the end of the update, in the mail of the automatic update, in
+the audit log and in the log of the server. A second update changes nothing more. If the file cannot be written (no
+permission), the report says so and the system status keeps its **warning** *Log*: change the two lines in `.env` via FTP
+or the file manager of your hoster (no shell needed). Without the lines, production uses the values above. Docker has no
+`.env` (the variables of the container count): nothing is changed there.
 
 **Error details (`APP_DEBUG`).** With `APP_DEBUG=true` an error page shows its details to **everybody**: the code, the
 query, data of people. The set-up script writes `APP_DEBUG=false`; someone who copies `.env.example` by hand gets
-`APP_DEBUG=true` and `APP_ENV=local`. The system status warns when error details are on in production, or on any address
-other than this computer (`localhost`) – the second case finds the copied `.env.example`. Set `APP_DEBUG=false` and
-`APP_ENV=production` in `.env`.
+`APP_DEBUG=true` and `APP_ENV=local`. The system status shows a red **error** when error details are on in production, or
+on any address other than this computer (`localhost`) – the second case finds the copied `.env.example` (since 0.47.1; a
+yellow warning before). The administrators also get the system notification *Error details are switched on (APP_DEBUG)*:
+the hourly check raises it while it lasts, it is mailed **once** (not with every run of the cron job) and resolved by itself
+once the setting is off. Set `APP_DEBUG=false` and `APP_ENV=production` in `.env` (via FTP or the file manager of your
+hoster); Kasmin does not change this line itself – somebody may have switched it on on purpose for a moment.
 
 ## InnoDB: the storage engine of the tables
 
@@ -327,6 +348,13 @@ version of the database server the new version needs). *Update to … now* downl
 releases of Kasmin on GitHub (`https://github.com/kasmin-org/kasmin/releases/download/…`) and only over HTTPS, also when
 GitHub redirects the download (since 0.46.3, as the set-up script) – and verifies its checksum, backs up the database and the program files, replaces the files (restoring the old ones if anything fails),
 empties OPcache ([why](upgrading.md#opcache-after-an-update)) and then updates the database in a second step.
+
+**Asking GitHub for new versions (since 0.47.1).** GitHub answers at most **60 requests per hour from one IP address**
+(without a login), and on shared hosting the installations of many customers leave through the same address. So Kasmin
+asks carefully – details in [Upgrading → Checking for new versions](upgrading.md#checking-for-new-versions-since-0471).
+The system status shows it as *Update check (GitHub)*: *Last asked 12 minutes ago. 3 requests in the last 24 hours.
+GitHub allows 41 more this hour from this address. Next check at 15:00.* – or, as a warning, *GitHub limit reached (IP
+address shared with other customers of the hoster), next check at 15:37.*
 
 **Docker:** the in-place update is disabled. Pull the new image (e.g. `ghcr.io/kasmin-org/kasmin:latest`) and
 recreate the container; the database upgrade runs with `php artisan kasmin:upgrade` (or the upgrade hook).

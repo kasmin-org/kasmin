@@ -113,7 +113,9 @@ themselves the first administrator. Since 0.46.2 `/install` therefore needs a **
 
 Without the token, `/install` shows a page that explains where to find it, with a field to type it (answer `403`). With
 the right token the form opens; the token stays valid until the installation is done, then `/install` is closed for good
-(it only redirects to the start page) and the file `install-token.txt` is deleted. No shell is needed for any of this.
+(it only redirects to the start page), the file `install-token.txt` is deleted and, since 0.47.1, the line
+`KASMIN_INSTALL_TOKEN` is removed from `.env` (every other line of the file stays as it is; an installation of 0.46.2 to
+0.47.0 loses it with its next update). No shell is needed for any of this.
 
 ## With Docker
 

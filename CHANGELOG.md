@@ -6,6 +6,56 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+Decisions of the reviews of 0.46 and 0.46.2.
+
+### Security
+
+- **Error details in production are an error with a notification.** `APP_DEBUG` switched on in production (or on any
+  address other than this computer) shows the details of every error – with SQL and data of people – to everybody. The
+  system status now shows a red error instead of a yellow warning, and the administrators get the system notification
+  *Error details are switched on (APP_DEBUG)*, raised by the hourly check and mailed once until it is switched off.
+- **The one-time token of `/install` is removed from `.env` after the installation.** The web installer removes the line
+  `KASMIN_INSTALL_TOKEN` right after installing (and deletes `install-token.txt`, as before); an installation of 0.46.2 to
+  0.47.0 loses the line with its next update. Every other line of `.env` stays as it is.
+- **The set-up script can no longer be locked by others.** Until now 5 wrong access codes of anybody locked the script for
+  everybody until the code file was deleted via FTP. Every wrong code is now answered after a delay – 2 seconds, one more
+  for every further wrong code of the same address within an hour, at most 10 – counted per address as a short hash; the
+  right code is answered at once.
+- **"A booking failed" names no person.** The system notification, which is also part of the mail digest, names the
+  document only by its kind and number or date (*the payment of 01.03.2027*, *the expense claim no. 42 of 01.03.2027*) – no
+  payer, no person of an expense claim and not its purpose. The page *Periods* (*Book missing documents*) still shows the
+  name.
+
+### Changed
+
+- **Updates fix the old log defaults in `.env` themselves.** In production the finish step of every update (self-update,
+  automatic update, *Upgrade now*) changes `LOG_STACK=single` to `daily` and `LOG_LEVEL=debug` to `warning` – only these
+  exact old defaults, never another value – without a shell. Only those lines change, the file is replaced in one step with
+  its permissions, a second update changes nothing, and the report of the update names the change (page, mail of the
+  automatic update, audit log, log). If `.env` cannot be written, the report says so and the warning *Log* stays.
+- **GitHub is asked for new versions at most once per hour.** Only the cron job asks, with one request for the whole
+  list, also after a failure – until now a failed request was not remembered, and on a host whose shared IP address had
+  used up GitHub's 60 requests per hour the automatic update asked every minute. The headers `X-RateLimit-Remaining` and
+  `X-RateLimit-Reset` are read: when the limit is reached, nobody asks before its reset. The system status shows the new
+  item *Update check (GitHub)* with the requests of the last 24 hours and the next check, and the warning *GitHub limit
+  reached (IP address shared with other customers of the hoster), next check at …*. *Check for updates* and the update hook
+  ask once more – counted, at most once a minute, never while the limit lasts. Pages never ask GitHub any more.
+- **The set-up script keeps the release list for 10 minutes in the PHP session** (never in a file) and asks GitHub at most
+  once per call; when GitHub's limit is reached it says so with the time it ends instead of *GitHub is not reachable*.
+- **An old database server gets a message for the hoster.** The self-update still refuses new versions on MariaDB before
+  10.11 and MySQL before 8.4, now with a text to forward or to show as a screenshot: server and version, the minimum, why
+  (no security updates; for MariaDB before 10.10 the known error with time stamps) and that the hoster has to upgrade the
+  server or offer a newer database. The update page shows it in a red box, a refused automatic update mails it, and the
+  system status shows the same text (de/en). Without a `requirements.json` the minimum of the installed version counts.
+
+### Fixed
+
+- **Letters PDF: "Mark as printed" stays after the file was deleted.** A finished letters PDF whose letters were not marked
+  disappeared from *To print* with its file after 24 hours; marking was then only possible in the list. The line now stays
+  without the download, with the button and a short note, until it is pressed, until no letter of the file waits any more,
+  or for 30 days. REST and MCP say the same: `file_available` and `awaits_marking` in the status of the job, and the `410` of
+  the download names `POST /letters/jobs/{id}/printed`.
+
 ## [0.47.0] - 2026-12-02
 
 Technical release: release flow, CI and development guidelines. Nothing changes for installations.

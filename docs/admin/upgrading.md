@@ -19,6 +19,15 @@ the people ([Login](login.md#upgrade-from-033-breaking)). Administrators log in 
 logged in afterwards. All other sessions and remembered devices of the versions before end: everybody else logs in again with a
 new link or code. No command line is needed.
 
+**Upgrade to 0.47.1.** Nothing to do. The update changes the file `.env` itself where it still has what older versions
+wrote, and names it in its report (the page at the end of the update, the mail of the automatic update, the audit log):
+`LOG_STACK=single` → `daily` and `LOG_LEVEL=debug` → `warning` in production, only these exact old values
+([System → Error details and the log](system.md#error-details-and-the-log)), and the line `KASMIN_INSTALL_TOKEN`, which has
+had no use since the installation ([Installation → The one-time token](installation.md#the-one-time-token-of-install)).
+Every other line stays as it is. From then on GitHub is asked for new versions at most once per hour
+([below](#checking-for-new-versions-since-0471)); right after the update the list of versions is empty until the cron job
+has asked once (within a minute).
+
 **Upgrade to 0.46.2: security patch.** Nothing to do in the browser besides *Upgrade now*. What changes for an
 installation that exists:
 
@@ -30,7 +39,7 @@ installation that exists:
   version ([Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public)). Look at the new status item
   *Files outside public/*.
 - The log: if the system status shows the warning *Log*, change `LOG_STACK=daily` and `LOG_LEVEL=warning` in `.env`
-  ([System → Error details and the log](system.md#error-details-and-the-log)).
+  ([System → Error details and the log](system.md#error-details-and-the-log)) – since 0.47.1 the update does it itself.
 - Encrypted backups are written in a new format with an integrity check; older `.enc` files are still opened (below).
 
 ### OPcache after an update
@@ -54,6 +63,38 @@ zone of the settings). A backup of the database and the program files is made fi
   again for the newer version. So a version that is corrected shortly after is never installed.
 - Afterwards the administrators get a mail with the changes. If the update did not work, the previous version keeps running, the
   administrators are told, and it is tried again the next night.
+
+### Checking for new versions (since 0.47.1)
+
+Kasmin learns about new versions from the list of releases on GitHub. GitHub answers at most **60 requests per hour from
+one IP address** without a login – and on shared hosting the sites of many customers leave through the same address, so
+the others use up the same 60. Until 0.47.0 a failed request was not remembered: once the limit was reached, every run of
+the cron job asked again, every minute, and the limit never recovered. Now:
+
+- **The cron job asks at most once per hour** – one request for the whole list, also after a failure (no answer, an
+  error of GitHub). The system status, the update page, the automatic update and the notifications only read the list of
+  the last successful check, which is stored in the database; opening a page never asks GitHub.
+- **GitHub's limit headers are read** (`X-RateLimit-Remaining`, `X-RateLimit-Reset`). When no request is left, nobody asks
+  again before the time GitHub names – not the cron job, not *Check for updates*, not the update hook of a pipeline.
+- **Every request is counted** for 24 hours. The system status shows the count, how many requests GitHub still allows,
+  and when the next check is; when the limit is reached, a **warning** *GitHub limit reached (IP address shared with other
+  customers of the hoster), next check at 15:37*.
+- ***Check for updates*** on the update page and the update hook (`POST /system/hooks/update`) ask once more – one request,
+  counted, at most once a minute (a double click asks once), never while the limit is reached; the page then says so and
+  shows the versions of the last check.
+
+```text
+          12:00        13:00        14:00  14:10        15:37        16:37
+cron job    ask ─ 1 h ──► ask ─ 1 h ──► ask      ✗ limit 0 ───────► ask ─ 1 h ──► …
+            200          500 (kept)   200      (403, reset 15:37)
+page        reads the stored list – never asks
+"Check"                                  ask (counted, ≥ 1 min apart; not while the limit lasts)
+```
+
+Example: a hoster whose address is shared by 200 sites, 30 of them running Kasmin – each asks 24 times a day, 720 requests
+in 24 hours, about 30 per hour: well below the 60. Before 0.47.1 one installation alone asked up to 60 times an hour after
+the first failure. The automatic update does not wait for a check: it installs the newest version of the last successful
+check once its days are over.
 
 ## Why Kasmin refuses to start after a downgrade
 

@@ -269,15 +269,36 @@ LOG_LEVEL=warning
 ```
 
 Eine vor 0.46.2 eingerichtete Installation hat `LOG_STACK=single` und `LOG_LEVEL=debug` in ihrer `.env` – eine Datei, die
-ohne Grenze wächst und alles schreibt. Der Systemstatus zeigt dann eine **Warnung** *Protokoll*; ändern Sie die zwei Zeilen
-in der `.env` über FTP oder den Dateimanager Ihres Hostings (keine Shell nötig). Ohne die Zeilen gelten im Echtbetrieb die
-Werte oben.
+ohne Grenze wächst und alles schreibt. **Seit 0.47.1 ändert das Update sie selbst** (in seinem Abschluss-Schritt: das
+Selbst-Update, das automatische Update und *Jetzt aktualisieren* nach von Hand hochgeladenen Dateien) – aber nur genau diese
+alten Vorgabewerte und nur im Echtbetrieb (`APP_ENV=production`):
+
+```text
+.env vor dem Update               .env nach dem Update
+LOG_STACK=single          ──►     LOG_STACK=daily
+LOG_LEVEL=debug           ──►     LOG_LEVEL=warning
+LOG_LEVEL=info                    LOG_LEVEL=info          (von jemandem gewählt: bleibt)
+LOG_STACK=single,slack            LOG_STACK=single,slack  (bleibt)
+# LOG_LEVEL=debug                 # LOG_LEVEL=debug       (ein Kommentar: bleibt)
+```
+
+Jede andere Zeile der Datei bleibt genau wie sie war – Kommentare, Reihenfolge, Leerzeilen, Anführungszeichen,
+Zeilenenden, die anderen Werte; die Datei wird in einem Schritt mit ihren Rechten ersetzt. Der Bericht des Updates nennt die
+Änderung (*Datei .env: LOG_STACK von single auf daily geändert …*) – auf der Seite am Ende des Updates, in der Mail des
+automatischen Updates, im Audit-Protokoll und im Protokoll des Servers. Ein zweites Update ändert nichts mehr. Lässt sich die
+Datei nicht schreiben (keine Rechte), sagt der Bericht das, und der Systemstatus behält seine **Warnung** *Protokoll*: Ändern
+Sie die zwei Zeilen in der `.env` über FTP oder den Dateimanager Ihres Hostings (keine Shell nötig). Ohne die Zeilen gelten im
+Echtbetrieb die Werte oben. Docker hat keine `.env` (es gelten die Variablen des Containers): Dort wird nichts geändert.
 
 **Fehlerdetails (`APP_DEBUG`).** Mit `APP_DEBUG=true` zeigt eine Fehlerseite ihre Details **allen**: den Code, die
 Abfrage, Daten von Personen. Das Setup-Skript schreibt `APP_DEBUG=false`; wer `.env.example` von Hand kopiert, bekommt
-`APP_DEBUG=true` und `APP_ENV=local`. Der Systemstatus warnt, wenn Fehlerdetails im Echtbetrieb eingeschaltet sind oder auf
-einer anderen Adresse als diesem Computer (`localhost`) – der zweite Fall findet die kopierte `.env.example`. Setzen Sie
-`APP_DEBUG=false` und `APP_ENV=production` in der `.env`.
+`APP_DEBUG=true` und `APP_ENV=local`. Der Systemstatus zeigt einen roten **Fehler**, wenn Fehlerdetails im Echtbetrieb
+eingeschaltet sind oder auf einer anderen Adresse als diesem Computer (`localhost`) – der zweite Fall findet die kopierte
+`.env.example` (seit 0.47.1; vorher eine gelbe Warnung). Die Administrator:innen bekommen außerdem die Systembenachrichtigung
+*Fehlerdetails sind eingeschaltet (APP_DEBUG)*: Die stündliche Prüfung meldet sie, solange es so ist, sie wird **einmal**
+gemailt (nicht bei jedem Lauf des Cronjobs) und erledigt sich von selbst, sobald die Einstellung aus ist. Setzen Sie
+`APP_DEBUG=false` und `APP_ENV=production` in der `.env` (per FTP oder im Dateimanager Ihres Hostings); Kasmin ändert diese
+Zeile nicht selbst – vielleicht hat sie jemand absichtlich kurz eingeschaltet.
 
 ## InnoDB: die Speicher-Engine der Tabellen
 
@@ -335,6 +356,14 @@ den Releases von Kasmin auf GitHub (`https://github.com/kasmin-org/kasmin/releas
 wenn GitHub den Download weiterleitet (seit 0.46.3, wie das Setup-Skript) – und prüft seine Prüfsumme, sichert die Datenbank und die Programmdateien, ersetzt die Dateien (und stellt die alten wieder her, wenn
 etwas fehlschlägt), leert OPcache ([warum](upgrading.md#opcache-nach-einem-update)) und aktualisiert dann in einem zweiten
 Schritt die Datenbank.
+
+**GitHub nach neuen Versionen fragen (seit 0.47.1).** GitHub beantwortet ohne Anmeldung höchstens **60 Abfragen pro Stunde
+von einer IP-Adresse**, und bei Shared Hosting gehen die Installationen vieler Kundinnen und Kunden über dieselbe Adresse
+hinaus. Kasmin fragt deshalb sparsam – Einzelheiten unter
+[Aktualisieren → Nach neuen Versionen fragen](upgrading.md#nach-neuen-versionen-fragen-seit-0471). Der Systemstatus zeigt es
+als *Update-Prüfung (GitHub)*: *Zuletzt gefragt vor 12 Minuten. 3 Abfragen in den letzten 24 Stunden. GitHub erlaubt von
+dieser Adresse in dieser Stunde noch 41. Nächste Prüfung um 15:00.* – oder als Warnung *GitHub-Limit erreicht (gemeinsame
+IP-Adresse des Hosters), nächste Prüfung um 15:37.*
 
 **Docker:** Die Aktualisierung an Ort und Stelle ist abgeschaltet. Holen Sie das neue Image (z. B. `ghcr.io/kasmin-org/kasmin:latest`) und
 erstellen Sie den Container neu; das Upgrade der Datenbank läuft mit `php artisan kasmin:upgrade` (oder dem Upgrade-Hook).

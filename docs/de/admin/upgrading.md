@@ -19,6 +19,15 @@ zu den Personen ([Anmelden](login.md#update-von-033-breaking)). Administrator:in
 gewohnt an und bleiben danach angemeldet. Alle anderen Sitzungen und gemerkten Geräte der Versionen davor enden: Alle anderen melden
 sich mit einem neuen Link oder Code wieder an. Eine Kommandozeile ist nicht nötig.
 
+**Upgrade auf 0.47.1.** Nichts zu tun. Das Update ändert die Datei `.env` selbst, wo sie noch enthält, was ältere Versionen
+geschrieben haben, und nennt es in seinem Bericht (die Seite am Ende des Updates, die Mail des automatischen Updates, das
+Audit-Protokoll): `LOG_STACK=single` → `daily` und `LOG_LEVEL=debug` → `warning` im Echtbetrieb, nur genau diese alten Werte
+([System → Fehlerdetails und Protokoll](system.md#fehlerdetails-und-protokoll)), und die Zeile `KASMIN_INSTALL_TOKEN`, die
+seit der Installation keinen Zweck mehr hat ([Installation → Das Einmal-Token](installation.md#das-einmal-token-von-install)).
+Jede andere Zeile bleibt, wie sie ist. Ab dann wird GitHub höchstens einmal pro Stunde nach neuen Versionen gefragt
+([unten](#nach-neuen-versionen-fragen-seit-0471)); direkt nach dem Update ist die Versionsliste leer, bis der Cronjob einmal
+gefragt hat (innerhalb einer Minute).
+
 **Upgrade auf 0.46.2: Sicherheits-Patch.** Im Browser ist außer *Jetzt aktualisieren* nichts zu tun. Was sich für eine
 bestehende Installation ändert:
 
@@ -30,7 +39,8 @@ bestehende Installation ändert:
   selbst ([Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public)). Schauen Sie auf den neuen Punkt
   *Dateien außerhalb von public/* im Systemstatus.
 - Das Protokoll: Zeigt der Systemstatus die Warnung *Protokoll*, ändern Sie `LOG_STACK=daily` und `LOG_LEVEL=warning` in der
-  `.env` ([System → Fehlerdetails und Protokoll](system.md#fehlerdetails-und-protokoll)).
+  `.env` ([System → Fehlerdetails und Protokoll](system.md#fehlerdetails-und-protokoll)) – seit 0.47.1 macht das das Update
+  selbst.
 - Verschlüsselte Sicherungen werden in einem neuen Format mit Integritätsprüfung geschrieben; ältere `.enc`-Dateien lassen
   sich weiter öffnen (unten).
 
@@ -55,6 +65,39 @@ der Einstellungen). Zuerst wird eine Sicherung der Datenbank und der Programmdat
   für die neuere Version von vorn. So wird eine Version, die kurz danach korrigiert wird, nie installiert.
 - Danach bekommen die Administratorinnen und Administratoren eine Mail mit den Änderungen. Hat das Update nicht funktioniert, läuft die bisherige Version weiter, die
   Administratorinnen und Administratoren werden informiert, und es wird in der nächsten Nacht erneut versucht.
+
+### Nach neuen Versionen fragen (seit 0.47.1)
+
+Kasmin erfährt von neuen Versionen aus der Liste der Releases auf GitHub. GitHub beantwortet ohne Anmeldung höchstens **60
+Abfragen pro Stunde von einer IP-Adresse** – und bei Shared Hosting gehen die Websites vieler Kundinnen und Kunden über
+dieselbe Adresse hinaus, die anderen verbrauchen also dieselben 60. Bis 0.47.0 wurde eine fehlgeschlagene Abfrage nicht
+gemerkt: War das Limit erreicht, fragte jeder Lauf des Cronjobs wieder, jede Minute, und das Limit erholte sich nie. Jetzt:
+
+- **Der Cronjob fragt höchstens einmal pro Stunde** – eine Abfrage für die ganze Liste, auch nach einem Fehlschlag (keine
+  Antwort, ein Fehler von GitHub). Systemstatus, Update-Seite, automatisches Update und Benachrichtigungen lesen nur die Liste
+  der letzten erfolgreichen Prüfung, die in der Datenbank steht; das Öffnen einer Seite fragt GitHub nie.
+- **Die Limit-Angaben von GitHub werden gelesen** (`X-RateLimit-Remaining`, `X-RateLimit-Reset`). Ist keine Abfrage mehr
+  übrig, fragt niemand vor der Uhrzeit, die GitHub nennt – nicht der Cronjob, nicht *Auf Aktualisierung prüfen*, nicht der
+  Update-Hook einer Pipeline.
+- **Jede Abfrage wird gezählt**, 24 Stunden lang. Der Systemstatus zeigt die Zahl, wie viele Abfragen GitHub noch erlaubt und
+  wann die nächste Prüfung ist; ist das Limit erreicht, eine **Warnung** *GitHub-Limit erreicht (gemeinsame IP-Adresse des
+  Hosters), nächste Prüfung um 15:37*.
+- ***Auf Aktualisierung prüfen*** auf der Update-Seite und der Update-Hook (`POST /system/hooks/update`) fragen einmal mehr –
+  eine Abfrage, gezählt, höchstens einmal pro Minute (ein Doppelklick fragt einmal), nie, solange das Limit erreicht ist; die
+  Seite sagt das dann und zeigt die Versionen der letzten Prüfung.
+
+```text
+          12:00        13:00        14:00  14:10        15:37        16:37
+Cronjob     fragt ─ 1 h ─► fragt ─ 1 h ─► fragt    ✗ Limit 0 ───────► fragt ─ 1 h ─► …
+            200          500 (gemerkt) 200     (403, Reset 15:37)
+Seite       liest die gespeicherte Liste – fragt nie
+„Prüfen“                                 fragt (gezählt, ≥ 1 Min. Abstand; nicht während des Limits)
+```
+
+Beispiel: Ein Hosting, dessen Adresse sich 200 Websites teilen, 30 davon mit Kasmin – jede fragt 24-mal am Tag, 720 Abfragen
+in 24 Stunden, etwa 30 pro Stunde: deutlich unter den 60. Vor 0.47.1 fragte eine einzige Installation nach dem ersten
+Fehlschlag bis zu 60-mal pro Stunde. Das automatische Update wartet nicht auf eine Prüfung: Es installiert die neueste Version
+der letzten erfolgreichen Prüfung, sobald ihre Tage um sind.
 
 ## Warum Kasmin nach einem Zurück auf eine ältere Version nicht startet
 

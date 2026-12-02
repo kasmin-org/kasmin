@@ -121,8 +121,9 @@ selbst zur ersten Administratorin oder zum ersten Administrator machen. Seit 0.4
 
 Ohne Token zeigt `/install` eine Seite, die erklärt, wo es steht, mit einem Feld zum Eintippen (Antwort `403`). Mit dem
 richtigen Token öffnet sich das Formular; das Token gilt, bis die Installation fertig ist, danach ist `/install` für immer
-geschlossen (es leitet nur noch auf die Startseite um) und die Datei `install-token.txt` wird gelöscht. Für all das ist
-keine Shell nötig.
+geschlossen (es leitet nur noch auf die Startseite um), die Datei `install-token.txt` wird gelöscht und seit 0.47.1 die Zeile
+`KASMIN_INSTALL_TOKEN` aus der `.env` entfernt (jede andere Zeile der Datei bleibt, wie sie ist; eine Installation von 0.46.2
+bis 0.47.0 verliert sie mit ihrem nächsten Update). Für all das ist keine Shell nötig.
 
 ## Mit Docker
 

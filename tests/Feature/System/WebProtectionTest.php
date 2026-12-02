@@ -88,7 +88,7 @@ class WebProtectionTest extends TestCase
 
             return match (true) {
                 $path === '/.env' => Http::response("APP_KEY=base64:xxx\n"),
-                str_starts_with($path, '/storage/') => Http::response((string) @file_get_contents(base_path(ltrim($path, '/')))),
+                str_starts_with($path, '/storage/') => Http::response((string) @file_get_contents(storage_path(substr($path, strlen('/storage/'))))),
                 default => Http::response('Not found', 404),
             };
         });

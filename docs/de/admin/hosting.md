@@ -310,18 +310,28 @@ Webhostings):
   auf `kasmin/`, funktioniert Kasmin trotzdem und nichts außerhalb von `public/` wird ausgeliefert. Dateien, die in
   `kasmin/.well-known/` liegen (dort legt das Hosting die Prüfdatei für die Verlängerung des HTTPS-Zertifikats ab), werden
   so ausgeliefert, wie sie sind. Ohne das Apache-Modul `mod_rewrite` (das Kasmin ohnehin braucht) verweigert die Datei
-  alles – auch wenn die Domain auf `public/` zeigt und das Hosting die `.htaccess`-Dateien der Ordner darüber liest.
+  alles (Apache 2.4 und seit 0.46.3 auch das alte Apache 2.2) – auch wenn die Domain auf `public/` zeigt und das Hosting
+  die `.htaccess`-Dateien der Ordner darüber liest.
 - `.htaccess`-Dateien mit *alles verweigern* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
-  `installer/`, `lang/`, `resources/`, `routes/`, `storage/` und `vendor/`. Fehlende schreibt Kasmin selbst, sobald eine
-  neue Version ankommt (auch in `vendor/`, das Composer anlegt). Ein Update ersetzt `kasmin/.htaccess` nur, solange darin
-  die Zeile `kasmin-managed` steht: Braucht Ihr Hosting dort eigene Zeilen (z. B. die PHP-Version), entfernen Sie diese
-  Zeile, und das Update lässt die Datei in Ruhe.
+  `installer/`, `lang/`, `resources/`, `routes/`, `storage/` und `vendor/` – mit `Require all denied` (Apache 2.4),
+  `Deny from all` (Apache 2.2) und seit 0.46.3 einer Rewrite-Regel, die alles verweigert (für OpenLiteSpeed, siehe unten).
+  Sobald eine neue Version ankommt, schreibt Kasmin fehlende selbst (auch in `vendor/`, das Composer anlegt) und ersetzt
+  seine eigenen älteren – die mit der Zeile `kasmin-managed` und die von 0.46.2. Eine Datei ohne diese Zeile ändert es nie:
+  Braucht Ihr Hosting in `kasmin/.htaccess` eigene Zeilen (z. B. die PHP-Version), entfernen Sie die Zeile, und weder das
+  Update noch Kasmin rühren die Datei an. Kann ein Ordner nicht beschrieben werden, überspringt Kasmin ihn ohne Fehler; die
+  Prüfung im Systemstatus unten zeigt trotzdem, was ausgeliefert wird.
+- **LiteSpeed und OpenLiteSpeed** (viele Webhostings, CyberPanel): LiteSpeed liest `.htaccess`-Dateien wie Apache.
+  **OpenLiteSpeed** liest aus `.htaccess`-Dateien nur die Rewrite-Regeln, und nur, wenn für die Website *Auto Load from
+  .htaccess* eingeschaltet ist (CyberPanel schaltet es ein). Dann wirkt `kasmin/.htaccess` wie beschrieben, und die Dateien
+  in den anderen Ordnern verweigern mit ihrer Rewrite-Regel alles. Mit OpenLiteSpeed 1.9 getestet: Bei ausgeschalteter
+  Option wurden `.env` und `storage/` ausgeliefert – dann muss die Domain auf `public/` zeigen.
 - **nginx beachtet keine `.htaccess`-Dateien.** Dort muss die Domain auf `public/` zeigen, oder die Konfiguration muss den
   Rest verweigern, zum Beispiel `location ~ ^/(?!public/) { deny all; }`, wenn die Wurzel der Ordner von Kasmin ist.
 
 **Der Systemstatus prüft es** (*Dateien außerhalb von public/*): etwa einmal pro Stunde fragt Kasmin seine eigene Adresse
 nach `/.env`, `/composer.json`, `/vendor/composer/installed.json` und einer Testdatei, die es kurz in `storage/` legt. Kommt
-eine davon zurück, zeigt der Status einen **Fehler**, und die Administrator:innen bekommen eine Benachrichtigung: *Der
+eine davon zurück – auch nach einer Weiterleitung des Servers selbst, z. B. von `http://` auf `https://` oder auf `www.`
+(seit 0.46.3; einer Weiterleitung auf einen anderen Host folgt Kasmin nicht) –, zeigt der Status einen **Fehler**, und die Administrator:innen bekommen eine Benachrichtigung: *Der
 Webserver liefert Dateien aus, die nie öffentlich sein dürfen: /.env, /storage/…*. Richten Sie die Domain dann sofort auf
 `public/` und legen Sie, weil Schlüssel und Datenbankpasswort gelesen worden sein können, bei Ihrem Hosting ein neues
 Datenbankpasswort an (und tragen Sie es in `.env` ein). Im offiziellen Docker-Image (es liefert nur `public/` aus) und für

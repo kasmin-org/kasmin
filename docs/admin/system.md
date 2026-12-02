@@ -239,8 +239,15 @@ Database error (SQLSTATE 23000, error 1062): Duplicate entry '?' for key '?' in:
 ```
 
 – the code of the error, the message of the server with every quoted value replaced by `?`, the query with its
-placeholders, and where in Kasmin it happened. Confidential fields were never logged in plain text anyway (they are
-encrypted in the database).
+placeholders, and where in Kasmin it happened. The same holds when another error wraps the database error – e.g. one
+in a page template, whose message would repeat the query with its values (since 0.46.3): the log names the outer error
+and its message with the database error described as above. Confidential fields were never logged in plain text anyway
+(they are encrypted in the database).
+
+**A booking that fails** (accounting) is shown to the administrators as the system notification *A booking failed*, which
+is also part of the mail digest. It gives the reason when a rule of the accounting stopped the booking (e.g. *the period
+is closed*); for any other error it says only *A technical error occurred* (since 0.46.3) – the details are in the log,
+which names the document by its kind and number (e.g. `payment id 7`) and not by the payer.
 
 **The log (`storage/logs/`).** In production Kasmin writes **one file per day** (`laravel-2027-03-01.log`), keeps them
 for **14 days** and writes only **warnings and errors**. The set-up script writes these values into `.env` since 0.46.2:
@@ -311,8 +318,9 @@ newer version** – if there are several, choose the one to update to (the newes
 between need not be installed first, and an older version cannot be installed again). Below the choice the page shows
 **everything that changes** between the installed and the chosen version, taken from the changelog, and the
 requirements of that version (PHP version, extensions, functions, write permissions, disk space and, since 0.46.2, the
-version of the database server the new version needs). *Update to … now* downloads the package and verifies its
-checksum, backs up the database and the program files, replaces the files (restoring the old ones if anything fails),
+version of the database server the new version needs). *Update to … now* downloads the package – only from the
+releases of Kasmin on GitHub (`https://github.com/kasmin-org/kasmin/releases/download/…`) and only over HTTPS, also when
+GitHub redirects the download (since 0.46.3, as the set-up script) – and verifies its checksum, backs up the database and the program files, replaces the files (restoring the old ones if anything fails),
 empties OPcache ([why](upgrading.md#opcache-after-an-update)) and then updates the database in a second step.
 
 **Docker:** the in-place update is disabled. Pull the new image (e.g. `ghcr.io/kasmin-org/kasmin:latest`) and

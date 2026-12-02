@@ -89,6 +89,30 @@ class InstallTokenTest extends TestCase
         }
     }
 
+    public function test_02f_the_set_up_script_hands_the_token_over_in_a_post_request(): void
+    {
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.47']); // the installer allows 10 requests a minute per address
+        // The set-up script sends it from its own page: no CSRF token of Kasmin, the token itself is the secret.
+        $this->assertStringContainsString("'install/handover'])", (string) file_get_contents(base_path('bootstrap/app.php')));
+
+        $this->post('/install/handover', ['token' => 'guessed', 'lang' => 'en'])->assertForbidden()->assertSee('This token is not right');
+        $this->get('/install?lang=en')->assertForbidden();
+
+        $this->post('/install/handover', ['token' => self::INSTALL_TOKEN, 'lang' => 'en'])->assertStatus(303)->assertRedirect('/install?lang=en');
+        // The form opens without the token in its address (no access log, no history, no Referer) and installs.
+        $this->get('/install?lang=en')->assertOk()->assertSee('name="organisation"', false)->assertDontSee('token='.self::INSTALL_TOKEN);
+        $this->post('/install', $this->form())->assertOk()->assertSee('Kasmin is installed');
+        $this->post('/install/handover', ['token' => self::INSTALL_TOKEN])->assertRedirect('/');
+    }
+
+    public function test_02f_the_token_page_sends_the_token_with_post_and_says_the_script_opens_install_by_itself(): void
+    {
+        $this->get('/install?lang=en')->assertForbidden()
+            ->assertSee('method="post" action="'.url('/install/handover').'"', false)
+            ->assertSee('opens this page with the token by itself');
+        $this->get('/install')->assertSee('öffnet diese Seite mit dem Token von selbst');
+    }
+
     public function test_the_container_prints_the_address_with_the_token(): void
     {
         $this->artisan('kasmin:container:setup')->expectsOutputToContain('/install?token='.self::INSTALL_TOKEN)->assertSuccessful(); // @phpstan-ignore method.nonObject

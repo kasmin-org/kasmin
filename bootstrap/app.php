@@ -46,7 +46,9 @@ return Application::configure(basePath: dirname(__DIR__))
         // Public forms work in frames of other websites, where browsers send no cookies. They change nothing before the
         // address is confirmed by mail, and they never use a login.
         // Unsubscribing uses signed links, and mail programs send no form token (one-click, RFC 8058).
-        $middleware->validateCsrfTokens(except: ['f/*', 'mail/preferences/*', 'newsletter/unsubscribe/*']);
+        // The set-up script hands the one-time token of /install over from its own page, before Kasmin has a session (02f); the
+        // token itself is the secret – without the right one the request changes nothing.
+        $middleware->validateCsrfTokens(except: ['f/*', 'mail/preferences/*', 'newsletter/unsubscribe/*', 'install/handover']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         // A wrong field of the installer brings the form back with what was entered – never with the password of the mail server (02b).

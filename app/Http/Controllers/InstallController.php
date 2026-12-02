@@ -118,6 +118,28 @@ class InstallController extends Controller
         return view('install.done', ['version' => config('kasmin.version'), 'mailTest' => $test, 'adminEmail' => mb_strtolower($data['admin_email'])]);
     }
 
+    /**
+     * 02f: the set-up script sends the one-time token here in a POST request (and so does the form of the token page): it is kept
+     * in the session and /install opens without it in the address – so it is neither in the access log of the web server nor in
+     * the history of the browser or a Referer. A wrong token shows the token page (403).
+     */
+    public function handover(Request $request): RedirectResponse|Response
+    {
+        if ($this->installer->isInstalled()) {
+            return redirect('/');
+        }
+        $lang = $request->input('lang') === 'en' ? 'en' : 'de';
+        app()->setLocale($lang);
+        $token = trim((string) $request->input('token'));
+        if (! app(InstallToken::class)->valid($token)) {
+            return $this->tokenNeeded($request);
+        }
+        $request->session()->regenerate();
+        $request->session()->put(InstallToken::SESSION_KEY, $token);
+
+        return redirect('/install?lang='.$lang, 303);
+    }
+
     private function databaseTooOld(): string
     {
         $server = app(DatabaseServer::class)->detect();

@@ -64,6 +64,8 @@ Route::get('/', function () {
 
 Route::get('/install', [InstallController::class, 'show'])->name('install');
 Route::post('/install', [InstallController::class, 'store'])->middleware('throttle:install');
+// 02f: the set-up script (and the token page) hand the one-time token over in a POST request, never in an address.
+Route::post('/install/handover', [InstallController::class, 'handover'])->middleware('throttle:install')->name('install.handover');
 
 Route::get('/mail-images/{file}', [MailImageController::class, 'show'])->where('file', '[A-Za-z0-9_.-]+')->name('mail.image');
 Route::get('/mail/preferences/{person}', [MailPreferencesController::class, 'show'])->middleware('signed')->name('mail.preferences');

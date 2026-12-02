@@ -33,6 +33,8 @@ return [
         'label' => 'Einmal-Token',
         'submit' => 'Weiter',
         'docs' => 'Dokumentation: Installation',
+        // 02f: Das Setup-Skript öffnet /install selbst; das Token wird nicht mehr angezeigt.
+        'from_setup_handover' => 'Das Setup-Skript kasmin-setup.php öffnet diese Seite mit dem Token von selbst. Hat das nicht geklappt (z. B. weil Cookies blockiert sind), nutzen Sie einen der Wege unten.',
     ],
     'disclaimer_hint' => 'Bitte lesen Sie den Haftungsausschluss und bestätigen Sie ihn. Die Bestätigung wird mit der Installation gespeichert.',
     'disclaimer_required' => 'Bitte bestätigen Sie den Haftungsausschluss.',

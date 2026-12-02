@@ -33,6 +33,8 @@ return [
         'label' => 'One-time token',
         'submit' => 'Continue',
         'docs' => 'Documentation: installation',
+        // 02f: the set-up script opens /install by itself; the token is no longer shown.
+        'from_setup_handover' => 'The set-up script kasmin-setup.php opens this page with the token by itself. If that did not work (e.g. cookies are blocked), use one of the ways below.',
     ],
     'disclaimer_hint' => 'Please read the disclaimer and confirm it. The confirmation is stored with the installation.',
     'disclaimer_required' => 'Please confirm the disclaimer.',

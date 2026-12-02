@@ -2,10 +2,12 @@
 
 namespace Tests\Feature\System;
 
+use App\Models\ExpenseClaim;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
 use App\Models\SystemNotification;
+use App\Support\Accounting\AccountingException;
 use App\Support\Accounting\DocumentBookings;
 use App\Support\Install\Defaults;
 use App\Support\System\DatabaseErrors;
@@ -145,12 +147,39 @@ class ErrorsAndLogTest extends TestCase
         }
         $this->assertStringContainsString('A technical error occurred', $notice->text('message', 'en'));
         $this->assertStringContainsString('Ein technischer Fehler ist aufgetreten', $notice->text('message', 'de'));
+        // 0.47.1 (review 0.46.2 / 11B): kind and date of the document, no name – it is also mailed in the digest.
+        $this->assertStringContainsString('Kasmin could not book the payment of 01.03.2027 in the accounting', $notice->text('message', 'en'));
+        $this->assertStringContainsString('Kasmin konnte die Zahlung vom 01.03.2027 nicht', $notice->text('message', 'de'));
+        foreach (['de', 'en'] as $locale) {
+            $this->assertStringNotContainsString('Robin Secret', $notice->text('message', $locale), $locale);
+        }
+        $this->assertSame(['Robin Secret'], array_values(array_filter([str_contains(implode(' ', $bookings->failures), 'Robin Secret') ? 'Robin Secret' : null])), 'the page Periods still names the document with the payer');
 
         $this->assertNotSame([], $messages);
         $log = implode("\n", array_map(fn (MessageLogged $m) => $m->message.' '.json_encode($m->context), $messages));
         $this->assertStringNotContainsString(self::SECRET, $log);
         $this->assertStringNotContainsString('Robin Secret', $log, 'no name of a person in the log');
         $this->assertStringContainsString('Accounting: payment id 7 could not be booked: Database error (SQLSTATE', $log);
+    }
+
+    public function test_a_failed_expense_claim_is_named_by_number_and_date_without_the_person_or_the_purpose(): void
+    {
+        // 0.47.1 (review 0.46.2 / 11B): the purpose is free text and may name people as well.
+        $person = Person::factory()->create(['first_name' => 'Robin', 'last_name' => 'Secret']);
+        $claim = (new ExpenseClaim)->forceFill(['id' => 42, 'purpose' => 'Train for Kim Krause', 'date' => '2027-03-01'])->setRelation('person', $person);
+        $bookings = app(DocumentBookings::class);
+        (fn () => $this->safely($this->describe($claim), fn () => throw new AccountingException('The period is closed.')))->call($bookings);
+
+        $notice = SystemNotification::query()->where('key', 'accounting_booking')->sole();
+        $date = $claim->date->isoFormat('L');
+        $this->assertStringContainsString('Kasmin could not book the expense claim no. 42 of '.$date.' in the accounting: The period is closed.', $notice->text('message', 'en'));
+        $this->assertStringContainsString('die Auslage Nr. 42 vom '.$date, $notice->text('message', 'de'));
+        $this->assertStringContainsString('the page Periods shows the document with the name', $notice->text('message', 'en'));
+        foreach (['de', 'en'] as $locale) {
+            $this->assertStringNotContainsString('Robin', $notice->text('message', $locale));
+            $this->assertStringNotContainsString('Kim Krause', $notice->text('message', $locale));
+        }
+        $this->assertStringContainsString('Robin Secret', implode(' ', $bookings->failures), 'only the page names the person');
     }
 
     /**

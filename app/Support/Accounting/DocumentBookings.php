@@ -851,13 +851,16 @@ class DocumentBookings
         // The notification is also sent by mail (digest): a rule of the accounting says what is wrong in Kasmin's own words;
         // any other error (a database error repeats the values of its query) only says that it is technical (after 0.46.2).
         $reason = fn (string $locale) => $e instanceof AccountingException ? $e->getMessage() : (string) trans('accounting.bookings.technical_error', [], $locale);
+        // 0.47.1 (review 0.46.2 / 11B): the notification and its mail name the document by its kind and number or date only –
+        // never the payer or the person of an expense claim; the name is shown only in Kasmin (page Periods, failures).
+        $short = fn (string $locale) => (string) trans('accounting.bookings.document_short.'.$document[0], $document[1], $locale);
         try {
             // One notification until the backfill has booked everything; it names the last failure and says what to do
             // when the period of the date is missing or closed, with a link to the periods.
             app(SystemNotifications::class)->raise(self::NOTIFICATION, 'warning',
                 ['de' => (string) trans('accounting.bookings.failed_title', [], 'de'), 'en' => (string) trans('accounting.bookings.failed_title', [], 'en')],
-                ['de' => (string) trans('accounting.bookings.not_booked', ['document' => $name('de'), 'error' => $reason('de')], 'de'),
-                    'en' => (string) trans('accounting.bookings.not_booked', ['document' => $name('en'), 'error' => $reason('en')], 'en')],
+                ['de' => trans('accounting.bookings.not_booked', ['document' => $short('de'), 'error' => $reason('de')], 'de').' '.trans('accounting.bookings.not_booked_name', [], 'de'),
+                    'en' => trans('accounting.bookings.not_booked', ['document' => $short('en'), 'error' => $reason('en')], 'en').' '.trans('accounting.bookings.not_booked_name', [], 'en')],
                 url('/admin/periods'));
         } catch (Throwable $notify) {
             report($notify);
@@ -870,7 +873,7 @@ class DocumentBookings
         return match (true) {
             $document instanceof Invoice => [$document->type === 'credit_note' ? 'credit_note' : 'invoice', ['number' => (string) ($document->number ?? $document->id)], ($document->type === 'credit_note' ? 'credit note' : 'invoice').' id '.$document->id],
             $document instanceof Payment => ['payment', ['date' => $document->paid_on->isoFormat('L'), 'payer' => (string) ($document->payer_name ?? '–')], 'payment id '.$document->id],
-            $document instanceof ExpenseClaim => ['expense_claim', ['purpose' => $document->purpose, 'name' => $document->person->fullName()], 'expense claim id '.$document->id],
+            $document instanceof ExpenseClaim => ['expense_claim', ['purpose' => $document->purpose, 'name' => $document->person->fullName(), 'number' => (string) $document->id, 'date' => $document->date?->isoFormat('L') ?? ''], 'expense claim id '.$document->id],
             default => ['refund', ['date' => $document->done_on?->isoFormat('L') ?? '', 'payer' => (string) ($document->payer_name ?? '–')], 'refund id '.$document->id],
         };
     }

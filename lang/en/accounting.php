@@ -335,9 +335,14 @@ return [
         'technical_error' => 'A technical error occurred (details without personal data in the log of the server).',
         'failed_title' => 'A booking failed',
         'not_booked' => 'Kasmin could not book :document in the accounting: :error The document itself is saved and waits. If the period of its date is missing, create it (Accounting → Settings → Periods → New period): Kasmin then books the waiting documents of its days at once. If the period is closed and the document belongs into it, reopen it and use “Book missing documents” on the same page. Kasmin also tries again every night.',
+        'not_booked_name' => 'For data protection this notification and its mail name no person; the page Periods shows the document with the name when you press “Book missing documents”.',
         'document' => [
             'opening' => 'the opening of the open items', 'expense_claim' => 'the expense claim “:purpose” of :name',
             'invoice' => 'the invoice :number', 'credit_note' => 'the credit note :number', 'payment' => 'the payment of :date (:payer)', 'refund' => 'the refund of :date (:payer)',
+        ],
+        'document_short' => [
+            'opening' => 'the opening of the open items', 'expense_claim' => 'the expense claim no. :number of :date',
+            'invoice' => 'the invoice :number', 'credit_note' => 'the credit note :number', 'payment' => 'the payment of :date', 'refund' => 'the refund of :date',
         ],
     ],
     'opening' => [

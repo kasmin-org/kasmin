@@ -251,7 +251,12 @@ Klartext im Protokoll (sie sind in der Datenbank verschlüsselt).
 fehlgeschlagen*, die auch in der Sammelmail steht. Sie nennt den Grund, wenn eine Regel der Buchhaltung die Buchung
 verhindert hat (z. B. *die Periode ist abgeschlossen*); bei jedem anderen Fehler sagt sie nur *Ein technischer Fehler ist
 aufgetreten* (seit 0.46.3) – die Einzelheiten stehen im Protokoll, das den Beleg mit Art und Nummer nennt (z. B.
-`payment id 7`) und nicht mit der zahlenden Person.
+`payment id 7`) und nicht mit der zahlenden Person. Seit 0.47.1 nennen auch die Systemmeldung und ihre Mail **keinen Namen**:
+nur die Art des Belegs mit Nummer oder Datum, also *die Rechnung R17*, *die Zahlung vom 01.03.2027*, *die Rückzahlung vom
+02.03.2027* oder *die Auslage Nr. 42 vom 01.03.2027* (der Zweck einer Auslage ist freier Text und kann Namen enthalten, er
+fehlt deshalb ebenfalls). Wer der Beleg ist, zeigt Kasmin selbst: Auf der Seite *Buchungsperioden* listet *Fehlende Belege
+buchen* jeden Beleg, der wieder scheitert, mit Namen (*die Zahlung vom 01.03.2027 (Kim Krause): …*). Grund: Die Sammelmail
+geht durch fremde Mailserver und liegt in Postfächern, die Kasmin nicht schützt.
 
 **Das Protokoll (`storage/logs/`).** Im Echtbetrieb schreibt Kasmin **eine Datei pro Tag** (`laravel-2027-03-01.log`),
 bewahrt sie **14 Tage** auf und schreibt nur **Warnungen und Fehler**. Das Setup-Skript schreibt diese Werte seit 0.46.2 in

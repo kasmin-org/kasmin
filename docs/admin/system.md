@@ -247,7 +247,12 @@ and its message with the database error described as above. Confidential fields 
 **A booking that fails** (accounting) is shown to the administrators as the system notification *A booking failed*, which
 is also part of the mail digest. It gives the reason when a rule of the accounting stopped the booking (e.g. *the period
 is closed*); for any other error it says only *A technical error occurred* (since 0.46.3) – the details are in the log,
-which names the document by its kind and number (e.g. `payment id 7`) and not by the payer.
+which names the document by its kind and number (e.g. `payment id 7`) and not by the payer. Since 0.47.1 the notification
+and its mail name **no person** either: only the kind of the document with its number or date – *the invoice R17*, *the
+payment of 01.03.2027*, *the refund of 02.03.2027* or *the expense claim no. 42 of 01.03.2027* (the purpose of an expense
+claim is free text and may contain names, so it is left out as well). Which document it is, Kasmin shows itself: on the
+page *Periods*, *Book missing documents* lists every document that fails again with its name (*the payment of 01.03.2027
+(Kim Krause): …*). Why: the digest passes through other mail servers and lies in mailboxes that Kasmin does not protect.
 
 **The log (`storage/logs/`).** In production Kasmin writes **one file per day** (`laravel-2027-03-01.log`), keeps them
 for **14 days** and writes only **warnings and errors**. The set-up script writes these values into `.env` since 0.46.2:

@@ -335,9 +335,14 @@ return [
         'technical_error' => 'Ein technischer Fehler ist aufgetreten (Einzelheiten ohne personenbezogene Daten im Log des Servers).',
         'failed_title' => 'Eine Buchung ist fehlgeschlagen',
         'not_booked' => 'Kasmin konnte :document nicht in der Buchhaltung buchen: :error Der Beleg selbst ist gespeichert und wartet. Fehlt die Periode seines Datums, legen Sie sie an (Buchhaltung → Einstellungen → Buchungsperioden → Neue Periode): Kasmin bucht die wartenden Belege ihrer Tage dann sofort. Ist die Periode abgeschlossen und gehört der Beleg hinein, öffnen Sie sie wieder und verwenden Sie „Fehlende Belege buchen“ auf derselben Seite. Kasmin versucht es außerdem jede Nacht.',
+        'not_booked_name' => 'Aus Datenschutzgründen nennen diese Benachrichtigung und ihre Mail keine Person; die Seite Buchungsperioden zeigt den Beleg mit dem Namen, wenn Sie „Fehlende Belege buchen“ drücken.',
         'document' => [
             'opening' => 'die Eröffnung der offenen Posten', 'expense_claim' => 'die Auslage „:purpose“ von :name',
             'invoice' => 'die Rechnung :number', 'credit_note' => 'die Gutschrift :number', 'payment' => 'die Zahlung vom :date (:payer)', 'refund' => 'die Rückzahlung vom :date (:payer)',
+        ],
+        'document_short' => [
+            'opening' => 'die Eröffnung der offenen Posten', 'expense_claim' => 'die Auslage Nr. :number vom :date',
+            'invoice' => 'die Rechnung :number', 'credit_note' => 'die Gutschrift :number', 'payment' => 'die Zahlung vom :date', 'refund' => 'die Rückzahlung vom :date',
         ],
     ],
     'opening' => [

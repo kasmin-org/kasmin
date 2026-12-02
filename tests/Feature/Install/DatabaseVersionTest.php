@@ -38,7 +38,8 @@ class DatabaseVersionTest extends TestCase
         {
             public function __construct(private readonly string $kind, private readonly string $version) {}
 
-            public function detect(): ?array
+            /** @return array{kind: string, version: string} */
+            public function detect(): array
             {
                 return ['kind' => $this->kind, 'version' => $this->version];
             }
@@ -75,8 +76,7 @@ class DatabaseVersionTest extends TestCase
         $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertSessionHasErrors(['database' => 'The database server is MariaDB 10.6.28. Kasmin needs MariaDB 10.11 or MySQL 8.4 or newer (older versions no longer receive security updates and store times differently) and was not installed. Ask your hoster for a newer database server.']);
         $this->assertFalse(Schema::hasTable('people'));
 
-        $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-name' => 'x', '--admin-email' => 'a@b.c', '--accept-disclaimer' => true]) // @phpstan-ignore method.nonObject
-            ->expectsOutputToContain('MariaDB 10.6.28')->assertFailed();
+        $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-name' => 'x', '--admin-email' => 'a@b.c', '--accept-disclaimer' => true])->expectsOutputToContain('MariaDB 10.6.28')->assertFailed(); // @phpstan-ignore method.nonObject
         $this->assertFalse(Schema::hasTable('people'));
     }
 

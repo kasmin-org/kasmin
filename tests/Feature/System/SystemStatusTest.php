@@ -57,7 +57,8 @@ class SystemStatusTest extends TestCase
         $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'database_version'));
         $this->app->instance(DatabaseServer::class, new class extends DatabaseServer
         {
-            public function detect(): ?array
+            /** @return array{kind: string, version: string} */
+            public function detect(): array
             {
                 return ['kind' => 'MariaDB', 'version' => '10.6.28'];
             }

@@ -11,6 +11,7 @@ use App\Support\System\Updater;
 use App\Support\System\WebProtection;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\File;
@@ -100,13 +101,13 @@ class WebProtectionTest extends TestCase
         $this->assertTrue(SystemNotification::query()->where('key', 'files_exposed')->where('level', 'danger')->exists());
 
         // public/ is the folder of the domain: nothing outside it comes back.
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::swap(new Factory);
         Http::fake(['*' => Http::response('Not found', 404)]);
         $this->assertSame([], app(WebProtection::class)->exposed(fresh: true));
         $this->assertSame('ok', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'web_protection')['status'] ?? null);
 
         // The address cannot be reached from the server itself, an address on this computer, Docker: not checked.
-        Http::swap(new \Illuminate\Http\Client\Factory);
+        Http::swap(new Factory);
         Http::fake(fn () => throw new ConnectionException('refused'));
         $this->assertNull(app(WebProtection::class)->exposed(fresh: true));
         config(['app.url' => 'http://localhost:8000']);
@@ -127,7 +128,7 @@ class WebProtectionTest extends TestCase
 
         $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'opcache');
         $this->assertContains($check['status'] ?? null, ['ok', 'info']);
-        $this->assertNotSame('', (string) $check['detail']);
-        $this->assertStringNotContainsString('system.opcache', (string) $check['detail']);
+        $this->assertNotSame('', (string) ($check['detail'] ?? ''));
+        $this->assertStringNotContainsString('system.opcache', (string) ($check['detail'] ?? ''));
     }
 }

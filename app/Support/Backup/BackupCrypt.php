@@ -83,7 +83,10 @@ class BackupCrypt
         return hash_hmac('sha256', self::MAGIC.$body, hash_hkdf('sha256', $key, 32, 'kasmin backup mac', $salt));
     }
 
-    /** @return array{string, string} */
+    /**
+     * @param  int<1, max>  $rounds
+     * @return array{string, string}
+     */
     private static function keys(string $passphrase, string $salt, int $rounds): array
     {
         $bytes = hash_pbkdf2('sha256', $passphrase, $salt, $rounds, 48, true);

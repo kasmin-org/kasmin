@@ -83,7 +83,7 @@ class TimestampColumnsTest extends TestCase
         $migration = require database_path('migrations/'.self::MIGRATION.'.php');
         if (! $this->onMariaDbOrMySql()) {
             $migration->up(); // nothing to do on SQLite
-            $this->assertTrue(true);
+            $this->addToAssertionCount(1);
 
             return;
         }
@@ -106,15 +106,16 @@ class TimestampColumnsTest extends TestCase
         $this->assertEquals($untouched, $this->column('sign_ups', 'expires_at'));
     }
 
-    private function column(string $table, string $column): ?object
+    private function column(string $table, string $column): ?\stdClass
     {
+        /** @var \stdClass|null */
         return DB::selectOne(
             'select IS_NULLABLE as nullable, COLUMN_DEFAULT as preset, EXTRA as extra from information_schema.COLUMNS where TABLE_SCHEMA = database() and TABLE_NAME = ? and COLUMN_NAME = ?',
             [$table, $column],
         );
     }
 
-    private function presetOf(object $info): ?string
+    private function presetOf(\stdClass $info): ?string
     {
         $preset = $info->preset ?? null;
 

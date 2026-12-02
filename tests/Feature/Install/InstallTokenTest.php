@@ -68,7 +68,6 @@ class InstallTokenTest extends TestCase
 
     public function test_the_container_prints_the_address_with_the_token(): void
     {
-        $this->artisan('kasmin:container:setup') // @phpstan-ignore method.nonObject
-            ->expectsOutputToContain('/install?token='.self::INSTALL_TOKEN)->assertSuccessful();
+        $this->artisan('kasmin:container:setup')->expectsOutputToContain('/install?token='.self::INSTALL_TOKEN)->assertSuccessful(); // @phpstan-ignore method.nonObject
     }
 }

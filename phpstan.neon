@@ -9,3 +9,6 @@ parameters:
         - routes
         - tests
     level: 8
+    # The functions of the set-up script, which SetupScriptTest loads (the script itself is checked by the CI job).
+    scanFiles:
+        - installer/kasmin-setup.php

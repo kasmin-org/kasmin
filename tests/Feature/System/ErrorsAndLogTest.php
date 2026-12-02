@@ -148,7 +148,8 @@ class ErrorsAndLogTest extends TestCase
 
     public function test_the_system_status_warns_about_error_details_and_a_log_without_rotation_in_production(): void
     {
-        $keys = fn () => array_column(app(SystemStatus::class)->checks(), 'status', 'key');
+        /** @return array<string, string> */
+        $keys = fn (): array => array_map('strval', array_column(app(SystemStatus::class)->checks(), 'status', 'key'));
         config(['app.debug' => true, 'app.url' => 'http://localhost']);
         $this->assertArrayNotHasKey('debug', $keys(), 'on this computer, not in production');
 
@@ -163,11 +164,13 @@ class ErrorsAndLogTest extends TestCase
         $this->assertStringContainsString('LOG_STACK=daily', (string) $checks['log']['detail']);
 
         config(['logging.channels.stack.channels' => ['daily'], 'logging.channels.daily.level' => 'debug']);
-        $this->assertStringContainsString('LOG_LEVEL=warning', (string) collect(app(SystemStatus::class)->checks())->firstWhere('key', 'log')['detail']);
+        $log = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'log');
+        $this->assertStringContainsString('LOG_LEVEL=warning', (string) ($log['detail'] ?? ''));
 
         config(['logging.channels.daily.level' => 'warning']);
         $this->assertArrayNotHasKey('log', $keys());
         config(['app.debug' => true]);
-        $this->assertSame('warning', $keys()['debug'] ?? null);
+        $after = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'debug');
+        $this->assertSame('warning', $after['status'] ?? null);
     }
 }

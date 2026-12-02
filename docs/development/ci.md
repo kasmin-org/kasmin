@@ -212,9 +212,11 @@ request. A maintainer sets once (*Settings* → *Rules* and *Settings* → *Acti
   branches to be up to date before merging*, so that the pull request tested the merge result. Whoever may bypass the
   rule set can push to `main` directly – such a commit is not tested before its tag, so a bypass is for emergencies only.
 - **Tags `v*`:** a tag rule set that lets only maintainers create, move or delete release tags.
-- **Rule set of `develop`:** the same required checks for pull requests; the `GITHUB_TOKEN` of *Update develop after a
-  release* must be allowed to fast-forward `develop` (e.g. the GitHub Actions app on the bypass list), otherwise every
-  release ends in a pull request `main` → `develop`.
+- **Rule set of `develop`:** the same required checks for pull requests. A repository rule set does not accept the
+  GitHub Actions app as a bypass actor (only actors of the repository or its organisation), so the `GITHUB_TOKEN` of
+  *Update develop after a release* cannot push to `develop`: the maintainers' release step fast-forwards `develop` right
+  after the tag (an organisation admin may bypass this rule set), and the workflow then finds nothing to do. Without that
+  step, every release ends in a pull request `main` → `develop`.
 - **Actions:** *Allow GitHub Actions to create and approve pull requests* on, so that *Update develop after a release*
   can open that pull request. A pull request opened with the `GITHUB_TOKEN` starts no CI run; close and reopen it to get
   one.
@@ -389,10 +391,22 @@ Since 0.47:
   plus 3.8 minutes).
 - The **test databases** run in memory and without durability (below), and three of the slowest tests do less work
   (below).
-- **After** (expected from the measurements below; the run of the pull request of 0.47 shows the real number): the slowest
-  test job alone decides – MySQL with PHP 8.6, 17.9 minutes before (since 0.47 a pull request runs PHP 8.5 instead of
-  8.6; the slowest job is then MySQL with PHP 8.3 or 8.5), minus what the database in memory saves (a third locally; less
-  on the faster disks of GitHub). That is about 12–16 minutes for the whole run instead of 21.7.
+- **After** – measured on GitHub with the pull request of 0.47 (#175, 2 December 2026): **12.5 minutes** instead of 21.7.
+
+```
+  minute            0         5         10        15
+                    ├─────────┼─────────┼─────────┼──
+  MariaDB, PHP 8.3    █████████████████████████         12.4 min (with coverage)
+  MySQL, PHP 8.5      ███████████████████               9.7 min
+  MySQL, PHP 8.3      ███████████████████               9.4 min (before: 11.4)
+  MariaDB, PHP 8.5    ████████████████                  8.0 min
+  other jobs          █████████                         each under 5 min
+  Docker image        ███                               1.6 min, from the start
+  GUI tests             ███                             done at minute 3.4
+```
+
+  MySQL gained most from the database in memory (9.4–9.7 instead of 11.4–17.9 minutes); the slowest job is now the one
+  that measures the coverage.
 
 A release now needs one full run (its pull request); the push to `main` (image, Trivy, badges) and the tag (image) take a
 few minutes each.

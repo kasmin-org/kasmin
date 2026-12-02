@@ -59,6 +59,8 @@ class WebCronBudgetTest extends WebhosterTestCase
         $this->assertFalse($answer->json('probe'), 'not quiet: no measurement');
 
         $this->measure('Web cron without proc_open(): the next call goes on', fn () => $this->getJson('/system/cron?token='.str_repeat('h', 40))->assertOk(), seconds: 27);
-        $this->assertGreaterThan($after, (int) (ImportBatch::query()->findOrFail($batch->id)->stats['done'] ?? 0));
+        $next = (int) (ImportBatch::query()->findOrFail($batch->id)->stats['done'] ?? 0);
+        // On a fast runner the first call may already finish the whole import; then the second call has nothing left.
+        $after < count($rows) ? $this->assertGreaterThan($after, $next, 'the next call goes on') : $this->assertSame(count($rows), $next);
     }
 }

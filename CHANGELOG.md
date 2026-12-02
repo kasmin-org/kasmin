@@ -6,6 +6,47 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+Technical release: release flow, CI and development guidelines. Nothing changes for installations.
+
+### Changed (development)
+
+- **Release flow until 1.0: feature branch → `main` → tag.** The maintainers branch from `main`, open a pull request to
+  `main` whose last commit sets `VERSION` and the date in this changelog, and tag the merge commit `vX.Y.Z`. No release
+  pull request from `develop`, no pull request back to `develop` and no `-dev` version any more: after every stable
+  release the new workflow *Update develop after a release* fast-forwards `develop` to the tag (with the `GITHUB_TOKEN`,
+  which starts no other run) or, if `develop` has commits of its own, opens a pull request `main` → `develop`. `develop`
+  stays the branch for contributions from outside (pull requests to `develop`) and, from 1.0, the way of every change:
+  feature → `develop` → development releases → release to `main`. Described in `docs/development/versioning.md`,
+  `CONTRIBUTING.md` and `CLAUDE.md`.
+- **CI once per commit.** Pull requests to `main` and to `develop` run every check with the small test matrix (PHP 8.3
+  and 8.6 × MariaDB, MySQL); a push to `develop` runs everything with the full matrix. A push to `main` and a tag no
+  longer repeat the tests their pull request ran: they build and publish the Docker image, scan it (Trivy) and write the
+  badges – the coverage of `main` comes from the run of its pull request. The weekly run keeps the full matrix with
+  MariaDB 10.11 and now also runs `npm audit --audit-level=high`. Coverage is measured with PHP 8.3 and MariaDB 11, so
+  every pull request has it. Pull requests to other branches get no CI. See `docs/development/ci.md`.
+- **Packages only for tags and `develop`.** *Release packages* builds the release of a tag `vX.Y.Z` and the rolling
+  development release `dev-develop` (on every push to `develop` and by hand), no longer a `dev-<branch>` pre-release for
+  every pushed branch, so the development mode of the set-up script offers `develop` only (docs *Installation*,
+  de/en). *Deploy demo instances* still follows every stable release.
+- **Faster CI:** the Docker image no longer waits for the tests (GUI, container and Trivy jobs start minutes earlier); the
+  test databases of every job (tests, installer, upgrade) live in memory (`--tmpfs`) without durability
+  (`innodb_flush_log_at_trx_commit=0`, `sync_binlog=0`, doublewrite off where the server allows it at runtime;
+  `tests/ci/fast-database.php`); the tests keep 4 parallel processes (6 and 8 were measured and were not faster on the 4
+  cores of a runner). The slowest tests were profiled: most of them build the schema (MySQL needs 25–30 s for it, MariaDB
+  6 s); three did more than they prove needs and were made smaller – the demo hook test makes its two demos with 3 families
+  instead of 30, the OpenAPI document is generated once per test process instead of once per test, the 1,203 people of the
+  group block test are inserted at once. Measurements in `docs/development/ci.md`.
+- **Dependabot** (`.github/dependabot.yml`): weekly pull requests for Composer, npm and GitHub Actions, minor and patch
+  updates grouped per ecosystem, to `main` (the branch the maintainers release from until 1.0). Its pull requests build
+  the Docker image without publishing it.
+- **Development guidelines** `docs/development/guidelines.md` (German: `docs/de/development/guidelines.md`): principles,
+  standards, code structure, database, security, tests, accessibility, dependencies, releases, documentation, commits.
+  `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` and the pull request template point to them. AI help is disclosed neutrally:
+  a commit an AI helped write names it in a `Co-Authored-By` trailer, a pull request names the tool used.
+- The workflows pass `actionlint` without findings. The check of the installer job that the access code of the set-up
+  script is not delivered over HTTP could never fail (`! command` does not stop a script); it now fails if the code is
+  delivered.
+
 ## [0.46.3] - 2026-12-02
 
 Fixes of the review after 0.46.2.

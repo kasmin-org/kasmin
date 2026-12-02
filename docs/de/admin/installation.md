@@ -65,18 +65,41 @@ sie im Browser auf, führt der Webserver sie aus und zeigt **nichts**. Über FTP
 ```
 <?php exit; /* Kasmin set-up – this file shows nothing in the browser. Read it via FTP.
 Access code: K7QD-M3XA-9PWR
-Wrong codes: 0 (after 5 the set-up is locked; delete this file for a new code)
+A wrong code is answered after a delay (2 seconds, longer for more wrong codes from the same address); delete this file for a new code.
+Wrong: 368ad6c3d201d3b3 2 1796210400
 */
 ```
 
 - Groß- und Kleinschreibung und die Bindestriche spielen beim Eintippen keine Rolle.
-- **Nach 5 falschen Codes** ist das Skript gesperrt – für alle, auch mit dem richtigen Code. Löschen Sie
-  `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen Code. Ein richtiger Code setzt den
-  Zähler auf 0 zurück.
+- **Ein falscher Code wird erst nach einer Wartezeit beantwortet** (seit 0.47.1): 2 Sekunden beim ersten falschen Code
+  einer Adresse, eine Sekunde mehr für jeden weiteren innerhalb einer Stunde, höchstens 10 Sekunden. Der richtige Code wird
+  sofort beantwortet und setzt den Zähler seiner Adresse zurück. Die Zeilen `Wrong:` zählen die falschen Codes je Adresse –
+  als kurzer Hashwert, nicht die Adresse selbst – und werden nach einer Stunde vergessen.
+- **Niemand kann das Skript für andere sperren.** Bis 0.47.0 sperrten 5 falsche Codes von irgendwem das Skript für alle,
+  auch mit dem richtigen Code, bis die Datei gelöscht wurde: Wer die Adresse des Skripts kannte, konnte die Einrichtung
+  stoppen. Der Code hat 12 Zeichen aus 32 (60 Bit); bei einem Versuch alle paar Sekunden dauerte das Erraten selbst von
+  tausend Adressen gleichzeitig zig Millionen Jahre, deshalb reicht die Wartezeit. Mehrere gleichzeitige Anfragen werden alle gezählt, jede
+  wartet länger.
+
+  ```text
+  falscher Code von 203.0.113.9   1.    2.    3.    4.   …  ab 9.     richtiger Code
+  Antwort nach                    2 s   3 s   4 s   5 s     10 s      sofort, Zähler zurückgesetzt
+  andere Adresse                  nicht gebremst durch die falschen Codes von 203.0.113.9
+  ```
+- Ein neuer Code: Löschen Sie `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen.
 - Ältere Versionen schrieben den Code in `kasmin-setup-code.txt`, eine Datei, die der Webserver jeder Person auslieferte,
   die danach fragte. Das Skript löscht eine solche Datei, wenn es startet.
 - *Dieses Setup-Skript danach löschen* (standardmäßig angehakt) löscht das Skript und die Code-Datei, sobald Kasmin
   entpackt ist.
+
+**Die Release-Liste und das Limit von GitHub (seit 0.47.1).** Das Skript liest die Liste der Versionen von GitHub. GitHub
+beantwortet ohne Anmeldung höchstens **60 Abfragen pro Stunde von einer IP-Adresse** – und bei Shared Hosting gehen viele
+Kundinnen und Kunden über dieselbe Adresse hinaus, das Limit können also andere aufbrauchen. Das Skript fragt GitHub deshalb
+höchstens **einmal je Aufruf** der Seite und merkt sich die Liste **10 Minuten** in der PHP-Sitzung Ihres Browsers (nicht in
+einer Datei: dort kann sie niemand sonst ändern); Neuladen, Sprachwechsel oder Installieren in dieser Zeit fragen niemanden.
+Ist das Limit erreicht, sagt die Seite das mit der Uhrzeit, zu der es endet, z. B. *GitHub erlaubt wieder Abfragen um 14:37
+(13:37 UTC), in etwa 23 Minuten; laden Sie die Seite dann neu* – und sie fragt vorher nicht noch einmal. Die Kommandozeile
+fragt einmal je Lauf.
 
 Warum: Der Code ist der einzige Schutz des Skripts. Mit ihm könnte eine fremde Person Kasmin in einen Ordner Ihres
 Webspace entpacken, mit **ihrer eigenen** Datenbank – eine Installation, die sie steuert, unter der Adresse Ihrer

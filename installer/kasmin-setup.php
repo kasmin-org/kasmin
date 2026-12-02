@@ -14,8 +14,9 @@
  *   A package without a SHA-256 checksum is never installed (--source: the file <zip>.sha256 next to it, or --sha256).
  *
  * In the browser the script asks for an access code that only someone with access to the web space can read: it is in
- * the file kasmin-setup-code.php next to the script (a PHP file that shows nothing when it is called over HTTP). After
- * 5 wrong codes the script locks; deleting kasmin-setup-code.php via FTP creates a new code.
+ * the file kasmin-setup-code.php next to the script (a PHP file that shows nothing when it is called over HTTP). Every
+ * wrong code is answered only after a delay (2 seconds, a little longer for every further wrong code from the same
+ * address); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code.
  *
  * Licence: AGPL-3.0 – https://github.com/kasmin-org/kasmin
  */
@@ -28,7 +29,14 @@ const KASMIN_MAX_RELEASES = 10;
 // Packages and checksums are only taken from the releases of the Kasmin repository (0.46.2).
 const KASMIN_DOWNLOAD_PREFIX = 'https://github.com/'.KASMIN_REPO.'/releases/download/';
 const KASMIN_CODE_FILE = 'kasmin-setup-code.php';
-const KASMIN_MAX_CODE_ATTEMPTS = 5;
+// A wrong access code is answered after this delay (seconds), one second more for every further wrong code from the same
+// address within KASMIN_CODE_WINDOW seconds, at most KASMIN_CODE_MAX_DELAY (0.47.1; before, 5 wrong codes locked the script).
+const KASMIN_CODE_DELAY = 2;
+const KASMIN_CODE_MAX_DELAY = 10;
+const KASMIN_CODE_WINDOW = 3600;
+// The release list is kept this long in the PHP session of the browser (0.47.1): GitHub allows 60 requests an hour per IP
+// address, and on shared hosting many customers share one.
+const KASMIN_RELEASES_TTL = 600;
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
@@ -37,16 +45,52 @@ const KASMIN_MIN_MYSQL = '8.4';
 // Shared functions
 // ---------------------------------------------------------------------------------------------------------------
 
+/**
+ * GitHub said that the requests of this IP address are used up (0.47.1): 60 an hour without a login, shared by every
+ * customer of a web host whose sites go out through the same address. $reset is when GitHub allows requests again.
+ */
+final class KasminRateLimited extends RuntimeException
+{
+    public function __construct(public readonly int $reset)
+    {
+        parent::__construct('GitHub rate limit reached until '.gmdate('Y-m-d H:i', $reset).' UTC');
+    }
+}
+
+/**
+ * Throws KasminRateLimited when the answer says that the limit of GitHub is reached (403 or 429 with no requests left).
+ *
+ * @param  array<string, string>  $headers  lower-case names
+ */
+function ks_check_rate_limit(int $status, array $headers, ?int $now = null): void
+{
+    if (! in_array($status, [403, 429], true) || ($headers['x-ratelimit-remaining'] ?? null) !== '0') {
+        return;
+    }
+    $now ??= time();
+    $reset = ctype_digit($headers['x-ratelimit-reset'] ?? '') ? (int) $headers['x-ratelimit-reset'] : $now + 3600;
+    throw new KasminRateLimited(max($reset, $now + 60));
+}
+
 /** Downloads over HTTPS only – also every redirect – with the certificate checked. */
 function ks_http_get(string $url): string
 {
     $headers = ['User-Agent: kasmin-setup', 'Accept: application/vnd.github+json'];
+    $received = [];
     if (function_exists('curl_init')) {
         if (! str_starts_with($url, 'https://')) {
             throw new RuntimeException("Only HTTPS downloads are allowed: {$url}");
         }
         $ch = curl_init($url);
         curl_setopt_array($ch, [
+            CURLOPT_HEADERFUNCTION => static function ($ch, string $line) use (&$received): int {
+                if (str_contains($line, ':')) {
+                    [$name, $value] = explode(':', $line, 2);
+                    $received[strtolower(trim($name))] = trim($value);
+                }
+
+                return strlen($line);
+            },
             CURLOPT_RETURNTRANSFER => true,
             CURLOPT_FOLLOWLOCATION => true,
             CURLOPT_MAXREDIRS => 5,
@@ -59,6 +103,7 @@ function ks_http_get(string $url): string
         ]);
         $body = curl_exec($ch);
         $status = (int) curl_getinfo($ch, CURLINFO_RESPONSE_CODE);
+        ks_check_rate_limit($status, $received);
         if (! is_string($body) || $status >= 400) {
             throw new RuntimeException("Download failed ({$status}): {$url}");
         }
@@ -89,6 +134,13 @@ function ks_http_get(string $url): string
 
             continue;
         }
+        foreach ($response as $header) {
+            if (str_contains($header, ':')) {
+                [$name, $value] = explode(':', $header, 2);
+                $received[strtolower(trim($name))] = trim($value);
+            }
+        }
+        ks_check_rate_limit($status, $received);
         if (! is_string($body) || $status === 0 || $status >= 400) {
             throw new RuntimeException("Download failed ({$status}): {$url}");
         }
@@ -99,20 +151,69 @@ function ks_http_get(string $url): string
 }
 
 /**
- * The releases, always fresh from GitHub: no cache, in particular none in the temporary folder, which other customers of
- * a shared server can write to (0.46.2) – the list says where the package comes from.
+ * The releases from GitHub. Never cached in a file, in particular not in the temporary folder, which other customers of
+ * a shared server can write to (0.46.2) – the list says where the package comes from. In the browser the list is kept
+ * for KASMIN_RELEASES_TTL seconds in the PHP session of the person (0.47.1, $session): only their own browser reaches it,
+ * and reloading the page or installing does not ask GitHub again. A reached limit of GitHub is kept there as well, until
+ * its reset – asking earlier would only be refused again.
  *
  * @param  (callable(string): string)|null  $get  for tests
+ * @param  array<string, mixed>|null  $session  $_SESSION in the browser; null on the command line
  * @return list<array<string, mixed>>
  */
-function ks_github_releases(?callable $get = null): array
+function ks_github_releases(?callable $get = null, ?array &$session = null, ?int $now = null): array
 {
-    $data = json_decode(($get ?? 'ks_http_get')('https://api.github.com/repos/'.KASMIN_REPO.'/releases?per_page=50'), true);
+    $now ??= time();
+    if ($session !== null) {
+        $limited = (int) ($session['kasmin_github_limited'] ?? 0);
+        if ($limited > $now) {
+            throw new KasminRateLimited($limited);
+        }
+        $cached = $session['kasmin_releases'] ?? null;
+        if (is_array($cached) && is_int($cached['at'] ?? null) && $cached['at'] > $now - KASMIN_RELEASES_TTL && $cached['at'] <= $now && is_array($cached['list'] ?? null)) {
+            return $cached['list'];
+        }
+    }
+    try {
+        $data = json_decode(($get ?? 'ks_http_get')('https://api.github.com/repos/'.KASMIN_REPO.'/releases?per_page=50'), true);
+    } catch (KasminRateLimited $e) {
+        if ($session !== null) {
+            $session['kasmin_github_limited'] = $e->reset;
+        }
+        throw $e;
+    }
     if (! is_array($data)) {
         throw new RuntimeException('GitHub did not return a release list. Please try again later.');
     }
+    // Only what the script needs (the session stays small): no release notes, no data of the people who published them.
+    $list = [];
+    foreach (array_filter($data, 'is_array') as $release) {
+        $assets = [];
+        foreach ((array) ($release['assets'] ?? []) as $asset) {
+            if (is_array($asset)) {
+                $assets[] = ['name' => (string) ($asset['name'] ?? ''), 'browser_download_url' => (string) ($asset['browser_download_url'] ?? '')];
+            }
+        }
+        $list[] = ['tag_name' => (string) ($release['tag_name'] ?? ''), 'draft' => (bool) ($release['draft'] ?? false), 'prerelease' => (bool) ($release['prerelease'] ?? false),
+            'published_at' => (string) ($release['published_at'] ?? ''), 'html_url' => (string) ($release['html_url'] ?? ''), 'assets' => $assets];
+    }
+    if ($session !== null) {
+        $session['kasmin_releases'] = ['at' => $now, 'list' => $list];
+        unset($session['kasmin_github_limited']);
+    }
 
-    return array_values(array_filter($data, 'is_array'));
+    return $list;
+}
+
+/** The message for a reached limit of GitHub, with the time it ends (in the time zone of the server and in UTC). */
+function ks_rate_limit_message(KasminRateLimited $e, string $lang, ?int $now = null): string
+{
+    $minutes = max(1, (int) ceil(($e->reset - ($now ?? time())) / 60));
+    $at = date('H:i', $e->reset).' ('.gmdate('H:i', $e->reset).' UTC)';
+
+    return $lang === 'en'
+        ? "GitHub has refused the release list for now: it allows 60 requests per hour from one IP address, and the address of this server – shared with other customers of your hoster – has used them up. Nothing is wrong with your web space. GitHub allows requests again at {$at}, in about {$minutes} minutes; then reload this page."
+        : "GitHub verweigert die Release-Liste vorübergehend: Es erlaubt 60 Abfragen pro Stunde von einer IP-Adresse, und die Adresse dieses Servers – die sich andere Kundinnen und Kunden Ihres Hostings teilen – hat sie aufgebraucht. An Ihrem Webspace ist nichts falsch. GitHub erlaubt wieder Abfragen um {$at}, in etwa {$minutes} Minuten; laden Sie die Seite dann neu.";
 }
 
 /**
@@ -120,12 +221,13 @@ function ks_github_releases(?callable $get = null): array
  * a download of a release of the Kasmin repository is ignored.
  *
  * @param  (callable(string): string)|null  $get  for tests
+ * @param  list<array<string, mixed>>|null  $releases  the list of ks_github_releases(), when it was fetched already
  * @return list<array{tag: string, name: string, date: string, url: string, zip: ?string, sha: ?string}>
  */
-function ks_release_list(bool $development, ?callable $get = null): array
+function ks_release_list(bool $development, ?callable $get = null, ?array $releases = null): array
 {
     $list = [];
-    foreach (ks_github_releases($get) as $release) {
+    foreach ($releases ?? ks_github_releases($get) as $release) {
         $tag = (string) ($release['tag_name'] ?? '');
         $isDev = str_starts_with($tag, 'dev-');
         if (($release['draft'] ?? false) || $isDev !== $development || (! $development && ($release['prerelease'] ?? false))) {
@@ -316,9 +418,10 @@ function ks_install(string $source, ?string $sha, string $target, array $db, str
 /**
  * The access code of the browser (0.46.2). It is kept in a PHP file that ends right at its start, so the web server never
  * shows its content – only who can read the files of the web space (FTP, file manager of the hoster) sees it. The file
- * also counts wrong codes: after KASMIN_MAX_CODE_ATTEMPTS the script is locked until the file is deleted.
+ * also counts the wrong codes of each address of the last hour, as a short hash (no IP address in plain text); they only
+ * make the answer slower (ks_check_access_code()), they never lock the script.
  *
- * @return array{code: string, attempts: int}
+ * @return array{code: string, wrong: array<string, array{0: int, 1: int}>}
  */
 function ks_access_code(string $dir): array
 {
@@ -330,7 +433,7 @@ function ks_access_code(string $dir): array
         for ($i = 0; $i < 12; $i++) {
             $code .= $alphabet[random_int(0, strlen($alphabet) - 1)].($i % 4 === 3 && $i < 11 ? '-' : '');
         }
-        if (file_put_contents($file, ks_code_file_content($code, 0), LOCK_EX) === false) {
+        if (file_put_contents($file, ks_code_file_content($code, []), LOCK_EX) === false) {
             throw new RuntimeException('The access code cannot be written next to the script: '.$file);
         }
     }
@@ -345,53 +448,87 @@ function ks_access_code(string $dir): array
     return $state;
 }
 
-function ks_code_file_content(string $code, int $attempts): string
+/** @param  array<string, array{0: int, 1: int}>  $wrong  hash of the address => [wrong codes, time of the last one] */
+function ks_code_file_content(string $code, array $wrong): string
 {
+    $lines = '';
+    foreach ($wrong as $client => [$count, $last]) {
+        $lines .= "Wrong: {$client} {$count} {$last}\n";
+    }
+
     return "<?php exit; /* Kasmin set-up – this file shows nothing in the browser. Read it via FTP.\n"
         ."Access code: {$code}\n"
-        ."Wrong codes: {$attempts} (after ".KASMIN_MAX_CODE_ATTEMPTS." the set-up is locked; delete this file for a new code)\n*/\n";
+        ."A wrong code is answered after a delay (".KASMIN_CODE_DELAY.' seconds, longer for more wrong codes from the same address); delete this file for a new code.'."\n"
+        .$lines."*/\n";
 }
 
-/** @return array{code: string, attempts: int} */
+/** @return array{code: string, wrong: array<string, array{0: int, 1: int}>} */
 function ks_parse_code_file(string $content): array
 {
     preg_match('/Access code: ([A-Z0-9-]+)/', $content, $code);
-    preg_match('/Wrong codes: (\d+)/', $content, $attempts);
+    preg_match_all('/^Wrong: ([0-9a-f]{16}) (\d+) (\d+)$/m', $content, $lines, PREG_SET_ORDER);
+    $wrong = [];
+    foreach ($lines as $line) {
+        $wrong[$line[1]] = [(int) $line[2], (int) $line[3]];
+    }
 
-    return ['code' => $code[1] ?? '', 'attempts' => (int) ($attempts[1] ?? 0)];
+    return ['code' => $code[1] ?? '', 'wrong' => $wrong];
+}
+
+/** Seconds before the answer to the n-th wrong code of an address within the last hour: 2, 3, 4 … at most 10. */
+function ks_code_delay(int $count): int
+{
+    return min(KASMIN_CODE_MAX_DELAY, KASMIN_CODE_DELAY + max(0, $count - 1));
 }
 
 /**
- * Checks a code typed in the browser (upper/lower case and dashes do not matter) and counts a wrong one – under a lock,
- * so parallel requests cannot try more codes than allowed. Throws when the script is locked.
+ * Checks a code typed in the browser (upper/lower case and dashes do not matter). A wrong code is counted for the address
+ * that sent it (under a lock, so parallel requests all count) and answered after ks_code_delay() seconds – outside the
+ * lock, so that nobody waits for somebody else's wrong codes. The code has 60 bits: at one guess per few seconds it
+ * cannot be guessed, and since 0.47.1 nobody can lock the script for the others any more (before, 5 wrong codes of anybody
+ * locked it until the file was deleted). The right code clears the count of its address.
+ *
+ * @param  (callable(int): mixed)|null  $sleep  for tests
  */
-function ks_check_access_code(string $dir, string $input): bool
+function ks_check_access_code(string $dir, string $input, string $client = '', ?callable $sleep = null, ?int $now = null): bool
 {
     ks_access_code($dir); // creates the file if it is missing
     $handle = fopen($dir.'/'.KASMIN_CODE_FILE, 'r+');
     if ($handle === false || ! flock($handle, LOCK_EX)) {
         throw new RuntimeException('The access code cannot be read.');
     }
+    $now ??= time();
     try {
-        ['code' => $code, 'attempts' => $attempts] = ks_parse_code_file((string) stream_get_contents($handle));
+        ['code' => $code, 'wrong' => $wrong] = ks_parse_code_file((string) stream_get_contents($handle));
         if ($code === '') {
             throw new RuntimeException('The file '.KASMIN_CODE_FILE.' is damaged. Delete it via FTP; the next call creates a new code.');
         }
-        if ($attempts >= KASMIN_MAX_CODE_ATTEMPTS) {
-            throw new RuntimeException('Too many wrong access codes: the set-up is locked. Delete the file '.KASMIN_CODE_FILE.' next to this script via FTP; the next call creates a new code. / Zu viele falsche Zugangscodes: Das Setup ist gesperrt. Löschen Sie die Datei '.KASMIN_CODE_FILE.' neben diesem Skript per FTP; der nächste Aufruf erzeugt einen neuen Code.');
-        }
         $normal = static fn (string $value): string => (string) preg_replace('/[^A-Z0-9]/', '', strtoupper($value));
         $ok = hash_equals($normal($code), $normal($input));
+        $key = substr(hash('sha256', $code.'|'.$client), 0, 16);
+        $wrong = array_filter($wrong, static fn (array $entry): bool => $entry[1] > $now - KASMIN_CODE_WINDOW);
+        $count = 0;
+        if ($ok) {
+            unset($wrong[$key]);
+        } else {
+            $count = ($wrong[$key][0] ?? 0) + 1;
+            $wrong[$key] = [$count, $now];
+            uasort($wrong, static fn (array $a, array $b): int => $b[1] <=> $a[1]);
+            $wrong = array_slice($wrong, 0, 500, true); // many addresses: the file stays small
+        }
         ftruncate($handle, 0);
         rewind($handle);
-        fwrite($handle, ks_code_file_content($code, $ok ? 0 : $attempts + 1));
+        fwrite($handle, ks_code_file_content($code, $wrong));
         fflush($handle);
-
-        return $ok;
     } finally {
         flock($handle, LOCK_UN);
         fclose($handle);
     }
+    if (! $ok) {
+        ($sleep ?? 'sleep')(ks_code_delay($count));
+    }
+
+    return $ok;
 }
 
 // Tests load only the functions above (tests/Feature/Install/SetupScriptTest.php).
@@ -445,7 +582,7 @@ if (PHP_SAPI === 'cli') {
         echo "Kasmin unpacked to {$target}. Point the web server to {$target}/public and open:\n{$appUrl}/install?token={$token}\n";
         exit(0);
     } catch (Throwable $e) {
-        fwrite(STDERR, 'Error: '.$e->getMessage()."\n");
+        fwrite(STDERR, 'Error: '.($e instanceof KasminRateLimited ? ks_rate_limit_message($e, 'en') : $e->getMessage())."\n");
         exit(1);
     }
 }
@@ -473,17 +610,31 @@ $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 $target = dirname(__DIR__).'/kasmin';
 $development = ! empty($_REQUEST['development']);
 
+// The release list: at most one request to GitHub per call, kept for 10 minutes in the session (0.47.1) – reloading the
+// page, switching the language or installing does not ask again. A reached limit of GitHub says when it ends.
+$githubReleases = $githubError = null;
+try {
+    $githubReleases = ks_github_releases(null, $_SESSION);
+} catch (KasminRateLimited $e) {
+    $githubError = ks_rate_limit_message($e, $lang);
+} catch (Throwable $e) {
+    $githubError = ($lang === 'en' ? 'GitHub is not reachable: ' : 'GitHub ist nicht erreichbar: ').$e->getMessage();
+}
+
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if (! hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) {
             throw new RuntimeException('Session expired, please reload the page.');
         }
-        if (! ks_check_access_code(__DIR__, (string) ($_POST['code'] ?? ''))) {
+        if (! ks_check_access_code(__DIR__, (string) ($_POST['code'] ?? ''), (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
             throw new RuntimeException($lang === 'en' ? 'Wrong access code.' : 'Falscher Zugangscode.');
         }
         $target = rtrim((string) ($_POST['target'] ?? $target), '/');
         $tag = (string) ($_POST['release'] ?? '');
-        $release = array_values(array_filter(ks_release_list($development), fn ($r) => $r['tag'] === $tag))[0] ?? null;
+        if ($githubReleases === null) {
+            throw new RuntimeException((string) $githubError);
+        }
+        $release = array_values(array_filter(ks_release_list($development, null, $githubReleases), fn ($r) => $r['tag'] === $tag))[0] ?? null;
         if ($release === null || $release['zip'] === null) {
             throw new RuntimeException('Release not found.');
         }
@@ -505,11 +656,9 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     }
 }
 
-try {
-    $releases = ks_release_list($development);
-} catch (Throwable $e) {
-    $releases = [];
-    $error ??= ($lang === 'en' ? 'GitHub is not reachable: ' : 'GitHub ist nicht erreichbar: ').$e->getMessage();
+$releases = $githubReleases === null ? [] : ks_release_list($development, null, $githubReleases);
+if ($githubReleases === null) {
+    $error ??= $githubError;
 }
 $checks = ks_requirements($target);
 ?>
@@ -552,7 +701,7 @@ $checks = ks_requirements($target);
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
             <label><?= $t('Zugangscode', 'Access code') ?></label>
             <input name="code" required autocomplete="off">
-            <small><?= $t('Steht in der Datei kasmin-setup-code.php neben diesem Skript (per FTP lesen; im Browser zeigt sie nichts). Nach '.KASMIN_MAX_CODE_ATTEMPTS.' falschen Codes ist das Setup gesperrt, bis Sie die Datei löschen.', 'Found in the file kasmin-setup-code.php next to this script (read it via FTP; in the browser it shows nothing). After '.KASMIN_MAX_CODE_ATTEMPTS.' wrong codes the set-up is locked until you delete the file.') ?></small>
+            <small><?= $t('Steht in der Datei kasmin-setup-code.php neben diesem Skript (per FTP lesen; im Browser zeigt sie nichts). Ein falscher Code wird erst nach einigen Sekunden beantwortet.', 'Found in the file kasmin-setup-code.php next to this script (read it via FTP; in the browser it shows nothing). A wrong code is answered only after a few seconds.') ?></small>
 
             <div class="row" style="margin-top:1rem">
                 <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> onchange="location.search='?development='+(this.checked?1:'')">

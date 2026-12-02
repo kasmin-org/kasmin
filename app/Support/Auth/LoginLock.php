@@ -96,6 +96,7 @@ final class LoginLock
         $person->timestamps = false;
         $person->saveQuietly();
         $person->timestamps = true;
+        RememberedDevices::forgetAll($person); // the remembered devices (02b)
         $links = LoginToken::query()->where('person_id', $person->id)->delete();
         $approvals = AutomationApprovalToken::query()->where('person_id', $person->id)->whereNull('used_at')->delete();
         EmailChange::query()->where('person_id', $person->id)->delete();

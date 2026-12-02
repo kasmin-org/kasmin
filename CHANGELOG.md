@@ -10,6 +10,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ### Fixed
 
+- **MariaDB before 10.10: times that changed with every update of a row.** With `explicit_defaults_for_timestamp` off
+  (the default of MariaDB before 10.10, and possible on any server by configuration) the first `TIMESTAMP` column without a
+  default of a new table silently got `DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`. Eight columns were affected:
+  `participations.registered_at` (a place on the waiting list moved to the end whenever the participation changed),
+  `login_tokens.expires_at`, `sign_ups.expires_at`, `email_changes.expires_at`, `guest_invitations.expires_at`,
+  `public_submissions.expires_at`, `automation_approval_tokens.expires_at` (a link or code got a new expiry with every
+  failed attempt) and `invoice_reminders.sent_at`. Every connection to MariaDB or MySQL now sets
+  `explicit_defaults_for_timestamp = 1` for its session, and the migration `2027_11_30_000100` restores the intended
+  definition of these columns where they carry a default or `ON UPDATE` (it reads `information_schema`, so it changes
+  nothing on healthy servers and on SQLite).
 - **Help links to the documentation:** the website now publishes every release under its full version number
   (`/docs/0.46.2/…`), so the links of the admin interface and the system page lead to the documentation of exactly the
   installed version instead of the minor version (`/docs/0.46/…`, which now redirects to its newest patch). Development

@@ -2,6 +2,9 @@
 
 namespace App\Support\System;
 
+use GuzzleHttp\Psr7\UriResolver;
+use GuzzleHttp\Psr7\Uri;
+use Illuminate\Http\Client\Response;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Str;
@@ -141,7 +144,7 @@ class WebProtection
         try {
             foreach ($checks as $path => $content) {
                 try {
-                    $response = Http::connectTimeout(3)->timeout(5)->withoutRedirecting()->withHeaders(['User-Agent' => 'kasmin-self-check'])->get($base.$path);
+                    $response = self::fetch($base.$path);
                 } catch (Throwable) {
                     if (! $reached) {
                         break; // the server cannot reach its own address: do not wait for every file
@@ -159,5 +162,34 @@ class WebProtection
         }
 
         return $reached ? $exposed : null;
+    }
+
+    /**
+     * GET with the redirects of the installation's own server followed (after 0.46.2): with http:// in APP_URL most
+     * servers answer 301 to https:// – the file is delivered there, so the answer after the redirect counts. Only
+     * redirects to the same host (or the same with or without "www.") and at most three; anything else counts as the answer.
+     */
+    private static function fetch(string $url): Response
+    {
+        $host = self::site((string) parse_url($url, PHP_URL_HOST));
+        for ($redirects = 0; ; $redirects++) {
+            $response = Http::connectTimeout(3)->timeout(5)->withoutRedirecting()->withHeaders(['User-Agent' => 'kasmin-self-check'])->get($url);
+            $location = trim((string) $response->header('Location'));
+            if (! $response->redirect() || $location === '' || $redirects >= 3) {
+                return $response;
+            }
+            $next = (string) UriResolver::resolve(new Uri($url), new Uri($location));
+            if (! in_array(parse_url($next, PHP_URL_SCHEME), ['http', 'https'], true) || self::site((string) parse_url($next, PHP_URL_HOST)) !== $host) {
+                return $response;
+            }
+            $url = $next;
+        }
+    }
+
+    private static function site(string $host): string
+    {
+        $host = strtolower($host);
+
+        return str_starts_with($host, 'www.') ? substr($host, 4) : $host;
     }
 }

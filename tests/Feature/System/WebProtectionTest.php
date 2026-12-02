@@ -129,6 +129,44 @@ class WebProtectionTest extends TestCase
         $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'web_protection'));
     }
 
+    /**
+     * Review after 0.46.2: with http:// in APP_URL most servers answer 301 to https://, and the check took the 301 as "not
+     * delivered" – a green status while /.env could be read over HTTPS. Redirects of the same host are followed now
+     * (also to or from "www."); a redirect to another host is not, and counts as not delivered.
+     */
+    public function test_a_redirect_to_https_is_followed(): void
+    {
+        config(['app.url' => 'http://camp.example.org']);
+        $requests = [];
+        Http::fake(function (Request $request) use (&$requests) {
+            $requests[] = $request->url();
+            $url = $request->url();
+            $path = (string) parse_url($url, PHP_URL_PATH);
+
+            return match (true) {
+                str_starts_with($url, 'http://camp.example.org/') => Http::response('', 301, ['Location' => 'https://www.camp.example.org'.$path]),
+                $url === 'https://www.camp.example.org/.env' => Http::response("APP_KEY=base64:xxx\n"),
+                $url === 'https://www.camp.example.org/composer.json' => Http::response('', 302, ['Location' => 'https://elsewhere.example.net/composer.json']),
+                default => Http::response('Not found', 404),
+            };
+        });
+        $this->assertSame(['/.env'], app(WebProtection::class)->exposed(fresh: true));
+        $this->assertContains('https://www.camp.example.org/.env', $requests);
+        $this->assertNotContains('https://elsewhere.example.net/composer.json', $requests, 'no other host');
+        $this->assertSame('error', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'web_protection')['status'] ?? null);
+
+        // A redirect loop ends after three redirects.
+        Http::swap(new Factory);
+        $count = 0;
+        Http::fake(function () use (&$count) {
+            $count++;
+
+            return Http::response('', 301, ['Location' => '/again']);
+        });
+        $this->assertSame([], app(WebProtection::class)->exposed(fresh: true));
+        $this->assertSame(4 * 4, $count, 'four requests for each of the four files');
+    }
+
     public function test_the_update_empties_opcache_and_the_status_shows_it(): void
     {
         $resets = 0;

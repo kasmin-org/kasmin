@@ -37,6 +37,35 @@
         </div>
     </x-filament::section>
 
+    {{-- 0.48: the shared time budget of a call of the cron job and its measurement (review 0.45 / 13B). --}}
+    <x-filament::section :heading="__('system.cron_budget.title')" id="cron-budget">
+        @php $mins = intdiv($cronBudget['interval'] ?? \App\Support\System\CronBudget::DEFAULT_INTERVAL, 60); @endphp
+        <div class="space-y-2 text-sm" data-cron-budget>
+            <p class="font-medium" data-cron-budget-source>{{ \App\Support\System\SystemStatus::budgetText($cronBudget) }}@if ($cronBudget['measured_at'] !== null) <span class="font-normal text-gray-500">({{ __('system.cron_budget.measured_at', ['date' => $cronBudget['measured_at']->isoFormat('LLL')]) }})</span>@endif</p>
+            <p>{{ $cronBudget['interval'] !== null ? __('system.cron_budget.interval', ['minutes' => $mins, 'cap' => $cronBudget['cap']]) : __('system.cron_budget.interval_unknown', ['cap' => $cronBudget['cap']]) }}</p>
+            <p>{{ __('system.cron_budget.max_execution_time', ['value' => $cronBudget['max_execution_time'] === null ? '–' : ($cronBudget['max_execution_time'] === 0 ? __('system.cron_budget.unlimited') : $cronBudget['max_execution_time'].' s')]) }}
+                · {{ __('system.cron_budget.mode_'.($cronBudget['mode'] ?? 'unknown')) }}</p>
+            @if ($cronBudget['history'] !== [])
+                <details data-cron-history>
+                    <summary class="cursor-pointer underline">{{ __('system.cron_budget.history') }}</summary>
+                    <ul class="mt-1 list-disc pl-5">
+                        @foreach ($cronBudget['history'] as $m)
+                            <li>{{ __($m['stopped'] ? 'system.cron_budget.history_stopped' : 'system.cron_budget.history_reached', ['date' => $m['at']->isoFormat('LLL'), 'seconds' => $m['seconds']]) }}</li>
+                        @endforeach
+                    </ul>
+                </details>
+            @endif
+            @if ($cronBudget['request'] !== null)
+                <p class="rounded-lg p-2" style="background:#e8eef6;color:#1f3b63" data-cron-pending>{{ __('system.cron_budget.pending_'.$cronBudget['request']) }}</p>
+            @endif
+            <div class="flex flex-wrap items-center gap-3">
+                <x-filament::button size="sm" color="gray" wire:click="measureCron" wire:loading.attr="disabled" data-cron-measure>{{ __('system.cron_budget.measure') }}</x-filament::button>
+                <span class="text-gray-500">{{ __('system.cron_budget.measure_hint') }}</span>
+                <a class="underline" href="{{ $cronDocs }}" target="_blank" rel="noopener">{{ __('system.status.docs') }}</a>
+            </div>
+        </div>
+    </x-filament::section>
+
     <x-filament::section :heading="__('system.key_backup.title')" :description="__('system.key_backup.intro')" id="key-backup">
         @php $field = 'display:block;width:100%;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent'; @endphp
         <div class="space-y-3 text-sm" data-key-backup>

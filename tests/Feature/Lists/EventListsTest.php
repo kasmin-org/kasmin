@@ -3,6 +3,7 @@
 namespace Tests\Feature\Lists;
 
 use App\Filament\Pages\EventListsPage;
+use App\Models\ApiToken;
 use App\Models\AuditEvent;
 use App\Models\Event;
 use App\Models\Form;
@@ -18,6 +19,7 @@ use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
 use App\Support\People\EmergencyContacts;
 use App\Support\People\Guardianships;
+use App\Support\System\SystemStatus;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Session\Middleware\AuthenticateSession;
 use Illuminate\Support\Carbon;
@@ -234,7 +236,7 @@ class EventListsTest extends TestCase
     {
         $this->fill($this->ann, ['allergies' => 'Nuts']);
         $admin = $this->actAs('administrator'); // tokens belong to administrators
-        $token = \App\Models\ApiToken::issue($admin, 'folder', ['events:read', 'health:read'], false, null, true)['plain'];
+        $token = ApiToken::issue($admin, 'folder', ['events:read', 'health:read'], false, null, true)['plain'];
         $this->actAs('safety_officer');
         try {
             Requirements::$assumedLimit = '128M'; // the test process itself takes more: the real limit stays
@@ -248,7 +250,7 @@ class EventListsTest extends TestCase
             $this->get(route('admin.lists.folder', [$this->event, $this->ann]))->assertOk(); // one page: fits into 128 MB
             $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertStatus(503)
                 ->assertJson(['error' => 'memory_limit', 'memory_limit_mb' => 128, 'needed_mb' => 256]);
-            $check = collect(app(\App\Support\System\SystemStatus::class)->checks())->firstWhere('key', 'camp_folder');
+            $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'camp_folder');
             $this->assertSame(['warning', $reason], [$check['status'] ?? null, $check['detail'] ?? null]);
             try {
                 app(CampFolder::class)->render($this->event);
@@ -264,12 +266,12 @@ class EventListsTest extends TestCase
             $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertOk()->assertHeader('Content-Type', 'application/pdf');
             $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder?person='.$this->ben->public_id)->assertOk();
             $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder?person='.Person::factory()->create()->public_id)->assertNotFound();
-            $this->assertSame('ok', collect(app(\App\Support\System\SystemStatus::class)->checks())->firstWhere('key', 'camp_folder')['status'] ?? null);
+            $this->assertSame('ok', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'camp_folder')['status'] ?? null);
         } finally {
             Requirements::$assumedLimit = null;
         }
         // Health data: without health:read no camp folder.
-        $plain = \App\Models\ApiToken::issue($admin, 'no health', ['events:read'], false)['plain'];
+        $plain = ApiToken::issue($admin, 'no health', ['events:read'], false)['plain'];
         $this->withToken($plain)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertForbidden();
         $this->assertSame(3, AuditEvent::query()->where('action', 'camp_folder.exported')->count(), 'only the downloads that were made (Ann on the page, the whole camp and Ben over REST)');
     }

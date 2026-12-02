@@ -44,7 +44,7 @@ class Requirements
         }
         $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
         foreach (self::RECOMMENDED_FUNCTIONS as $function) {
-            $items[] = ['kind' => 'function', 'name' => $function.'()', 'ok' => function_exists($function) && ! in_array($function, $disabled, true), 'required' => false, 'purpose' => (string) __('system.requirements.functions.'.$function)];
+            $items[] = ['kind' => 'function', 'name' => $function.'()', 'ok' => function_exists($function) && ! in_array($function, $disabled, true), 'required' => false, 'purpose' => (string) __($function === 'proc_open' ? 'system.requirements_48.proc_open' : 'system.requirements.functions.'.$function)];
         }
         foreach (self::DIRECTORIES as $dir) {
             $items[] = ['kind' => 'directory', 'name' => $dir.'/', 'ok' => is_writable(base_path($dir)), 'required' => true, 'purpose' => (string) __('system.requirements.directories.'.$dir)];

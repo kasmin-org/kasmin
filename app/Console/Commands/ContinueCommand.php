@@ -11,8 +11,8 @@ use Illuminate\Console\Command;
 /**
  * Goes on with long tasks that work in blocks (0.45, limits of a web hosting): imports of people that did not finish in
  * their request, numbers of automatic fields still to give and letters PDFs in the background (0.46; their old files are
- * deleted here too). Runs every minute from the scheduler (cron job or web cron)
- * within one time budget (TimeBudget: 20 s at 30 s), so that the web cron stays within the limits of the hoster.
+ * deleted here too). Runs in every call of the cron job (command line or web cron) within what is left of the shared time
+ * budget of the call (0.48, TimeBudget/CronBudget), so that the call stays within the limits of the hoster.
  */
 class ContinueCommand extends Command
 {

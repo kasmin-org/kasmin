@@ -23,15 +23,17 @@ use App\Support\Mail\Composer;
 use App\Support\Mail\Sender;
 use App\Support\People\GroupMembers;
 use App\Support\People\PersonFields;
+use App\Support\System\Cron;
+use App\Support\System\CronBudget;
+use App\Support\System\CronTask;
+use App\Support\System\CronTasks;
 use App\Support\System\SystemStatus;
 use App\Support\System\TimeBudget;
 use Filament\Http\Middleware\AuthenticateSession;
-use Illuminate\Console\Scheduling\Event;
-use Illuminate\Console\Scheduling\EventMutex;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Livewire\Livewire;
 use Tests\TestCase;
@@ -298,40 +300,39 @@ class WebhosterLimitsTest extends TestCase
         $this->assertStringStartsWith('%PDF', $print->pdf('Journal 2026', $from, $to, 2));
     }
 
-    public function test_the_help_text_of_proc_open_says_that_the_web_cron_needs_it_as_well(): void
+    public function test_the_help_text_of_proc_open_says_that_the_tasks_then_run_in_the_call_itself(): void
     {
-        $this->assertStringContainsString('only the heartbeat runs', (string) __('system.requirements.functions.proc_open'));
-        $this->assertStringNotContainsString('if it is switched off, use the cron address', (string) __('system.requirements.functions.proc_open'));
+        // 0.48 (review 0.45 / 1A): without proc_open() the cron job runs its tasks in the call itself – not only the heartbeat.
+        $purpose = collect(app(Requirements::class)->details())->firstWhere('name', 'proc_open()')['purpose'] ?? '';
+        $this->assertStringContainsString('all tasks run one after the other in the call itself', $purpose);
+        $this->assertStringNotContainsString('only the heartbeat runs:', $purpose);
         app()->setLocale('de');
-        $this->assertStringContainsString('läuft nur das Lebenszeichen', (string) __('system.requirements.functions.proc_open'));
-        $this->assertStringNotContainsString('ist sie abgeschaltet, nutzen Sie die Cron-Adresse', (string) __('system.requirements.functions.proc_open'));
+        $this->assertStringContainsString('laufen alle Aufgaben nacheinander im Aufruf selbst', (string) (collect(app(Requirements::class)->details())->firstWhere('name', 'proc_open()')['purpose'] ?? ''));
     }
 
     // --- Review after the release 0.45.0 -----------------------------------------------------------------------------
 
     public function test_a_web_cron_call_the_hoster_stops_does_not_hold_the_lock_of_a_task_for_a_day(): void
     {
-        $events = collect(app(Schedule::class)->events());
-        $event = fn (string $name): Event => $events->first(fn (Event $e) => str_contains((string) $e->command, $name.' ') || str_ends_with((string) $e->command, $name) || $e->description === $name)
-            ?? $this->fail($name.' is not scheduled');
-        // The tasks of every call keep to 20 seconds: their lock ends after 10 minutes; the other tasks of every call or hour
-        // after an hour (the default of the scheduler is 24 hours).
+        $task = fn (string $name): CronTask => CronTasks::find($name) ?? $this->fail($name.' is not a task of the cron job');
+        // The tasks of every call keep to the shared budget (at most 5 minutes): their lock ends after 10 minutes; the other
+        // tasks of every call or hour after an hour (the default of Laravel's scheduler was 24 hours).
         foreach (['kasmin:mail:send', 'kasmin:continue'] as $name) {
-            $this->assertTrue($event($name)->withoutOverlapping, $name);
-            $this->assertSame(10, $event($name)->expiresAt, $name);
+            $this->assertSame(10, $task($name)->lockMinutes, $name);
+            $this->assertGreaterThan(CronBudget::MAX_SECONDS, $task($name)->lockMinutes * 60, 'longer than the longest budget');
         }
         foreach (['kasmin-auto-update', 'kasmin:mail:fetch', 'kasmin:groups:update', 'kasmin:events:status', 'kasmin:automations:run', 'kasmin:webhooks:deliver'] as $name) {
-            $this->assertLessThanOrEqual(60, $event($name)->expiresAt, $name);
+            $this->assertGreaterThan(0, $task($name)->lockMinutes, $name);
+            $this->assertLessThanOrEqual(60, $task($name)->lockMinutes, $name);
         }
 
         // The hoster stopped the call while the mail queue was being sent: nobody removed its lock.
-        $mail = $event('kasmin:mail:send');
-        $mutex = $mail->mutex;
-        $this->assertInstanceOf(EventMutex::class, $mutex);
-        $this->assertTrue($mutex->create($mail));
+        $this->assertTrue(Cache::lock('kasmin-cron:kasmin:mail:send', 600)->get());
+        $cron = new Cron([CronTasks::find('kasmin:mail:send') ?? $this->fail()]);
+        config(['kasmin.cron_mode' => 'in_process']);
         $this->travel(9)->minutes();
-        $this->assertFalse($mutex->create($mail), 'the next calls skip the mail queue');
+        $this->assertSame([], $cron->run(probeNow: false)['ran'], 'the next calls skip the mail queue');
         $this->travel(2)->minutes();
-        $this->assertTrue($mutex->create($mail), 'after 10 minutes the mails go out again');
+        $this->assertSame(['kasmin:mail:send'], $cron->run(probeNow: false)['ran'], 'after 10 minutes the mails go out again');
     }
 }

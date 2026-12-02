@@ -9,11 +9,11 @@ use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use App\Support\System\AutoUpdate;
+use App\Support\System\CronTasks;
 use App\Support\System\Releases;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use App\Support\System\Updater;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
@@ -89,9 +89,9 @@ class ReleaseCheckTest extends TestCase
     /** One run of the cron job: the tasks that read or fetch the releases. */
     private function cronRun(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($e) => $e->description === 'kasmin-release-check');
-        $this->assertNotNull($event, 'the cron job checks for releases');
-        $event->run($this->app);
+        $task = CronTasks::find('kasmin-release-check');
+        $this->assertNotNull($task?->run, 'the cron job checks for releases');
+        ($task->run)();
         app(AutoUpdate::class)->tick();
         app(SystemStatus::class)->notify(app(SystemNotifications::class));
         app(SystemStatus::class)->checks();
@@ -100,10 +100,10 @@ class ReleaseCheckTest extends TestCase
     /** Runs of the cron job every 5 minutes until $until (the release check and the automatic update only). */
     private function cronUntil(Carbon $until): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($e) => $e->description === 'kasmin-release-check');
-        $this->assertNotNull($event);
+        $task = CronTasks::find('kasmin-release-check');
+        $this->assertNotNull($task?->run);
         while (now()->lt($until)) {
-            $event->run($this->app);
+            ($task->run)();
             app(AutoUpdate::class)->tick();
             $this->travel(5)->minutes();
         }

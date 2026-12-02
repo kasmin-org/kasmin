@@ -32,6 +32,9 @@ return [
      * behaves like a hoster that fixes the limit of the package: the CI job "Webhoster limits" proves 128 MB this way.
      */
     'memory_raise' => (bool) env('KASMIN_MEMORY_RAISE', true),
+    // 0.48: how the cron job runs its commands – "auto" (each as its own PHP command where proc_open() and a PHP for the
+    // command line exist, otherwise in the call itself) or "in_process" (always in the call itself).
+    'cron_mode' => env('KASMIN_CRON_MODE', 'auto'),
 
     /*
      * Time of the daily notification digest (weekly digests go out on Mondays at the same time), NT04.

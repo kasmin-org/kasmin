@@ -7,11 +7,13 @@ use App\Models\Person;
 use App\Models\SystemNotification;
 use App\Support\Auth\Reconfirm;
 use App\Support\Mail\MailDns;
+use App\Support\System\CronBudget;
 use App\Support\System\Disclaimer;
 use App\Support\System\KeyBackup;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use BackedEnum;
+use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Support\Icons\Heroicon;
 use Illuminate\Support\ViewErrorBag;
@@ -69,6 +71,16 @@ class SystemStatusPage extends Page
                 'errors' => ($bag = session('errors')) instanceof ViewErrorBag ? array_values(array_merge(...array_map(fn (string $key) => $bag->getBag('default')->get($key), ['how', 'password', 'code']))) : [],
             ],
             'disclaimer' => app(Disclaimer::class)->accepted(),
+            'cronBudget' => CronBudget::report(),
         ];
+    }
+
+    /** "Measure now" (0.48): the next call of the cron job measures how long the hoster lets it run. */
+    public function measureCron(): void
+    {
+        abort_unless(self::canAccess(), 403);
+        $person = auth()->user();
+        CronBudget::requestMeasurement($person instanceof Person ? $person->fullName() : '');
+        Notification::make()->title(__('system.cron_budget.requested'))->success()->send();
     }
 }

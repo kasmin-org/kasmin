@@ -128,6 +128,13 @@ class SystemStatus
             'detail' => $last ? __('system.status.cron_last', ['time' => $last->diffForHumans()]) : __('system.status.cron_never'),
             'url' => self::docsUrl('admin/hosting'),
         ];
+        // 0.48 (review 0.45 / 1A, 13B): the shared budget of a call, where it comes from, and how the tasks run.
+        $budget = CronBudget::report();
+        $checks[] = [
+            'key' => 'cron_budget', 'label' => __('system.cron_budget.label'), 'url' => self::docsUrl('admin/hosting'),
+            'status' => $budget['source'] === 'start' ? 'info' : 'ok',
+            'detail' => self::budgetText($budget).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : ''),
+        ];
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
         $checks[] = ['key' => 'database', 'label' => __('system.status.database'), 'status' => $this->schema->status(fresh: true) === SchemaStatus::Ok ? 'ok' : 'error', 'detail' => self::databaseVersion().' · '.__('system.schema.versions', ['code' => $this->schema->codeVersion(), 'database' => $this->schema->databaseVersion() ?? '–'])];
@@ -349,6 +356,19 @@ class SystemStatus
         };
 
         return trim($name.' '.preg_replace('/-MariaDB.*$/i', '', $version));
+    }
+
+    /**
+     * Where the budget of the cron job comes from, in one sentence ("the hoster stops a call after 33 s → budget 29 s").
+     *
+     * @param  array{seconds: int, source: string, measured: ?int, interval: ?int, max_execution_time: ?int}  $budget  CronBudget::report()
+     */
+    public static function budgetText(array $budget): string
+    {
+        return (string) __('system.cron_budget.'.$budget['source'], [
+            'seconds' => $budget['seconds'], 'measured' => $budget['measured'] ?? '–', 'limit' => $budget['max_execution_time'] ?? '–',
+            'minutes' => intdiv($budget['interval'] ?? CronBudget::DEFAULT_INTERVAL, 60),
+        ]);
     }
 
     public static function docsUrl(string $page): string

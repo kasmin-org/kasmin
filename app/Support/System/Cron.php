@@ -1,0 +1,273 @@
+<?php
+
+namespace App\Support\System;
+
+use App\Models\ImportBatch;
+use App\Models\PrintJob;
+use App\Support\Import\PeopleImporter;
+use App\Support\Mail\PrintJobs;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
+use Symfony\Component\Process\PhpExecutableFinder;
+use Symfony\Component\Process\Process;
+use Throwable;
+
+/**
+ * One call of the cron job (0.48, review 0.45 / 1A and 13B) – from the command line ("php artisan schedule:run", Docker) or
+ * the web address /system/cron. Every call:
+ *
+ *   1. notes its start (heartbeat, the time between calls), reads the result of a measurement the hoster stopped, and notices
+ *      a call before that ended without finishing (then it measures again);
+ *   2. takes the shared time budget (CronBudget: measured, 25 s until then) and runs the due tasks (CronTasks) one after the
+ *      other within it: the release check and the automatic update first, then the others in turns – a call starts with the
+ *      task the call before could not start any more, so no task waits for ever. A task starts only while some of the budget
+ *      is left (RESERVE); every task that works in blocks stops after the block in which the budget ran out (TimeBudget);
+ *   3. measures, once a day in a quiet call (CronBudget::probe()).
+ *
+ * Each command runs as its own PHP command (fresh memory for each) where PHP may start one – proc_open() and a PHP for the
+ * command line; otherwise in the call itself, one after the other (1A: before, the web cron then ran nothing but the
+ * heartbeat). The system status says which way the last call took.
+ */
+class Cron
+{
+    /** A task starts only while at least this much of the budget is left (seconds; a fifth of a smaller budget). */
+    public const RESERVE = 5.0;
+
+    /** A call that has not finished this long after its budget (or its probe) ended, was stopped by the hoster (seconds). */
+    public const GRACE = 90;
+
+    /** Where the next call starts among the tasks that take turns. */
+    public const NEXT_KEY = 'cron_next';
+
+    /** Prefix of the mark of a call that runs (removed at its end). */
+    public const RUN_PREFIX = 'cron_run:';
+
+    /** Whether PHP may start processes (tests: as at a hoster that switched proc_open() off); null: ask PHP. */
+    public static ?bool $procOpen = null;
+
+    /** @var list<CronTask> */
+    private readonly array $tasks;
+
+    private ?Carbon $started = null;
+
+    private string $id = '';
+
+    /** @param  list<CronTask>|null  $tasks  the tasks (tests); all of Kasmin by default */
+    public function __construct(?array $tasks = null)
+    {
+        $this->tasks = $tasks ?? CronTasks::all();
+    }
+
+    /**
+     * How the commands run: "processes" (each its own PHP command) or "in_process" (in the call itself). KASMIN_CRON_MODE =
+     * in_process forces the second.
+     */
+    public static function mode(): string
+    {
+        if (config('kasmin.cron_mode') === 'in_process') {
+            return 'in_process';
+        }
+        $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
+        $procOpen = self::$procOpen ?? (function_exists('proc_open') && ! in_array('proc_open', $disabled, true));
+
+        return $procOpen && self::php() !== null ? 'processes' : 'in_process';
+    }
+
+    /** Now, as Unix time with milliseconds (the clock of Laravel, so that tests can move it). */
+    private static function clock(): float
+    {
+        return now()->getTimestampMs() / 1000;
+    }
+
+    /** The PHP for the command line, for the commands of the tasks; null if there is none to find. */
+    public static function php(): ?string
+    {
+        $php = (new PhpExecutableFinder)->find(false);
+
+        return is_string($php) && $php !== '' ? $php : null;
+    }
+
+    /**
+     * Runs one call. $probeNow false: a measurement that is due is left to the caller (the web cron answers first and measures
+     * after the answer, see HookController); the answer says so in "probe".
+     *
+     * @return array{mode: string, budget: int, source: string, ran: list<string>, failed: list<string>, deferred: list<string>, probe: bool}
+     */
+    public function run(bool $probeNow = true): array
+    {
+        $started = $this->started = now();
+        $this->id = Str::random(12);
+        $mode = self::mode();
+        SystemStatus::heartbeat();
+        CronBudget::recordCall($started);
+        CronBudget::readStoppedProbe();
+        $this->noticeStoppedCalls();
+        $timeLimit = function_exists('set_time_limit') && ! in_array('set_time_limit', array_map('trim', explode(',', (string) ini_get('disable_functions'))), true);
+        CronBudget::update(['max_execution_time' => (int) ini_get('max_execution_time'), 'time_limit' => $timeLimit, 'mode' => $mode]);
+        CronBudget::noteBudget();
+        $budget = CronBudget::current();
+        if ($timeLimit) {
+            @set_time_limit(CronBudget::cap() + self::GRACE); // PHP's own limit never ends the call before the hoster does
+        }
+        $deadline = $started->getTimestampMs() / 1000 + $budget['seconds'];
+        $this->mark(['started' => $started->getTimestamp(), 'budget' => $budget['seconds'], 'probe' => false]);
+
+        $result = ['mode' => $mode, 'budget' => $budget['seconds'], 'source' => $budget['source'], 'ran' => [], 'failed' => [], 'deferred' => [], 'probe' => false];
+        $reserve = min(self::RESERVE, $budget['seconds'] / 5);
+        $stop = false;
+        foreach ($this->ordered() as $task) {
+            if ($stop || $deadline - self::clock() < $reserve) {
+                $result['deferred'][] = $task->name;
+
+                continue;
+            }
+            $outcome = $this->runTask($task, $mode, $deadline);
+            if ($outcome === null) {
+                continue; // not due, or still running in another call
+            }
+            $result[$outcome[0] ? 'ran' : 'failed'][] = $task->name;
+            // The automatic update replaced the files: the other tasks run with the new code, in the next call.
+            $stop = $task->name === 'kasmin-auto-update' && in_array($outcome[1], ['installed', 'upgrade pending'], true);
+        }
+        $this->remember($result['deferred']);
+
+        $result['probe'] = CronBudget::measureNow($result['deferred'] === [] && self::quiet());
+        if (! $result['probe']) {
+            $this->finish();
+        } elseif ($probeNow) {
+            $this->probe();
+        }
+
+        return $result;
+    }
+
+    /** The measurement at the end of a call (see CronBudget::probe()); the mark of the call says that it waits on purpose. */
+    public function probe(): void
+    {
+        $started = $this->started;
+        if ($started === null) {
+            return;
+        }
+        $this->mark(['started' => $started->getTimestamp(), 'budget' => CronBudget::cap(), 'probe' => true]);
+        try {
+            CronBudget::probe($started);
+        } finally {
+            $this->finish();
+        }
+    }
+
+    /** Whether nothing waits: no mails to send, no import, letters PDF or numbers in blocks (the daily measurement waits for it). */
+    public static function quiet(): bool
+    {
+        return ! DB::table('outgoing_mails')->where('status', 'queued')->where(fn ($q) => $q->whereNull('send_after')->orWhere('send_after', '<=', now()))->exists()
+            && ! ImportBatch::query()->where('status', PeopleImporter::RUNNING)->exists()
+            && ! PrintJob::query()->where('status', PrintJobs::RUNNING)->exists()
+            && ! DB::table('person_fields')->whereNotNull('numbers_pending')->exists();
+    }
+
+    /**
+     * The tasks in the order of this call: the first ones, then the others starting with the one the call before could not
+     * start any more.
+     *
+     * @return list<CronTask>
+     */
+    private function ordered(): array
+    {
+        $first = array_values(array_filter($this->tasks, fn (CronTask $t) => $t->first));
+        $others = array_values(array_filter($this->tasks, fn (CronTask $t) => ! $t->first));
+        $next = DB::table('system_meta')->where('key', self::NEXT_KEY)->value('value');
+        $at = array_search($next, array_map(fn (CronTask $t) => $t->name, $others), true);
+        if (is_int($at)) {
+            $others = [...array_slice($others, $at), ...array_slice($others, 0, $at)];
+        }
+
+        return [...$first, ...$others];
+    }
+
+    /** @param  list<string>  $deferred */
+    private function remember(array $deferred): void
+    {
+        $first = array_map(fn (CronTask $t) => $t->name, array_filter($this->tasks, fn (CronTask $t) => $t->first));
+        $others = array_values(array_diff($deferred, $first));
+        if ($others === []) {
+            DB::table('system_meta')->where('key', self::NEXT_KEY)->delete();
+        } else {
+            DB::table('system_meta')->updateOrInsert(['key' => self::NEXT_KEY], ['value' => $others[0], 'updated_at' => now(), 'created_at' => now()]);
+        }
+    }
+
+    /**
+     * Runs a task if it is due and not running elsewhere: whether it worked and what a function returned; null when it did not
+     * run.
+     *
+     * @return array{0: bool, 1: mixed}|null
+     */
+    private function runTask(CronTask $task, string $mode, float $deadline): ?array
+    {
+        $lock = $task->lockMinutes > 0 ? Cache::lock('kasmin-cron:'.$task->name, $task->lockMinutes * 60) : null;
+        if ($lock !== null && ! $lock->get()) {
+            return null;
+        }
+        try {
+            if ($task->due !== null && ! ($task->due)()) {
+                return null;
+            }
+            if ($task->run !== null) {
+                return [true, TimeBudget::until($deadline, $task->run)];
+            }
+            if ($mode === 'processes') {
+                $process = new Process([(string) self::php(), base_path('artisan'), $task->name, '--no-interaction'], base_path(),
+                    [TimeBudget::DEADLINE_ENV => sprintf('%.3f', $deadline)], null, max(60.0, $deadline - self::clock() + 120));
+                $process->disableOutput();
+                $process->run();
+
+                return [$process->isSuccessful(), $process->getExitCode()];
+            }
+            $code = TimeBudget::until($deadline, fn () => Artisan::call($task->name));
+
+            return [$code === 0, $code];
+        } catch (Throwable $e) {
+            report($e);
+
+            return [false, null];
+        } finally {
+            $lock?->release();
+        }
+    }
+
+    /**
+     * Calls before that ended without finishing: the hoster stopped them (or PHP, or the memory). A stopped probe is a
+     * measurement (read by CronBudget::readStoppedProbe()); any other asks for a new measurement, unless the last one is
+     * younger than an hour.
+     */
+    private function noticeStoppedCalls(): void
+    {
+        $now = now()->getTimestamp();
+        foreach (DB::table('system_meta')->where('key', 'like', self::RUN_PREFIX.'%')->get(['key', 'value']) as $row) {
+            $run = json_decode((string) $row->value, true);
+            if (! is_array($run) || (int) ($run['started'] ?? 0) + (int) ($run['budget'] ?? 0) + self::GRACE > $now) {
+                continue; // still within its time: another call that runs right now
+            }
+            DB::table('system_meta')->where('key', $row->key)->delete();
+            $state = CronBudget::state();
+            $last = isset($state['measured_at']) ? Carbon::parse((string) $state['measured_at'])->getTimestamp() : 0;
+            if (! ($run['probe'] ?? false) && $last < $now - CronBudget::REMEASURE_AFTER) {
+                CronBudget::update(['request' => 'stopped', 'requested_by' => null]);
+            }
+        }
+    }
+
+    /** @param  array<string, mixed>  $run */
+    private function mark(array $run): void
+    {
+        DB::table('system_meta')->updateOrInsert(['key' => self::RUN_PREFIX.$this->id], ['value' => (string) json_encode($run), 'updated_at' => now(), 'created_at' => now()]);
+    }
+
+    private function finish(): void
+    {
+        DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->delete();
+    }
+}

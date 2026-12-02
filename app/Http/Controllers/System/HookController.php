@@ -8,6 +8,7 @@ use App\Support\Demo\DemoData;
 use App\Support\Install\Installer;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Settings;
+use App\Support\System\Cron;
 use App\Support\System\Releases;
 use App\Support\System\Updater;
 use Illuminate\Http\JsonResponse;
@@ -140,11 +141,19 @@ class HookController extends Controller
             return response()->json(['ok' => false, 'message' => 'Not installed.'], 503);
         }
         // A cron service that stops waiting for the answer must not stop the tasks half way (0.45): they finish, and their
-        // locks (withoutOverlapping) are released.
+        // locks are released.
         ignore_user_abort(true);
-        Artisan::call('schedule:run');
+        // 0.48: Kasmin's runner directly (no "schedule:run", which needs proc_open() for every command): the tasks within the
+        // shared budget, as own PHP commands or – without proc_open() – in this request (review 0.45 / 1A, 13B).
+        $cron = app(Cron::class);
+        $result = $cron->run(probeNow: false);
+        if ($result['probe']) {
+            // The daily measurement only waits: after the answer (PHP-FPM sends it and goes on), so that the cron service gets
+            // its "ok" at once and does not report a timeout; the hoster's limit still counts for the process.
+            app()->terminating(fn () => $cron->probe());
+        }
 
-        return response()->json(['ok' => true, 'output' => trim(Artisan::output())]);
+        return response()->json(['ok' => true] + $result);
     }
 
     public function finishUpdate(Request $request): Response

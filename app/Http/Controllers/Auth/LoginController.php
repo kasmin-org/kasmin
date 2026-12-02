@@ -56,7 +56,8 @@ class LoginController extends Controller
         $person = Logins::find($email);
 
         if ($person !== null && $person->mayLogIn() && (! $this->upgradePending() || $person->isAdministrator()) && $this->links->mayMail($email)) {
-            ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email);
+            // The code only for this browser (02b): the mail may show it on a locked phone.
+            ['token' => $token, 'code' => $code] = $this->links->issue($person, sentTo: $email, browser: LoginLinks::browser(request()->session()));
             Mail::to($email)->locale($person->locale)
                 ->send(new LoginLinkMail($person->first_name, route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
         }
@@ -99,12 +100,14 @@ class LoginController extends Controller
     {
         $data = $request->validate(['email' => ['required', 'email'], 'code' => ['required', 'string', 'max:20']]);
         $person = Logins::find((string) $data['email']);
-        $model = $person !== null ? $this->links->redeemCode($person, $data['code']) : null;
+        $browser = $request->session()->get(LoginLinks::BROWSER_KEY);
+        $model = $person !== null ? $this->links->redeemCode($person, $data['code'], is_string($browser) ? $browser : null) : null;
 
         if ($model === null) {
-            Audit::record('login.failed', $person, null, ['method' => 'code', 'reason' => 'wrong_code'], 'system');
+            $other = $this->links->refusal === 'other_browser';
+            Audit::record('login.failed', $person, null, ['method' => 'code', 'reason' => $other ? 'other_browser' : 'wrong_code'], 'system');
 
-            return back()->withInput()->withErrors(['code' => __('auth_link.code_refused')]);
+            return back()->withInput()->withErrors(['code' => __($other ? 'auth_link.code_other_browser' : 'auth_link.code_refused')]);
         }
 
         return $this->login($request, $model, 'code');

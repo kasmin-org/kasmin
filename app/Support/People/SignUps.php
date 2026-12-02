@@ -73,7 +73,9 @@ class SignUps
         $known = Logins::find($email);
         if ($known !== null) {
             if ($known->mayLogIn()) {
-                ['token' => $token, 'code' => $code] = $this->links->issue($known, sentTo: $email);
+                // A code only for the browser that filled in the form; through the API only the link (02b).
+                $browser = ! app()->runningInConsole() && request()->hasSession() && ! request()->is('api/*') ? LoginLinks::browser(request()->session()) : null;
+                ['token' => $token, 'code' => $code] = $this->links->issue($known, sentTo: $email, browser: $browser);
                 Mail::to($email)->locale(Language::current())->send(new LoginLinkMail($data['first_name'], route('login.link', $token), $code, LoginLinks::LINK_MINUTES));
             }
 

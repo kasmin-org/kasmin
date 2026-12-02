@@ -24,6 +24,21 @@ final class Base32H
         return $code;
     }
 
+    /** A code of the given number of digits (at most 12) taken from the leading bits of the bytes, e.g. of a hash. */
+    public static function fromBytes(string $bytes, int $length = 6): string
+    {
+        $bits = '';
+        foreach (str_split(substr($bytes, 0, (int) ceil($length * 5 / 8))) as $byte) {
+            $bits .= str_pad(decbin(ord($byte)), 8, '0', STR_PAD_LEFT);
+        }
+        $code = '';
+        for ($i = 0; $i < $length; $i++) {
+            $code .= self::DIGITS[(int) bindec(substr($bits, $i * 5, 5))];
+        }
+
+        return $code;
+    }
+
     /** The canonical digits of what someone typed: upper case, aliases replaced, everything else left out. */
     public static function normalize(string $input): string
     {

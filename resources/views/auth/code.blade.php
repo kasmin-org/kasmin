@@ -3,7 +3,8 @@
 @section('content')
     @if (session('status'))<div class="mb-4 rounded-lg bg-kasmin-100 p-3 text-sm" role="status">{{ session('status') }}</div>@endif
     <h1 class="mb-2 text-2xl font-semibold">{{ __('auth_link.code_title') }}</h1>
-    <p class="mb-6 text-kasmin-700">{{ __('auth_link.code_hint') }}</p>
+    <p class="mb-2 text-kasmin-700">{{ __('auth_link.code_hint') }}</p>
+    <p class="mb-6 text-sm text-kasmin-700">{{ __('auth_link.code_browser_hint') }}</p>
     @if ($errors->any())<div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">{{ $errors->first() }}</div>@endif
     <form method="post" action="{{ route('login.code.consume') }}" class="space-y-4">
         @csrf

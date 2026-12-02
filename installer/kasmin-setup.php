@@ -16,7 +16,9 @@
  * In the browser the script asks for an access code that only someone with access to the web space can read: it is in
  * the file kasmin-setup-code.php next to the script (a PHP file that shows nothing when it is called over HTTP). Every
  * wrong code is answered only after a delay (2 seconds, a little longer for every further wrong code from the same
- * address); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code.
+ * address); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code. Only after
+ * the right code does the script ask GitHub for the releases (0.47.2): a stranger who calls the page uses up none of the
+ * 60 requests per hour that GitHub allows the IP address of the server, which other customers of the hoster share.
  *
  * Licence: AGPL-3.0 – https://github.com/kasmin-org/kasmin
  */
@@ -40,6 +42,8 @@ const KASMIN_CODE_MAX_WAITING = 3;
 // The release list is kept this long in the PHP session of the browser (0.47.1): GitHub allows 60 requests an hour per IP
 // address, and on shared hosting many customers share one.
 const KASMIN_RELEASES_TTL = 600;
+// The right access code opens the session of the browser for this long (0.47.2): only then is the release list loaded.
+const KASMIN_UNLOCK_TTL = 1800;
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
@@ -546,6 +550,43 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
     return $ok;
 }
 
+/**
+ * Whether the right access code was entered in this session of the browser, less than KASMIN_UNLOCK_TTL seconds ago
+ * (0.47.2, review 0.47.1 / 9B).
+ *
+ * @param  array<string, mixed>  $session
+ */
+function ks_unlocked(array $session, ?int $now = null): bool
+{
+    $at = $session['kasmin_unlocked'] ?? null;
+    $now ??= time();
+
+    return is_int($at) && $at <= $now && $at > $now - KASMIN_UNLOCK_TTL;
+}
+
+/**
+ * The release list for the page: only for a session opened with the access code (ks_unlocked()) – before, every call of the
+ * page asked GitHub, also one by a stranger, and used up one of the 60 requests per hour of the shared IP address. Returns
+ * the list or null with the message why it is missing.
+ *
+ * @param  array<string, mixed>  $session
+ * @param  (callable(string): string)|null  $get  for tests
+ * @return array{0: list<array<string, mixed>>|null, 1: ?string}
+ */
+function ks_web_releases(array &$session, string $lang, ?callable $get = null, ?int $now = null): array
+{
+    if (! ks_unlocked($session, $now)) {
+        return [null, null];
+    }
+    try {
+        return [ks_github_releases($get, $session, $now), null];
+    } catch (KasminRateLimited $e) {
+        return [null, ks_rate_limit_message($e, $lang, $now)];
+    } catch (Throwable $e) {
+        return [null, ($lang === 'en' ? 'GitHub is not reachable: ' : 'GitHub ist nicht erreichbar: ').$e->getMessage()];
+    }
+}
+
 // Tests load only the functions above (tests/Feature/Install/SetupScriptTest.php).
 if (defined('KASMIN_SETUP_FUNCTIONS_ONLY')) {
     return;
@@ -630,25 +671,33 @@ $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 $target = dirname(__DIR__).'/kasmin';
 $development = ! empty($_REQUEST['development']);
 
-// The release list: at most one request to GitHub per call, kept for 10 minutes in the session (0.47.1) – reloading the
-// page, switching the language or installing does not ask again. A reached limit of GitHub says when it ends.
-$githubReleases = $githubError = null;
-try {
-    $githubReleases = ks_github_releases(null, $_SESSION);
-} catch (KasminRateLimited $e) {
-    $githubError = ks_rate_limit_message($e, $lang);
-} catch (Throwable $e) {
-    $githubError = ($lang === 'en' ? 'GitHub is not reachable: ' : 'GitHub ist nicht erreichbar: ').$e->getMessage();
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if (! hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) {
             throw new RuntimeException('Session expired, please reload the page.');
         }
-        if (! ks_check_access_code(__DIR__, (string) ($_POST['code'] ?? ''), (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
-            throw new RuntimeException($lang === 'en' ? 'Wrong access code.' : 'Falscher Zugangscode.');
+        if (($_POST['step'] ?? '') === 'code') {
+            // Step 1 (0.47.2): the access code opens the session; a new session id, so that one known before does not count.
+            if (! ks_check_access_code(__DIR__, (string) ($_POST['code'] ?? ''), (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
+                throw new RuntimeException($lang === 'en' ? 'Wrong access code.' : 'Falscher Zugangscode.');
+            }
+            session_regenerate_id(true);
+            $_SESSION['kasmin_unlocked'] = time();
+        } elseif (! ks_unlocked($_SESSION)) {
+            throw new RuntimeException($lang === 'en' ? 'Please enter the access code (again).' : 'Bitte geben Sie den Zugangscode (erneut) ein.');
         }
+    } catch (Throwable $e) {
+        $error = $e->getMessage();
+    }
+}
+
+// The release list: only after the right access code (0.47.2), at most one request to GitHub per call, kept for 10 minutes in
+// the session (0.47.1) – reloading the page, switching the language or installing does not ask again. A reached limit of
+// GitHub says when it ends.
+[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] ?? '') === 'install') {
+    try {
         $target = rtrim((string) ($_POST['target'] ?? $target), '/');
         $tag = (string) ($_POST['release'] ?? '');
         if ($githubReleases === null) {
@@ -659,25 +708,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new RuntimeException('Release not found.');
         }
         $db = [
-            'driver' => ($_POST['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => (string) $_POST['db_host'],
-            'port' => (string) ($_POST['db_port'] ?: '3306'), 'name' => (string) $_POST['db_name'],
-            'user' => (string) $_POST['db_user'], 'password' => (string) $_POST['db_password'],
+            'driver' => ($_POST['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => (string) ($_POST['db_host'] ?? ''),
+            'port' => (string) (($_POST['db_port'] ?? '') ?: '3306'), 'name' => (string) ($_POST['db_name'] ?? ''),
+            'user' => (string) ($_POST['db_user'] ?? ''), 'password' => (string) ($_POST['db_password'] ?? ''),
         ];
         $scheme = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $appUrl = rtrim((string) ($_POST['app_url'] ?: $scheme.'://'.$_SERVER['HTTP_HOST']), '/');
+        $appUrl = rtrim((string) (($_POST['app_url'] ?? '') ?: $scheme.'://'.$_SERVER['HTTP_HOST']), '/');
         $installLink = $appUrl.'/install?token='.ks_install($release['zip'], $release['sha'], $target, $db, $appUrl);
         if (! empty($_POST['delete_self'])) {
             @unlink($codeFile);
             @unlink(__FILE__);
         }
+        unset($_SESSION['kasmin_unlocked']); // done: the session opens nothing any more
         $message = $target;
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
 }
 
+$unlocked = ks_unlocked($_SESSION);
 $releases = $githubReleases === null ? [] : ks_release_list($development, null, $githubReleases);
-if ($githubReleases === null) {
+if ($unlocked && $githubReleases === null) {
     $error ??= $githubError;
 }
 $checks = ks_requirements($target);
@@ -717,12 +768,19 @@ $checks = ks_requirements($target);
     <?php else: ?>
         <h2><?= $t('Voraussetzungen', 'Requirements') ?></h2>
         <ul><?php foreach ($checks as $c): ?><li><?= $c['ok'] ? '✓' : '✗' ?> <?= $h($c['label']) ?></li><?php endforeach; ?></ul>
+        <?php if (! $unlocked): ?>
         <form method="post">
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+            <input type="hidden" name="step" value="code">
             <label><?= $t('Zugangscode', 'Access code') ?></label>
             <input name="code" required autocomplete="off">
-            <small><?= $t('Steht in der Datei kasmin-setup-code.php neben diesem Skript (per FTP lesen; im Browser zeigt sie nichts). Ein falscher Code wird erst nach einigen Sekunden beantwortet.', 'Found in the file kasmin-setup-code.php next to this script (read it via FTP; in the browser it shows nothing). A wrong code is answered only after a few seconds.') ?></small>
-
+            <small><?= $t('Steht in der Datei kasmin-setup-code.php neben diesem Skript (per FTP lesen; im Browser zeigt sie nichts). Ein falscher Code wird erst nach einigen Sekunden beantwortet. Erst danach lädt die Seite die Versionen von GitHub.', 'Found in the file kasmin-setup-code.php next to this script (read it via FTP; in the browser it shows nothing). A wrong code is answered only after a few seconds. Only then does the page load the versions from GitHub.') ?></small>
+            <button type="submit"><?= $t('Weiter', 'Continue') ?></button>
+        </form>
+        <?php else: ?>
+        <form method="post">
+            <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+            <input type="hidden" name="step" value="install">
             <div class="row" style="margin-top:1rem">
                 <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> onchange="location.search='?development='+(this.checked?1:'')">
                 <label for="dev" style="margin:0"><?= $t('Entwicklungsmodus (Branch statt Release – nicht für den Echtbetrieb)', 'Development mode (branch instead of release – not for production)') ?></label>
@@ -758,6 +816,7 @@ $checks = ks_requirements($target);
             <p style="margin-top:1rem"><small><?= $t('Kasmin ist freie Software unter der AGPL-3.0, ohne jede Gewährleistung und ohne Anspruch auf Support, Ersatz oder Schadenersatz; die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust. Den vollständigen Haftungsausschluss bestätigen Sie im nächsten Schritt (/install).', 'Kasmin is free software under the AGPL-3.0, without any warranty and without a claim to support, replacement or damages; you use it at your own risk, also in case of data loss. You confirm the full disclaimer in the next step (/install).') ?></small></p>
             <button type="submit"><?= $t('Herunterladen, prüfen und entpacken', 'Download, verify and unpack') ?></button>
         </form>
+        <?php endif; ?>
     <?php endif; ?>
 </main>
 </body>

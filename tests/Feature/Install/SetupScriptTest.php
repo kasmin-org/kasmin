@@ -210,8 +210,49 @@ class SetupScriptTest extends TestCase
     {
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
         $web = substr($script, (int) strpos($script, '// Web'));
-        $this->assertSame(1, substr_count($web, 'ks_github_releases('), 'one request per call, shared by the installation and the list');
+        $this->assertSame(1, substr_count($web, 'ks_web_releases('), 'one request per call, shared by the installation and the list');
+        $this->assertSame(0, substr_count($web, 'ks_github_releases('), 'only through ks_web_releases(), after the access code');
         $this->assertSame(0, substr_count($web, 'ks_release_list($development)'), 'never a second fetch through ks_release_list()');
+    }
+
+    public function test_the_release_list_is_loaded_only_after_the_right_access_code(): void
+    {
+        // 0.47.2 (review 0.47.1 / 9B): before, every call of the page asked GitHub – also a stranger's, using up one of the 60
+        // requests per hour of the IP address that the customers of a hoster share.
+        $calls = 0;
+        $get = function () use (&$calls): string {
+            $calls++;
+
+            return (string) json_encode([['tag_name' => 'v1.0.0', 'assets' => []]]);
+        };
+        $now = 1_800_000_000;
+        $session = [];
+        $this->assertSame([null, null], \ks_web_releases($session, 'en', $get, $now));
+        $session['kasmin_unlocked'] = 'yes';
+        $this->assertSame([null, null], \ks_web_releases($session, 'en', $get, $now));
+        $session['kasmin_unlocked'] = $now - \KASMIN_UNLOCK_TTL;
+        $this->assertSame([null, null], \ks_web_releases($session, 'en', $get, $now), 'opened too long ago');
+        $this->assertSame(0, $calls, 'GitHub not asked without the code');
+
+        $session['kasmin_unlocked'] = $now - 60;
+        [$list, $error] = \ks_web_releases($session, 'en', $get, $now);
+        $this->assertSame([1, 'v1.0.0', null], [$calls, $list[0]['tag_name'] ?? null, $error]);
+        \ks_web_releases($session, 'en', $get, $now + 5);
+        $this->assertSame(1, $calls, 'then kept in the session');
+
+        // A reached limit of GitHub is a message, not an error of the page.
+        $limited = ['kasmin_unlocked' => $now, 'kasmin_github_limited' => $now + 600];
+        [$list, $error] = \ks_web_releases($limited, 'en', $get, $now);
+        $this->assertNull($list);
+        $this->assertStringContainsString('in about 10 minutes', (string) $error);
+
+        // The page: the code is checked in a step of its own, which opens the session with a new id; installing needs it.
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $web = substr($script, (int) strpos($script, '// Web'));
+        $this->assertSame(1, substr_count($web, 'ks_check_access_code('));
+        $this->assertLessThan(strpos($web, 'ks_web_releases('), strpos($web, 'ks_check_access_code('), 'the code before the list');
+        $this->assertMatchesRegularExpression('/ks_check_access_code\(.*?session_regenerate_id\(true\);\s*\$_SESSION\[\'kasmin_unlocked\'\] = time\(\);/s', $web);
+        $this->assertStringContainsString("elseif (! ks_unlocked(\$_SESSION)) {", $web);
     }
 
     public function test_the_release_list_is_not_cached_in_the_temporary_folder_and_takes_only_kasmin_downloads(): void

@@ -29,7 +29,8 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 2. Download `installer/kasmin-setup.php` from the repository and upload it to your web space.
 3. Open it in the browser. It asks for an **access code**, which it has written into the file `kasmin-setup-code.php`
    next to the script: read it via FTP or the file manager of your hoster. This makes sure only someone with access to
-   the web space can install. See [The access code](#the-access-code-of-the-set-up-script) below.
+   the web space can install. See [The access code](#the-access-code-of-the-set-up-script) below. Only after the right
+   code does the page load the versions from GitHub (since 0.47.2); the code opens the page in your browser for 30 minutes.
 4. Choose a version (the latest 10 releases are listed with date and changelog) – or, for testing only, tick
    *development mode* and choose the development release of a branch (since 0.47 only `develop` has one).
 5. Enter the target directory and the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL
@@ -94,12 +95,24 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
 
 **The release list and the limit of GitHub (since 0.47.1).** The script reads the list of releases from GitHub. GitHub
 answers at most **60 requests per hour from one IP address** without a login – and on shared hosting many customers
-leave through the same address, so the limit can be used up by others. The script therefore asks GitHub **once per
-call** of the page at most and keeps the list for **10 minutes** in the PHP session of your browser (not in a file:
+leave through the same address, so the limit can be used up by others. The script therefore asks GitHub **only after
+the right access code** (since 0.47.2 – before, every call of the page asked, also one by a stranger who only knew its
+address), **once per call** of the page at most and keeps the list for **10 minutes** in the PHP session of your browser (not in a file:
 nobody else can change it there); reloading, switching the language or installing in that time asks nobody. If the
 limit is reached, the page says so with the time it ends, e.g. *GitHub allows requests again at 14:37 (13:37 UTC), in
 about 23 minutes; then reload this page* – and it does not ask again before that time. The command line asks once per
 run.
+
+```text
+call of the page                    access code            GitHub
+────────────────────────────────    ───────────────────    ─────────────────────────────────────
+anybody opens the page          →   form for the code  →   not asked
+wrong code                      →   answered after 2 s →   not asked (the delay grows, see above)
+right code                      →   page opened 30 min →   asked once, list kept 10 min
+reload / language / install     →   still opened       →   the list of the session (or asked
+                                                           again after 10 min)
+after 30 min                    →   code again         →   –
+```
 
 Why: the code is the only protection of the script. With it, a stranger could unpack Kasmin into a folder of your web
 space with **their own** database – an installation they control under the address of your organisation.

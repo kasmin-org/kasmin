@@ -11,6 +11,10 @@ name: CI
 #   only). Release packages (release.yml) refuses a stable tag that is not on main.
 # - weekly run: everything, the full matrix plus the oldest supported MariaDB, npm audit. Manual run: the same without
 #   the oldest MariaDB.
+# - only documentation changed (a pull request, or a push to main; job "changes"): the fast path. The jobs that test or
+#   build the code are skipped – a skipped job counts as passed for a required check – and the job "docs" checks the
+#   Markdown. The job tests-docs-only reports the required names "Tests (PHP …)" instead of the skipped matrix. Pushes
+#   to develop, tags, the weekly and the manual run never take the fast path.
 # A branch is not built on push; its pull request builds it.
 on:
   push:
@@ -30,17 +34,110 @@ permissions:
 # A new commit on a pull request (or on develop) cancels the run of the commit before; runs of main, of a tag and the
 # weekly run are never cancelled (they publish the image and the badges), a second one waits.
 #
-# Jobs that verify (tests, checks, scans of the code, GUI) carry
-#   if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
-# which skips them on a push to main and on a tag: that commit is the one its pull request tested.
+# Jobs that verify (tests, checks, scans of the code) carry
+#   needs: [changes]
+#   if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
+# which skips them on a push to main and on a tag (that commit is the one its pull request tested) and when only
+# documentation changed. !cancelled() makes them run if the job "changes" itself fails: no result means the full run.
+# The installer, container and GUI jobs follow the job they need (quality, docker).
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' }}
 
 jobs:
+  changes:
+    name: Only documentation changed?
+    # A pull request (its changes against the target branch) and a push to main (against the commit before the push):
+    # docs_only=true when every changed file is documentation, see docs/development/ci.md for the list and the reasons.
+    # Every other event, an empty change and every doubt (a commit that cannot be fetched) give false: the full run.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        # A pull request is checked out as its merge commit: depth 2 brings its first parent, the target branch.
+        with: { fetch-depth: 2 }
+      - name: Classify the changed files
+        id: classify
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          from=""
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            from=$(git rev-parse -q --verify HEAD^1 || true)
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ -n "$BEFORE" ] \
+            && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            git fetch -q --no-tags --depth=1 origin "$BEFORE" && from=$BEFORE
+          fi
+          files=""
+          [ -n "$from" ] && { files=$(git diff --name-only --no-renames "$from" HEAD) || files=""; }
+          count=0
+          other=""
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            count=$((count + 1))
+            case "$file" in
+              docs/*.md | docs/*.png | docs/*.jpg | docs/*.jpeg | docs/*.gif | docs/*.svg | docs/*.webp) ;;
+              .github/ISSUE_TEMPLATE/* | .github/pull_request_template.md | .github/CODEOWNERS) ;;
+              */*) other=$file; break ;;
+              *.md) ;;
+              *) other=$file; break ;;
+            esac
+          done <<< "$files"
+          if [ "$count" -gt 0 ] && [ -z "$other" ]; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "Only documentation changed ($count files): the fast path – tests, scans and the image are skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "Full run: ${other:-not a pull request or push to main, or no list of changed files}." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  docs:
+    name: Documentation (Markdown lint, links, languages)
+    # Every run that verifies, also when the code changed: about a minute. Locally: npx markdownlint-cli2@0.24.1 and
+    # php tests/ci/check-docs.php.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Markdown lint (.markdownlint-cli2.jsonc)
+        run: npx --yes markdownlint-cli2@0.24.1
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", coverage: none }
+      - name: Links and anchors, German pages, help pages
+        if: ${{ !cancelled() }}
+        run: php tests/ci/check-docs.php
+
+  tests-docs-only:
+    name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db }})
+    # The fast path of a pull request reports the required checks "Tests (PHP 8.3, mariadb:11)" … itself. A matrix job
+    # that its "if" skips is not expanded: it is reported once, under its name with the matrix expressions left in it,
+    # so the skipped job "tests" would leave the four required names waiting for ever. This job gives them a result:
+    # passed when the job "docs" passed. Its matrix must stay the pull request matrix of the job "tests".
+    needs: [changes, docs]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        php: ["8.3", "8.5"]
+        db: ["mariadb:11", "mysql:8.4"]
+    steps:
+      - name: Only documentation changed – the documentation check stands in for the tests
+        env:
+          DOCS: ${{ needs.docs.result }}
+        run: |
+          echo "Only documentation changed: the test suite is skipped (docs/development/ci.md, fast path)."
+          [ "$DOCS" = success ] || { echo "::error::The job Documentation did not pass (${DOCS})."; exit 1; }
+
   quality:
     name: Code style, static analysis, audit
-    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -66,7 +163,8 @@ jobs:
 
   tests:
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db }})
-    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     # PHP 8.6 is experimental: a failure there is shown but does not fail the run.
     continue-on-error: ${{ matrix.php == '8.6' }}
@@ -143,7 +241,8 @@ jobs:
 
   replay:
     name: Replay of two camp years
-    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -160,7 +259,8 @@ jobs:
 
   webhoster:
     name: Webhoster limits (128 MB, 30 s)
-    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -261,7 +361,8 @@ jobs:
 
   upgrade:
     name: Upgrade (${{ matrix.from }}, ${{ matrix.db }})
-    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -320,7 +421,8 @@ jobs:
 
   semgrep:
     name: Security scan (Semgrep)
-    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     container: semgrep/semgrep
     steps:
@@ -329,7 +431,8 @@ jobs:
 
   dast:
     name: Dynamic security scan (OWASP ZAP)
-    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -375,7 +478,9 @@ jobs:
     name: Docker image
     # Starts at once (0.47): the image needs no test result, and the GUI, container and Trivy jobs that need the image no
     # longer wait for the slowest test job. A failing test still fails the run; on main and on tags the pull request
-    # tested the commit before.
+    # tested the commit before. Skipped when only documentation changed: nothing in the image changes that matters.
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
@@ -563,7 +668,7 @@ jobs:
 
   report:
     name: Report a failed weekly run
-    needs: [quality, npm-audit, tests, webhoster, installer, upgrade, semgrep, dast, docker, container, gui, security]
+    needs: [docs, quality, npm-audit, tests, webhoster, installer, upgrade, semgrep, dast, docker, container, gui, security]
     if: ${{ always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions: { issues: write }

@@ -112,6 +112,8 @@ The login mail carries a link and a code:
 - **Mails nobody asked for in a browser carry only the link**, no code: a login link sent by the administration (*Send login link*),
   the first login of a child set up by a legal guardian, a sign-up through the API, links created on the server. Their subject is
   *Login link for demo.example.org*.
+- **The confirmation mail of a sign-up** works the same way (code in the subject, only in the browser that signed up; the link
+  anywhere), and confirming logs the person in ([Registration](registration.md#confirming-a-sign-up-family-account)).
 - **REST API and MCP** log in with API tokens, never with codes: nothing changes for them. A public sign-up through the API for an
   address that already logs in sends the login mail with the link only.
 - **During the update** to 02b: codes of mails sent before it work for their last minutes as before (they have no binding).

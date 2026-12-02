@@ -99,7 +99,10 @@ gemerkt: War das Limit erreicht, fragte jeder Lauf des Cronjobs wieder, jede Min
   Hosters), nächste Prüfung um 15:10*.
 - ***Auf Aktualisierung prüfen*** auf der Update-Seite fragt einmal mehr – eine Abfrage, gezählt, höchstens einmal pro Minute
   (ein Doppelklick fragt einmal), nie, solange das Limit erreicht ist; die Seite sagt das dann und zeigt die Versionen der
-  letzten Prüfung. Eine beantwortete Prüfung von Hand zählt auch als Prüfung dieser Nacht.
+  letzten Prüfung. Eine beantwortete Prüfung von Hand **nach** der Zeit der nächtlichen Prüfung zählt als Prüfung dieser
+  Nacht (eine fehlgeschlagene nächtliche Prüfung wird dann nicht wiederholt); eine **davor** nicht: Der Cronjob fragt
+  trotzdem zu seiner Zeit, z. B. um 04:47 nach einer Prüfung von Hand um 23:00 – das automatische Update bekommt die
+  frischeste Liste.
 - **Der Update-Hook** (`POST /system/hooks/update`, für Pipelines) **fragt immer** (seit 0.47.2; vorher höchstens einmal pro
   Minute) – eine Abfrage, gezählt –, damit eine vor einer Minute veröffentlichte Version gefunden wird, auch wenn der Cronjob
   kurz davor gefragt hat. Nur ein erreichtes Limit von GitHub hält ihn auf; dann nimmt er die Liste der letzten Prüfung, und

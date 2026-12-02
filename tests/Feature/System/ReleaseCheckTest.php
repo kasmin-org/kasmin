@@ -343,6 +343,32 @@ class ReleaseCheckTest extends TestCase
         $this->assertSame(2, $this->requests());
     }
 
+    public function test_a_check_by_hand_counts_as_the_nightly_one_only_after_its_time(): void
+    {
+        // As upgrading.md says (review before 0.47.2: it said "counts as the check of that night" without "after"): an answered
+        // check by hand in the evening does not replace the check right before the automatic update.
+        $this->actingAs($this->admin());
+        $this->cronRun();
+        $this->travelTo(Carbon::parse('2027-03-01 23:00'));
+        Livewire::test(SystemUpdate::class)->call('check');
+        $this->assertSame(2, $this->requests());
+        $slot = $this->slot('2027-03-02');
+        $this->cronUntil($slot->copy()->addMinutes(10));
+        $this->assertSame(3, $this->requests(), 'the nightly check asks all the same');
+        $this->assertTrue(Carbon::parse($this->times[2])->between($slot, $slot->copy()->addMinutes(4)));
+
+        // After its time: a failed nightly check, then an answered check by hand – no retry an hour later.
+        $this->answer = [500, []];
+        $next = $this->slot('2027-03-03');
+        $this->cronUntil($next->copy()->addMinutes(10));
+        $this->assertSame(4, $this->requests());
+        $this->answer = [200, []];
+        Livewire::test(SystemUpdate::class)->call('check');
+        $this->assertSame(5, $this->requests());
+        $this->cronUntil($next->copy()->addHours(3));
+        $this->assertSame(5, $this->requests(), 'answered after the time of that night: it counts');
+    }
+
     public function test_an_answer_that_is_no_list_keeps_the_last_list(): void
     {
         // Review after 0.47.1: a proxy or captive portal of the hoster answering 200 with HTML or {} emptied the stored list.

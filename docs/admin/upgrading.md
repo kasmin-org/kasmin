@@ -95,7 +95,9 @@ the cron job asked again, every minute, and the limit never recovered. Now:
   customers of the hoster), next check at 15:10*.
 - ***Check for updates*** on the update page asks once more – one request, counted, at most once a minute (a double click
   asks once), never while the limit is reached; the page then says so and shows the versions of the last check. An
-  answered check by hand also counts as the check of that night.
+  answered check by hand **after** the time of the nightly check counts as that night's check (a failed nightly check is
+  then not tried again); one **before** it does not: the cron job still asks at its time, e.g. at 04:47 after a check by
+  hand at 23:00 – the automatic update gets the freshest list.
 - **The update hook** (`POST /system/hooks/update`, used by deployment pipelines) **always asks** (since 0.47.2; before at
   most once a minute) – one request, counted –, so a release published a minute ago is found even if the cron job asked
   just before. Only a reached limit of GitHub stops it; then it uses the list of the last check and its answer says so

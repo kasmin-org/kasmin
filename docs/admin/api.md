@@ -355,8 +355,8 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/camp-folder` (since 0.48; `events:read` and `health:read`) – the camp folder as PDF, one page per
   participant; `?person=<id>` only that participant's page. Logged as `camp_folder.exported`. The whole camp needs 256 MB of PHP
   memory: where the server cannot give them, `503` with `"error": "memory_limit"`, `"memory_limit_mb"`, `"needed_mb": 256` and
-  `"docs"` ([why](hosting.md#the-camp-folder-needs-256-mb)). Not offered over MCP (a PDF with health data; the rows are in the
-  confidential lists).
+  `"docs"` ([why](hosting.md#the-camp-folder-needs-256-mb)). Not offered over MCP until 0.52 (a PDF with health data; from 0.52
+  every file is offered over MCP); until then the rows are in the confidential lists.
 
 ### Groups
 

@@ -369,8 +369,8 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/camp-folder` (seit 0.48; `events:read` und `health:read`) – die Lagermappe als PDF, eine Seite je
   Teilnehmer:in; `?person=<id>` nur die Seite dieser Person. Im Protokoll als `camp_folder.exported`. Das ganze Lager braucht
   256 MB PHP-Speicher: Wo der Server sie nicht geben kann, `503` mit `"error": "memory_limit"`, `"memory_limit_mb"`,
-  `"needed_mb": 256` und `"docs"` ([warum](hosting.md#die-lagermappe-braucht-256-mb)). Nicht über MCP (ein PDF mit
-  Gesundheitsdaten; die Zeilen stehen in den vertraulichen Listen).
+  `"needed_mb": 256` und `"docs"` ([warum](hosting.md#die-lagermappe-braucht-256-mb)). Bis 0.52 nicht über MCP (ein PDF
+  mit Gesundheitsdaten; ab 0.52 gibt es alle Dateien über MCP); bis dahin stehen die Zeilen in den vertraulichen Listen.
 
 ### Gruppen
 

@@ -17,8 +17,8 @@ keine Bedingung.
 >   passt in 128 MB, automatisch getestet)
 > - **`max_execution_time` 30 Sekunden** – lange Aufgaben (Importe, Nummern, die Mail-Warteschlange) arbeiten in Blöcken zu
 >   20 Sekunden
-> - **MariaDB 10.11 oder MySQL 8.0** oder neuer mit **InnoDB** (der Standard beider; die Installer lehnen einen Server ohne
->   InnoDB ab)
+> - **MariaDB 10.11 oder MySQL 8.4** oder neuer mit **InnoDB** (der Standard beider; die Installer lehnen einen älteren
+>   Server und einen Server ohne InnoDB ab – [warum](hosting.md#datenbank-versionen-seit-0462))
 > - ein **Cronjob – Pflicht**: alle 5 Minuten (jede Minute ist schneller), als Befehl oder als Webadresse
 > - **JavaScript** im Browser für die Verwaltung (das Portal und die öffentlichen Formulare funktionieren ohne)
 >
@@ -29,13 +29,19 @@ keine Bedingung.
 
 1. Legen Sie in der Verwaltungsoberfläche Ihres Hostings eine leere MariaDB-/MySQL-Datenbank an.
 2. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter und laden Sie die Datei auf Ihren Webspace hoch.
-3. Öffnen Sie sie im Browser. Sie zeigt, wo der Zugangscode liegt: in der Datei `kasmin-setup-code.txt` neben dem Skript
-   (lesen Sie sie über FTP). So kann nur installieren, wer Zugriff auf den Webspace hat.
+3. Öffnen Sie sie im Browser. Sie fragt nach einem **Zugangscode**, den sie in die Datei `kasmin-setup-code.php` neben dem
+   Skript geschrieben hat: Lesen Sie ihn über FTP oder den Dateimanager Ihres Hostings. So kann nur installieren, wer
+   Zugriff auf den Webspace hat. Siehe [Der Zugangscode](#der-zugangscode-des-setup-skripts) unten.
 4. Wählen Sie eine Version (die letzten 10 Versionen werden mit Datum und Änderungen angeführt) – oder, nur zum Testen, haken Sie den
    *Entwicklungsmodus* an und wählen Sie einen Branch.
-5. Geben Sie das Zielverzeichnis und die Daten der Datenbank ein. Das Skript lädt das Paket herunter, **prüft seine SHA-256-Prüfsumme**,
-   entpackt es und schreibt die Konfigurationsdatei `.env`.
-6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis und öffnen Sie `/install`:
+5. Geben Sie das Zielverzeichnis und die Daten der Datenbank ein. Das Skript prüft die Datenbank (InnoDB, **MariaDB 10.11
+   oder MySQL 8.4** oder neuer), lädt das Paket **nur über HTTPS und nur aus den Versionen von Kasmin auf GitHub**
+   herunter, **prüft seine SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert), entpackt es und schreibt
+   die Konfigurationsdatei `.env`. Am Ende zeigt es eine Adresse wie `https://lager.example.org/install?token=3f9c…` –
+   **notieren Sie sie**: Sie enthält das [Einmal-Token](#das-einmal-token-von-install) des nächsten Schritts.
+6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis (siehe
+   [Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public), falls Ihr Hosting das nicht kann) und
+   öffnen Sie die Adresse mit dem Token:
    Name der Organisation, **Sprache** (Deutsch oder Englisch – die eine Sprache der Installation, siehe
    [System](system.md#sprache)), die [**Vorlage**](#vorlagen) (*Kinder- und Jugendlager* oder *Verein ohne Kinder*),
    **Standardinhalte** in dieser Sprache (oder keine – nicht empfohlen), ob die [**Buchhaltung**](#buchhaltung) verwendet wird –
@@ -50,6 +56,50 @@ keine Bedingung.
    Schlüssel sichern*). Er ist in keinem Backup enthalten; ohne ihn lassen sich Sicherheitsblätter und IBANs nach dem
    Verlust des Servers nicht mehr lesen – siehe [System → Schlüssel sichern](system.md#schlüssel-sichern). Kasmin
    erinnert die Administrator:innen, bis es erledigt ist.
+
+### Der Zugangscode des Setup-Skripts
+
+Seit 0.46.2 steht der Code in einer **PHP-Datei** (`kasmin-setup-code.php`), die gleich an ihrem Anfang endet: Ruft jemand
+sie im Browser auf, führt der Webserver sie aus und zeigt **nichts**. Über FTP gelesen sieht sie so aus:
+
+```
+<?php exit; /* Kasmin set-up – this file shows nothing in the browser. Read it via FTP.
+Access code: K7QD-M3XA-9PWR
+Wrong codes: 0 (after 5 the set-up is locked; delete this file for a new code)
+*/
+```
+
+- Groß- und Kleinschreibung und die Bindestriche spielen beim Eintippen keine Rolle.
+- **Nach 5 falschen Codes** ist das Skript gesperrt – für alle, auch mit dem richtigen Code. Löschen Sie
+  `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen Code. Ein richtiger Code setzt den
+  Zähler auf 0 zurück.
+- Ältere Versionen schrieben den Code in `kasmin-setup-code.txt`, eine Datei, die der Webserver jeder Person auslieferte,
+  die danach fragte. Das Skript löscht eine solche Datei, wenn es startet.
+- *Dieses Setup-Skript danach löschen* (standardmäßig angehakt) löscht das Skript und die Code-Datei, sobald Kasmin
+  entpackt ist.
+
+Warum: Der Code ist der einzige Schutz des Skripts. Mit ihm könnte eine fremde Person Kasmin in einen Ordner Ihres
+Webspace entpacken, mit **ihrer eigenen** Datenbank – eine Installation, die sie steuert, unter der Adresse Ihrer
+Organisation.
+
+### Das Einmal-Token von /install
+
+Zwischen dem Entpacken und dem Installieren gibt es die Konfiguration mit dem Datenbankzugang schon. Ohne Schutz könnte
+jede Person, die in dieser Zeit die Adresse `/install` findet (Scanner suchen danach), die Organisation anlegen und sich
+selbst zur ersten Administratorin oder zum ersten Administrator machen. Seit 0.46.2 braucht `/install` deshalb ein
+**Einmal-Token**:
+
+| Wie Kasmin entpackt wurde | Wo das Token steht |
+|---|---|
+| Setup-Skript im Browser | die Adresse, die es am Ende zeigt (`…/install?token=…`); auch `KASMIN_INSTALL_TOKEN` in der Datei `.env` des Zielverzeichnisses (FTP) |
+| Setup-Skript auf der Kommandozeile | die letzte Zeile seiner Ausgabe; auch in `.env` |
+| ZIP von Hand hochgeladen, ohne das Skript | Kasmin schreibt beim ersten Aufruf von `/install` eines in `storage/app/private/install-token.txt` – lesen Sie es über FTP oder den Dateimanager Ihres Hostings |
+| Docker | das Protokoll des Containers: `docker logs kasmin` zeigt `Not installed yet: open https://…/install?token=…`; oder setzen Sie die Variable `KASMIN_INSTALL_TOKEN` selbst |
+
+Ohne Token zeigt `/install` eine Seite, die erklärt, wo es steht, mit einem Feld zum Eintippen (Antwort `403`). Mit dem
+richtigen Token öffnet sich das Formular; das Token gilt, bis die Installation fertig ist, danach ist `/install` für immer
+geschlossen (es leitet nur noch auf die Startseite um) und die Datei `install-token.txt` wird gelöscht. Für all das ist
+keine Shell nötig.
 
 ## Mit Docker
 
@@ -73,7 +123,11 @@ ihn ohne Frage (für Skripte). Ein Skript ohne Terminal, das die Option nicht mi
 Administratorin oder ein Administrator bestätigt den Haftungsausschluss auf der Systemseite (*Über Kasmin*).
 
 `php kasmin-setup.php --list` zeigt die Versionen, `--list-branches` die Entwicklungs-Builds, `--release=v0.1.0` oder
-`--branch=develop` wählt eine aus, `--source=file.zip` installiert ein lokales Paket (das verwenden die CI-Tests).
+`--branch=develop` wählt eine aus, `--source=file.zip` installiert ein lokales Paket (das verwenden die CI-Tests). Ein
+lokales Paket braucht seine Prüfsumme: die Datei `file.zip.sha256` daneben oder `--sha256=` mit einer Datei, einer
+`https://`-Adresse oder der Prüfsumme selbst (64 Hexadezimalzeichen) – ohne sie lehnt das Skript es ab. Die Ausgabe endet
+mit der Adresse von `/install` samt [Einmal-Token](#das-einmal-token-von-install); `kasmin:install` auf der Kommandozeile
+braucht kein Token.
 
 Upgrades: siehe [upgrading.md](upgrading.md).
 

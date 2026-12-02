@@ -93,6 +93,32 @@ class DatabaseRestoreTest extends TestCase
         unlink($bad);
     }
 
+    public function test_a_backup_with_a_statement_kasmin_does_not_write_changes_nothing(): void
+    {
+        Person::factory()->create(['first_name' => 'Stays']);
+        $restore = app(DatabaseRestore::class);
+        $file = app(DatabaseBackup::class)->create('test');
+        $restore->check($file); // a real backup of this server passes
+        $lines = explode("\n", (string) gzdecode((string) file_get_contents($file)));
+        $bad = (string) tempnam(sys_get_temp_dir(), 'bad');
+        foreach (["GRANT ALL PRIVILEGES ON *.* TO 'kasmin'@'%';", 'CREATE TRIGGER `t` BEFORE INSERT ON `people` FOR EACH ROW SET NEW.first_name = 1;',
+            "SELECT 'x' INTO OUTFILE '/tmp/kasmin-restore-test.txt';", "INSERT INTO `people` (`first_name`) VALUES (LOAD_FILE('/etc/passwd'));"] as $statement) {
+            // Hidden in the middle of a complete backup: after the first table.
+            $prepared = $lines;
+            array_splice($prepared, 6, 0, [$statement]);
+            file_put_contents($bad, gzencode(implode("\n", $prepared)));
+            try {
+                $restore->restore($bad);
+                $this->fail('must be refused: '.$statement);
+            } catch (RuntimeException $e) {
+                $this->assertStringContainsString('is not one Kasmin writes. Nothing was changed.', $e->getMessage());
+            }
+            $this->assertTrue(Person::query()->where('first_name', 'Stays')->exists());
+        }
+        unlink($bad);
+        $this->assertFalse(collect(app(Backups::class)->all())->contains(fn (array $b) => str_contains($b['name'], 'before-restore')), 'refused before anything was done');
+    }
+
     public function test_an_administrator_restores_in_the_browser_and_has_to_log_in_again(): void
     {
         $admin = $this->admin();

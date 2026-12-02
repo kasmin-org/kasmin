@@ -20,8 +20,8 @@ use ZipArchive;
  * Self-update for installations on plain web hosting (UP01). Not available in Docker (UP02).
  *
  * 1. precheck(): requirements of the target version (PHP, extensions, functions, writable directories, disk space)
- * 2. run(): download with SHA-256 check, database and code backup, replace the files (rollback on error)
- * 3. finish(): runs in a new request with the new code – database migrations via kasmin:upgrade
+ * 2. run(): download with SHA-256 check, database and code backup, replace the files (rollback on error), empty OPcache
+ * 3. finish(): runs in a new request with the new code – OPcache emptied once more, database migrations via kasmin:upgrade
  */
 class Updater
 {
@@ -58,6 +58,12 @@ class Updater
         }
         $free = @disk_free_space(base_path());
         $checks[] = ['label' => 'free disk space >= 400 MB', 'ok' => $free === false || $free >= self::MIN_FREE_BYTES];
+        // 0.46.2: the database server the target version needs (requirements.json of newer releases names it).
+        $server = app(DatabaseServer::class)->detect();
+        if ($server !== null && $target['database'] !== []) {
+            $minimum = $target['database'][strtolower($server['kind'])] ?? null;
+            $checks[] = ['label' => $server['kind'].' '.$server['version'].' >= '.($minimum ?? '?'), 'ok' => $minimum === null || version_compare($server['version'], $minimum, '>=')];
+        }
         $checks[] = ['label' => 'not running in Docker', 'ok' => $this->available()];
         $checks[] = ['label' => 'release package available', 'ok' => ($release['zip'] ?? null) !== null && ($release['sha256'] ?? null) !== null];
 
@@ -130,9 +136,13 @@ class Updater
                     copy($staging.'/'.$path, $target);
                 }
             }
+            // P02 (0.46.2): the .htaccess of the folder of Kasmin – written when it is missing, replaced only when Kasmin wrote it.
+            WebProtection::replaceRoot($staging.'/.htaccess', base_path('.htaccess'));
             foreach (glob(base_path('bootstrap/cache/*.php')) ?: [] as $cached) {
                 @unlink($cached);
             }
+            // P06 (0.46.2): no compiled code of the old version keeps running next to the new files.
+            Opcache::reset();
         } catch (Throwable $e) {
             $this->restoreCode($backup);
             throw new RuntimeException((string) __('system.update.rolled_back', ['error' => $e->getMessage()]));
@@ -157,24 +167,26 @@ class Updater
             return false;
         }
         @unlink($file);
+        Opcache::reset(); // another PHP process may have compiled old files in the meantime (P06)
 
         return Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
     }
 
     /**
      * @param  array<string, mixed>|null  $release
-     * @return array{php: string, extensions: list<string>}
+     * @return array{php: string, extensions: list<string>, database: array<string, string>}
      */
     private function targetRequirements(?array $release): array
     {
-        $fallback = ['php' => Requirements::MIN_PHP, 'extensions' => Requirements::EXTENSIONS];
+        $fallback = ['php' => Requirements::MIN_PHP, 'extensions' => Requirements::EXTENSIONS, 'database' => []];
         if (empty($release['requirements'])) {
             return $fallback;
         }
         try {
             $data = Http::timeout(15)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['requirements'])->throw()->json();
 
-            return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map('strval', (array) ($data['extensions'] ?? $fallback['extensions'])))];
+            return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map('strval', (array) ($data['extensions'] ?? $fallback['extensions']))),
+                'database' => array_map('strval', array_filter((array) ($data['database'] ?? []), 'is_scalar'))];
         } catch (Throwable) {
             return $fallback;
         }

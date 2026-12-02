@@ -70,7 +70,16 @@ class SystemStatus
             'status' => $this->php->isUnsupported() ? 'error' : ($this->php->isLowestSupported() ? 'warning' : 'ok'),
             'detail' => $eol ? __('system.status.php_eol', ['date' => $eol->isoFormat('LL')]) : __('system.status.php_unknown'),
         ];
-        foreach ($this->requirements->check() as $req) {
+        // P20 (0.46.2): error pages with details show data of people (and the SQL of database errors) to anybody – in
+        // production, and wherever the installation is not only reachable on this computer (a copied .env.example says local).
+        if (config('app.debug') && (app()->isProduction() || ! in_array(parse_url((string) config('app.url'), PHP_URL_HOST), ['localhost', '127.0.0.1', '::1', '[::1]'], true))) {
+            $checks[] = ['key' => 'debug', 'label' => __('system.debug.label'), 'status' => 'warning', 'detail' => __('system.debug.on'), 'url' => self::docsUrl('admin/system')];
+        }
+        // P08 (0.46.2): in production one log file per day and only warnings and errors.
+        if (app()->isProduction() && ($problem = self::logProblem()) !== null) {
+            $checks[] = ['key' => 'log', 'label' => __('system.log.label'), 'status' => 'warning', 'detail' => __('system.log.'.$problem), 'url' => self::docsUrl('admin/system')];
+        }
+        foreach ($this->requirements->check(databaseVersion: false) as $req) {
             if (! $req['ok']) {
                 $checks[] = ['key' => 'requirement', 'label' => $req['label'], 'status' => 'error', 'detail' => __('system.status.missing')];
             }
@@ -79,7 +88,7 @@ class SystemStatus
         $missing = collect($items)->where('ok', false);
         $checks[] = [
             'key' => 'requirements', 'label' => __('system.status.requirements'), 'items' => $items, 'url' => self::docsUrl('admin/hosting'),
-            'status' => $this->requirements->passes() ? ($missing->isNotEmpty() ? 'warning' : 'ok') : 'error',
+            'status' => $this->requirements->passes(databaseVersion: false) ? ($missing->isNotEmpty() ? 'warning' : 'ok') : 'error',
             'detail' => $missing->isEmpty() ? __('system.requirements.all', ['count' => count($items)]) : __('system.requirements.some', ['names' => $missing->pluck('name')->implode(', ')]),
         ];
         $memory = Requirements::memoryLimitMb();
@@ -88,6 +97,22 @@ class SystemStatus
             'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('admin/hosting'), 'status' => $memoryStatus,
             'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::MEMORY_MB, 'recommended' => Requirements::RECOMMENDED_MEMORY_MB])
                 .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_fixed'),
+        ];
+        // P02 (0.46.2): files outside public/ must never be delivered (the domain points to the wrong folder).
+        $exposed = app(WebProtection::class)->exposed();
+        if ($exposed !== null) {
+            $checks[] = [
+                'key' => 'web_protection', 'label' => __('system.web_protection.label'), 'status' => $exposed === [] ? 'ok' : 'error', 'url' => self::docsUrl('admin/hosting'),
+                'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.exposed', ['files' => implode(', ', $exposed)]),
+            ];
+        }
+        // P06 (0.46.2): OPcache, and whether the server notices changed files by itself (Kasmin empties it after an update).
+        $opcache = Opcache::status();
+        $checks[] = [
+            'key' => 'opcache', 'label' => 'OPcache', 'status' => $opcache['enabled'] ? 'ok' : 'info', 'url' => self::docsUrl('admin/upgrading'),
+            'detail' => ! $opcache['enabled'] ? __('system.opcache.off') : ($opcache['validate_timestamps']
+                ? __('system.opcache.on', ['seconds' => $opcache['revalidate_freq']]) : __('system.opcache.no_check'))
+                .' '.__(Opcache::available() ? 'system.opcache.reset' : 'system.opcache.no_reset'),
         ];
         $last = $this->lastSchedulerRun();
         $checks[] = [
@@ -98,6 +123,14 @@ class SystemStatus
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
         $checks[] = ['key' => 'database', 'label' => __('system.status.database'), 'status' => $this->schema->status(fresh: true) === SchemaStatus::Ok ? 'ok' : 'error', 'detail' => self::databaseVersion().' · '.__('system.schema.versions', ['code' => $this->schema->codeVersion(), 'database' => $this->schema->databaseVersion() ?? '–'])];
+        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer; an older server keeps working, but is no longer supported.
+        $server = app(DatabaseServer::class)->detect();
+        if ($server !== null && ! DatabaseServer::isSupported($server)) {
+            $checks[] = [
+                'key' => 'database_version', 'label' => __('system.database_version.label'), 'status' => 'warning', 'url' => self::docsUrl('admin/hosting'),
+                'detail' => __('system.database_version.old', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => DatabaseServer::MIN_MARIADB, 'mysql' => DatabaseServer::MIN_MYSQL]),
+            ];
+        }
         // R26: every table InnoDB (MariaDB/MySQL only; SQLite has no engines).
         $other = app(DatabaseEngine::class)->tablesNotInnoDb();
         if ($other !== null) {
@@ -179,6 +212,18 @@ class SystemStatus
                 url('/admin/system').'#key-backup');
         }
 
+        // P02 (0.46.2): files that the web server delivers although it must not.
+        $exposed = app(WebProtection::class)->exposed();
+        if ($exposed !== null && $exposed !== []) {
+            $files = implode(', ', $exposed);
+            $notifications->raise('files_exposed', 'danger',
+                ['de' => (string) __('system.web_protection.notification_title', [], 'de'), 'en' => (string) __('system.web_protection.notification_title', [], 'en')],
+                ['de' => (string) __('system.web_protection.exposed', ['files' => $files], 'de'), 'en' => (string) __('system.web_protection.exposed', ['files' => $files], 'en')],
+                self::docsUrl('admin/hosting'));
+        } elseif ($exposed === []) {
+            $notifications->resolve('files_exposed');
+        }
+
         $other = app(DatabaseEngine::class)->tablesNotInnoDb();
         if ($other !== null && $other !== []) {
             $notifications->raise('database_engine', 'danger',
@@ -198,6 +243,23 @@ class SystemStatus
                 $latest['url']);
         }
         FieldLabels::notify($notifications); // R14
+    }
+
+    /** Why the log of a production installation is set up badly: "single" (one file that grows), "level" (more than warnings), or null. */
+    public static function logProblem(): ?string
+    {
+        $channel = (string) config('logging.default');
+        $channels = $channel === 'stack' ? (array) config('logging.channels.stack.channels') : [$channel];
+        if (in_array('single', $channels, true)) {
+            return 'single';
+        }
+        foreach ($channels as $name) {
+            if (in_array(strtolower((string) config('logging.channels.'.$name.'.level', 'debug')), ['debug', 'info', 'notice'], true)) {
+                return 'level';
+            }
+        }
+
+        return null;
     }
 
     /** @param  array<string, string>  $tables  table => engine */

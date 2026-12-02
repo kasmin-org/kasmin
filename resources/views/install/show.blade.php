@@ -22,6 +22,9 @@
     @unless ($innodb)
         <p class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-innodb-missing>{{ __('install.innodb_missing') }}</p>
     @endunless
+    @if ($databaseTooOld)
+        <p class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-database-too-old>{{ $databaseTooOld }}</p>
+    @endif
 
     @if ($errors->any())
         <div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">
@@ -31,6 +34,7 @@
 
     <form method="post" action="{{ url('/install') }}" class="space-y-4">
         @csrf
+        <input type="hidden" name="token" value="{{ session(\App\Support\Install\InstallToken::SESSION_KEY) }}">
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.organisation') }}</span>
             <input name="organisation" required maxlength="200" value="{{ old('organisation', $given['organisation'] ?? '') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">

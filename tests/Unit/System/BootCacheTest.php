@@ -22,6 +22,8 @@ class BootCacheTest extends TestCase
         $write(); // left over from a release without marker
         $this->assertTrue(BootCache::refresh($base));
         $this->assertFileDoesNotExist($stale);
+        // P02 (0.46.2): Composer creates vendor/ without the .htaccess that refuses it; a new version writes it.
+        $this->assertStringContainsString('Require all denied', (string) @file_get_contents($base.'/vendor/.htaccess'));
 
         $write();
         $this->assertFalse(BootCache::refresh($base), 'unchanged release keeps its cache');

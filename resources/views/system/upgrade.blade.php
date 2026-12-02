@@ -13,7 +13,7 @@
             <li>{{ __('system.upgrade.backup') }}</li>
             <li>{{ __('system.upgrade.wait') }}</li>
         </ul>
-        <form method="post" action="{{ route('system.upgrade.run') }}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent='{{ __('system.upgrade.running') }}'">
+        <form method="post" action="{{ route('system.upgrade.run') }}" onsubmit="this.querySelector('button').disabled=true;this.querySelector('button').textContent=@js(__('system.upgrade.running'))">
             @csrf
             <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white hover:bg-kasmin-700">{{ __($failed ? 'system.upgrade.again' : 'system.upgrade.start') }}</button>
         </form>

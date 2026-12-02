@@ -4,6 +4,7 @@ namespace App\Console\Commands;
 
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
+use App\Support\Install\InstallToken;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use App\Support\Settings;
@@ -43,7 +44,8 @@ class ContainerSetupCommand extends Command
             $email = EnvConfig::value('KASMIN_ADMIN_EMAIL');
             $organisation = EnvConfig::value('KASMIN_ORGANISATION');
             if ($email === null || $organisation === null) {
-                $this->line('[kasmin] Not installed yet: open /install in the browser, or set KASMIN_ORGANISATION and KASMIN_ADMIN_EMAIL.');
+                // 0.46.2: /install needs the one-time token; the log shows the address with it.
+                $this->line('[kasmin] Not installed yet: open '.rtrim((string) (EnvConfig::value('KASMIN_PUBLIC_URL') ?: config('app.url')), '/').'/install?token='.app(InstallToken::class)->expected().' in the browser, or set KASMIN_ORGANISATION and KASMIN_ADMIN_EMAIL.');
 
                 return self::SUCCESS;
             }

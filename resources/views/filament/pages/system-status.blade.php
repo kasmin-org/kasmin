@@ -54,7 +54,7 @@
                     <x-filament::button type="submit" color="gray" size="sm">{{ __('system.key_backup.send_code') }}</x-filament::button>
                 </form>
             @endif
-            <form method="post" action="{{ route('admin.system.key') }}" style="display:grid;gap:.6rem;max-width:30rem" x-data="{ how: '{{ old('how', 'file') }}' }" data-key-form>@csrf
+            <form method="post" action="{{ route('admin.system.key') }}" style="display:grid;gap:.6rem;max-width:30rem" x-data="{ how: @js((string) old('how', 'file')) }" data-key-form>@csrf
                 <fieldset>
                     <legend class="mb-1 font-medium">{{ __('system.key_backup.how') }}</legend>
                     <label class="flex items-start gap-2 py-1"><input type="radio" name="how" value="file" x-model="how" @disabled(! $keyBackup['canEncrypt']) class="mt-1"> <span>{{ __('system.key_backup.how_file_choice') }}@unless ($keyBackup['canEncrypt']) <span class="text-gray-500">({{ __('system.key_backup.no_sodium') }})</span>@endunless</span></label>

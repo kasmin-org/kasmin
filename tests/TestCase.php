@@ -24,6 +24,9 @@ use Illuminate\Testing\ParallelTesting;
 
 abstract class TestCase extends BaseTestCase
 {
+    /** The one-time token of the web installer in tests (0.46.2): requests to /install pass it. */
+    protected const INSTALL_TOKEN = 'test-install-token';
+
     /** The storage folder of this test process when the tests run in parallel (null: not yet prepared). */
     private static ?string $parallelStorage = null;
 
@@ -105,6 +108,7 @@ abstract class TestCase extends BaseTestCase
         ApiContext::set(null);
         Settings::flush();
         Webhooks::flush();
+        config(['kasmin.install_token' => self::INSTALL_TOKEN]);
     }
 
     /**

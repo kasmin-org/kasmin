@@ -135,10 +135,10 @@ class InstallationTemplatesTest extends TestCase
     public function test_the_web_installer_asks_for_the_template(): void
     {
         $this->withoutMiddleware(ThrottleRequests::class); // the limit of the installer is kept in a file before installing
-        $this->get('/install?lang=en')->assertOk()->assertSee('Club without children')->assertSee('Children\'s and youth camp');
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Club without children')->assertSee('Children\'s and youth camp');
         $data = ['organisation' => 'Example Club', 'locale' => 'en', 'defaults' => 'en', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1'];
-        $this->post('/install', $data + ['template' => 'school'])->assertSessionHasErrors('template');
-        $this->post('/install', $data + ['template' => 'club'])->assertOk()->assertSee('Kasmin is installed');
+        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $data + ['template' => 'school'])->assertSessionHasErrors('template');
+        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $data + ['template' => 'club'])->assertOk()->assertSee('Kasmin is installed');
         $this->assertSame('club', DB::table('system_meta')->where('key', 'installed_template')->value('value'));
         $this->assertSame('0', DB::table('system_meta')->where('key', 'use_children')->value('value'));
     }

@@ -11,6 +11,7 @@ use App\Support\Backup\DatabaseRestore;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
 use App\Support\Mail\MailDns;
+use App\Support\System\DatabaseServer;
 use App\Support\System\Docs;
 use App\Support\System\PhpSupport;
 use App\Support\System\Releases;
@@ -49,6 +50,28 @@ class SystemStatusTest extends TestCase
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', $role)->value('id')]);
 
         return self::loginAddress($person->id, $email);
+    }
+
+    public function test_an_old_database_server_is_a_warning_on_an_existing_installation(): void
+    {
+        $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'database_version'));
+        $this->app->instance(DatabaseServer::class, new class extends DatabaseServer
+        {
+            /** @return array{kind: string, version: string} */
+            public function detect(): array
+            {
+                return ['kind' => 'MariaDB', 'version' => '10.6.28'];
+            }
+        });
+        $checks = app(SystemStatus::class)->checks();
+        $check = collect($checks)->firstWhere('key', 'database_version');
+        $this->assertSame('warning', $check['status'] ?? null);
+        $this->assertStringContainsString('MariaDB 10.6.28 is no longer supported: Kasmin needs MariaDB 10.11 or MySQL 8.4 or newer', (string) $check['detail']);
+        $this->assertStringEndsWith('/admin/hosting/', (string) $check['url']);
+        // Kasmin keeps working: the requirements of the installation are not failed for it.
+        $this->assertNull(collect($checks)->firstWhere('key', 'requirement'));
+        $this->assertTrue(app(Requirements::class)->passes(databaseVersion: false));
+        $this->assertFalse(app(Requirements::class)->passes());
     }
 
     public function test_lowest_php_version_and_new_release_are_detected(): void

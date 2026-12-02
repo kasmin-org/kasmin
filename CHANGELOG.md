@@ -42,6 +42,27 @@ Camp folder in the background (review 0.48 / 1A).
   own (rights, blocks, file name, notification). The letters endpoints, the page *To print* and its download never show a
   camp folder (`404`/`403`).
 
+<!-- package 02 cron-followups -->
+
+Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
+
+### Changed (package 02)
+
+- **The measured budget of a cron call is never below 20 s** (was 10 s). A hoster that stops calls before 20 s (or a
+  `max_execution_time` below 20 s that cannot be lifted) does not meet the minimum requirement of 30 s: the system status shows
+  a red line *Cron job: the hoster stops calls too early* with a text to forward to the hoster (address without the token), and
+  administrators get a system notification; both disappear when a later measurement finds 20 s or more.
+- **Only real stops start a new measurement.** A call gives signs of life while it works (every 10 s while a task runs as its
+  own PHP command, and whenever a task in the call asks for its remaining budget); a call counts as stopped by the hoster only
+  when its budget has ended and it was silent for 90 s. A long single task no longer triggers a measurement.
+
+### Added (package 02)
+
+- **Wrong PHP for the command line detected.** Once a day (and when its path or the PHP of the call changes) the cron call asks
+  the `php` it would start for its kind and version; another version than the call itself, `php-cgi` or no answer → the tasks
+  run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
+  fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP.
+
 ## [0.48.0] - 2026-12-02
 
 Cron, import, memory: decisions of the review of 0.45 (1A, 2B, 5, 7A, 11B, 13B, 14B) and of 0.47.2 (1B, 5B, 6B).

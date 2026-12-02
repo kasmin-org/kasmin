@@ -215,15 +215,17 @@ the web server or PHP-FPM stop a request by the clock. So Kasmin measures it:
 1. Once a day, in the first **quiet** call (no mails, imports, numbers or PDFs in the background waiting – otherwise the next day), the call
    goes on after its tasks and **only waits**, without any load on the server, noting the time **every second**.
 2. If the hoster stops it, the next call reads the last time noted: **that is how long a call may run**. The budget is that time
-   **minus 10 %, rounded down** to whole seconds – but never less than **10 seconds**: a probe that something else ended just
-   after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a second or two until the next
-   measurement.
+   **minus 10 %, rounded down** to whole seconds – but never less than **20 seconds** (since 0.51; before: 10): a probe that
+   something else ended just after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a few
+   seconds until the next measurement. A hoster that really stops calls before 20 seconds does not meet the minimum
+   requirements (30 seconds per request): the system status shows it in red ([below](#a-hoster-that-stops-calls-before-20-seconds)).
 3. The waiting stops by itself at the **cap: 80 % of the time between two calls** (Kasmin sees it from the calls), never more than
    5 minutes – so a call always ends before the next one starts. If the hoster lets it wait until then, the cap is the budget.
 4. Until the first measurement the budget is **25 seconds**. Where PHP's own `max_execution_time` cannot be lifted
    (`set_time_limit()` switched off), the budget also stays 10 % below it.
 5. Measured again: every day; **at once** when a call ended without finishing (the hoster stopped it unexpectedly – its mark was
-   still there; not if the last measurement is younger than an hour); and when an administrator clicks **Measure now** on the
+   still there and it gave no sign of life for 90 seconds, [see below](#only-real-stops-count); not if the last measurement is
+   younger than an hour); and when an administrator clicks **Measure now** on the
    system page (with the next call, also when it is not quiet). Every measurement waits until Kasmin has seen four calls and
    knows the time between them – otherwise the cap would not be known. Only **one** measurement runs at a time: calls that
    overlap it (a second cron service, a service that asks again after its own timeout) do not start another one.
@@ -245,6 +247,42 @@ sentences of the table), the time between the calls and the cap, `max_execution_
 run (below), the last ten measurements and the button **Measure now** (administrators). Every change of the budget is written
 to the audit log (category System), with the measurement it comes from.
 
+#### Only real stops count
+
+Every call leaves a mark while it runs and removes it at its end. A mark that is still there long after its budget means: the
+hoster (or PHP, or the memory) stopped the call in the middle. Up to 0.50 a call that was simply busy – one task that took
+longer than the budget plus 90 seconds, for example a large import block on a slow server – looked the same and started a new
+measurement. Since 0.51 a working call gives **signs of life**: every 10 seconds while a task runs as its own PHP command, and
+whenever a task in the call itself asks how much of its budget is left (between its blocks). A call counts as stopped only when
+its budget has ended **and** its last sign of life is older than 90 seconds.
+
+```
+  call A starts 10:00:00, budget 29 s ── task "import" runs as its own command ──────────────► ends 10:04:10
+           marks: alive 10:00:10, 10:00:20, … 10:04:00                                          mark removed
+  call B   10:05:00 ── A's mark is gone: nothing to do
+  call B'  10:02:00 (while A still works) ── A's budget is over, but A was alive at 10:01:50 → A is busy, not stopped
+
+  call C starts 11:00:00 ── the hoster kills it at 11:00:31 (no more signs of life after 11:00:30)
+  call D   11:05:00 ── C's budget ended 11:00:29, last sign of life 11:00:30 + 90 s < 11:05:00 → stopped: measure again
+```
+
+#### A hoster that stops calls before 20 seconds
+
+The minimum requirement is 30 seconds per request. If the measurement finds that the hoster stops a call of the cron job
+**before 20 seconds** (or PHP's `max_execution_time` is below 20 seconds and cannot be lifted), Kasmin still works with a budget
+of 20 seconds – a smaller one would hardly let a task start –, but such calls are often stopped in the middle of their work, and
+mails, imports and PDFs only go on in very small steps. The system status then shows a red line **Cron job: the hoster stops
+calls too early**, and every administrator gets a system notification (bell and mail). Both contain a text to forward to the
+hoster, for example:
+
+> Hello, our web application Kasmin calls the address https://camp.example.org/system/cron every 5 minutes as a cron job (HTTP
+> GET). The server stops these requests after about 14 seconds. The application requires at least 30 seconds per request
+> (max_execution_time of PHP and the time limit of the web server or of PHP-FPM, e.g. request_terminate_timeout). Could you
+> please raise the limit for this address to at least 30 seconds, or tell us which package offers it? Thank you.
+
+The address in the text never contains the token. When a later measurement finds 20 seconds or more, the line disappears and the
+notification is resolved.
+
 ### With or without `proc_open()`
 
 Where PHP may start processes – the function `proc_open()` and a PHP for the command line –, every command runs as **its own
@@ -256,6 +294,18 @@ and 100 mails waiting, budget 20 s – the call took 20.3 s and 36 MB. The syste
 `KASMIN_CRON_MODE=in_process` in `.env` chooses the second way on purpose. In the call itself, a task that fails does not stop
 the others (a transaction it left open is rolled back), and once **half of `memory_limit`** is used, the tasks after the first
 wait for the next call, which starts with them in fresh memory.
+
+**The wrong PHP for the command line (since 0.51).** To start a command, Kasmin needs the PHP for the command line. In a web
+request PHP does not know its own command-line program and takes the first `php` it finds on the server – at some hosters an
+old version (PHP 7.4 next to the PHP 8.3 of the domain) or `php-cgi`. Up to 0.50 every task then failed, and the cron job
+looked fine. Since 0.51 Kasmin asks that `php` once a day (and whenever its path or the PHP of the domain changes) for its kind
+and version: it must be the PHP **for the command line** (`cli`) with the **same major and minor version** as the call itself.
+If not, or if it does not answer within 15 seconds, the tasks run in the call itself (as without `proc_open()`), and the system
+status shows a yellow line **Cron job: PHP for the command line**, for example: "The PHP for the command line that the server
+finds (/usr/bin/php) is PHP 7.4 (cgi-fcgi), not PHP 8.3 for the command line like the call itself …". The fix: ask the hoster
+for the path of the right PHP (often `/usr/bin/php8.3` or `/usr/local/bin/php83`) and enter it in `.env` as
+`PHP_BINARY=/usr/bin/php8.3`; the next check (at the latest a day later, at once when the path changed) finds it, and the
+commands run as their own processes again.
 
 ### Web address or command line
 

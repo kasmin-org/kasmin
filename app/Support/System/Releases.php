@@ -14,6 +14,15 @@ class Releases
 {
     public const REPOSITORY = 'kasmin-org/kasmin';
 
+    /**
+     * Packages, checksums and requirements are only taken from the releases of the Kasmin repository, over HTTPS – the
+     * same rule as in the set-up script (P04, 0.46.2; the self-update since 0.46.3).
+     */
+    public const DOWNLOAD_PREFIX = 'https://github.com/'.self::REPOSITORY.'/releases/download/';
+
+    /** Guzzle options for downloads: redirects (GitHub sends the files from another host) only to HTTPS addresses. */
+    public const HTTPS_ONLY = ['allow_redirects' => ['max' => 5, 'protocols' => ['https'], 'strict' => true, 'referer' => false]];
+
     /** How many releases back the list for choosing a version reaches. */
     private const LISTED = 40;
 
@@ -95,11 +104,13 @@ class Releases
      */
     private static function present(array $r): array
     {
-        $assets = collect((array) ($r['assets'] ?? []));
+        $tag = (string) $r['tag_name'];
+        // Only files of this release in the Kasmin repository; anything else is left out, as if the release had no such file.
+        $assets = collect((array) ($r['assets'] ?? []))->filter(fn ($a) => is_array($a) && self::isDownload((string) ($a['browser_download_url'] ?? ''), $tag));
         $find = fn (string $suffix) => $assets->first(fn ($a) => str_ends_with((string) ($a['name'] ?? ''), $suffix))['browser_download_url'] ?? null;
 
         return [
-            'tag' => (string) $r['tag_name'],
+            'tag' => $tag,
             'version' => ltrim((string) $r['tag_name'], 'v'),
             'url' => (string) ($r['html_url'] ?? ''),
             'zip' => $find('.zip'),
@@ -107,6 +118,12 @@ class Releases
             'requirements' => $find('requirements.json'),
             'published_at' => $r['published_at'] ?? null,
         ];
+    }
+
+    /** Whether $url is a file of the release $tag of the Kasmin repository, over HTTPS. */
+    public static function isDownload(string $url, string $tag): bool
+    {
+        return $tag !== '' && ! str_contains($tag, '/') && str_starts_with($url, self::DOWNLOAD_PREFIX.$tag.'/') && ! str_contains($url, '..');
     }
 
     private static function plain(string $version): string

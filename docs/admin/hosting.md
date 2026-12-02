@@ -304,19 +304,28 @@ has a **second line of defence** for Apache (the web server of most shared hosti
 - `kasmin/.htaccess` passes every request to `public/` and refuses hidden files such as `.env` – if the domain points to
   `kasmin/`, Kasmin still works and nothing outside `public/` is delivered. Files that exist in `kasmin/.well-known/`
   (hosters put the challenge for renewing the HTTPS certificate there) are delivered as they are. Without the Apache module
-  `mod_rewrite` (which Kasmin needs anyway) the file refuses everything – also when the domain points to `public/` and the
-  hoster reads the `.htaccess` files of the folders above it.
+  `mod_rewrite` (which Kasmin needs anyway) the file refuses everything (Apache 2.4, and since 0.46.3 also the old Apache
+  2.2) – also when the domain points to `public/` and the hoster reads the `.htaccess` files of the folders above it.
 - `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
-  `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/`. Kasmin writes missing ones itself whenever a new
-  version arrives (also into `vendor/`, which Composer creates). An update replaces `kasmin/.htaccess` only while it
-  contains the line `kasmin-managed`: if your hoster needs lines of its own there (e.g. the PHP version), remove that line
-  and the update leaves the file alone.
+  `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/` – with `Require all denied` (Apache 2.4),
+  `Deny from all` (Apache 2.2) and, since 0.46.3, a rewrite rule that refuses everything (for OpenLiteSpeed, see below).
+  Whenever a new version arrives, Kasmin writes missing ones itself (also into `vendor/`, which Composer creates) and
+  replaces its own older ones – those with the line `kasmin-managed`, and those of 0.46.2. A file without that line is
+  never changed: if your hoster needs lines of its own in `kasmin/.htaccess` (e.g. the PHP version), remove the line and
+  neither the update nor Kasmin touches the file. If a folder cannot be written, Kasmin skips it without an error; the
+  check of the system status below still shows what is delivered.
+- **LiteSpeed and OpenLiteSpeed** (many shared hosters, CyberPanel): LiteSpeed reads `.htaccess` files like Apache.
+  **OpenLiteSpeed** reads only the rewrite rules of `.htaccess` files, and only when *Auto Load from .htaccess* is switched
+  on for the site (CyberPanel switches it on). Then `kasmin/.htaccess` works as described, and the files in the other
+  folders refuse everything with their rewrite rule. Tested with OpenLiteSpeed 1.9: with the option switched off, `.env`
+  and `storage/` were delivered – then the domain must point to `public/`.
 - **nginx ignores `.htaccess` files.** There the domain must point to `public/`, or the configuration must refuse the
   rest, for example `location ~ ^/(?!public/) { deny all; }` when the root is the folder of Kasmin.
 
 **The system status checks it** (*Files outside public/*): about once an hour Kasmin asks its own address for
 `/.env`, `/composer.json`, `/vendor/composer/installed.json` and a test file it puts into `storage/` for the moment. If one
-of them comes back, the status shows an **error** and the administrators get a notification: *The web server delivers
+of them comes back – also after a redirect of the server itself, e.g. from `http://` to `https://` or to `www.` (since
+0.46.3; a redirect to another host is not followed) – the status shows an **error** and the administrators get a notification: *The web server delivers
 files that must never be public: /.env, /storage/…*. Then point the domain to `public/` at once and, because the key and
 the database password may have been read, create a new database password at your hoster (and put it into `.env`). The
 check is skipped in the official Docker image (it serves `public/` only) and for an address on the server itself

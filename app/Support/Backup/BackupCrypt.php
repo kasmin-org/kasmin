@@ -35,9 +35,10 @@ class BackupCrypt
         if ($cipher === false) {
             throw new RuntimeException('The backup could not be encrypted.');
         }
-        $body = 'Salted__'.$salt.$cipher;
+        // No copy of the encrypted data besides the result: a backup may take a good part of the 128 MB PHP may use.
+        $mac = self::mac($key, $salt, 'Salted__'.$salt, $cipher, 0);
 
-        return self::MAGIC.self::mac($key, $salt, $body)."\n".$body;
+        return self::MAGIC.$mac."\n".'Salted__'.$salt.$cipher;
     }
 
     /** Whether the bytes are an encrypted backup (of any version). */
@@ -50,18 +51,19 @@ class BackupCrypt
     public static function decrypt(string $data, string $passphrase): ?string
     {
         if (str_starts_with($data, self::MAGIC)) {
+            $start = strlen(self::MAGIC) + 65; // where "Salted__" begins
             $mac = substr($data, strlen(self::MAGIC), 64);
-            $body = substr($data, strlen(self::MAGIC) + 65);
-            if (strlen($body) < 32 || ! str_starts_with($body, 'Salted__') || $data[strlen(self::MAGIC) + 64] !== "\n") {
+            if (strlen($data) < $start + 32 || substr($data, $start, 8) !== 'Salted__' || $data[$start - 1] !== "\n") {
                 return null;
             }
-            $salt = substr($body, 8, 8);
+            $salt = substr($data, $start + 8, 8);
             [$key, $iv] = self::keys($passphrase, $salt, self::ROUNDS);
-            if (! hash_equals(self::mac($key, $salt, $body), $mac)) {
+            // The MAC over the file as it is, in parts: no copy of it (memory, see encrypt()).
+            if (! hash_equals(self::mac($key, $salt, '', $data, $start), $mac)) {
                 return null; // changed, or another passphrase
             }
 
-            return self::open(substr($body, 16), $key, $iv);
+            return self::open(substr($data, $start + 16), $key, $iv);
         }
         if (! str_starts_with($data, 'Salted__') || strlen($data) < 32) {
             return null;
@@ -78,9 +80,19 @@ class BackupCrypt
         return $plain === false || ! str_starts_with($plain, "\x1f\x8b") ? null : $plain; // a backup is a gzip file
     }
 
-    private static function mac(string $key, string $salt, string $body): string
+    /**
+     * HMAC-SHA256 over MAGIC, $head and $data from $offset on – the same as over MAGIC."Salted__".salt.cipher – fed in
+     * parts of 1 MB, so the data is never copied as a whole.
+     */
+    private static function mac(string $key, string $salt, string $head, string $data, int $offset): string
     {
-        return hash_hmac('sha256', self::MAGIC.$body, hash_hkdf('sha256', $key, 32, 'kasmin backup mac', $salt));
+        $context = hash_init('sha256', HASH_HMAC, hash_hkdf('sha256', $key, 32, 'kasmin backup mac', $salt));
+        hash_update($context, self::MAGIC.$head);
+        for ($length = strlen($data), $at = $offset; $at < $length; $at += 1048576) {
+            hash_update($context, substr($data, $at, 1048576));
+        }
+
+        return hash_final($context);
     }
 
     /**

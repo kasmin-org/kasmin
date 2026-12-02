@@ -332,6 +332,7 @@ return [
         'what_other' => 'booked on :account',
         'removed' => 'Payment of :date, :payer: removed (no payment of this account)',
         'returned' => 'Payment of :date, :payer: a payout that came back (in the booking back of the payout)',
+        'technical_error' => 'A technical error occurred (details without personal data in the log of the server).',
         'failed_title' => 'A booking failed',
         'not_booked' => 'Kasmin could not book :document in the accounting: :error The document itself is saved and waits. If the period of its date is missing, create it (Accounting → Settings → Periods → New period): Kasmin then books the waiting documents of its days at once. If the period is closed and the document belongs into it, reopen it and use “Book missing documents” on the same page. Kasmin also tries again every night.',
         'document' => [

@@ -76,6 +76,33 @@ class BackupsInTheBrowserTest extends TestCase
         $this->assertNull(BackupCrypt::decrypt($legacy, 'wrong'));
     }
 
+    /**
+     * Review after 0.46.2: the MAC was computed over a copy of the file, and the encrypted part was copied once more –
+     * three times the size of the backup on top of it, on servers with 128 MB for PHP. Now twice (the result and the
+     * encrypted or decrypted data), as before 0.46.2; a file made by 0.46.2 opens unchanged.
+     */
+    public function test_encrypting_and_opening_need_no_extra_copies_and_files_of_0_46_2_still_open(): void
+    {
+        $made0462 = base64_decode('S0FTTUlOLUJBQ0tVUC0yCmVkMjljYjdiNDE0MjI4NmNkNDhlNTRkMjFmMTJiMzU5ZDBhNzI1MWJhMDdhZmNmZDhkZjZmMjdjZmNjMTA1NWIKU2FsdGVkX19Plm7dgs+Xqr+NmfTF1bSg4XIh7/JfuI7Q7dxCWdybm+Y0lSWFA0wwYMQzzR4UbNyp7XFBtA+1PqPEeOD/HITWe25S6EsWxbQ=');
+        $this->assertSame("-- Kasmin database backup made by 0.46.2\n", gzdecode((string) BackupCrypt::decrypt($made0462, 'correct horse battery')));
+
+        $size = 8 * 1024 * 1024;
+        $gzip = "\x1f\x8b".random_bytes($size);
+        gc_collect_cycles();
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $encrypted = BackupCrypt::encrypt($gzip, 'correct horse battery');
+        $this->assertLessThan(2.3 * $size, memory_get_peak_usage() - $before, 'encrypt: the result and the encrypted data');
+
+        unset($gzip);
+        gc_collect_cycles();
+        memory_reset_peak_usage();
+        $before = memory_get_usage();
+        $plain = BackupCrypt::decrypt($encrypted, 'correct horse battery');
+        $this->assertLessThan(2.3 * $size, memory_get_peak_usage() - $before, 'decrypt: the encrypted part and the result');
+        $this->assertSame($size + 2, strlen((string) $plain));
+    }
+
     public function test_the_encrypted_part_can_be_opened_with_openssl(): void
     {
         $openssl = trim((string) shell_exec('command -v openssl'));

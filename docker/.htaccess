@@ -1,5 +1,10 @@
-# Kasmin (0.46.2): the web server delivers nothing from this folder – a second line of defence when the domain points
-# to the folder of Kasmin instead of its folder public/. See docs/admin/hosting.md.
+# Kasmin: the web server delivers nothing from this folder – a second line of defence when the domain points to the
+# folder of Kasmin instead of its folder public/. See docs/admin/hosting.md.
+# kasmin-managed: Kasmin replaces this file with a newer version as long as this line is in it.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule ^ - [F]
+</IfModule>
 <IfModule mod_authz_core.c>
     Require all denied
 </IfModule>

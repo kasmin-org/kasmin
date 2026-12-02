@@ -94,6 +94,48 @@ class WebProtectionTest extends TestCase
         }
     }
 
+    /**
+     * Review after 0.46.2, tested with OpenLiteSpeed 1.9 and Apache 2.4 and 2.2: OpenLiteSpeed reads only rewrite rules
+     * from .htaccess files – "Require all denied" alone delivered storage/ and vendor/ when the domain pointed to the
+     * folder of Kasmin and its .htaccess was missing or the hoster's own. Apache 2.2 without mod_rewrite delivered .env:
+     * the file of the folder of Kasmin had no "Deny from all". Kasmin replaces its own older files (MARKER, or a deny file of
+     * 0.46.2) when a new version arrives, keeps every other file, and skips a folder it cannot write.
+     */
+    public function test_the_files_work_on_openlitespeed_and_apache_2_2_and_older_ones_are_replaced(): void
+    {
+        $this->assertMatchesRegularExpression('#<IfModule mod_rewrite\.c>\s*RewriteEngine On\s*RewriteRule \^ - \[F\]\s*</IfModule>#', WebProtection::DENY);
+        $this->assertMatchesRegularExpression('#<IfModule !mod_rewrite\.c>.*<IfModule !mod_authz_core\.c>\s*Order deny,allow\s*Deny from all\s*</IfModule>\s*</IfModule>#s', WebProtection::ROOT);
+        $this->assertStringContainsString(WebProtection::MARKER, WebProtection::DENY);
+
+        $base = sys_get_temp_dir().'/kasmin-protect-'.Str::random(8);
+        foreach (['public', 'storage', 'vendor', 'config', 'lang'] as $dir) {
+            File::ensureDirectoryExists($base.'/'.$dir);
+        }
+        try {
+            $deny0462 = "# Kasmin (0.46.2): the web server delivers nothing from this folder – a second line of defence when the domain points\n# to the folder of Kasmin instead of its folder public/. See docs/admin/hosting.md.\n<IfModule mod_authz_core.c>\n    Require all denied\n</IfModule>\n";
+            file_put_contents($base.'/storage/.htaccess', $deny0462);
+            file_put_contents($base.'/vendor/.htaccess', "# kasmin-managed\nRequire all denied\n");
+            file_put_contents($base.'/config/.htaccess', "Require all denied\n"); // written by the hoster or the person
+            file_put_contents($base.'/.htaccess', "# Kasmin (0.46.2) …\n# kasmin-managed: an update replaces this file\n");
+            $this->assertSame(['.htaccess', 'lang/.htaccess', 'storage/.htaccess', 'vendor/.htaccess'], WebProtection::ensure($base));
+            $this->assertSame(WebProtection::DENY, file_get_contents($base.'/storage/.htaccess'));
+            $this->assertSame(WebProtection::ROOT, file_get_contents($base.'/.htaccess'));
+            $this->assertSame("Require all denied\n", file_get_contents($base.'/config/.htaccess'), 'not Kasmin\'s: kept');
+            $this->assertSame([], WebProtection::ensure($base), 'nothing twice');
+
+            // A folder that cannot be written: skipped without a warning.
+            unlink($base.'/lang/.htaccess');
+            chmod($base.'/lang', 0555);
+            if (! is_writable($base.'/lang')) { // as root everything can be written
+                $this->assertSame([], WebProtection::ensure($base));
+                $this->assertFileDoesNotExist($base.'/lang/.htaccess');
+            }
+        } finally {
+            @chmod($base.'/lang', 0755);
+            File::deleteDirectory($base);
+        }
+    }
+
     public function test_the_system_status_reports_files_the_web_server_delivers(): void
     {
         // The domain points to the folder of Kasmin and the .htaccess files do not work (nginx): everything is delivered.
@@ -127,6 +169,44 @@ class WebProtectionTest extends TestCase
         config(['app.url' => 'http://localhost:8000']);
         $this->assertNull(app(WebProtection::class)->exposed(fresh: true));
         $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'web_protection'));
+    }
+
+    /**
+     * Review after 0.46.2: with http:// in APP_URL most servers answer 301 to https://, and the check took the 301 as "not
+     * delivered" – a green status while /.env could be read over HTTPS. Redirects of the same host are followed now
+     * (also to or from "www."); a redirect to another host is not, and counts as not delivered.
+     */
+    public function test_a_redirect_to_https_is_followed(): void
+    {
+        config(['app.url' => 'http://camp.example.org']);
+        $requests = [];
+        Http::fake(function (Request $request) use (&$requests) {
+            $requests[] = $request->url();
+            $url = $request->url();
+            $path = (string) parse_url($url, PHP_URL_PATH);
+
+            return match (true) {
+                str_starts_with($url, 'http://camp.example.org/') => Http::response('', 301, ['Location' => 'https://www.camp.example.org'.$path]),
+                $url === 'https://www.camp.example.org/.env' => Http::response("APP_KEY=base64:xxx\n"),
+                $url === 'https://www.camp.example.org/composer.json' => Http::response('', 302, ['Location' => 'https://elsewhere.example.net/composer.json']),
+                default => Http::response('Not found', 404),
+            };
+        });
+        $this->assertSame(['/.env'], app(WebProtection::class)->exposed(fresh: true));
+        $this->assertContains('https://www.camp.example.org/.env', $requests);
+        $this->assertNotContains('https://elsewhere.example.net/composer.json', $requests, 'no other host');
+        $this->assertSame('error', collect(app(SystemStatus::class)->checks())->firstWhere('key', 'web_protection')['status'] ?? null);
+
+        // A redirect loop ends after three redirects.
+        Http::swap(new Factory);
+        $count = 0;
+        Http::fake(function () use (&$count) {
+            $count++;
+
+            return Http::response('', 301, ['Location' => '/again']);
+        });
+        $this->assertSame([], app(WebProtection::class)->exposed(fresh: true));
+        $this->assertSame(4 * 4, $count, 'four requests for each of the four files');
     }
 
     public function test_the_update_empties_opcache_and_the_status_shows_it(): void

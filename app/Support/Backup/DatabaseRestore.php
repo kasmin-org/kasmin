@@ -108,7 +108,8 @@ class DatabaseRestore
      * The check must read a statement exactly as the server does, otherwise a text can hide SQL from it (0.46.2 review):
      * only the SQL mode Kasmin writes is accepted (NO_BACKSLASH_ESCAPES or ANSI_QUOTES would change where a text ends),
      * texts in double quotes are texts as on the server, and a double quote, a comment or a second ENGINE outside of
-     * texts is refused – a backup of Kasmin contains none of them.
+     * texts is refused – a backup of Kasmin contains none of them. The engine is named once (the server takes the last
+     * one, also written as ENGINE 'CONNECT' or ENGINE `CONNECT`).
      */
     public static function allowed(string $statement): bool
     {
@@ -120,16 +121,19 @@ class DatabaseRestore
         }
         // Texts and quoted names are taken out, so that only keywords, types and numbers are checked.
         $bare = self::bare($statement);
-        // A comment or a text in double quotes: never written by Kasmin, and the way to hide SQL from this check.
-        if ($bare === null || preg_match('/["#]|\/\*|--/', $bare) === 1) {
+        // A comment or a text in double quotes: never written by Kasmin, and the way to hide SQL from this check. A NUL
+        // byte: the server may stop reading there.
+        if ($bare === null || preg_match('/["#\x00]|\/\*|--/', $bare) === 1) {
             return false;
         }
         if (preg_match('/^INSERT INTO '.$name.' \((?:`[^`]+`)(?:,`[^`]+`)*\) VALUES /', $statement) === 1) {
             return preg_match("/^INSERT INTO `` \(``(?:,``)*\) VALUES \((?:''|NULL)(?:,(?:''|NULL))*\);$/", $bare) === 1;
         }
         if (preg_match('/^CREATE TABLE '.$name.' \(/', $statement) === 1) {
+            // The engine exactly once: the server takes the last one, and it may be written without "=", in quotes or in
+            // backticks ("ENGINE=InnoDB ENGINE 'CONNECT'", review after 0.46.2).
             return preg_match('/\)\s*ENGINE=(InnoDB|MyISAM|Aria)\b[^;()]*;$/s', $bare) === 1
-                && preg_match_all('/\bENGINE\s*=/i', $bare) === 1
+                && preg_match_all('/\bENGINE\b/i', $bare) === 1
                 && preg_match('/\b(SELECT|DIRECTORY|CONNECTION|UNION|TABLESPACE|PARTITION|ENCRYPTION_KEY_ID|DEFINER|TRIGGER|PROCEDURE|FUNCTION|EVENT|LOAD_FILE)\b|;.*;/is', $bare) !== 1;
         }
 

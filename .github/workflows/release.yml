@@ -53,7 +53,7 @@ jobs:
       # Third-party actions in a job that may write releases are pinned to a commit (Dependabot updates the pin).
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", coverage: none }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - name: Determine version
         id: v

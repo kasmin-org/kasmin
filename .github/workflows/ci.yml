@@ -102,7 +102,7 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - name: Markdown lint (.markdownlint-cli2.jsonc)
         run: npx --yes markdownlint-cli2@0.24.1
@@ -157,7 +157,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - run: npm audit --audit-level=high
 
@@ -300,7 +300,7 @@ jobs:
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
       - name: Test database without durability
         run: php tests/ci/fast-database.php 127.0.0.1 3306 root
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - name: Build the package like a release
         run: |
@@ -410,7 +410,7 @@ jobs:
           php artisan kasmin:install --organisation="Old Camp" --locale=de --defaults=de --admin-name="Alex Admin" --admin-email=admin@example.org
           php artisan kasmin:demo --locale=de --families=8 --staff=4 --force
           git checkout -q -f "$new"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - name: Upgrade
         run: |
@@ -448,7 +448,7 @@ jobs:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_sqlite", coverage: none }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: "24" }
       - name: Install a demo instance
         run: |
@@ -564,7 +564,7 @@ jobs:
             -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
           for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
           docker exec -u www-data kasmin sh -c 'touch /tmp/kasmin.sqlite && php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium

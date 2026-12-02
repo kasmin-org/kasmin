@@ -122,7 +122,9 @@ class AutoUpdate
     /** @param  array<string, mixed>  $state */
     private function finish(array $state): string
     {
-        $env = app(EnvUpgrade::class)->apply(); // 0.47.1: also when the release has no migrations
+        // 0.47.1: also when the release has no migrations. Review after 0.47.1: the finish step that install() calls has
+        // changed .env already (keepReport()) – this run then finds nothing more, and the mail lacked what was changed.
+        $env = [...array_map('strval', (array) ($state['env_report'] ?? [])), ...app(EnvUpgrade::class)->apply()];
         if ($this->schema->status(fresh: true) === SchemaStatus::UpgradeRequired) {
             Artisan::call('kasmin:upgrade', ['--no-backup' => true]); // the backup was made before the files were replaced
         }
@@ -141,6 +143,23 @@ class AutoUpdate
         Audit::record('system.auto_updated', null, null, ['from' => $state['from'] ?? null, 'to' => $version], 'system');
 
         return 'done';
+    }
+
+    /**
+     * What the finish step of an automatic update changed in .env (Updater::finish(), in the request that install() calls),
+     * kept for the mail of finish() in the next run of the cron job. Nothing while no automatic update is being installed.
+     *
+     * @param  list<string>  $lines
+     */
+    public static function keepReport(array $lines): void
+    {
+        Settings::flush();
+        $state = (array) json_decode((string) Settings::get(self::STATE), true);
+        if ($lines === [] || ($state['installing'] ?? null) === null) {
+            return;
+        }
+        $state['env_report'] = [...array_map('strval', (array) ($state['env_report'] ?? [])), ...$lines];
+        Settings::set(self::STATE, (string) json_encode($state));
     }
 
     /** Section of the version in CHANGELOG.md, as simple HTML. */

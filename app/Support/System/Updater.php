@@ -186,6 +186,7 @@ class Updater
         @unlink($file);
         Opcache::reset(); // another PHP process may have compiled old files in the meantime (P06)
         $this->report = app(EnvUpgrade::class)->apply(); // 0.47.1: kasmin:upgrade does it as well, then there is nothing left
+        AutoUpdate::keepReport($this->report); // the page of this request is seen by nobody when the automatic update calls it
 
         return Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
     }

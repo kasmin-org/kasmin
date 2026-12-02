@@ -29,7 +29,7 @@ jobs:
     if: github.event_name == 'push' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # A stable release is the merge commit of its pull request on main: pushes to main and tags skip the tests
       # (ci.yml), so a tag on any other commit would publish code that no pull request tested. That commit also carries
       # the version (VERSION) and the date of the release in CHANGELOG.md. A pre-release (vX.Y.Z-suffix) may come from
@@ -53,7 +53,7 @@ jobs:
       # Third-party actions in a job that may write releases are pinned to a commit (Dependabot updates the pin).
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", coverage: none }
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - name: Determine version
         id: v

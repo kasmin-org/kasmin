@@ -55,7 +55,7 @@ jobs:
     outputs:
       docs_only: ${{ steps.classify.outputs.docs_only }}
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         # A pull request is checked out as its merge commit: depth 2 brings its first parent, the target branch.
         with: { fetch-depth: 2 }
       - name: Classify the changed files
@@ -101,8 +101,8 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - name: Markdown lint (.markdownlint-cli2.jsonc)
         run: npx --yes markdownlint-cli2@0.24.1
@@ -140,7 +140,7 @@ jobs:
     if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
       - run: composer validate --strict
@@ -156,8 +156,8 @@ jobs:
     if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - run: npm audit --audit-level=high
 
@@ -208,7 +208,7 @@ jobs:
       DB_PASSWORD: kasmin
       TEST_PROCESSES: "4"
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
@@ -235,7 +235,7 @@ jobs:
       - name: Run tests with coverage
         if: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' }}
         run: php artisan test --parallel --processes="$TEST_PROCESSES" --coverage-clover=coverage/clover.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' }}
         with: { name: coverage, path: coverage/clover.xml }
 
@@ -246,7 +246,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_sqlite", coverage: none }
       - run: composer install --no-interaction --prefer-dist
@@ -264,7 +264,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # The oldest PHP Kasmin supports: what small hosting packages often still run.
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_sqlite", coverage: none }
@@ -295,12 +295,12 @@ jobs:
         # In memory, without durability, as in the job "tests".
         options: --tmpfs /var/lib/mysql --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
       - name: Test database without durability
         run: php tests/ci/fast-database.php 127.0.0.1 3306 root
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - name: Build the package like a release
         run: |
@@ -391,7 +391,7 @@ jobs:
       DB_USERNAME: root
       DB_PASSWORD: root
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { fetch-depth: 0, fetch-tags: true }
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.4", extensions: "intl, zip, gd, bcmath, pdo_mysql, pdo_sqlite", coverage: none }
@@ -410,7 +410,7 @@ jobs:
           php artisan kasmin:install --organisation="Old Camp" --locale=de --defaults=de --admin-name="Alex Admin" --admin-email=admin@example.org
           php artisan kasmin:demo --locale=de --families=8 --staff=4 --force
           git checkout -q -f "$new"
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - name: Upgrade
         run: |
@@ -426,7 +426,7 @@ jobs:
     runs-on: ubuntu-latest
     container: semgrep/semgrep
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - run: semgrep scan --config p/php --config p/secrets --error --exclude vendor --exclude node_modules
 
   dast:
@@ -445,10 +445,10 @@ jobs:
       DB_CONNECTION: sqlite
       DB_DATABASE: /tmp/kasmin.sqlite
     steps:
-      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
       - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_sqlite", coverage: none }
-      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6.5.0
         with: { node-version: "24" }
       - name: Install a demo instance
         run: |
@@ -467,7 +467,7 @@ jobs:
       # that tests/zap/rules.tsv does not list with a reason.
       - name: ZAP baseline scan
         run: sh tests/zap/scan.sh http://127.0.0.1:8000 zap-report
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with: { name: zap-report, path: zap-report, retention-days: 30, if-no-files-found: ignore }
       - name: Show logs on failure
@@ -486,7 +486,7 @@ jobs:
       contents: read
       packages: write
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # Third-party actions in a job that may publish packages are pinned to a commit (Dependabot updates the pins).
       - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       # Every branch has its image (ghcr.io/...:<branch>): main and develop from the push, a feature branch from its pull
@@ -500,7 +500,7 @@ jobs:
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ] || [ "$OWN_PR" = true ]; then echo "push=true" >> "$GITHUB_OUTPUT"; else echo "push=false" >> "$GITHUB_OUTPUT"; fi
           echo "branch=$(printf '%s' "$HEAD_REF" | tr '/' '-' | tr -cd 'A-Za-z0-9._-')" >> "$GITHUB_OUTPUT"
-      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
+      - uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         id: meta
         with:
           images: ghcr.io/${{ github.repository }}
@@ -516,7 +516,7 @@ jobs:
       - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         if: ${{ steps.publish.outputs.push == 'true' }}
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+      - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
         with:
           context: .
           push: ${{ steps.publish.outputs.push == 'true' }}
@@ -530,7 +530,7 @@ jobs:
         run: |
           docker buildx build --load -t kasmin:ci --cache-from type=gha . >/dev/null
           docker save kasmin:ci -o /tmp/kasmin-image.tar
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: image, path: /tmp/kasmin-image.tar, retention-days: 1 }
 
   container:
@@ -539,7 +539,7 @@ jobs:
     needs: [docker]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { name: image, path: /tmp }
       - run: docker load -i /tmp/kasmin-image.tar
@@ -552,7 +552,7 @@ jobs:
     needs: [docker]
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: actions/download-artifact@v4
         with: { name: image, path: /tmp }
       - name: Start Kasmin
@@ -564,7 +564,7 @@ jobs:
             -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
           for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
           docker exec -u www-data kasmin sh -c 'touch /tmp/kasmin.sqlite && php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v6
         with: { node-version: "24" }
       - run: npm ci --ignore-scripts --no-audit --no-fund
       - run: npx playwright install --with-deps chromium
@@ -586,7 +586,7 @@ jobs:
           } >> "$GITHUB_ENV"
       - run: npx playwright test --trace off
         env: { KASMIN_URL: "http://127.0.0.1:8080", CI: "true" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with: { name: playwright-report, path: playwright-report, retention-days: 7 }
 

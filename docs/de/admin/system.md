@@ -36,9 +36,9 @@ zu zwei Stunden früher oder später ablaufen.
 - PHP-Erweiterungen, Funktionen und Schreibrechte: *Jeden Punkt anzeigen* führt jeden einzeln an, mit seinem Zweck und
   ob er vorhanden ist (die ganze Liste: [Hosting](hosting.md#was-der-server-bieten-muss))
 - den Speicher, den PHP verwenden darf: eine **Warnung unter 128 MB**; ab 128 MB in Ordnung, mit **256 MB empfohlen**, bis sie
-  erreicht sind, und ob der Server Kasmin für große PDFs 256 MB belegen lässt (siehe [Hosting](hosting.md#warum-128-mb-und-30-sekunden-reichen))
-- **Lagermappe** (seit 0.48): verfügbar, oder eine **Warnung**, wenn der Speicher von PHP unter den nötigen 256 MB bleibt –
-  dann ist ihr Knopf ausgegraut (siehe [Hosting → Die Lagermappe braucht 256 MB](hosting.md#die-lagermappe-braucht-256-mb))
+  erreicht sind, und ob der Server Kasmin für große PDFs 256 MB belegen lässt – nur als Reserve, jede Funktion arbeitet mit
+  128 MB (siehe [Hosting](hosting.md#warum-128-mb-und-30-sekunden-reichen)). Die Zeile *Lagermappe* von 0.48 entfällt mit 0.49:
+  Die Lagermappe entsteht in Blöcken und braucht keinen zusätzlichen Speicher ([Listen](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049))
 - ob der Cronjob läuft (letzter Lauf des Schedulers; ein **Fehler nach 15 Minuten** ohne Lauf, siehe
   [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich))
 - **das Zeitbudget des Cronjobs** (seit 0.48), als Zeile der Prüfungen und als Abschnitt **Cronjob: Zeitbudget je Aufruf**:

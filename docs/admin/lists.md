@@ -111,7 +111,96 @@ other list). MCP: `get_event_list` with the same choices (no files).
 ## Camp folder
 
 *Events → Lists → Camp folder*: one page per child with emergency contacts and safety sheet, marked confidential and
-logged. The address `/admin/events/<event>/camp-folder/<person>` gives the page of one child.
+logged. The address `/admin/events/<event>/camp-folder/<person>` gives the page of one child. Only who may see the safety
+data of the event (area *Safety*) sees the button.
+
+### Up to 30 children at once, more in the background (since 0.49)
+
+The PDF library builds a PDF in the memory and the time of **one request**. A camp folder in one piece grew with the camp:
+from about 200 children it took longer than 30 seconds, and 0.48 asked PHP for 256 MB for it. Since 0.49 the camp folder of
+**more than 30 participants** is made **in the background** in **blocks of 30 children**, each block a PDF of its own, and the
+blocks are **joined** into **one file** at the end – the same way as the [letters PDF](letters.md#2a-more-than-40-letters-in-the-background-since-046).
+Each block stays far below the limits of a web host (about 3 seconds and 50 MB of 128 on the test server), so the camp folder
+works for any number of children with **128 MB** and **30 seconds** per request. Up to 30 participants the button downloads
+the folder at once, as before; the **page of one child** is always made at once.
+
+```text
+Make camp folder (300 children)
+  │
+  ├─ the click: as many blocks as fit into its 20 seconds – on the test server 6 blocks (children 1–180), ~17 s
+  │                                            ──► "Camp folder is being made … (block 7 of 10)"
+  │
+  ├─ whoever comes first makes the next blocks, each with the rights of who started:
+  │     the lists page (it asks by itself every 5 seconds while it is open)
+  │     the cron job (every run, within its time budget)
+  │     the API (POST /camp-folder/jobs/{number}/continue)
+  │
+  ├─ blocks 7 … 10 (children 181–300)
+  ├─ joining: one file, 300 pages
+  │
+  └─ ready ──► the lists page shows "Download camp folder" · the bell at the top shows
+               "Camp folder ready: Summer camp 2027, 300 pages – download"
+```
+
+**What you see:** on *Lists*, below the buttons of the list, the line **Camp folder** says for a camp of more than 30
+participants *More than 30 participants: the camp folder is made in the background …* with the button **Make camp folder**.
+The click itself makes as many blocks as fit into the time of its request; then a message says *The camp folder of 300
+participants is being made in the background (10 blocks)*, and the line shows *Camp folder is being made … (block 7 of 10)*; while it is made the page asks by itself every 5 seconds (no reload
+needed) and makes the next block itself. When it is ready: *Ready: 300 pages of 300 participants. The file is deleted on
+15 July 2027 10:15* with the buttons **Download camp folder** and **Make it again** (for a fresh folder after changes to
+safety sheets).
+
+**The bell:** who started the camp folder – and who clicked *Make camp folder* while it was being made – finds *Camp folder
+ready* (or *could not be made*) at the bell at the top right, with the link to the download, on every page of the
+administration (see [Letters → the bell](letters.md#2a-more-than-40-letters-in-the-background-since-046)). The text names the
+event and the number of pages, never a name or health data.
+
+**One camp folder per event:** while the camp folder of an event is being made, a second click – a double click, a second tab,
+a second person, the API – gets the **running** one, no second one. Everybody who may see the safety data of the event sees it
+on the lists page and may download it, whoever started it.
+
+**Which children:** the camp folder takes the participants of the event (registered, confirmed, attended) **when it starts**,
+by name, and keeps this list (only their numbers) for its blocks – a child who **leaves** the event before its block is made
+gets no page; a child **registered meanwhile** is in the next camp folder. A participant without a safety sheet that applies
+gets no page, as before; the line then says e.g. *(2 participants without a safety sheet have no page)*.
+
+**Rights:** every block is made with the rights of **who started** the camp folder – also when the cron job or a colleague's
+page makes it. The person needs the safety data of the event (area *Safety*, for all events or as the leader of this one); an
+API token needs `events:read` and `health:read` with the switch *Health and safety data* (an AI assistant also needs the AI
+processing of all data). Who lost them (role taken, login locked, token revoked or its switch turned off) ends the camp
+folder: *could not be made*.
+
+**Where the file is, and for how long:** in the **private storage** of Kasmin (`storage/app/private/print-jobs/`), not
+reachable from the web. The blocks are deleted as soon as they are joined; the file **24 hours** after it was finished (it
+holds health data); the line then goes from the page and the API answers *deleted* (`410`); the job is forgotten after 30
+days. When a child of the file is **anonymised**, the camp folders with their page end at once: a finished file is deleted,
+one being made fails. **Every download** is in the audit log (`camp_folder.exported`, area *Safety*: who, which event, which
+file and how many pages – no names, no values).
+
+**When it fails:** a block that the server stops three times without an end (its time or memory limit) ends the camp folder as
+*failed*, and its files are deleted – start it again. Joining checks every part: a part that is missing or broken, or a full
+disk, ends it as *failed* – never a file that lacks pages.
+
+**How long it takes** (measured in the CI job *Webhoster limits* with 128 MB and 30 seconds, a safety sheet with five answers
+per child: about 3 seconds and 50 MB per block of 30):
+
+| | 100 children (4 blocks) | 300 children (10 blocks) | 1,000 children (34 blocks) |
+|---|---|---|---|
+| lists page open | ready in the click (about 12 seconds) | about 30 seconds | about 2 minutes |
+| page closed after the click, cron job every **minute** | ready in the click | about 1 minute | about 4–5 minutes |
+| page closed after the click, cron job every **5 minutes** | ready in the click | about 5 minutes | about 20 minutes |
+
+A request or a run of the cron job works for at most its time budget (20 seconds at the usual 30; a run of the cron job what
+the other tasks left of its budget) and makes another block only if it still fits into the time and the memory left: about six
+blocks per request on the test server, fewer on a slower one – at least one. Longer safety sheets (more questions, long answers)
+make a block slower; a block of 30 has room for that (three times as slow is still about 10 seconds).
+
+**REST API and MCP:** `POST /api/v1/events/{id}/camp-folder/jobs` starts it (or gives the running one), `GET
+/api/v1/camp-folder/jobs/{number}` tells how far it is, `POST …/continue` makes the next blocks, `GET …/download` gives the
+file ([API](api.md#lists-of-an-event)). `GET /api/v1/events/{id}/camp-folder` gives the folder at once only up to 30
+participants (more: `422` with `"error": "too_large"`); with `?person=` the page of one child. AI assistants can start the
+camp folder and follow it (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`), but the file is not handed over
+MCP until 0.53 (a PDF with health data).
 
 ## Exports
 

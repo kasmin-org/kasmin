@@ -367,10 +367,31 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (oder `xlsx`, `csv`) – die Liste als Datei, mit denselben Auswahlen (auch
   `role` als ID oder Name); im Protokoll als `list.exported`.
 - `GET /events/{id}/camp-folder` (seit 0.48; `events:read` und `health:read`) – die Lagermappe als PDF, eine Seite je
-  Teilnehmer:in; `?person=<id>` nur die Seite dieser Person. Im Protokoll als `camp_folder.exported`. Das ganze Lager braucht
-  256 MB PHP-Speicher: Wo der Server sie nicht geben kann, `503` mit `"error": "memory_limit"`, `"memory_limit_mb"`,
-  `"needed_mb": 256` und `"docs"` ([warum](hosting.md#die-lagermappe-braucht-256-mb)). Bis 0.52 nicht über MCP (ein PDF
-  mit Gesundheitsdaten; ab 0.52 gibt es alle Dateien über MCP); bis dahin stehen die Zeilen in den vertraulichen Listen.
+  Teilnehmer:in; `?person=<id>` nur die Seite dieser Person. Im Protokoll als `camp_folder.exported`. **Seit 0.49** sofort nur
+  bis 30 Teilnehmende (ein Block); bei mehr `422` mit `"error": "too_large"`, `"participants"` und `"limit": 30` – so ein Lager
+  entsteht im Hintergrund (unten). Die Seite einer Person kommt immer sofort. (0.48 antwortete `503` mit
+  `"error": "memory_limit"`, wo PHP keine 256 MB bekam; seit 0.49 braucht nichts mehr so viel – **BREAKING** für Skripte, die
+  das ganze Lager auf einmal geholt haben.)
+- **Lagermappe im Hintergrund (seit 0.49;** `events:read` und `health:read`, [wie es funktioniert](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)**):**
+  - `POST /events/{id}/camp-folder/jobs` – startet die Lagermappe der ganzen Veranstaltung (jeder Größe) oder gibt die, die
+    für die Veranstaltung gerade entsteht. Arbeitet innerhalb der Zeitgrenze der Anfrage: `201`, wenn die Datei fertig ist,
+    sonst `202` mit `"status": "running"`; `422`, wenn niemand teilnimmt.
+  - `GET /camp-folder/jobs/{number}` – wie weit sie ist: `status` (`running`, `done`, `failed`, `expired`), `block` von
+    `blocks`, `people` (Teilnehmende beim Start), `children` (erstellte Seiten), `without_sheet`, `pages`, `size`, `error`,
+    `expires_at`, `file_available`. Nur Zahlen – keine Namen, keine Gesundheitsdaten.
+  - `POST /camp-folder/jobs/{number}/continue` – macht die nächsten Blöcke innerhalb der Zeitgrenze der Anfrage (`202`, solange
+    sie noch entsteht, `200`, wenn fertig); der Cronjob macht auch von selbst weiter. Jeder Block nutzt die Rechte des Tokens
+    oder der Person, die sie gestartet hat.
+  - `GET /camp-folder/jobs/{number}/download` – die Datei (`409`, solange sie entsteht oder wenn sie gescheitert ist, `410`,
+    wenn sie gelöscht wurde – 24 Stunden nach dem Fertigstellen). Jeder Download steht als `camp_folder.exported` im
+    Protokoll.
+  - Beispiel: `POST /events/ev_7Kq2/camp-folder/jobs` → `202 {"data": {"id": 17, "kind": "camp_folder", "status": "running",
+    "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /camp-folder/jobs/17/continue` → `200 {"data":
+    {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /camp-folder/jobs/17/download` → das PDF.
+- **MCP:** `start_camp_folder`, `get_camp_folder` und `continue_camp_folder` reichen diese Aufrufe durch (ebenfalls nur mit
+  `health:read`, dem Schalter *Gesundheits- und Sicherheitsdaten* und der KI-Verarbeitung aller Daten). Das PDF selbst – sofort
+  oder aus dem Hintergrund – gibt es bis 0.53 nicht über MCP (ein PDF mit Gesundheitsdaten; ab 0.53 gibt es alle Dateien über
+  MCP); bis dahin stehen die Zeilen in den vertraulichen Listen.
 
 ### Gruppen
 
@@ -947,6 +968,7 @@ Automatisierungen über ihre ID oder ihren genauen Namen, wie die REST-API (`aut
 | Teilnehmende und Plätze | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Gruppen, Zimmer, Dienste einer Veranstaltung | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Listen und Auswertungen | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (vertrauliche Listen: `health:read`; Geld: `finance:read`; Mitglieder der Altersgruppen: `people:read`) |
+| Lagermappe im Hintergrund (0.49) | `start_camp_folder`, `get_camp_folder`, `continue_camp_folder` (die Datei selbst bis 0.53 nicht über MCP) | `events:read` und `health:read` |
 | Rechnungen | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Zahlungen, Rückzahlungen, Archiv | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Buchhaltung: Kontenplan, Kostenstellen, Fonds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
@@ -1044,6 +1066,8 @@ außerdem nur, solange die Einstellung auf „Alle Daten“ steht. Sonst
 - lehnt `get_event_list` die vertraulichen Listen ab (Notfallkontakte, Küche, Medizinisches, Medikamente, Versicherung, Schwimmen,
   Einwilligungen, Änderungen), und `list_event_lists` nennt sie nicht;
 - werden `get_emergency_contacts` und `save_emergency_contacts` abgelehnt;
+- werden `start_camp_folder`, `get_camp_folder` und `continue_camp_folder` nicht angeboten, und eine Lagermappe, die ein
+  Assistent gestartet hat, scheitert beim nächsten Block (0.49);
 - lässt `get_person_form` die Antworten auf vertrauliche Fragen weg (ihre Felder stehen in `hidden`), und
   `update_person_form` lehnt es ab, sie zu schreiben;
 - wird `export_person_data` abgelehnt, wenn der Export Antworten auf vertrauliche Fragen oder Notfallkontakte

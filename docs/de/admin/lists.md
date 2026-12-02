@@ -112,7 +112,100 @@ Antwort nennt sie in `columns`), `groups` und `members` (mit `people:read`) und 
 ## Lagermappe
 
 *Veranstaltungen → Listen → Lagermappe*: eine Seite pro Kind mit Notfallkontakten und Sicherheitsblatt, als vertraulich gekennzeichnet und
-protokolliert. Die Adresse `/admin/events/<event>/camp-folder/<person>` liefert die Seite eines Kindes.
+protokolliert. Die Adresse `/admin/events/<event>/camp-folder/<person>` liefert die Seite eines Kindes. Den Knopf sieht nur,
+wer die Sicherheitsdaten der Veranstaltung sehen darf (Bereich *Sicherheit*).
+
+### Bis 30 Kinder sofort, mehr im Hintergrund (seit 0.49)
+
+Die PDF-Bibliothek baut ein PDF im Speicher und in der Zeit **einer Anfrage**. Eine Lagermappe in einem Stück wuchs mit dem
+Lager: Ab etwa 200 Kindern dauerte sie länger als 30 Sekunden, und 0.48 verlangte dafür 256 MB von PHP. Seit 0.49 entsteht die
+Lagermappe von **mehr als 30 Teilnehmenden** **im Hintergrund** in **Blöcken zu 30 Kindern**, jeder Block als eigenes PDF, und
+am Ende werden die Blöcke zu **einer Datei** **zusammengefügt** – genauso wie das
+[Briefe-PDF](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046). Jeder Block bleibt weit unter den Grenzen eines
+Webhosters (etwa 3 Sekunden und 50 MB von 128 auf dem Testserver); so funktioniert die Lagermappe für jede Zahl von Kindern
+mit **128 MB** und **30 Sekunden** je Anfrage. Bis 30 Teilnehmende lädt der Knopf die Mappe wie bisher sofort herunter; die
+**Seite eines Kindes** entsteht immer sofort.
+
+```text
+Lagermappe erstellen (300 Kinder)
+  │
+  ├─ der Klick: so viele Blöcke, wie in seine 20 Sekunden passen – auf dem Testserver 6 Blöcke (Kinder 1–180), ~17 s
+  │                                            ──► „Lagermappe wird erstellt … (Block 7 von 10)“
+  │
+  ├─ wer zuerst kommt, macht die nächsten Blöcke, jeweils mit den Rechten der startenden Person:
+  │     die Seite „Listen“ (sie fragt alle 5 Sekunden von selbst nach, solange sie offen ist)
+  │     der Cronjob (bei jedem Lauf, innerhalb seines Zeitbudgets)
+  │     die API (POST /camp-folder/jobs/{number}/continue)
+  │
+  ├─ Blöcke 7 … 10 (Kinder 181–300)
+  ├─ Zusammenfügen: eine Datei, 300 Seiten
+  │
+  └─ fertig ──► die Seite „Listen“ zeigt „Lagermappe herunterladen“ · die Glocke oben zeigt
+                „Lagermappe fertig: Sommerlager 2027, 300 Seiten – herunterladen“
+```
+
+**Was Sie sehen:** Auf *Listen* steht unter den Knöpfen der Liste die Zeile **Lagermappe**; bei mehr als 30 Teilnehmenden
+mit dem Hinweis *Mehr als 30 Teilnehmende: Die Lagermappe wird im Hintergrund … erstellt* und dem Knopf **Lagermappe
+erstellen**. Der Klick selbst macht so viele Blöcke, wie in die Zeit seiner Anfrage passen; dann meldet Kasmin *Die
+Lagermappe von 300 Teilnehmenden wird im Hintergrund erstellt (10 Blöcke)*, und die Zeile zeigt *Lagermappe wird erstellt …
+(Block 7 von 10)*; solange sie entsteht, fragt die Seite alle 5 Sekunden von selbst nach (kein Neuladen nötig) und macht den
+nächsten Block selbst. Ist sie fertig: *Fertig: 300 Seiten von 300 Teilnehmenden. Die Datei wird am 15.07.2027 10:15
+gelöscht* mit den Knöpfen **Lagermappe herunterladen** und **Neu erstellen** (für eine frische Mappe nach Änderungen an
+Sicherheitsblättern).
+
+**Die Glocke:** Wer die Lagermappe gestartet hat – und wer *Lagermappe erstellen* geklickt hat, während sie entstand –, findet
+*Lagermappe fertig* (oder *gescheitert*) an der Glocke rechts oben, mit dem Link zum Herunterladen, auf jeder Seite der
+Verwaltung (siehe [Briefe → die Glocke](letters.md#2a-mehr-als-40-briefe-im-hintergrund-seit-046)). Der Text nennt die
+Veranstaltung und die Zahl der Seiten, nie einen Namen oder Gesundheitsdaten.
+
+**Eine Lagermappe je Veranstaltung:** Während die Lagermappe einer Veranstaltung entsteht, bekommt ein zweiter Klick – ein
+Doppelklick, ein zweiter Tab, eine zweite Person, die API – die **laufende**, keine zweite. Alle, die die Sicherheitsdaten der
+Veranstaltung sehen dürfen, sehen sie auf der Seite *Listen* und dürfen sie herunterladen, egal wer sie gestartet hat.
+
+**Welche Kinder:** Die Lagermappe nimmt die Teilnehmenden der Veranstaltung (angemeldet, bestätigt, teilgenommen) **beim
+Start**, nach Namen, und behält diese Liste (nur ihre Nummern) für ihre Blöcke – ein Kind, das **abgemeldet** wird, bevor sein
+Block entsteht, bekommt keine Seite; ein **inzwischen angemeldetes** Kind ist in der nächsten Lagermappe. Teilnehmende ohne ein
+Sicherheitsblatt, das für sie gilt, bekommen wie bisher keine Seite; die Zeile sagt dann z. B. *(2 Teilnehmende ohne
+Sicherheitsblatt haben keine Seite)*.
+
+**Rechte:** Jeder Block entsteht mit den Rechten **der Person, die die Lagermappe gestartet hat** – auch wenn der Cronjob oder
+die Seite einer Kollegin ihn macht. Die Person braucht die Sicherheitsdaten der Veranstaltung (Bereich *Sicherheit*, für alle
+Veranstaltungen oder als Leitung dieser einen); ein API-Token braucht `events:read` und `health:read` mit dem Schalter
+*Gesundheits- und Sicherheitsdaten* (ein KI-Assistent zusätzlich die KI-Verarbeitung aller Daten). Wer sie verloren hat (Rolle
+entzogen, Anmeldung gesperrt, Token widerrufen oder sein Schalter ausgeschaltet), beendet die Lagermappe: *gescheitert*.
+
+**Wo die Datei liegt, und wie lange:** im **privaten Speicher** von Kasmin (`storage/app/private/print-jobs/`), nicht aus dem
+Web erreichbar. Die Blöcke werden gelöscht, sobald sie zusammengefügt sind; die Datei **24 Stunden** nach dem Fertigstellen
+(sie enthält Gesundheitsdaten); dann verschwindet die Zeile von der Seite, und die API antwortet *gelöscht* (`410`); nach 30
+Tagen vergisst Kasmin den Auftrag. Wird ein Kind der Datei **anonymisiert**, enden die Lagermappen mit seiner Seite sofort: Eine
+fertige Datei wird gelöscht, eine entstehende scheitert. **Jeder Download** steht im Audit-Protokoll (`camp_folder.exported`,
+Bereich *Sicherheit*: wer, welche Veranstaltung, welche Datei und wie viele Seiten – keine Namen, keine Werte).
+
+**Wenn es scheitert:** Ein Block, den der Server dreimal ohne Ende abbricht (seine Zeit- oder Speichergrenze), beendet die
+Lagermappe als *gescheitert*, und ihre Dateien werden gelöscht – starten Sie sie neu. Das Zusammenfügen prüft jeden Teil: Ein
+fehlender oder kaputter Teil oder eine volle Platte beendet sie als *gescheitert* – nie eine Datei, der Seiten fehlen.
+
+**Wie lange es dauert** (gemessen im CI-Job *Webhoster limits* mit 128 MB und 30 Sekunden, ein Sicherheitsblatt mit fünf
+Antworten je Kind: etwa 3 Sekunden und 50 MB je Block zu 30):
+
+| | 100 Kinder (4 Blöcke) | 300 Kinder (10 Blöcke) | 1.000 Kinder (34 Blöcke) |
+|---|---|---|---|
+| Seite *Listen* offen | fertig im Klick (etwa 12 Sekunden) | etwa 30 Sekunden | etwa 2 Minuten |
+| Seite nach dem Klick geschlossen, Cronjob **jede Minute** | fertig im Klick | etwa 1 Minute | etwa 4–5 Minuten |
+| Seite nach dem Klick geschlossen, Cronjob **alle 5 Minuten** | fertig im Klick | etwa 5 Minuten | etwa 20 Minuten |
+
+Eine Anfrage oder ein Lauf des Cronjobs arbeitet höchstens ihr Zeitbudget lang (20 Sekunden bei den üblichen 30; ein Lauf des
+Cronjobs das, was die anderen Aufgaben von seinem Budget übrig ließen) und macht einen weiteren Block nur, wenn er noch in die
+Zeit und den Speicher passt: etwa sechs Blöcke je Anfrage auf dem Testserver, weniger auf einem langsameren – mindestens einen.
+Längere Sicherheitsblätter (mehr Fragen, lange Antworten) machen einen Block langsamer; ein Block zu 30 hat dafür Platz
+(dreimal so langsam sind immer noch etwa 10 Sekunden).
+
+**REST-API und MCP:** `POST /api/v1/events/{id}/camp-folder/jobs` startet sie (oder gibt die laufende), `GET
+/api/v1/camp-folder/jobs/{number}` sagt, wie weit sie ist, `POST …/continue` macht die nächsten Blöcke, `GET …/download` gibt
+die Datei ([API](api.md#listen-einer-veranstaltung)). `GET /api/v1/events/{id}/camp-folder` gibt die Mappe nur bis 30
+Teilnehmende sofort (mehr: `422` mit `"error": "too_large"`); mit `?person=` die Seite eines Kindes. KI-Assistenten können die
+Lagermappe starten und verfolgen (`start_camp_folder`, `get_camp_folder`, `continue_camp_folder`), die Datei gibt es aber bis
+0.53 nicht über MCP (ein PDF mit Gesundheitsdaten).
 
 ## Exporte
 

@@ -34,11 +34,18 @@ few minutes before the time of the automatic update ([below](#checking-for-new-v
 can change it in *Global settings → Automatic updates*. An old database server is now a red error with a notification
 ([Hosting → Database versions](hosting.md#database-versions-since-0462)).
 
+**Upgrade to 0.49.** Nothing to do. The camp folder of more than 30 participants is now made in the background in blocks
+([Lists → Camp folder](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)) and no longer needs 256 MB: its
+button is never greyed out any more, and the line *Camp folder* of the system status is gone. `public/.user.ini` stays as room
+for large exports ([why](hosting.md#256-mb-as-room-publicuserini)). **BREAKING** for scripts: `GET /events/{id}/camp-folder`
+of a camp of more than 30 participants answers `422` (`"error": "too_large"`) – start it with
+`POST /events/{id}/camp-folder/jobs` ([API](api.md#lists-of-an-event)).
+
 **Upgrade to 0.48.** Nothing to do – the cron job stays as it is (`php artisan schedule:run` or the web address). Its tasks
 now share one time budget per call, which Kasmin measures at your hoster once a day; until the first measurement (after a few
 calls) the budget is 25 seconds ([Hosting → The cron job](hosting.md#one-call-one-time-budget-for-all-tasks-since-048)).
 Without `proc_open()` the tasks now run in the call itself instead of not at all. The package brings `public/.user.ini`
-(`memory_limit = 256M`, for the camp folder; [why](hosting.md#the-camp-folder-needs-256-mb)) – PHP may notice it only after up
+(`memory_limit = 256M`, for the camp folder until 0.49, since then as room; [why](hosting.md#256-mb-as-room-publicuserini)) – PHP may notice it only after up
 to 5 minutes. An installation that never chose the time of the automatic update moves from 04:00 to **05:00** (a time you
 chose stays).
 

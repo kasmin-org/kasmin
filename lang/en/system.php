@@ -218,6 +218,16 @@ return [
         'requested' => 'The measurement runs with the next call of the cron job.',
         'pending_manual' => 'Measurement asked for: runs with the next call of the cron job.',
         'pending_stopped' => 'A call was stopped unexpectedly: the next one measures again.',
+        'too_short_label' => 'Cron job: the hoster stops calls too early',
+        'too_short' => 'The hoster stops a call of the cron job after :seconds s – Kasmin needs at least :minimum s per call (minimum requirements). Mails, imports and PDFs then go on in very small steps, and calls are stopped in the middle of their work. Please forward the text below to your hoster.',
+        'forward_show' => 'Text for the hoster',
+        'forward' => 'Hello, our web application Kasmin calls the address :url every :minutes minutes as a cron job (HTTP GET). The server stops these requests after about :seconds seconds. The application requires at least :minimum seconds per request (max_execution_time of PHP and the time limit of the web server or of PHP-FPM, e.g. request_terminate_timeout). Could you please raise the limit for this address to at least :minimum seconds, or tell us which package offers it? Thank you.',
+        'notification_title' => 'Hoster stops the cron job after :seconds s',
+    ],
+    'cron_php' => [
+        'label' => 'Cron job: PHP for the command line',
+        'wrong' => 'The PHP for the command line that the server finds (:path) is :found, not PHP :expected for the command line like the call itself – every task would fail with it. The tasks therefore run one after the other in the call itself (slower: they share the time and memory of the call). Ask your hoster for the path of PHP :expected for the command line and enter it in the file .env as PHP_BINARY=<path>, or switch the domain to the PHP version of the command line.',
+        'none' => 'The PHP for the command line that the server finds (:path) does not answer. The tasks therefore run one after the other in the call itself (slower: they share the time and memory of the call). Ask your hoster for the path of PHP :expected for the command line and enter it in the file .env as PHP_BINARY=<path>.',
     ],
     'javascript_48' => [
         'portal' => 'The portal for legal guardians and participants and the public forms work mostly without JavaScript; self-registration, forms with an e-mail field and fields such as "None / text" or "Another person" need it.',

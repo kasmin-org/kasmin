@@ -7,12 +7,14 @@ use App\Models\AuditEvent;
 use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
+use App\Models\SystemNotification;
 use App\Support\Install\Defaults;
 use App\Support\Install\Requirements;
 use App\Support\System\Cron;
 use App\Support\System\CronBudget;
 use App\Support\System\CronTask;
 use App\Support\System\CronTasks;
+use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use App\Support\System\TimeBudget;
 use Filament\Http\Middleware\AuthenticateSession;
@@ -113,16 +115,16 @@ class CronTest extends TestCase
     public function test_the_tasks_get_what_is_left_of_the_budget(): void
     {
         $this->travelBack(); // the budget of the tasks runs on the real clock
-        CronBudget::update(['measured' => 12]); // budget 10 s
+        CronBudget::update(['measured' => 12]); // budget 20 s (the floor)
         $seen = [];
         $cron = new Cron([new CronTask('a', fn () => usleep(1_000_000)), new CronTask('b', function () use (&$seen) {
             $seen[] = TimeBudget::seconds();
             $seen[] = (new TimeBudget)->remaining();
         })]);
-        $this->assertSame(10, $cron->run(probeNow: false)['budget']);
+        $this->assertSame(20, $cron->run(probeNow: false)['budget']);
         $this->assertCount(2, $seen);
-        $this->assertEqualsWithDelta(9.0, $seen[0], 0.3, '10 s budget, 1 s used by a');
-        $this->assertEqualsWithDelta(9.0, $seen[1], 0.3);
+        $this->assertEqualsWithDelta(19.0, $seen[0], 0.3, '20 s budget, 1 s used by a');
+        $this->assertEqualsWithDelta(19.0, $seen[1], 0.3);
         $this->assertNull(TimeBudget::deadline(), 'only within the call');
         $this->assertSame(20.0, TimeBudget::seconds(), 'a request on the command line keeps its own 20 s');
     }
@@ -324,8 +326,8 @@ class CronTest extends TestCase
     public function test_the_daily_measurement_also_comes_when_tasks_wait_for_the_next_call(): void
     {
         $this->calls(5);
-        CronBudget::update(['measured' => 12, 'measured_at' => now()->subDay()->toIso8601String()]); // budget 10 s
-        $result = (new Cron([$this->task('a', 9), $this->task('b', 8)]))->run();
+        CronBudget::update(['measured' => 12, 'measured_at' => now()->subDay()->toIso8601String()]); // budget 20 s (the floor)
+        $result = (new Cron([$this->task('a', 17), $this->task('b', 8)]))->run();
         $this->assertSame(['b'], $result['deferred']);
         $this->assertTrue($result['probe'], 'quiet: nothing waits but a task of the cron job itself');
         $this->assertSame([240, 'cap'], [CronBudget::current()['seconds'], CronBudget::current()['source']]);
@@ -416,5 +418,121 @@ class CronTest extends TestCase
         $this->calls(5);
         $this->assertTrue((new Cron([]))->run()['probe']);
         $this->assertNull(CronBudget::report()['request']);
+    }
+
+    /** Review 0.48 / 5B: the budget never goes below 20 s; a hoster that stops calls earlier gets a red notice to forward. */
+    public function test_a_hoster_that_stops_calls_before_twenty_seconds_gets_a_red_notice_to_forward(): void
+    {
+        $this->calls(5);
+        CronBudget::update(['measured' => 14, 'measured_at' => now()->toIso8601String()]);
+        $this->assertSame(['seconds' => 20, 'source' => 'measured'], CronBudget::current(), '14 s minus 10 % would be 12 s');
+        $this->assertSame(14, CronBudget::tooShort());
+        $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_too_short');
+        $this->assertNotNull($check);
+        $this->assertSame('error', $check['status']);
+        $this->assertStringContainsString('after 14 s – Kasmin needs at least 30 s per call', $check['detail']);
+        $this->assertStringContainsString(url('/system/cron').' every 5 minutes', $check['forward']);
+        $this->assertStringContainsString('after about 14 seconds', $check['forward']);
+        $this->assertStringNotContainsString('token', $check['forward'], 'the secret of the address stays out of the text');
+
+        app(SystemStatus::class)->notify(app(SystemNotifications::class));
+        $notification = SystemNotification::query()->where('key', 'cron_too_short')->firstOrFail();
+        $this->assertSame('danger', $notification->level);
+        $this->assertNull($notification->resolved_at);
+        $this->assertStringContainsString('nach etwa 14 Sekunden ab', (string) ($notification->message['de'] ?? ''));
+
+        $admin = $this->admin();
+        $this->actingAs($admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(SystemStatusPage::class)->assertSee('Text for the hoster')->assertSee('after about 14 seconds');
+
+        // A measurement of 25 s meets the floor: no notice; PHP's own limit that cannot be lifted counts as well.
+        CronBudget::update(['measured' => 25]);
+        $this->assertNull(CronBudget::tooShort());
+        app(SystemStatus::class)->notify(app(SystemNotifications::class));
+        $this->assertNotNull(SystemNotification::query()->where('key', 'cron_too_short')->value('resolved_at'));
+        $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_too_short'));
+        CronBudget::update(['max_execution_time' => 15, 'time_limit' => false]);
+        $this->assertSame(15, CronBudget::tooShort());
+        CronBudget::update(['time_limit' => true]);
+        $this->assertNull(CronBudget::tooShort(), 'the call lifts it itself');
+    }
+
+    /** Review 0.48 / 7A: "php" at the hoster is another version or php-cgi – the tasks run in the call itself, with a warning. */
+    public function test_a_wrong_php_for_the_command_line_runs_the_tasks_in_the_call_itself(): void
+    {
+        config(['kasmin.cron_mode' => 'auto']);
+        Cron::$procOpen = true;
+        $asked = 0;
+        $answer = 'cgi-fcgi 7.4';
+        Cron::$phpAnswer = function (string $path) use (&$asked, &$answer) {
+            $asked++;
+
+            return $answer;
+        };
+        try {
+            $this->assertSame('in_process', Cron::mode());
+            $result = (new Cron([$this->task('a', 1)]))->run(probeNow: false);
+            $this->assertSame(['in_process', ['a']], [$result['mode'], $result['ran']]);
+            $this->assertSame(1, $asked, 'checked once, then known for a day');
+            $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_php');
+            $this->assertNotNull($check);
+            $this->assertSame('warning', $check['status']);
+            $this->assertStringContainsString('is PHP 7.4 (cgi-fcgi), not PHP '.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION.' for the command line', $check['detail']);
+            $this->assertStringContainsString('PHP_BINARY=', $check['detail']);
+
+            // Another version for the command line, or no answer at all, is just as wrong.
+            $this->travel(25)->hours();
+            $answer = 'cli 7.4';
+            $this->assertFalse(Cron::checkPhp()['ok']);
+            $this->travel(25)->hours();
+            $answer = null;
+            $this->assertFalse(Cron::checkPhp()['ok']);
+            (new Cron([]))->run(probeNow: false);
+            $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_php');
+            $this->assertIsArray($check);
+            $this->assertStringContainsString('does not answer', (string) $check['detail']);
+
+            // The hoster switched it: the next check (a day later) finds the right PHP, the commands run as processes again.
+            $answer = 'cli '.PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
+            $this->travel(25)->hours();
+            $this->assertTrue(Cron::checkPhp()['ok']);
+            $this->assertSame('processes', Cron::mode());
+            $this->assertSame(4, $asked);
+            CronBudget::update(['mode' => 'processes']);
+            $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'cron_php'));
+        } finally {
+            Cron::$phpAnswer = null;
+        }
+    }
+
+    /** Review 0.48 / 8A: a call busy with one long task gives signs of life – only a call that went silent counts as stopped. */
+    public function test_a_call_busy_with_a_long_task_is_no_stop_of_the_hoster(): void
+    {
+        $this->calls(5);
+        CronBudget::update(['measured' => 33, 'measured_at' => now()->subHours(2)->toIso8601String()]);
+        $alive = [];
+        $long = new CronTask('long', function () use (&$alive) {
+            for ($i = 0; $i < 12; $i++) { // 12 blocks of 20 s: four minutes, long after the budget of 29 s
+                $this->travel(20)->seconds();
+                (new TimeBudget(1000))->over();
+            }
+            $alive = array_map(fn ($v) => json_decode((string) $v, true)['alive'] ?? null, DB::table('system_meta')->where('key', 'like', Cron::RUN_PREFIX.'%')->pluck('value')->all());
+        });
+        $cron = new Cron([$long]);
+        $cron->run(probeNow: false);
+        $this->assertSame([now()->getTimestamp()], $alive, 'the mark of the call was alive at the end of the task');
+        $this->assertNull(CronBudget::report()['request'], 'the call ended normally: nothing to measure');
+
+        // A call that is still busy (alive 30 s ago, budget long over) is left alone by the next one ...
+        DB::table('system_meta')->insert(['key' => Cron::RUN_PREFIX.'busy', 'created_at' => now(), 'updated_at' => now(),
+            'value' => json_encode(['started' => now()->subMinutes(10)->getTimestamp(), 'budget' => 29, 'probe' => false, 'alive' => now()->subSeconds(30)->getTimestamp()])]);
+        (new Cron([]))->run(probeNow: false);
+        $this->assertNull(CronBudget::report()['request']);
+        $this->assertSame(1, DB::table('system_meta')->where('key', Cron::RUN_PREFIX.'busy')->count());
+        // ... but once it has been silent for longer than 90 s, the hoster stopped it: measured again.
+        $this->travel(2)->minutes();
+        (new Cron([]))->run(probeNow: false);
+        $this->assertSame('stopped', CronBudget::report()['request']);
+        $this->assertSame(0, DB::table('system_meta')->where('key', Cron::RUN_PREFIX.'busy')->count());
     }
 }

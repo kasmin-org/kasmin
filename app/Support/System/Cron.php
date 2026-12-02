@@ -7,6 +7,7 @@ use App\Models\PrintJob;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Requirements;
 use App\Support\Mail\PrintJobs;
+use Closure;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
@@ -56,6 +57,23 @@ class Cron
     /** Whether PHP may start processes (tests: as at a hoster that switched proc_open() off); null: ask PHP. */
     public static ?bool $procOpen = null;
 
+    /** A call gives a sign of life this often while it works (seconds; review 0.48 / 8A). */
+    public const ALIVE_EVERY = 10;
+
+    /** What Kasmin knows about the PHP for the command line (review 0.48 / 7A). */
+    public const PHP_KEY = 'cron_php';
+
+    /** The PHP for the command line is checked again after this long (seconds), or when its path or the PHP of the call changes. */
+    public const PHP_CHECK_EVERY = 86400;
+
+    /**
+     * Tests: instead of starting the PHP for the command line, what it answers to the check ("<sapi> <major>.<minor>"), null as
+     * if it could not be started.
+     *
+     * @var (Closure(string): ?string)|null
+     */
+    public static ?Closure $phpAnswer = null;
+
     /** @var list<CronTask> */
     private readonly array $tasks;
 
@@ -65,6 +83,9 @@ class Cron
 
     private ?Lock $probeLock = null;
 
+    /** The last sign of life of this call (Unix time). */
+    private int $aliveAt = 0;
+
     /** @param  list<CronTask>|null  $tasks  the tasks (tests); all of Kasmin by default */
     public function __construct(?array $tasks = null)
     {
@@ -73,7 +94,9 @@ class Cron
 
     /**
      * How the commands run: "processes" (each its own PHP command) or "in_process" (in the call itself). KASMIN_CRON_MODE =
-     * in_process forces the second.
+     * in_process forces the second. Review 0.48 / 7A: the PHP that PHP finds for the command line must be the same version as
+     * the PHP of the call and a PHP for the command line (not php-cgi) – at some hosters "php" is an old version or the CGI,
+     * and every task failed with it; then the tasks run in the call itself and the system status warns (phpProblem()).
      */
     public static function mode(): string
     {
@@ -82,8 +105,75 @@ class Cron
         }
         $disabled = array_map('trim', explode(',', (string) ini_get('disable_functions')));
         $procOpen = self::$procOpen ?? (function_exists('proc_open') && ! in_array('proc_open', $disabled, true));
+        if (! $procOpen || self::php() === null) {
+            return 'in_process';
+        }
 
-        return $procOpen && self::php() !== null ? 'processes' : 'in_process';
+        return self::checkPhp()['ok'] ? 'processes' : 'in_process';
+    }
+
+    /**
+     * Checks the PHP for the command line once a day (and when its path or the PHP of the call changes): it answers with its
+     * kind (PHP_SAPI) and version, and must be "cli" with the major and minor version of the PHP that runs the call.
+     *
+     * @return array{path: string, expected: string, sapi: ?string, version: ?string, ok: bool, at: int}
+     */
+    public static function checkPhp(): array
+    {
+        $path = (string) self::php();
+        $expected = PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION;
+        $known = self::phpCheck();
+        if ($known !== null && $known['path'] === $path && $known['expected'] === $expected && $known['at'] > now()->getTimestamp() - self::PHP_CHECK_EVERY) {
+            return $known;
+        }
+        $answer = self::$phpAnswer !== null ? (self::$phpAnswer)($path) : self::askPhp($path);
+        $parts = $answer !== null && preg_match('/^([a-z0-9-]+) (\d+\.\d+)$/', trim($answer), $m) === 1 ? [$m[1], $m[2]] : [null, null];
+        $check = ['path' => $path, 'expected' => $expected, 'sapi' => $parts[0], 'version' => $parts[1],
+            'ok' => $parts[0] === 'cli' && $parts[1] === $expected, 'at' => now()->getTimestamp()];
+        DB::table('system_meta')->updateOrInsert(['key' => self::PHP_KEY], ['value' => (string) json_encode($check), 'updated_at' => now(), 'created_at' => now()]);
+
+        return $check;
+    }
+
+    /**
+     * The last check of the PHP for the command line, or null.
+     *
+     * @return array{path: string, expected: string, sapi: ?string, version: ?string, ok: bool, at: int}|null
+     */
+    public static function phpCheck(): ?array
+    {
+        $value = DB::table('system_meta')->where('key', self::PHP_KEY)->value('value');
+        $check = is_string($value) ? json_decode($value, true) : null;
+        if (! is_array($check) || ! isset($check['path'], $check['expected'], $check['at'])) {
+            return null;
+        }
+
+        return ['path' => (string) $check['path'], 'expected' => (string) $check['expected'], 'sapi' => isset($check['sapi']) ? (string) $check['sapi'] : null,
+            'version' => isset($check['version']) ? (string) $check['version'] : null, 'ok' => (bool) ($check['ok'] ?? false), 'at' => (int) $check['at']];
+    }
+
+    /**
+     * The problem with the PHP for the command line that made the last call run its tasks in the call itself, or null.
+     *
+     * @return array{path: string, expected: string, sapi: ?string, version: ?string, ok: bool, at: int}|null
+     */
+    public static function phpProblem(): ?array
+    {
+        $check = self::phpCheck();
+
+        return $check !== null && ! $check['ok'] && (CronBudget::state()['mode'] ?? null) === 'in_process' ? $check : null;
+    }
+
+    private static function askPhp(string $path): ?string
+    {
+        try {
+            $process = new Process([$path, '-r', 'echo PHP_SAPI, " ", PHP_MAJOR_VERSION, ".", PHP_MINOR_VERSION;'], base_path(), null, null, 15.0);
+            $process->run();
+
+            return $process->isSuccessful() ? $process->getOutput() : null;
+        } catch (Throwable) {
+            return null; // cannot be started, or did not answer in time
+        }
     }
 
     /** Now, as Unix time with milliseconds (the clock of Laravel, so that tests can move it). */
@@ -124,6 +214,7 @@ class Cron
         }
         $deadline = $started->getTimestampMs() / 1000 + $budget['seconds'];
         $this->mark(['started' => $started->getTimestamp(), 'budget' => $budget['seconds'], 'probe' => false]);
+        TimeBudget::$heartbeat = fn () => $this->alive();
 
         $result = ['mode' => $mode, 'budget' => $budget['seconds'], 'source' => $budget['source'], 'ran' => [], 'failed' => [], 'deferred' => [], 'probe' => false];
         $reserve = min(self::RESERVE, $budget['seconds'] / 5);
@@ -167,6 +258,7 @@ class Cron
             return;
         }
         $this->mark(['started' => $started->getTimestamp(), 'budget' => CronBudget::cap(), 'probe' => true]);
+        TimeBudget::$heartbeat = null; // the probe has a mark of its own kind
         try {
             CronBudget::probe($started);
         } finally {
@@ -257,11 +349,18 @@ class Cron
                 $process = new Process([(string) self::php(), base_path('artisan'), $task->name, '--no-interaction'], base_path(),
                     [TimeBudget::DEADLINE_ENV => sprintf('%.3f', $deadline)], null, max(60.0, $deadline - self::clock() + 120));
                 $process->disableOutput();
-                $process->run();
+                $process->start();
+                // Review 0.48 / 8A: a task that takes longer than the budget is no stop of the hoster – the call says it lives.
+                while ($process->isRunning()) {
+                    $process->checkTimeout();
+                    usleep(200_000);
+                    $this->alive();
+                }
 
                 return [$process->isSuccessful(), $process->getExitCode()];
             }
             $code = TimeBudget::until($deadline, fn () => Artisan::call($task->name));
+            $this->alive();
 
             return [$code === 0, $code];
         } catch (Throwable $e) {
@@ -301,15 +400,17 @@ class Cron
     /**
      * Calls before that ended without finishing: the hoster stopped them (or PHP, or the memory). A stopped probe is a
      * measurement (read by CronBudget::readStoppedProbe()); any other asks for a new measurement, unless the last one is
-     * younger than an hour.
+     * younger than an hour. Review 0.48 / 8A: only a real stop counts – a call is stopped when its budget has ended and it
+     * gave no sign of life for GRACE seconds; one that is still busy with a long task notes the time every ALIVE_EVERY
+     * seconds (between the blocks of a task in the call itself, every few seconds while a task runs as its own command).
      */
     private function noticeStoppedCalls(): void
     {
         $now = now()->getTimestamp();
         foreach (DB::table('system_meta')->where('key', 'like', self::RUN_PREFIX.'%')->get(['key', 'value']) as $row) {
             $run = json_decode((string) $row->value, true);
-            if (! is_array($run) || (int) ($run['started'] ?? 0) + (int) ($run['budget'] ?? 0) + self::GRACE > $now) {
-                continue; // still within its time: another call that runs right now
+            if (! is_array($run) || max((int) ($run['started'] ?? 0) + (int) ($run['budget'] ?? 0), (int) ($run['alive'] ?? 0)) + self::GRACE > $now) {
+                continue; // still within its time, or alive: another call that runs right now
             }
             DB::table('system_meta')->where('key', $row->key)->delete();
             $state = CronBudget::state();
@@ -323,11 +424,32 @@ class Cron
     /** @param  array<string, mixed>  $run */
     private function mark(array $run): void
     {
-        DB::table('system_meta')->updateOrInsert(['key' => self::RUN_PREFIX.$this->id], ['value' => (string) json_encode($run), 'updated_at' => now(), 'created_at' => now()]);
+        $this->aliveAt = now()->getTimestamp();
+        DB::table('system_meta')->updateOrInsert(['key' => self::RUN_PREFIX.$this->id], ['value' => (string) json_encode($run + ['alive' => $this->aliveAt]), 'updated_at' => now(), 'created_at' => now()]);
+    }
+
+    /** Notes a sign of life in the mark of this call – at most every ALIVE_EVERY seconds. */
+    public function alive(): void
+    {
+        $now = now()->getTimestamp();
+        if ($this->id === '' || $now - $this->aliveAt < self::ALIVE_EVERY) {
+            return;
+        }
+        $this->aliveAt = $now;
+        try {
+            $value = DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->value('value');
+            $run = is_string($value) ? json_decode($value, true) : null;
+            if (is_array($run)) {
+                DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->update(['value' => (string) json_encode(['alive' => $now] + $run), 'updated_at' => now()]);
+            }
+        } catch (Throwable) {
+            // a sign of life is not worth stopping a task for
+        }
     }
 
     private function finish(): void
     {
+        TimeBudget::$heartbeat = null;
         DB::table('system_meta')->where('key', self::RUN_PREFIX.$this->id)->delete();
     }
 }

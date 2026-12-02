@@ -90,6 +90,19 @@ return [
         'memory_more' => 'Large PDFs may take 256 MB for a moment; the server allows that.', 'memory_fixed' => 'The server does not let Kasmin take more for large PDFs: a camp folder for more than about 60 people can fail – then raise memory_limit to 256M.',
     ],
     'phpinfo' => ['title' => 'PHP configuration (phpinfo)', 'intro' => 'What the server offers: versions, extensions, limits. Hosters ask for it. Keys and passwords of the installation are left out.', 'show' => 'Show / hide', 'new_tab' => 'open in a new tab'],
+    'web_protection' => [
+        'label' => 'Files outside public/',
+        'ok' => 'not delivered by the web server (checked over the address of the installation)',
+        'exposed' => 'The web server delivers files that must never be public: :files. The domain points to the folder of Kasmin instead of its folder public/, and the protection by .htaccess does not work (for example with nginx). Point the domain to the folder public/ in the control panel of your hoster now – anybody can read the key of the installation and the password of the database.',
+        'notification_title' => 'Files of Kasmin can be downloaded',
+    ],
+    'opcache' => [
+        'off' => 'off: PHP compiles every file at every request. Ask your hoster to switch it on – pages get faster.',
+        'on' => 'on, changed files are noticed after :seconds s.',
+        'no_check' => 'on, changed files are not noticed by themselves (opcache.validate_timestamps=0).',
+        'reset' => 'An update empties it.',
+        'no_reset' => 'opcache_reset() is switched off: after an update, old code may keep running until the hoster restarts PHP.',
+    ],
     'debug' => [
         'label' => 'Error details (APP_DEBUG)',
         'on' => 'APP_DEBUG is switched on: an error shows its details to everybody – with the SQL and data of people. Set APP_DEBUG=false in the file .env of the installation (via FTP or the file manager of your hoster).',

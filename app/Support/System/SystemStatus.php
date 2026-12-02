@@ -98,6 +98,22 @@ class SystemStatus
             'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::MEMORY_MB, 'recommended' => Requirements::RECOMMENDED_MEMORY_MB])
                 .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_fixed'),
         ];
+        // P02 (0.46.2): files outside public/ must never be delivered (the domain points to the wrong folder).
+        $exposed = app(WebProtection::class)->exposed();
+        if ($exposed !== null) {
+            $checks[] = [
+                'key' => 'web_protection', 'label' => __('system.web_protection.label'), 'status' => $exposed === [] ? 'ok' : 'error', 'url' => self::docsUrl('admin/hosting'),
+                'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.exposed', ['files' => implode(', ', $exposed)]),
+            ];
+        }
+        // P06 (0.46.2): OPcache, and whether the server notices changed files by itself (Kasmin empties it after an update).
+        $opcache = Opcache::status();
+        $checks[] = [
+            'key' => 'opcache', 'label' => 'OPcache', 'status' => $opcache['enabled'] ? 'ok' : 'info', 'url' => self::docsUrl('admin/upgrading'),
+            'detail' => ! $opcache['enabled'] ? __('system.opcache.off') : ($opcache['validate_timestamps']
+                ? __('system.opcache.on', ['seconds' => $opcache['revalidate_freq']]) : __('system.opcache.no_check'))
+                .' '.__(Opcache::available() ? 'system.opcache.reset' : 'system.opcache.no_reset'),
+        ];
         $last = $this->lastSchedulerRun();
         $checks[] = [
             'key' => 'cron', 'label' => __('system.status.cron'), 'status' => $this->cronMissing() ? 'error' : 'ok',
@@ -194,6 +210,18 @@ class SystemStatus
                 ['de' => (string) __('system.key_backup.notification_title', [], 'de'), 'en' => (string) __('system.key_backup.notification_title', [], 'en')],
                 ['de' => (string) __('system.key_backup.notification', [], 'de'), 'en' => (string) __('system.key_backup.notification', [], 'en')],
                 url('/admin/system').'#key-backup');
+        }
+
+        // P02 (0.46.2): files that the web server delivers although it must not.
+        $exposed = app(WebProtection::class)->exposed();
+        if ($exposed !== null && $exposed !== []) {
+            $files = implode(', ', $exposed);
+            $notifications->raise('files_exposed', 'danger',
+                ['de' => (string) __('system.web_protection.notification_title', [], 'de'), 'en' => (string) __('system.web_protection.notification_title', [], 'en')],
+                ['de' => (string) __('system.web_protection.exposed', ['files' => $files], 'de'), 'en' => (string) __('system.web_protection.exposed', ['files' => $files], 'en')],
+                self::docsUrl('admin/hosting'));
+        } elseif ($exposed === []) {
+            $notifications->resolve('files_exposed');
         }
 
         $other = app(DatabaseEngine::class)->tablesNotInnoDb();

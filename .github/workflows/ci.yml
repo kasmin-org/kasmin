@@ -167,6 +167,9 @@ jobs:
           npm ci --ignore-scripts --no-audit --no-fund && npm run build && rm -rf node_modules
           php artisan filament:assets
           mkdir -p /tmp/pkg && zip -qr /tmp/pkg/kasmin.zip . -x ".git/*" ".github/*" "tests/*" ".env" "bootstrap/cache/*.php"
+          for f in .htaccess app/.htaccess bootstrap/.htaccess config/.htaccess database/.htaccess storage/.htaccess vendor/.htaccess; do
+            unzip -l /tmp/pkg/kasmin.zip "$f" > /dev/null || { echo "::error::$f is missing in the package"; exit 1; }
+          done
           cd /tmp/pkg && sha256sum kasmin.zip > kasmin.zip.sha256
       - name: Unpack with the bootstrap script
         run: php installer/kasmin-setup.php --source=/tmp/pkg/kasmin.zip --target=/tmp/kasmin --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin --app-url=http://127.0.0.1:8090

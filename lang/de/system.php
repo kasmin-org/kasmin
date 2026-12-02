@@ -90,6 +90,19 @@ return [
         'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.', 'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen: Eine Lagermappe für mehr als etwa 60 Personen kann scheitern – dann memory_limit auf 256M erhöhen.',
     ],
     'phpinfo' => ['title' => 'PHP-Konfiguration (phpinfo)', 'intro' => 'Was der Server bietet: Versionen, Erweiterungen, Grenzen. Hoster fragen danach. Schlüssel und Passwörter der Installation sind ausgelassen.', 'show' => 'Anzeigen / verbergen', 'new_tab' => 'in neuem Tab öffnen'],
+    'web_protection' => [
+        'label' => 'Dateien außerhalb von public/',
+        'ok' => 'werden vom Webserver nicht ausgeliefert (geprüft über die Adresse der Installation)',
+        'exposed' => 'Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen: :files. Die Domain zeigt auf den Ordner von Kasmin statt auf seinen Ordner public/, und der Schutz per .htaccess wirkt nicht (zum Beispiel bei nginx). Stellen Sie die Domain jetzt in der Verwaltung Ihres Hostings auf den Ordner public/ – jede Person kann den Schlüssel der Installation und das Passwort der Datenbank lesen.',
+        'notification_title' => 'Dateien von Kasmin sind herunterladbar',
+    ],
+    'opcache' => [
+        'off' => 'aus: PHP übersetzt jede Datei bei jedem Aufruf. Bitten Sie Ihr Hosting, ihn einzuschalten – Seiten werden schneller.',
+        'on' => 'an, geänderte Dateien werden nach :seconds s erkannt.',
+        'no_check' => 'an, geänderte Dateien werden nicht von selbst erkannt (opcache.validate_timestamps=0).',
+        'reset' => 'Ein Update leert ihn.',
+        'no_reset' => 'opcache_reset() ist abgeschaltet: Nach einem Update kann alter Code weiterlaufen, bis das Hosting PHP neu startet.',
+    ],
     'debug' => [
         'label' => 'Fehlerdetails (APP_DEBUG)',
         'on' => 'APP_DEBUG ist eingeschaltet: Ein Fehler zeigt allen seine Details – mit dem SQL und Daten von Personen. Setzen Sie APP_DEBUG=false in der Datei .env der Installation (per FTP oder im Dateimanager Ihres Hostings).',

@@ -1,0 +1,14 @@
+# Kasmin (0.46.2): second line of defence. The domain should point to the folder public/ (docs/admin/hosting.md).
+# If it points to this folder instead, every request is passed to public/ – nothing else is delivered – and hidden
+# files such as .env are refused. Without mod_rewrite everything is refused.
+# kasmin-managed: an update replaces this file as long as this line is in it.
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteRule (^|/)\.(?!well-known(/|$)) - [F,L]
+    RewriteRule ^(?!public/)(.*)$ public/$1 [L]
+</IfModule>
+<IfModule !mod_rewrite.c>
+    <IfModule mod_authz_core.c>
+        Require all denied
+    </IfModule>
+</IfModule>

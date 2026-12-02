@@ -15,7 +15,7 @@ class OpenApiPeopleTest extends TestCase
 
     public function test_the_bodies_of_0_34_are_documented(): void
     {
-        $paths = (array) $this->getJson('/docs/api.json')->assertOk()->json('paths');
+        $paths = OpenApiDocument::paths($this);
         $body = fn (string $path, string $method) => array_keys((array) ($paths[$path][$method]['requestBody']['content']['application/json']['schema']['properties'] ?? []));
         foreach ([['/person-fields', 'post'], ['/person-fields/{field}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'type', 'choices', 'help', 'required', 'unique', 'active', 'sort', 'view_area', 'edit_area', 'reminder_days',
@@ -32,7 +32,7 @@ class OpenApiPeopleTest extends TestCase
     /** 0.39.1: the choices of the attendance list (0.36, V12) are read by a helper Scramble does not follow. */
     public function test_the_choices_of_the_attendance_list_are_documented(): void
     {
-        $paths = (array) $this->getJson('/docs/api.json')->assertOk()->json('paths');
+        $paths = OpenApiDocument::paths($this);
         foreach (['/events/{event}/lists/{key}', '/events/{event}/lists/{key}/export'] as $path) {
             $params = array_column((array) ($paths[$path]['get']['parameters'] ?? []), 'name');
             foreach (['role', 'columns', 'groups', 'members', 'blank'] as $name) {

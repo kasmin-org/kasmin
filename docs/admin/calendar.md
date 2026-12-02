@@ -77,6 +77,7 @@ Combinations:
   Lee creates "Hike"      yes      yes      no     (organised only)
   Camp 2027, role for it  yes      yes      yes    (Person → Roles → Event: Camp 2027)
   ```
+
 - *All events*: give *Events: edit* with *Counts for: everything* (board) – that is the right "edit all events".
 
 **Limits:** the right gives no access to people outside the own events; templates and series stay with the full rights; an

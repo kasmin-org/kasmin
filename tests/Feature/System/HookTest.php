@@ -5,6 +5,7 @@ namespace Tests\Feature\System;
 use App\Models\ContactPoint;
 use App\Models\MailTemplate;
 use App\Models\Person;
+use App\Support\Demo\DemoData;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
 use Illuminate\Support\Facades\Schema;
@@ -42,6 +43,21 @@ class HookTest extends TestCase
     {
         config(['kasmin.hook_token' => $this->token, 'kasmin.demo.locale' => 'de', 'kasmin.demo.admin_email' => 'admin@demo.example.org', 'kasmin.demo.email_domain' => 'demo.example.org']);
         $headers = ['Authorization' => 'Bearer '.$this->token];
+        // The hook asks for the demo of the real instances (30 families, 15 staff); the test makes 3 and 2 of them, which
+        // shows the same (0.47: two demos of 30 families took most of the time of this test).
+        $demo = new class extends DemoData
+        {
+            /** @var list<array{int, int}> */
+            public array $asked = [];
+
+            public function generate(string $locale = 'de', int $families = 30, int $staff = 15, int $seed = 2026, string $emailDomain = 'example.org'): array
+            {
+                $this->asked[] = [$families, $staff];
+
+                return parent::generate($locale, min($families, 3), min($staff, 2), $seed, $emailDomain);
+            }
+        };
+        $this->app->instance(DemoData::class, $demo);
 
         $this->postJson('/system/hooks/demo', [], $headers)->assertNotFound(); // testing environment ≠ demo
 
@@ -64,6 +80,7 @@ class HookTest extends TestCase
         config(['cache.default' => 'array']);
         $this->assertSame('Demo Admin', self::loginOf('admin@demo.example.org')->fullName());
         $this->assertGreaterThan(10, MailTemplate::query()->count());
+        $this->assertSame([[30, 15], [30, 15]], $demo->asked, 'the real demo: 30 families and 15 staff, made twice');
         $this->postJson('/system/hooks/upgrade', [], $headers)->assertOk()->assertJson(['ok' => true]);
         $this->getJson('/system/cron?token='.$this->token)->assertOk()->assertJson(['ok' => true]);
     }

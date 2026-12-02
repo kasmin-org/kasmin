@@ -81,6 +81,7 @@ Kombinationen:
   Lee legt „Wanderung“ an      ja                ja         nein   (nur veranstaltet)
   Lager 2027, Rolle dafür      ja                ja         ja     (Person → Rollen → Veranstaltung: Lager 2027)
   ```
+
 - *Alle Veranstaltungen*: *Veranstaltungen: Bearbeiten* mit *Gilt für: alles* (Vorstand) – das ist das Recht „alle
   Veranstaltungen bearbeiten“.
 

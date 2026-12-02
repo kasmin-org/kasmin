@@ -42,7 +42,7 @@ angenommen            ersten Rate             der Veranstaltung         der Vera
 | Die Person kommt zu **einer weiteren Veranstaltung** | bekommt eine weitere Mitgliedschaft: Jede Veranstaltung macht ihre eigene (mit eigenem Beitrag) |
 
 Jede Mitgliedschaft steht im Protokoll (*Membership.created*, *membership.for_event*, *.updated*, *.deleted*). Die Personenseite
-zeigt sie im Reiter *Mitgliedschaften* mit *für <Veranstaltung>*; eine solche Art lässt sich dort nicht von Hand wählen –
+zeigt sie im Reiter *Mitgliedschaften* mit *für &lt;Veranstaltung&gt;*; eine solche Art lässt sich dort nicht von Hand wählen –
 Mitgliedschaften dieser Art entstehen nur durch Anmeldungen (ein Mitgliedsantrag und der Import von Personen nehmen nur Arten für
 ein Kalenderjahr).
 

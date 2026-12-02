@@ -10,7 +10,9 @@ name: Deploy demo instances
 # an instance or to change its .env.
 #
 # If this job fails, the demos still follow by themselves: their automatic update is set to one day after a release.
-# Runs after every release build and on demand. Requires valid HTTPS on the target – no unencrypted fallback.
+# Runs on demand and when "Release packages" has finished successfully for a pushed stable tag vX.Y.Z (0.47: that
+# workflow runs for tags and for develop; a run for develop, the development release "dev-develop", and a pre-release
+# tag are skipped by the condition of the first job). Requires valid HTTPS on the target – no unencrypted fallback.
 
 on:
   workflow_run:
@@ -31,7 +33,13 @@ jobs:
   release:
     name: Find the latest release
     runs-on: ubuntu-latest
-    if: ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success' && startsWith(github.event.workflow_run.head_branch, 'v')) }}
+    # Only a pushed stable tag: workflow_run matches the workflow by its name, so a run of the same name from a pull request
+    # (a fork can add one) or a manual run on a branch called "v…" must not start a deployment; a pre-release tag
+    # (v1.0.0-rc.1) is no new latest release.
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v')
+      && !contains(github.event.workflow_run.head_branch, '-')) }}
     outputs:
       tag: ${{ steps.latest.outputs.tag }}
     steps:
@@ -171,7 +179,7 @@ jobs:
             quit"
       - name: Wait for valid HTTPS
         run: |
-          for i in $(seq 1 20); do
+          for _ in $(seq 1 20); do
             if curl -sf -o /dev/null "https://${HOST}/up"; then echo "HTTPS ok"; exit 0; fi
             sleep 15
           done

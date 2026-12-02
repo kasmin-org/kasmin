@@ -1,12 +1,27 @@
 name: CI
 
-# Every change runs once: a pull request through "pull_request" (its branch is not built a second time by "push"),
-# the branches main and develop and the release tags through "push". See docs/development/ci.md.
+# Every commit is tested once (0.47, see docs/development/ci.md):
+# - pull_request to main or develop: all checks and tests, the small test matrix (PHP 8.3, the oldest supported, and
+#   8.5, the PHP of the Docker image). Until 1.0 the maintainers release through a pull request to main, so this run is
+#   the test of a release.
+# - push to develop: all checks and tests, the full matrix (develop collects contributions and, from 1.0, is the
+#   branch of the development releases).
+# - push to main and release tags vX.Y.Z: the commit was tested by its pull request, so only what publishes runs –
+#   the Docker image (:main or :X.Y.Z, :X.Y, :latest; :X from 1.0; :sha-...), the container scan and the badges (main
+#   only). Release packages (release.yml) refuses a stable tag that is not on main.
+# - weekly run: everything, the full matrix plus the oldest supported MariaDB, npm audit. Manual run: the same without
+#   the oldest MariaDB.
+# - only documentation changed (a pull request, or a push to main; job "changes"): the fast path. The jobs that test or
+#   build the code are skipped – a skipped job counts as passed for a required check – and the job "docs" checks the
+#   Markdown. The job tests-docs-only reports the required names "Tests (PHP …)" instead of the skipped matrix. Pushes
+#   to develop, tags, the weekly and the manual run never take the fast path.
+# A branch is not built on push; its pull request builds it.
 on:
   push:
     branches: [main, develop]
     tags: ["v*.*.*"]
   pull_request:
+    branches: [main, develop]
   schedule:
     # Every Monday about 4:00 in Vienna (winter time; 5:00 in summer, GitHub uses UTC): finds new security advisories
     # and rebuilds the image of main with current updates.
@@ -18,13 +33,111 @@ permissions:
 
 # A new commit on a pull request (or on develop) cancels the run of the commit before; runs of main, of a tag and the
 # weekly run are never cancelled (they publish the image and the badges), a second one waits.
+#
+# Jobs that verify (tests, checks, scans of the code) carry
+#   needs: [changes]
+#   if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
+# which skips them on a push to main and on a tag (that commit is the one its pull request tested) and when only
+# documentation changed. !cancelled() makes them run if the job "changes" itself fails: no result means the full run.
+# The installer, container and GUI jobs follow the job they need (quality, docker).
 concurrency:
   group: ci-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' || github.ref == 'refs/heads/develop' }}
 
 jobs:
+  changes:
+    name: Only documentation changed?
+    # A pull request (its changes against the target branch) and a push to main (against the commit before the push):
+    # docs_only=true when every changed file is documentation, see docs/development/ci.md for the list and the reasons.
+    # Every other event, an empty change and every doubt (a commit that cannot be fetched) give false: the full run.
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      docs_only: ${{ steps.classify.outputs.docs_only }}
+    steps:
+      - uses: actions/checkout@v4
+        # A pull request is checked out as its merge commit: depth 2 brings its first parent, the target branch.
+        with: { fetch-depth: 2 }
+      - name: Classify the changed files
+        id: classify
+        env:
+          BEFORE: ${{ github.event.before }}
+        run: |
+          from=""
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            from=$(git rev-parse -q --verify HEAD^1 || true)
+          elif [ "$GITHUB_EVENT_NAME" = push ] && [ "$GITHUB_REF" = refs/heads/main ] && [ -n "$BEFORE" ] \
+            && [ "$BEFORE" != 0000000000000000000000000000000000000000 ]; then
+            git fetch -q --no-tags --depth=1 origin "$BEFORE" && from=$BEFORE
+          fi
+          files=""
+          [ -n "$from" ] && { files=$(git diff --name-only --no-renames "$from" HEAD) || files=""; }
+          count=0
+          other=""
+          while IFS= read -r file; do
+            [ -n "$file" ] || continue
+            count=$((count + 1))
+            case "$file" in
+              docs/*.md | docs/*.png | docs/*.jpg | docs/*.jpeg | docs/*.gif | docs/*.svg | docs/*.webp) ;;
+              .github/ISSUE_TEMPLATE/* | .github/pull_request_template.md | .github/CODEOWNERS) ;;
+              */*) other=$file; break ;;
+              *.md) ;;
+              *) other=$file; break ;;
+            esac
+          done <<< "$files"
+          if [ "$count" -gt 0 ] && [ -z "$other" ]; then
+            echo "docs_only=true" >> "$GITHUB_OUTPUT"
+            echo "Only documentation changed ($count files): the fast path – tests, scans and the image are skipped." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "docs_only=false" >> "$GITHUB_OUTPUT"
+            echo "Full run: ${other:-not a pull request or push to main, or no list of changed files}." >> "$GITHUB_STEP_SUMMARY"
+          fi
+
+  docs:
+    name: Documentation (Markdown lint, links, languages)
+    # Every run that verifies, also when the code changed: about a minute. Locally: npx markdownlint-cli2@0.24.1 and
+    # php tests/ci/check-docs.php.
+    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - name: Markdown lint (.markdownlint-cli2.jsonc)
+        run: npx --yes markdownlint-cli2@0.24.1
+      - uses: shivammathur/setup-php@v2
+        with: { php-version: "8.3", coverage: none }
+      - name: Links and anchors, German pages, help pages
+        if: ${{ !cancelled() }}
+        run: php tests/ci/check-docs.php
+
+  tests-docs-only:
+    name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db }})
+    # The fast path of a pull request reports the required checks "Tests (PHP 8.3, mariadb:11)" … itself. A matrix job
+    # that its "if" skips is not expanded: it is reported once, under its name with the matrix expressions left in it,
+    # so the skipped job "tests" would leave the four required names waiting for ever. This job gives them a result:
+    # passed when the job "docs" passed. Its matrix must stay the pull request matrix of the job "tests".
+    needs: [changes, docs]
+    if: ${{ !cancelled() && github.event_name == 'pull_request' && needs.changes.outputs.docs_only == 'true' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    strategy:
+      matrix:
+        php: ["8.3", "8.5"]
+        db: ["mariadb:11", "mysql:8.4"]
+    steps:
+      - name: Only documentation changed – the documentation check stands in for the tests
+        env:
+          DOCS: ${{ needs.docs.result }}
+        run: |
+          echo "Only documentation changed: the test suite is skipped (docs/development/ci.md, fast path)."
+          [ "$DOCS" = success ] || { echo "::error::The job Documentation did not pass (${DOCS})."; exit 1; }
+
   quality:
     name: Code style, static analysis, audit
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -36,22 +149,33 @@ jobs:
       - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G
       - run: composer audit
 
+  npm-audit:
+    name: npm audit (weekly)
+    # Composer packages are audited in every run (job quality); the JavaScript packages only build the assets and are
+    # checked once a week and in a manual run. Dependabot (.github/dependabot.yml) proposes the updates.
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: "24" }
+      - run: npm audit --audit-level=high
+
   tests:
     name: Tests (PHP ${{ matrix.php }}, ${{ matrix.db }})
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     # PHP 8.6 is experimental: a failure there is shown but does not fail the run.
     continue-on-error: ${{ matrix.php == '8.6' }}
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests to develop: the oldest and the newest PHP, each with MariaDB and MySQL (4 jobs). The full matrix
-        # (8.3-8.6 x MariaDB, MySQL; 8 jobs) for pushes to main and develop, tags, the weekly run, a manual run and pull
-        # requests to main or from/to a release/* or hotfix/* branch.
+        # Pull requests (to main or develop): the oldest supported PHP and the PHP of the Docker image, each with MariaDB
+        # and MySQL (4 jobs). The full matrix (8.3-8.6 x MariaDB, MySQL; 8 jobs) for pushes to develop, the weekly run and
+        # a manual run; only there PHP 8.6 (experimental).
         php: >-
-          ${{ fromJSON(github.event_name == 'pull_request' && github.base_ref != 'main'
-          && !startsWith(github.base_ref, 'release/') && !startsWith(github.base_ref, 'hotfix/')
-          && !startsWith(github.head_ref, 'release/') && !startsWith(github.head_ref, 'hotfix/')
-          && '["8.3", "8.6"]' || '["8.3", "8.4", "8.5", "8.6"]') }}
+          ${{ fromJSON(github.event_name == 'pull_request' && '["8.3", "8.5"]' || '["8.3", "8.4", "8.5", "8.6"]') }}
         db: ["mariadb:11", "mysql:8.4"]
         # The weekly run also tests the oldest supported MariaDB (0.46.2: MariaDB 10.11, MySQL 8.4) with the oldest PHP.
         include: >-
@@ -69,7 +193,10 @@ jobs:
           MARIADB_PASSWORD: kasmin
           MARIADB_ROOT_PASSWORD: root
         ports: ["3306:3306"]
+        # The data directory lives in memory (tmpfs): a test database needs speed, not durability. The server settings
+        # that a service container cannot get on its command line follow in the step "Test database without durability".
         options: >-
+          --tmpfs /var/lib/mysql
           --health-cmd="${{ startsWith(matrix.db, 'mariadb') && 'healthcheck.sh --connect --innodb_initialized' || 'mysqladmin ping -h 127.0.0.1 -proot' }}"
           --health-interval=5s --health-timeout=5s --health-retries=20
     env:
@@ -79,36 +206,43 @@ jobs:
       DB_DATABASE: kasmin
       DB_USERNAME: kasmin
       DB_PASSWORD: kasmin
+      TEST_PROCESSES: "4"
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with:
           php-version: ${{ matrix.php }}
           extensions: "intl, zip, gd, bcmath, pdo_mysql"
-          coverage: ${{ matrix.php == '8.5' && startsWith(matrix.db, 'mariadb') && 'pcov' || 'none' }}
+          # Coverage (for the badge) from PHP 8.3 with MariaDB 11: part of every matrix, also of a pull request.
+          coverage: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' && 'pcov' || 'none' }}
           # ParaTest starts its own PHP processes, which do not see "php -d": merging the coverage needs more than 512 MB.
           ini-values: memory_limit=2G
+      - name: Test database without durability
+        run: php tests/ci/fast-database.php 127.0.0.1 3306 root
       - run: composer install --no-interaction --prefer-dist
       - run: cp .env.example .env && php artisan key:generate
       - run: php artisan migrate --force
-      # The tests run in parallel, one process per core of the runner. Every process has its own database
-      # (kasmin_test_1, kasmin_test_2, ...), which Laravel creates: the user kasmin may create and use these.
+      # The tests run in parallel, TEST_PROCESSES processes: one per core of the runner (4). 6 and 8 processes were not
+      # faster – PHP and the database share the 4 cores (measured in 0.47, docs/development/ci.md). Every process has its
+      # own database (kasmin_test_1, kasmin_test_2, ...), which Laravel creates: the user kasmin may create and use these.
       - name: Allow the test databases of the parallel processes
-        run: >-
-          php -r '(new PDO("mysql:host=127.0.0.1;port=3306", "root", "root"))
-          ->exec("GRANT ALL PRIVILEGES ON `kasmin\\_test\\_%`.* TO `kasmin`@`%`");'
+        run: |
+          # shellcheck disable=SC2016 # the backticks quote SQL names, not a shell command
+          php -r '(new PDO("mysql:host=127.0.0.1;port=3306", "root", "root"))->exec("GRANT ALL PRIVILEGES ON `kasmin\\_test\\_%`.* TO `kasmin`@`%`");'
       - name: Run tests
-        if: ${{ !(matrix.php == '8.5' && startsWith(matrix.db, 'mariadb')) }}
-        run: php artisan test --parallel --processes=$(nproc)
+        if: ${{ !(matrix.php == '8.3' && matrix.db == 'mariadb:11') }}
+        run: php artisan test --parallel --processes="$TEST_PROCESSES"
       - name: Run tests with coverage
-        if: ${{ matrix.php == '8.5' && startsWith(matrix.db, 'mariadb') }}
-        run: php artisan test --parallel --processes=$(nproc) --coverage-clover=coverage/clover.xml
+        if: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' }}
+        run: php artisan test --parallel --processes="$TEST_PROCESSES" --coverage-clover=coverage/clover.xml
       - uses: actions/upload-artifact@v4
-        if: ${{ matrix.php == '8.5' && startsWith(matrix.db, 'mariadb') }}
+        if: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' }}
         with: { name: coverage, path: coverage/clover.xml }
 
   replay:
     name: Replay of two camp years
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:
@@ -125,6 +259,8 @@ jobs:
 
   webhoster:
     name: Webhoster limits (128 MB, 30 s)
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
@@ -149,17 +285,21 @@ jobs:
   installer:
     name: Installer (bootstrap script + web installer)
     needs: [quality]
+    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     services:
       db:
         image: mariadb:11
         env: { MARIADB_DATABASE: kasmin, MARIADB_USER: kasmin, MARIADB_PASSWORD: kasmin, MARIADB_ROOT_PASSWORD: root }
         ports: ["3306:3306"]
-        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
+        # In memory, without durability, as in the job "tests".
+        options: --tmpfs /var/lib/mysql --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
     steps:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
+      - name: Test database without durability
+        run: php tests/ci/fast-database.php 127.0.0.1 3306 root
       - uses: actions/setup-node@v4
         with: { node-version: "24" }
       - name: Build the package like a release
@@ -201,10 +341,12 @@ jobs:
       - name: Package without checksum or tampered package is rejected
         run: |
           mkdir -p /tmp/pkg2 && cp /tmp/pkg/kasmin.zip /tmp/pkg2/kasmin.zip
-          ! php installer/kasmin-setup.php --source=/tmp/pkg2/kasmin.zip --target=/tmp/kasmin3 --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin 2>/tmp/err.txt
+          # "! command" alone does not stop a script on success (errexit ignores it), hence "&& exit 1".
+          php installer/kasmin-setup.php --source=/tmp/pkg2/kasmin.zip --target=/tmp/kasmin3 --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin 2>/tmp/err.txt && exit 1
           grep -q "no SHA-256 checksum" /tmp/err.txt
           echo x >> /tmp/pkg/kasmin.zip
-          ! php installer/kasmin-setup.php --source=/tmp/pkg/kasmin.zip --target=/tmp/kasmin2 --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin
+          php installer/kasmin-setup.php --source=/tmp/pkg/kasmin.zip --target=/tmp/kasmin2 --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin && exit 1
+          true
       # P01 (0.46.2): the access code of the set-up script is never delivered over HTTP.
       - name: The access code of the set-up script cannot be downloaded
         run: |
@@ -214,11 +356,13 @@ jobs:
           curl -s -o /dev/null http://127.0.0.1:8091/kasmin-setup.php
           code=$(grep -o 'Access code: [A-Z0-9-]*' /tmp/setup/kasmin-setup-code.php | cut -d' ' -f3)
           test -n "$code"
-          ! curl -s http://127.0.0.1:8091/kasmin-setup-code.php | grep -q "$code"
+          curl -s http://127.0.0.1:8091/kasmin-setup-code.php | grep -q "$code" && { echo "::error::the access code was delivered over HTTP"; exit 1; }
           test ! -e /tmp/setup/kasmin-setup-code.txt
 
   upgrade:
     name: Upgrade (${{ matrix.from }}, ${{ matrix.db }})
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     strategy:
       fail-fast: false
@@ -230,7 +374,8 @@ jobs:
         image: mariadb:11
         env: { MARIADB_ROOT_PASSWORD: root, MARIADB_DATABASE: kasmin }
         ports: ["3306:3306"]
-        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
+        # In memory, without durability, as in the job "tests".
+        options: --tmpfs /var/lib/mysql --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-timeout=5s --health-retries=20
     env:
       APP_ENV: production
       APP_KEY: base64:a2tra2tra2tra2tra2tra2tra2tra2tra2tra2tra2s=
@@ -250,6 +395,9 @@ jobs:
         with: { fetch-depth: 0, fetch-tags: true }
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.4", extensions: "intl, zip, gd, bcmath, pdo_mysql, pdo_sqlite", coverage: none }
+      - name: Test database without durability
+        if: ${{ matrix.db == 'mariadb' }}
+        run: php tests/ci/fast-database.php 127.0.0.1 3306 root
       - name: Choose the database and the old version
         run: |
           if [ "${{ matrix.db }}" = sqlite ]; then touch /tmp/kasmin.sqlite; echo "DB_CONNECTION=sqlite" >> "$GITHUB_ENV"; echo "DB_DATABASE=/tmp/kasmin.sqlite" >> "$GITHUB_ENV"
@@ -273,6 +421,8 @@ jobs:
 
   semgrep:
     name: Security scan (Semgrep)
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     container: semgrep/semgrep
     steps:
@@ -281,6 +431,8 @@ jobs:
 
   dast:
     name: Dynamic security scan (OWASP ZAP)
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' && (github.event_name != 'push' || github.ref == 'refs/heads/develop') }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -309,7 +461,7 @@ jobs:
       - name: Start Kasmin
         run: |
           php artisan serve --no-reload --host=127.0.0.1 --port=8000 > /tmp/kasmin-serve.log 2>&1 &
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8000/up > /dev/null && break; sleep 1; done
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8000/up > /dev/null && break; sleep 1; done
           curl -sf -o /dev/null http://127.0.0.1:8000/login
       # Public pages, then admin interface and portal as administrator. Fails on findings of risk medium or higher
       # that tests/zap/rules.tsv does not list with a reason.
@@ -324,25 +476,31 @@ jobs:
 
   docker:
     name: Docker image
-    needs: [quality, tests]
+    # Starts at once (0.47): the image needs no test result, and the GUI, container and Trivy jobs that need the image no
+    # longer wait for the slowest test job. A failing test still fails the run; on main and on tags the pull request
+    # tested the commit before. Skipped when only documentation changed: nothing in the image changes that matters.
+    needs: [changes]
+    if: ${{ !cancelled() && needs.changes.outputs.docs_only != 'true' }}
     runs-on: ubuntu-latest
     permissions:
       contents: read
       packages: write
     steps:
       - uses: actions/checkout@v4
-      - uses: docker/setup-buildx-action@v3
+      # Third-party actions in a job that may publish packages are pinned to a commit (Dependabot updates the pins).
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
       # Every branch has its image (ghcr.io/...:<branch>): main and develop from the push, a feature branch from its pull
-      # request (since branches are no longer built on push). Pull requests from forks build without publishing.
+      # request (since branches are no longer built on push). Pull requests from forks and from Dependabot (its token
+      # may not write packages) build without publishing.
       - name: Publish the image?
         id: publish
         env:
           HEAD_REF: ${{ github.head_ref }}
-          OWN_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository }}
+          OWN_PR: ${{ github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]' }}
         run: |
           if [ "$GITHUB_EVENT_NAME" != pull_request ] || [ "$OWN_PR" = true ]; then echo "push=true" >> "$GITHUB_OUTPUT"; else echo "push=false" >> "$GITHUB_OUTPUT"; fi
           echo "branch=$(printf '%s' "$HEAD_REF" | tr '/' '-' | tr -cd 'A-Za-z0-9._-')" >> "$GITHUB_OUTPUT"
-      - uses: docker/metadata-action@v5
+      - uses: docker/metadata-action@c299e40c65443455700f0fdfc63efafe5b349051 # v5.10.0
         id: meta
         with:
           images: ghcr.io/${{ github.repository }}
@@ -355,10 +513,10 @@ jobs:
             type=semver,pattern={{major}}.{{minor}}
             type=semver,pattern={{major}},enable=${{ !startsWith(github.ref, 'refs/tags/v0.') }}
             type=raw,value=latest,enable=${{ startsWith(github.ref, 'refs/tags/v') && !contains(github.ref, '-') }}
-      - uses: docker/login-action@v3
+      - uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         if: ${{ steps.publish.outputs.push == 'true' }}
         with: { registry: ghcr.io, username: "${{ github.actor }}", password: "${{ secrets.GITHUB_TOKEN }}" }
-      - uses: docker/build-push-action@v6
+      - uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: .
           push: ${{ steps.publish.outputs.push == 'true' }}
@@ -377,6 +535,7 @@ jobs:
 
   container:
     name: Container (variables, TLS, Let's Encrypt)
+    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
     needs: [docker]
     runs-on: ubuntu-latest
     steps:
@@ -389,6 +548,7 @@ jobs:
 
   gui:
     name: GUI tests (phone and desktop)
+    if: github.event_name != 'push' || github.ref == 'refs/heads/develop'
     needs: [docker]
     runs-on: ubuntu-latest
     steps:
@@ -402,7 +562,7 @@ jobs:
             -e APP_KEY="base64:$(openssl rand -base64 32)" -e APP_ENV=production \
             -e DB_CONNECTION=sqlite -e DB_DATABASE=/tmp/kasmin.sqlite \
             -e SESSION_DRIVER=file -e CACHE_STORE=file -e KASMIN_TLS=off kasmin:ci
-          for i in $(seq 1 30); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
+          for _ in $(seq 1 30); do curl -sf http://127.0.0.1:8080/up && break; sleep 1; done
           docker exec -u www-data kasmin sh -c 'touch /tmp/kasmin.sqlite && php artisan kasmin:install --organisation="Demo Camp" --locale=en --defaults=en --admin-name="Alex Admin" --admin-email=admin@example.org --template=camp --accept-disclaimer && php artisan kasmin:demo --locale=en --families=5 --staff=3 --force'
       - uses: actions/setup-node@v4
         with: { node-version: "24" }
@@ -411,16 +571,19 @@ jobs:
       - name: Login links for a demo legal guardian with invoices
         run: |
           email=$(docker exec -u www-data -e HOME=/tmp kasmin php artisan tinker --execute='echo App\Models\Invoice::query()->whereNotNull("payer_id")->first()?->payer?->loginEmail();' | tail -1)
-          echo "KASMIN_LINK_DESKTOP=$(docker exec -u www-data kasmin php artisan kasmin:login-link "$email" | tail -1)" >> "$GITHUB_ENV"
-          echo "KASMIN_LINK_PHONE=$(docker exec -u www-data kasmin php artisan kasmin:login-link "$email" | tail -1)" >> "$GITHUB_ENV"
-          echo "KASMIN_ADMIN_DESKTOP=$(docker exec -u www-data kasmin php artisan kasmin:login-link admin@example.org | tail -1)" >> "$GITHUB_ENV"
-          echo "KASMIN_ADMIN_PHONE=$(docker exec -u www-data kasmin php artisan kasmin:login-link admin@example.org | tail -1)" >> "$GITHUB_ENV"
-          echo "KASMIN_GROUPS_DESKTOP=$(docker exec -u www-data kasmin php artisan kasmin:login-link admin@example.org | tail -1)" >> "$GITHUB_ENV"
-          echo "KASMIN_GROUPS_PHONE=$(docker exec -u www-data kasmin php artisan kasmin:login-link admin@example.org | tail -1)" >> "$GITHUB_ENV"
+          link() { docker exec -u www-data kasmin php artisan kasmin:login-link "$1" | tail -1; }
           docker cp tests/e2e/make-approvals.php kasmin:/tmp/make-approvals.php
           links=$(docker exec -u www-data -e HOME=/tmp kasmin php artisan tinker --execute="require '/tmp/make-approvals.php';" | grep '^/approvals/')
-          echo "KASMIN_APPROVAL_DESKTOP=$(echo "$links" | sed -n 1p)" >> "$GITHUB_ENV"
-          echo "KASMIN_APPROVAL_PHONE=$(echo "$links" | sed -n 2p)" >> "$GITHUB_ENV"
+          {
+            echo "KASMIN_LINK_DESKTOP=$(link "$email")"
+            echo "KASMIN_LINK_PHONE=$(link "$email")"
+            echo "KASMIN_ADMIN_DESKTOP=$(link admin@example.org)"
+            echo "KASMIN_ADMIN_PHONE=$(link admin@example.org)"
+            echo "KASMIN_GROUPS_DESKTOP=$(link admin@example.org)"
+            echo "KASMIN_GROUPS_PHONE=$(link admin@example.org)"
+            echo "KASMIN_APPROVAL_DESKTOP=$(echo "$links" | sed -n 1p)"
+            echo "KASMIN_APPROVAL_PHONE=$(echo "$links" | sed -n 2p)"
+          } >> "$GITHUB_ENV"
       - run: npx playwright test --trace off
         env: { KASMIN_URL: "http://127.0.0.1:8080", CI: "true" }
       - uses: actions/upload-artifact@v4
@@ -450,24 +613,47 @@ jobs:
 
   badges:
     name: Update badges
-    if: ${{ github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main') }}
+    # develop: after all its jobs. main: the tests ran in the pull request, so the coverage comes from the CI run of the
+    # pull request that brought the commit; the security badge from the container scan of this run.
+    if: >-
+      ${{ !cancelled() && github.event_name == 'push' && (github.ref == 'refs/heads/develop' || github.ref == 'refs/heads/main')
+      && needs.security.result == 'success' && !contains(needs.*.result, 'failure') && !contains(needs.*.result, 'cancelled') }}
     needs: [tests, semgrep, security, gui, upgrade]
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      actions: read
+      pull-requests: read
     steps:
       - uses: actions/download-artifact@v4
+        if: ${{ github.ref == 'refs/heads/develop' }}
         with: { name: coverage, path: coverage }
+      - name: Coverage of the pull request (main)
+        if: ${{ github.ref == 'refs/heads/main' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          head=$(gh api "repos/${GH_REPO}/commits/${GITHUB_SHA}/pulls" --jq '[.[] | select(.merged_at != null)][0].head.sha // empty')
+          run=""
+          [ -n "$head" ] && run=$(gh run list --workflow ci.yml --event pull_request --commit "$head" --status success --limit 1 --json databaseId --jq '.[0].databaseId // empty')
+          if [ -n "$run" ]; then
+            gh run download "$run" -n coverage -D coverage || echo "::warning::No coverage in run ${run}; the coverage badge stays as it is."
+          else
+            echo "::warning::No successful pull request run found for ${GITHUB_SHA}; the coverage badge stays as it is."
+          fi
       - name: Write badge files
         run: |
           mkdir -p out
-          pct=$(python3 -c "import xml.etree.ElementTree as E;m=E.parse('coverage/clover.xml').getroot().find('project/metrics');s=int(m.get('statements'));c=int(m.get('coveredstatements'));print(round(100*c/s) if s else 0)")
-          color=$([ $pct -ge 80 ] && echo brightgreen || ([ $pct -ge 60 ] && echo yellow || echo red))
-          echo "{\"schemaVersion\":1,\"label\":\"coverage\",\"message\":\"${pct}%\",\"color\":\"$color\"}" > out/coverage-${GITHUB_REF_NAME}.json
+          if [ -f coverage/clover.xml ]; then
+            pct=$(python3 -c "import xml.etree.ElementTree as E;m=E.parse('coverage/clover.xml').getroot().find('project/metrics');s=int(m.get('statements'));c=int(m.get('coveredstatements'));print(round(100*c/s) if s else 0)")
+            if [ "$pct" -ge 80 ]; then color=brightgreen; elif [ "$pct" -ge 60 ]; then color=yellow; else color=red; fi
+            echo "{\"schemaVersion\":1,\"label\":\"coverage\",\"message\":\"${pct}%\",\"color\":\"$color\"}" > "out/coverage-${GITHUB_REF_NAME}.json"
+          fi
           n=${{ needs.security.outputs.findings }}
           scolor=$([ "$n" = "0" ] && echo brightgreen || echo red)
           smsg=$([ "$n" = "0" ] && echo "no high/critical findings" || echo "$n high/critical")
-          echo "{\"schemaVersion\":1,\"label\":\"security scan\",\"message\":\"$smsg\",\"color\":\"$scolor\"}" > out/security-${GITHUB_REF_NAME}.json
+          echo "{\"schemaVersion\":1,\"label\":\"security scan\",\"message\":\"$smsg\",\"color\":\"$scolor\"}" > "out/security-${GITHUB_REF_NAME}.json"
       - name: Push to badges branch
         run: |
           git init -q -b badges repo && cd repo
@@ -482,7 +668,7 @@ jobs:
 
   report:
     name: Report a failed weekly run
-    needs: [quality, tests, webhoster, installer, upgrade, semgrep, dast, docker, container, gui, security]
+    needs: [docs, quality, npm-audit, tests, webhoster, installer, upgrade, semgrep, dast, docker, container, gui, security]
     if: ${{ always() && github.event_name == 'schedule' && contains(needs.*.result, 'failure') }}
     runs-on: ubuntu-latest
     permissions: { issues: write }

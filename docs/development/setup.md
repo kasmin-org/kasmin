@@ -39,8 +39,8 @@ How the CI runs (when, which PHP and database versions) and what keeps the paral
 [ci.md](ci.md).
 
 The documentation for administrators exists in English (`docs/admin`) and in German (`docs/de/admin`), with the same file names.
-Every change is made in both languages; `tests/Feature/System/DocsGermanTest.php` fails when a page or a `## ` section is missing in one
-of them.
+Every change is made in both languages; `tests/Feature/System/DocsGermanTest.php` (and the CI job *Documentation*,
+`tests/ci/check-docs.php`) fails when a page or a `## ` section is missing in one of them.
 
 ## Dynamic security scan (CI job `dast`)
 

@@ -15,7 +15,7 @@ class OpenApiAccountingTest extends TestCase
 
     public function test_the_new_bodies_and_the_409_of_the_accounting_are_documented(): void
     {
-        $paths = (array) $this->getJson('/docs/api.json')->assertOk()->json('paths');
+        $paths = OpenApiDocument::paths($this);
         $body = fn (string $path, string $method) => array_keys((array) ($paths[$path][$method]['requestBody']['content']['application/json']['schema']['properties'] ?? []));
         foreach ([['/organisations', 'post'], ['/organisations/{organisation}', 'patch']] as [$path, $method]) {
             $this->assertEqualsCanonicalizing(['name', 'is_supplier', 'is_customer', 'contact_person', 'address', 'email', 'postal_mail', 'vat_id', 'iban', 'bic', 'customer_number', 'note', 'active'], $body($path, $method), "{$method} {$path}");
@@ -38,7 +38,7 @@ class OpenApiAccountingTest extends TestCase
     /** Review after 0.43.0: the arguments of the endpoints of 0.42 that were read in helper methods are documented. */
     public function test_the_arguments_of_series_deletion_switching_on_and_cancelling_are_documented(): void
     {
-        $paths = (array) $this->getJson('/docs/api.json')->assertOk()->json('paths');
+        $paths = OpenApiDocument::paths($this);
         $body = fn (string $path, string $method) => array_keys((array) ($paths[$path][$method]['requestBody']['content']['application/json']['schema']['properties'] ?? []));
         $query = fn (string $path, string $method) => array_values(array_map(fn (array $p) => $p['name'] ?? '', array_filter((array) ($paths[$path][$method]['parameters'] ?? []), fn (array $p) => ($p['in'] ?? '') === 'query')));
         $this->assertContains('into', $query('/event-series/{series}/deletion', 'get'));

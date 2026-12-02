@@ -1,13 +1,20 @@
 name: Release packages
 
-# Builds the installable ZIP (with vendor/ and built assets) that the bootstrap installer downloads:
-# - for every release tag vMAJOR.MINOR.PATCH: a GitHub release with notes from CHANGELOG.md
-# - for every branch push: a rolling pre-release "dev-<branch>" that is replaced on each push (development mode)
+# Builds the installable ZIP (with vendor/ and built assets) that the bootstrap installer downloads (0.47):
+# - for every release tag vMAJOR.MINOR.PATCH: a GitHub release with notes from CHANGELOG.md (a tag with a suffix,
+#   e.g. v1.0.0-rc.1, becomes a pre-release). A stable tag must be on main and match VERSION and CHANGELOG.md (step
+#   "Check the release tag"). "Deploy demo instances" follows a stable release, "Update develop after a release" brings
+#   develop up to the release.
+# - for every push to develop: the rolling development release "dev-develop" (a pre-release, replaced on each push;
+#   development mode of the installer). Other branches get no package: their pull request tests them.
+# - manual run on develop: the same development release, e.g. after "Update develop after a release" moved develop
+#   (a push with the GITHUB_TOKEN starts no workflow by itself).
 
 on:
   push:
-    branches: ["**"]
+    branches: [develop]
     tags: ["v*.*.*"]
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -18,10 +25,33 @@ concurrency:
 
 jobs:
   package:
+    # A manual run only builds the development release of develop (a tag is released by pushing it).
+    if: github.event_name == 'push' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - uses: shivammathur/setup-php@v2
+      # A stable release is the merge commit of its pull request on main: pushes to main and tags skip the tests
+      # (ci.yml), so a tag on any other commit would publish code that no pull request tested. That commit also carries
+      # the version (VERSION) and the date of the release in CHANGELOG.md. A pre-release (vX.Y.Z-suffix) may come from
+      # another branch.
+      - name: Check the release tag
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          if [[ ! "$GITHUB_REF_NAME" =~ ^v[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?$ ]]; then
+            echo "::error::'${GITHUB_REF_NAME}' is not a release tag vX.Y.Z (or vX.Y.Z-suffix)."; exit 1
+          fi
+          [[ "$GITHUB_REF_NAME" == *-* ]] && exit 0
+          version="${GITHUB_REF_NAME#v}"
+          status=$(gh api "repos/${GITHUB_REPOSITORY}/compare/main...${GITHUB_SHA}" --jq .status)
+          case "$status" in identical|behind) ;; *)
+            echo "::error::${GITHUB_REF_NAME} (${GITHUB_SHA::7}) is not on main (${status}). Tag the merge commit of the release pull request on main."; exit 1;;
+          esac
+          [ "$(tr -d '[:space:]' < VERSION)" = "$version" ] || { echo "::error::VERSION is '$(cat VERSION)', the tag is ${GITHUB_REF_NAME}."; exit 1; }
+          grep -qF "## [${version}] - " CHANGELOG.md || { echo "::error::CHANGELOG.md has no section '## [${version}] - <date>'."; exit 1; }
+      # Third-party actions in a job that may write releases are pinned to a commit (Dependabot updates the pin).
+      - uses: shivammathur/setup-php@eb7c497e18156a6bbabfef1d3a82760b9eda3962 # 2.40.0
         with: { php-version: "8.3", extensions: "intl, zip, gd, bcmath", coverage: none }
       - uses: actions/setup-node@v4
         with: { node-version: "24" }
@@ -29,14 +59,19 @@ jobs:
         id: v
         run: |
           if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
-            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
-            echo "release=${GITHUB_REF_NAME}" >> "$GITHUB_OUTPUT"
-            echo "prerelease=$([[ "$GITHUB_REF_NAME" == *-* ]] && echo true || echo false)" >> "$GITHUB_OUTPUT"
+            {
+              echo "version=${GITHUB_REF_NAME#v}"
+              echo "release=${GITHUB_REF_NAME}"
+              echo "prerelease=$([[ "$GITHUB_REF_NAME" == *-* ]] && echo true || echo false)"
+            } >> "$GITHUB_OUTPUT"
           else
+            # Only develop comes here (push or manual run): version "X.Y.Z+develop.<commit>", release "dev-develop".
             slug=$(echo "$GITHUB_REF_NAME" | tr '/' '-' | tr -cd 'A-Za-z0-9._-')
-            echo "version=$(cat VERSION)+${slug}.${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
-            echo "release=dev-${slug}" >> "$GITHUB_OUTPUT"
-            echo "prerelease=true" >> "$GITHUB_OUTPUT"
+            {
+              echo "version=$(cat VERSION)+${slug}.${GITHUB_SHA::7}"
+              echo "release=dev-${slug}"
+              echo "prerelease=true"
+            } >> "$GITHUB_OUTPUT"
           fi
       - name: Build package
         run: |
@@ -71,6 +106,7 @@ jobs:
             awk -v v="${{ steps.v.outputs.version }}" '
               $0 ~ "^## \\[" v "\\]" {p=1; next} p && /^## \[/ {exit} p {print}' CHANGELOG.md > /tmp/notes.md
           else
+            # shellcheck disable=SC2016 # the backticks are Markdown
             printf 'Rolling development build of branch `%s` (commit %s). Not for production. Replaced on every push.\n' \
               "$GITHUB_REF_NAME" "${GITHUB_SHA::7}" > /tmp/notes.md
           fi

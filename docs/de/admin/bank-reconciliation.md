@@ -267,11 +267,11 @@ paar Tage später +61,70.
 
 Erfundene Zahlen – dieses Beispiel ist ein Test von Kasmin. Gebucht ist schon, bevor der Auszug kommt:
 
-- 1. Juli: die Auslagen von Kim (Bastelmaterial, **61,70**) und Robin (Porto, **18,30**) mit einer SEPA-Datei ausbezahlt,
+- 1\. Juli: die Auslagen von Kim (Bastelmaterial, **61,70**) und Robin (Porto, **18,30**) mit einer SEPA-Datei ausbezahlt,
   je eine Überweisung;
-- 2. Juli: die Rechnung 2027-118 von *Hillside Lodge* über **1.000,00** (die Anzahlung für das Haus) mit einer SEPA-Datei
+- 2\. Juli: die Rechnung 2027-118 von *Hillside Lodge* über **1.000,00** (die Anzahlung für das Haus) mit einer SEPA-Datei
   bezahlt;
-- 3. Juli: eine Rückzahlung von **20,00** an Alex Ash (doppelt bezahlt) als zurückgezahlt markiert;
+- 3\. Juli: eine Rückzahlung von **20,00** an Alex Ash (doppelt bezahlt) als zurückgezahlt markiert;
 - die Rechnung T-0707 der Telefongesellschaft *Telco* über **45,00** erfasst; die Firma zieht sie per Lastschrift ein.
 
 Am 15. Juli wird der Auszug vom 1. bis 14. Juli importiert:

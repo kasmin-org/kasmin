@@ -1003,14 +1003,14 @@ Kostenstelle geführt, darum fehlen Geldbestand und sonstige Ein- und Auszahlung
 
 Ein kleiner Verein, Periode 1. Jänner bis 31. Dezember 2027:
 
-1. 1. Jänner: 1.000,00 auf der Bank aus der Zeit vor dem Start (Eröffnungsbuchung).
-2. 1. Februar: Versicherung 120,00 von der Bank bezahlt.
-3. 10. März: drei Mitgliedsbeiträge zu 50,00 verrechnet; zwei werden am 20. März bezahlt, einer ist am Jahresende noch offen.
-4. 1. April: das Sommerlager, 450,00 mit 50,00 Geschwisterermäßigung – Rechnung über 400,00, bezahlt am 15. April.
-5. 1. Juni: ein Vorschuss von 300,00 per Überweisung für die Verpflegung im Lager; 20. August: Belege über 250,00, 50,00 kommen bar
+1. 1\. Jänner: 1.000,00 auf der Bank aus der Zeit vor dem Start (Eröffnungsbuchung).
+2. 1\. Februar: Versicherung 120,00 von der Bank bezahlt.
+3. 10\. März: drei Mitgliedsbeiträge zu 50,00 verrechnet; zwei werden am 20. März bezahlt, einer ist am Jahresende noch offen.
+4. 1\. April: das Sommerlager, 450,00 mit 50,00 Geschwisterermäßigung – Rechnung über 400,00, bezahlt am 15. April.
+5. 1\. Juni: ein Vorschuss von 300,00 per Überweisung für die Verpflegung im Lager; 20. August: Belege über 250,00, 50,00 kommen bar
    zurück.
-6. 10. Juli: eine Spende von 200,00.
-7. 1. Dezember: eine Auslage für Material über 80,00 wird freigegeben; erstattet wird sie am 15. Jänner 2028.
+6. 10\. Juli: eine Spende von 200,00.
+7. 1\. Dezember: eine Auslage für Material über 80,00 wird freigegeben; erstattet wird sie am 15. Jänner 2028.
 
 | | Erfolgsrechnung (nach Entstehung) | Einnahmen-Ausgaben-Rechnung (nach Zahlung) |
 |---|---:|---:|

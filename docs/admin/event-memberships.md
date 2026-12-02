@@ -40,7 +40,7 @@ accepted              first instalment        of the event              of the e
 | The person comes to **another event** | gets another membership: every event makes its own (and its own fee) |
 
 Every membership is in the audit log (*Membership.created*, *membership.for_event*, *.updated*, *.deleted*). The person page
-shows it in the tab *Memberships* with *for <event>*; such a type cannot be chosen there by hand – memberships of it only come
+shows it in the tab *Memberships* with *for &lt;event&gt;*; such a type cannot be chosen there by hand – memberships of it only come
 from registrations (an application form and the import of people take types for a calendar year only).
 
 Memberships for the duration of an event are **never** part of the yearly run of the membership fees, owe **no joining fee**

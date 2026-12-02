@@ -34,6 +34,7 @@
 
     <form method="post" action="{{ url('/install') }}" class="space-y-4">
         @csrf
+        <input type="hidden" name="token" value="{{ session(\App\Support\Install\InstallToken::SESSION_KEY) }}">
         <label class="block">
             <span class="mb-1 block text-sm font-medium">{{ __('install.organisation') }}</span>
             <input name="organisation" required maxlength="200" value="{{ old('organisation', $given['organisation'] ?? '') }}" class="w-full rounded-lg border border-kasmin-200 px-3 py-2">

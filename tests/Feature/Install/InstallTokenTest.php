@@ -1,0 +1,74 @@
+<?php
+
+namespace Tests\Feature\Install;
+
+use App\Support\Install\InstallToken;
+use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\Schema;
+use Tests\TestCase;
+
+/**
+ * P03 (0.46.2): /install needs a one-time token. Without it, anybody who finds the address between unpacking and
+ * installing could create the organisation and make themselves the first administrator.
+ */
+class InstallTokenTest extends TestCase
+{
+    protected function setUp(): void
+    {
+        parent::setUp();
+        $this->withoutVite();
+        // An address of its own: the installer allows 10 requests a minute per address, counted in files across tests.
+        $this->withServerVariables(['REMOTE_ADDR' => '192.0.2.46']);
+        Schema::dropAllTables();
+        @unlink(InstallToken::file());
+    }
+
+    protected function tearDown(): void
+    {
+        Schema::dropAllTables();
+        RefreshDatabaseState::$migrated = false;
+        @unlink(InstallToken::file());
+        parent::tearDown();
+    }
+
+    /** @return array<string, string> */
+    private function form(): array
+    {
+        return ['organisation' => 'Example Camp', 'locale' => 'en', 'defaults' => 'none', 'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1'];
+    }
+
+    public function test_without_the_token_nothing_is_installed(): void
+    {
+        $this->post('/install', $this->form())->assertForbidden()->assertSee('data-install-token', false);
+        $this->post('/install', ['token' => 'guessed'] + $this->form())->assertForbidden()->assertSee('This token is not right');
+        $this->assertFalse(Schema::hasTable('people'));
+
+        $this->get('/install?lang=en')->assertForbidden()->assertSee('The installation needs its one-time token.')
+            ->assertSee('KASMIN_INSTALL_TOKEN')->assertDontSee(self::INSTALL_TOKEN)->assertDontSee('name="organisation"', false);
+        $this->get('/install?lang=en&token=wrong')->assertForbidden()->assertSee('This token is not right');
+        $this->get('/install')->assertForbidden()->assertSee('Die Installation braucht ihr Einmal-Token.');
+
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('name="organisation"', false);
+        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertOk()->assertSee('Kasmin is installed');
+        $this->assertTrue(Schema::hasTable('people'));
+    }
+
+    public function test_without_a_configured_token_kasmin_writes_one_to_a_file_that_is_deleted_after_the_installation(): void
+    {
+        config(['kasmin.install_token' => null]);
+        $this->get('/install?lang=en')->assertForbidden()->assertSee('storage/app/private/install-token.txt');
+        $this->assertFileExists(InstallToken::file());
+        $token = trim((string) file_get_contents(InstallToken::file()));
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{32}$/', $token);
+        $this->assertSame($token, app(InstallToken::class)->expected(), 'the same token until the installation');
+
+        $this->post('/install', ['token' => $token] + $this->form())->assertOk()->assertSee('Kasmin is installed');
+        $this->assertFileDoesNotExist(InstallToken::file());
+    }
+
+    public function test_the_container_prints_the_address_with_the_token(): void
+    {
+        $this->artisan('kasmin:container:setup') // @phpstan-ignore method.nonObject
+            ->expectsOutputToContain('/install?token='.self::INSTALL_TOKEN)->assertSuccessful();
+    }
+}

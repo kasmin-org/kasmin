@@ -56,14 +56,14 @@ class DisclaimerAndInnoDbTest extends TestCase
 
     public function test_the_web_installer_shows_the_disclaimer_and_needs_the_confirmation(): void
     {
-        $this->get('/install?lang=en')->assertOk()->assertSee('data-disclaimer', false)->assertSee('sections 15 and 16 of the AGPL')
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('data-disclaimer', false)->assertSee('sections 15 and 16 of the AGPL')
             ->assertSee('There is no claim to support, replacement, damages, warranty or guarantee');
-        $this->get('/install')->assertOk()->assertSee('Haftungsausschluss')->assertSee('Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust.');
+        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Haftungsausschluss')->assertSee('Die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust.');
 
-        $this->post('/install', $this->form())->assertSessionHasErrors(['disclaimer' => 'Please confirm the disclaimer.']);
+        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertSessionHasErrors(['disclaimer' => 'Please confirm the disclaimer.']);
         $this->assertFalse(Schema::hasTable('people'), 'nothing is installed without the confirmation');
 
-        $this->post('/install', $this->form(['disclaimer' => '1']))->assertOk()->assertSee('Kasmin is installed');
+        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form(['disclaimer' => '1']))->assertOk()->assertSee('Kasmin is installed');
         $accepted = app(Disclaimer::class)->accepted();
         $this->assertNotNull($accepted);
         $this->assertSame('web', $accepted['via']);
@@ -74,10 +74,10 @@ class DisclaimerAndInnoDbTest extends TestCase
     public function test_a_server_without_innodb_is_refused_with_a_clear_message(): void
     {
         $this->withoutInnoDb();
-        $this->get('/install?lang=en')->assertOk()->assertSee('data-innodb-missing', false)->assertSee('Kasmin needs InnoDB')
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('data-innodb-missing', false)->assertSee('Kasmin needs InnoDB')
             ->assertSee('✗ Database: storage engine InnoDB (MariaDB/MySQL)', false);
 
-        $this->post('/install', $this->form(['disclaimer' => '1']))->assertSessionHasErrors(['database']);
+        $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form(['disclaimer' => '1']))->assertSessionHasErrors(['database']);
         $this->assertFalse(Schema::hasTable('people'));
 
         $this->artisan('kasmin:install', ['--organisation' => 'x', '--admin-name' => 'x', '--admin-email' => 'a@b.c', '--accept-disclaimer' => true])->assertFailed(); // @phpstan-ignore method.nonObject

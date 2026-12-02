@@ -65,14 +65,14 @@ class AccountingChoiceTest extends TestCase
      */
     private function web(array $answers): TestResponse
     {
-        return $this->post('/install', ['organisation' => 'Example Camp', 'locale' => 'en', 'defaults' => 'none', 'template' => 'camp',
+        return $this->post('/install', ['token' => self::INSTALL_TOKEN] + ['organisation' => 'Example Camp', 'locale' => 'en', 'defaults' => 'none', 'template' => 'camp',
             'admin_name' => 'Alex Example', 'admin_email' => 'admin@example.org', 'disclaimer' => '1', ...$answers]);
     }
 
     public function test_the_web_installer_asks_and_installs_as_before_without_an_answer(): void
     {
-        $this->get('/install?lang=en')->assertOk()->assertSee('Use accounting?')->assertSee('No, only invoices')->assertSee('Budgets')->assertSee('Cost centres')->assertSee('Funds');
-        $this->get('/install')->assertOk()->assertSee('Buchhaltung verwenden?')->assertSee('Kostenstellen');
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Use accounting?')->assertSee('No, only invoices')->assertSee('Budgets')->assertSee('Cost centres')->assertSee('Funds');
+        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Buchhaltung verwenden?')->assertSee('Kostenstellen');
         $this->web([])->assertOk()->assertSee('Kasmin is installed');
         $this->assertSame(['accounting' => '1', 'budgets' => '0', 'cost_centers' => '0', 'funds' => '0'], $this->switches());
     }
@@ -191,7 +191,7 @@ class AccountingChoiceTest extends TestCase
         }
         $this->assertSame(['organisation' => 'Example Club', 'locale' => 'en', 'template' => 'club', 'defaults' => 'none', 'admin_name' => 'Alex Example',
             'admin_email' => 'alex@example.org', 'accounting' => 'yes', 'budgets' => '1', 'cost_centers' => ''], EnvConfig::form());
-        $page = $this->get('/install')->assertOk()->assertSee('Install Kasmin'); // the language of the variable
+        $page = $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Install Kasmin'); // the language of the variable
         foreach (['value="Example Club"', 'value="Alex Example"', 'value="alex@example.org"'] as $html) {
             $page->assertSee($html, false);
         }
@@ -205,6 +205,6 @@ class AccountingChoiceTest extends TestCase
             putenv($name);
         }
         $this->assertSame([], EnvConfig::form());
-        $this->get('/install')->assertOk()->assertSee('Kasmin installieren')->assertDontSee('value="Example Club"', false);
+        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Kasmin installieren')->assertDontSee('value="Example Club"', false);
     }
 }

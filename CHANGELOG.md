@@ -6,6 +6,44 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+Decisions of the review of 0.47.1 and fixes of the review after it.
+
+### Changed
+
+- **GitHub is asked for new versions once a day, right before the automatic update.** Instead of once per hour, the cron
+  job asks a few minutes before the time of the automatic update – 20 minutes before plus an offset of 0 to 14 minutes that
+  is fixed per installation (so installations behind the same address of a hoster do not all ask in the same minute) –,
+  and the automatic update right after it works with a fresh list. A failure is tried once more an hour later, then not
+  before the next night; an installation that never asked asks at the next run. *Check for updates* and the update hook
+  still ask at once. The system status names the next check (*Next check at … (once a day, shortly before the time of the
+  automatic update, 05:00)*), and the setting of the time says that it is also the time of the check.
+- **The time of the automatic update is 05:00 for new installations** (before 04:00). An existing installation keeps the
+  time it had.
+- **The update hook always asks GitHub.** `POST /system/hooks/update` asks for the list with every call (counted; before
+  at most once a minute), so a release published a minute ago is found even if the cron job asked just before. Only a
+  reached limit of GitHub stops it; then it uses the list of the last check, and the answer says so in `github`.
+- **An old database server is a red error with a notification.** MariaDB before 10.11 or MySQL before 8.4 – no security
+  updates, and the self-update installs nothing newer there – is now an error in the system status instead of a warning,
+  and the administrators get a system notification with the message for the hoster (mailed once, resolved once the
+  server is new enough).
+
+### Security
+
+- **The set-up script asks GitHub only after the right access code.** Before, every call of the page loaded the release
+  list – also a stranger's, using up one of the 60 requests per hour that GitHub allows the IP address the customers of a
+  hoster share. The code is now a step of its own; it opens the page in the browser (with a new session id) for 30 minutes.
+
+### Fixed
+
+- **A database password with a backslash broke the set-up.** The set-up script wrote it so that `.env` could not be read,
+  and Kasmin did not start. Every value is now written as it is.
+- **The mail of the automatic update names what it changed in `.env`.** The finish step had already changed the file, so
+  the mail never listed it.
+- **An answer of GitHub that is no list no longer empties the list of versions** (e.g. the login page of a proxy of the
+  hoster); it counts as a failed check, and the last list stays.
+- **The page *To print* no longer checks every old letters PDF with a query of its own** – also those of other people, on
+  every poll while a PDF is made; one query for all.
+
 ## [0.47.1] - 2026-12-02
 
 Decisions of the reviews of 0.46 and 0.46.2.

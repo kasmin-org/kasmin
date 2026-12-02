@@ -11,6 +11,7 @@ use App\Support\System\Changelog;
 use App\Support\System\Releases;
 use App\Support\System\Updater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\Factory;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
 use Livewire\Livewire;
@@ -163,7 +164,7 @@ class ChooseUpdateTest extends TestCase
             'https://example.org/',
         ] as $base) {
             Cache::flush();
-            Http::swap(new \Illuminate\Http\Client\Factory);
+            Http::swap(new Factory);
             Http::fake([
                 'api.github.com/repos/kasmin-org/kasmin/releases/latest' => Http::response(['tag_name' => 'v1.2.0', 'html_url' => 'https://example.org/1.2.0', 'assets' => [
                     $asset('kasmin-v1.2.0.zip', $base.'kasmin-v1.2.0.zip'), $asset('kasmin-v1.2.0.zip.sha256', $base.'kasmin-v1.2.0.zip.sha256'), $asset('requirements.json', $base.'requirements.json'),

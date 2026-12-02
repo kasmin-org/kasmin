@@ -821,8 +821,9 @@ class DocumentBookings
     /**
      * Runs a booking; a failure is logged and shown to the administrators instead of stopping the finance part.
      *
-     * @param  array{0: string, 1: array<string, string>, 2: string}  $document  text key of accounting.bookings.document, its
-     *                                                                       values, and a reference without personal data
+     * $document: the text key of accounting.bookings.document, its values, and a reference without personal data.
+     *
+     * @param  array{0: string, 1: array<string, string>, 2: string}  $document
      * @param  Closure(): ?JournalEntry  $book
      */
     private function safely(array $document, Closure $book): ?JournalEntry

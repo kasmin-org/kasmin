@@ -185,11 +185,15 @@ class WebhosterLimitsTest extends TestCase
 
     public function test_groups_with_rules_are_worked_out_in_blocks_of_people(): void
     {
-        DB::transaction(function () {
-            for ($i = 0; $i < 1203; $i++) {
-                Person::factory()->create(['first_name' => 'G'.$i, 'last_name' => 'Example', 'birth_date' => $i % 3 === 0 ? '2016-01-01' : '1990-01-01']);
-            }
-        });
+        // 1,203 people in three inserts (0.47: one by one through the model, with an entry in the audit log each, this took
+        // most of the time of the test); the rule only reads the table people.
+        $now = now();
+        foreach (array_chunk(range(0, 1202), 500) as $block) {
+            Person::query()->insert(array_map(fn (int $i) => [
+                'public_id' => (new Person)->newUniqueId(), 'first_name' => 'G'.$i, 'last_name' => 'Example', 'locale' => 'en',
+                'birth_date' => $i % 3 === 0 ? '2016-01-01' : '1990-01-01', 'created_at' => $now, 'updated_at' => $now,
+            ], $block));
+        }
         $group = Group::query()->create(['name' => 'Children 8 to 14', 'kind' => 'dynamic', 'filter' => ['match' => 'all', 'rules' => [['field' => 'age', 'min' => 8, 'max' => 14]]]]);
         $queries = 0;
         DB::listen(function ($query) use (&$queries) {

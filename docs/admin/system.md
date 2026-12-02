@@ -278,7 +278,18 @@ LOG_STACK=single,slack            LOG_STACK=single,slack  (stays)
 ```
 
 Every other line of the file stays exactly as it was – comments, order, empty lines, quotes, line endings, the other
-values; the file is replaced in one step with its permissions. The report of the update names the change (*File .env:
+values; the file is replaced in one step with its permissions. How the file is written, since the review before 0.47.1:
+
+- the new file gets the permissions of `.env` **before** the content goes in – the secrets in it (`APP_KEY`, passwords)
+  are never readable for more people, also not for a moment;
+- a `.env` that is a **link** (a deployment keeps it in a shared folder) stays a link; the file it points to is changed;
+- a `.env` made **read-only** on purpose is left alone, even if the folder is writable (the report says so, see below);
+- a `.env` that belongs to **another user or group** (the FTP user, a group through which the web server reads it) is
+  written in place, so that owner and group stay;
+- every change runs under a lock (`storage/framework/kasmin-env.lock`), so that two changes at the same moment (the cron
+  job and an update in the browser) do not undo each other; if a line is too long for the pattern, nothing is written.
+
+The report of the update names the change (*File .env:
 LOG_STACK changed from single to daily …*) – on the page at the end of the update, in the mail of the automatic update, in
 the audit log and in the log of the server. A second update changes nothing more. If the file cannot be written (no
 permission), the report says so and the system status keeps its **warning** *Log*: change the two lines in `.env` via FTP

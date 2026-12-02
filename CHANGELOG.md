@@ -41,6 +41,9 @@ Decisions of the reviews of 0.46 and 0.46.2.
   exact old defaults, never another value – without a shell. Only those lines change, the file is replaced in one step with
   its permissions, a second update changes nothing, and the report of the update names the change (page, mail of the
   automatic update, audit log, log). If `.env` cannot be written, the report says so and the warning *Log* stays.
+  Review before the release: the new file gets the permissions of `.env` before the secrets go in; a linked `.env` stays a
+  link, a read-only one is left alone, one of another user or group is written in place; changes run under a lock; a
+  pattern that fails (very long lines) never writes – before, it could have emptied the file.
 - **GitHub is asked for new versions at most once per hour.** Only the cron job asks, with one request for the whole
   list, also after a failure – until now a failed request was not remembered, and on a host whose shared IP address had
   used up GitHub's 60 requests per hour the automatic update asked every minute. The headers `X-RateLimit-Remaining` and

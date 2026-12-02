@@ -283,7 +283,21 @@ LOG_STACK=single,slack            LOG_STACK=single,slack  (bleibt)
 ```
 
 Jede andere Zeile der Datei bleibt genau wie sie war – Kommentare, Reihenfolge, Leerzeilen, Anführungszeichen,
-Zeilenenden, die anderen Werte; die Datei wird in einem Schritt mit ihren Rechten ersetzt. Der Bericht des Updates nennt die
+Zeilenenden, die anderen Werte; die Datei wird in einem Schritt mit ihren Rechten ersetzt. Wie die Datei geschrieben wird,
+seit der Prüfung vor 0.47.1:
+
+- die neue Datei bekommt die Rechte der `.env`, **bevor** der Inhalt hineinkommt – die Geheimnisse darin (`APP_KEY`,
+  Passwörter) sind nie für mehr Personen lesbar, auch nicht für einen Augenblick;
+- eine `.env`, die ein **Link** ist (ein Deployment hält sie in einem gemeinsamen Ordner), bleibt ein Link; geändert wird die
+  Datei, auf die er zeigt;
+- eine absichtlich **schreibgeschützte** `.env` bleibt unverändert, auch wenn der Ordner beschreibbar ist (der Bericht sagt
+  das, siehe unten);
+- eine `.env`, die **einem anderen Benutzer oder einer anderen Gruppe** gehört (dem FTP-Benutzer, einer Gruppe, über die der
+  Webserver sie liest), wird an Ort und Stelle geschrieben, damit Eigentümer und Gruppe bleiben;
+- jede Änderung läuft unter einer Sperre (`storage/framework/kasmin-env.lock`), damit zwei gleichzeitige Änderungen (Cronjob
+  und ein Update im Browser) einander nicht aufheben; ist eine Zeile zu lang für das Suchmuster, wird nichts geschrieben.
+
+Der Bericht des Updates nennt die
 Änderung (*Datei .env: LOG_STACK von single auf daily geändert …*) – auf der Seite am Ende des Updates, in der Mail des
 automatischen Updates, im Audit-Protokoll und im Protokoll des Servers. Ein zweites Update ändert nichts mehr. Lässt sich die
 Datei nicht schreiben (keine Rechte), sagt der Bericht das, und der Systemstatus behält seine **Warnung** *Protokoll*: Ändern

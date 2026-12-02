@@ -27,7 +27,10 @@ Technical release: release flow, CI and development guidelines. Nothing changes 
 - **Packages only for tags and `develop`.** *Release packages* builds the release of a tag `vX.Y.Z` and the rolling
   development release `dev-develop` (on every push to `develop` and by hand), no longer a `dev-<branch>` pre-release for
   every pushed branch, so the development mode of the set-up script offers `develop` only (docs *Installation*,
-  de/en). *Deploy demo instances* still follows every stable release.
+  de/en). A stable tag must be on `main` and match `VERSION` and its changelog section, otherwise no package is built
+  (pushes to `main` and tags skip the tests, so a tag elsewhere would publish untested code). *Deploy demo instances*
+  still follows every stable release – only a pushed stable tag, no longer a pre-release tag or a run of the same name
+  from elsewhere.
 - **Faster CI:** the Docker image no longer waits for the tests (GUI, container and Trivy jobs start minutes earlier); the
   test databases of every job (tests, installer, upgrade) live in memory (`--tmpfs`) without durability
   (`innodb_flush_log_at_trx_commit=0`, `sync_binlog=0`, doublewrite off where the server allows it at runtime;
@@ -43,6 +46,9 @@ Technical release: release flow, CI and development guidelines. Nothing changes 
   standards, code structure, database, security, tests, accessibility, dependencies, releases, documentation, commits.
   `CLAUDE.md`, `AGENTS.md`, `CONTRIBUTING.md` and the pull request template point to them. AI help is disclosed neutrally:
   a commit an AI helped write names it in a `Co-Authored-By` trailer, a pull request names the tool used.
+- Third-party actions in the jobs that publish (Docker image, release packages) are pinned to a commit; Dependabot
+  updates the pins. `docs/development/ci.md` lists the repository settings the flow relies on (required checks on
+  `main`, tag rules, the right of the `GITHUB_TOKEN` to update `develop` and to open pull requests).
 - The workflows pass `actionlint` without findings. The check of the installer job that the access code of the set-up
   script is not delivered over HTTP could never fail (`! command` does not stop a script); it now fails if the code is
   delivered.

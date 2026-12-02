@@ -47,8 +47,8 @@ to `develop`, push to `develop`, release pull request to `main`, push to `main`,
 `develop` and its push), each about 20 minutes. The merge commit on `main` contains exactly what its pull request
 tested, so the push to `main` and the tag only publish: the Docker image, the container scan (it gives the number of the
 security badge) and the badges. The coverage badge of `main` takes the coverage of the CI run of the pull request that
-brought the commit. Set the rule *Require branches to be up to date before merging* on `main` so that the pull request
-really tested the merge result.
+brought the commit. This holds only if every commit on `main` comes from a pull request whose CI passed – see
+[Repository settings](#repository-settings) below.
 
 **Which jobs skip.** Every job that verifies carries
 `if: github.event_name != 'push' || github.ref == 'refs/heads/develop'`: code style and static analysis, tests,
@@ -64,7 +64,10 @@ and the weekly run are never cancelled: a second one waits until the first has f
 
 **Packages.** `release.yml` builds the installable package only for tags (the release) and for `develop` (the rolling
 development release `dev-develop`, which the installer offers in *development mode*, `--branch=develop`). Up to 0.46
-every pushed branch had its own `dev-<branch>` pre-release. The Docker image of a feature branch
+every pushed branch had its own `dev-<branch>` pre-release. For a stable tag the step *Check the release tag* first
+makes sure that the tagged commit is on `main` (so a pull request tested it), that `VERSION` is the version of the tag
+and that `CHANGELOG.md` has its section; otherwise no package is built and neither the demos nor `develop` follow. The
+Docker image of a feature branch
 (`ghcr.io/kasmin-org/kasmin:<branch>`, `/` becomes `-`) comes from its pull request; pull requests from forks and from
 Dependabot build the image without publishing it.
 
@@ -72,7 +75,26 @@ Dependabot build the image without publishing it.
 built a stable tag, *Update develop after a release* fast-forwards `develop` to the tag if `develop` has no commits of
 its own (a push with the `GITHUB_TOKEN`, which starts no other workflow; so the job starts the development release of
 `develop` itself, with a manual run of *Release packages*). If `develop` has commits of its own, or the branch rules
-refuse the push, it opens a pull request `main` → `develop` (or comments on the open one) for a maintainer.
+refuse the push, it opens a pull request `main` → `develop` (or comments on the open one) for a maintainer. If
+`develop` already contains the tag, nothing happens.
+
+### Repository settings
+
+The workflows can skip the tests of `main` and of tags only because the repository enforces the way through a pull
+request. A maintainer sets once (*Settings* → *Rules* and *Settings* → *Actions* → *General*):
+
+- **Rule set of `main`:** pull request required, and **required status checks**: the jobs that verify, by the names a
+  pull request shows (`Tests (PHP 8.3, mariadb:11)`, `Tests (PHP 8.3, mysql:8.4)`, code style, replay, webhoster limits,
+  installer, upgrade, Semgrep, OWASP ZAP, container, GUI tests; not PHP 8.6, which is experimental), with *Require
+  branches to be up to date before merging*, so that the pull request tested the merge result. Whoever may bypass the
+  rule set can push to `main` directly – such a commit is not tested before its tag, so a bypass is for emergencies only.
+- **Tags `v*`:** a tag rule set that lets only maintainers create, move or delete release tags.
+- **Rule set of `develop`:** the same required checks for pull requests; the `GITHUB_TOKEN` of *Update develop after a
+  release* must be allowed to fast-forward `develop` (e.g. the GitHub Actions app on the bypass list), otherwise every
+  release ends in a pull request `main` → `develop`.
+- **Actions:** *Allow GitHub Actions to create and approve pull requests* on, so that *Update develop after a release*
+  can open that pull request. A pull request opened with the `GITHUB_TOKEN` starts no CI run; close and reopen it to get
+  one.
 
 ## Test matrix
 

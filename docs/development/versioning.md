@@ -15,8 +15,8 @@ Before 1.0.0 (`0.y.z`), MINOR releases may contain breaking changes; they are li
 
 - Releases are tagged on `main` as `vMAJOR.MINOR.PATCH`. Every release has release notes taken from
   [CHANGELOG.md](../../CHANGELOG.md) ([Keep a Changelog](https://keepachangelog.com) format).
-- Each tag produces a Docker image (`MAJOR.MINOR.PATCH`, `MAJOR.MINOR`, `MAJOR`, and `latest` for the newest release)
-  and an installable ZIP with checksum.
+- Each tag produces a Docker image (`MAJOR.MINOR.PATCH`, `MAJOR.MINOR`, `latest` for the newest release, and `MAJOR`
+  from 1.0 – a tag `0` would mean nothing before 1.0) and an installable ZIP with checksum.
 - Every push to `develop` produces the installable **development release** `dev-develop` (a pre-release that is
   replaced on every push; the installer offers it in *development mode*). No other branch gets a package.
 - The documentation in `docs/` belongs to the release it was tagged with.
@@ -45,15 +45,19 @@ releases). How a change reaches a release depends on the phase of the project.
 2. The last commit on the branch, before the merge, sets `VERSION` (e.g. `0.47.0`) and the date of the release in
    `CHANGELOG.md` (`## [0.47.0] - 2027-01-15`, the entries of `[Unreleased]` move there). So the merge commit on `main`
    carries both.
-3. After the merge the maintainer tags the merge commit: `git tag v0.47.0 && git push origin v0.47.0`.
+3. After the merge the maintainer tags the merge commit: `git tag v0.47.0 && git push origin v0.47.0`. *Release
+   packages* refuses a stable tag that is not on `main` or whose `VERSION` or changelog section does not match it (the
+   tag then builds no package; delete it, fix the cause and tag again).
 4. The tag builds the package and the Docker image; the demos follow the release.
 5. **`develop` follows by itself:** if `develop` has no commits of its own (it is an ancestor of the tag), it is
    fast-forwarded to the tag; otherwise the workflow opens a pull request `main` → `develop` for a maintainer. `develop`
    therefore carries the same `VERSION` as `main` in this phase (no `-dev` suffix).
 
 Contributors still open their pull requests to `develop` (see [CONTRIBUTING.md](../../CONTRIBUTING.md)). A maintainer
-brings an accepted contribution to `main` with the next release (a pull request `develop` → `main`, or by taking the
-commits into the release branch); after that release `develop` is again an ancestor of `main`.
+brings an accepted contribution to `main` with the next release through a pull request `develop` → `main`, merged with a
+merge commit: after that release `develop` is again an ancestor of `main` and is fast-forwarded. Commits that are
+squashed or cherry-picked into a release branch get new hashes, so `develop` stays apart from `main`; then every release
+ends in a pull request `main` → `develop` until `develop` is merged into `main` once.
 
 ### From 1.0: feature → `develop` → development releases → `main`
 

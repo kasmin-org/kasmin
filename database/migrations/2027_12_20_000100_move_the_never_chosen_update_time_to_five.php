@@ -39,9 +39,12 @@ return new class extends Migration
         $written = Carbon::parse((string) $row->updated_at);
         $recorded = $schema->updated_at !== null ? Carbon::parse((string) $schema->updated_at) : null;
         $version = (string) preg_replace('/[-+].*$/', '', (string) $schema->value);
-        $sameRunAsUpgrade = $recorded !== null && version_compare($version, '0.47.2', '>=')
-            && abs($recorded->getTimestamp() - $written->getTimestamp()) <= self::SAME_RUN;
-        $thisRun = version_compare($version, '0.47.2', '<') && $written->getTimestamp() >= now()->getTimestamp() - self::SAME_RUN;
+        // The migration of 0.47.2 runs before its upgrade records the version: the row is never younger than the record. A
+        // save of the settings page soon after that upgrade (an administrator who chose 04:00) is younger – it stays.
+        $sinceRow = $recorded !== null ? $recorded->getTimestamp() - $written->getTimestamp() : -1;
+        $sameRunAsUpgrade = version_compare($version, '0.47.2', '>=') && $sinceRow >= 0 && $sinceRow <= self::SAME_RUN;
+        $age = now()->getTimestamp() - $written->getTimestamp();
+        $thisRun = version_compare($version, '0.47.2', '<') && $age >= 0 && $age <= self::SAME_RUN;
         if ($sameRunAsUpgrade || $thisRun) {
             DB::table('system_meta')->where('key', 'auto_update_time')->where('value', '04:00')->update(['value' => '05:00', 'updated_at' => now()]);
         }

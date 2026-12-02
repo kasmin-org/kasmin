@@ -286,6 +286,18 @@ class ReleaseCheckTest extends TestCase
         $new->up();
         $this->assertSame('04:00', $time());
 
+        // 2b. Review before 0.48: also when the administrator saved the settings (04:00) a minute after that upgrade.
+        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
+        $this->travelTo('2027-12-01 10:00');
+        $old->up();
+        $this->travel(5)->seconds();
+        $schema('0.47.2', now());
+        $this->travel(1)->minutes();
+        Settings::set('auto_update_time', '04:00');
+        $this->travelTo('2027-12-15 10:00');
+        $new->up();
+        $this->assertSame('04:00', $time(), 'saved after the version was recorded: chosen');
+
         // 3. From 0.47.1 straight to 0.48: the migration of 0.47.2 wrote the row seconds before, in the same run.
         DB::table('system_meta')->where('key', 'auto_update_time')->delete();
         $schema('0.47.1', now()->subMonth());

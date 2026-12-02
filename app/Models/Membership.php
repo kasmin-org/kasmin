@@ -21,6 +21,14 @@ class Membership extends Model
 
     protected $guarded = ['id'];
 
+    /**
+     * The memberships that a change of the type ended when this one was added (02b, Memberships::add()), for the message;
+     * not stored.
+     *
+     * @var list<Membership>
+     */
+    public array $replaced = [];
+
     protected static function booted(): void
     {
         // A member on the first day of an event needs no membership for its duration (V3).

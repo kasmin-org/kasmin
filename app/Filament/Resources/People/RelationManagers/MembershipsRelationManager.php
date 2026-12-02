@@ -27,6 +27,7 @@ use Illuminate\Validation\ValidationException;
 
 /**
  * Memberships of a person with their history (V2): add, end, correct. People (view) see them, people (edit) change them.
+ * The rules (one membership on any day, a change of the type) are those of Memberships (02b).
  */
 class MembershipsRelationManager extends RelationManager
 {
@@ -68,7 +69,7 @@ class MembershipsRelationManager extends RelationManager
                     $set('joining_fee_cents', $type !== null && (bool) $type->getAttribute('pays_fee') ? number_format($type->joining_fee_cents / 100, 2, '.', '') : '0.00');
                     $set('joining_fee_installments', $type->joining_fee_installments ?? 1);
                 }),
-            DatePicker::make('starts_on')->label(__('memberships.starts_on'))->required()->default(now()),
+            DatePicker::make('starts_on')->label(__('memberships.starts_on'))->required()->default(now())->helperText(fn (?Membership $record) => $record === null ? __('memberships.one_at_a_time_hint') : null),
             DatePicker::make('ends_on')->label(__('memberships.ends_on'))->afterOrEqual('starts_on')->helperText(__('memberships.end_hint')),
             Money::input('joining_fee_cents', __('memberships.joining_fee'))->hiddenOn('edit')->helperText(__('memberships.joining_fee_membership_hint')),
             TextInput::make('joining_fee_installments')->label(__('memberships.joining_fee_installments'))->hiddenOn('edit')->numeric()->integer()->minValue(1)->maxValue(20)->default(1),
@@ -95,8 +96,14 @@ class MembershipsRelationManager extends RelationManager
                 ->using(function (array $data): Membership {
                     $type = MembershipType::query()->findOrFail((int) $data['membership_type_id']);
 
-                    return $this->guarded(fn () => Memberships::add($this->person(), $type, (string) $data['starts_on'], $data['ends_on'] ?? null,
+                    $membership = $this->guarded(fn () => Memberships::add($this->person(), $type, (string) $data['starts_on'], $data['ends_on'] ?? null,
                         (int) ($data['joining_fee_cents'] ?? 0), (int) ($data['joining_fee_installments'] ?? 1)));
+                    // 02b: a change of the type ends the running membership the day before – say which.
+                    foreach ($membership->replaced as $ended) {
+                        Notification::make()->title(__('memberships.type_changed', ['type' => $ended->type?->label() ?? '?', 'date' => $ended->getAttribute('ends_on')?->isoFormat('L')]))->info()->send();
+                    }
+
+                    return $membership;
                 }),
         ])->recordActions([
             Action::make('end')->label(__('memberships.end'))->icon('heroicon-o-stop-circle')->color('warning')

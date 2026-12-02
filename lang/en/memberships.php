@@ -25,4 +25,19 @@ return [
     'example' => 'Example: joining on :date pays :fee for :year:joining.', 'example_joining' => ' and :amount joining fee',
     'joining_fee_membership_hint' => 'What this membership owes for joining; the type proposes it. 0 = none, e.g. for somebody who joins again.',
     'day_format' => 'D MMMM',
+    // 02b (review 0.50 / 3B): at most one membership per person on any day.
+    'overlap_other' => 'The person has the membership :type from :from to :until in this period. A person has one membership on any day: end that one first (the day before), correct its days or choose other days.',
+    'open' => 'open',
+    'type_changed' => 'Change of the type: the membership :type ends on :date.',
+    'one_at_a_time_hint' => 'A person has one membership on any day. A running membership of another type ends the day before this first day (change of the type).',
+    'overlaps' => [
+        'label' => 'Memberships at the same time',
+        'detail' => '{1} One person has memberships at the same time – a person has only one membership on any day. Please correct them: end one the day before the other begins, or delete one entered by mistake.|[2,*] :count people have memberships at the same time – a person has only one membership on any day. Please correct them: end one the day before the other begins, or delete one entered by mistake.',
+        'at_upgrade' => 'The update on :date found :count.',
+        'first' => 'The first :count are listed.',
+        'show' => 'Show the people and their memberships',
+        'how' => 'Open the person, tab Memberships: end the older membership on the day before the newer one begins (or delete one entered by mistake). Nothing is changed by itself.',
+        'notification_title' => 'Memberships at the same time',
+        'notification' => '{1} One person has memberships at the same time. A person has only one membership on any day; Kasmin changes nothing by itself. The system status lists the person with a link.|[2,*] :count people have memberships at the same time. A person has only one membership on any day; Kasmin changes nothing by itself. The system status lists them with a link.',
+    ],
 ];

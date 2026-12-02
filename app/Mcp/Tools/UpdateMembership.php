@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('update_membership')]
-#[Description('Ends a membership of a person on a day (ends_on = its last day), or lets an ended membership run again (without ends_on); starts_on corrects the first day. Two memberships of the same type never overlap. Nothing is deleted.')]
+#[Description('Ends a membership of a person on a day (ends_on = its last day), or lets an ended membership run again (without ends_on); starts_on corrects the first day. It ends nothing else: an overlap with another membership of any type is refused (one membership per person on any day). Nothing is deleted.')]
 class UpdateMembership extends ApiTool
 {
     public const ENDPOINT = ['PATCH', '/people/{person}/memberships/{membership}'];

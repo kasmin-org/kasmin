@@ -13,8 +13,9 @@ use Illuminate\Http\Request;
 use Illuminate\Validation\ValidationException;
 
 /**
- * Memberships of a person: which membership type from when to when (V2). Scopes: people:read, people:write. Two memberships
- * of the same type never overlap; ending keeps the membership in the history.
+ * Memberships of a person: which membership type from when to when (V2). Scopes: people:read, people:write. At most one
+ * membership per person on any day, whatever its type (02b); ending keeps the membership in the history. The rules are those
+ * of Memberships – the admin interface, the import and MCP (which passes these calls through) follow the same.
  */
 class MembershipsController extends ApiController
 {
@@ -27,9 +28,10 @@ class MembershipsController extends ApiController
     }
 
     /**
-     * Gives the person a membership: type is the id or the name of a membership type, starts_on defaults to today. It must not
-     * overlap another membership of the same type (422). joining_fee and joining_fee_installments default to those of the type
-     * (V18); 0 waives the joining fee.
+     * Gives the person a membership: type is the id or the name of a membership type, starts_on defaults to today.
+     * joining_fee and joining_fee_installments default to those of the type (V18); 0 waives the joining fee. A membership of
+     * another type that runs on starts_on ends the day before (change of the type, 02b) – the answer lists it with its new
+     * ends_on. 422 (field type): a membership of the same type in the period, or one that begins on or after starts_on.
      */
     public function store(Request $request, string $person): JsonResponse
     {
@@ -50,7 +52,10 @@ class MembershipsController extends ApiController
         return $this->list($model, 201);
     }
 
-    /** Ends a membership (ends_on = the last day), lets it run again (ends_on null) or corrects the first day (starts_on). */
+    /**
+     * Ends a membership (ends_on = the last day), lets it run again (ends_on null) or corrects the first day (starts_on). It
+     * ends nothing else: an overlap with another membership of any type answers 422 (02b).
+     */
     public function update(Request $request, string $person, int $membership): JsonResponse
     {
         $this->scope('people:write');

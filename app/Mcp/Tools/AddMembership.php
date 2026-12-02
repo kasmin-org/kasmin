@@ -11,7 +11,7 @@ use Laravel\Mcp\Server\Attributes\Description;
 use Laravel\Mcp\Server\Attributes\Name;
 
 #[Name('add_membership')]
-#[Description('Gives a person a membership of a membership type from a date (default today). A person has one running membership per type at most. Two memberships of the same type never overlap. A type with a fee leads to membership invoices when the automation for them runs; a new membership owes the joining fee of its type unless joining_fee says otherwise.')]
+#[Description('Gives a person a membership of a membership type from a date (default today). A person has at most one membership on any day, whatever its type: a membership of another type that runs on starts_on ends the day before (change of the type); the same type again, or a membership that begins on or after starts_on, is refused. A type with a fee leads to membership invoices when the automation for them runs; a new membership owes the joining fee of its type unless joining_fee says otherwise.')]
 class AddMembership extends ApiTool
 {
     public const ENDPOINT = ['POST', '/people/{person}/memberships'];

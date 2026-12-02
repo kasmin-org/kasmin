@@ -47,7 +47,9 @@ Decisions of the reviews of 0.46 and 0.46.2.
   `X-RateLimit-Reset` are read: when the limit is reached, nobody asks before its reset. The system status shows the new
   item *Update check (GitHub)* with the requests of the last 24 hours and the next check, and the warning *GitHub limit
   reached (IP address shared with other customers of the hoster), next check at …*. *Check for updates* and the update hook
-  ask once more – counted, at most once a minute, never while the limit lasts. Pages never ask GitHub any more.
+  ask once more – counted, at most once a minute, never while the limit lasts. Pages never ask GitHub any more. A reset
+  more than an hour away (GitHub counts per hour; the clock of the server is wrong) counts as one hour, and a last check
+  stored in the future (the clock was set back) is not waited for (review before the release; also in the set-up script).
 - **The set-up script keeps the release list for 10 minutes in the PHP session** (never in a file) and asks GitHub at most
   once per call; when GitHub's limit is reached it says so with the time it ends instead of *GitHub is not reachable*.
 - **An old database server gets a message for the hoster.** The self-update still refuses new versions on MariaDB before

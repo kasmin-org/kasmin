@@ -134,7 +134,7 @@ class ReleaseCheckTest extends TestCase
 
     public function test_a_reached_limit_waits_until_its_reset_and_the_status_warns(): void
     {
-        $reset = now()->addMinutes(150);
+        $reset = now()->addMinutes(50); // GitHub counts per hour: its reset is at most an hour away
         $this->answer = [403, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) $reset->getTimestamp(), 'X-RateLimit-Limit' => '60']];
         $this->cronRun();
         $this->assertSame(1, $this->requests());
@@ -146,17 +146,17 @@ class ReleaseCheckTest extends TestCase
         $this->assertStringContainsString('GitHub-Limit erreicht (gemeinsame IP-Adresse des Hosters), nächste Prüfung um', (string) $this->githubCheck()['detail']);
         app()->setLocale('en');
 
-        // Not after an hour (the limit lasts longer), and "Check for updates" does not ask either – it says why.
-        $this->travel(90)->minutes();
+        // Not before the reset, also not "Check for updates" (which may ask once a minute otherwise) – it says why.
+        $this->travel(30)->minutes();
         $this->cronRun();
         $this->actingAs($this->admin());
         Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-github-limit')
             ->assertSee('GitHub limit reached (IP address shared with other customers of the hoster), next check at '.SystemUpdate::time($reset));
         $this->assertSame(1, $this->requests());
 
-        // After the reset the cron job asks again.
+        // After the reset (and the hour of the cron job) it asks again.
         $this->answer = [200, []];
-        $this->travelTo($reset->copy()->addMinute());
+        $this->travelTo($reset->copy()->addMinutes(11));
         $this->cronRun();
         $this->assertSame(2, $this->requests());
         $this->assertSame('ok', $this->githubCheck()['status']);
@@ -186,5 +186,26 @@ class ReleaseCheckTest extends TestCase
         // The cron job counts from the last request: not again before an hour has passed.
         $this->cronRun();
         $this->assertSame(2, $this->requests());
+    }
+
+    public function test_a_wrong_clock_or_a_reset_far_away_never_stops_the_checks_for_long(): void
+    {
+        // Review before 0.47.1: GitHub's window is one hour. A reset days away (the clock of the server is wrong) waited days.
+        $this->answer = [403, ['X-RateLimit-Remaining' => '0', 'X-RateLimit-Reset' => (string) now()->addDays(30)->getTimestamp()]];
+        $releases = app(Releases::class);
+        $this->assertFalse($releases->check());
+        $limited = $releases->checks()['limited_until'];
+        $this->assertNotNull($limited);
+        $this->assertTrue($limited->lte(now()->addHour()), 'at most an hour');
+        $this->answer = [200, []];
+        $this->travel(61)->minutes();
+        $this->assertTrue($releases->check());
+        $this->assertSame(2, $this->requests());
+
+        // A check stored in the future (the clock of the server was set back): not waited for.
+        $this->travel(-3)->days();
+        $this->assertTrue($releases->check());
+        $this->assertSame(3, $this->requests());
+        $this->assertFalse($releases->check(), 'then again once per hour');
     }
 }

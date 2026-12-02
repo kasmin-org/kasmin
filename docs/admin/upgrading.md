@@ -76,6 +76,8 @@ the cron job asked again, every minute, and the limit never recovered. Now:
   the last successful check, which is stored in the database; opening a page never asks GitHub.
 - **GitHub's limit headers are read** (`X-RateLimit-Remaining`, `X-RateLimit-Reset`). When no request is left, nobody asks
   again before the time GitHub names – not the cron job, not *Check for updates*, not the update hook of a pipeline.
+  GitHub counts per hour, so this is never more than an hour away; a time further away (the clock of the server is wrong)
+  counts as one hour, and a last check stored in the future (the clock was set back) is not waited for.
 - **Every request is counted** for 24 hours. The system status shows the count, how many requests GitHub still allows,
   and when the next check is; when the limit is reached, a **warning** *GitHub limit reached (IP address shared with other
   customers of the hoster), next check at 15:37*.
@@ -84,9 +86,9 @@ the cron job asked again, every minute, and the limit never recovered. Now:
   shows the versions of the last check.
 
 ```text
-          12:00        13:00        14:00  14:10        15:37        16:37
+          12:00        13:00        14:00  14:10        15:10        16:10
 cron job    ask ─ 1 h ──► ask ─ 1 h ──► ask      ✗ limit 0 ───────► ask ─ 1 h ──► …
-            200          500 (kept)   200      (403, reset 15:37)
+            200          500 (kept)   200      (403, reset 14:52)
 page        reads the stored list – never asks
 "Check"                                  ask (counted, ≥ 1 min apart; not while the limit lasts)
 ```

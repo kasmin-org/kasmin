@@ -182,6 +182,18 @@ class SetupScriptTest extends TestCase
         \ks_check_rate_limit(429, ['x-ratelimit-remaining' => '0'], $now);
     }
 
+    public function test_a_reset_of_the_github_limit_far_away_waits_at_most_an_hour(): void
+    {
+        // Review before 0.47.1: GitHub counts per hour; a reset days away comes from a wrong clock of the server.
+        $now = 1_800_000_000;
+        try {
+            \ks_check_rate_limit(403, ['x-ratelimit-remaining' => '0', 'x-ratelimit-reset' => (string) ($now + 30 * 86400)], $now);
+            $this->fail('the limit is reported');
+        } catch (\KasminRateLimited $e) {
+            $this->assertSame($now + 3600, $e->reset);
+        }
+    }
+
     public function test_the_web_page_asks_github_at_most_once_per_call(): void
     {
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));

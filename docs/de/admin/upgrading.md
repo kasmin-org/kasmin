@@ -78,7 +78,9 @@ gemerkt: War das Limit erreicht, fragte jeder Lauf des Cronjobs wieder, jede Min
   der letzten erfolgreichen Prüfung, die in der Datenbank steht; das Öffnen einer Seite fragt GitHub nie.
 - **Die Limit-Angaben von GitHub werden gelesen** (`X-RateLimit-Remaining`, `X-RateLimit-Reset`). Ist keine Abfrage mehr
   übrig, fragt niemand vor der Uhrzeit, die GitHub nennt – nicht der Cronjob, nicht *Auf Aktualisierung prüfen*, nicht der
-  Update-Hook einer Pipeline.
+  Update-Hook einer Pipeline. GitHub zählt je Stunde, die Uhrzeit liegt also nie mehr als eine Stunde entfernt; eine spätere
+  (die Uhr des Servers geht falsch) zählt als eine Stunde, und eine letzte Prüfung in der Zukunft (die Uhr wurde
+  zurückgestellt) wird nicht abgewartet.
 - **Jede Abfrage wird gezählt**, 24 Stunden lang. Der Systemstatus zeigt die Zahl, wie viele Abfragen GitHub noch erlaubt und
   wann die nächste Prüfung ist; ist das Limit erreicht, eine **Warnung** *GitHub-Limit erreicht (gemeinsame IP-Adresse des
   Hosters), nächste Prüfung um 15:37*.
@@ -87,9 +89,9 @@ gemerkt: War das Limit erreicht, fragte jeder Lauf des Cronjobs wieder, jede Min
   Seite sagt das dann und zeigt die Versionen der letzten Prüfung.
 
 ```text
-          12:00        13:00        14:00  14:10        15:37        16:37
+          12:00        13:00        14:00  14:10        15:10        16:10
 Cronjob     fragt ─ 1 h ─► fragt ─ 1 h ─► fragt    ✗ Limit 0 ───────► fragt ─ 1 h ─► …
-            200          500 (gemerkt) 200     (403, Reset 15:37)
+            200          500 (gemerkt) 200     (403, Reset 14:52)
 Seite       liest die gespeicherte Liste – fragt nie
 „Prüfen“                                 fragt (gezählt, ≥ 1 Min. Abstand; nicht während des Limits)
 ```

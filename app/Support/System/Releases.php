@@ -40,6 +40,9 @@ class Releases
     /** A check by hand (update page, hook) asks at most this often (seconds). */
     public const MANUAL_SECONDS = 60;
 
+    /** GitHub counts the requests of one hour: a reached limit never lasts longer (seconds). */
+    public const LIMIT_WINDOW = 3600;
+
     /** The state of the checks (system_meta): last request, result, limit of GitHub, the requests of the last 24 hours. */
     public const STATE = 'github_check';
 
@@ -63,7 +66,8 @@ class Releases
             $state = $this->state();
             $now = now()->getTimestamp();
             $last = (int) ($state['at'] ?? 0);
-            if ((int) ($state['limited_until'] ?? 0) > $now || $last > $now - ($manual ? self::MANUAL_SECONDS : self::INTERVAL_MINUTES * 60)) {
+            // A check stored in the future – the clock of the server was set back – is not waited for (review before 0.47.1).
+            if ($last <= $now && ((int) ($state['limited_until'] ?? 0) > $now || $last > $now - ($manual ? self::MANUAL_SECONDS : self::INTERVAL_MINUTES * 60))) {
                 return false;
             }
             $requests = array_values(array_filter(array_map('intval', (array) ($state['requests'] ?? [])), fn (int $at) => $at > $now - 86400));
@@ -83,7 +87,8 @@ class Releases
             $state['remaining'] = ctype_digit($remaining) ? (int) $remaining : null;
             if ($remaining === '0') {
                 // Used up (also when this answer still came through): nobody asks again before GitHub allows it.
-                $state['limited_until'] = ctype_digit($reset) ? max((int) $reset, $now + 60) : $now + 3600;
+                // GitHub's window is one hour: a reset further away (a wrong clock of the server) waits an hour, not days.
+                $state['limited_until'] = ctype_digit($reset) ? min(max((int) $reset, $now + 60), $now + self::LIMIT_WINDOW) : $now + self::LIMIT_WINDOW;
             }
             if (! $response->successful()) {
                 $this->save(['error' => $remaining === '0' ? 'rate_limit' : 'HTTP '.$response->status()] + $state);

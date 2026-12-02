@@ -72,7 +72,8 @@ function ks_check_rate_limit(int $status, array $headers, ?int $now = null): voi
     }
     $now ??= time();
     $reset = ctype_digit($headers['x-ratelimit-reset'] ?? '') ? (int) $headers['x-ratelimit-reset'] : $now + 3600;
-    throw new KasminRateLimited(max($reset, $now + 60));
+    // GitHub counts per hour: a reset further away (a wrong clock of the server) waits an hour, not days (review before 0.47.1).
+    throw new KasminRateLimited(min(max($reset, $now + 60), $now + 3600));
 }
 
 /** Downloads over HTTPS only – also every redirect – with the certificate checked. */

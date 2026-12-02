@@ -1,6 +1,6 @@
-# Kasmin: second line of defence. The domain should point to the folder public/ (docs/admin/hosting.md).
-# If it points to this folder instead, every request is passed to public/ – nothing else is delivered – and hidden
-# files such as .env are refused. Without mod_rewrite everything is refused (Apache 2.4 and 2.2).
+# Kasmin: the domain points to this folder (docs/admin/installation.md). Every request is passed to public/ inside –
+# no address contains "/public", nothing else is delivered – and hidden files such as .env are refused. Without
+# mod_rewrite everything is refused (Apache 2.4 and 2.2). Pointing the domain to public/ itself works as well.
 # kasmin-managed: an update replaces this file as long as this line is in it.
 <IfModule mod_rewrite.c>
     RewriteEngine On

@@ -11,9 +11,10 @@ use Illuminate\Support\Str;
 use Throwable;
 
 /**
- * Second line of defence when the domain points to the folder of Kasmin instead of its folder public/ (P02, 0.46.2) –
- * on shared hosting an easy mistake, and some hosters cannot choose a subfolder. Then .env (key and database password),
- * the logs, the backups and the uploads in storage/ would be delivered by the web server.
+ * Protection when the domain points to the folder of Kasmin instead of its folder public/ (P02, 0.46.2) – since 02f the normal
+ * way on web hosting (the set-up script unpacks Kasmin into the folder of the domain), and some hosters cannot choose a
+ * subfolder anyway. Without it .env (key and database password), the logs, the backups and the uploads in storage/ would be
+ * delivered by the web server.
  *
  * 1. The package contains a .htaccess in the folder of Kasmin that passes every request to public/ and refuses hidden
  *    files, and one that refuses everything in each folder outside public/ (Apache; nginx ignores them). ensure() writes
@@ -31,9 +32,9 @@ class WebProtection
 
     /** The .htaccess of the folder of Kasmin (the same as the file .htaccess of the package). */
     public const ROOT = <<<'HTACCESS'
-        # Kasmin: second line of defence. The domain should point to the folder public/ (docs/admin/hosting.md).
-        # If it points to this folder instead, every request is passed to public/ – nothing else is delivered – and hidden
-        # files such as .env are refused. Without mod_rewrite everything is refused (Apache 2.4 and 2.2).
+        # Kasmin: the domain points to this folder (docs/admin/installation.md). Every request is passed to public/ inside –
+        # no address contains "/public", nothing else is delivered – and hidden files such as .env are refused. Without
+        # mod_rewrite everything is refused (Apache 2.4 and 2.2). Pointing the domain to public/ itself works as well.
         # kasmin-managed: an update replaces this file as long as this line is in it.
         <IfModule mod_rewrite.c>
             RewriteEngine On

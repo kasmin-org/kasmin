@@ -151,6 +151,11 @@ class WebProtectionTest extends TestCase
         $check = collect(app(SystemStatus::class)->checks())->firstWhere('key', 'web_protection');
         $this->assertSame('error', $check['status'] ?? null);
         $this->assertStringContainsString('/.env, /storage/…', (string) $check['detail']);
+        // 02f: what to do when the web server ignores .htaccess, and the page that shows how.
+        $this->assertStringContainsString('It ignores the .htaccess files of Kasmin (for example nginx', (string) $check['detail']);
+        $this->assertStringContainsString('point the domain to the folder public/', (string) $check['detail']);
+        $this->assertStringContainsString('Servers that ignore .htaccess', (string) $check['detail']);
+        $this->assertStringEndsWith('/admin/installation-problems/', (string) $check['url']);
         $this->assertSame([], glob(storage_path('app/private/web-protection-*')) ?: [], 'the probe file is removed');
 
         app(SystemStatus::class)->notify(app(SystemNotifications::class));

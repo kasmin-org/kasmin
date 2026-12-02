@@ -98,6 +98,8 @@ return [
         'ok' => 'not delivered by the web server (checked over the address of the installation)',
         'exposed' => 'The web server delivers files that must never be public: :files. The domain points to the folder of Kasmin instead of its folder public/, and the protection by .htaccess does not work (for example with nginx). Point the domain to the folder public/ in the control panel of your hoster now – anybody can read the key of the installation and the password of the database.',
         'notification_title' => 'Files of Kasmin can be downloaded',
+        // 02f: the domain normally points to the folder of Kasmin; then only a web server that ignores .htaccess delivers these files.
+        'ignored' => 'The web server delivers files that must never be public: :files. It ignores the .htaccess files of Kasmin (for example nginx, or Apache with "AllowOverride None"), which pass every request to the folder public/ and refuse everything else. Anybody can read the key of the installation and the password of the database. Do one of these now: point the domain to the folder public/ of Kasmin in the control panel of your hoster, or – on a server of your own with nginx – add the rules from the documentation (Common installation problems → Servers that ignore .htaccess). Then create a new password for the database at your hoster and put it into the file .env.',
     ],
     'opcache' => [
         'off' => 'off: PHP compiles every file at every request. Ask your hoster to switch it on – pages get faster.',

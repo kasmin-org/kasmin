@@ -98,6 +98,8 @@ return [
         'ok' => 'werden vom Webserver nicht ausgeliefert (geprüft über die Adresse der Installation)',
         'exposed' => 'Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen: :files. Die Domain zeigt auf den Ordner von Kasmin statt auf seinen Ordner public/, und der Schutz per .htaccess wirkt nicht (zum Beispiel bei nginx). Stellen Sie die Domain jetzt in der Verwaltung Ihres Hostings auf den Ordner public/ – jede Person kann den Schlüssel der Installation und das Passwort der Datenbank lesen.',
         'notification_title' => 'Dateien von Kasmin sind herunterladbar',
+        // 02f: Die Domain zeigt normalerweise auf den Ordner von Kasmin; dann liefert nur ein Webserver, der .htaccess nicht beachtet, diese Dateien aus.
+        'ignored' => 'Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen: :files. Er beachtet die .htaccess-Dateien von Kasmin nicht (zum Beispiel nginx, oder Apache mit „AllowOverride None“), die jede Anfrage an den Ordner public/ weitergeben und alles andere abweisen. Jede Person kann den Schlüssel der Installation und das Passwort der Datenbank lesen. Tun Sie jetzt eines davon: Stellen Sie die Domain in der Verwaltung Ihres Hostings auf den Ordner public/ von Kasmin, oder übernehmen Sie – auf einem eigenen Server mit nginx – die Regeln aus der Dokumentation (Typische Probleme bei der Installation → Server, die .htaccess nicht beachten). Legen Sie danach bei Ihrem Hoster ein neues Passwort für die Datenbank an und tragen Sie es in die Datei .env ein.',
     ],
     'opcache' => [
         'off' => 'aus: PHP übersetzt jede Datei bei jedem Aufruf. Bitten Sie Ihr Hosting, ihn einzuschalten – Seiten werden schneller.',

@@ -105,8 +105,10 @@ class SystemStatus
         $exposed = app(WebProtection::class)->exposed();
         if ($exposed !== null) {
             $checks[] = [
-                'key' => 'web_protection', 'label' => __('system.web_protection.label'), 'status' => $exposed === [] ? 'ok' : 'error', 'url' => self::docsUrl('admin/hosting'),
-                'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.exposed', ['files' => implode(', ', $exposed)]),
+                // 02f: the error says what to do when the web server ignores .htaccess (nginx), with the page that shows how.
+                'key' => 'web_protection', 'label' => __('system.web_protection.label'), 'status' => $exposed === [] ? 'ok' : 'error',
+                'url' => self::docsUrl($exposed === [] ? 'admin/hosting' : 'admin/installation-problems'),
+                'detail' => $exposed === [] ? __('system.web_protection.ok') : __('system.web_protection.ignored', ['files' => implode(', ', $exposed)]),
             ];
         }
         // P06 (0.46.2): OPcache, and whether the server notices changed files by itself (Kasmin empties it after an update).
@@ -293,7 +295,7 @@ class SystemStatus
             $files = implode(', ', $exposed);
             $notifications->raise('files_exposed', 'danger',
                 ['de' => (string) __('system.web_protection.notification_title', [], 'de'), 'en' => (string) __('system.web_protection.notification_title', [], 'en')],
-                ['de' => (string) __('system.web_protection.exposed', ['files' => $files], 'de'), 'en' => (string) __('system.web_protection.exposed', ['files' => $files], 'en')],
+                ['de' => (string) __('system.web_protection.ignored', ['files' => $files], 'de'), 'en' => (string) __('system.web_protection.ignored', ['files' => $files], 'en')],
                 self::docsUrl('admin/hosting'));
         } elseif ($exposed === []) {
             $notifications->resolve('files_exposed');

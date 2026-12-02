@@ -6,6 +6,8 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.47.1] - 2026-12-02
+
 Decisions of the reviews of 0.46 and 0.46.2.
 
 ### Dependencies
@@ -2450,7 +2452,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.47.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.47.1...develop
+[0.47.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.1
 [0.47.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.0
 [0.46.3]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.3
 [0.46.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.46.2

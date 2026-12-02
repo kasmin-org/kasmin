@@ -21,6 +21,7 @@ use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
+use App\Support\Lists\CampFolderJobs;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
 use App\Support\People\Families;
@@ -121,6 +122,8 @@ class Privacy
         });
         // Letters PDFs in the background (0.46, review) with letters of the person: their files go now, not after a day.
         app(PrintJobs::class)->forgetLetters($letters);
+        // The same for camp folders in the background with the page of the person (0.49): name and health data.
+        app(CampFolderJobs::class)->forgetPeople([(int) $person->id]);
     }
 
     /** Removes the name and other personal data from records that do not belong to the person directly. */

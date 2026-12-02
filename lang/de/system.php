@@ -88,8 +88,9 @@ return [
         'functions' => ['proc_open' => 'damit startet der Cronjob jede Aufgabe als eigenen PHP-Befehl – über die Kommandozeile wie über die Cron-Adresse per HTTP; ist sie abgeschaltet, läuft nur das Lebenszeichen: Der Cronjob wirkt in Ordnung, aber Mails bleiben in der Warteschlange. Bitten Sie Ihren Hoster, proc_open zu erlauben (siehe Dokumentation)', 'set_time_limit' => 'lange Aufgaben wie ein Upgrade oder ein großer Import können mehr Zeit anfordern', 'dns_get_record' => 'Prüfung der DNS-Einträge für Mail (SPF, DKIM, DMARC)'],
         'directories' => ['storage' => 'Uploads, Sicherungen, Protokolle, Sitzungen', 'bootstrap/cache' => 'vorbereitete Dateien des Frameworks'],
         'memory' => 'Arbeitsspeicher für PHP', 'memory_ok' => ':mb MB (benötigt: :needed MB).', 'memory_unlimited' => 'keine Grenze.', 'memory_low' => 'nur :mb MB – Kasmin braucht :needed MB. Bitten Sie Ihren Hoster, memory_limit zu erhöhen.',
-        'memory_recommended' => ':mb MB – reicht (benötigt: :needed MB); empfohlen sind :recommended MB für große PDFs wie die Lagermappe.', // 0.45
-        'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.', 'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen: Eine Lagermappe für mehr als etwa 60 Personen kann scheitern – dann memory_limit auf 256M erhöhen.',
+        'memory_recommended_room' => ':mb MB – reicht (benötigt: :needed MB); empfohlen sind :recommended MB als Reserve für große Exporte und Berichte.', // 0.49
+        'memory_kept' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen; das ist in Ordnung: Jede Funktion arbeitet mit 128 MB (seit 0.49 entsteht die Lagermappe in Blöcken).', // 0.49
+        'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.',
     ],
     'phpinfo' => ['title' => 'PHP-Konfiguration (phpinfo)', 'intro' => 'Was der Server bietet: Versionen, Erweiterungen, Grenzen. Hoster fragen danach. Schlüssel und Passwörter der Installation sind ausgelassen.', 'show' => 'Anzeigen / verbergen', 'new_tab' => 'in neuem Tab öffnen'],
     'web_protection' => [
@@ -192,11 +193,6 @@ return [
         'admin' => 'Die Verwaltung von Kasmin braucht JavaScript: Ohne funktionieren Knöpfe, Formulare und Listen nicht. Bitte schalten Sie JavaScript in Ihrem Browser ein (oder erlauben Sie es für diese Seite) und laden Sie die Seite neu.',
         'portal' => 'Das Portal für Erziehungsberechtigte und Teilnehmende und die öffentlichen Formulare funktionieren auch ohne JavaScript.',
         'hint' => 'JavaScript ist in Ihrem Browser ausgeschaltet. Die Anmeldung zum Portal funktioniert auch ohne; die Verwaltung braucht JavaScript.',
-    ],
-    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
-    'camp_folder' => [
-        'ok' => 'verfügbar: PHP darf für die Lagermappe :needed MB Speicher nutzen.',
-        'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr Speicher nehmen: Die Lagermappe ist deshalb nicht verfügbar (sie braucht 256 MB) – heben Sie memory_limit auf 256M an.',
     ],
     // 0.48: one shared time budget per call of the cron job, measured at the hoster (review 0.45 / 1A, 13B)
     'cron_budget' => [

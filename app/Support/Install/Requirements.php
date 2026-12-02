@@ -25,7 +25,7 @@ class Requirements
     /** memory_limit Kasmin needs: every heavy operation fits into it (CI job "Webhoster limits", 0.45). */
     public const MEMORY_MB = 128;
 
-    /** Recommended: room for large PDFs (camp folder of many people) and for the next versions. */
+    /** Recommended: room for large exports and reports and for the next versions (0.49: no function needs it any more). */
     public const RECOMMENDED_MEMORY_MB = 256;
 
     /**
@@ -84,14 +84,14 @@ class Requirements
         return match (true) {
             $mb === null => ['ok', 'system.requirements.memory_unlimited'],
             $mb < self::MEMORY_MB => ['warning', 'system.requirements.memory_low'],
-            $mb < self::RECOMMENDED_MEMORY_MB => ['ok', 'system.requirements.memory_recommended'],
+            $mb < self::RECOMMENDED_MEMORY_MB => ['ok', 'system.requirements.memory_recommended_room'],
             default => ['ok', 'system.requirements.memory_ok'],
         };
     }
 
     /**
-     * Large PDFs (camp folder, long lists) need more than the usual 128 MB for a moment: ask for it for this request
-     * only. Returns whether the server allowed it.
+     * Large exports (long lists, reports of the accounting) take more than the usual 128 MB for a moment where the server
+     * allows it: ask for it for this request only. Returns whether the server allowed it.
      */
     public static function moreMemory(int $mb = 256): bool
     {
@@ -105,32 +105,6 @@ class Requirements
 
         // Some hosters switch ini_set() off; calling it then would be an error, not a refusal.
         return $limit === null || $limit >= $mb || (function_exists('ini_set') && @ini_set('memory_limit', $mb.'M') !== false);
-    }
-
-    /**
-     * Whether this request could get $mb of memory (0.48): the limit is high enough already, or PHP lets it be raised –
-     * asked by raising it and setting it back at once, so nothing changes. False where the hoster fixes the limit
-     * (php_admin_value, ini_set() switched off) or Kasmin may not ask (KASMIN_MEMORY_RAISE=false, the webhoster tests).
-     */
-    public static function canRaiseMemory(int $mb): bool
-    {
-        $limit = self::memoryLimitMb();
-        if ($limit === null || $limit >= $mb) {
-            return true;
-        }
-        if (! config('kasmin.memory_raise', true) || ! function_exists('ini_set')) {
-            return false;
-        }
-        if (self::$assumedLimit !== null) {
-            return true; // tests: the real limit stays as it is
-        }
-        $before = (string) ini_get('memory_limit');
-        if (@ini_set('memory_limit', $mb.'M') === false) {
-            return false;
-        }
-        @ini_set('memory_limit', $before);
-
-        return true;
     }
 
     /**

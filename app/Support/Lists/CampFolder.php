@@ -7,75 +7,94 @@ use App\Models\Participation;
 use App\Models\Person;
 use App\Support\Forms\Forms;
 use App\Support\Forms\FormValue;
-use App\Support\Install\Requirements;
-use App\Support\System\Docs;
 use Barryvdh\DomPDF\Facade\Pdf;
+use Carbon\CarbonInterface;
 use RuntimeException;
 
 /**
  * Camp folder (SF26): one page per child with emergency contacts and safety sheet, confidential.
  *
- * The only function of Kasmin that needs more than 128 MB (0.48, review 0.45 / 5): one PDF with a page per person, which
- * DomPDF builds in memory as a whole – more than about 60 people need more than 128 MB. It asks for MEMORY_MB for its
- * request; where the server does not allow that, the button is greyed out, the system status says so and REST answers
- * with a clear error instead of breaking off in the middle of the PDF (docs/admin/hosting.md).
+ * DomPDF builds a PDF in memory as a whole, so a folder grows with the camp: in one piece it took more than 30 seconds from
+ * about 200 children, and 0.48 asked for 256 MB. Since 0.49 the folder of more than CampFolderJobs::$perBlock children is
+ * made in the background in blocks (CampFolderJobs), each block well within 128 MB; a small camp and the page of one child
+ * are still made at once in the request.
  */
 class CampFolder
 {
-    /** The memory_limit the camp folder needs (the exception to the 128 MB of every other function; never more). */
-    public const MEMORY_MB = 256;
-
     public function __construct(private readonly EventLists $lists, private readonly Forms $forms) {}
 
-    /** The memory_limit in MB that is too small for the camp folder and cannot be raised; null when it can be made. */
-    public static function memoryShortfall(): ?int
-    {
-        return Requirements::canRaiseMemory(self::MEMORY_MB) ? null : Requirements::memoryLimitMb();
-    }
-
-    /** Why the camp folder cannot be made here (for the tooltip, the system status and the API), or null. */
-    public static function unavailableReason(?string $locale = null): ?string
-    {
-        $mb = self::memoryShortfall();
-
-        return $mb === null ? null : (string) __('lists.folder_unavailable', ['mb' => $mb, 'needed' => self::MEMORY_MB], $locale);
-    }
-
-    public static function docsUrl(?string $locale = null): string
-    {
-        $locale ??= app()->getLocale();
-
-        return Docs::url('admin/hosting', $locale).($locale === 'de' ? '#die-lagermappe-braucht-256-mb' : '#the-camp-folder-needs-256-mb');
-    }
-
     /**
-     * The PDF of the whole camp, or of one person ($only: one page, which fits into 128 MB).
+     * The PDF of a small camp (up to CampFolderJobs::$perBlock people, one block) or of one person ($only: one page).
      *
-     * @throws RuntimeException when the memory of the server is not enough for the whole camp (see memoryShortfall())
+     * @throws RuntimeException for a larger camp: it is made in the background (CampFolderJobs)
      */
     public function render(Event $event, ?Person $only = null): string
     {
-        $reason = $only === null ? self::unavailableReason() : null;
-        if ($reason !== null) {
-            throw new RuntimeException($reason);
+        if ($only === null && CampFolderJobs::inBackground(count($this->people($event)))) {
+            throw new RuntimeException((string) __('lists.folder_jobs.too_large', ['max' => CampFolderJobs::$perBlock]));
         }
-        Requirements::moreMemory(self::MEMORY_MB); // one page per person: grows with the camp
 
-        return Pdf::loadView('pdf.camp-folder', ['event' => $event, 'sheets' => $this->sheets($event, $only)])->setPaper('a4')->output();
+        return $this->output($event, $this->sheets($event, $only));
     }
 
-    /** @return list<array{person: Person, contacts: list<array{name: string, relation: string, phone: string}>, forms: list<array{title: string, status: string, fields: list<array{label: string, value: string, changed: bool}>}>}> */
-    public function sheets(Event $event, ?Person $only = null): array
+    /**
+     * The people of the camp folder in the order of its pages (0.49): who takes part, by name – the job in the background
+     * keeps this list, so that a block always has the same people however the event changes meanwhile.
+     *
+     * @return list<int>
+     */
+    public function people(Event $event): array
+    {
+        return array_values(Participation::query()->where('event_id', $event->id)->whereIn('status', EventLists::STATUSES)->with('person:id,first_name,last_name')->get(['id', 'person_id'])
+            ->filter(fn (Participation $p) => $p->person !== null)
+            ->sortBy(fn (Participation $p) => mb_strtolower($p->person?->last_name.' '.$p->person?->first_name))
+            ->map(fn (Participation $p) => (int) $p->person_id)->unique()->all());
+    }
+
+    /**
+     * The pages of some people (a block of the job in the background, 0.49), in the order given; who no longer takes part
+     * or has no safety sheet gets no page. $at: the time in the footer (the same on every page of the file).
+     *
+     * @param  list<int>  $people
+     * @return array{pdf: string|null, pages: int}
+     */
+    public function block(Event $event, array $people, ?CarbonInterface $at = null): array
+    {
+        $order = array_flip($people);
+        $sheets = $this->sheets($event, null, $people);
+        usort($sheets, fn (array $a, array $b) => ($order[$a['person']->id] ?? 0) <=> ($order[$b['person']->id] ?? 0));
+        $sheets = array_values(array_filter($sheets, function (array $sheet) use (&$order) { // one page per person (two roles: one page)
+            $first = isset($order[$sheet['person']->id]);
+            unset($order[$sheet['person']->id]);
+
+            return $first;
+        }));
+
+        return ['pdf' => $sheets === [] ? null : $this->output($event, $sheets, $at), 'pages' => count($sheets)];
+    }
+
+    /** @param  list<array<string, mixed>>  $sheets */
+    private function output(Event $event, array $sheets, ?CarbonInterface $at = null): string
+    {
+        return Pdf::loadView('pdf.camp-folder', ['event' => $event, 'sheets' => $sheets, 'at' => $at ?? now()])->setPaper('a4')->output();
+    }
+
+    /**
+     * @param  list<int>|null  $people  only these people (a block of the job in the background)
+     * @return list<array{person: Person, contacts: list<array{name: string, relation: string, phone: string}>, forms: list<array{title: string, status: string, fields: list<array{label: string, value: string, changed: bool}>}>}>
+     */
+    public function sheets(Event $event, ?Person $only = null, ?array $people = null): array
     {
         $sheets = [];
-        foreach ($this->lists->participants($event) as $participation) {
+        $safetyForms = $this->lists->safetyForms(); // once, not once per person
+        foreach ($this->lists->participants($event, null, $only !== null ? [(int) $only->id] : $people) as $participation) {
             /** @var Participation $participation */
             $person = $participation->person;
             if ($person === null || ($only !== null && ! $person->is($only))) {
                 continue;
             }
             $forms = [];
-            foreach ($this->lists->safetyForms() as $form) {
+            foreach ($safetyForms as $form) {
                 $status = $this->forms->status($form, $person);
                 if ($status === 'not_applicable') {
                     continue;

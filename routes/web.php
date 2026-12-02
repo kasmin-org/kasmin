@@ -144,6 +144,8 @@ Route::middleware('auth')->group(function () {
         Route::get('/admin/events/{event}/lists/{key}.{format}', [EventListController::class, 'list'])->whereNumber('event')->where('key', '[a-z_]+')->where('format', 'pdf|xlsx|csv')->name('admin.lists.export');
         Route::get('/admin/reports/events/{event}/age-groups.{format}', [StatisticsExportController::class, 'ageGroups'])->whereNumber('event')->where('format', 'pdf|xlsx|csv')->name('admin.reports.age-groups');
         Route::get('/admin/events/{event}/camp-folder/{person?}', [EventListController::class, 'folder'])->whereNumber(['event', 'person'])->name('admin.lists.folder');
+        // 0.49: the camp folder made in the background (private file, only for who may see the safety data of its event).
+        Route::get('/admin/camp-folders/{job}/download', [EventListController::class, 'folderJob'])->whereNumber('job')->name('admin.lists.folder-job');
         Route::get('/admin/expense-claims/{claim}/receipt', [ExpenseReceiptController::class, 'show'])->whereNumber('claim')->name('admin.expense-claims.receipt');
         Route::get('/admin/journal-entries/{entry}/receipt', [JournalReceiptController::class, 'show'])->whereNumber('entry')->name('admin.journal-entries.receipt');
         Route::get('/admin/supplier-invoices/{invoice}/receipt', [SupplierInvoiceReceiptController::class, 'show'])->whereNumber('invoice')->name('admin.supplier-invoices.receipt');

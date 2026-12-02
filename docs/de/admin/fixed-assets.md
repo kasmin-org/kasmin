@@ -90,9 +90,9 @@ wurde, sonst ein halbes – die *Halbjahresregel*), die Kasmin nicht anwendet. F
 monatsweise Abschreibung der genaue Wert; fragen Sie Ihre Steuerberatung, ob Sie für die Steuer die Halbjahresregel
 brauchen.
 
-**Perioden, die mitten im Monat beginnen:** Mit Perioden vom 19. Oktober bis 18. Oktober beginnt der November am
-1. November und gehört zur Periode dieses Tages; ein am 25. Oktober gekauftes Zelt zählt den Oktober in der Periode des
-25. Oktober. Diese Periode bekommt dann 13 Monate des Zelts (Oktober bis Oktober), alle späteren 12 – die Summe sind
+**Perioden, die mitten im Monat beginnen:** Mit Perioden vom 19. Oktober bis 18. Oktober beginnt der November am 1.
+November und gehört zur Periode dieses Tages; ein am 25. Oktober gekauftes Zelt zählt den Oktober in der Periode des 25.
+Oktober. Diese Periode bekommt dann 13 Monate des Zelts (Oktober bis Oktober), alle späteren 12 – die Summe sind
 trotzdem die Anschaffungskosten.
 
 ## 4. Abschreibung beim Abschluss

@@ -2276,6 +2276,7 @@ Pre-release for testing. Not ready for production use. Contains the milestones 0
 ### Changed
 
 - All login links except the long-lived links in mails can now be used only once.
+
 ### Fixed
 
 - Rate limits are counted per purpose (login link request, code, link, approvals, sign-up …); before, all shared one

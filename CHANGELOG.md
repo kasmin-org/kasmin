@@ -63,6 +63,42 @@ Cron job: follow-ups of review 0.48 (5B, 7A, 8A).
   run in the call itself (as without `proc_open()`) and the system status warns (*Cron job: PHP for the command line*), with the
   fix `PHP_BINARY=<path>` in `.env`. Before, every task failed with such a PHP.
 
+<!-- package 02b setup-mail-memberships-login -->
+
+Set-up of the mail server at the installation (review 0.50 / 1A) and one membership per person at a time (review 0.50 / 3B).
+
+### Added (package 02b)
+
+- **The installers ask for the mail server and test it.** `/install` and `kasmin:install` ask for the SMTP data (host, port,
+  TLS or STARTTLS – never unencrypted –, user, password, sender address and name), log in to the server and send a test mail
+  to the first administrator **before anything is installed**; a failed test names the step and the answer of the server and
+  brings the form back (never with the password), or is skipped knowingly with a warning. The data become the mail account and
+  the sender of *E-mail sending*, the password encrypted. Before, the mail with the first login link went nowhere on web
+  hosting. Without a mail server the page after the installation says how to set one up in `.env`. Direct delivery without
+  SMTP is not offered there: it cannot be checked reliably, and login mails need SMTP.
+- **The set-up script can take the mail server already** (form and `--smtp-*` options): it tests it with a small client of its
+  own (certificate checked, `AUTH PLAIN`/`LOGIN`) before downloading and writes it to `.env` as `KASMIN_MAIL_*`; `/install`
+  shows it, tests it again and removes the lines after the installation. After an error the form of the script keeps what was
+  entered (never a password).
+- **System status: *Memberships at the same time*** – people whose memberships overlap (from older versions), with their
+  memberships and a link, and a system notification for the administrators; nothing is changed by itself. The update notes how
+  many it found.
+
+### Changed (package 02b)
+
+- **BREAKING: at most one membership per person on any day, whatever its type.** Adding a membership of another type while
+  one runs on its first day is a change of the type: the running one ends the day before (message on the person page, the old
+  membership with its new `ends_on` in the answer of `POST /people/{id}/memberships`, audit `membership.type_changed`). The
+  same type again, a membership that begins on or after the new first day and every correction (`PATCH`) that would overlap
+  another membership are refused (422, field `type`). Before, memberships of different types could run at the same time. One
+  rule for the admin interface, REST and MCP, the import (a change of the type there is undone by a rollback; a conflict is a
+  message of the row) and the application forms (a member of any type gets no second membership from a form).
+- Memberships for the duration of an event are not made on days another membership covers (of any type; before: of the same
+  type); a yearly membership that begins during an event ends the one of the event the day before; a moved event checks its
+  registrations again (a member on the new first day needs none).
+- `kasmin:install` asks for the mail server in a terminal: scripts that run it with a terminal and without the new options
+  get one question more (`--no-mail` skips it).
+
 ## [0.48.0] - 2026-12-02
 
 Cron, import, memory: decisions of the review of 0.45 (1A, 2B, 5, 7A, 11B, 13B, 14B) and of 0.47.2 (1B, 5B, 6B).

@@ -9,6 +9,7 @@ use App\Models\ImportBatch;
 use App\Models\Person;
 use App\Models\PersonField;
 use App\Support\Auth\Permissions;
+use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
 use App\Support\People\Children;
@@ -180,7 +181,14 @@ class ImportPeoplePage extends Page
      */
     public function import(): void
     {
-        $batch = app(PeopleImporter::class)->start($this->mappedRows(), (string) $this->data['source']);
+        try {
+            $batch = app(PeopleImporter::class)->start($this->mappedRows(), (string) $this->data['source']);
+        } catch (ImportRunning $e) {
+            // One import at a time (0.48, 14B): somebody else started one since the page was shown. The page shows it now.
+            Notification::make()->title(__('import.already_running', ['batch' => $e->batch->id] + PeopleImporter::progress($e->batch)))->warning()->send();
+
+            return;
+        }
         Cache::forget($this->cacheKey);
         $this->plan = null;
         $this->columns = [];
@@ -225,12 +233,18 @@ class ImportPeoplePage extends Page
         $this->redirect(ImportBatchResource::getUrl('index'));
     }
 
-    /** @return array{done: int, rows: int}|null how far the running import is */
+    /**
+     * How far the running import is: the one this page started, or (0.48, review 0.45 / 14B) one that somebody else, the API
+     * or the command line started – then the page shows it instead of the form, until it is done ($own false).
+     *
+     * @return array{done: int, rows: int, block: int, blocks: int, own: bool}|null
+     */
     public function runningProgress(): ?array
     {
-        $stats = $this->running !== null ? ImportBatch::query()->find($this->running)?->stats : null;
+        $own = $this->running !== null ? ImportBatch::query()->find($this->running) : null;
+        $batch = $own ?? PeopleImporter::running();
 
-        return $stats !== null ? ['done' => (int) ($stats['done'] ?? 0), 'rows' => (int) ($stats['rows'] ?? 0)] : null;
+        return $batch !== null ? PeopleImporter::progress($batch) + ['own' => $own !== null] : null;
     }
 
     /** @return list<PersonField> the custom fields the user may change */

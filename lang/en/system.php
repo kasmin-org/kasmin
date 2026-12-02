@@ -193,4 +193,40 @@ return [
         'portal' => 'The portal for legal guardians and participants and the public forms also work without JavaScript.',
         'hint' => 'JavaScript is switched off in your browser. Logging in to the portal works without it; the administration needs JavaScript.',
     ],
+    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
+    'camp_folder' => [
+        'ok' => 'available: PHP may use :needed MB of memory for the camp folder.',
+        'memory_fixed' => 'The server does not let Kasmin take more memory for large PDFs: the camp folder is therefore not available (it needs 256 MB) – raise memory_limit to 256M.',
+    ],
+    // 0.48: one shared time budget per call of the cron job, measured at the hoster (review 0.45 / 1A, 13B)
+    'cron_budget' => [
+        'title' => 'Cron job: time budget per call',
+        'label' => 'Cron job: time budget',
+        'start' => 'not measured yet – start value :seconds s',
+        'measured' => 'the hoster stops a call after :measured s → budget :seconds s',
+        'cap' => 'no stop measured up to the cap – the cron job runs every :minutes min., so a call ends after :seconds s',
+        'php' => 'max_execution_time is :limit s and cannot be lifted (no set_time_limit()) → budget :seconds s',
+        'measured_at' => 'measured on :date',
+        'mode_processes' => 'Every task runs as its own PHP command.',
+        'mode_in_process' => 'Without proc_open() (or without a PHP for the command line) all tasks run one after the other in the call itself.',
+        'mode_unknown' => 'No call since the update yet.',
+        'max_execution_time' => 'max_execution_time in the cron call: :value',
+        'unlimited' => 'no limit',
+        'interval' => 'Time between calls: :minutes min. (cap :cap s)',
+        'interval_unknown' => 'Time between calls: not known yet, 5 min. assumed (cap :cap s)',
+        'history' => 'Last measurements',
+        'history_stopped' => ':date: stopped after :seconds s',
+        'history_reached' => ':date: no stop up to :seconds s (the cap)',
+        'measure' => 'Measure now',
+        'measure_hint' => 'The next call of the cron job waits after its tasks until the cap or until the hoster stops it, and sets the budget from it.',
+        'requested' => 'The measurement runs with the next call of the cron job.',
+        'pending_manual' => 'Measurement asked for: runs with the next call of the cron job.',
+        'pending_stopped' => 'A call was stopped unexpectedly: the next one measures again.',
+    ],
+    'javascript_48' => [
+        'portal' => 'The portal for legal guardians and participants and the public forms work mostly without JavaScript; self-registration, forms with an e-mail field and fields such as "None / text" or "Another person" need it.',
+    ],
+    'requirements_48' => [
+        'proc_open' => 'the cron job starts every task as its own PHP command with it, with fresh memory for each; without it all tasks run one after the other in the call itself, within the shared time budget (since 0.48; before, only the heartbeat ran then)',
+    ],
 ];

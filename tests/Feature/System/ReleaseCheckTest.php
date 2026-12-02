@@ -9,12 +9,13 @@ use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
 use App\Support\System\AutoUpdate;
+use App\Support\System\CronTasks;
 use App\Support\System\Releases;
 use App\Support\System\SystemNotifications;
 use App\Support\System\SystemStatus;
 use App\Support\System\Updater;
-use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Http\Client\ConnectionException;
 use Illuminate\Http\Client\Request;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
@@ -43,6 +44,9 @@ class ReleaseCheckTest extends TestCase
     /** @var array{0: int, 1: array<string, string>} status and headers of the next answers */
     private array $answer = [200, []];
 
+    /** No answer from GitHub (the request times out). */
+    private bool $timeout = false;
+
     /** A body GitHub answers with instead of the list (null: the list). */
     private ?string $body = null;
 
@@ -66,6 +70,9 @@ class ReleaseCheckTest extends TestCase
             $this->requests++;
             $this->times[] = now()->format('Y-m-d H:i');
             [$status, $headers] = $this->answer;
+            if ($this->timeout) {
+                throw new ConnectionException('cURL error 28: Operation timed out');
+            }
             if ($this->body !== null) {
                 return Http::response($this->body, $status, $headers);
             }
@@ -82,9 +89,9 @@ class ReleaseCheckTest extends TestCase
     /** One run of the cron job: the tasks that read or fetch the releases. */
     private function cronRun(): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($e) => $e->description === 'kasmin-release-check');
-        $this->assertNotNull($event, 'the cron job checks for releases');
-        $event->run($this->app);
+        $task = CronTasks::find('kasmin-release-check');
+        $this->assertNotNull($task?->run, 'the cron job checks for releases');
+        ($task->run)();
         app(AutoUpdate::class)->tick();
         app(SystemStatus::class)->notify(app(SystemNotifications::class));
         app(SystemStatus::class)->checks();
@@ -93,10 +100,10 @@ class ReleaseCheckTest extends TestCase
     /** Runs of the cron job every 5 minutes until $until (the release check and the automatic update only). */
     private function cronUntil(Carbon $until): void
     {
-        $event = collect(app(Schedule::class)->events())->first(fn ($e) => $e->description === 'kasmin-release-check');
-        $this->assertNotNull($event);
+        $task = CronTasks::find('kasmin-release-check');
+        $this->assertNotNull($task?->run);
         while (now()->lt($until)) {
-            $event->run($this->app);
+            ($task->run)();
             app(AutoUpdate::class)->tick();
             $this->travel(5)->minutes();
         }
@@ -247,6 +254,76 @@ class ReleaseCheckTest extends TestCase
             ->assertSee('A few minutes before, Kasmin asks GitHub once a day for new versions – also when automatic updates are switched off.');
     }
 
+    /** 0.48 (review 0.47.2 / 1B): the 04:00 that 0.47.2 stored for installations that never chose a time becomes 05:00. */
+    public function test_the_stored_four_oclock_of_0_47_2_moves_to_five_but_a_chosen_time_stays(): void
+    {
+        $old = require base_path('database/migrations/2027_12_10_000100_keep_the_update_time_of_existing_installations.php');
+        $new = require base_path('database/migrations/2027_12_20_000100_move_the_never_chosen_update_time_to_five.php');
+        $time = fn () => DB::table('system_meta')->where('key', 'auto_update_time')->value('value');
+        $schema = function (string $version, Carbon $at): void {
+            DB::table('system_meta')->updateOrInsert(['key' => 'schema_version'], ['value' => $version, 'updated_at' => $at, 'created_at' => $at]);
+        };
+        $this->travelTo('2027-12-01 10:00');
+        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
+
+        // 1. Upgraded to 0.47.2 on 1 December (its migration, then the recorded version), to 0.48 two weeks later.
+        $schema('0.47.1', now()->subMonth());
+        $old->up();
+        $this->travel(20)->seconds();
+        $schema('0.47.2', now());
+        $this->travelTo('2027-12-15 10:00');
+        $new->up();
+        $this->assertSame('05:00', $time());
+
+        // 2. The same, but an administrator saved the settings (04:00) after the upgrade: chosen, stays.
+        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
+        $this->travelTo('2027-12-01 10:00');
+        $old->up();
+        $schema('0.47.2', now());
+        $this->travelTo('2027-12-03 09:00');
+        Settings::set('auto_update_time', '04:00');
+        $this->travelTo('2027-12-15 10:00');
+        $new->up();
+        $this->assertSame('04:00', $time());
+
+        // 2b. Review before 0.48: also when the administrator saved the settings (04:00) a minute after that upgrade.
+        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
+        $this->travelTo('2027-12-01 10:00');
+        $old->up();
+        $this->travel(5)->seconds();
+        $schema('0.47.2', now());
+        $this->travel(1)->minutes();
+        Settings::set('auto_update_time', '04:00');
+        $this->travelTo('2027-12-15 10:00');
+        $new->up();
+        $this->assertSame('04:00', $time(), 'saved after the version was recorded: chosen');
+
+        // 3. From 0.47.1 straight to 0.48: the migration of 0.47.2 wrote the row seconds before, in the same run.
+        DB::table('system_meta')->where('key', 'auto_update_time')->delete();
+        $schema('0.47.1', now()->subMonth());
+        $old->up();
+        $this->travel(3)->seconds();
+        $new->up();
+        $this->assertSame('05:00', $time());
+
+        // 4. From 0.47.1, where an administrator had saved 04:00 before (0.47.2 left the row alone): stays.
+        Settings::set('auto_update_time', '04:00');
+        $this->travel(2)->hours();
+        $old->up();
+        $new->up();
+        $this->assertSame('04:00', $time());
+
+        // 5. Another time stays; a new installation has no row.
+        Settings::set('auto_update_time', '23:15');
+        $new->up();
+        $this->assertSame('23:15', $time());
+        DB::table('system_meta')->whereIn('key', ['auto_update_time', 'schema_version'])->delete();
+        $new->up();
+        $this->assertNull($time());
+        Settings::flush();
+        $this->assertSame([5, 0], AutoUpdate::timeOfDay());
+    }
+
     public function test_the_update_hook_always_asks_github_and_only_its_limit_stops_it(): void
     {
         // Review 0.47.1 / 8B: before, the hook asked at most once a minute – a check of the cron job in the minute before
@@ -282,6 +359,20 @@ class ReleaseCheckTest extends TestCase
         $this->postJson('/system/hooks/update', [], $headers)->assertOk()->assertJson(['updated' => false])
             ->assertJsonPath('github', 'GitHub rate limit reached until '.$reset->toIso8601String().'; the list of the last check was used.');
         $this->assertSame(4, $this->requests());
+
+        // 0.48 (review 0.47.2 / 6B): every other failed check is named as well.
+        $this->travelTo($reset->copy()->addMinute());
+        $this->answer = [500, []];
+        $this->postJson('/system/hooks/update', [], $headers)->assertOk()->assertJson(['updated' => false])
+            ->assertJsonPath('github', 'Check of GitHub failed: GitHub answered with HTTP 500; the list of the last check was used.');
+        $this->answer = [200, []];
+        $this->body = '{"message": "not a list"}';
+        $this->postJson('/system/hooks/update', [], $headers)->assertOk()
+            ->assertJsonPath('github', 'Check of GitHub failed: GitHub answered with something that is no list of releases (a proxy or a portal of the network?); the list of the last check was used.');
+        $this->timeout = true;
+        $this->postJson('/system/hooks/update', [], $headers)->assertOk()
+            ->assertJsonPath('github', 'Check of GitHub failed: no answer from GitHub (timeout or no connection: ConnectionException); the list of the last check was used.');
+        $this->assertSame(7, $this->requests());
     }
 
     public function test_a_reached_limit_waits_until_its_reset_and_the_status_warns(): void

@@ -1,13 +1,17 @@
 <x-filament-panels::page>
     <div class="space-y-6">
         @if (($progress = $this->runningProgress()) !== null)
-            {{-- A long import in blocks (0.45): the page asks for the next block itself after each answer. --}}
-            <x-filament::section :heading="__('import.running_title')" data-import-progress>
-                <p class="text-sm">{{ __('import.running', ['done' => $progress['done'], 'rows' => $progress['rows']]) }}</p>
+            {{-- A long import in blocks (0.45): the page asks for the next block itself after each answer. One import at a time
+                 (0.48): an import started elsewhere is shown instead of the form, asked again every 5 seconds until it is done. --}}
+            <div data-import-progress @if (! $progress['own']) wire:poll.5s data-import-other @endif>
+            <x-filament::section :heading="$progress['own'] ? __('import.running_title') : __('import.running_other', ['block' => $progress['block'], 'blocks' => $progress['blocks']])">
+                <p class="text-sm">{{ __('import.running_block', ['block' => $progress['block'], 'blocks' => $progress['blocks']]) }} · {{ __('import.running', ['done' => $progress['done'], 'rows' => $progress['rows']]) }}</p>
                 <progress class="mt-2 w-full" max="{{ max(1, $progress['rows']) }}" value="{{ $progress['done'] }}"></progress>
-                <p class="mt-2 text-sm text-gray-500">{{ __('import.running_hint') }}</p>
+                <p class="mt-2 text-sm text-gray-500">{{ $progress['own'] ? __('import.running_hint') : __('import.running_other_hint') }}
+                    <a class="underline" href="{{ \App\Filament\Resources\ImportBatches\ImportBatchResource::getUrl('index') }}">{{ __('import.imports_list') }}</a></p>
             </x-filament::section>
-        @endif
+            </div>
+        @else
         {{ $this->form }}
         <div class="flex flex-wrap gap-3">
             <x-filament::button wire:click="read" icon="heroicon-o-document-magnifying-glass">{{ __('import.read') }}</x-filament::button>
@@ -51,6 +55,7 @@
                 @endforelse
             </x-filament::section>
             @endif
+        @endif
         @endif
     </div>
 </x-filament-panels::page>

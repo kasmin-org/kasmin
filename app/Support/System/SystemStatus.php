@@ -7,6 +7,7 @@ use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Forms\FieldLabels;
 use App\Support\Install\Requirements;
+use App\Support\Lists\CampFolder;
 use App\Support\Mail\Sender;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -97,7 +98,13 @@ class SystemStatus
         $checks[] = [
             'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('admin/hosting'), 'status' => $memoryStatus,
             'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::MEMORY_MB, 'recommended' => Requirements::RECOMMENDED_MEMORY_MB])
-                .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_fixed'),
+                .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.camp_folder.memory_fixed'),
+        ];
+        // 0.48 (review 0.45 / 5): the camp folder is the one function that needs 256 MB; without them its button is greyed out.
+        $folder = CampFolder::unavailableReason();
+        $checks[] = [
+            'key' => 'camp_folder', 'label' => __('lists.folder'), 'url' => CampFolder::docsUrl(), 'status' => $folder === null ? 'ok' : 'warning',
+            'detail' => $folder ?? __('system.camp_folder.ok', ['needed' => CampFolder::MEMORY_MB]),
         ];
         // P02 (0.46.2): files outside public/ must never be delivered (the domain points to the wrong folder).
         $exposed = app(WebProtection::class)->exposed();
@@ -120,6 +127,13 @@ class SystemStatus
             'key' => 'cron', 'label' => __('system.status.cron'), 'status' => $this->cronMissing() ? 'error' : 'ok',
             'detail' => $last ? __('system.status.cron_last', ['time' => $last->diffForHumans()]) : __('system.status.cron_never'),
             'url' => self::docsUrl('admin/hosting'),
+        ];
+        // 0.48 (review 0.45 / 1A, 13B): the shared budget of a call, where it comes from, and how the tasks run.
+        $budget = CronBudget::report();
+        $checks[] = [
+            'key' => 'cron_budget', 'label' => __('system.cron_budget.label'), 'url' => self::docsUrl('admin/hosting'),
+            'status' => $budget['source'] === 'start' ? 'info' : 'ok',
+            'detail' => self::budgetText($budget).($budget['mode'] !== null ? ' '.__('system.cron_budget.mode_'.$budget['mode']) : ''),
         ];
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
@@ -342,6 +356,19 @@ class SystemStatus
         };
 
         return trim($name.' '.preg_replace('/-MariaDB.*$/i', '', $version));
+    }
+
+    /**
+     * Where the budget of the cron job comes from, in one sentence ("the hoster stops a call after 33 s → budget 29 s").
+     *
+     * @param  array{seconds: int, source: string, measured: ?int, interval: ?int, max_execution_time: ?int}  $budget  CronBudget::report()
+     */
+    public static function budgetText(array $budget): string
+    {
+        return (string) __('system.cron_budget.'.$budget['source'], [
+            'seconds' => $budget['seconds'], 'measured' => $budget['measured'] ?? '–', 'limit' => $budget['max_execution_time'] ?? '–',
+            'minutes' => intdiv($budget['interval'] ?? CronBudget::DEFAULT_INTERVAL, 60),
+        ]);
     }
 
     public static function docsUrl(string $page): string

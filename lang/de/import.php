@@ -26,4 +26,10 @@ return [
     'running' => ':done von :rows Zeilen importiert.',
     'running_hint' => 'Ein langer Import arbeitet in Blöcken von wenigen Sekunden, damit keine Anfrage länger dauert, als Ihr Hosting erlaubt. Lassen Sie diese Seite offen, dann ist er schnell fertig; schließen Sie sie, macht der Cronjob im Hintergrund weiter (einige hundert Zeilen je Lauf), und die Liste der Importe zeigt, wie weit er ist.',
     'failed' => 'Import :batch ist nach :created neuen und :updated aktualisierten Personen mit einem Fehler stehen geblieben; das Importierte können Sie in der Liste der Importe zurückrollen.',
+    // 0.48: one import of people at a time (review 0.45 / 14B)
+    'running_other' => 'Ein Import läuft gerade (Block :block von :blocks)',
+    'running_block' => 'Block :block von :blocks',
+    'running_other_hint' => 'Ein zweiter Import kann erst beginnen, wenn dieser fertig ist: Zwei Importe würden dieselben Personen Block für Block abwechselnd ändern. Die Seite zeigt das Formular wieder, sobald er fertig ist; den Stand sehen Sie auch in der Liste der Importe.',
+    'already_running' => 'Ein Import läuft gerade (Import :batch, Block :block von :blocks). Starten Sie den nächsten, wenn er fertig ist.',
+    'imports_list' => 'Liste der Importe',
 ];

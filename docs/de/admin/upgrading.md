@@ -34,6 +34,14 @@ für **neue Installationen jetzt 05:00**; eine bestehende Installation behält i
 gewählt) – ändern lässt sie sich unter *Globale Einstellungen → Automatische Updates*. Ein alter Datenbankserver ist jetzt ein
 roter Fehler mit Benachrichtigung ([Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)).
 
+**Upgrade auf 0.48.** Nichts zu tun – der Cronjob bleibt, wie er ist (`php artisan schedule:run` oder die Webadresse). Seine
+Aufgaben teilen sich jetzt ein Zeitbudget je Aufruf, das Kasmin einmal täglich bei Ihrem Hoster misst; bis zur ersten Messung
+(nach einigen Aufrufen) ist das Budget 25 Sekunden ([Hosting → Der Cronjob](hosting.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)).
+Ohne `proc_open()` laufen die Aufgaben jetzt im Aufruf selbst statt gar nicht. Das Paket bringt `public/.user.ini` mit
+(`memory_limit = 256M`, für die Lagermappe; [warum](hosting.md#die-lagermappe-braucht-256-mb)) – PHP bemerkt sie unter Umständen
+erst nach bis zu 5 Minuten. Eine Installation, die nie eine Uhrzeit für das automatische Update gewählt hat, wechselt von 04:00
+auf **05:00** (eine gewählte Uhrzeit bleibt).
+
 **Upgrade auf 0.46.2: Sicherheits-Patch.** Im Browser ist außer *Jetzt aktualisieren* nichts zu tun. Was sich für eine
 bestehende Installation ändert:
 
@@ -64,7 +72,7 @@ einem Update neu zu starten, falls Fehler auftreten.
 
 *Administration → Globale Einstellungen → Automatische Updates* (Administratorinnen und Administratoren, nicht in Docker; **standardmäßig ein**, kann abgeschaltet werden): Eine neue Version wird vom
 Cronjob installiert, sobald sie die eingestellte Zahl von Tagen veröffentlicht ist (Voreinstellung 10), zur eingestellten Uhrzeit (Voreinstellung **05:00** für
-Installationen seit 0.47.2, vorher 04:00; in der Zeitzone der Einstellungen). Wenige Minuten vor dieser Uhrzeit fragt der
+alle Installationen seit 0.48, die keine andere gewählt haben; in der Zeitzone der Einstellungen). Wenige Minuten vor dieser Uhrzeit fragt der
 Cronjob GitHub nach neuen Versionen (einmal täglich, auch wenn automatische Updates ausgeschaltet sind – die Benachrichtigung
 über eine neue Version braucht das ebenso). Zuerst wird eine Sicherung der Datenbank und der Programmdateien erstellt.
 
@@ -106,7 +114,19 @@ gemerkt: War das Limit erreicht, fragte jeder Lauf des Cronjobs wieder, jede Min
 - **Der Update-Hook** (`POST /system/hooks/update`, für Pipelines) **fragt immer** (seit 0.47.2; vorher höchstens einmal pro
   Minute) – eine Abfrage, gezählt –, damit eine vor einer Minute veröffentlichte Version gefunden wird, auch wenn der Cronjob
   kurz davor gefragt hat. Nur ein erreichtes Limit von GitHub hält ihn auf; dann nimmt er die Liste der letzten Prüfung, und
-  seine Antwort sagt das (`"github": "GitHub rate limit reached until …"`).
+  seine Antwort sagt das (`"github": "GitHub rate limit reached until …"`). Seit 0.48 nennt das Feld `github` **jede**
+  Prüfung, die keine frische Liste gebracht hat, damit eine Pipeline sieht, warum nichts Neueres gefunden wurde (die Texte
+  sind englisch, wie die ganze Antwort):
+
+  | `github` in der Antwort | Bedeutung |
+  |---|---|
+  | `GitHub rate limit reached until 2027-03-01T13:20:00+00:00; …` | nicht gefragt: das Limit von GitHub für die Adresse des Servers ist verbraucht |
+  | `Check of GitHub failed: GitHub answered with HTTP 500; …` | GitHub hat mit einem Fehler geantwortet (jeder HTTP-Status, z. B. 502, 503) |
+  | `Check of GitHub failed: no answer from GitHub (timeout or no connection: ConnectionException); …` | keine Antwort in 10 Sekunden, oder der Server erreicht GitHub nicht (Firewall des Hosters, DNS) |
+  | `Check of GitHub failed: GitHub answered with something that is no list of releases …; …` | eine Antwort, die keine Liste ist – ein Proxy oder eine Anmeldeseite im Netz dazwischen |
+  | `GitHub was not asked (another check was running at the same time); …` | der Cronjob hat im selben Moment gefragt und war nicht in 15 Sekunden fertig |
+
+  Jeder Text endet mit „the list of the last check was used“; ohne Problem fehlt das Feld.
 
 **Wann genau (seit 0.47.2).** Die nächtliche Prüfung beginnt **20 Minuten vor der Uhrzeit des automatischen Updates, plus
 einem Versatz von 0 bis 14 Minuten**, der für jede Installation fest ist (er wird aus dem Schlüssel der Installation

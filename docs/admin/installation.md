@@ -12,13 +12,16 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 > **Minimum requirements**
 >
 > - **PHP 8.3** or newer (8.3–8.6; 8.6 is still experimental) with the usual extensions
-> - **`memory_limit` 128 MB** – **256 MB recommended** (room for large PDFs such as the camp folder; every other heavy
->   operation fits into 128 MB, tested automatically)
+> - **`memory_limit` 128 MB** – **256 MB recommended**; the **camp folder needs 256 MB** (the one exception: the shipped
+>   `public/.user.ini` asks for them; without them only the camp folder is greyed out); every other heavy operation fits into
+>   128 MB, tested automatically
 > - **`max_execution_time` 30 seconds** – long tasks (imports, numbers, the mail queue) work in blocks of 20 seconds
 > - **MariaDB 10.11 or MySQL 8.4** or newer with **InnoDB** (the standard of both; the installers refuse an older server and
 >   a server without InnoDB – [why](hosting.md#database-versions-since-0462))
-> - a **cron job – mandatory**: every 5 minutes (every minute is faster), as a command or as a web address
-> - **JavaScript** in the browser for the administration (the portal and the public forms work without)
+> - a **cron job – mandatory**: every 5 minutes (every minute is faster), as a command or as a web address; without it no mail
+>   leaves Kasmin ([what fails](hosting.md#without-a-cron-job-kasmin-does-not-work))
+> - **JavaScript** in the browser for the administration, and in the portal and the public forms for self-registration, e-mail
+>   fields and some field types ([which](hosting.md#javascript)); the rest of the portal works without
 >
 > Why, with measured numbers, and the full list of extensions: [Hosting](hosting.md#what-the-server-must-offer); the
 > set-up script checks it before it starts, the system status afterwards.
@@ -42,7 +45,14 @@ accounting and mailings. Clubs without children's camps use it as well – the c
    exactly) – except what Kasmin would read differently from `.env`: line breaks and other control characters, the words
    `true`, `false`, `empty` and `null` (also in brackets, in any case) and a value in matching quotes (`'secret'`). The
    script refuses them before it connects to the database (since 0.47.2; before, the database check passed and Kasmin then
-   could not connect – error 500): choose another password, or another user name.
+   could not connect – error 500), and since 0.48 its message says what to do:
+   - **password:** change the password of the database at your hoster – in the **database administration of the panel of
+     your web hosting** (at all-inkl.com: KAS → *Datenbanken* → the pencil at the database; elsewhere usually
+     *Databases* or *MySQL*) – to one without line breaks, other than `true`, `false`, `empty` and `null` and not in
+     quotes; then run the setup again and enter the new password. A password manager that makes 20 or more random letters
+     and digits is a good choice.
+   - **user name or name of the database:** create a database (or a user) with another name there, and run the setup again
+     with it.
 6. Point the document root of your domain to the `public` folder of the target directory (see
    [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public) if your hoster cannot do that) and
    open the address with the token:

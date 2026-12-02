@@ -11,6 +11,7 @@ use App\Models\PersonFieldValue;
 use App\Models\Role;
 use App\Support\Api\ApiContext;
 use App\Support\Auth\Permissions;
+use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Install\Defaults;
 use App\Support\Privacy\Privacy;
@@ -378,5 +379,108 @@ class ImportInBlocksTest extends TestCase
 
             return str_contains($text, 'database error (SQLSTATE') && ! str_contains($text, 'Child30') && ! str_contains($text, 'Family15');
         });
+    }
+
+    // --- 0.48: deadlocks and one import at a time (review 0.45 / 11B, 14B) ------------------------------------------------
+
+    /** A deadlock of MariaDB/MySQL for the person of the given row, the first $times times it is created. */
+    private function deadlockFor(string $firstName, int $times, string $message = 'SQLSTATE[40001]: Serialization failure: 1213 Deadlock found when trying to get lock; try restarting transaction'): void
+    {
+        $left = $times;
+        Person::creating(function (Person $person) use ($firstName, &$left, $message) {
+            if ($person->first_name === $firstName && $left-- > 0) {
+                throw new QueryException('mysql', 'insert into `people` (`first_name`) values (?)', [$firstName], new PDOException($message));
+            }
+        });
+    }
+
+    public function test_a_deadlock_in_a_block_starts_the_block_again_up_to_three_times(): void
+    {
+        $batch = app(PeopleImporter::class)->start($this->rows(60), 'club');
+        $this->deadlockFor('Child30', 3); // the second block: three deadlocks, the fourth start works
+        $batch = app(PeopleImporter::class)->continue($batch);
+        $this->assertSame(['running', 50], [$batch->status, $batch->stats['done'] ?? null], (string) ($batch->stats['error'] ?? ''));
+        $this->assertSame(1, Person::query()->where('first_name', 'Child30')->count(), 'the repeated block imported its rows once');
+        $this->assertSame(1, Person::query()->where('first_name', 'Pat')->where('last_name', 'Family15')->count());
+
+        // A lock wait timeout counts the same.
+        $this->deadlockFor('Child55', 2, 'SQLSTATE[HY000]: General error: 1205 Lock wait timeout exceeded; try restarting transaction');
+        $this->assertSame('imported', app(PeopleImporter::class)->continue($batch)->status);
+        $this->assertSame(60, Person::query()->where('first_name', 'like', 'Child%')->count());
+    }
+
+    public function test_a_fourth_deadlock_ends_the_import_and_other_errors_are_not_repeated(): void
+    {
+        $batch = app(PeopleImporter::class)->start($this->rows(60), 'club');
+        $this->deadlockFor('Child30', PeopleImporter::DEADLOCK_RETRIES + 1);
+        $batch = app(PeopleImporter::class)->continue($batch);
+        $this->assertSame('failed', $batch->status);
+        $this->assertStringStartsWith('Database error (SQLSTATE', (string) ($batch->stats['error'] ?? ''));
+        $this->assertSame(0, Person::query()->where('first_name', 'Child30')->count());
+
+        // Another error of the database is not a deadlock: no second start (the creating listener counts the starts).
+        $starts = 0;
+        Person::creating(function (Person $person) use (&$starts) {
+            if ($person->first_name === 'Child80') {
+                $starts++;
+                throw new QueryException('mysql', 'insert into `people` (`first_name`) values (?)', ['Child80'], new PDOException('SQLSTATE[23000]: Integrity constraint violation: 1062 Duplicate entry'));
+            }
+        });
+        $other = app(PeopleImporter::class)->start(array_map(fn (int $i) => ['source_id' => 'o'.$i, 'first_name' => 'Child'.$i, 'last_name' => 'Other', 'birth_date' => '2016-03-01'], range(80, 82)), 'other');
+        $this->assertSame(['failed', 1], [$other->status, $starts]);
+    }
+
+    public function test_one_import_of_people_at_a_time_on_the_page_rest_mcp_and_the_command_line(): void
+    {
+        Settings::set('ai_processing', 'non_confidential');
+        $token = ApiToken::issue($this->admin, 'import', ['import:write', 'people:write', 'people:read'], true)['plain'];
+        $first = (int) $this->withToken($token)->postJson('/api/v1/imports/people', ['source' => 'club', 'rows' => $this->rows(60)])->assertStatus(202)->json('data.batch');
+
+        // REST: 409 with the running import and how far it is; nothing is created.
+        $rest = $this->withToken($token)->postJson('/api/v1/imports/people', ['source' => 'other', 'rows' => $this->rows(2)])->assertStatus(409)
+            ->assertJson(['error' => 'import_running', 'data' => ['batch' => $first, 'status' => 'running', 'block' => 2, 'blocks' => 3, 'done' => 25, 'rows' => 60]]);
+        $this->assertStringContainsString('already running (import '.$first.', block 2 of 3', (string) $rest->json('message'));
+        // MCP passes the answer of REST on.
+        $mcp = $this->withToken($token)->withHeaders(['Accept' => 'application/json, text/event-stream', 'MCP-Protocol-Version' => '2025-06-18'])
+            ->postJson('/mcp', ['jsonrpc' => '2.0', 'id' => 1, 'method' => 'tools/call', 'params' => ['name' => 'import_people', 'arguments' => ['source' => 'other', 'rows' => $this->rows(2)]]])->assertOk();
+        $this->assertTrue((bool) $mcp->json('result.isError'));
+        $this->assertStringContainsString('HTTP 409', (string) $mcp->json('result.content.0.text'));
+        $this->assertStringContainsString('already running (import '.$first, (string) $mcp->json('result.content.0.text'));
+        $this->assertSame(1, ImportBatch::query()->count(), 'no second batch');
+        // The command line refuses as well; one person over POST /people is not an import of many and works.
+        $this->actingAs($this->admin);
+        try {
+            app(PeopleImporter::class)->import($this->rows(2), 'other');
+            $this->fail('the second import starts');
+        } catch (ImportRunning $e) {
+            $this->assertSame($first, $e->batch->id);
+        }
+        $this->withToken($token)->postJson('/api/v1/people', ['first_name' => 'Kim', 'last_name' => 'Kern', 'birth_date' => '1990-01-01'])->assertCreated();
+
+        // The import page shows the running import (block 2 of 3) instead of the form, and asks again until it is done.
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        Livewire::test(ImportPeoplePage::class)
+            ->assertSee('An import is running (block 2 of 3)')->assertSee('25 of 60 rows imported.')->assertSeeHtml('wire:poll.5s')
+            ->assertDontSee(__('import.read'));
+        app(PeopleImporter::class)->continue(ImportBatch::query()->findOrFail($first));
+        app(PeopleImporter::class)->continue(ImportBatch::query()->findOrFail($first));
+        $this->assertSame('imported', ImportBatch::query()->findOrFail($first)->status);
+        Livewire::test(ImportPeoplePage::class)->assertDontSee('An import is running')->assertSee(__('import.read'));
+        // Now the next one starts.
+        $this->withToken($token)->postJson('/api/v1/imports/people', ['source' => 'other', 'rows' => $this->rows(2)])->assertCreated();
+    }
+
+    public function test_the_import_page_says_so_when_another_import_started_since_it_was_shown(): void
+    {
+        $this->actingAs($this->admin)->withSession(['two_factor_passed' => true]);
+        $page = Livewire::test(ImportPeoplePage::class);
+        Cache::put((string) $page->get('cacheKey'), array_map(fn (array $row) => $row + ['__id' => $row['source_id']], $this->rows(4)), now()->addHour());
+        $mapping = array_combine(PeopleImporter::FIELDS, array_map(fn (string $f) => in_array($f, ['source_id', 'first_name', 'last_name', 'birth_date'], true) ? $f : null, PeopleImporter::FIELDS));
+        $running = app(PeopleImporter::class)->start($this->rows(60), 'club'); // the API, at the same time
+
+        $page->set('data.source', 'other')->set('data.mapping', $mapping)->call('import')
+            ->assertNotified(__('import.already_running', ['batch' => $running->id, 'block' => 2, 'blocks' => 3]));
+        $this->assertSame(1, ImportBatch::query()->count());
+        $page->assertSee('An import is running (block 2 of 3)');
     }
 }

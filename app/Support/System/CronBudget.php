@@ -1,0 +1,311 @@
+<?php
+
+namespace App\Support\System;
+
+use App\Support\Audit\Audit;
+use Closure;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\DB;
+use Throwable;
+
+/**
+ * The one time budget that all tasks of a call of the cron job share (0.48, review 0.45 / 13B), and how Kasmin measures it.
+ *
+ * A web hoster stops a request after some time – the time is nowhere to read: `max_execution_time` counts only the time PHP
+ * computes (on Linux), the web server or PHP-FPM stop by the clock. So Kasmin measures it: once a day, in a quiet call of the
+ * cron job (no mails, imports or PDFs waiting), the call goes on after its tasks and only waits – no load on the server –,
+ * noting the time every second (probe()). If the hoster stops it, the next call reads the last time noted: that is how long a
+ * call may run. The budget is that minus 10 %, rounded down to whole seconds.
+ *
+ * The cap: the probe never waits longer than 80 % of the time between two calls (Kasmin sees it from the calls: every 5
+ * minutes → at most 240 s, every minute → 48 s) and never longer than 5 minutes – so a call ends before the next one starts.
+ * If the hoster lets it run until then, the cap is the budget. Until the first measurement the budget is 25 seconds. Where
+ * PHP's own `max_execution_time` cannot be lifted (set_time_limit() switched off), the budget stays below it as well.
+ *
+ * Measured again: every day (in the first quiet call), at once when a call ended without finishing (the hoster stopped it:
+ * its mark was not removed) – unless the last measurement is less than an hour old –, and when an administrator asks for it
+ * on the system page ("Measure now", with the next call). A change of the budget is written to the audit log.
+ */
+final class CronBudget
+{
+    /** The budget until the first measurement (seconds). */
+    public const START_SECONDS = 25;
+
+    /**
+     * A measured budget is never smaller (seconds; review before 0.48): a probe that something else than the limit of the
+     * hoster ended just after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a second or
+     * two, in which hardly a task can start – until the next measurement. No hoster that meets the minimum requirements
+     * (30 s) stops a call that early.
+     */
+    public const MIN_SECONDS = 10;
+
+    /** The budget is the measured time minus this share, rounded down. */
+    public const MARGIN = 0.1;
+
+    /** At most this share of the time between two calls. */
+    public const CAP_SHARE = 0.8;
+
+    /** Never more than this (seconds): the locks of the blocks of imports and PDFs last 10 minutes. */
+    public const MAX_SECONDS = 300;
+
+    /** The time between two calls until Kasmin has seen enough calls (seconds). */
+    public const DEFAULT_INTERVAL = 300;
+
+    /** Calls needed to know the time between them. */
+    public const CALLS_NEEDED = 4;
+
+    /** Measurements kept for the system status. */
+    public const HISTORY = 10;
+
+    /** A call that ended without finishing triggers a new measurement only when the last one is older (seconds). */
+    public const REMEASURE_AFTER = 3600;
+
+    public const STATE_KEY = 'cron_budget';
+
+    public const CALLS_KEY = 'cron_calls';
+
+    public const PROBE_KEY = 'cron_probe';
+
+    /** Tests: instead of sleep() while the probe waits (e.g. travel in time, or throw to play the hoster that stops it). */
+    public static ?Closure $sleep = null;
+
+    /**
+     * What is stored: measured (seconds until the hoster stopped a call, or null), reached (the cap the probe reached without
+     * being stopped, or null), measured_at, history (newest first: at, seconds, stopped, cap), budget and source (of the last
+     * call, for the audit log), max_execution_time and time_limit (as the last call saw them), mode (processes, in_process),
+     * request (manual, stopped: measure with the next call), requested_by.
+     *
+     * @return array<string, mixed>
+     */
+    public static function state(): array
+    {
+        try {
+            $value = DB::table('system_meta')->where('key', self::STATE_KEY)->value('value');
+        } catch (Throwable) {
+            return [];
+        }
+        $state = is_string($value) ? json_decode($value, true) : null;
+
+        return is_array($state) ? $state : [];
+    }
+
+    /** @param  array<string, mixed>  $changes */
+    public static function update(array $changes): void
+    {
+        $state = array_replace(self::state(), $changes);
+        DB::table('system_meta')->updateOrInsert(['key' => self::STATE_KEY], ['value' => (string) json_encode($state), 'updated_at' => now(), 'created_at' => now()]);
+    }
+
+    /** Notes the start of a call (for the time between calls). */
+    public static function recordCall(Carbon $at): void
+    {
+        $calls = array_slice([...self::calls(), $at->getTimestamp()], -12);
+        DB::table('system_meta')->updateOrInsert(['key' => self::CALLS_KEY], ['value' => (string) json_encode($calls), 'updated_at' => now(), 'created_at' => now()]);
+    }
+
+    /** @return list<int> the starts of the last calls (Unix time) */
+    public static function calls(): array
+    {
+        $value = DB::table('system_meta')->where('key', self::CALLS_KEY)->value('value');
+        $calls = is_string($value) ? json_decode($value, true) : null;
+
+        return is_array($calls) ? array_values(array_map('intval', $calls)) : [];
+    }
+
+    /**
+     * The time between two calls (seconds, whole minutes): the median of the gaps of the last calls; gaps under 30 seconds (a
+     * second call in the same minute) do not count. Null until CALLS_NEEDED calls were seen.
+     */
+    public static function interval(): ?int
+    {
+        $calls = self::calls();
+        sort($calls);
+        $gaps = [];
+        for ($i = 1; $i < count($calls); $i++) {
+            if ($calls[$i] - $calls[$i - 1] >= 30) {
+                $gaps[] = $calls[$i] - $calls[$i - 1];
+            }
+        }
+        if (count($gaps) < self::CALLS_NEEDED - 1) {
+            return null;
+        }
+        sort($gaps);
+        $middle = intdiv(count($gaps), 2);
+        $median = count($gaps) % 2 === 1 ? $gaps[$middle] : ($gaps[$middle - 1] + $gaps[$middle]) / 2;
+
+        return max(60, (int) round($median / 60) * 60);
+    }
+
+    /** The longest a call may run, whatever was measured: 80 % of the time between calls, at most 5 minutes (seconds). */
+    public static function cap(): int
+    {
+        return min(self::MAX_SECONDS, (int) floor(self::CAP_SHARE * (self::interval() ?? self::DEFAULT_INTERVAL)));
+    }
+
+    /**
+     * The limit of PHP itself where a call cannot lift it (seconds), or null: max_execution_time as the last call saw it, when
+     * set_time_limit() was not available to it – then the budget stays 10 % below it.
+     *
+     * @param  array<string, mixed>|null  $state
+     */
+    public static function phpLimit(?array $state = null): ?int
+    {
+        $state ??= self::state();
+        $limit = (int) ($state['max_execution_time'] ?? 0);
+
+        return $limit > 0 && ! ($state['time_limit'] ?? true) ? max(1, (int) floor($limit * (1 - self::MARGIN))) : null;
+    }
+
+    /**
+     * The budget of the next call and where it comes from: start (not measured yet), measured (the hoster stops calls), cap (no
+     * stop up to the cap – or the measured time is longer than the cap), php (max_execution_time cannot be lifted).
+     *
+     * @param  array<string, mixed>|null  $state
+     * @return array{seconds: int, source: string}
+     */
+    public static function current(?array $state = null): array
+    {
+        $state ??= self::state();
+        $cap = self::cap();
+        [$seconds, $source] = match (true) {
+            isset($state['measured']) => [max(self::MIN_SECONDS, (int) floor((int) $state['measured'] * (1 - self::MARGIN))), 'measured'],
+            isset($state['reached']) => [(int) $state['reached'], 'cap'],
+            default => [self::START_SECONDS, 'start'],
+        };
+        if ($seconds > $cap) {
+            [$seconds, $source] = [$cap, 'cap'];
+        }
+        $php = self::phpLimit($state);
+        if ($php !== null && $php < $seconds) {
+            [$seconds, $source] = [$php, 'php'];
+        }
+
+        return ['seconds' => max(1, $seconds), 'source' => $source];
+    }
+
+    /** Asks for a measurement with the next call of the cron job (the button on the system page, administrators). */
+    public static function requestMeasurement(string $by): void
+    {
+        self::update(['request' => 'manual', 'requested_by' => $by]);
+        Audit::record('system.cron_measure_requested', null, null, null);
+    }
+
+    /**
+     * Whether this call measures: asked for (the button, a call that was stopped), or the first quiet call of a day – always
+     * only once the time between calls is known (before, the cap could be longer than that time; a request waits for it).
+     */
+    public static function measureNow(bool $quiet): bool
+    {
+        if (self::interval() === null) {
+            return false;
+        }
+        $state = self::state();
+        if (($state['request'] ?? null) !== null) {
+            return true;
+        }
+        $last = isset($state['measured_at']) ? Carbon::parse((string) $state['measured_at']) : null;
+
+        return $quiet && ($last === null || ! $last->isSameDay(now()));
+    }
+
+    /**
+     * Reads the result of a probe that the hoster stopped (called at the start of every call): the time from the start of
+     * its call to the last second it noted. A probe that still notes its seconds (another call) is left alone.
+     */
+    public static function readStoppedProbe(): void
+    {
+        $probe = self::probeRecord();
+        if ($probe === null || (float) $probe['tick'] > now()->getTimestamp() - 10) {
+            return;
+        }
+        DB::table('system_meta')->where('key', self::PROBE_KEY)->delete();
+        self::store((int) floor((float) $probe['tick'] - (float) $probe['started']), true, (int) $probe['cap']);
+    }
+
+    /**
+     * The probe (at the end of a call, see the class): waits second by second until the cap, noting each second; the hoster
+     * may stop the process meanwhile – then readStoppedProbe() of the next call reads the result. Reaching the cap means: no
+     * stop up to the cap.
+     */
+    public static function probe(Carbon $callStarted): void
+    {
+        $cap = self::cap();
+        $started = $callStarted->getTimestampMs() / 1000;
+        self::writeProbe($started, $cap);
+        while (now()->getTimestampMs() / 1000 - $started < $cap) {
+            self::$sleep !== null ? (self::$sleep)(1) : sleep(1);
+            self::writeProbe($started, $cap);
+        }
+        DB::table('system_meta')->where('key', self::PROBE_KEY)->delete();
+        self::store($cap, false, $cap);
+    }
+
+    /** Stores a measurement (seconds, whether the hoster stopped the call), the new budget, and writes a change to the log. */
+    private static function store(int $seconds, bool $stopped, int $cap): void
+    {
+        $state = self::state();
+        $history = array_slice([['at' => now()->toIso8601String(), 'seconds' => $seconds, 'stopped' => $stopped, 'cap' => $cap], ...(array) ($state['history'] ?? [])], 0, self::HISTORY);
+        $state = array_replace($state, ['measured' => $stopped ? max(1, $seconds) : null, 'reached' => $stopped ? null : $cap, 'measured_at' => now()->toIso8601String(),
+            'history' => $history, 'request' => null, 'requested_by' => null]);
+        self::update($state);
+        self::noteBudget($state);
+    }
+
+    /**
+     * Writes the budget into the state, and into the audit log when it changed (not the very first one).
+     *
+     * @param  array<string, mixed>|null  $state
+     */
+    public static function noteBudget(?array $state = null): void
+    {
+        $state ??= self::state();
+        $current = self::current($state);
+        $before = isset($state['budget']) ? (int) $state['budget'] : null;
+        if ($before === $current['seconds'] && ($state['source'] ?? null) === $current['source']) {
+            return;
+        }
+        self::update(['budget' => $current['seconds'], 'source' => $current['source']]);
+        if ($before !== null && $before !== $current['seconds']) {
+            Audit::record('system.cron_budget_changed', null, ['budget' => [$before, $current['seconds']]],
+                ['source' => $current['source'], 'measured' => $state['measured'] ?? null, 'reached' => $state['reached'] ?? null, 'interval' => self::interval()], 'system');
+        }
+    }
+
+    /** @return array{started: float, tick: float, cap: int}|null */
+    private static function probeRecord(): ?array
+    {
+        $value = DB::table('system_meta')->where('key', self::PROBE_KEY)->value('value');
+        $probe = is_string($value) ? json_decode($value, true) : null;
+
+        return is_array($probe) && isset($probe['started'], $probe['tick'], $probe['cap']) ? ['started' => (float) $probe['started'], 'tick' => (float) $probe['tick'], 'cap' => (int) $probe['cap']] : null;
+    }
+
+    private static function writeProbe(float $started, int $cap): void
+    {
+        DB::table('system_meta')->updateOrInsert(['key' => self::PROBE_KEY], ['value' => (string) json_encode(['started' => $started, 'tick' => now()->getTimestampMs() / 1000, 'cap' => $cap]),
+            'updated_at' => now(), 'created_at' => now()]);
+    }
+
+    /**
+     * Everything the system page shows about the budget.
+     *
+     * @return array{seconds: int, source: string, measured: ?int, reached: ?int, measured_at: ?Carbon, interval: ?int, cap: int, php: ?int, max_execution_time: ?int, mode: ?string, history: list<array{at: Carbon, seconds: int, stopped: bool, cap: int}>, request: ?string}
+     */
+    public static function report(): array
+    {
+        $state = self::state();
+        $current = self::current($state);
+
+        return $current + [
+            'measured' => isset($state['measured']) ? (int) $state['measured'] : null,
+            'reached' => isset($state['reached']) ? (int) $state['reached'] : null,
+            'measured_at' => isset($state['measured_at']) ? Carbon::parse((string) $state['measured_at']) : null,
+            'interval' => self::interval(), 'cap' => self::cap(), 'php' => self::phpLimit($state),
+            'max_execution_time' => isset($state['max_execution_time']) ? (int) $state['max_execution_time'] : null,
+            'mode' => isset($state['mode']) ? (string) $state['mode'] : null,
+            'history' => array_values(array_map(fn ($m) => ['at' => Carbon::parse((string) ($m['at'] ?? 'now')), 'seconds' => (int) ($m['seconds'] ?? 0), 'stopped' => (bool) ($m['stopped'] ?? false), 'cap' => (int) ($m['cap'] ?? 0)],
+                array_filter((array) ($state['history'] ?? []), 'is_array'))),
+            'request' => isset($state['request']) ? (string) $state['request'] : null,
+        ];
+    }
+}

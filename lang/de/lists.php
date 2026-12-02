@@ -14,4 +14,7 @@ return [
     'remind' => 'Erinnerung senden', 'remind_families' => 'Ausgewählte Familien erinnern', 'remind_confirm' => 'Den ausgewählten Familien eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
     'total' => 'Gesamt', 'returning' => 'Schon dabei gewesen', 'new' => 'Neu',
     'custom_fields' => 'Stammdatenfelder als Spalten',
+    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
+    'folder_unavailable' => 'Nicht verfügbar: das PHP-Speicherlimit (memory_limit) ist :mb MB, nötig sind :needed MB',
+    'folder_docs' => 'Warum?',
 ];

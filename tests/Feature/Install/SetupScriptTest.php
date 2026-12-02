@@ -394,6 +394,17 @@ class SetupScriptTest extends TestCase
             $this->assertFileDoesNotExist($this->dir.'/.env');
         }
         $this->assertCount(2, array_unique($messages), 'one text for control characters, one for the rest: the value is never shown');
+        // 0.48 (review 0.47.2 / 5B): the message says what to do – a new password at the hoster, then the setup again.
+        foreach ($messages as $message) {
+            $this->assertStringContainsString('What to do: change the password of the database at your hoster – in the database administration of the panel of your web hosting', $message);
+            $this->assertStringContainsString('then run the setup again and enter the new password', $message);
+            $this->assertStringContainsString('Was tun: Ändern Sie das Passwort der Datenbank bei Ihrem Hoster', $message);
+            foreach (["cr\rx", "nul\0x", 'crlf', "'quoted'"] as $value) { // the value is never shown
+                $this->assertStringNotContainsString($value, $message);
+            }
+        }
+        $this->assertStringContainsString('What to do: create a database (or user) with another name', \ks_env_value_hint('DB_USERNAME'));
+        $this->assertSame('', \ks_env_value_hint('APP_URL'));
 
         // The set-up says so before it connects to the database or downloads anything; the other fields too.
         foreach (['password' => 'null', 'user' => "a\nb", 'name' => "'k'", 'host' => "h\r"] as $field => $value) {

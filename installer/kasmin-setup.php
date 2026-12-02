@@ -378,12 +378,28 @@ function ks_check_env_values(array $values): void
 {
     foreach ($values as $key => $value) {
         if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $value) === 1) {
-            throw new RuntimeException("{$key}: line breaks and other control characters cannot be stored in the file .env. / Zeilenumbrüche und andere Steuerzeichen können nicht in der Datei .env gespeichert werden.");
+            throw new RuntimeException("{$key}: line breaks and other control characters cannot be stored in the file .env. / Zeilenumbrüche und andere Steuerzeichen können nicht in der Datei .env gespeichert werden.".ks_env_value_hint($key));
         }
         if (in_array(strtolower($value), ['true', '(true)', 'false', '(false)', 'empty', '(empty)', 'null', '(null)'], true) || preg_match('/\A([\'"]).*\1\z/s', $value) === 1) {
-            throw new RuntimeException("{$key}: this value is read differently by Kasmin (true, false, empty, null, or a value in quotes). Please choose another one. / Diesen Wert liest Kasmin anders (true, false, empty, null oder ein Wert in Anführungszeichen). Bitte wählen Sie einen anderen.");
+            throw new RuntimeException("{$key}: this value is read differently by Kasmin (true, false, empty, null, or a value in quotes). Please choose another one. / Diesen Wert liest Kasmin anders (true, false, empty, null oder ein Wert in Anführungszeichen). Bitte wählen Sie einen anderen.".ks_env_value_hint($key));
         }
     }
+}
+
+/**
+ * What to do about a value that ks_check_env_values() refuses (0.48, review 0.47.2 / 5B): the values of the database are set
+ * at the hoster, so the way out is there – a new password (or user) without these characters and words, then the setup
+ * again. English and German, like the other messages of this script.
+ */
+function ks_env_value_hint(string $key): string
+{
+    return match ($key) {
+        'DB_PASSWORD' => "\nWhat to do: change the password of the database at your hoster – in the database administration of the panel of your web hosting (e.g. KAS → Datenbanken at all-inkl.com, \"Databases\" or \"MySQL\" elsewhere) – to one without line breaks, not true, false, empty or null and not in quotes; then run the setup again and enter the new password."
+            ."\nWas tun: Ändern Sie das Passwort der Datenbank bei Ihrem Hoster – in der Datenbank-Verwaltung im Kundenmenü Ihres Webhostings (z. B. KAS → Datenbanken bei all-inkl.com, sonst „Datenbanken“ oder „MySQL“) – auf eines ohne Zeilenumbrüche, nicht true, false, empty oder null und nicht in Anführungszeichen; starten Sie dann die Einrichtung erneut und geben Sie das neue Passwort ein.",
+        'DB_USERNAME', 'DB_DATABASE' => "\nWhat to do: create a database (or user) with another name in the database administration of the panel of your web hosting, then run the setup again with it."
+            ."\nWas tun: Legen Sie in der Datenbank-Verwaltung im Kundenmenü Ihres Webhostings eine Datenbank (oder einen Benutzer) mit einem anderen Namen an und starten Sie die Einrichtung damit erneut.",
+        default => '',
+    };
 }
 
 /**

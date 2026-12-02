@@ -73,7 +73,7 @@ class PeopleController extends ApiController
         if (($plan['rows'][0]['action'] ?? '') === 'error') {
             return response()->json(['message' => 'Invalid data.', 'errors' => $plan['rows'][0]['messages']], 422);
         }
-        $batch = $importer->import([$row], 'api');
+        $batch = $importer->import([$row], 'api', alone: false); // one person, done at once: also while an import runs
         // The person of the row is the first person the batch created or updated (legal guardians follow).
         $id = DB::table('import_records')->where('import_batch_id', $batch->id)->where('model_type', Person::class)->orderBy('id')->value('model_id');
         $person = $id !== null ? Person::query()->find((int) $id) : null;

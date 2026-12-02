@@ -26,6 +26,7 @@ use App\Support\Records\Records;
 use App\Support\Settings;
 use App\Support\System\TimeBudget;
 use App\Support\Webhooks\Webhooks;
+use Illuminate\Contracts\Database\ConcurrencyErrorDetector;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Arr;
@@ -85,6 +86,12 @@ class PeopleImporter
      */
     public const ATTEMPTS = 3;
 
+    /** How often a block that met a deadlock or a lock wait timeout is started again before the batch fails (0.48, 11B). */
+    public const DEADLOCK_RETRIES = 3;
+
+    /** Wait before the first repetition of such a block (milliseconds; the second waits twice as long, the third three times). */
+    public const DEADLOCK_WAIT_MS = 200;
+
     /** @var list<string> what could not be done for the current row, e.g. a legal guardian too many */
     private array $rowMessages = [];
 
@@ -136,9 +143,29 @@ class PeopleImporter
      *
      * @param  list<array<string, mixed>>  $rows
      */
-    public function import(array $rows, string $source, string $locale = 'de'): ImportBatch
+    public function import(array $rows, string $source, string $locale = 'de', bool $alone = true): ImportBatch
     {
-        return $this->start($rows, $source, $locale, null);
+        return $this->start($rows, $source, $locale, null, $alone);
+    }
+
+    /** The import of people that is running (the oldest, if there were ever two), or null (0.48, review 0.45 / 14B). */
+    public static function running(): ?ImportBatch
+    {
+        return ImportBatch::query()->where('kind', 'people')->where('status', self::RUNNING)->orderBy('id')->first();
+    }
+
+    /**
+     * How far a batch is: the block it works on next (from 1) of all its blocks, and the rows.
+     *
+     * @return array{block: int, blocks: int, done: int, rows: int}
+     */
+    public static function progress(ImportBatch $batch): array
+    {
+        $rows = (int) ($batch->stats['rows'] ?? 0);
+        $done = min($rows, (int) ($batch->stats['done'] ?? 0));
+        $blocks = max(1, (int) ceil($rows / self::BLOCK));
+
+        return ['block' => min($blocks, intdiv($done, self::BLOCK) + 1), 'blocks' => $blocks, 'done' => $done, 'rows' => $rows];
     }
 
     /**
@@ -150,9 +177,30 @@ class PeopleImporter
      *
      * @param  list<array<string, mixed>>  $rows
      */
-    public function start(array $rows, string $source, string $locale = 'de', ?TimeBudget $budget = new TimeBudget): ImportBatch
+    public function start(array $rows, string $source, string $locale = 'de', ?TimeBudget $budget = new TimeBudget, bool $alone = true): ImportBatch
     {
-        $batch = ImportBatch::query()->create([
+        // One import at a time (0.48, review 0.45 / 14B): the check and the new batch under one lock, so that two clicks or
+        // calls at the same moment do not both start. $alone = false only for POST /people (one person, done at once).
+        $lock = Cache::lock('import-people-start', 30);
+        if (! $lock->block(10)) {
+            throw new RuntimeException('Another import of people is being started right now. Try again in a moment.');
+        }
+        try {
+            if ($alone && ($running = self::running()) !== null) {
+                throw new ImportRunning($running);
+            }
+            $batch = $this->newBatch($rows, $source, $locale);
+        } finally {
+            $lock->release();
+        }
+
+        return $this->continue($batch, $budget);
+    }
+
+    /** @param  list<array<string, mixed>>  $rows */
+    private function newBatch(array $rows, string $source, string $locale): ImportBatch
+    {
+        return ImportBatch::query()->create([
             'source' => Str::limit($source, 60, ''), 'kind' => 'people', 'status' => self::RUNNING,
             'created_by_id' => auth()->id(), 'api_token_id' => ApiContext::token()?->id,
             'stats' => ['rows' => count($rows), 'done' => 0, 'created' => 0, 'updated' => 0, 'skipped' => 0, 'errors' => []],
@@ -161,8 +209,6 @@ class PeopleImporter
                 // for the audit log of the blocks only (the way never decides anything)
                 'channel' => ApiContext::viaMcp() ? 'mcp' : 'api'],
         ]);
-
-        return $this->continue($batch, $budget);
     }
 
     /**
@@ -191,13 +237,16 @@ class PeopleImporter
                         return $this->fail($batch, 'The block from row '.(((int) ($batch->stats['done'] ?? 0)) + 1).' was stopped '.self::ATTEMPTS.' times without an answer (time or memory limit of the server).');
                     }
                     try {
-                        $batch = DB::transaction(fn () => $this->block($batch));
+                        $batch = $this->blockWithRetries($batch);
                     } catch (\Throwable $e) {
                         // The message of the database names the values of the row (personal data, also health data of custom
                         // fields): only its code is kept – in the batch and in the log (review after 0.45).
-                        report($e instanceof QueryException ? new RuntimeException('Import of people, batch '.$batch->id.': database error (SQLSTATE '.$e->getCode().') in: '.$e->getSql()) : $e);
+                        // 0.48: inside another transaction Laravel turns a deadlock into a DeadlockException that keeps the message (and
+                        // with it the values) – the error of the database is the one before it.
+                        $query = $e instanceof QueryException ? $e : ($e->getPrevious() instanceof QueryException ? $e->getPrevious() : null);
+                        report($query !== null ? new RuntimeException('Import of people, batch '.$batch->id.': database error (SQLSTATE '.$query->getCode().') in: '.$query->getSql()) : $e);
 
-                        return $this->fail($batch->refresh(), $e instanceof QueryException ? 'Database error (SQLSTATE '.$e->getCode().').' : mb_substr($e->getMessage(), 0, 500));
+                        return $this->fail($batch->refresh(), $query !== null ? 'Database error (SQLSTATE '.$query->getCode().').' : mb_substr($e->getMessage(), 0, 500));
                     }
                     if ($budget?->over() === true) {
                         break;
@@ -210,6 +259,26 @@ class PeopleImporter
             ApiContext::set($previous[1], $previous[2] === 'mcp');
             $previous[0] !== null ? Auth::setUser($previous[0]) : Auth::forgetUser();
             $lock->release();
+        }
+    }
+
+    /**
+     * One block in its own transaction. A deadlock or a lock wait timeout of the database (another request, the cron job or
+     * a person changed the same rows at that moment) rolls the transaction back and does not end the import: the block is
+     * started again up to DEADLOCK_RETRIES times, a little later each time; only then the batch fails (0.48, review 0.45 /
+     * 11B). block() reads everything it needs from the batch again, so a repeated block starts from what is stored.
+     */
+    private function blockWithRetries(ImportBatch $batch): ImportBatch
+    {
+        for ($retry = 0; ; $retry++) {
+            try {
+                return DB::transaction(fn () => $this->block($batch));
+            } catch (\Throwable $e) {
+                if ($retry >= self::DEADLOCK_RETRIES || ! app(ConcurrencyErrorDetector::class)->causedByConcurrencyError($e)) {
+                    throw $e;
+                }
+                usleep(self::DEADLOCK_WAIT_MS * 1000 * ($retry + 1));
+            }
         }
     }
 

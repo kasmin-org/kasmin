@@ -37,8 +37,17 @@ to two hours earlier or later.
   whether it is there (the full list: [Hosting](hosting.md#what-the-server-must-offer))
 - the memory PHP may use: a **warning below 128 MB**; from 128 MB fine, with **256 MB recommended** until they are reached,
   and whether the server lets Kasmin take 256 MB for large PDFs (see [Hosting](hosting.md#why-128-mb-and-30-seconds-are-enough))
+- **camp folder** (since 0.48): available, or a **warning** when PHP's memory stays below the 256 MB it needs – then its
+  button is greyed out (see [Hosting → The camp folder needs 256 MB](hosting.md#the-camp-folder-needs-256-mb))
 - whether the cron job runs (last run of the scheduler; an **error after 15 minutes** without a run, see
   [Hosting → The cron job](hosting.md#the-cron-job-required))
+- **the time budget of the cron job** (since 0.48), as a line of the checks and as the section **Cron job: time budget per
+  call**: where the budget comes from ("the hoster stops a call after 33 s → budget 29 s", "no stop measured up to the cap –
+  the cron job runs every 5 min., so a call ends after 240 s", or the start value of 25 s), when it was measured, the time
+  between the calls and the cap, `max_execution_time` as the cron call sees it, whether the tasks run as their own PHP commands
+  or in the call itself (without `proc_open()`), the last ten measurements and the button **Measure now**: the next call of the
+  cron job measures, also when mails or imports wait. The button is written to the audit log, as every change of the budget.
+  How the measurement works: [Hosting → How Kasmin measures the budget](hosting.md#how-kasmin-measures-the-budget)
 - old mails waiting in the queue
 - database: product and version of the server (for example "MariaDB 11.4") and the schema version; an **error** (red,
   since 0.47.2; a warning before) on a server older than MariaDB 10.11 or MySQL 8.4, with a system notification for the

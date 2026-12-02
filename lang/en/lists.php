@@ -14,4 +14,7 @@ return [
     'remind' => 'Send reminder', 'remind_families' => 'Remind selected families', 'remind_confirm' => 'Send a reminder to the selected families?', 'reminded' => ':sent reminders sent, :skipped skipped (already reminded today or no e-mail address).',
     'total' => 'Total', 'returning' => 'Were there before', 'new' => 'New',
     'custom_fields' => 'Custom fields as columns',
+    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
+    'folder_unavailable' => 'Not available: the PHP memory limit (memory_limit) is :mb MB, :needed MB are needed',
+    'folder_docs' => 'Why?',
 ];

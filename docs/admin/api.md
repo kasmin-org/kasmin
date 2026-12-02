@@ -352,6 +352,11 @@ Scopes `events:read` / `events:write`.
   `columns` of the answer), `groups` and `members` (with `people:read`, else 403) and `blank`; its parts are in `sections`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices (also `role`
   as id or name); logged as `list.exported`.
+- `GET /events/{id}/camp-folder` (since 0.48; `events:read` and `health:read`) – the camp folder as PDF, one page per
+  participant; `?person=<id>` only that participant's page. Logged as `camp_folder.exported`. The whole camp needs 256 MB of PHP
+  memory: where the server cannot give them, `503` with `"error": "memory_limit"`, `"memory_limit_mb"`, `"needed_mb": 256` and
+  `"docs"` ([why](hosting.md#the-camp-folder-needs-256-mb)). Not offered over MCP until 0.52 (a PDF with health data; from 0.52
+  every file is offered over MCP); until then the rows are in the confidential lists.
 
 ### Groups
 
@@ -798,6 +803,10 @@ Reading with `audit:read`, anonymising with the own scope `privacy:write`.
   can be rolled back. The rows still to import are kept in the batch, encrypted, and removed with the last block. Every
   block – also with `continue` from another token or with the cron job – runs with the rights of the token that started the
   import (its scopes decide which custom fields it may change); a revoked or expired token stops the import (`"failed"`).
+  **One import at a time (0.48):** while an import of people runs, `POST /imports/people` answers `409` with
+  `"error": "import_running"`, a message and `data` = `batch`, `status`, `block`, `blocks`, `done`, `rows` of the running one;
+  MCP (`import_people`) passes the same answer on. A block that meets a deadlock or a lock wait timeout of the database is
+  started again up to three times before the import fails.
 - `POST /person-fields/{id}/numbers` gives as many numbers as fit into the time limit of the request; `remaining` > 0: the
   cron job gives the rest in the next minutes (or call again). Since 0.45 in blocks of 100 people: 4,000 numbers about 9 s.
 - `GET /accounting/reports/journal?format=pdf`: a long journal comes in parts by date (0.45; about 12,000 printed lines,

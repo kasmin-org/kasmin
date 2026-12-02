@@ -6,6 +6,65 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.48.0] - 2026-12-02
+
+Cron, import, memory: decisions of the review of 0.45 (1A, 2B, 5, 7A, 11B, 13B, 14B) and of 0.47.2 (1B, 5B, 6B).
+
+### Added
+
+- **One time budget per call of the cron job, measured at the hoster.** All tasks of a call share one budget instead of 20
+  seconds each (a call took 40–50 s before). Once a day, in a quiet call, Kasmin waits after the tasks – without load – and
+  notes the time every second; if the hoster stops the call, the next one reads how long it lived and takes that minus 10 %,
+  rounded down, never below 10 s. The waiting stops at 80 % of the time between two calls (every 5 minutes → 240 s, at most 5
+  minutes), which is then the budget; 25 s until the first measurement; below a `max_execution_time` that cannot be lifted.
+  Measured again at once when a call ended without finishing, and with **Measure now** on the system page; one measurement at
+  a time. The web cron answers before it measures – with PHP-FPM and with Apache `mod_php` (length of the answer,
+  `Connection: close`). Tasks start in turns (the next call starts
+  with the task the last one could not start), the release check and the automatic update always first; a task starts only
+  while 5 s are left. The system status shows where the budget comes from ("the hoster stops a call after 33 s → budget 29 s"),
+  the measurements, `max_execution_time` of the cron call and how the tasks run; every change of the budget is in the audit
+  log (review 0.45 / 13B). Kasmin's own runner (`App\Support\System\Cron`, tasks in `CronTasks`) replaces the events of
+  Laravel's scheduler; `schedule:run` and the web address stay the same.
+- **Camp folder: `public/.user.ini` with `memory_limit = 256M`**, part of every package. The camp folder is the one function
+  that needs 256 MB; where the limit stays below and cannot be raised, its button is greyed out with the reason and a link,
+  the system status warns, and `GET /events/{event}/camp-folder` (new, `events:read` + `health:read`) answers `503`
+  `"memory_limit"` instead of breaking off. One person's page works with 128 MB (review 0.45 / 5).
+- **One import of people at a time:** while one runs, the import page shows "An import is running (block x of y)" with its
+  progress instead of the form; REST, MCP and the command line refuse a second start with `409` `"import_running"`
+  (review 0.45 / 14B).
+- Webhoster suite: a web cron call without `proc_open()` with an import of 2,000 people and 100 mails waiting keeps to its
+  budget of 20 s (20.3 s, 36 MB of 128); the camp folder of 100 children in 256 MB, refused at 128 MB.
+
+### Changed
+
+- **Web cron without `proc_open()`:** the tasks run in the call itself, one after the other, within the budget – before, only
+  the heartbeat ran and the status said OK while no mail went out. A task that fails leaves no transaction open for the
+  others; from half of `memory_limit` the remaining tasks wait for the next call. The status says which way the tasks run
+  (review 0.45 / 1A).
+- **Import of people:** a deadlock or lock wait timeout of the database in a block starts the block again up to three times
+  before the import fails (review 0.45 / 11B).
+- Installations that never chose the time of the automatic update move from 04:00 (stored by 0.47.2) to 05:00; a time an
+  administrator saved stays (migration `2027_12_20_000100`, review 0.47.2 / 1B).
+- The setup script says what to do when it refuses a database value: change the password (or name) in the database
+  administration of the hoster, then run the setup again (review 0.47.2 / 5B).
+- The update hook names every failed check of GitHub in `github` (HTTP error, no answer, an answer that is no list, a check
+  running at the same moment), not only a reached rate limit (review 0.47.2 / 6B).
+
+### Fixed
+
+- An import block that failed inside another transaction kept the message of the database (with the values of the row) as
+  its error; now only the code, as everywhere else.
+
+### Documentation
+
+- Hosting (de/en): the whole cron job – every task with its purpose and rhythm, one call with its shared budget (text diagram),
+  how the budget is measured with examples, with or without `proc_open()`, and **"Without a cron job Kasmin does not work"**;
+  the camp folder and its 256 MB (`.user.ini`, when it does not work); which parts of the portal and the public forms need
+  JavaScript (self-registration and e-mail fields, "None / text", "Person → another person"; review 0.45 / 2B), also in the
+  minimum requirements.
+- Import (de/en): a rollback after a long import overwrites changes made between the blocks (review 0.45 / 7A); one import at
+  a time; deadlocks. System status, API, installation and upgrading (de/en) updated.
+
 ## [0.47.2] - 2026-12-02
 
 Decisions of the review of 0.47.1 and fixes of the review after it.
@@ -2496,7 +2555,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.47.2...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.48.0...develop
+[0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0
 [0.47.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.2
 [0.47.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.1
 [0.47.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.0

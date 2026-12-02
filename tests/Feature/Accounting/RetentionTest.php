@@ -21,6 +21,7 @@ use App\Support\Accounting\Periods;
 use App\Support\Accounting\Retention;
 use App\Support\Install\Defaults;
 use App\Support\Settings;
+use App\Support\System\CronTasks;
 use Filament\Http\Middleware\AuthenticateSession;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Http\UploadedFile;
@@ -263,7 +264,7 @@ class RetentionTest extends TestCase
         Artisan::call('kasmin:accounting:retention');
         $this->assertNotNull($robin->refresh()->getAttributes()['iban']);
         Storage::disk('local')->assertExists((string) $robin->receipt_path);
-        $this->assertStringContainsString('kasmin:accounting:retention', Artisan::call('schedule:list') === 0 ? Artisan::output() : '');
+        $this->assertNotNull(CronTasks::find('kasmin:accounting:retention'), 'a task of the cron job (0.48: CronTasks)');
     }
 
     public function test_a_shorter_period_needs_the_typed_sentence_with_the_numbers(): void

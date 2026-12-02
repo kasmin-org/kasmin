@@ -58,6 +58,11 @@ class EventListController extends Controller
         if ($person !== null) {
             abort_unless($event->participations()->where('person_id', $person->id)->whereIn('status', EventLists::STATUSES)->exists(), 404);
         }
+        // 0.48: not enough memory for it on this server – a clear answer instead of a PDF that breaks off (the button is greyed out).
+        $reason = $person === null ? CampFolder::unavailableReason() : null; // one person: one page, fits into 128 MB
+        if ($reason !== null) {
+            return response($reason.' – '.CampFolder::docsUrl(), 503, ['Content-Type' => 'text/plain; charset=UTF-8', 'Cache-Control' => 'no-store']);
+        }
         Audit::record('camp_folder.exported', $person ?? $event, null, ['event_id' => $event->id]);
 
         return $this->file(app(CampFolder::class)->render($event, $person), $event->title.'-'.__('lists.folder').($person !== null ? '-'.$person->fullName() : ''), 'pdf');

@@ -68,6 +68,7 @@ class McpParityTest extends TestCase
         'GET /event-documents/{document}/download' => 'binary file download',
         'GET /invoices/{invoice}/pdf' => 'binary PDF; the data of the invoice is in get_invoice',
         'GET /events/{event}/lists/{key}/export' => 'binary file (PDF, XLSX, CSV); the rows of the list are in get_event_list',
+        'GET /events/{event}/camp-folder' => 'binary PDF with health data: not over MCP until 0.52 (then every file is offered to AI assistants, decided by the product owner); until then the rows are in get_event_list (emergency, medical lists)',
         'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
         'GET /letters/pdf' => 'binary PDF of the letters to print; the letters are in list_letters',
         'GET /labels' => 'binary PDF of address labels',

@@ -8,6 +8,7 @@ use App\Models\OutgoingMail;
 use App\Models\Person;
 use App\Models\Role;
 use App\Support\Install\Defaults;
+use App\Support\Install\Requirements;
 use App\Support\System\Cron;
 use App\Support\System\CronBudget;
 use App\Support\System\CronTask;
@@ -54,6 +55,7 @@ class CronTest extends TestCase
         CronBudget::$sleep = null;
         Cron::$procOpen = null;
         TimeBudget::$seconds = null;
+        Requirements::$assumedLimit = null;
         parent::tearDown();
     }
 
@@ -345,6 +347,49 @@ class CronTest extends TestCase
         CronBudget::requestMeasurement('Ada');
         $this->travel(5)->minutes();
         $this->assertTrue((new Cron([]))->run()['probe']);
+    }
+
+    /** Review before 0.48: in the call itself, a task that fails inside its own transaction must not take the others along. */
+    public function test_a_task_that_fails_inside_a_transaction_leaves_none_open(): void
+    {
+        $level = DB::transactionLevel();
+        $cron = new Cron([
+            new CronTask('broken', function () {
+                DB::beginTransaction();
+                DB::table('system_meta')->insert(['key' => 'broken', 'value' => 'x', 'created_at' => now(), 'updated_at' => now()]);
+                throw new RuntimeException('the task fails');
+            }),
+            new CronTask('fine', fn () => DB::table('system_meta')->insert(['key' => 'fine', 'value' => 'y', 'created_at' => now(), 'updated_at' => now()])),
+        ]);
+        $result = $cron->run(probeNow: false);
+        $this->assertSame([['fine'], ['broken']], [$result['ran'], $result['failed']]);
+        $this->assertSame($level, DB::transactionLevel(), 'no transaction left open');
+        $this->assertNull(DB::table('system_meta')->where('key', 'broken')->value('value'));
+        $this->assertSame('y', DB::table('system_meta')->where('key', 'fine')->value('value'));
+    }
+
+    /** Review before 0.48: in the call itself, the tasks after the first wait for a fresh call when half the memory is used. */
+    public function test_in_the_call_itself_tasks_wait_for_the_next_call_when_memory_runs_short(): void
+    {
+        $tasks = [$this->task('update', 0, true), $this->task('a', 1), $this->task('b', 1), $this->task('c', 1)];
+        Requirements::$assumedLimit = '1G';
+        $this->assertSame(['update', 'a', 'b', 'c'], (new Cron($tasks))->run(probeNow: false)['ran']);
+        Requirements::$assumedLimit = max(1, intdiv(memory_get_usage(), 1048576)).'M'; // more than half of it is used
+        $this->order = [];
+        $result = (new Cron($tasks))->run(probeNow: false);
+        $this->assertSame(['update', 'a'], $this->order, 'the first task after the update always runs');
+        $this->assertSame(['b', 'c'], $result['deferred']);
+        $this->order = [];
+        (new Cron($tasks))->run(probeNow: false);
+        $this->assertSame(['update', 'b'], $this->order, 'the next call starts with them');
+        // Commands started as their own PHP processes have memory of their own.
+        Cron::$procOpen = true;
+        config(['kasmin.cron_mode' => 'auto']);
+        if (Cron::mode() === 'processes') {
+            $this->order = [];
+            (new Cron($tasks))->run(probeNow: false);
+            $this->assertSame(['update', 'c', 'a', 'b'], $this->order);
+        }
     }
 
     public function test_administrators_see_the_budget_and_ask_for_a_measurement(): void

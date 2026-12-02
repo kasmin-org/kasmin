@@ -5,6 +5,7 @@ namespace App\Support\System;
 use App\Models\ImportBatch;
 use App\Models\PrintJob;
 use App\Support\Import\PeopleImporter;
+use App\Support\Install\Requirements;
 use App\Support\Mail\PrintJobs;
 use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Carbon;
@@ -42,6 +43,9 @@ class Cron
 
     /** Where the next call starts among the tasks that take turns. */
     public const NEXT_KEY = 'cron_next';
+
+    /** In the call itself, a task after the first starts only while less than this share of memory_limit is used. */
+    public const MEMORY_SHARE = 0.5;
 
     /** The lock of the probe that runs (one at a time). */
     public const PROBE_LOCK = 'kasmin-cron-probe';
@@ -124,8 +128,9 @@ class Cron
         $result = ['mode' => $mode, 'budget' => $budget['seconds'], 'source' => $budget['source'], 'ran' => [], 'failed' => [], 'deferred' => [], 'probe' => false];
         $reserve = min(self::RESERVE, $budget['seconds'] / 5);
         $stop = false;
+        $worked = false; // a task after the first ones ran in this call
         foreach ($this->ordered() as $task) {
-            if ($stop || $deadline - self::clock() < $reserve) {
+            if ($stop || $deadline - self::clock() < $reserve || ($worked && ! $task->first && $mode === 'in_process' && self::memoryLow())) {
                 $result['deferred'][] = $task->name;
 
                 continue;
@@ -134,6 +139,7 @@ class Cron
             if ($outcome === null) {
                 continue; // not due, or still running in another call
             }
+            $worked = $worked || ! $task->first;
             $result[$outcome[0] ? 'ran' : 'failed'][] = $task->name;
             // The automatic update replaced the files: the other tasks run with the new code, in the next call.
             $stop = $task->name === 'kasmin-auto-update' && in_array($outcome[1], ['installed', 'upgrade pending'], true);
@@ -239,6 +245,7 @@ class Cron
         if ($lock !== null && ! $lock->get()) {
             return null;
         }
+        $level = DB::transactionLevel();
         try {
             if ($task->due !== null && ! ($task->due)()) {
                 return null;
@@ -262,8 +269,33 @@ class Cron
 
             return [false, null];
         } finally {
+            // A task in this process that failed inside a transaction of its own must not leave it open: every later task of
+            // the call would write into it, and all of that would be lost at the end of the call (review before 0.48).
+            try {
+                while (DB::transactionLevel() > $level) {
+                    DB::rollBack();
+                }
+            } catch (Throwable $e) {
+                report($e); // the connection was lost: Laravel then counts no transaction any more
+            }
             $lock?->release();
         }
+    }
+
+    /**
+     * Whether the memory of this process is half used (only when the tasks run in the call itself, 128 MB at a hoster): the
+     * tasks after the first then wait for the next call, which starts with them in fresh memory – rather than one of them
+     * running out of memory and stopping the whole call (review before 0.48).
+     */
+    public static function memoryLow(): bool
+    {
+        $limit = Requirements::memoryLimitMb();
+        if ($limit === null) {
+            return false;
+        }
+        gc_collect_cycles(); // what the tasks before left behind in cycles is not in use any more
+
+        return memory_get_usage() > $limit * 1048576 * self::MEMORY_SHARE;
     }
 
     /**

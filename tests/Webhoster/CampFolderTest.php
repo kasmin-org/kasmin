@@ -7,27 +7,33 @@ use App\Models\Event;
 use App\Models\Form;
 use App\Models\Participation;
 use App\Models\Person;
+use App\Models\PrintJob;
 use App\Support\Forms\Forms;
-use App\Support\Lists\CampFolder;
+use App\Support\Lists\CampFolderJobs;
 use App\Support\People\Guardianships;
+use App\Support\System\TimeBudget;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 
 /**
- * The camp folder (0.48, review 0.45 / 5): the one function that needs more than 128 MB – 256 MB, never more. With 128 MB
- * that cannot be raised (the setting of this suite) it is refused with a clear answer; where PHP may raise the limit (the
- * shipped public/.user.ini, or ini_set()), the camp folder of 100 children fits into 256 MB and 30 seconds.
+ * The camp folder (0.49, review 0.48 / 1A): 300 children with safety sheets in the background, in blocks of
+ * CampFolderJobs::$perBlock – every request (start, cron job, continue) within 128 MB that cannot be raised and 30 seconds,
+ * the file joined from the blocks. 0.48 made it in one piece and needed 256 MB (and more than 30 s from about 200 children).
+ * The page of one child and a camp of one block are still made at once.
  */
 class CampFolderTest extends WebhosterTestCase
 {
-    public function test_camp_folder_of_one_hundred_children(): void
+    public function test_camp_folder_of_three_hundred_children_in_blocks(): void
     {
+        Storage::fake('local');
         $admin = $this->admin();
         $token = ApiToken::issue($admin, 'folder', ['events:read', 'health:read'], false, null, true)['plain'];
         $event = Event::query()->create(['title' => 'Summer camp 2027', 'starts_at' => '2027-07-11 09:00', 'ends_at' => '2027-07-24 16:00', 'status' => 'open']);
-        $event->roles()->create(['role_key' => 'child', 'capacity' => 100]);
+        $event->roles()->create(['role_key' => 'child', 'capacity' => 300]);
         $sheet = Form::query()->where('key', 'safety_sheet')->with('fields')->firstOrFail();
-        $guardians = $this->people(100, fn (int $n) => ['first_name' => 'Guardian'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '1985-01-01']);
-        $children = $this->people(100, fn (int $n) => ['first_name' => 'Child'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '2016-05-15']);
+        $guardians = $this->people(300, fn (int $n) => ['first_name' => 'Guardian'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '1985-01-01']);
+        $children = $this->people(300, fn (int $n) => ['first_name' => 'Child'.$n, 'last_name' => 'Family'.$n, 'birth_date' => '2016-05-15']);
         DB::transaction(function () use ($children, $guardians, $event, $sheet) {
             foreach ($children as $n => $id) {
                 $child = Person::query()->findOrFail($id);
@@ -37,18 +43,33 @@ class CampFolderTest extends WebhosterTestCase
                 app(Forms::class)->save($sheet, $child, ['diet' => 'none', 'allergies' => 'Nuts and pollen', 'intolerances' => ':none', 'medical_needs' => 'Inhaler before sports', 'swimmer' => 'yes'], null);
             }
         });
+        $blocks = (int) ceil(300 / CampFolderJobs::$perBlock);
+        $url = '/api/v1/events/'.$event->public_id.'/camp-folder';
 
-        // 128 MB that cannot be raised: a clear answer, no PDF that breaks off.
-        $this->assertSame(self::MEMORY_MB, CampFolder::memoryShortfall());
-        $this->measure('Camp folder at 128 MB that cannot be raised: refused (REST)', fn () => $this->withToken($token)->get('/api/v1/events/'.$event->public_id.'/camp-folder')
-            ->assertStatus(503)->assertJson(['error' => 'memory_limit', 'memory_limit_mb' => self::MEMORY_MB, 'needed_mb' => CampFolder::MEMORY_MB]));
+        // At once: the page of one child; the whole camp is refused with a clear answer (it is made in the background).
+        $this->measure('Camp folder: the page of one child (REST)', fn () => $this->withToken($token)->get($url.'?person='.Person::query()->findOrFail($children[0])->public_id)->assertOk());
+        $this->withToken($token)->getJson($url)->assertStatus(422)->assertJson(['error' => 'too_large', 'participants' => 300]);
 
-        // The hoster lets PHP raise it (.user.ini or ini_set()): 100 children within 256 MB and 30 seconds.
-        config(['kasmin.memory_raise' => true]);
-        $this->assertNull(CampFolder::memoryShortfall());
-        $this->assertSame(self::MEMORY_MB.'M', ini_get('memory_limit'), 'only asked, not changed');
-        $pdf = $this->measure('Camp folder PDF, 100 children with safety sheets (REST, 256 MB)', fn () => $this->withToken($token)->get('/api/v1/events/'.$event->public_id.'/camp-folder')->assertOk(),
-            CampFolder::MEMORY_MB);
-        $this->assertStringStartsWith('%PDF', (string) $pdf->getContent());
+        // One block per request (the time budget used up after each): every request within 128 MB and 30 s.
+        TimeBudget::$seconds = 0.0;
+        $start = $this->measure('Camp folder, 300 children: block 1 of '.$blocks.' (REST, start)', fn () => $this->withToken($token)->postJson($url.'/jobs')->assertStatus(202));
+        $job = (int) $start->json('data.id');
+        for ($n = 2; $n < $blocks; $n++) {
+            $this->measure('Camp folder: block '.$n.' of '.$blocks.' (cron job)', fn () => Artisan::call('kasmin:continue'));
+        }
+        $this->measure('Camp folder: block '.$blocks.' of '.$blocks.' and joining the file (cron job)', fn () => Artisan::call('kasmin:continue'));
+        $done = PrintJob::query()->findOrFail($job);
+        $this->assertSame(['done', 300, 300], [$done->status, (int) ($done->stats['children'] ?? 0), (int) ($done->stats['pages'] ?? 0)]);
+        $this->measure('Camp folder: download of the file (REST)', fn () => $this->withToken($token)->get('/api/v1/camp-folder/jobs/'.$job.'/download')->assertOk());
+
+        // With the time budget of a request: as many blocks as fit into it, every request within the limits.
+        TimeBudget::$seconds = null;
+        $again = $this->measure('Camp folder, 300 children: one request with the time budget (REST, start)', fn () => $this->withToken($token)->postJson($url.'/jobs')->assertSuccessful());
+        $requests = 1;
+        while ($again->json('data.status') === 'running') {
+            $this->assertLessThan(12, ++$requests);
+            $again = $this->measure('Camp folder: request '.$requests.' with the time budget (REST, continue)', fn () => $this->withToken($token)->postJson('/api/v1/camp-folder/jobs/'.$again->json('data.id').'/continue')->assertSuccessful());
+        }
+        $this->assertSame(['done', 300], [$again->json('data.status'), $again->json('data.pages')]);
     }
 }

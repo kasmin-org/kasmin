@@ -103,11 +103,15 @@ class EventLists
         };
     }
 
-    /** @return Collection<int, Participation> */
-    public function participants(Event $event, ?string $role = null): Collection
+    /**
+     * @param  list<int>|null  $people  only these people (the camp folder in blocks, 0.49)
+     * @return Collection<int, Participation>
+     */
+    public function participants(Event $event, ?string $role = null, ?array $people = null): Collection
     {
         return Participation::query()->where('event_id', $event->id)->whereIn('status', self::STATUSES)
             ->when($role !== null && $role !== '', fn ($q) => $q->where('role_key', $role))
+            ->when($people !== null, fn ($q) => $q->whereIntegerInRaw('person_id', $people ?? []))
             ->with(['event', 'person.guardians.contactPoints', 'person.guardians.emergencyContacts', 'person.contactPoints', 'person.emergencyContacts'])->get()
             ->filter(fn (Participation $p) => $p->person !== null)
             ->sortBy(fn (Participation $p) => mb_strtolower($p->person?->last_name.' '.$p->person?->first_name))->values();

@@ -10,15 +10,15 @@ use Illuminate\Console\Command;
 
 /**
  * Goes on with long tasks that work in blocks (0.45, limits of a web hosting): imports of people that did not finish in
- * their request, numbers of automatic fields still to give and letters PDFs in the background (0.46; their old files are
- * deleted here too). Runs in every call of the cron job (command line or web cron) within what is left of the shared time
+ * their request, numbers of automatic fields still to give and PDFs in the background – letters (0.46) and camp folders
+ * (0.49); their old files are deleted here too. Runs in every call of the cron job (command line or web cron) within what is left of the shared time
  * budget of the call (0.48, TimeBudget/CronBudget), so that the call stays within the limits of the hoster.
  */
 class ContinueCommand extends Command
 {
     protected $signature = 'kasmin:continue';
 
-    protected $description = 'Continue imports of people, numbers of automatic fields and letters PDFs that work in blocks';
+    protected $description = 'Continue imports of people, numbers of automatic fields and PDFs (letters, camp folders) that work in blocks';
 
     public function handle(PeopleImporter $importer, PersonFields $fields, PrintJobs $prints): int
     {

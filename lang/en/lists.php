@@ -14,7 +14,29 @@ return [
     'remind' => 'Send reminder', 'remind_families' => 'Remind selected families', 'remind_confirm' => 'Send a reminder to the selected families?', 'reminded' => ':sent reminders sent, :skipped skipped (already reminded today or no e-mail address).',
     'total' => 'Total', 'returning' => 'Were there before', 'new' => 'New',
     'custom_fields' => 'Custom fields as columns',
-    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
-    'folder_unavailable' => 'Not available: the PHP memory limit (memory_limit) is :mb MB, :needed MB are needed',
-    'folder_docs' => 'Why?',
+    // 0.49: the camp folder of a larger camp in the background (review 0.48 / 1A)
+    'folder_jobs' => [
+        'start' => 'Make camp folder',
+        'start_again' => 'Make it again',
+        'hint' => 'More than :max participants: the camp folder is made in the background in blocks of :max and joined into one file. This page shows how far it is; the bell at the top tells you when it is ready, also on another page.',
+        'started' => 'The camp folder of :count participants is being made in the background (:blocks blocks).',
+        'started_hint' => 'Keep this page open and it is ready sooner; otherwise the cron job goes on with it. The bell at the top tells you when you can download it.',
+        'running' => 'Camp folder is being made … (block :block of :blocks)',
+        'done' => 'Ready: :count pages of :people participants. The file is deleted on :until.',
+        'without_sheet' => '{1} (1 participant without a safety sheet has no page)|[2,*] (:count participants without a safety sheet have no page)',
+        'failed' => 'The camp folder could not be made.',
+        'download' => 'Download camp folder',
+        'expired' => 'The file was deleted after a day – make the camp folder again.',
+        'too_large' => 'More than :max participants: the camp folder is made in the background on the lists page.',
+        'none' => 'Nobody takes part in this event: there is no camp folder.',
+        'no_sheets' => 'No participant has a safety sheet: the camp folder has no page.',
+        'notify_done' => 'Camp folder ready: :event, :count pages – download',
+        'notify_failed' => 'The camp folder of :event could not be made – see “Lists”',
+        'errors' => [
+            'event' => 'The event of this camp folder was deleted.',
+            'token_scope' => 'The API token that started this camp folder may not read health data any more.',
+            'starter' => 'The person who started this camp folder may not see the safety data of the event any more.',
+            'anonymised' => 'A person of this camp folder was anonymised; make the camp folder again.',
+        ],
+    ],
 ];

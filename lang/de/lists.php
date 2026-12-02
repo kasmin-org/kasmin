@@ -14,7 +14,29 @@ return [
     'remind' => 'Erinnerung senden', 'remind_families' => 'Ausgewählte Familien erinnern', 'remind_confirm' => 'Den ausgewählten Familien eine Erinnerung senden?', 'reminded' => ':sent Erinnerungen gesendet, :skipped übersprungen (heute schon erinnert oder keine E-Mail-Adresse).',
     'total' => 'Gesamt', 'returning' => 'Schon dabei gewesen', 'new' => 'Neu',
     'custom_fields' => 'Stammdatenfelder als Spalten',
-    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
-    'folder_unavailable' => 'Nicht verfügbar: das PHP-Speicherlimit (memory_limit) ist :mb MB, nötig sind :needed MB',
-    'folder_docs' => 'Warum?',
+    // 0.49: the camp folder of a larger camp in the background (review 0.48 / 1A)
+    'folder_jobs' => [
+        'start' => 'Lagermappe erstellen',
+        'start_again' => 'Neu erstellen',
+        'hint' => 'Mehr als :max Teilnehmende: Die Lagermappe wird im Hintergrund in Blöcken zu :max erstellt und zu einer Datei zusammengefügt. Diese Seite zeigt, wie weit sie ist; die Glocke oben meldet, wenn sie fertig ist – auch auf einer anderen Seite.',
+        'started' => 'Die Lagermappe von :count Teilnehmenden wird im Hintergrund erstellt (:blocks Blöcke).',
+        'started_hint' => 'Lassen Sie diese Seite offen, dann ist sie schneller fertig; sonst macht der Cronjob weiter. Die Glocke oben meldet, wenn Sie sie herunterladen können.',
+        'running' => 'Lagermappe wird erstellt … (Block :block von :blocks)',
+        'done' => 'Fertig: :count Seiten von :people Teilnehmenden. Die Datei wird am :until gelöscht.',
+        'without_sheet' => '{1} (1 teilnehmende Person ohne Sicherheitsblatt hat keine Seite)|[2,*] (:count Teilnehmende ohne Sicherheitsblatt haben keine Seite)',
+        'failed' => 'Die Lagermappe konnte nicht erstellt werden.',
+        'download' => 'Lagermappe herunterladen',
+        'expired' => 'Die Datei wurde nach einem Tag gelöscht – erstellen Sie die Lagermappe neu.',
+        'too_large' => 'Mehr als :max Teilnehmende: Die Lagermappe wird auf der Seite „Listen“ im Hintergrund erstellt.',
+        'none' => 'An dieser Veranstaltung nimmt niemand teil: Es gibt keine Lagermappe.',
+        'no_sheets' => 'Keine teilnehmende Person hat ein Sicherheitsblatt: Die Lagermappe hat keine Seite.',
+        'notify_done' => 'Lagermappe fertig: :event, :count Seiten – herunterladen',
+        'notify_failed' => 'Die Lagermappe von :event ist gescheitert – siehe „Listen“',
+        'errors' => [
+            'event' => 'Die Veranstaltung dieser Lagermappe wurde gelöscht.',
+            'token_scope' => 'Das API-Token, das diese Lagermappe gestartet hat, darf keine Gesundheitsdaten mehr lesen.',
+            'starter' => 'Die Person, die diese Lagermappe gestartet hat, darf die Sicherheitsdaten der Veranstaltung nicht mehr sehen.',
+            'anonymised' => 'Eine Person dieser Lagermappe wurde anonymisiert; erstellen Sie die Lagermappe neu.',
+        ],
+    ],
 ];

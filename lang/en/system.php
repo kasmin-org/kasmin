@@ -88,8 +88,9 @@ return [
         'functions' => ['proc_open' => 'the cron job starts every task as its own PHP command with it – on the command line as with the cron address by HTTP; if it is switched off, only the heartbeat runs: the cron job looks fine, but mails stay in the queue. Ask your hoster to allow proc_open (see the documentation)', 'set_time_limit' => 'long tasks such as an upgrade or a big import can ask for more time', 'dns_get_record' => 'check of the DNS entries for mail (SPF, DKIM, DMARC)'],
         'directories' => ['storage' => 'uploads, backups, logs, sessions', 'bootstrap/cache' => 'prepared files of the framework'],
         'memory' => 'Memory for PHP', 'memory_ok' => ':mb MB (needed: :needed MB).', 'memory_unlimited' => 'no limit.', 'memory_low' => 'only :mb MB – Kasmin needs :needed MB. Ask your hoster to raise memory_limit.',
-        'memory_recommended' => ':mb MB – enough (needed: :needed MB); :recommended MB are recommended for large PDFs such as the camp folder.', // 0.45
-        'memory_more' => 'Large PDFs may take 256 MB for a moment; the server allows that.', 'memory_fixed' => 'The server does not let Kasmin take more for large PDFs: a camp folder for more than about 60 people can fail – then raise memory_limit to 256M.',
+        'memory_recommended_room' => ':mb MB – enough (needed: :needed MB); :recommended MB are recommended as room for large exports and reports.', // 0.49
+        'memory_kept' => 'The server does not let Kasmin take more for large PDFs; that is fine: every function works with 128 MB (since 0.49 the camp folder is made in blocks).', // 0.49
+        'memory_more' => 'Large PDFs may take 256 MB for a moment; the server allows that.',
     ],
     'phpinfo' => ['title' => 'PHP configuration (phpinfo)', 'intro' => 'What the server offers: versions, extensions, limits. Hosters ask for it. Keys and passwords of the installation are left out.', 'show' => 'Show / hide', 'new_tab' => 'open in a new tab'],
     'web_protection' => [
@@ -192,11 +193,6 @@ return [
         'admin' => 'The administration of Kasmin needs JavaScript: without it, buttons, forms and lists do not work. Please switch JavaScript on in your browser (or allow it for this site) and reload the page.',
         'portal' => 'The portal for legal guardians and participants and the public forms also work without JavaScript.',
         'hint' => 'JavaScript is switched off in your browser. Logging in to the portal works without it; the administration needs JavaScript.',
-    ],
-    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
-    'camp_folder' => [
-        'ok' => 'available: PHP may use :needed MB of memory for the camp folder.',
-        'memory_fixed' => 'The server does not let Kasmin take more memory for large PDFs: the camp folder is therefore not available (it needs 256 MB) – raise memory_limit to 256M.',
     ],
     // 0.48: one shared time budget per call of the cron job, measured at the hoster (review 0.45 / 1A, 13B)
     'cron_budget' => [

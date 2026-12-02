@@ -10,9 +10,11 @@ use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Install\Requirements;
+use App\Support\Lists\CampFolderJobs;
 use App\Support\Settings;
+use App\Support\System\DatabaseErrors;
 use App\Support\System\TimeBudget;
-use Illuminate\Database\QueryException;
+use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -49,6 +51,10 @@ use Throwable;
  *
  * Address labels are light (200 in about 1 s): their blocks are whole sheets of at most Labels::$perPdf labels, so that the
  * sheets of the file are full except the last one.
+ *
+ * Other kinds use the same engine (0.49, PrintJobKind): the camp folder of an event (CampFolderJobs, kind "folder") says
+ * what its blocks hold, who may go on with it and how its file and notification are called; everything else here is shared.
+ * The functions of the letters (maySee, forPerson, data, markPrinted, forgetLetters) are for the letters and labels only.
  */
 class PrintJobs
 {
@@ -68,8 +74,22 @@ class PrintJobs
     /** The notifications of the bell are of this topic (for one person only, not a topic to subscribe to). */
     public const TOPIC = 'letters_pdf';
 
+    /** The kinds of the letters and their labels; every other kind is a PrintJobKind (KINDS). */
+    public const LETTER_KINDS = ['letters', 'labels'];
+
+    /** @var array<string, class-string<PrintJobKind>> */
+    private const KINDS = [CampFolderJobs::KIND => CampFolderJobs::class];
+
     /** The job started in this request: it needs no notification when it is done before the answer. */
     private ?int $starting = null;
+
+    /** The kind of a job that is not about letters (the camp folder), or null for the letters and labels. */
+    private static function kind(PrintJob $job): ?PrintJobKind
+    {
+        $class = self::KINDS[$job->kind] ?? null;
+
+        return $class !== null ? app($class) : null;
+    }
 
     /** Whether a selection of letters goes to the background: more than fit in one PDF. */
     public static function inBackground(int $count): bool
@@ -106,16 +126,31 @@ class PrintJobs
             throw new RuntimeException((string) __($kind === 'labels' ? 'letters.labels.none' : 'letters.nothing'));
         }
         $key = hash('sha256', $kind.'|'.implode(',', $ids).'|'.($options['layout'] ?? '').'|'.($options['start'] ?? ''));
+
+        return $this->open($key, function () use ($kind, $ids, $options, $stats) {
+            $bounds = self::bounds($kind, count($ids), $options);
+
+            return ['kind' => $kind, 'mail_ids' => $ids, 'options' => $options, 'stats' => $stats + ['bounds' => $bounds, 'letters' => 0, 'printed' => []], 'blocks' => count($bounds)];
+        }, $budget);
+    }
+
+    /**
+     * Starts a job – or gives the running one with the same key (the same selection, the same event) and tells who asked
+     * as well when it is done – and works on it within the time budget. Shared by every kind (0.49): $attributes gives
+     * what the kind keeps (kind, ids, stats with "bounds", blocks); who started it (person of the page, token of REST/MCP,
+     * the command line) is taken from the request.
+     *
+     * @param  Closure(): array<string, mixed>  $attributes
+     */
+    public function open(string $key, Closure $attributes, ?TimeBudget $budget = new TimeBudget): PrintJob
+    {
         $person = Auth::user() instanceof Person ? Auth::user() : null;
         $token = ApiContext::token();
         $channel = $token !== null ? (ApiContext::viaMcp() ? 'mcp' : 'api') : ($person !== null ? 'page' : 'cli');
         $job = $this->running($key);
         if ($job === null) {
             try {
-                $bounds = self::bounds($kind, count($ids), $options);
-                $job = PrintJob::query()->create([
-                    'kind' => $kind, 'status' => self::RUNNING, 'running_key' => $key, 'mail_ids' => $ids, 'options' => $options,
-                    'stats' => $stats + ['bounds' => $bounds, 'letters' => 0, 'printed' => []], 'blocks' => count($bounds), 'done' => 0,
+                $job = PrintJob::query()->create(['mail_ids' => [], ...$attributes(), 'status' => self::RUNNING, 'running_key' => $key, 'done' => 0,
                     'channel' => $channel, 'created_by_id' => $channel === 'page' ? $person?->id : null, 'api_token_id' => $token?->id,
                 ]);
                 $this->starting = $job->id;
@@ -212,10 +247,12 @@ class PrintJobs
                 try {
                     $job = $job->done < $job->blocks ? $this->block($job) : $this->finish($job);
                 } catch (Throwable $e) {
-                    // A database error names values (addresses): only its code, in the job and in the log (as the import).
-                    report($e instanceof QueryException ? new RuntimeException('Print job '.$job->id.': database error (SQLSTATE '.$e->getCode().')') : $e);
+                    // A database error names values (addresses, health data): only its code, in the job and in the log (as the
+                    // import) – also when it comes wrapped, e.g. from a template as a ViewException (review before 0.49).
+                    $query = DatabaseErrors::inChain($e);
+                    report($query !== null ? new RuntimeException('Print job '.$job->id.': database error (SQLSTATE '.$query->getCode().')') : $e);
 
-                    return $this->fail($job->refresh(), $e instanceof QueryException ? (string) __('letters.jobs.errors.database', ['code' => $e->getCode()]) : mb_substr($e->getMessage(), 0, 400));
+                    return $this->fail($job->refresh(), $query !== null ? (string) __('letters.jobs.errors.database', ['code' => $query->getCode()]) : mb_substr($e->getMessage(), 0, 400));
                 }
                 $took = microtime(true) - $started;
                 // What a block takes on top (about 40 MB for 40 letters): from the peak of the request, so rather too much.
@@ -277,20 +314,29 @@ class PrintJobs
                 return (string) __('letters.jobs.errors.token');
             }
             ApiContext::set($token, $job->channel === 'mcp');
+            Auth::setUser($owner);
+            if (($kind = self::kind($job)) !== null) {
+                return $kind->refused($job);
+            }
             if ((! ApiContext::allows('mail:read') && ! ApiContext::allows('finance:read')) || ($job->kind === 'labels' && ! ApiContext::allows('people:read'))) {
                 return (string) __('letters.jobs.errors.token_scope');
             }
-            Auth::setUser($owner);
 
             return null;
         }
         ApiContext::set(null);
         if ($job->channel === 'page') {
             $person = $job->created_by_id !== null ? Person::query()->find($job->created_by_id) : null;
-            if ($person === null || ! $person->mayLogIn() || (! Permissions::allows($person, 'mailings') && ! Permissions::allows($person, 'finance'))) {
+            if ($person === null || ! $person->mayLogIn()) {
                 return (string) __('letters.jobs.errors.starter');
             }
             Auth::setUser($person);
+            if (($kind = self::kind($job)) !== null) {
+                return $kind->refused($job);
+            }
+            if (! Permissions::allows($person, 'mailings') && ! Permissions::allows($person, 'finance')) {
+                return (string) __('letters.jobs.errors.starter');
+            }
 
             return null;
         }
@@ -332,6 +378,17 @@ class PrintJobs
     private function block(PrintJob $job): PrintJob
     {
         $n = $job->done;
+        if (($kind = self::kind($job)) !== null) {
+            $block = $kind->block($job, $n);
+
+            return $this->store($job, $n, $block['pdf'], function (array $stats) use ($block): array {
+                foreach ($block['stats'] as $name => $count) {
+                    $stats[$name] = (int) ($stats[$name] ?? 0) + $count;
+                }
+
+                return $stats;
+            });
+        }
         $stats = (array) $job->stats;
         [$from, $to] = ((array) ($stats['bounds'] ?? []))[$n] ?? throw new RuntimeException('Block '.($n + 1).' is missing.');
         $ids = array_slice($job->mail_ids, (int) $from, (int) $to - (int) $from);
@@ -352,27 +409,44 @@ class PrintJobs
             } else {
                 $pdf = app(Letters::class)->pdf($printable);
             }
+        }
+
+        return $this->store($job, $n, $pdf, function (array $stats) use ($ids, $printable): array {
+            $stats['letters'] = (int) ($stats['letters'] ?? 0) + $printable->count();
+            $stats['without_address'] = (int) ($stats['without_address'] ?? 0) + count($ids) - $printable->count();
+            $stats['printed'] = [...array_map('intval', (array) ($stats['printed'] ?? [])), ...$printable->pluck('id')->map(fn ($id) => (int) $id)->all()];
+
+            return $stats;
+        });
+    }
+
+    /**
+     * The PDF of block $n into the private storage, and the block counted under the lock of the job (every kind): $stats adds
+     * what the block holds to the stats of the job.
+     *
+     * @param  Closure(array<string, mixed>): array<string, mixed>  $stats
+     */
+    private function store(PrintJob $job, int $n, ?string $pdf, Closure $stats): PrintJob
+    {
+        if ($pdf !== null) {
             Storage::disk('local')->put(self::part($job, $n), $pdf);
         }
         $size = $pdf !== null ? strlen($pdf) : 0;
         $written = $pdf !== null;
         unset($pdf);
 
-        $fresh = DB::transaction(function () use ($job, $n, $ids, $printable, $size, $written) {
+        $fresh = DB::transaction(function () use ($job, $n, $size, $written, $stats) {
             $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
             if ($fresh->status !== self::RUNNING || $fresh->done !== $n) {
                 return $fresh; // somebody else made this block meanwhile (after the lock of 10 minutes): the first one counts
             }
-            $stats = (array) $fresh->stats;
+            $counts = $stats((array) $fresh->stats);
             if ($written) {
                 // The blocks that have a PDF: joining needs every one of them (review 0.46), not just those that are there.
-                $stats['parts'] = [...array_map('intval', (array) ($stats['parts'] ?? [])), $n];
+                $counts['parts'] = [...array_map('intval', (array) ($counts['parts'] ?? [])), $n];
             }
-            $stats['letters'] = (int) ($stats['letters'] ?? 0) + $printable->count();
-            $stats['without_address'] = (int) ($stats['without_address'] ?? 0) + count($ids) - $printable->count();
-            $stats['printed'] = [...array_map('intval', (array) ($stats['printed'] ?? [])), ...$printable->pluck('id')->map(fn ($id) => (int) $id)->all()];
-            $stats['bytes'] = (int) ($stats['bytes'] ?? 0) + $size;
-            $fresh->forceFill(['done' => $n + 1, 'stats' => $stats])->save();
+            $counts['bytes'] = (int) ($counts['bytes'] ?? 0) + $size;
+            $fresh->forceFill(['done' => $n + 1, 'stats' => $counts])->save();
 
             return $fresh;
         });
@@ -393,8 +467,9 @@ class PrintJobs
     {
         $disk = Storage::disk('local');
         $expected = array_map('intval', (array) ($job->stats['parts'] ?? []));
+        $kind = self::kind($job);
         if ($expected === []) {
-            return $this->fail($job, (string) __($job->kind === 'labels' ? 'letters.labels.none' : 'letters.nothing'));
+            return $this->fail($job, $kind?->nothing($job) ?? (string) __($job->kind === 'labels' ? 'letters.labels.none' : 'letters.nothing'));
         }
         $parts = [];
         foreach ($expected as $n) {
@@ -403,7 +478,7 @@ class PrintJobs
             }
             $parts[] = $disk->path(self::part($job, $n));
         }
-        $file = self::DIRECTORY.'/'.$job->id.'/'.($job->kind === 'labels' ? 'labels' : 'letters').'.pdf';
+        $file = self::DIRECTORY.'/'.$job->id.'/'.($kind?->file($job) ?? ($job->kind === 'labels' ? 'labels' : 'letters').'.pdf');
         $temp = self::DIRECTORY.'/'.$job->id.'/joining-'.bin2hex(random_bytes(6)).'.pdf';
         $mine = false;
         try {
@@ -479,8 +554,10 @@ class PrintJobs
         }
         $people = array_values(array_unique(array_filter([$job->created_by_id, ...array_map('intval', (array) $job->watchers)])));
         $done = $job->status === 'done';
-        $summary = (string) __('letters.jobs.'.($done ? 'notify_done' : 'notify_failed').'_'.$job->kind, ['count' => (int) ($job->stats['letters'] ?? 0)]);
-        $url = $done ? route('admin.print-jobs.download', $job) : url('/admin/letters');
+        [$summary, $url] = self::kind($job)?->notification($job) ?? [
+            (string) __('letters.jobs.'.($done ? 'notify_done' : 'notify_failed').'_'.$job->kind, ['count' => (int) ($job->stats['letters'] ?? 0)]),
+            $done ? route('admin.print-jobs.download', $job) : url('/admin/letters'),
+        ];
         foreach (Person::query()->whereIn('id', $people)->get() as $person) {
             app(Notifier::class)->personal($person, self::TOPIC, $summary, $url);
         }
@@ -520,6 +597,9 @@ class PrintJobs
      */
     public static function maySee(PrintJob $job, bool $everything): bool
     {
+        if (! in_array($job->kind, self::LETTER_KINDS, true)) {
+            return false; // another kind (the camp folder) has rights of its own (0.49): never through the letters
+        }
         if ($everything) {
             return true;
         }
@@ -540,26 +620,35 @@ class PrintJobs
             return 0;
         }
         $count = 0;
-        foreach (PrintJob::query()->whereIn('status', [self::RUNNING, 'done'])->get() as $job) {
+        foreach (PrintJob::query()->whereIn('kind', self::LETTER_KINDS)->whereIn('status', [self::RUNNING, 'done'])->get() as $job) {
             if (array_intersect($mailIds, array_map('intval', $job->mail_ids)) === []) {
                 continue;
             }
             $count++;
-            // A running job fails – unless it was finished in the moment since it was read (review after 0.46.0): then its
-            // file is deleted as that of every finished job, instead of staying for a day.
-            if ($job->status === self::RUNNING && $this->fail($job, (string) __('letters.jobs.errors.anonymised'))->status !== 'done') {
-                continue;
-            }
-            DB::transaction(function () use ($job) {
-                $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
-                if ($fresh->status === 'done') {
-                    $fresh->forceFill(['status' => 'expired', 'file' => null, 'expires_at' => now()])->save();
-                }
-            });
-            Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$job->id);
+            $this->end($job, (string) __('letters.jobs.errors.anonymised'));
         }
 
         return $count;
+    }
+
+    /**
+     * Ends a job at once because data in it were deleted (a person anonymised): a running one fails, the file of a finished
+     * one is deleted (the job counts as expired) instead of a day later. Every kind (0.49: the camp folder of a person).
+     */
+    public function end(PrintJob $job, string $error): void
+    {
+        // A running job fails – unless it was finished in the moment since it was read (review after 0.46.0): then its
+        // file is deleted as that of every finished job, instead of staying for a day.
+        if ($job->status === self::RUNNING && $this->fail($job, $error)->status !== 'done') {
+            return;
+        }
+        DB::transaction(function () use ($job) {
+            $fresh = PrintJob::query()->whereKey($job->id)->lockForUpdate()->firstOrFail();
+            if ($fresh->status === 'done') {
+                $fresh->forceFill(['status' => 'expired', 'file' => null, 'expires_at' => now()])->save();
+            }
+        });
+        Storage::disk('local')->deleteDirectory(self::DIRECTORY.'/'.$job->id);
     }
 
     /**
@@ -573,7 +662,7 @@ class PrintJobs
         // The jobs of the person first, then at most 20 (review 0.46: 20 jobs of others in a day hid the person's own one).
         // A letters PDF whose letters are not marked yet stays after its file was deleted (0.47.1, review 0.46 / 13B): the
         // button "Mark as printed" is still needed – until somebody presses it, or the job goes after KEEP_DAYS.
-        return PrintJob::query()->where(fn ($q) => $q->where('status', self::RUNNING)->orWhere('finished_at', '>=', now()->subHours(self::KEEP_HOURS))
+        return PrintJob::query()->whereIn('kind', self::LETTER_KINDS)->where(fn ($q) => $q->where('status', self::RUNNING)->orWhere('finished_at', '>=', now()->subHours(self::KEEP_HOURS))
             ->orWhere(fn ($q) => $q->where('kind', 'letters')->whereIn('status', ['done', 'expired'])))
             ->where(fn ($q) => $q->where('created_by_id', $person->id)->orWhereNotNull('watchers'))
             ->latest('id')->get(['id', 'kind', 'status', 'stats', 'finished_at', 'created_by_id', 'watchers'])
@@ -679,6 +768,10 @@ class PrintJobs
     /** The name of the file for the download, e.g. "letters-2027-03-01.pdf". */
     public static function fileName(PrintJob $job): string
     {
+        if (($kind = self::kind($job)) !== null) {
+            return $kind->downloadName($job);
+        }
+
         return ($job->kind === 'labels' ? __('letters.labels.file') : __('letters.file')).'-'.($job->finished_at ?? now())->format('Y-m-d').'.pdf';
     }
 

@@ -204,7 +204,7 @@ class LettersController extends ApiController
     public function markJobPrinted(int $job): JsonResponse
     {
         $this->eitherScope('mail:write', 'finance:write');
-        $model = PrintJob::query()->findOrFail($job);
+        $model = PrintJob::query()->whereIn('kind', PrintJobs::LETTER_KINDS)->findOrFail($job);
         abort_unless(PrintJobs::maySee($model, ApiContext::allows('mail:read') || ApiContext::allows('mail:write')), 404);
         if ($model->kind !== 'letters') {
             return response()->json(['message' => (string) __('letters.jobs.mark_only_letters')], 422);
@@ -219,11 +219,11 @@ class LettersController extends ApiController
             'job' => PrintJobs::data($model)]]);
     }
 
-    /** A print job the token may see: all its letters (labels: also people:read); otherwise not found. */
+    /** A print job the token may see: all its letters (labels: also people:read); otherwise not found – also a camp folder (0.49). */
     private function printJob(int $id): PrintJob
     {
         $this->eitherScope('mail:read', 'finance:read');
-        $job = PrintJob::query()->findOrFail($id);
+        $job = PrintJob::query()->whereIn('kind', PrintJobs::LETTER_KINDS)->findOrFail($id);
         if ($job->kind === 'labels') {
             $this->scope('people:read');
         }

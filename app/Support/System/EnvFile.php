@@ -2,14 +2,20 @@
 
 namespace App\Support\System;
 
+use Closure;
+
 /**
  * Small, careful changes of the file .env of an installation (0.47.1) – without a shell, by Kasmin itself. Only whole lines
  * of one variable are touched; every other byte of the file stays as it was (comments, order, empty lines, line endings,
  * the other values). The file is written to a new file next to it and renamed over the old one, so that a request that
- * reads it in the same moment gets either the old or the new file, never half of one; its permissions are kept.
+ * reads it in the same moment gets either the old or the new file, never half of one; its permissions are kept – the new
+ * file has them before the content is written into it, so the secrets of .env are never readable for more people.
  */
 class EnvFile
 {
+    /** Tests: called with the new file while it holds the new content, right before it replaces .env. */
+    public static ?Closure $beforeReplace = null;
+
     public function __construct(private readonly string $path) {}
 
     public static function ofInstallation(): self
@@ -85,16 +91,22 @@ class EnvFile
     private function write(string $content): bool
     {
         $mode = @fileperms($this->path);
-        $temp = $this->path.'.kasmin-'.bin2hex(random_bytes(4));
-        if (@file_put_contents($temp, $content, LOCK_EX) === strlen($content)) {
-            if ($mode !== false) {
-                @chmod($temp, $mode & 0777);
+        $temp = $this->path.'.kasmin-'.bin2hex(random_bytes(8));
+        // Review before 0.47.1: the new file gets the permissions of .env while it is still empty – created with the umask
+        // of the web host (often readable by everybody) and filled at once, the secrets in it were readable by others for a
+        // moment, and for good if the request ended before the rename. 'x': never a file that is there already.
+        $handle = $mode === false ? false : @fopen($temp, 'x');
+        if ($handle !== false) {
+            $written = @chmod($temp, $mode & 0777) && @fwrite($handle, $content) === strlen($content) && @fflush($handle);
+            @fclose($handle);
+            if ($written && self::$beforeReplace !== null) {
+                (self::$beforeReplace)($temp);
             }
-            if (@rename($temp, $this->path)) {
+            if ($written && @rename($temp, $this->path)) {
                 return true;
             }
+            @unlink($temp);
         }
-        @unlink($temp);
 
         // The folder may not be writable while the file is: then the file itself, under a lock.
         return is_writable($this->path) && @file_put_contents($this->path, $content, LOCK_EX) === strlen($content);

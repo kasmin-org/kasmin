@@ -32,7 +32,7 @@
                             </select></label>
                         <label>{{ __('system.restore.or_file') }}<input type="file" name="file" accept=".gz,.enc" style="display:block"></label>
                         <input type="password" name="passphrase" autocomplete="off" placeholder="{{ __('system.backup.passphrase_optional') }}" style="border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent">
-                        <label>{!! __('system.restore.type_word', ['word' => '<strong>'.e(__('system.restore.word')).'</strong>']) !!}
+                        <label>{{ \App\Support\View\StrongTrans::make('system.restore.type_word', [], ['word' => __('system.restore.word')]) }}
                             <input name="confirm" required autocomplete="off" style="display:block;width:100%;border:1px solid rgba(128,128,128,.45);border-radius:.5rem;padding:.5rem .75rem;background:transparent"></label>
                         <div><x-filament::button type="submit" color="danger">{{ __('system.restore.button') }}</x-filament::button></div>
                     </form>

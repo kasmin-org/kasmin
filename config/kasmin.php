@@ -17,6 +17,12 @@ return [
     'hook_token' => env('KASMIN_HOOK_TOKEN'),
 
     /*
+     * One-time token of the web installer /install (0.46.2): written by the set-up script, or the variable of the
+     * container. Empty: Kasmin creates one in storage/app/private/install-token.txt (App\Support\Install\InstallToken).
+     */
+    'install_token' => env('KASMIN_INSTALL_TOKEN'),
+
+    /*
      * "docker" in the official image: the self-update is disabled there (update the image instead).
      */
     'runtime' => env('KASMIN_RUNTIME'),

@@ -47,11 +47,47 @@ class BackupsInTheBrowserTest extends TestCase
     {
         $gzip = (string) gzencode('-- backup');
         $encrypted = BackupCrypt::encrypt($gzip, 'correct horse battery');
-        $this->assertStringStartsWith('Salted__', $encrypted);
-        $this->assertStringNotContainsString('backup', $encrypted);
+        $this->assertStringStartsWith(BackupCrypt::MAGIC, $encrypted);
+        $this->assertStringNotContainsString('-- backup', $encrypted);
         $this->assertSame($gzip, BackupCrypt::decrypt($encrypted, 'correct horse battery'));
         $this->assertNull(BackupCrypt::decrypt($encrypted, 'wrong'));
         $this->assertNull(BackupCrypt::decrypt('something else', 'correct horse battery'));
+    }
+
+    public function test_a_changed_backup_is_refused_and_backups_of_older_versions_are_still_opened(): void
+    {
+        $gzip = (string) gzencode(str_repeat("INSERT INTO `people` VALUES ('x');\n", 50));
+        $encrypted = BackupCrypt::encrypt($gzip, 'correct horse battery');
+        // P10 (0.46.2): 600,000 rounds (OWASP for PBKDF2-SHA256) and an HMAC over the file.
+        $this->assertSame(600000, BackupCrypt::ROUNDS);
+        $this->assertMatchesRegularExpression('/^[0-9a-f]{64}$/', substr($encrypted, strlen(BackupCrypt::MAGIC), 64));
+        foreach ([strlen($encrypted) - 1, strlen($encrypted) - 20, 120, strlen(BackupCrypt::MAGIC) + 3] as $position) {
+            $changed = $encrypted;
+            $changed[$position] = chr(ord($changed[$position]) ^ 1);
+            $this->assertNull(BackupCrypt::decrypt($changed, 'correct horse battery'), 'one bit changed at '.$position);
+        }
+        $this->assertNull(BackupCrypt::decrypt(substr($encrypted, 0, -16), 'correct horse battery'), 'cut off');
+
+        // The format before 0.46.2: only the OpenSSL part, 100,000 rounds.
+        $salt = random_bytes(8);
+        $bytes = hash_pbkdf2('sha256', 'correct horse battery', $salt, 100000, 48, true);
+        $legacy = 'Salted__'.$salt.openssl_encrypt($gzip, 'aes-256-cbc', substr($bytes, 0, 32), OPENSSL_RAW_DATA, substr($bytes, 32, 16));
+        $this->assertSame($gzip, BackupCrypt::decrypt($legacy, 'correct horse battery'));
+        $this->assertNull(BackupCrypt::decrypt($legacy, 'wrong'));
+    }
+
+    public function test_the_encrypted_part_can_be_opened_with_openssl(): void
+    {
+        $openssl = trim((string) shell_exec('command -v openssl'));
+        if ($openssl === '') {
+            $this->markTestSkipped('no openssl command');
+        }
+        $gzip = (string) gzencode('-- Kasmin database backup');
+        $file = tempnam(sys_get_temp_dir(), 'enc');
+        file_put_contents($file, BackupCrypt::encrypt($gzip, 'correct horse battery'));
+        $out = (string) shell_exec('tail -c +82 '.escapeshellarg($file).' | '.escapeshellarg($openssl).' enc -d -aes-256-cbc -pbkdf2 -iter 600000 -md sha256 -pass pass:'.escapeshellarg('correct horse battery').' 2>/dev/null');
+        unlink($file);
+        $this->assertSame($gzip, $out, 'as the documentation says');
     }
 
     public function test_administrators_make_download_and_open_backups_in_the_browser(): void
@@ -69,7 +105,7 @@ class BackupsInTheBrowserTest extends TestCase
 
         RemoteBackup::storeSecret('backup_passphrase', 'correct horse battery');
         $encrypted = (string) $this->actingAs($admin)->withSession($session)->get(route('admin.backups.download', [$backup['name'], 'encrypted' => 1]))->assertOk()->getContent();
-        $this->assertStringStartsWith('Salted__', $encrypted);
+        $this->assertStringStartsWith(BackupCrypt::MAGIC, $encrypted);
         $opened = $this->actingAs($admin)->withSession($session)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent($backup['name'].'.enc', $encrypted)])->assertOk();
         $this->assertSame($plain, $opened->getContent());
         $this->actingAs($admin)->withSession($session)->post(route('admin.backups.decrypt'), ['file' => UploadedFile::fake()->createWithContent('x.enc', $encrypted), 'passphrase' => 'wrong passphrase'])->assertRedirect();
@@ -95,7 +131,7 @@ class BackupsInTheBrowserTest extends TestCase
             $this->assertSame(0, Artisan::call('kasmin:backup'));
         }
         Http::assertSent(fn (Request $r) => $r->method() === 'PUT' && str_starts_with($r->url(), 'https://storage.example.org/dav/backups/kasmin-daily-') && str_ends_with($r->url(), '.sql.gz.enc')
-            && str_starts_with($r->body(), 'Salted__') && $r->hasHeader('Authorization'));
+            && str_starts_with($r->body(), BackupCrypt::MAGIC) && $r->hasHeader('Authorization'));
         Http::assertSent(fn (Request $r) => $r->method() === 'DELETE');
         $state = RemoteBackup::state();
         $this->assertTrue($state['ok']);

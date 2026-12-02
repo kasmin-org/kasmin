@@ -28,15 +28,15 @@ class InstallerTest extends TestCase
     public function test_empty_database_redirects_to_installer(): void
     {
         $this->get('/')->assertRedirect('/install');
-        $this->get('/install')->assertOk()->assertSee('Kasmin installieren');
-        $this->get('/install?lang=en')->assertOk()->assertSee('No defaults (not recommended)');
+        $this->get('/install?token='.self::INSTALL_TOKEN)->assertOk()->assertSee('Kasmin installieren');
+        $this->get('/install?lang=en&token='.self::INSTALL_TOKEN)->assertOk()->assertSee('No defaults (not recommended)');
     }
 
     public function test_web_installer_installs_kasmin(): void
     {
         // Like a real installation: no cache table yet, database cache store configured.
         config(['cache.default' => 'database']);
-        $this->post('/install', [
+        $this->post('/install', ['token' => self::INSTALL_TOKEN] + [
             'organisation' => 'Example Camp Association',
             'locale' => 'en',
             'defaults' => 'en',
@@ -53,7 +53,7 @@ class InstallerTest extends TestCase
 
     public function test_web_installer_validates_input(): void
     {
-        $this->post('/install', ['organisation' => '', 'locale' => 'xx', 'defaults' => 'all', 'admin_email' => 'no'])
+        $this->post('/install', ['token' => self::INSTALL_TOKEN] + ['organisation' => '', 'locale' => 'xx', 'defaults' => 'all', 'admin_email' => 'no'])
             ->assertSessionHasErrors(['organisation', 'locale', 'defaults', 'admin_name', 'admin_email']);
     }
 

@@ -58,6 +58,10 @@ jobs:
             -x ".git/*" ".github/*" "tests/*" "docker/dev/*" "compose.dev.yaml" "playwright.config.ts" \
                ".env" "database/*.sqlite" "storage/logs/*.log" "storage/framework/cache/data/[!.]*" \
                "storage/framework/sessions/[!.]*" "storage/framework/views/*.php" "bootstrap/cache/*.php" "bootstrap/cache/release.txt"
+          # P02 (0.46.2): the .htaccess files that refuse every folder outside public/ (vendor/: written by BootCache).
+          for f in .htaccess app/.htaccess bootstrap/.htaccess config/.htaccess database/.htaccess storage/.htaccess vendor/.htaccess; do
+            unzip -l "/tmp/pkg/${name}.zip" "$f" > /dev/null || { echo "::error::$f is missing in the package"; exit 1; }
+          done
           php artisan kasmin:requirements > /tmp/pkg/requirements.json || echo '{}' > /tmp/pkg/requirements.json
           cp public/api/openapi.json /tmp/pkg/openapi.json
           cd /tmp/pkg && sha256sum "${name}.zip" > "${name}.zip.sha256"

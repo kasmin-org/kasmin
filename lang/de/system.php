@@ -69,9 +69,10 @@ return [
         'passphrase_hint' => 'Mindestens 12 Zeichen. Notieren Sie sie außerhalb von Kasmin: Ohne sie lassen sich die Kopien nicht öffnen – auch nicht von uns.',
         'remote_off' => 'Keine Kopie außerhalb des Servers: Die Sicherungen liegen nur auf diesem Server. Einrichten unter Einstellungen → Organisation und Rechnungen, oder Sicherungen regelmäßig herunterladen.',
         'remote_never' => 'Eingerichtet; die erste Kopie geht mit der nächsten Sicherung hinaus.', 'remote_ok' => 'Letzte verschlüsselte Kopie gesendet :time.', 'remote_failed' => 'Die letzte Kopie konnte nicht gesendet werden (:time): :error',
-        'decrypt' => 'Verschlüsselte Sicherung öffnen', 'decrypt_hint' => 'Laden Sie eine Datei mit der Endung .enc hoch; Sie erhalten die Datenbanksicherung (.sql.gz), die sich z. B. mit phpMyAdmin importieren lässt.', 'passphrase_optional' => 'Passphrase (leer = die gespeicherte)', 'decrypt_button' => 'Entschlüsseln und herunterladen', 'wrong_passphrase' => 'Die Datei ließ sich nicht öffnen: falsche Passphrase oder keine verschlüsselte Sicherung.',
+        'decrypt' => 'Verschlüsselte Sicherung öffnen', 'decrypt_hint' => 'Laden Sie eine Datei mit der Endung .enc hoch; Sie erhalten die Datenbanksicherung (.sql.gz), die sich z. B. mit phpMyAdmin importieren lässt.', 'passphrase_optional' => 'Passphrase (leer = die gespeicherte)', 'decrypt_button' => 'Entschlüsseln und herunterladen', 'wrong_passphrase' => 'Die Datei ließ sich nicht öffnen: falsche Passphrase, eine veränderte oder beschädigte Datei oder keine verschlüsselte Sicherung.',
     ],
     'restore' => [
+        'not_allowed' => 'Das ist keine Sicherung von Kasmin: Anweisung :number („:start …“) schreibt Kasmin nicht. Es wurde nichts geändert.',
         'title' => 'Sicherung wiederherstellen', 'warning' => 'Das ersetzt alles in der Datenbank durch die Sicherung: Personen, Anmeldungen, Rechnungen, E-Mails, Einstellungen. Der aktuelle Stand wird vorher als Sicherung gespeichert. Hochgeladene Dateien und der Schlüssel der Installation sind nicht Teil einer Sicherung. Danach müssen sich alle neu anmelden.',
         'from_list' => 'Eine Sicherung dieses Servers', 'or_file' => 'oder eine Datei von Ihrem Computer (.sql.gz oder .enc)', 'type_word' => 'Zur Bestätigung tippen Sie das Wort :word', 'word' => 'wiederherstellen', 'word_needed' => 'Bitte tippen Sie zur Bestätigung das Wort :word.',
         'button' => 'Datenbank durch diese Sicherung ersetzen', 'refused' => 'Es wurde nichts wiederhergestellt', 'done' => 'Die Sicherung wurde wiederhergestellt. Der Stand davor ist als :backup gespeichert. Bitte melden Sie sich neu an.',
@@ -90,6 +91,32 @@ return [
         'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.', 'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen: Eine Lagermappe für mehr als etwa 60 Personen kann scheitern – dann memory_limit auf 256M erhöhen.',
     ],
     'phpinfo' => ['title' => 'PHP-Konfiguration (phpinfo)', 'intro' => 'Was der Server bietet: Versionen, Erweiterungen, Grenzen. Hoster fragen danach. Schlüssel und Passwörter der Installation sind ausgelassen.', 'show' => 'Anzeigen / verbergen', 'new_tab' => 'in neuem Tab öffnen'],
+    'web_protection' => [
+        'label' => 'Dateien außerhalb von public/',
+        'ok' => 'werden vom Webserver nicht ausgeliefert (geprüft über die Adresse der Installation)',
+        'exposed' => 'Der Webserver liefert Dateien aus, die nie öffentlich sein dürfen: :files. Die Domain zeigt auf den Ordner von Kasmin statt auf seinen Ordner public/, und der Schutz per .htaccess wirkt nicht (zum Beispiel bei nginx). Stellen Sie die Domain jetzt in der Verwaltung Ihres Hostings auf den Ordner public/ – jede Person kann den Schlüssel der Installation und das Passwort der Datenbank lesen.',
+        'notification_title' => 'Dateien von Kasmin sind herunterladbar',
+    ],
+    'opcache' => [
+        'off' => 'aus: PHP übersetzt jede Datei bei jedem Aufruf. Bitten Sie Ihr Hosting, ihn einzuschalten – Seiten werden schneller.',
+        'on' => 'an, geänderte Dateien werden nach :seconds s erkannt.',
+        'no_check' => 'an, geänderte Dateien werden nicht von selbst erkannt (opcache.validate_timestamps=0).',
+        'reset' => 'Ein Update leert ihn.',
+        'no_reset' => 'opcache_reset() ist abgeschaltet: Nach einem Update kann alter Code weiterlaufen, bis das Hosting PHP neu startet.',
+    ],
+    'debug' => [
+        'label' => 'Fehlerdetails (APP_DEBUG)',
+        'on' => 'APP_DEBUG ist eingeschaltet: Ein Fehler zeigt allen seine Details – mit dem SQL und Daten von Personen. Setzen Sie APP_DEBUG=false in der Datei .env der Installation (per FTP oder im Dateimanager Ihres Hostings).',
+    ],
+    'log' => [
+        'label' => 'Protokoll',
+        'single' => 'Das Protokoll ist eine einzige Datei, die ohne Grenze wächst (LOG_STACK=single). Setzen Sie LOG_STACK=daily und LOG_DAILY_DAYS=14 in der Datei .env: eine Datei pro Tag, 14 Tage aufbewahrt.',
+        'level' => 'Das Protokoll schreibt auch Informationen und Debug-Meldungen (LOG_LEVEL). Setzen Sie LOG_LEVEL=warning in der Datei .env: nur Warnungen und Fehler.',
+    ],
+    'database_version' => [
+        'label' => 'Version des Datenbankservers',
+        'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet; das Selbst-Update installiert eine neuere Version erst, wenn der Server neu genug ist. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
+    ],
     'engine' => [
         'label' => 'Speicher-Engine der Tabellen', 'ok' => 'alle :count Tabellen verwenden InnoDB', 'error' => ':count Tabellen verwenden nicht InnoDB: :tables',
         'hint' => 'Kasmin braucht InnoDB für Transaktionen, Zeilensperren und Fremdschlüssel. Mit einer anderen Engine (meist MyISAM, z. B. nach einem Umzug auf einen anderen Server) können Nummern doppelt vergeben werden und Daten verloren gehen.',

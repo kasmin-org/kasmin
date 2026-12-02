@@ -15,7 +15,8 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 > - **`memory_limit` 128 MB** – **256 MB recommended** (room for large PDFs such as the camp folder; every other heavy
 >   operation fits into 128 MB, tested automatically)
 > - **`max_execution_time` 30 seconds** – long tasks (imports, numbers, the mail queue) work in blocks of 20 seconds
-> - **MariaDB 10.11 or MySQL 8.0** or newer with **InnoDB** (the standard of both; the installers refuse a server without it)
+> - **MariaDB 10.11 or MySQL 8.4** or newer with **InnoDB** (the standard of both; the installers refuse an older server and
+>   a server without InnoDB – [why](hosting.md#database-versions-since-0462))
 > - a **cron job – mandatory**: every 5 minutes (every minute is faster), as a command or as a web address
 > - **JavaScript** in the browser for the administration (the portal and the public forms work without)
 >
@@ -26,13 +27,19 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 
 1. Create an empty MariaDB/MySQL database in your hosting control panel.
 2. Download `installer/kasmin-setup.php` from the repository and upload it to your web space.
-3. Open it in the browser. It shows the access code location: the file `kasmin-setup-code.txt` next to the script
-   (read it via FTP). This makes sure only someone with access to the web space can install.
+3. Open it in the browser. It asks for an **access code**, which it has written into the file `kasmin-setup-code.php`
+   next to the script: read it via FTP or the file manager of your hoster. This makes sure only someone with access to
+   the web space can install. See [The access code](#the-access-code-of-the-set-up-script) below.
 4. Choose a version (the latest 10 releases are listed with date and changelog) – or, for testing only, tick
    *development mode* and choose a branch.
-5. Enter the target directory and the database data. The script downloads the package, **verifies its SHA-256
-   checksum**, unpacks it and writes the configuration file `.env`.
-6. Point the document root of your domain to the `public` folder of the target directory and open `/install`:
+5. Enter the target directory and the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL
+   8.4** or newer), downloads the package **over HTTPS only and only from the releases of Kasmin on GitHub**, **verifies
+   its SHA-256 checksum** (a package without a checksum is never installed), unpacks it and writes the configuration
+   file `.env`. At the end it shows an address like `https://camp.example.org/install?token=3f9c…` – **write it down**:
+   it contains the [one-time token](#the-one-time-token-of-install) of the next step.
+6. Point the document root of your domain to the `public` folder of the target directory (see
+   [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public) if your hoster cannot do that) and
+   open the address with the token:
    organisation name, **language** (German or English – the one language of the installation, see
    [System](system.md#language)), the [**template**](#templates) (*Children's and youth camp* or *Club without
    children*), **standard content** in this language (or none – not recommended), whether the [**accounting**](#accounting)
@@ -45,6 +52,45 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 8. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
    key*). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
    see [System → Saving the key](system.md#saving-the-key). Kasmin reminds the administrators until it is done.
+
+### The access code of the set-up script
+
+Since 0.46.2 the code is in a **PHP file** (`kasmin-setup-code.php`) that ends right at its start: when someone calls it
+in the browser, the web server runs it and shows **nothing**. Read via FTP, it looks like this:
+
+```
+<?php exit; /* Kasmin set-up – this file shows nothing in the browser. Read it via FTP.
+Access code: K7QD-M3XA-9PWR
+Wrong codes: 0 (after 5 the set-up is locked; delete this file for a new code)
+*/
+```
+
+- Upper and lower case and the dashes do not matter when you type it.
+- **After 5 wrong codes** the script is locked – for everybody, also with the right code. Delete `kasmin-setup-code.php`
+  via FTP; the next call of the script creates a new code. A right code sets the count back to 0.
+- Older versions wrote the code into `kasmin-setup-code.txt`, a file the web server delivered to anybody who asked for
+  it. The script deletes such a file when it starts.
+- *Delete this setup script afterwards* (ticked by default) deletes the script and the code file once Kasmin is unpacked.
+
+Why: the code is the only protection of the script. With it, a stranger could unpack Kasmin into a folder of your web
+space with **their own** database – an installation they control under the address of your organisation.
+
+### The one-time token of /install
+
+Between unpacking and installing, the configuration with the database access already exists. Without protection,
+anybody who finds the address `/install` in that time (scanners look for it) could create the organisation and make
+themselves the first administrator. Since 0.46.2 `/install` therefore needs a **one-time token**:
+
+| How Kasmin was unpacked | Where the token is |
+|---|---|
+| set-up script in the browser | the address shown at the end (`…/install?token=…`); also `KASMIN_INSTALL_TOKEN` in the file `.env` of the target directory (FTP) |
+| set-up script on the command line | the last line of its output; also in `.env` |
+| ZIP uploaded by hand, without the script | Kasmin writes one into `storage/app/private/install-token.txt` the first time `/install` is opened – read it via FTP or the file manager of your hoster |
+| Docker | the log of the container: `docker logs kasmin` shows `Not installed yet: open https://…/install?token=…`; or set the variable `KASMIN_INSTALL_TOKEN` yourself |
+
+Without the token, `/install` shows a page that explains where to find it, with a field to type it (answer `403`). With
+the right token the form opens; the token stays valid until the installation is done, then `/install` is closed for good
+(it only redirects to the start page) and the file `install-token.txt` is deleted. No shell is needed for any of this.
 
 ## With Docker
 
@@ -68,7 +114,10 @@ without the question (for scripts). A script without a terminal that does not pa
 disclaimer on the system page (*About Kasmin*).
 
 `php kasmin-setup.php --list` shows the releases, `--list-branches` the development builds, `--release=v0.1.0` or
-`--branch=develop` chooses one, `--source=file.zip` installs a local package (used by the CI tests).
+`--branch=develop` chooses one, `--source=file.zip` installs a local package (used by the CI tests). A local package needs
+its checksum: the file `file.zip.sha256` next to it, or `--sha256=` with a file, an `https://` address or the checksum
+itself (64 hexadecimal characters) – without one the script refuses it. The output ends with the address of `/install`
+with its [one-time token](#the-one-time-token-of-install); `kasmin:install` on the command line needs no token.
 
 Upgrades: see [upgrading.md](upgrading.md).
 

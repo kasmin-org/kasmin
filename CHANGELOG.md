@@ -6,6 +6,104 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+Security patch after the review of Kasmin against *PHP The Right Way* (findings P01–P31; this release fixes those about
+installation, hosting, logs and backups) and the test of older database servers.
+
+### Security
+
+- **Set-up script: the access code can no longer be downloaded (P01).** `kasmin-setup.php` kept its access code in
+  `kasmin-setup-code.txt` next to itself, in the web folder: anybody could fetch it and unpack Kasmin with their own
+  database under the address of the organisation. The code (now 12 characters, `XXXX-XXXX-XXXX`) is in
+  `kasmin-setup-code.php`, a PHP file that shows nothing over HTTP; an old `.txt` file is deleted. **After 5 wrong codes the
+  script is locked** (for everybody) until the file is deleted via FTP, which creates a new code.
+- **Second line of defence when the domain points to the folder of Kasmin instead of `public/` (P02).** A `.htaccess` in
+  the folder of Kasmin passes every request to `public/` and refuses hidden files such as `.env`; one in every other folder
+  (`app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`, `installer/`, `lang/`, `resources/`, `routes/`,
+  `storage/`, `vendor/`) refuses everything. They are in the package (the build fails without them), and Kasmin writes
+  missing ones whenever a new version arrives; an update replaces the one of the folder of Kasmin only while it contains the
+  line `kasmin-managed`. **System status:** *Files outside public/* fetches `.env`, `composer.json`,
+  `vendor/composer/installed.json` and a test file in `storage/` over the address of the installation (hourly) and shows an
+  **error** and a notification when one is delivered (e.g. with nginx, which ignores `.htaccess`).
+- **`/install` needs a one-time token (P03).** Between unpacking and installing, anybody who found `/install` could create
+  the organisation and make themselves the first administrator. The set-up script writes `KASMIN_INSTALL_TOKEN` into `.env`
+  and shows the address `/install?token=…`; without a configured token Kasmin writes one to
+  `storage/app/private/install-token.txt` (readable via FTP), and the container prints the address into its log. Without
+  the token `/install` answers `403` with a page that says where to find it. `kasmin:install` on the command line needs no
+  token.
+- **Set-up script: no release list in the shared temporary folder, HTTPS only, only downloads of Kasmin (P04).** The
+  list of releases (and with it the addresses of package and checksum) was cached in `/tmp`, which other customers of a
+  shared server can write to. It is now always fetched from GitHub; downloads use HTTPS only, also for every redirect; a
+  package or checksum is only taken from `https://github.com/kasmin-org/kasmin/releases/download/<tag>/`.
+- **The checksum is mandatory (P05).** The set-up script installed a release without a `.sha256` file unchecked; now it
+  refuses it (`--source` needs `<file>.sha256` next to it or `--sha256=` with a file, an address or the checksum). The
+  self-update already required it. Signed releases follow later.
+- **OPcache after an update (P06).** The update empties OPcache (`opcache_reset()`, where the hoster allows it) after the
+  files are replaced and before the migrations, so no compiled code of the old version keeps running next to the new one
+  on servers that do not check files for changes. The system status shows OPcache.
+- **Database errors are logged without the values of the query (P08).** Every `QueryException` – not only those of the
+  import – is logged with its SQLSTATE, the error of the server with every quoted value replaced by `?`, the query with its
+  placeholders and the places in Kasmin's code; never with names, e-mail addresses or dates of birth. In production the log
+  now rotates daily (14 days) at level `warning` unless `.env` says otherwise; the set-up script writes `LOG_STACK=daily`,
+  `LOG_DAILY_DAYS=14` and `LOG_LEVEL=warning`, and the system status warns about a log that grows without limit or records
+  debug messages (installations set up before: change the two lines in `.env`).
+- **Restoring a backup runs only what a backup of Kasmin contains (P10).** The restore executed every statement of the
+  uploaded file; a prepared file could run `GRANT`, `CREATE TRIGGER`, `SELECT … INTO OUTFILE` or create a table that reads
+  files of the server. Now the whole file is checked first against the statements Kasmin writes (`SET NAMES`, `SET
+  FOREIGN_KEY_CHECKS`, `SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO'`, `DROP TABLE IF EXISTS`, `CREATE TABLE` with InnoDB/MyISAM/Aria and
+  without `SELECT`, folders or connections, `INSERT INTO` with quoted values or `NULL`), read the way the server reads them
+  (no comments, no texts in double quotes, no other SQL mode); anything else stops it before anything is changed.
+  **Encrypted backups** get an HMAC-SHA256 over the file (a changed file is refused before it is decrypted) and a key by
+  PBKDF2-SHA256 with 600,000 instead of 100,000 rounds; the file starts with `KASMIN-BACKUP-2`, the rest is still an
+  OpenSSL file (`tail -c +82 … | openssl enc -d … -iter 600000`). Backups of older versions are still opened.
+- **`composer.json` names Kasmin and its licence (P11):** `kasmin-org/kasmin`, `AGPL-3.0-only` instead of the Laravel
+  skeleton under MIT, which licence and SBOM tools reported; `composer validate --strict` runs in the CI.
+- **Texts in JavaScript and translations with markup (P16).** Three confirmation dialogs put translations into JavaScript
+  with HTML escaping (an apostrophe of a translation broke them, or could inject code); they use `@js()` now. Two templates
+  printed translations unescaped; the translation is escaped now and only the bold value is markup. A test scans the
+  templates for `confirm('{{`, unescaped translations and every `{!! !!}` that was not checked.
+- **Warning when error details are on (P20).** The system status warns when `APP_DEBUG` is on in production or on an
+  address other than this computer (a copied `.env.example`): error pages would show code, queries and data of people to
+  everybody. `.env.example` names the application *Kasmin*.
+
+### Fixed
+
+- **BREAKING: MariaDB 10.11 or MySQL 8.4 or newer.** These are the oldest versions that still receive security updates
+  (MariaDB 10.6 and MySQL 8.0 no longer do), and the oldest the CI tests (every week now also MariaDB 10.11 with PHP 8.3).
+  A new installation on an older server is refused with a clear message by the set-up script `kasmin-setup.php`, `/install`
+  and `kasmin:install`; `kasmin:requirements` fails there and names the minimum in its JSON (`database`), and the
+  self-update of later versions checks it before it starts. **An existing installation on an older server keeps working**
+  and shows a warning *Version of the database server* in the system status – ask your hoster to move the database to a
+  newer server. Docs *Hosting* (new section *Database versions*), *Installation* and *System* (de/en).
+- **MariaDB before 10.10: times that changed with every update of a row.** With `explicit_defaults_for_timestamp` off
+  (the default of MariaDB before 10.10, and possible on any server by configuration) the first `TIMESTAMP` column without a
+  default of a new table silently got `DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP`. Eight columns were affected:
+  `participations.registered_at` (a place on the waiting list moved to the end whenever the participation changed),
+  `login_tokens.expires_at`, `sign_ups.expires_at`, `email_changes.expires_at`, `guest_invitations.expires_at`,
+  `public_submissions.expires_at`, `automation_approval_tokens.expires_at` (a link or code got a new expiry with every
+  failed attempt) and `invoice_reminders.sent_at`. Every connection to MariaDB or MySQL now sets
+  `explicit_defaults_for_timestamp = 1` for its session, and the migration `2027_11_30_000100` restores the intended
+  definition of these columns where they carry a default or `ON UPDATE` (it reads `information_schema`, so it changes
+  nothing on healthy servers and on SQLite).
+- **Help links to the documentation:** the website now publishes every release under its full version number
+  (`/docs/0.46.2/…`), so the links of the admin interface and the system page lead to the documentation of exactly the
+  installed version instead of the minor version (`/docs/0.46/…`, which now redirects to its newest patch). Development
+  versions keep linking to `/docs/dev/…`.
+
+### Fixed (review before the release)
+
+- **Restore: SQL could hide from the new allow list.** A text in double quotes, a comment, `SET SQL_MODE='NO_BACKSLASH_ESCAPES'`
+  or a second `ENGINE=` let a prepared file run any statement past the check (tested on MariaDB 10.11). The check now reads
+  a statement the way the server does and accepts only the SQL mode Kasmin writes; real backups of 0.46.1 and 0.46.2 still
+  restore (MariaDB 10.6, 10.11, MySQL 8.4).
+- **Root `.htaccess`: certificate renewal.** With the domain on the folder of Kasmin, the file passed the challenge that a
+  hoster puts into `.well-known/acme-challenge/` on to `public/` (404), so the HTTPS certificate would not be renewed. Files
+  that exist in `.well-known/` are delivered.
+- **Log: values with a quote.** The server repeats a value without escaping its quotes (*Duplicate entry 'o'brien@…'*); the
+  part after the quote reached the log. The values of the query are masked first.
+- **Two more texts in JavaScript attributes** (upgrade page, key form of the system page) use `@js()`; the template scan
+  covers every JavaScript attribute.
+- Docs and status text: on a database server older than MariaDB 10.11 / MySQL 8.4 the self-update refuses later versions.
+
 ## [0.46.1] - 2026-12-02
 
 ### Changed

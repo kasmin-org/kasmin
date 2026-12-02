@@ -47,7 +47,7 @@
                                 <button class="w-full rounded-lg bg-kasmin-600 px-4 py-3 font-semibold text-white">{{ __('portal.offer_accept') }}</button>
                             </form>
                             @endif
-                            <form method="post" action="{{ route('portal.child.offer', [$child->public_id, $p->id]) }}" onsubmit="return confirm('{{ __('portal.offer_decline_confirm') }}')">
+                            <form method="post" action="{{ route('portal.child.offer', [$child->public_id, $p->id]) }}" onsubmit="return confirm(@js(__('portal.offer_decline_confirm')))">
                                 @csrf<input type="hidden" name="answer" value="decline">
                                 <button class="w-full rounded-lg bg-white px-4 py-3 font-semibold ring-1 ring-kasmin-200">{{ __('portal.offer_decline') }}</button>
                             </form>
@@ -81,7 +81,7 @@
                     <summary class="cursor-pointer underline">{{ __('portal.cancel') }}</summary>
                     <div class="mt-2 rounded-lg bg-kasmin-50 p-3">
                         @foreach (\App\Support\Finance\CancellationTerms::for($p) as $term)<p class="mb-1">{{ $term }}</p>@endforeach
-                    <form method="post" action="{{ route('portal.child.cancel', [$child->public_id, $p->id]) }}" class="mt-2" onsubmit="return confirm('{{ __('portal.cancel_confirm') }}')">
+                    <form method="post" action="{{ route('portal.child.cancel', [$child->public_id, $p->id]) }}" class="mt-2" onsubmit="return confirm(@js(__('portal.cancel_confirm')))">
                         @csrf<button class="mt-2 rounded-lg bg-white px-4 py-2 font-semibold text-red-800 ring-1 ring-red-200">{{ __('portal.cancel_now') }}</button>
                     </form>
                     </div>

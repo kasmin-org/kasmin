@@ -69,9 +69,10 @@ return [
         'passphrase_hint' => 'At least 12 characters. Write it down outside of Kasmin: without it, the copies cannot be opened – also not by us.',
         'remote_off' => 'No copy outside the server: the backups are only on this server. Set it up under Settings → Organisation and invoices, or download backups regularly.',
         'remote_never' => 'Set up; the first copy is sent with the next backup.', 'remote_ok' => 'Last encrypted copy sent :time.', 'remote_failed' => 'The last copy could not be sent (:time): :error',
-        'decrypt' => 'Open an encrypted backup', 'decrypt_hint' => 'Upload a file ending in .enc; you get the database backup (.sql.gz) that can be imported, e.g. with phpMyAdmin.', 'passphrase_optional' => 'Passphrase (empty = the saved one)', 'decrypt_button' => 'Decrypt and download', 'wrong_passphrase' => 'The file could not be opened: wrong passphrase, or not an encrypted backup.',
+        'decrypt' => 'Open an encrypted backup', 'decrypt_hint' => 'Upload a file ending in .enc; you get the database backup (.sql.gz) that can be imported, e.g. with phpMyAdmin.', 'passphrase_optional' => 'Passphrase (empty = the saved one)', 'decrypt_button' => 'Decrypt and download', 'wrong_passphrase' => 'The file could not be opened: wrong passphrase, a changed or damaged file, or not an encrypted backup.',
     ],
     'restore' => [
+        'not_allowed' => 'This is not a backup of Kasmin: statement :number (":start …") is not one Kasmin writes. Nothing was changed.',
         'title' => 'Restore a backup', 'warning' => 'This replaces everything in the database with the backup: people, registrations, invoices, mails, settings. The current state is saved as a backup first. Uploaded files and the key of the installation are not part of a backup. Afterwards everybody has to log in again.',
         'from_list' => 'A backup of this server', 'or_file' => 'or a file from your computer (.sql.gz or .enc)', 'type_word' => 'To confirm, type the word :word', 'word' => 'restore', 'word_needed' => 'Please type the word :word to confirm.',
         'button' => 'Replace the database with this backup', 'refused' => 'Nothing was restored', 'done' => 'The backup was restored. The state before is saved as :backup. Please log in again.',
@@ -90,6 +91,32 @@ return [
         'memory_more' => 'Large PDFs may take 256 MB for a moment; the server allows that.', 'memory_fixed' => 'The server does not let Kasmin take more for large PDFs: a camp folder for more than about 60 people can fail – then raise memory_limit to 256M.',
     ],
     'phpinfo' => ['title' => 'PHP configuration (phpinfo)', 'intro' => 'What the server offers: versions, extensions, limits. Hosters ask for it. Keys and passwords of the installation are left out.', 'show' => 'Show / hide', 'new_tab' => 'open in a new tab'],
+    'web_protection' => [
+        'label' => 'Files outside public/',
+        'ok' => 'not delivered by the web server (checked over the address of the installation)',
+        'exposed' => 'The web server delivers files that must never be public: :files. The domain points to the folder of Kasmin instead of its folder public/, and the protection by .htaccess does not work (for example with nginx). Point the domain to the folder public/ in the control panel of your hoster now – anybody can read the key of the installation and the password of the database.',
+        'notification_title' => 'Files of Kasmin can be downloaded',
+    ],
+    'opcache' => [
+        'off' => 'off: PHP compiles every file at every request. Ask your hoster to switch it on – pages get faster.',
+        'on' => 'on, changed files are noticed after :seconds s.',
+        'no_check' => 'on, changed files are not noticed by themselves (opcache.validate_timestamps=0).',
+        'reset' => 'An update empties it.',
+        'no_reset' => 'opcache_reset() is switched off: after an update, old code may keep running until the hoster restarts PHP.',
+    ],
+    'debug' => [
+        'label' => 'Error details (APP_DEBUG)',
+        'on' => 'APP_DEBUG is switched on: an error shows its details to everybody – with the SQL and data of people. Set APP_DEBUG=false in the file .env of the installation (via FTP or the file manager of your hoster).',
+    ],
+    'log' => [
+        'label' => 'Log',
+        'single' => 'The log is one file that grows without limit (LOG_STACK=single). Set LOG_STACK=daily and LOG_DAILY_DAYS=14 in the file .env: one file per day, kept for 14 days.',
+        'level' => 'The log also records information and debug messages (LOG_LEVEL). Set LOG_LEVEL=warning in the file .env: only warnings and errors.',
+    ],
+    'database_version' => [
+        'label' => 'Version of the database server',
+        'old' => ':server is no longer supported: Kasmin needs MariaDB :mariadb or MySQL :mysql or newer. Kasmin keeps working, but older servers no longer receive security updates and newer versions of Kasmin are not tested with them; the self-update installs a newer version only once the server is new enough. Ask your hoster to move the database to a newer server.',
+    ],
     'engine' => [
         'label' => 'Storage engine of the tables', 'ok' => 'all :count tables use InnoDB', 'error' => ':count tables do not use InnoDB: :tables',
         'hint' => 'Kasmin needs InnoDB for transactions, row locks and foreign keys. With another engine (usually MyISAM, e.g. after a move to another server) numbers can be given out twice and data can get lost.',

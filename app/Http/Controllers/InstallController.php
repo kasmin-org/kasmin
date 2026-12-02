@@ -5,42 +5,56 @@ namespace App\Http\Controllers;
 use App\Support\Install\Defaults;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
+use App\Support\Install\InstallToken;
 use App\Support\Install\Requirements;
 use App\Support\System\DatabaseEngine;
+use App\Support\System\DatabaseServer;
 use App\Support\System\Disclaimer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Http\Response;
 use Illuminate\View\View;
 
 /**
- * Web installer. Only reachable while the database is empty.
+ * Web installer. Only reachable while the database is empty, and only with the one-time token (0.46.2, InstallToken):
+ * /install?token=… keeps it in the session for the form.
  */
 class InstallController extends Controller
 {
     public function __construct(private readonly Installer $installer, private readonly Requirements $requirements) {}
 
-    public function show(Request $request): View|RedirectResponse
+    public function show(Request $request): View|RedirectResponse|Response
     {
         if ($this->installer->isInstalled()) {
             return redirect('/');
         }
         $lang = $request->query('lang', EnvConfig::value('KASMIN_LOCALE')); // a container may give the language
         app()->setLocale($lang === 'en' ? 'en' : 'de');
+        if ($request->filled('token')) {
+            $request->session()->put(InstallToken::SESSION_KEY, (string) $request->query('token'));
+        }
+        if (! $this->tokenValid($request)) {
+            return $this->tokenNeeded($request);
+        }
 
         return view('install.show', [
             'checks' => $this->requirements->check(),
             'passes' => $this->requirements->passes(),
             'innodb' => app(DatabaseEngine::class)->innoDbAvailable() !== false,
+            'databaseTooOld' => app(DatabaseServer::class)->supported() === false ? $this->databaseTooOld() : null,
             'given' => EnvConfig::form(), // in a container: the KASMIN_* variables fill the form (0.39)
         ]);
     }
 
-    public function store(Request $request): View|RedirectResponse
+    public function store(Request $request): View|RedirectResponse|Response
     {
         if ($this->installer->isInstalled()) {
             return redirect('/');
         }
         app()->setLocale($request->input('locale') === 'en' ? 'en' : 'de'); // messages in the chosen language
+        if (! $this->tokenValid($request)) {
+            return $this->tokenNeeded($request);
+        }
         $data = $request->validate([
             'locale' => ['required', 'in:de,en'],
             'defaults' => ['required', 'in:yes,de,en,none'],
@@ -65,6 +79,10 @@ class InstallController extends Controller
         if (app(DatabaseEngine::class)->innoDbAvailable() === false) {
             return back()->withInput()->withErrors(['database' => __('install.innodb_missing')]);
         }
+        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer.
+        if (app(DatabaseServer::class)->supported() === false) {
+            return back()->withInput()->withErrors(['database' => $this->databaseTooOld()]);
+        }
         if (! $this->requirements->passes()) {
             return back()->withErrors(['requirements' => __('install.requirements_failed')]);
         }
@@ -72,7 +90,36 @@ class InstallController extends Controller
         $accounting = ['accounting' => ($data['accounting'] ?? 'yes') === 'yes', 'budgets' => $request->boolean('budgets'), 'cost_centers' => $request->boolean('cost_centers'), 'funds' => $request->boolean('funds')];
         $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email'], $data['template'] ?? 'camp', $accounting);
         app(Disclaimer::class)->accept('web', $data['admin_name'].' <'.mb_strtolower($data['admin_email']).'>');
+        app(InstallToken::class)->forget();
+        $request->session()->forget(InstallToken::SESSION_KEY);
 
         return view('install.done', ['version' => config('kasmin.version')]);
+    }
+
+    private function databaseTooOld(): string
+    {
+        $server = app(DatabaseServer::class)->detect();
+
+        return (string) __('install.database_too_old', ['server' => $server === null ? '?' : $server['kind'].' '.$server['version'], 'mariadb' => DatabaseServer::MIN_MARIADB, 'mysql' => DatabaseServer::MIN_MYSQL]);
+    }
+
+    /** The token of the form, or the one /install?token=… put into the session. */
+    private function tokenValid(Request $request): bool
+    {
+        $token = app(InstallToken::class);
+
+        return $token->valid((string) $request->input('token')) || $token->valid((string) $request->session()->get(InstallToken::SESSION_KEY));
+    }
+
+    private function tokenNeeded(Request $request): Response
+    {
+        $token = app(InstallToken::class);
+        $token->expected(); // creates the file the page points to, if no token is configured
+
+        return response()->view('install.token', [
+            'wrong' => $request->filled('token'),
+            'configured' => $token->configured(),
+            'file' => 'storage/app/private/install-token.txt',
+        ], 403);
     }
 }

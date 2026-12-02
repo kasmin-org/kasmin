@@ -59,6 +59,8 @@ version; everything that leads to a release gets every version:
           PHP 8.4        ✓            ✓          branches, weekly and manual runs
           PHP 8.5        ✓ coverage   ✓
           PHP 8.6        ✓            ✓
+
+  weekly  PHP 8.3     MariaDB 10.11                1 more job: the oldest supported database (0.46.2)
 ```
 
 PHP 8.6 is *experimental*: a failure there is shown in the run but does not make it fail. The coverage (and the

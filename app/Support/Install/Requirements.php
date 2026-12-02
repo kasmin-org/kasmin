@@ -3,6 +3,7 @@
 namespace App\Support\Install;
 
 use App\Support\System\DatabaseEngine;
+use App\Support\System\DatabaseServer;
 
 /**
  * Checks the server before installation.
@@ -98,9 +99,12 @@ class Requirements
     }
 
     /**
+     * What an installation needs. $databaseVersion: whether the version of MariaDB/MySQL counts (0.46.2) – it does for a
+     * new installation; an existing one only gets a warning in the system status.
+     *
      * @return list<array{label: string, ok: bool}>
      */
-    public function check(): array
+    public function check(bool $databaseVersion = true): array
     {
         $checks = [['label' => 'PHP >= '.self::MIN_PHP.' ('.PHP_VERSION.')', 'ok' => version_compare(PHP_VERSION, self::MIN_PHP, '>=')]];
         foreach (self::EXTENSIONS as $extension) {
@@ -114,12 +118,17 @@ class Requirements
         if ($innoDb !== null) {
             $checks[] = ['label' => (string) __('install.innodb'), 'ok' => $innoDb];
         }
+        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer. Not asked for SQLite or while the database cannot be reached.
+        $server = $databaseVersion ? app(DatabaseServer::class)->detect() : null;
+        if ($server !== null) {
+            $checks[] = ['label' => (string) app(DatabaseServer::class)->label(), 'ok' => DatabaseServer::isSupported($server)];
+        }
 
         return $checks;
     }
 
-    public function passes(): bool
+    public function passes(bool $databaseVersion = true): bool
     {
-        return collect($this->check())->every(fn (array $check) => $check['ok']);
+        return collect($this->check($databaseVersion))->every(fn (array $check) => $check['ok']);
     }
 }

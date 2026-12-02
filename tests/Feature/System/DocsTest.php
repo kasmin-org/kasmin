@@ -13,10 +13,16 @@ class DocsTest extends TestCase
 {
     public function test_the_version_decides_the_documentation(): void
     {
-        $this->assertSame('0.22', Docs::versionSlug('0.22.3'));
+        // The website publishes every release under its full number (docs/0.46.2/…), not per minor version.
+        $this->assertSame('0.22.3', Docs::versionSlug('0.22.3'));
+        $this->assertSame('0.46.2', Docs::versionSlug('0.46.2'));
         $this->assertSame('dev', Docs::versionSlug('0.23.0-dev'));
+        $this->assertSame('dev', Docs::versionSlug('0.46.2+feature-x.abc1234'));
         $this->assertSame('dev', Docs::versionSlug('unknown'));
         $this->assertStringEndsWith('/admin/mail/', Docs::url('admin/mail'));
+        config(['kasmin.version' => '0.46.2']);
+        $this->assertSame('https://www.kasmin.org/docs/0.46.2/admin/mail/', Docs::url('admin/mail', 'en'));
+        $this->assertSame('https://www.kasmin.org/de/docs/0.46.2/admin/mail/', Docs::url('admin/mail', 'de'));
     }
 
     public function test_every_admin_page_has_a_help_page_that_exists(): void

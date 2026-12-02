@@ -62,6 +62,10 @@ return [
             'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // 0.46.2: TIMESTAMP columns as the migrations define them on every server. Before MariaDB 10.10 (and where
+                // a hoster sets it) explicit_defaults_for_timestamp is off: the first NOT NULL TIMESTAMP of a table then
+                // silently gets DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP and changes on every update.
+                Mysql::ATTR_INIT_COMMAND => 'SET SESSION explicit_defaults_for_timestamp = 1',
             ]) : [],
         ],
 
@@ -83,6 +87,10 @@ return [
             'engine' => 'InnoDB',
             'options' => extension_loaded('pdo_mysql') ? array_filter([
                 Mysql::ATTR_SSL_CA => env('MYSQL_ATTR_SSL_CA'),
+                // 0.46.2: TIMESTAMP columns as the migrations define them on every server. Before MariaDB 10.10 (and where
+                // a hoster sets it) explicit_defaults_for_timestamp is off: the first NOT NULL TIMESTAMP of a table then
+                // silently gets DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP and changes on every update.
+                Mysql::ATTR_INIT_COMMAND => 'SET SESSION explicit_defaults_for_timestamp = 1',
             ]) : [],
         ],
 

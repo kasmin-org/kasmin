@@ -272,6 +272,10 @@ Was Kasmin dagegen tut:
   *Version des Datenbankservers – MariaDB 10.6.28 wird nicht mehr unterstützt …*. Bitten Sie Ihr Hosting, die Datenbank auf
   einen neueren Server zu verschieben (die meisten bieten MariaDB 10.11 oder 11.x); eine Sicherung von Kasmin lässt sich
   dort wiederherstellen ([Aktualisieren → Sicherung wiederherstellen](upgrading.md)).
+  **Updates halten dort an:** Das Selbst-Update prüft den Datenbankserver, den eine neuere Version braucht (ihre
+  `requirements.json`), und startet nicht – die Liste der Prüfungen zeigt z. B. *MariaDB 10.6.28 >= 10.11* als nicht
+  erfüllt –, bis die Datenbank auf einem neueren Server liegt. Das Update auf 0.46.2 selbst läuft noch (die Version davor
+  kennt die Prüfung nicht).
 
 Beispiel: Ein Hosting mit MariaDB 10.6.28 → das Setup-Skript bricht ab mit *Der Datenbankserver ist MariaDB 10.6.28. Kasmin
 braucht MariaDB 10.11 oder MySQL 8.4 oder neuer …*; mit MariaDB 10.11.9 oder MySQL 8.4.3 geht die Installation weiter.

@@ -115,7 +115,7 @@ return [
     ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
-        'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
+        'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet; das Selbst-Update installiert eine neuere Version erst, wenn der Server neu genug ist. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
     ],
     'engine' => [
         'label' => 'Speicher-Engine der Tabellen', 'ok' => 'alle :count Tabellen verwenden InnoDB', 'error' => ':count Tabellen verwenden nicht InnoDB: :tables',

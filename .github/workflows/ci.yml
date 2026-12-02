@@ -30,6 +30,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: shivammathur/setup-php@v2
         with: { php-version: "8.5", extensions: "intl, zip, gd, bcmath, pdo_mysql", coverage: none }
+      - run: composer validate --strict
       - run: composer install --no-interaction --prefer-dist
       - run: vendor/bin/pint --test
       - run: vendor/bin/phpstan analyse --no-progress --memory-limit=1G

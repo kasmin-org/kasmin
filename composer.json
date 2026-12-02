@@ -1,10 +1,17 @@
 {
     "$schema": "https://getcomposer.org/schema.json",
-    "name": "laravel/laravel",
+    "name": "kasmin-org/kasmin",
     "type": "project",
-    "description": "The skeleton application for the Laravel framework.",
-    "keywords": ["laravel", "framework"],
-    "license": "MIT",
+    "description": "Kasmin (Kids' Summer camp Admin): open-source camp and family management for clubs and associations.",
+    "keywords": ["camp", "club", "association", "membership", "registration", "invoices", "accounting", "laravel"],
+    "license": "AGPL-3.0-only",
+    "homepage": "https://www.kasmin.org",
+    "support": {
+        "issues": "https://github.com/kasmin-org/kasmin/issues",
+        "source": "https://github.com/kasmin-org/kasmin",
+        "docs": "https://www.kasmin.org/docs/",
+        "security": "https://github.com/kasmin-org/kasmin/security/policy"
+    },
     "require": {
         "php": "^8.3",
         "barryvdh/laravel-dompdf": "^3.1",
@@ -88,7 +95,6 @@
         "preferred-install": "dist",
         "sort-packages": true,
         "allow-plugins": {
-            "pestphp/pest-plugin": true,
             "php-http/discovery": true
         },
         "platform": {

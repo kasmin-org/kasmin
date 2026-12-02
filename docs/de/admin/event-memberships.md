@@ -36,8 +36,9 @@ angenommen            ersten Rate             der Veranstaltung         der Vera
 | Auf der **Warteliste**, ein **Angebot**, eine offene **Anfrage** | noch keine – sie entsteht, wenn der Platz genommen oder die Anfrage bestätigt wird |
 | **Storno vor** dem ersten Tag | wird **gelöscht** (sie galt nie) |
 | **Storno am oder nach** dem ersten Tag | **endet am Storno-Tag** |
-| Die Veranstaltung wird **verschoben** | wandert mit (erster und letzter Tag) |
-| Die Person wird **vor** der Veranstaltung Mitglied einer Jahresart | wird gelöscht: Ein Mitglied braucht keine |
+| Die Veranstaltung wird **verschoben** | wandert mit (erster und letzter Tag); ist die Person am neuen ersten Tag Mitglied und hat die Veranstaltung nicht begonnen, wird sie gelöscht |
+| Die Person wird **vor** der Veranstaltung Mitglied einer Jahresart (am oder vor ihrem ersten Tag) | wird gelöscht: Ein Mitglied braucht keine |
+| Die Person wird **während** der Veranstaltung Mitglied einer Jahresart (sie hat begonnen) | endet am Tag vor dem Beginn der Jahres-Mitgliedschaft – ein [Wechsel der Art](memberships.md#ein-wechsel-der-art) |
 | Die Rolle bekommt eine andere Art oder keine | folgt bei jeder Anmeldung der Rolle |
 | Die Person kommt zu **einer weiteren Veranstaltung** | bekommt eine weitere Mitgliedschaft: Jede Veranstaltung macht ihre eigene (mit eigenem Beitrag) |
 
@@ -48,9 +49,26 @@ ein Kalenderjahr).
 
 Mitgliedschaften für die Dauer einer Veranstaltung kommen **nie** in den Jahreslauf der Mitgliedsbeiträge, schulden **keine
 Beitrittsgebühr** (die Art hat keine) und zählen **nicht** als *erste Jahres-Mitgliedschaft* für eine automatische Mitgliedsnummer (wohl aber bei der Einstellung
-*erster Mitgliedschaft, auch für die Dauer einer Veranstaltung*, siehe [Stammdatenfelder](person-fields.md)). Zwei
-Mitgliedschaften derselben Art überschneiden sich nie: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine
-Mitgliedschaft (und zahlt den Beitrag jeder Veranstaltung).
+*erster Mitgliedschaft, auch für die Dauer einer Veranstaltung*, siehe [Stammdatenfelder](person-fields.md)).
+
+**Eine Mitgliedschaft zur selben Zeit.** Eine Person hat an jedem Tag höchstens eine Mitgliedschaft, gleich welcher Art (siehe
+[Mitgliedschaften](memberships.md#eine-mitgliedschaft-zur-selben-zeit)). Eine Mitgliedschaft für die Dauer einer Veranstaltung
+entsteht daher **nicht an Tagen, die eine andere Mitgliedschaft abdeckt** – einer Jahresart oder einer anderen Veranstaltung, auch
+einer anderen Art: Wer an denselben Tagen bei zwei Veranstaltungen ist, bekommt eine Mitgliedschaft (und zahlt den Beitrag jeder
+Veranstaltung). Ein Beispiel mit Zahlen:
+
+```text
+Robin, kein Mitglied; zwei Veranstaltungen mit Mitgliedschaft für ihre Dauer
+  Visionssuche  2027-06-10 – 2027-06-13   Art „Außerordentlich (Veranst.)" → Mitgliedschaft 2027-06-10 – 2027-06-13, Beitrag 5,00
+  Kurs          2027-06-12 – 2027-06-14   Art „Kursgast (Veranst.)"        → keine Mitgliedschaft (12. und 13. Juni abgedeckt), Beitrag 3,00
+Robin wird Mitglied ab 2027-06-12 (während der Visionssuche, die begonnen hat)
+                                                                           → die Mitgliedschaft der Veranstaltung endet am 2027-06-11
+```
+
+Eine Veranstaltung, die über eine Jahres-Mitgliedschaft verschoben wird, die in ihrer Mitte beginnt, behält ihre Mitgliedschaft
+für die Dauer: Eine solche Überschneidung zeigt der Systemstatus
+([Gleichzeitige Mitgliedschaften](memberships.md#gleichzeitige-mitgliedschaften-aus-älteren-versionen)); sie wird von Hand
+korrigiert.
 
 ## Der Beitrag auf der Rechnung
 

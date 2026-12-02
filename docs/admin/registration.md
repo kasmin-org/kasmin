@@ -27,7 +27,7 @@ published form, the old one keeps forwarding to it; still change the links on yo
 | Kind | After the confirmation |
 |---|---|
 | Register for an event | the person is registered in the chosen role (age rule, places and waitlist apply) |
-| Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once |
+| Application | waits under *Events → Forms → Submissions*; after approval: membership, group and welcome mail. Without approval it is done at once. Who has a running or later yearly membership (of any type) gets no new one: a form never changes the type of a member ([Memberships](memberships.md#everywhere-the-same)) |
 | Newsletter | the person is subscribed to the newsletter (only while the newsletter is on, see [Newsletter](newsletter.md)), optionally a group |
 | Sign-up (family account) | a legal guardian signs up (name, e-mail, consent); after the confirmation the person exists with this address as its confirmed login address and is logged in, optionally in a group. Children are added in the portal |
 

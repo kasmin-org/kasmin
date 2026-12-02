@@ -34,8 +34,9 @@ accepted              first instalment        of the event              of the e
 | On the **waitlist**, an **offer**, an open **request** | none yet – it comes when the place is taken or the request confirmed |
 | **Cancelled before** the first day | is **deleted** (it never applied) |
 | **Cancelled on or after** the first day | **ends on the day of the cancellation** |
-| The event is **moved** | moves with it (first and last day) |
-| The person becomes a member of a yearly type **before** the event | is deleted: a member needs none |
+| The event is **moved** | moves with it (first and last day); if the person is a member on the new first day and the event has not begun, it is deleted |
+| The person becomes a member of a yearly type **before** the event (on or before its first day) | is deleted: a member needs none |
+| The person becomes a member of a yearly type **during** the event (it has begun) | ends the day before the yearly membership begins – a [change of the type](memberships.md#a-change-of-the-type) |
 | The role gets another type, or none | follows for every registration of the role |
 | The person comes to **another event** | gets another membership: every event makes its own (and its own fee) |
 
@@ -45,8 +46,24 @@ from registrations (an application form and the import of people take types for 
 
 Memberships for the duration of an event are **never** part of the yearly run of the membership fees, owe **no joining fee**
 (the type has none) and do **not** count as the *first yearly membership* for an automatic member number (they do with the setting *first
-membership, also for the duration of an event*, see [Custom fields](person-fields.md)). Two memberships of the same
-type never overlap: somebody at two events on the same days gets one membership (and pays the fee of each event).
+membership, also for the duration of an event*, see [Custom fields](person-fields.md)).
+
+**One membership at a time.** A person has at most one membership on any day, whatever its type (see
+[Memberships](memberships.md#one-membership-at-a-time)). A membership for the duration of an event is therefore **not made on
+days another membership covers** – of a yearly type or for another event, also of another type: somebody at two events on the
+same days gets one membership (and pays the fee of each event). Example with numbers:
+
+```text
+Robin, no member; two events with a membership for their duration
+  Vision quest  2027-06-10 – 2027-06-13   type "Extraordinary (event)"  → membership 2027-06-10 – 2027-06-13, fee 5.00
+  Course        2027-06-12 – 2027-06-14   type "Course guest (event)"   → no membership (12 and 13 June are covered), fee 3.00
+Robin becomes a Member from 2027-06-12 (during the vision quest, which has begun)
+                                                                        → the event membership ends on 2027-06-11
+```
+
+An event moved over a yearly membership that begins in its middle keeps its membership for the duration: such an overlap is
+listed on the system status page ([Memberships at the same time](memberships.md#memberships-at-the-same-time-from-older-versions))
+and is corrected by hand.
 
 ## The fee on the invoice
 

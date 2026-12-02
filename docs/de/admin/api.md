@@ -185,8 +185,10 @@ Scopes `people:read` / `people:write`.
 - Mitgliedschaften einer Person: `GET|POST /people/{id}/memberships` (`type` = ID oder Name einer Mitgliedsart, `starts_on`,
   `ends_on`, `joining_fee`, `joining_fee_installments`; die Antwort hat `status` `running`, `future` oder `ended`),
   `PATCH /people/{id}/memberships/{number}` mit `ends_on` beendet eine Mitgliedschaft (`null` lässt sie wieder laufen),
-  `starts_on` korrigiert den ersten Tag, `DELETE /people/{id}/memberships/{number}` löscht eine irrtümlich eingetragene. Zwei
-  Mitgliedschaften derselben Art überschneiden sich nie (422). `POST /memberships/end` (`people`, `ends_on`, optional `type`)
+  `starts_on` korrigiert den ersten Tag, `DELETE /people/{id}/memberships/{number}` löscht eine irrtümlich eingetragene. Eine Person hat
+  an jedem Tag höchstens eine Mitgliedschaft: `POST` mit einer Mitgliedschaft einer anderen Art, die an `starts_on` läuft, beendet
+  diese am Tag davor (Wechsel der Art, in der Antwort gelistet); dieselbe Art noch einmal, eine Mitgliedschaft, die an oder nach
+  `starts_on` beginnt, oder ein `PATCH`, der eine andere Mitgliedschaft überschneiden würde, antwortet 422 (Feld `type`). `POST /memberships/end` (`people`, `ends_on`, optional `type`)
   beendet die Mitgliedschaften mehrerer Personen zu einem Tag. Siehe [Mitgliedschaften](memberships.md).
 - Mitgliedsarten: `GET|POST /membership-types`, `PATCH /membership-types/{type}` (`{type}` = ID oder Name; `name`,
   eindeutig, `pays_fee`, `fee`, `revenue_account` und `cost_center`: worauf der Beitrag in der

@@ -160,6 +160,8 @@ hat genau eine).
 
 ## Portal: Meine Daten
 
+> Für die Personen selbst: [Portal → Meine Daten](../portal/my-data.md), [Kinder](../portal/children.md) und [Notfallkontakte](../portal/emergency-contacts.md).
+
 Erziehungsberechtigte ändern Telefonnummern, E-Mail-Adressen, ihre eigene Adresse und die ihrer Kinder und die Notfallkontakte –
 ihre eigenen und die jedes Kindes – selbst; wer das Thema
 *Geänderte Angaben* abonniert hat, wird benachrichtigt. Eine neue E-Mail-Adresse zählt, nachdem sie mit einem Link bestätigt wurde (24 Stunden); alle anderen

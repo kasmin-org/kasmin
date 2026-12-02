@@ -407,6 +407,8 @@ letzte Anmeldung, zweiter Faktor, Sperre mit Begründung, frühe Anmeldung).
 
 ## Das Portal für alle, die sich anmelden dürfen
 
+> Wie das Portal für die Menschen aussieht, die es verwenden, Seite für Seite: das [Portal-Handbuch](../portal/overview.md) (Anmeldung: [Anmelden](../portal/login.md)).
+
 Wer sich anmelden darf, sieht im Portal:
 
 - die **eigenen Daten** (*Meine Daten*): Name, Adresse, E-Mail-Adressen und Telefonnummern, Geräte;

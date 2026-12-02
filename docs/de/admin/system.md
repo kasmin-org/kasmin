@@ -37,8 +37,17 @@ zu zwei Stunden früher oder später ablaufen.
   ob er vorhanden ist (die ganze Liste: [Hosting](hosting.md#was-der-server-bieten-muss))
 - den Speicher, den PHP verwenden darf: eine **Warnung unter 128 MB**; ab 128 MB in Ordnung, mit **256 MB empfohlen**, bis sie
   erreicht sind, und ob der Server Kasmin für große PDFs 256 MB belegen lässt (siehe [Hosting](hosting.md#warum-128-mb-und-30-sekunden-reichen))
+- **Lagermappe** (seit 0.48): verfügbar, oder eine **Warnung**, wenn der Speicher von PHP unter den nötigen 256 MB bleibt –
+  dann ist ihr Knopf ausgegraut (siehe [Hosting → Die Lagermappe braucht 256 MB](hosting.md#die-lagermappe-braucht-256-mb))
 - ob der Cronjob läuft (letzter Lauf des Schedulers; ein **Fehler nach 15 Minuten** ohne Lauf, siehe
   [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich))
+- **das Zeitbudget des Cronjobs** (seit 0.48), als Zeile der Prüfungen und als Abschnitt **Cronjob: Zeitbudget je Aufruf**:
+  woher das Budget kommt („Hoster bricht nach 33 s ab → Budget 29 s“, „kein Abbruch bis zur Obergrenze gemessen – Cron läuft
+  alle 5 Min., deshalb endet ein Lauf nach 240 s“ oder der Startwert von 25 s), wann gemessen wurde, der Abstand der Aufrufe und
+  die Obergrenze, `max_execution_time`, wie der Cron-Aufruf es sieht, ob die Aufgaben als eigene PHP-Befehle oder im Aufruf
+  selbst laufen (ohne `proc_open()`), die letzten zehn Messungen und der Knopf **Jetzt messen**: Der nächste Aufruf des Cronjobs
+  misst, auch wenn Mails oder Importe warten. Der Knopf steht im Audit-Log, wie jede Änderung des Budgets. Wie die Messung
+  geht: [Hosting → Wie Kasmin das Budget misst](hosting.md#wie-kasmin-das-budget-misst)
 - alte Mails, die in der Warteschlange warten
 - Datenbank: Produkt und Version des Servers (zum Beispiel „MariaDB 11.4“) und die Schemaversion; ein **Fehler** (rot, seit
   0.47.2; vorher eine Warnung) bei einem Server älter als MariaDB 10.11 oder MySQL 8.4, mit einer Systembenachrichtigung an

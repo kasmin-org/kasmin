@@ -13,14 +13,17 @@ keine Bedingung.
 > **Mindestanforderungen**
 >
 > - **PHP 8.3** oder neuer (8.3–8.6; 8.6 ist noch experimentell) mit den üblichen Erweiterungen
-> - **`memory_limit` 128 MB** – **256 MB empfohlen** (Platz für große PDFs wie die Lagermappe; jeder andere schwere Vorgang
->   passt in 128 MB, automatisch getestet)
+> - **`memory_limit` 128 MB** – **256 MB empfohlen**; die **Lagermappe braucht 256 MB** (die einzige Ausnahme: die
+>   mitgelieferte `public/.user.ini` verlangt sie; ohne sie ist nur die Lagermappe ausgegraut); jeder andere schwere Vorgang
+>   passt in 128 MB, automatisch getestet
 > - **`max_execution_time` 30 Sekunden** – lange Aufgaben (Importe, Nummern, die Mail-Warteschlange) arbeiten in Blöcken zu
 >   20 Sekunden
 > - **MariaDB 10.11 oder MySQL 8.4** oder neuer mit **InnoDB** (der Standard beider; die Installer lehnen einen älteren
 >   Server und einen Server ohne InnoDB ab – [warum](hosting.md#datenbank-versionen-seit-0462))
-> - ein **Cronjob – Pflicht**: alle 5 Minuten (jede Minute ist schneller), als Befehl oder als Webadresse
-> - **JavaScript** im Browser für die Verwaltung (das Portal und die öffentlichen Formulare funktionieren ohne)
+> - ein **Cronjob – Pflicht**: alle 5 Minuten (jede Minute ist schneller), als Befehl oder als Webadresse; ohne ihn verlässt
+>   keine Mail Kasmin ([was ausfällt](hosting.md#ohne-cronjob-funktioniert-kasmin-nicht))
+> - **JavaScript** im Browser für die Verwaltung, und im Portal und in öffentlichen Formularen für die Selbstregistrierung,
+>   E-Mail-Felder und einige Feldarten ([welche](hosting.md#javascript)); der Rest des Portals geht ohne
 >
 > Warum, mit gemessenen Zahlen, und die ganze Liste der Erweiterungen: [Hosting](hosting.md#was-der-server-bieten-muss); das
 > Skript zur Einrichtung prüft sie, bevor es beginnt, der Systemstatus danach.

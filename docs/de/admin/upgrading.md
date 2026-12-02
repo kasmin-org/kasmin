@@ -34,6 +34,14 @@ für **neue Installationen jetzt 05:00**; eine bestehende Installation behält i
 gewählt) – ändern lässt sie sich unter *Globale Einstellungen → Automatische Updates*. Ein alter Datenbankserver ist jetzt ein
 roter Fehler mit Benachrichtigung ([Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)).
 
+**Upgrade auf 0.48.** Nichts zu tun – der Cronjob bleibt, wie er ist (`php artisan schedule:run` oder die Webadresse). Seine
+Aufgaben teilen sich jetzt ein Zeitbudget je Aufruf, das Kasmin einmal täglich bei Ihrem Hoster misst; bis zur ersten Messung
+(nach einigen Aufrufen) ist das Budget 25 Sekunden ([Hosting → Der Cronjob](hosting.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)).
+Ohne `proc_open()` laufen die Aufgaben jetzt im Aufruf selbst statt gar nicht. Das Paket bringt `public/.user.ini` mit
+(`memory_limit = 256M`, für die Lagermappe; [warum](hosting.md#die-lagermappe-braucht-256-mb)) – PHP bemerkt sie unter Umständen
+erst nach bis zu 5 Minuten. Eine Installation, die nie eine Uhrzeit für das automatische Update gewählt hat, wechselt von 04:00
+auf **05:00** (eine gewählte Uhrzeit bleibt).
+
 **Upgrade auf 0.46.2: Sicherheits-Patch.** Im Browser ist außer *Jetzt aktualisieren* nichts zu tun. Was sich für eine
 bestehende Installation ändert:
 

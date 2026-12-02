@@ -37,13 +37,31 @@ Import 2,000 rows ─▶ request 1: rows    1–425  (20 s)  "425 of 2,000 rows 
 ```
 
 - **Keep the page open** and the import is done quickly (2,000 people: about 2 minutes). The page shows how far it is.
-- **Closed the page?** The cron job goes on with it – one block of about 20 seconds per run: with a cron job every 5 minutes
-  about 25 minutes for the rest of 2,000 people, every minute about 5. *Import → Imports* shows *Running* and
+- **Closed the page?** The cron job goes on with it – as long as the budget of a call lasts (since 0.48 shared with the other
+  tasks of the call and measured at the hoster; 25 s until then, see [Hosting](hosting.md#one-call-one-time-budget-for-all-tasks-since-048)):
+  with a cron job every 5 minutes about 20 minutes for the rest of 2,000 people, every minute about 4. *Import → Imports* shows *Running* and
   "1,250 of 2,000 rows imported".
 - **The rows wait encrypted** in the import while it runs (the encryption of confidential data) and are deleted with the
   last block. Before 0.45 they were only in the cache of the wizard.
 - **Roll back** works also while an import runs, and for an import that stopped with an error (*Failed*, the error is
   shown in the list): what it imported is removed, the rest is not imported any more.
+- **Roll back after a long import overwrites changes made between the blocks** (decided in 0.48, review 0.45 / 7A). The
+  rollback refuses when a person was changed *after the import* – it compares with the end of the import, not with each
+  block. If somebody changes a person that the import created or updated while later blocks still run (the cron job imports
+  for 20 minutes with the page closed), a rollback afterwards restores what the person had before the import, and that change
+  is lost without a question. Example: the import updates Kim's phone number in block 3 at 10:02; at 10:05 a colleague corrects
+  Kim's address; the import ends at 10:20; a rollback at 10:30 brings back the old phone number **and** the old address. So:
+  roll back soon, or wait with changes until the import is done (*Import → Imports* shows *Running*).
+- **One import at a time** (since 0.48, review 0.45 / 14B): while an import of people runs, the import page shows
+  **"An import is running (block 2 of 80)"** with its progress instead of the form, and asks again every 5 seconds; the form
+  comes back when it is done. REST and MCP refuse a second `POST /imports/people` (`import_people`) with **409** and
+  `"error": "import_running"`, the number of the running import and how far it is (`block`, `blocks`, `done`, `rows`); the
+  command line refuses as well. Two imports would change the same people block by block in turns. `POST /people` (one person)
+  is not an import of many and still works.
+- **A deadlock of the database is tried again** (since 0.48, review 0.45 / 11B): when MariaDB/MySQL stops a block because
+  another request locked the same rows at that moment (*deadlock*, or *lock wait timeout*), the block is rolled back and started
+  again – up to **three times**, after 0.2, 0.4 and 0.6 seconds. Only a fourth failure ends the import as *Failed*. Other errors
+  of the database end it at once, as before.
 - **Every block runs with the rights of who started the import** – the person on the import page, or the token of REST and
   MCP – also the blocks the cron job imports. A custom field you may not change stays refused in every row. If that person
   may not change people any more (or the token is revoked or expired), the import stops as *Failed*.

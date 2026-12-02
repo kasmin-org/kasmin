@@ -366,6 +366,11 @@ Scopes `events:read` / `events:write`.
   in `sections`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (oder `xlsx`, `csv`) – die Liste als Datei, mit denselben Auswahlen (auch
   `role` als ID oder Name); im Protokoll als `list.exported`.
+- `GET /events/{id}/camp-folder` (seit 0.48; `events:read` und `health:read`) – die Lagermappe als PDF, eine Seite je
+  Teilnehmer:in; `?person=<id>` nur die Seite dieser Person. Im Protokoll als `camp_folder.exported`. Das ganze Lager braucht
+  256 MB PHP-Speicher: Wo der Server sie nicht geben kann, `503` mit `"error": "memory_limit"`, `"memory_limit_mb"`,
+  `"needed_mb": 256` und `"docs"` ([warum](hosting.md#die-lagermappe-braucht-256-mb)). Nicht über MCP (ein PDF mit
+  Gesundheitsdaten; die Zeilen stehen in den vertraulichen Listen).
 
 ### Gruppen
 
@@ -831,6 +836,10 @@ Lesen mit `audit:read`, Anonymisieren mit dem eigenen Scope `privacy:write`.
   verschlüsselt im Import und werden mit dem letzten Block gelöscht. Jeder Block – auch mit `continue` von einem anderen Token
   oder mit dem Cronjob – läuft mit den Rechten des Tokens, der den Import gestartet hat (seine Scopes entscheiden, welche
   Stammdatenfelder er ändern darf); ein widerrufener oder abgelaufener Token beendet den Import (`"failed"`).
+  **Ein Import nach dem anderen (0.48):** Solange ein Import von Personen läuft, antwortet `POST /imports/people` mit `409`,
+  `"error": "import_running"`, einer Meldung und `data` = `batch`, `status`, `block`, `blocks`, `done`, `rows` des laufenden;
+  MCP (`import_people`) gibt dieselbe Antwort weiter. Ein Block, der auf einen Deadlock oder einen Lock wait timeout der
+  Datenbank trifft, wird bis zu dreimal neu gestartet, bevor der Import scheitert.
 - `POST /person-fields/{id}/numbers` vergibt so viele Nummern, wie in die Zeitgrenze der Anfrage passen; `remaining` > 0:
   den Rest vergibt der Cronjob in den nächsten Minuten (oder noch einmal aufrufen). Seit 0.45 in Blöcken zu 100 Personen:
   4.000 Nummern etwa 9 s.

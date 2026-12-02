@@ -40,6 +40,11 @@ return [
     'other_switch' => 'Log in here in this browser instead',
     'other_back' => 'Stay logged in as :current',
     'switched' => ':current was logged out; :owner is now logged in.',
+    'sign_up_code_title' => 'Please confirm your e-mail address',
+    'sign_up_code_intro' => 'We have sent you an e-mail. You have to :either click the link in the e-mail :or enter the code here.',
+    'sign_up_either' => 'either', 'sign_up_or' => 'OR',
+    'sign_up_code_browser' => 'The code only works in this browser. If the address is already known to us, you get a login link with a code instead – it works here too.',
+    'other_intro_sign_up' => 'This confirmation belongs to :owner; :current is logged in in this browser. The e-mail address is confirmed.',
     'tf_title' => 'Second factor',
     'tf_setup' => 'Your role requires a second factor. Scan the QR code with an authenticator app and enter the code it shows.',
     'tf_challenge' => 'Enter the code from your authenticator app.',
@@ -55,5 +60,5 @@ return [
     'step_up_intro' => 'You came in through a link in an e-mail. For this page we need a fresh confirmation: we send a new link and a code to your own e-mail address.',
     'step_up_button' => 'Send the confirmation',
     'step_up_back' => 'Back to the portal',
-    'methods' => ['magic_link' => 'Login link', 'code' => 'Code from the e-mail', 'mail_link' => 'Link in an e-mail (limited access)', 'cli_link' => 'Link created on the server'],
+    'methods' => ['magic_link' => 'Login link', 'code' => 'Code from the e-mail', 'mail_link' => 'Link in an e-mail (limited access)', 'cli_link' => 'Link created on the server', 'sign_up_link' => 'Confirmation link of the sign-up', 'sign_up_code' => 'Code of the sign-up'],
 ];

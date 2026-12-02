@@ -47,9 +47,10 @@ class PortalRegistrationTest extends TestCase
         });
         $this->get('/register/confirm/'.$token)->assertOk();
         $this->assertSame($people, Person::query()->count(), 'opening the link (mail scanners) confirms nothing');
-        $login = $this->post('/register/confirm/'.$token)->assertRedirect()->headers->get('Location');
-        $this->assertStringContainsString('/login/link/', (string) $login);
+        $this->post('/register/confirm/'.$token)->assertRedirect(route('portal')); // confirmed and logged in (02b)
         $person = self::loginOf('robin@example.org');
+        $this->assertAuthenticatedAs($person);
+        auth()->logout();
         $this->assertSame(['Robin', 'Example'], [$person->first_name, $person->last_name]);
         $this->assertSame(0, $person->wards()->count(), 'children are added later in the portal');
         $this->assertSame(0, $person->guardians()->count());

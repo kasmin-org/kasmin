@@ -3,7 +3,7 @@
 @section('content')
     {{-- 02b: a login link opened where somebody else is logged in. Showing this page uses nothing (GET). --}}
     <h1 class="mb-2 text-2xl font-semibold">{{ __('auth_link.other_title') }}</h1>
-    <p class="mb-6 text-kasmin-700" data-link-owner>{{ __('auth_link.other_intro', ['owner' => $owner, 'current' => $current]) }}</p>
+    <p class="mb-6 text-kasmin-700" data-link-owner>{{ __($intro ?? 'auth_link.other_intro', ['owner' => $owner, 'current' => $current]) }}</p>
 
     @if ($code !== null)
         <section class="mb-6" aria-labelledby="other-code">

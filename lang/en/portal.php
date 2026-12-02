@@ -3,6 +3,9 @@
 return [
     'mail_address_subject' => 'Please confirm your new address – :organisation', 'mail_address_text' => 'Hello :name, please confirm that this is your new e-mail address.', 'mail_address_note' => 'The link is valid for 24 hours. If this was not you, ignore this mail; nothing changes.',
     'mail_address_changed_subject' => 'Your e-mail address was changed – :organisation', 'mail_address_changed_text' => 'Hello :name, an e-mail address of your account was changed or added.', 'mail_address_changed_note' => 'If this was not you, please contact the organisation at once.',
+    'mail_sign_up_subject_code' => 'Confirmation code :code and confirmation link for :host',
+    'mail_sign_up_code_label' => 'Your confirmation code',
+    'mail_sign_up_code_where' => 'Either click the link above OR enter the code on the page "Enter code" in the same browser in which you signed up. The code does not work in another browser – the link works in every browser.',
     'mail_sign_up_subject' => 'Please confirm your registration – :organisation', 'mail_sign_up_text' => 'Hello :name, please confirm your registration.', 'mail_sign_up_note' => 'The link is valid for :days days. If this was not you, ignore this mail; nothing is stored then.',
     'profile' => 'My data', 'saved' => 'Saved.', 'email_sent' => 'We have sent a link to the new address. It counts after you have confirmed it.', 'email_needed' => 'This address is needed for the login or is the only one.', 'notify_profile' => 'Contact data changed: :name',
     'confirm_address' => 'Confirm your address', 'address_confirmed' => 'Your address is confirmed.', 'new_email' => 'New e-mail address', 'change' => 'Change', 'remove' => 'Remove', 'add_email' => 'Add an e-mail address', 'add_phone' => 'Another phone number', 'email_hint' => 'A new address has to be confirmed with a link. Your other addresses are told about the change.',

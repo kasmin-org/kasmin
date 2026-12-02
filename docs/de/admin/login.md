@@ -117,6 +117,8 @@ Die Anmeldemail enthält einen Link und einen Code:
 - **Mails, die kein Browser angefordert hat, enthalten nur den Link**, keinen Code: ein Anmeldelink, den die Verwaltung schickt
   (*Anmeldelink senden*), die erste Anmeldung eines Kindes, die Erziehungsberechtigte einrichten, eine Registrierung über die API,
   Links, die am Server erzeugt werden. Ihr Betreff lautet *Anmelde-Link für demo.example.org*.
+- **Die Bestätigungsmail einer Registrierung** funktioniert genauso (Code im Betreff, nur im Browser der Registrierung; der Link
+  überall), und die Bestätigung meldet die Person an ([Registrierung](registration.md#eine-registrierung-bestätigen-familienkonto)).
 - **REST-API und MCP** melden sich mit API-Tokens an, nie mit Codes: Für sie ändert sich nichts. Eine öffentliche Registrierung über
   die API für eine Adresse, mit der sich schon jemand anmeldet, schickt die Anmeldemail nur mit dem Link.
 - **Beim Update** auf 02b: Codes aus Mails, die vorher verschickt wurden, gelten für ihre letzten Minuten wie bisher (sie sind an

@@ -70,9 +70,15 @@ class LoginLinks
     }
 
     /** The code of a login link: derived from the link with the key of the installation (so knowing the code gives no link). */
-    public static function codeOf(#[\SensitiveParameter] string $token): string
+    public static function codeOf(#[\SensitiveParameter] string $token, string $kind = 'login'): string
     {
-        return Base32H::fromBytes(hash_hmac('sha256', 'login-code|'.$token, (string) config('app.key'), true), self::CODE_LENGTH);
+        return Base32H::fromBytes(hash_hmac('sha256', $kind.'-code|'.$token, (string) config('app.key'), true), self::CODE_LENGTH);
+    }
+
+    /** The hash of a browser secret as the tokens keep it. */
+    public static function browserHash(#[\SensitiveParameter] string $browser): string
+    {
+        return hash('sha256', $browser);
     }
 
     /** The column for the binding exists (it is added by an upgrade; until then codes work in every browser, as before). */
@@ -83,14 +89,16 @@ class LoginLinks
 
     /**
      * A link for the person, and a code if a browser asked for it ($browser: its secret, see browser()). $sentTo is the
-     * address of a login mail: a login with it confirms the address.
+     * address of a login mail: a login with it confirms the address. $browserHash instead of $browser: the hash of the secret
+     * of a browser that asked earlier (a confirmed sign-up, 02b).
      *
      * @return array{token: string, code: string|null, model: LoginToken}
      */
-    public function issue(Person $person, string $purpose = 'login', string $scope = 'full', ?int $minutes = null, ?int $eventId = null, ?string $sentTo = null, #[\SensitiveParameter] ?string $browser = null): array
+    public function issue(Person $person, string $purpose = 'login', string $scope = 'full', ?int $minutes = null, ?int $eventId = null, ?string $sentTo = null, #[\SensitiveParameter] ?string $browser = null, ?string $browserHash = null): array
     {
         $token = Str::random(48);
-        $code = $purpose === 'login' && $browser !== null ? self::codeOf($token) : null;
+        $browserHash ??= $browser !== null ? self::browserHash($browser) : null;
+        $code = $purpose === 'login' && $browserHash !== null ? self::codeOf($token) : null;
         $bound = $code !== null && ! LegacyLogins::active() && self::bindable();
         $minutes ??= $purpose === 'mail_link' ? self::MAIL_LINK_DAYS * 24 * 60 : self::LINK_MINUTES;
         [$column, $owner] = $this->owner($person);
@@ -104,7 +112,7 @@ class LoginLinks
             $column => $owner,
             'token_hash' => hash('sha256', $token),
             'code_hash' => $code !== null ? hash('sha256', $person->id.'|'.$code) : null,
-            'browser_hash' => $bound ? hash('sha256', (string) $browser) : null,
+            'browser_hash' => $bound ? $browserHash : null,
             'purpose' => $purpose,
             'scope' => $scope,
             'sent_to' => $column === 'person_id' && $sentTo !== null ? Str::lower(trim($sentTo)) : null,
@@ -227,7 +235,7 @@ class LoginLinks
             // The right code in another browser: refused, but not counted as a guess (it was not one). The code of a token
             // from before the upgrade has no binding and works anywhere for its last minutes.
             $bound = $model->getAttribute('browser_hash');
-            if (is_string($bound) && ! hash_equals($bound, hash('sha256', (string) $browser))) {
+            if (is_string($bound) && ! hash_equals($bound, self::browserHash((string) $browser))) {
                 $this->refusal = 'other_browser';
 
                 return null;

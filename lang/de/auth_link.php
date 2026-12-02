@@ -40,6 +40,11 @@ return [
     'other_switch' => 'Stattdessen hier in diesem Browser anmelden',
     'other_back' => 'Als :current angemeldet bleiben',
     'switched' => ':current wurde abgemeldet; jetzt ist :owner angemeldet.',
+    'sign_up_code_title' => 'Bitte bestätigen Sie Ihre E-Mail-Adresse',
+    'sign_up_code_intro' => 'Wir haben Ihnen eine E-Mail geschickt. Sie müssen :either auf den Link in der E-Mail klicken :or den Code hier eingeben.',
+    'sign_up_either' => 'entweder', 'sign_up_or' => 'ODER',
+    'sign_up_code_browser' => 'Der Code gilt nur in diesem Browser. Ist die Adresse schon bei uns bekannt, bekommen Sie stattdessen einen Anmeldelink mit Code – auch der funktioniert hier.',
+    'other_intro_sign_up' => 'Diese Bestätigung gehört zu :owner; in diesem Browser ist :current angemeldet. Die E-Mail-Adresse ist bestätigt.',
     'tf_title' => 'Zweiter Faktor',
     'tf_setup' => 'Für Ihre Rolle ist ein zweiter Faktor nötig. Scannen Sie den QR-Code mit einer Authenticator-App und geben Sie den angezeigten Code ein.',
     'tf_challenge' => 'Geben Sie den Code aus Ihrer Authenticator-App ein.',
@@ -55,5 +60,5 @@ return [
     'step_up_intro' => 'Sie sind über einen Link in einer E-Mail gekommen. Für diese Seite brauchen wir eine frische Bestätigung: Wir senden einen neuen Link und einen Code an Ihre eigene E-Mail-Adresse.',
     'step_up_button' => 'Bestätigung senden',
     'step_up_back' => 'Zurück zum Portal',
-    'methods' => ['magic_link' => 'Anmeldelink', 'code' => 'Code aus der E-Mail', 'mail_link' => 'Link in einer E-Mail (eingeschränkter Zugang)', 'cli_link' => 'Link vom Server'],
+    'methods' => ['magic_link' => 'Anmeldelink', 'code' => 'Code aus der E-Mail', 'mail_link' => 'Link in einer E-Mail (eingeschränkter Zugang)', 'cli_link' => 'Link vom Server', 'sign_up_link' => 'Bestätigungslink der Registrierung', 'sign_up_code' => 'Code der Registrierung'],
 ];

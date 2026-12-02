@@ -63,6 +63,11 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   (session and remembered device end, the cookie is replaced) and logs in the person of the link. Showing the page uses nothing;
   the same person already logged in simply goes on. For login links and links in other mails (limited, without a code). Audit
   `login.link_other_person_shown`, `login.switched`, `logout` (reason `switched`).
+- **The confirmation mail of a sign-up carries a code too**, like the login mail: in the subject ("Confirmation code RZN-FR6
+  and confirmation link for demo.example.org") and in a large block, valid only in the browser that signed up (five wrong codes
+  close the entry for 30 minutes); the link works anywhere. The page after the form says "Please confirm your e-mail address …
+  You have to *either* click the link in the e-mail *OR* enter the code here." with the code field below – the same page when
+  the address was known. A sign-up through the API gets the link only.
 - **Until when a device stays logged in:** *Where you are logged in* (portal, *My data*) shows it for every device, also for
   remembered devices whose browser was closed.
 
@@ -86,6 +91,10 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   *Log out* ends only the device it is pressed on (before: every remembered device of the person), *Log out everywhere else*, the
   emergency lock, anonymising and merging end all. Administrators and logins with links from mails are never remembered, as
   before. Devices remembered by an older version are taken over at their next use with 30 days.
+- **Confirming a sign-up logs the person in** (link or code) and leads to the portal, instead of a further login link page; the
+  usual rules apply (minimum age, lock, administrators never remembered). Confirmed with the link where somebody else is logged in:
+  the address is confirmed, then the page of a link elsewhere ("This confirmation belongs to …") with a code for the browser
+  that signed up and *Log in here in this browser instead*.
 - **BREAKING: the login code is in the subject of the login mail and works only in the browser that asked for it.** Subject
   "Login code RZN-FR6 and login link for demo.example.org" (host of the public address), in the body a large code block with
   where to enter it. The same code typed into another browser is refused ("requested in another browser", not counted as a

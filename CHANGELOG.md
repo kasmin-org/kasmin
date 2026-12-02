@@ -89,6 +89,21 @@ installation, hosting, logs and backups) and the test of older database servers.
   installed version instead of the minor version (`/docs/0.46/…`, which now redirects to its newest patch). Development
   versions keep linking to `/docs/dev/…`.
 
+### Fixed (review before the release)
+
+- **Restore: SQL could hide from the new allow list.** A text in double quotes, a comment, `SET SQL_MODE='NO_BACKSLASH_ESCAPES'`
+  or a second `ENGINE=` let a prepared file run any statement past the check (tested on MariaDB 10.11). The check now reads
+  a statement the way the server does and accepts only the SQL mode Kasmin writes; real backups of 0.46.1 and 0.46.2 still
+  restore (MariaDB 10.6, 10.11, MySQL 8.4).
+- **Root `.htaccess`: certificate renewal.** With the domain on the folder of Kasmin, the file passed the challenge that a
+  hoster puts into `.well-known/acme-challenge/` on to `public/` (404), so the HTTPS certificate would not be renewed. Files
+  that exist in `.well-known/` are delivered.
+- **Log: values with a quote.** The server repeats a value without escaping its quotes (*Duplicate entry 'o'brien@…'*); the
+  part after the quote reached the log. The values of the query are masked first.
+- **Two more texts in JavaScript attributes** (upgrade page, key form of the system page) use `@js()`; the template scan
+  covers every JavaScript attribute.
+- Docs and status text: on a database server older than MariaDB 10.11 / MySQL 8.4 the self-update refuses later versions.
+
 ## [0.46.1] - 2026-12-02
 
 ### Changed

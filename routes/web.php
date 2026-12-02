@@ -106,9 +106,11 @@ Route::middleware('guest')->group(function () {
     Route::post('/login', [LoginController::class, 'send'])->middleware('throttle:login-send')->name('login.send');
     Route::get('/login/code', [LoginController::class, 'showCode'])->name('login.code');
     Route::post('/login/code', [LoginController::class, 'consumeCode'])->middleware('throttle:login-code')->name('login.code.consume');
-    Route::get('/login/link/{token}', [LoginController::class, 'showLink'])->name('login.link');
-    Route::post('/login/link/{token}', [LoginController::class, 'consumeLink'])->middleware('throttle:login-link')->name('login.link.consume');
 });
+// Links also in a browser where somebody is logged in (02b): the page says whose link it is and offers to switch.
+Route::get('/login/link/{token}', [LoginController::class, 'showLink'])->name('login.link');
+Route::post('/login/link/{token}', [LoginController::class, 'consumeLink'])->middleware('throttle:login-link')->name('login.link.consume');
+Route::post('/login/link/{token}/switch', [LoginController::class, 'switchLink'])->middleware('throttle:login-link')->name('login.link.switch');
 
 // Approval links of automations (AT03, AT04): the token is personal, one-time and expiring; GET only shows the plan.
 Route::get('/approvals/done', [ApprovalController::class, 'done'])->name('approvals.done');

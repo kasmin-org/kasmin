@@ -23,6 +23,10 @@ use Illuminate\View\View;
  * Passwordless login: e-mail → link and code. Opening a link never logs in by itself (mail scanners open links);
  * the page shows a button that has to be pressed. Who may log in decides Logins (0.34: every person with a login
  * address who is not locked, not anonymised and old enough); the answer never shows whether an address is known.
+ *
+ * 02b: the code of a login mail only works in the browser that asked for it (LoginLinks). A link opened in a browser
+ * where somebody else is logged in shows whose link it is, its code for the browser that asked, and a button to log in
+ * here instead (POST); showing the page uses nothing. The same person already logged in simply goes on.
  */
 class LoginController extends Controller
 {
@@ -66,19 +70,47 @@ class LoginController extends Controller
         return redirect()->route('login.code')->with('email', $email)->with('status', __('auth_link.sent'));
     }
 
-    public function showLink(string $token): View
+    public function showLink(Request $request, string $token): View|RedirectResponse
     {
         $model = $this->links->findByToken($token);
         if ($model === null) {
             Audit::record('login.failed', null, null, ['method' => 'link', 'reason' => 'invalid_or_expired'], 'system');
+
+            return view('auth.link', ['valid' => false, 'token' => $token]);
+        }
+        $current = $request->user();
+        $owner = $model->owner();
+        if ($current instanceof Person && $owner !== null) {
+            if ($current->is($owner)) {
+                if ($this->enough($request, $model)) {
+                    return $this->home($request, $current); // already logged in as the person of the link: nothing to do
+                }
+            } else {
+                Audit::record('login.link_other_person_shown', $owner, null, ['token_id' => $model->id, 'purpose' => $model->purpose, 'logged_in' => $current->id], 'system');
+
+                return view('auth.link-other', [
+                    'token' => $token, 'owner' => $owner->fullName(), 'current' => $current->fullName(),
+                    'code' => $this->links->shownCode($model, $token),
+                ]);
+            }
         }
 
-        return view('auth.link', ['valid' => $model !== null, 'token' => $token]);
+        return view('auth.link', ['valid' => true, 'token' => $token]);
     }
 
     public function consumeLink(Request $request, string $token): RedirectResponse
     {
         $model = $this->links->findByToken($token);
+        $current = $request->user();
+        // Somebody is logged in: the same person goes on; another person decides on the page of the link (switchLink).
+        if ($model !== null && $current instanceof Person) {
+            if (! $current->is($model->owner())) {
+                return redirect()->route('login.link', $token);
+            }
+            if ($this->enough($request, $model)) {
+                return $this->home($request, $current);
+            }
+        }
         $used = $model !== null ? $this->links->consume($model) : null; // null: used meanwhile by another request
         if ($used === null) {
             Audit::record('login.failed', null, null, ['method' => 'link', 'reason' => 'invalid_or_expired'], 'system');
@@ -86,9 +118,53 @@ class LoginController extends Controller
             return redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
         }
 
-        return $this->login($request, $used, match ($used->purpose) {
+        return $this->login($request, $used, $this->method($used));
+    }
+
+    /**
+     * "Log in here in this browser instead": logs out the person of this browser (session and remembered device end) and
+     * logs in the person of the link. Only by POST with the form token.
+     */
+    public function switchLink(Request $request, string $token): RedirectResponse
+    {
+        $current = $request->user();
+        if (! $current instanceof Person) {
+            return $this->consumeLink($request, $token);
+        }
+        $model = $this->links->findByToken($token);
+        $used = $model !== null && ! $current->is($model->owner()) ? $this->links->consume($model) : null;
+        if ($used === null) {
+            return redirect()->route('login.link', $token); // used meanwhile, expired, or the own link: the page says which
+        }
+        $owner = $used->owner();
+        Audit::record('login.switched', $owner, null, ['token_id' => $used->id, 'purpose' => $used->purpose, 'logged_out' => $current->id]);
+        Audit::record('logout', $current, null, ['reason' => 'switched', 'to' => $owner?->id]);
+        Auth::logout();
+        $request->session()->invalidate();
+        $request->session()->regenerateToken();
+
+        return $this->login($request, $used, $this->method($used))
+            ->with('status', __('auth_link.switched', ['current' => $current->fullName(), 'owner' => $owner?->fullName() ?? '']));
+    }
+
+    private function method(LoginToken $token): string
+    {
+        return match ($token->purpose) {
             'mail_link' => 'mail_link', 'cli' => 'cli_link', default => 'magic_link',
-        });
+        };
+    }
+
+    /** The login of this session is at least what the link gives: a full login, or a limited link. */
+    private function enough(Request $request, LoginToken $token): bool
+    {
+        return $request->session()->get('login_scope') !== 'limited' || $token->scope === 'limited';
+    }
+
+    private function home(Request $request, Person $person): RedirectResponse
+    {
+        $limited = $request->session()->get('login_scope') === 'limited';
+
+        return redirect()->intended($person->isAdministrative() && ! $limited ? '/admin' : route('portal'));
     }
 
     public function showCode(): View

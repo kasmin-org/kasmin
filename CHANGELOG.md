@@ -51,7 +51,8 @@ Decisions of the reviews of 0.46 and 0.46.2.
   more than an hour away (GitHub counts per hour; the clock of the server is wrong) counts as one hour, and a last check
   stored in the future (the clock was set back) is not waited for (review before the release; also in the set-up script).
 - **The set-up script keeps the release list for 10 minutes in the PHP session** (never in a file) and asks GitHub at most
-  once per call; when GitHub's limit is reached it says so with the time it ends instead of *GitHub is not reachable*.
+  once per call; when GitHub's limit is reached it says so with the time it ends instead of *GitHub is not reachable*. The
+  session has a cookie of its own (`kasmin_setup`: HttpOnly, SameSite=Strict, Secure over HTTPS, strict session ids).
 - **An old database server gets a message for the hoster.** The self-update still refuses new versions on MariaDB before
   10.11 and MySQL before 8.4, now with a text to forward or to show as a screenshot: server and version, the minimum, why
   (no security updates; for MariaDB before 10.10 the known error with time stamps) and that the hoster has to upgrade the

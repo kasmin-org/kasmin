@@ -194,6 +194,18 @@ class SetupScriptTest extends TestCase
         }
     }
 
+    public function test_the_session_that_keeps_the_release_list_has_a_safe_cookie(): void
+    {
+        // Review before 0.47.1: the session decides which releases are offered; its cookie was PHP's default.
+        $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));
+        $web = substr($script, (int) strpos($script, '// Web'));
+        $this->assertSame(1, preg_match('/session_name\(\'kasmin_setup\'\);\s*session_start\(\[(.*?)\]\);/s', $web, $start), 'a cookie of its own');
+        foreach (["'cookie_httponly' => true", "'cookie_samesite' => 'Strict'", "'use_strict_mode' => true", "'use_only_cookies' => true", "'cookie_secure' =>"] as $option) {
+            $this->assertStringContainsString($option, $start[1]);
+        }
+        $this->assertSame(1, substr_count($web, 'session_start('));
+    }
+
     public function test_the_web_page_asks_github_at_most_once_per_call(): void
     {
         $script = (string) file_get_contents(base_path('installer/kasmin-setup.php'));

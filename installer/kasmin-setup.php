@@ -606,7 +606,12 @@ if (PHP_SAPI === 'cli') {
 // Web
 // ---------------------------------------------------------------------------------------------------------------
 
-session_start();
+// The session holds the token of the form and, since 0.47.1, the release list. Review before 0.47.1: a cookie of its own (not
+// the PHPSESSID of another application on the same domain), not readable by JavaScript, never sent along by other sites,
+// only over HTTPS when the page is, and no session id that PHP did not create itself.
+session_name('kasmin_setup');
+session_start(['cookie_httponly' => true, 'cookie_samesite' => 'Strict', 'use_strict_mode' => true, 'use_only_cookies' => true,
+    'cookie_secure' => (! empty($_SERVER['HTTPS']) && strtolower((string) $_SERVER['HTTPS']) !== 'off') || (string) ($_SERVER['SERVER_PORT'] ?? '') === '443']);
 $lang = ($_GET['lang'] ?? $_SESSION['lang'] ?? 'de') === 'en' ? 'en' : 'de';
 $_SESSION['lang'] = $lang;
 $t = static fn (string $de, string $en): string => htmlspecialchars($lang === 'en' ? $en : $de, ENT_QUOTES);

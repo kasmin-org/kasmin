@@ -138,8 +138,12 @@ class WebProtection
         try {
             foreach ($checks as $path => $content) {
                 try {
-                    $response = Http::timeout(5)->withoutRedirecting()->withHeaders(['User-Agent' => 'kasmin-self-check'])->get($base.$path);
+                    $response = Http::connectTimeout(3)->timeout(5)->withoutRedirecting()->withHeaders(['User-Agent' => 'kasmin-self-check'])->get($base.$path);
                 } catch (Throwable) {
+                    if (! $reached) {
+                        break; // the server cannot reach its own address: do not wait for every file
+                    }
+
                     continue;
                 }
                 $reached = true;

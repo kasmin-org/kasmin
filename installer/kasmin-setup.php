@@ -543,7 +543,7 @@ $checks = ks_requirements($target);
             <p><?= $t('Kasmin wurde entpackt nach:', 'Kasmin was unpacked to:') ?> <code><?= $h($message) ?></code></p>
             <p><?= $t('Stellen Sie jetzt das Verzeichnis der Domain auf', 'Now point the document root of your domain to') ?> <code><?= $h($message) ?>/public</code> <?= $t('und öffnen Sie danach diese Adresse:', 'and then open this address:') ?></p>
             <p><a href="<?= $h((string) $installLink) ?>"><code><?= $h((string) $installLink) ?></code></a></p>
-            <p><small><?= $t('Notieren Sie die Adresse: Sie enthält ein Einmal-Token, ohne das /install nicht startet. Es steht auch als KASMIN_INSTALL_TOKEN in der Datei .env im Zielverzeichnis (per FTP lesbar).', 'Write the address down: it contains a one-time token without which /install does not start. It is also in the file .env in the target directory as KASMIN_INSTALL_TOKEN (readable via FTP).') ?></small></p>
+            <p><small><?= $t('Notieren Sie die Adresse: Sie enthält ein Einmal-Token, ohne das /install nicht startet. Es steht bis zur Installation auch als KASMIN_INSTALL_TOKEN in der Datei .env im Zielverzeichnis (per FTP lesbar); danach entfernt Kasmin die Zeile.', 'Write the address down: it contains a one-time token without which /install does not start. Until the installation it is also in the file .env in the target directory as KASMIN_INSTALL_TOKEN (readable via FTP); afterwards Kasmin removes the line.') ?></small></p>
         </div>
     <?php else: ?>
         <h2><?= $t('Voraussetzungen', 'Requirements') ?></h2>

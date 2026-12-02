@@ -113,6 +113,12 @@ return [
         'single' => 'Das Protokoll ist eine einzige Datei, die ohne Grenze wächst (LOG_STACK=single). Setzen Sie LOG_STACK=daily und LOG_DAILY_DAYS=14 in der Datei .env: eine Datei pro Tag, 14 Tage aufbewahrt.',
         'level' => 'Das Protokoll schreibt auch Informationen und Debug-Meldungen (LOG_LEVEL). Setzen Sie LOG_LEVEL=warning in der Datei .env: nur Warnungen und Fehler.',
     ],
+    // 0.47.1 (Review 0.46.2 / 1B, 3B): was ein Update selbst in der .env ändert – im Bericht des Updates.
+    'env_upgrade' => [
+        'changed' => 'Datei .env: :name von :from auf :to geändert (der alte Vorgabewert; jeder andere Wert wäre geblieben).',
+        'token_removed' => 'Datei .env: KASMIN_INSTALL_TOKEN entfernt (das Einmal-Token der Installation wird nicht mehr gebraucht).',
+        'not_writable' => 'Die Datei .env konnte nicht geändert werden (keine Schreibrechte). Bitte ändern Sie LOG_STACK=single auf daily und LOG_LEVEL=debug auf warning per FTP oder im Dateimanager Ihres Hostings.',
+    ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
         'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet; das Selbst-Update installiert eine neuere Version erst, wenn der Server neu genug ist. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',

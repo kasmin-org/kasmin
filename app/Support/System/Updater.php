@@ -21,7 +21,8 @@ use ZipArchive;
  *
  * 1. precheck(): requirements of the target version (PHP, extensions, functions, writable directories, disk space)
  * 2. run(): download with SHA-256 check, database and code backup, replace the files (rollback on error), empty OPcache
- * 3. finish(): runs in a new request with the new code – OPcache emptied once more, database migrations via kasmin:upgrade
+ * 3. finish(): runs in a new request with the new code – OPcache emptied once more, .env (EnvUpgrade), database migrations
+ *    via kasmin:upgrade
  */
 class Updater
 {
@@ -29,6 +30,9 @@ class Updater
     private const REPLACE = ['app', 'bootstrap/app.php', 'bootstrap/providers.php', 'config', 'database', 'installer', 'lang', 'public', 'resources', 'routes', 'vendor', 'artisan', 'composer.json', 'composer.lock', 'VERSION', 'CHANGELOG.md', 'LICENSE', 'README.md'];
 
     public const MIN_FREE_BYTES = 400 * 1024 * 1024;
+
+    /** @var list<string> what finish() changed besides the database (0.47.1: .env), for the page that ends the update */
+    public array $report = [];
 
     public function __construct(private readonly Releases $releases) {}
 
@@ -176,6 +180,7 @@ class Updater
         }
         @unlink($file);
         Opcache::reset(); // another PHP process may have compiled old files in the meantime (P06)
+        $this->report = app(EnvUpgrade::class)->apply(); // 0.47.1: kasmin:upgrade does it as well, then there is nothing left
 
         return Artisan::call('kasmin:upgrade', ['--no-backup' => true]) === 0;
     }

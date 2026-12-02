@@ -4,7 +4,9 @@ namespace Tests\Feature\Install;
 
 use App\Support\Install\InstallToken;
 use Illuminate\Foundation\Testing\RefreshDatabaseState;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Facades\Schema;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 /**
@@ -64,6 +66,21 @@ class InstallTokenTest extends TestCase
 
         $this->post('/install', ['token' => $token] + $this->form())->assertOk()->assertSee('Kasmin is installed');
         $this->assertFileDoesNotExist(InstallToken::file());
+    }
+
+    public function test_the_line_of_the_token_in_the_env_file_is_removed_after_the_installation(): void
+    {
+        // 0.47.1 (review 0.46.2 / 3B): the set-up script wrote it; once Kasmin is installed it opens nothing and goes.
+        $dir = sys_get_temp_dir().'/kasmin-install-env-'.Str::random(8);
+        File::ensureDirectoryExists($dir);
+        $this->app->useEnvironmentPath($dir);
+        file_put_contents($dir.'/.env', "APP_ENV=production\nKASMIN_INSTALL_TOKEN=".self::INSTALL_TOKEN."\nDB_DATABASE=kasmin\n");
+        try {
+            $this->post('/install', ['token' => self::INSTALL_TOKEN] + $this->form())->assertOk()->assertSee('Kasmin is installed');
+            $this->assertSame("APP_ENV=production\nDB_DATABASE=kasmin\n", (string) file_get_contents($dir.'/.env'));
+        } finally {
+            File::deleteDirectory($dir);
+        }
     }
 
     public function test_the_container_prints_the_address_with_the_token(): void

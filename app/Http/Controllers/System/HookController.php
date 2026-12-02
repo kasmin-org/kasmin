@@ -121,11 +121,12 @@ class HookController extends Controller
 
     public function finishUpdate(Request $request): Response
     {
-        $ok = app(Updater::class)->finish((string) $request->query('token'));
+        $updater = app(Updater::class);
+        $ok = $updater->finish((string) $request->query('token'));
         abort_unless($ok, 404);
         Audit::record('system.updated', null, null, ['version' => config('kasmin.version')], 'system');
 
-        return response()->view('system.updated', ['version' => config('kasmin.version')]);
+        return response()->view('system.updated', ['version' => config('kasmin.version'), 'report' => $updater->report]);
     }
 
     private function authorizeHook(Request $request): void

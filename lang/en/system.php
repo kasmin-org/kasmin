@@ -113,6 +113,12 @@ return [
         'single' => 'The log is one file that grows without limit (LOG_STACK=single). Set LOG_STACK=daily and LOG_DAILY_DAYS=14 in the file .env: one file per day, kept for 14 days.',
         'level' => 'The log also records information and debug messages (LOG_LEVEL). Set LOG_LEVEL=warning in the file .env: only warnings and errors.',
     ],
+    // 0.47.1 (review 0.46.2 / 1B, 3B): what an update changes in .env by itself – in the report of the update.
+    'env_upgrade' => [
+        'changed' => 'File .env: :name changed from :from to :to (the old default; any other value would have stayed).',
+        'token_removed' => 'File .env: KASMIN_INSTALL_TOKEN removed (the one-time token of the installation is no longer needed).',
+        'not_writable' => 'The file .env could not be changed (no permission to write). Please change LOG_STACK=single to daily and LOG_LEVEL=debug to warning via FTP or the file manager of your hoster.',
+    ],
     'database_version' => [
         'label' => 'Version of the database server',
         'old' => ':server is no longer supported: Kasmin needs MariaDB :mariadb or MySQL :mysql or newer. Kasmin keeps working, but older servers no longer receive security updates and newer versions of Kasmin are not tested with them; the self-update installs a newer version only once the server is new enough. Ask your hoster to move the database to a newer server.',

@@ -94,6 +94,43 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   not affected. The login mail is a view with texts of the language files (new keys), not a stored mail template, so no
   template of an installation is changed.
 
+<!-- package 02f simple-install -->
+
+Simple installation on web hosting: upload the set-up script into the empty folder of the domain, open it within 60 minutes,
+done – no access code with a local database, no "/public" in any address, /install opens by itself.
+
+### Added (package 02f)
+
+- **No access code in the first 60 minutes with a local database.** `kasmin-setup.php` installs without the code from
+  `kasmin-setup-code.php` when it is called within 60 minutes after the upload (modification time of the script) **and** the
+  database is local: `localhost`, a Unix socket, `127.0.0.1`/`::1`, a private (10/8, 172.16/12, 192.168/16, fc00::/7) or
+  link-local (fe80::/10) address, an address of the web server itself, or a host name whose every IPv4 and IPv6 address is one
+  of these. Otherwise – later, another public address, a mixed or an unresolvable name – the code is needed as before (with its
+  delays), and the page explains in plain words which host and addresses, why that is a risk, what counts as local and where the
+  code is ([Common installation problems](docs/admin/installation-problems.md)).
+- **The one-time token is handed over to /install by itself:** the script sends it in a POST request to the new route
+  `/install/handover`, which keeps it in the session and opens `/install` – never in an address (access log, history,
+  Referer). The token page sends a typed token the same way.
+- **Unix sockets** as database host (a path, in the script and with `--db-host`), written to `.env` as `DB_SOCKET`.
+- **The script warns on servers that ignore .htaccess** (nginx, Caddy, lighttpd, IIS) and installs there only after a
+  confirmation; it refuses a folder below another website (Kasmin needs a domain or subdomain of its own).
+- New page **Common installation problems** / *Typische Probleme bei der Installation* (`docs/admin/installation-problems.md`).
+
+### Changed (package 02f)
+
+- **BREAKING: Kasmin is unpacked into the folder of the set-up script** – the folder the domain points to – instead of a
+  folder `kasmin/` next to it; the browser form has no target directory any more. The root `.htaccess` passes every request
+  internally to `public/`; pointing the domain to `public/` stays possible (expert option, the way for nginx). The folder must
+  be empty except the script, its code file and what hosters put into a new folder (`.well-known/`, `cgi-bin/`, `.user.ini`,
+  `php.ini`, `.ftpquota`, `error_log`, a placeholder `index.html`/`index.htm`, a `.htaccess` whose lines are kept above
+  Kasmin's rules). Download and unpacking use a working folder inside the target, removed at the end and after errors (no
+  longer the temporary folder of the server); the package's `.htaccess` is moved in first.
+- **BREAKING: the script always deletes itself and `kasmin-setup-code.php`** after unpacking, and ends its session (the box
+  *Delete this setup script afterwards* is gone). It no longer shows the address with the token.
+- **System status, *Files outside public/*:** the error now says that the web server ignores `.htaccess`, names both ways out
+  (domain to `public/`, or the nginx configuration) and links the new page (new language key `system.web_protection.ignored`).
+- The command line (`--target`) says to point the domain to the target folder (or `public/` on nginx); it needs no code.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).

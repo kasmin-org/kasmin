@@ -6,7 +6,7 @@
     <p class="mb-6 text-kasmin-700">{{ __('mail.preferences_intro', ['name' => $person->fullName()]) }}</p>
     <div class="space-y-3">
         @foreach (array_filter([$newsletter === null ? null : ($newsletter ? 'newsletter_off' : 'newsletter_on'), ($all ? 'optout_all' : 'optin_all'), 'deletion_request']) as $choice)
-            <form method="post" action="{{ $action }}" @if ($choice === 'deletion_request') onsubmit="return confirm('{{ __('mail.confirm_deletion') }}')" @endif>
+            <form method="post" action="{{ $action }}" @if ($choice === 'deletion_request') onsubmit="return confirm(@js(__('mail.confirm_deletion')))" @endif>
                 @csrf
                 <input type="hidden" name="choice" value="{{ $choice }}">
                 <button class="w-full rounded-lg border border-kasmin-200 px-4 py-3 text-left font-medium hover:border-kasmin-500">{{ __('mail.choices.'.$choice) }}</button>

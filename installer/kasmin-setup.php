@@ -44,6 +44,8 @@ const KASMIN_CODE_MAX_WAITING = 3;
 const KASMIN_RELEASES_TTL = 600;
 // The right access code opens the session of the browser for this long (0.47.2): only then is the release list loaded.
 const KASMIN_UNLOCK_TTL = 1800;
+// The values of .env that come from the form or the command line (ks_check_env_values()).
+const KASMIN_ENTERED_ENV = ['APP_URL', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'];
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
@@ -364,6 +366,27 @@ function ks_database_version(string $version): array
 }
 
 /**
+ * Refuses a value that Kasmin would not read back from .env exactly as it was entered (review before 0.47.2): a control
+ * character (phpdotenv turns a carriage return into a line break and drops a NUL byte; a line break lets the line of a later
+ * key match inside the value), and what Laravel's env() changes after phpdotenv – "true", "false", "empty", "null" (also in
+ * brackets, any case) become true, false, "" and null, and a value in matching quotes loses them. The database check would
+ * pass with the real value, and Kasmin could then not connect. The message names the key, never the value.
+ *
+ * @param  array<string, string>  $values  name in .env => value
+ */
+function ks_check_env_values(array $values): void
+{
+    foreach ($values as $key => $value) {
+        if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $value) === 1) {
+            throw new RuntimeException("{$key}: line breaks and other control characters cannot be stored in the file .env. / Zeilenumbrüche und andere Steuerzeichen können nicht in der Datei .env gespeichert werden.");
+        }
+        if (in_array(strtolower($value), ['true', '(true)', 'false', '(false)', 'empty', '(empty)', 'null', '(null)'], true) || preg_match('/\A([\'"]).*\1\z/s', $value) === 1) {
+            throw new RuntimeException("{$key}: this value is read differently by Kasmin (true, false, empty, null, or a value in quotes). Please choose another one. / Diesen Wert liest Kasmin anders (true, false, empty, null oder ein Wert in Anführungszeichen). Bitte wählen Sie einen anderen.");
+        }
+    }
+}
+
+/**
  * Writes the configuration, with a one-time token for the web installer /install (0.46.2): only who ran this script
  * knows it. Returns the token.
  *
@@ -391,6 +414,7 @@ function ks_write_env(string $target, array $db, string $appUrl): string
         'LOG_DAILY_DAYS' => '14',
         'LOG_LEVEL' => 'warning',
     ];
+    ks_check_env_values(array_intersect_key($values, array_flip(KASMIN_ENTERED_ENV))); // what was entered, not "false" of APP_DEBUG
     foreach ($values as $key => $value) {
         $line = $key.'='.(preg_match('/[\s#"\'\\\\$]/', $value) ? '"'.addcslashes($value, '"\\$').'"' : $value);
         $pattern = '/^#?\s*'.preg_quote($key, '/').'=.*$/m';
@@ -411,6 +435,8 @@ function ks_write_env(string $target, array $db, string $appUrl): string
  */
 function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl): string
 {
+    // Before the database is asked or anything downloaded (ks_write_env() checks all values again).
+    ks_check_env_values(array_combine(KASMIN_ENTERED_ENV, [$appUrl, $db['driver'], $db['host'], $db['port'], $db['name'], $db['user'], $db['password']]));
     $tmp = sys_get_temp_dir().'/kasmin-setup-'.bin2hex(random_bytes(4));
     @mkdir($tmp, 0700, true);
     try {

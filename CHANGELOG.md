@@ -37,6 +37,9 @@ Decisions of the review of 0.47.1 and fixes of the review after it.
 
 - **A database password with a backslash broke the set-up.** The set-up script wrote it so that `.env` could not be read,
   and Kasmin did not start. Every value is now written as it is.
+- **The set-up script refuses database data that Kasmin would read differently** – line breaks and other control
+  characters, `true`, `false`, `empty`, `null` and a value in matching quotes (Laravel reads them as other values) –
+  before it connects to the database; before, the check passed and Kasmin then could not connect (error 500).
 - **The mail of the automatic update names what it changed in `.env`.** The finish step had already changed the file, so
   the mail never listed it.
 - **An answer of GitHub that is no list no longer empties the list of versions** (e.g. the login page of a proxy of the

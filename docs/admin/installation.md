@@ -38,6 +38,11 @@ accounting and mailings. Clubs without children's camps use it as well – the c
    its SHA-256 checksum** (a package without a checksum is never installed), unpacks it and writes the configuration
    file `.env`. At the end it shows an address like `https://camp.example.org/install?token=3f9c…` – **write it down**:
    it contains the [one-time token](#the-one-time-token-of-install) of the next step.
+   Every character is allowed in the database data (a password like `a\b$c"d#e` is written so that Kasmin reads it back
+   exactly) – except what Kasmin would read differently from `.env`: line breaks and other control characters, the words
+   `true`, `false`, `empty` and `null` (also in brackets, in any case) and a value in matching quotes (`'secret'`). The
+   script refuses them before it connects to the database (since 0.47.2; before, the database check passed and Kasmin then
+   could not connect – error 500): choose another password, or another user name.
 6. Point the document root of your domain to the `public` folder of the target directory (see
    [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public) if your hoster cannot do that) and
    open the address with the token:

@@ -3,6 +3,7 @@
 namespace Tests\Feature\Install;
 
 use Dotenv\Dotenv;
+use Illuminate\Support\Env;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -341,6 +342,56 @@ class SetupScriptTest extends TestCase
             $this->assertSame($password, $values['DB_PASSWORD'] ?? null, $password);
             $this->assertSame('u\\$0', $values['DB_USERNAME'] ?? null);
         }
+    }
+
+    public function test_a_value_that_kasmin_would_read_back_differently_is_refused_before_anything_is_done(): void
+    {
+        // Review before 0.47.2: phpdotenv turns a carriage return into a line break and drops a NUL byte, a line break lets
+        // the line of a later key match inside the value, and Laravel's env() turns "null", "true" or "(empty)" into null,
+        // true or "" and takes the quotes off '…' – the database was checked with the real value, and Kasmin then could not
+        // connect (error 500 after the set-up, without saying why).
+        file_put_contents($this->dir.'/.env.example', "DB_HOST=\nDB_PASSWORD=\nDB_USERNAME=\n");
+        $db = ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'kasmin', 'user' => 'kasmin'];
+        $accepted = ['a\\b', 'p$1q\\', '${HOME}', '\\${HOME}', '$', "it's", 'q"r # s', ' lead', 'trail ', "tab\tend", 'a=b', 'ünï€', '', '\\n', '\\', '"', 'nullable', 'x"y"'];
+        foreach ($accepted as $i => $password) {
+            \ks_write_env($this->dir, $db + ['password' => $password], 'https://camp.example.org');
+            $parsed = Dotenv::parse((string) file_get_contents($this->dir.'/.env'))['DB_PASSWORD'] ?? null;
+            $this->assertSame($password, $parsed, 'phpdotenv: '.json_encode($password));
+            // What config/database.php gets: env() of Laravel.
+            Env::getRepository()->set('KASMIN_SETUP_ROUND_TRIP_'.$i, (string) $parsed);
+            $this->assertSame($password, Env::get('KASMIN_SETUP_ROUND_TRIP_'.$i), 'env(): '.json_encode($password));
+            Env::getRepository()->clear('KASMIN_SETUP_ROUND_TRIP_'.$i);
+        }
+
+        $refused = ["cr\rx", "crlf\r\nx", "nl\nx", "x\nDB_USERNAME=evil", "nul\0x", 'null', 'NULL', '(null)', 'true', 'False', '(empty)', 'empty', "'quoted'", '"quoted"'];
+        $messages = [];
+        foreach ($refused as $password) {
+            @unlink($this->dir.'/.env');
+            $message = null;
+            try {
+                \ks_write_env($this->dir, $db + ['password' => $password], 'https://camp.example.org');
+            } catch (RuntimeException $e) {
+                $message = $e->getMessage();
+            }
+            $this->assertNotNull($message, 'accepted: '.json_encode($password));
+            $this->assertStringStartsWith('DB_PASSWORD: ', (string) $message);
+            $messages[] = $message;
+            $this->assertFileDoesNotExist($this->dir.'/.env');
+        }
+        $this->assertCount(2, array_unique($messages), 'one text for control characters, one for the rest: the value is never shown');
+
+        // The set-up says so before it connects to the database or downloads anything; the other fields too.
+        foreach (['password' => 'null', 'user' => "a\nb", 'name' => "'k'", 'host' => "h\r"] as $field => $value) {
+            $message = null;
+            try {
+                \ks_install('https://example.org/never.zip', null, $this->dir.'/target', array_replace($db + ['password' => 'pw'], [$field => $value]), 'https://camp.example.org');
+            } catch (RuntimeException $e) {
+                $message = $e->getMessage();
+            }
+            $this->assertMatchesRegularExpression('/^DB_[A-Z]+: /', (string) $message, $field.' (not the database check: '.$message.')');
+        }
+        $this->expectExceptionMessage('APP_URL: ');
+        \ks_install('https://example.org/never.zip', null, $this->dir.'/target', $db + ['password' => 'pw'], "https://camp.example.org\nX=1");
     }
 
     public function test_the_version_of_the_database_server_is_read(): void

@@ -40,6 +40,12 @@ keine Bedingung.
    herunter, **prüft seine SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert), entpackt es und schreibt
    die Konfigurationsdatei `.env`. Am Ende zeigt es eine Adresse wie `https://lager.example.org/install?token=3f9c…` –
    **notieren Sie sie**: Sie enthält das [Einmal-Token](#das-einmal-token-von-install) des nächsten Schritts.
+   In den Daten der Datenbank ist jedes Zeichen erlaubt (ein Passwort wie `a\b$c"d#e` wird so geschrieben, dass Kasmin es
+   genau so zurückliest) – außer dem, was Kasmin aus `.env` anders lesen würde: Zeilenumbrüche und andere Steuerzeichen,
+   die Wörter `true`, `false`, `empty` und `null` (auch in Klammern, in beliebiger Schreibung) und ein Wert in passenden
+   Anführungszeichen (`'geheim'`). Das Skript lehnt sie ab, bevor es sich mit der Datenbank verbindet (seit 0.47.2; vorher
+   bestand die Datenbankprüfung, und Kasmin konnte sich danach nicht verbinden – Fehler 500): Wählen Sie ein anderes
+   Passwort bzw. einen anderen Benutzernamen.
 6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis (siehe
    [Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public), falls Ihr Hosting das nicht kann) und
    öffnen Sie die Adresse mit dem Token:

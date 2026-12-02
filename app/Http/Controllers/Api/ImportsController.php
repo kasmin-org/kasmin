@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Api;
 
 use App\Models\ImportBatch;
 use App\Support\Import\FamilyBuilder;
+use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -47,13 +48,22 @@ class ImportsController extends ApiController
      * Import as one batch; repeated imports with the same source and source_id update instead of duplicating. Works within
      * the time limit of the request (0.45): a long import answers 202 with status "running" and stats.done of stats.rows;
      * it goes on with POST /imports/{batch}/continue or by itself with the cron job (every minute). 201 when it is done.
+     * One import of people at a time (0.48): while one is running, 409 with its number and how far it is.
      */
     public function store(Request $request): JsonResponse
     {
         $this->scope('import:write');
         $in = $this->input($request);
+        try {
+            if (($running = PeopleImporter::running()) !== null) {
+                throw new ImportRunning($running);
+            }
 
-        return $this->answer(app(PeopleImporter::class)->start($in['rows'], $in['source']), 201);
+            return $this->answer(app(PeopleImporter::class)->start($in['rows'], $in['source']), 201);
+        } catch (ImportRunning $e) {
+            return response()->json(['message' => $e->getMessage(), 'error' => 'import_running',
+                'data' => ['batch' => $e->batch->id, 'status' => $e->batch->status] + PeopleImporter::progress($e->batch)], 409);
+        }
     }
 
     /** Goes on with a running import within the time limit of the request (0.45); 200 with its status and stats. */

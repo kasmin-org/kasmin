@@ -2,6 +2,7 @@
 
 namespace App\Console\Commands;
 
+use App\Support\Import\ImportRunning;
 use App\Support\Import\PeopleImporter;
 use App\Support\Import\WeblingConnector;
 use Illuminate\Console\Command;
@@ -54,7 +55,13 @@ class ImportPeopleCommand extends Command
 
             return self::SUCCESS;
         }
-        $batch = $importer->import($rows, $source, $locale);
+        try {
+            $batch = $importer->import($rows, $source, $locale);
+        } catch (ImportRunning $e) {
+            $this->error($e->getMessage()); // one import of people at a time (0.48)
+
+            return self::FAILURE;
+        }
         $this->info('Imported as batch '.$batch->id.': '.json_encode($batch->stats));
 
         return self::SUCCESS;

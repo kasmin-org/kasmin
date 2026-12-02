@@ -26,4 +26,10 @@ return [
     'running' => ':done of :rows rows imported.',
     'running_hint' => 'A long import works in blocks of a few seconds each, so that no request takes longer than your hosting allows. Keep this page open to finish it quickly; if you close it, the cron job goes on with it in the background (a few hundred rows per run), and the list of imports shows how far it is.',
     'failed' => 'Import :batch stopped with an error after :created new and :updated updated people; what was imported can be rolled back in the list of imports.',
+    // 0.48: one import of people at a time (review 0.45 / 14B)
+    'running_other' => 'An import is running (block :block of :blocks)',
+    'running_block' => 'Block :block of :blocks',
+    'running_other_hint' => 'A second import can only start when this one is done: two imports would change the same people block by block in turns. The page shows the form again as soon as it is done; the list of imports shows how far it is as well.',
+    'already_running' => 'An import is running (import :batch, block :block of :blocks). Start the next one when it is done.',
+    'imports_list' => 'List of imports',
 ];

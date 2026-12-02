@@ -235,7 +235,7 @@ jobs:
       - name: Run tests with coverage
         if: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' }}
         run: php artisan test --parallel --processes="$TEST_PROCESSES" --coverage-clover=coverage/clover.xml
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ matrix.php == '8.3' && matrix.db == 'mariadb:11' }}
         with: { name: coverage, path: coverage/clover.xml }
 
@@ -467,7 +467,7 @@ jobs:
       # that tests/zap/rules.tsv does not list with a reason.
       - name: ZAP baseline scan
         run: sh tests/zap/scan.sh http://127.0.0.1:8000 zap-report
-      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: ${{ always() }}
         with: { name: zap-report, path: zap-report, retention-days: 30, if-no-files-found: ignore }
       - name: Show logs on failure
@@ -530,7 +530,7 @@ jobs:
         run: |
           docker buildx build --load -t kasmin:ci --cache-from type=gha . >/dev/null
           docker save kasmin:ci -o /tmp/kasmin-image.tar
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         with: { name: image, path: /tmp/kasmin-image.tar, retention-days: 1 }
 
   container:
@@ -586,7 +586,7 @@ jobs:
           } >> "$GITHUB_ENV"
       - run: npx playwright test --trace off
         env: { KASMIN_URL: "http://127.0.0.1:8080", CI: "true" }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7
         if: ${{ failure() }}
         with: { name: playwright-report, path: playwright-report, retention-days: 7 }
 

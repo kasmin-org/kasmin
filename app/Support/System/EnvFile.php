@@ -56,11 +56,14 @@ class EnvFile
             foreach ($changes as $name => [$old, $new]) {
                 // NAME=old, NAME="old" or NAME='old' as a whole line; the line ending (\n or \r\n) stays.
                 $pattern = '/^('.preg_quote($name, '/').'[ \t]*=[ \t]*)(["\']?)'.preg_quote($old, '/').'\2([ \t]*)(?=\r?$)/m';
-                $content = (string) preg_replace_callback($pattern, function (array $m) use ($name, $old, $new, &$done) {
+                $content = preg_replace_callback($pattern, function (array $m) use ($name, $old, $new, &$done) {
                     $done[$name] = ['name' => $name, 'from' => $old, 'to' => $new];
 
                     return $m[1].$m[2].$new.$m[2].$m[3];
                 }, $content);
+                if ($content === null) {
+                    return []; // PCRE gave up (a very long line): never write what is left – that was an empty file
+                }
             }
 
             return $done !== [] && $this->write($content) ? array_values($done) : [];
@@ -75,9 +78,9 @@ class EnvFile
             if ($content === null) {
                 return false;
             }
-            $new = (string) preg_replace('/^'.preg_quote($name, '/').'[ \t]*=.*(?:\r?\n|\r?$)/m', '', $content, -1, $count);
+            $new = preg_replace('/^'.preg_quote($name, '/').'[ \t]*=.*(?:\r?\n|\r?$)/m', '', $content, -1, $count);
 
-            return $count > 0 && $this->write($new);
+            return $new !== null && $count > 0 && $this->write($new);
         });
     }
 

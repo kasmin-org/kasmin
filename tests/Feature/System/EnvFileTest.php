@@ -3,6 +3,7 @@
 namespace Tests\Feature\System;
 
 use App\Support\System\EnvFile;
+use App\Support\System\EnvUpgrade;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
@@ -126,5 +127,24 @@ class EnvFileTest extends TestCase
         $this->assertTrue((new EnvFile($this->env))->remove('KASMIN_INSTALL_TOKEN'));
         $other->wait();
         $this->assertSame("APP_KEY=base64:c2VjcmV0\nMAIL_PASSWORD=x\n", file_get_contents($this->env), 'both changes are in the file');
+    }
+
+    public function test_a_pattern_that_fails_never_empties_the_file(): void
+    {
+        // Long lines, and PCRE gives up (backtrack limit): preg_replace_callback() answers null, which became an empty file.
+        $env = "LOG_STACK=single\nAPP_KEY=base64:c2VjcmV0\n".str_repeat('LOG_LEVEL=debug'.str_repeat(' ', 2000)."x\n", 50);
+        file_put_contents($this->env, $env);
+        $jit = (string) ini_get('pcre.jit');
+        $limit = (string) ini_get('pcre.backtrack_limit');
+        ini_set('pcre.jit', '0');
+        ini_set('pcre.backtrack_limit', '1000');
+        try {
+            $changed = (new EnvFile($this->env))->replaceExact(EnvUpgrade::LOG_DEFAULTS);
+        } finally {
+            ini_set('pcre.jit', $jit);
+            ini_set('pcre.backtrack_limit', $limit);
+        }
+        $this->assertSame([], $changed);
+        $this->assertSame($env, file_get_contents($this->env), 'nothing written');
     }
 }

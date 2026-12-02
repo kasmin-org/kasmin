@@ -193,4 +193,9 @@ return [
         'portal' => 'Das Portal für Erziehungsberechtigte und Teilnehmende und die öffentlichen Formulare funktionieren auch ohne JavaScript.',
         'hint' => 'JavaScript ist in Ihrem Browser ausgeschaltet. Die Anmeldung zum Portal funktioniert auch ohne; die Verwaltung braucht JavaScript.',
     ],
+    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
+    'camp_folder' => [
+        'ok' => 'verfügbar: PHP darf für die Lagermappe :needed MB Speicher nutzen.',
+        'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr Speicher nehmen: Die Lagermappe ist deshalb nicht verfügbar (sie braucht 256 MB) – heben Sie memory_limit auf 256M an.',
+    ],
 ];

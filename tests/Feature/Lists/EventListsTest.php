@@ -11,6 +11,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Forms\Forms;
 use App\Support\Install\Defaults;
+use App\Support\Install\Requirements;
 use App\Support\Lists\CampFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListExport;
@@ -226,5 +227,60 @@ class EventListsTest extends TestCase
         $this->assertStringContainsString('=1+1', $xml);
         $this->assertStringNotContainsString('<f>', $xml);
         $this->assertStringContainsString('+43 1 234', $xml);
+    }
+
+    /** 0.48 (review 0.45 / 5): the camp folder needs 256 MB; a server that keeps PHP at 128 MB gets a clear answer everywhere. */
+    public function test_the_camp_folder_is_greyed_out_and_refused_with_a_reason_when_the_memory_is_not_enough(): void
+    {
+        $this->fill($this->ann, ['allergies' => 'Nuts']);
+        $admin = $this->actAs('administrator'); // tokens belong to administrators
+        $token = \App\Models\ApiToken::issue($admin, 'folder', ['events:read', 'health:read'], false, null, true)['plain'];
+        $this->actAs('safety_officer');
+        try {
+            Requirements::$assumedLimit = '128M'; // the test process itself takes more: the real limit stays
+            config(['kasmin.memory_raise' => false]); // as at a hoster that fixes the limit of the package
+            $this->assertSame(128, CampFolder::memoryShortfall());
+            $reason = 'Not available: the PHP memory limit (memory_limit) is 128 MB, 256 MB are needed';
+            $this->assertSame($reason, CampFolder::unavailableReason());
+            Livewire::test(EventListsPage::class)->assertSeeHtml('data-camp-folder-unavailable')->assertSee($reason)->assertSeeHtml(CampFolder::docsUrl())
+                ->assertDontSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]));
+            $this->withSession(['two_factor_passed' => true])->get(route('admin.lists.folder', [$this->event]))->assertStatus(503)->assertSee($reason);
+            $this->get(route('admin.lists.folder', [$this->event, $this->ann]))->assertOk(); // one page: fits into 128 MB
+            $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertStatus(503)
+                ->assertJson(['error' => 'memory_limit', 'memory_limit_mb' => 128, 'needed_mb' => 256]);
+            $check = collect(app(\App\Support\System\SystemStatus::class)->checks())->firstWhere('key', 'camp_folder');
+            $this->assertSame(['warning', $reason], [$check['status'] ?? null, $check['detail'] ?? null]);
+            try {
+                app(CampFolder::class)->render($this->event);
+                $this->fail('rendered without the memory');
+            } catch (\RuntimeException $e) {
+                $this->assertSame($reason, $e->getMessage());
+            }
+
+            // Where PHP lets Kasmin raise the limit (the shipped .user.ini or ini_set()), everything works.
+            config(['kasmin.memory_raise' => true]);
+            $this->assertNull(CampFolder::memoryShortfall());
+            Livewire::test(EventListsPage::class)->assertDontSeeHtml('data-camp-folder-unavailable')->assertSeeHtml(route('admin.lists.folder', ['event' => $this->event->id]));
+            $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertOk()->assertHeader('Content-Type', 'application/pdf');
+            $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder?person='.$this->ben->public_id)->assertOk();
+            $this->withToken($token)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder?person='.Person::factory()->create()->public_id)->assertNotFound();
+            $this->assertSame('ok', collect(app(\App\Support\System\SystemStatus::class)->checks())->firstWhere('key', 'camp_folder')['status'] ?? null);
+        } finally {
+            Requirements::$assumedLimit = null;
+        }
+        // Health data: without health:read no camp folder.
+        $plain = \App\Models\ApiToken::issue($admin, 'no health', ['events:read'], false)['plain'];
+        $this->withToken($plain)->get('/api/v1/events/'.$this->event->public_id.'/camp-folder')->assertForbidden();
+        $this->assertSame(3, AuditEvent::query()->where('action', 'camp_folder.exported')->count(), 'only the downloads that were made (Ann on the page, the whole camp and Ben over REST)');
+    }
+
+    public function test_the_package_brings_a_user_ini_with_256_mb_in_the_folder_of_the_entry_script(): void
+    {
+        $ini = (string) file_get_contents(public_path('.user.ini'));
+        $this->assertMatchesRegularExpression('/^memory_limit = 256M$/m', $ini);
+        $this->assertSame(CampFolder::MEMORY_MB.'M', parse_ini_string($ini)['memory_limit'] ?? null);
+        foreach (['.github/workflows/release.yml', '.github/workflows/ci.yml'] as $workflow) {
+            $this->assertStringContainsString('public/.user.ini', (string) file_get_contents(base_path($workflow)), $workflow.' checks that the package has it');
+        }
     }
 }

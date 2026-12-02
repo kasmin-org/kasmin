@@ -173,6 +173,7 @@ Route::prefix('v1')->middleware([AuthenticateApiToken::class, 'throttle:api', Id
     Route::get('/events/{event}/lists', [EventListsController::class, 'index']);
     Route::get('/events/{event}/lists/{key}', [EventListsController::class, 'show'])->where('key', '[a-z_]+');
     Route::get('/events/{event}/lists/{key}/export', [EventListsController::class, 'export'])->where('key', '[a-z_]+');
+    Route::get('/events/{event}/camp-folder', [EventListsController::class, 'campFolder']);
 
     Route::get('/invoices', [FinanceController::class, 'index']);
     Route::post('/invoices', [FinanceController::class, 'store']);

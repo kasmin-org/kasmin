@@ -193,4 +193,9 @@ return [
         'portal' => 'The portal for legal guardians and participants and the public forms also work without JavaScript.',
         'hint' => 'JavaScript is switched off in your browser. Logging in to the portal works without it; the administration needs JavaScript.',
     ],
+    // 0.48: the camp folder needs 256 MB (review 0.45 / 5)
+    'camp_folder' => [
+        'ok' => 'available: PHP may use :needed MB of memory for the camp folder.',
+        'memory_fixed' => 'The server does not let Kasmin take more memory for large PDFs: the camp folder is therefore not available (it needs 256 MB) – raise memory_limit to 256M.',
+    ],
 ];

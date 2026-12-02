@@ -53,10 +53,16 @@ class Requirements
         return $items;
     }
 
+    /**
+     * A memory_limit to assume instead of the one of PHP (tests: the test process itself needs more than a request). Kasmin
+     * then never changes the real limit; whether it could be raised follows KASMIN_MEMORY_RAISE.
+     */
+    public static ?string $assumedLimit = null;
+
     /** The memory one PHP process may use, in MB; null = no limit. */
     public static function memoryLimitMb(): ?int
     {
-        $value = trim((string) ini_get('memory_limit'));
+        $value = trim(self::$assumedLimit ?? (string) ini_get('memory_limit'));
         if ($value === '' || $value === '-1') {
             return null;
         }
@@ -93,9 +99,38 @@ class Requirements
         if ($limit !== null && $limit < $mb && ! config('kasmin.memory_raise', true)) {
             return false; // like a hoster that fixes the limit of the package (CI job "Webhoster limits")
         }
+        if (self::$assumedLimit !== null) {
+            return true; // tests: the real limit stays as it is
+        }
 
         // Some hosters switch ini_set() off; calling it then would be an error, not a refusal.
         return $limit === null || $limit >= $mb || (function_exists('ini_set') && @ini_set('memory_limit', $mb.'M') !== false);
+    }
+
+    /**
+     * Whether this request could get $mb of memory (0.48): the limit is high enough already, or PHP lets it be raised –
+     * asked by raising it and setting it back at once, so nothing changes. False where the hoster fixes the limit
+     * (php_admin_value, ini_set() switched off) or Kasmin may not ask (KASMIN_MEMORY_RAISE=false, the webhoster tests).
+     */
+    public static function canRaiseMemory(int $mb): bool
+    {
+        $limit = self::memoryLimitMb();
+        if ($limit === null || $limit >= $mb) {
+            return true;
+        }
+        if (! config('kasmin.memory_raise', true) || ! function_exists('ini_set')) {
+            return false;
+        }
+        if (self::$assumedLimit !== null) {
+            return true; // tests: the real limit stays as it is
+        }
+        $before = (string) ini_get('memory_limit');
+        if (@ini_set('memory_limit', $mb.'M') === false) {
+            return false;
+        }
+        @ini_set('memory_limit', $before);
+
+        return true;
     }
 
     /**

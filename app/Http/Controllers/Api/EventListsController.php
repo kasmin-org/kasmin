@@ -9,6 +9,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Audit\Audit;
 use App\Support\Lists\AttendanceList;
 use App\Support\Lists\AttendanceTable;
+use App\Support\Lists\CampFolder;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\ListExport;
 use App\Support\Lists\ListTable;
@@ -126,6 +127,34 @@ class EventListsController extends ApiController
 
         return response(app(ListExport::class)->render($list, (string) $data['format'], $model->title), 200, [
             'Content-Type' => ListExport::TYPES[$data['format']], 'Content-Disposition' => 'attachment; filename="'.$name.'"', 'Cache-Control' => 'private, no-store',
+        ]);
+    }
+
+    /**
+     * The camp folder (SF26) as PDF: one page per participant with emergency contacts and the safety sheet; person (public
+     * id) limits it to one participant. Scopes events:read and health:read; every download is in the audit log. The whole
+     * camp needs 256 MB of PHP memory (0.48): where the server cannot give them, 503 with error "memory_limit", the limit
+     * and a link to the documentation – one person (one page) works with 128 MB.
+     */
+    #[QueryParameter('person', description: 'public id of one participant: only their page', type: 'string')]
+    public function campFolder(Request $request, string $event): Response
+    {
+        $this->scope('events:read');
+        $this->scope('health:read');
+        $model = $this->event($event);
+        $data = $request->validate(['person' => ['sometimes', 'nullable', 'string', 'max:64']]);
+        $person = filled($data['person'] ?? null) ? $this->person((string) $data['person']) : null;
+        abort_if($person !== null && ! $model->participations()->where('person_id', $person->id)->whereIn('status', EventLists::STATUSES)->exists(), 404, 'This person does not take part in the event.');
+        $reason = $person === null ? CampFolder::unavailableReason('en') : null;
+        if ($reason !== null) {
+            return response()->json(['message' => $reason.'. See '.CampFolder::docsUrl('en'), 'error' => 'memory_limit',
+                'memory_limit_mb' => CampFolder::memoryShortfall(), 'needed_mb' => CampFolder::MEMORY_MB, 'docs' => CampFolder::docsUrl('en')], 503);
+        }
+        Audit::record('camp_folder.exported', $person ?? $model, null, ['event_id' => $model->id, 'channel' => 'api']);
+        $name = ListExport::fileName(str($model->title.'-'.__('lists.folder').($person !== null ? '-'.$person->fullName() : ''))->ascii()->toString(), 'pdf');
+
+        return response(app(CampFolder::class)->render($model, $person), 200, [
+            'Content-Type' => ListExport::TYPES['pdf'], 'Content-Disposition' => 'attachment; filename="'.$name.'"', 'Cache-Control' => 'private, no-store',
         ]);
     }
 

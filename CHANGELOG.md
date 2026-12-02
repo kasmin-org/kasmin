@@ -42,6 +42,17 @@ Camp folder in the background (review 0.48 / 1A).
   own (rights, blocks, file name, notification). The letters endpoints, the page *To print* and its download never show a
   camp folder (`404`/`403`).
 
+<!-- package 01 mysql-schema -->
+
+Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
+
+### Changed (package 01)
+
+- **Tests: a snapshot of the schema per test process.** The first `migrate:fresh` of a process runs the migrations, every later
+  one replays what they built (statements of every table and index, every row) – 2.6 s instead of about 26 s on MySQL. The
+  installer, upgrade and hook tests keep the real migrations. Whole suite on MySQL 8.4: 25 min 42 s → 23 min 1 s; MariaDB 11:
+  11 min 33 s → 10 min 47 s ([ci.md](docs/development/ci.md#a-snapshot-of-the-schema-per-test-process-051)).
+
 ## [0.48.0] - 2026-12-02
 
 Cron, import, memory: decisions of the review of 0.45 (1A, 2B, 5, 7A, 11B, 13B, 14B) and of 0.47.2 (1B, 5B, 6B).

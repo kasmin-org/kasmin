@@ -135,7 +135,15 @@ class Releases
 
                 return false;
             }
-            $list = collect((array) $response->json())->filter(fn ($r) => is_array($r) && ! ($r['draft'] ?? false) && ! ($r['prerelease'] ?? false) && preg_match('/^v\d+\.\d+\.\d+$/', (string) ($r['tag_name'] ?? '')) === 1)
+            // Review after 0.47.1: a 200 that is no list (a proxy of the hoster, a captive portal, "{}") would have stored an
+            // empty list as a good answer – no versions offered, no automatic update. The last list stays.
+            $json = $response->json();
+            if (! is_array(json_decode($response->body())) || ! is_array($json)) { // a JSON array; "{}" is an object
+                $this->save(['error' => 'invalid answer'] + $state);
+
+                return false;
+            }
+            $list = collect($json)->filter(fn ($r) => is_array($r) && ! ($r['draft'] ?? false) && ! ($r['prerelease'] ?? false) && preg_match('/^v\d+\.\d+\.\d+$/', (string) ($r['tag_name'] ?? '')) === 1)
                 ->map(fn (array $r) => self::present($r))->values()->all();
             Settings::set(self::LIST, (string) json_encode($list));
             $this->save(['ok' => true] + $state);

@@ -43,6 +43,9 @@ class ReleaseCheckTest extends TestCase
     /** @var array{0: int, 1: array<string, string>} status and headers of the next answers */
     private array $answer = [200, []];
 
+    /** A body GitHub answers with instead of the list (null: the list). */
+    private ?string $body = null;
+
     /** The release 1.1.0 is in the list from this time on (null: always). */
     private ?Carbon $publishedFrom = null;
 
@@ -63,6 +66,9 @@ class ReleaseCheckTest extends TestCase
             $this->requests++;
             $this->times[] = now()->format('Y-m-d H:i');
             [$status, $headers] = $this->answer;
+            if ($this->body !== null) {
+                return Http::response($this->body, $status, $headers);
+            }
             if ($this->publishedFrom !== null && now()->lt($this->publishedFrom)) {
                 return Http::response($status === 200 ? [] : ['message' => 'API rate limit exceeded'], $status, $headers);
             }
@@ -334,6 +340,21 @@ class ReleaseCheckTest extends TestCase
         $this->travel(3)->hours();
         $this->cronRun();
         $this->assertSame(2, $this->requests());
+    }
+
+    public function test_an_answer_that_is_no_list_keeps_the_last_list(): void
+    {
+        // Review after 0.47.1: a proxy or captive portal of the hoster answering 200 with HTML or {} emptied the stored list.
+        $releases = app(Releases::class);
+        $this->assertTrue($releases->check());
+        $this->assertSame('1.1.0', $this->latestVersion());
+        foreach (['<html>Login to the hotel network</html>', '{}', '{"message":"ok"}'] as $body) {
+            $this->body = $body;
+            $this->travel(2)->minutes();
+            $this->assertFalse($releases->check(Releases::BY_HAND), $body);
+            $this->assertSame('1.1.0', $this->latestVersion(), $body);
+            $this->assertStringContainsString('without an answer (invalid answer)', (string) $this->githubCheck()['detail']);
+        }
     }
 
     public function test_a_wrong_clock_or_a_reset_far_away_never_stops_the_checks_for_long(): void

@@ -84,7 +84,7 @@ class BackupController extends Controller
         try {
             if ($request->hasFile('file')) {
                 $bytes = (string) file_get_contents($request->file('file')->getRealPath());
-                if (str_starts_with($bytes, 'Salted__')) {
+                if (BackupCrypt::isEncrypted($bytes)) {
                     $passphrase = (string) ($data['passphrase'] ?? '') !== '' ? (string) $data['passphrase'] : RemoteBackup::secret('backup_passphrase');
                     $bytes = BackupCrypt::decrypt($bytes, $passphrase) ?? throw new \RuntimeException((string) __('system.backup.wrong_passphrase'));
                 }

@@ -69,9 +69,10 @@ return [
         'passphrase_hint' => 'At least 12 characters. Write it down outside of Kasmin: without it, the copies cannot be opened – also not by us.',
         'remote_off' => 'No copy outside the server: the backups are only on this server. Set it up under Settings → Organisation and invoices, or download backups regularly.',
         'remote_never' => 'Set up; the first copy is sent with the next backup.', 'remote_ok' => 'Last encrypted copy sent :time.', 'remote_failed' => 'The last copy could not be sent (:time): :error',
-        'decrypt' => 'Open an encrypted backup', 'decrypt_hint' => 'Upload a file ending in .enc; you get the database backup (.sql.gz) that can be imported, e.g. with phpMyAdmin.', 'passphrase_optional' => 'Passphrase (empty = the saved one)', 'decrypt_button' => 'Decrypt and download', 'wrong_passphrase' => 'The file could not be opened: wrong passphrase, or not an encrypted backup.',
+        'decrypt' => 'Open an encrypted backup', 'decrypt_hint' => 'Upload a file ending in .enc; you get the database backup (.sql.gz) that can be imported, e.g. with phpMyAdmin.', 'passphrase_optional' => 'Passphrase (empty = the saved one)', 'decrypt_button' => 'Decrypt and download', 'wrong_passphrase' => 'The file could not be opened: wrong passphrase, a changed or damaged file, or not an encrypted backup.',
     ],
     'restore' => [
+        'not_allowed' => 'This is not a backup of Kasmin: statement :number (":start …") is not one Kasmin writes. Nothing was changed.',
         'title' => 'Restore a backup', 'warning' => 'This replaces everything in the database with the backup: people, registrations, invoices, mails, settings. The current state is saved as a backup first. Uploaded files and the key of the installation are not part of a backup. Afterwards everybody has to log in again.',
         'from_list' => 'A backup of this server', 'or_file' => 'or a file from your computer (.sql.gz or .enc)', 'type_word' => 'To confirm, type the word :word', 'word' => 'restore', 'word_needed' => 'Please type the word :word to confirm.',
         'button' => 'Replace the database with this backup', 'refused' => 'Nothing was restored', 'done' => 'The backup was restored. The state before is saved as :backup. Please log in again.',

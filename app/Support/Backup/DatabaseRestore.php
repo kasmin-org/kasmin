@@ -12,6 +12,10 @@ use Throwable;
  * Brings a database backup made by Kasmin back, in the browser and without other tools (N07, no shell). Everything in
  * the database is replaced. Before that the current state is saved as a backup of its own, so a wrong click can be
  * undone. Only for MySQL and MariaDB – the databases Kasmin runs on in production.
+ *
+ * P10 (0.46.2): only the statements a backup of Kasmin consists of are run (allowed()), and the whole file is checked
+ * before anything is changed. A prepared file cannot run GRANT, CREATE TRIGGER, SELECT … INTO OUTFILE, a table of the
+ * CONNECT engine that reads files, or anything else the database user may do.
  */
 class DatabaseRestore
 {
@@ -51,6 +55,7 @@ class DatabaseRestore
         if (in_array($m[1], ['mysql', 'mariadb'], true) !== in_array($driver, ['mysql', 'mariadb'], true)) {
             throw new RuntimeException((string) __('system.restore.other_database', ['backup' => $m[1], 'here' => $driver]));
         }
+        $this->check($gzFile);
 
         return ['driver' => $m[1], 'made_at' => $m[2], 'statements' => $count];
     }
@@ -78,6 +83,92 @@ class DatabaseRestore
         DB::statement('SET FOREIGN_KEY_CHECKS=1');
 
         return $before;
+    }
+
+    /**
+     * Throws if a statement of the backup is not one Kasmin writes (allowed()), with its number and beginning.
+     */
+    public function check(string $gzFile): void
+    {
+        $number = 0;
+        foreach ($this->statements($gzFile) as $statement) {
+            $number++;
+            if (! self::allowed($statement)) {
+                throw new RuntimeException((string) __('system.restore.not_allowed', ['number' => $number, 'start' => mb_substr((string) preg_replace('/\s+/', ' ', $statement), 0, 60)]));
+            }
+        }
+    }
+
+    /**
+     * Whether a statement is one of those a backup of Kasmin (DatabaseBackup) consists of: SET NAMES, SET
+     * FOREIGN_KEY_CHECKS, SET SQL_MODE, DROP TABLE IF EXISTS, CREATE TABLE (InnoDB, MyISAM or Aria, without SELECT,
+     * folders or connections) and INSERT INTO with quoted values or NULL. Table names are plain names in the database of
+     * the installation (no "other_database.table").
+     */
+    public static function allowed(string $statement): bool
+    {
+        $statement = trim($statement);
+        $name = '`[A-Za-z0-9_]{1,64}`';
+        if (preg_match('/^SET (NAMES utf8mb4|FOREIGN_KEY_CHECKS=[01]|SQL_MODE=\'[A-Z_,]*\');$/', $statement) === 1
+            || preg_match('/^DROP TABLE IF EXISTS '.$name.';$/', $statement) === 1) {
+            return true;
+        }
+        // Texts and quoted names are taken out, so that only keywords, types and numbers are checked.
+        $bare = self::bare($statement);
+        if ($bare === null) {
+            return false;
+        }
+        if (preg_match('/^INSERT INTO '.$name.' \((?:`[^`]+`)(?:,`[^`]+`)*\) VALUES /', $statement) === 1) {
+            return preg_match("/^INSERT INTO `` \(``(?:,``)*\) VALUES \((?:''|NULL)(?:,(?:''|NULL))*\);$/", $bare) === 1;
+        }
+        if (preg_match('/^CREATE TABLE '.$name.' \(/', $statement) === 1) {
+            return preg_match('/\)\s*ENGINE=(InnoDB|MyISAM|Aria)\b[^;()]*;$/s', $bare) === 1
+                && preg_match('/\b(SELECT|DIRECTORY|CONNECTION|UNION|TABLESPACE|PARTITION|ENCRYPTION_KEY_ID|DEFINER|TRIGGER|PROCEDURE|FUNCTION|EVENT)\b|;.*;/is', $bare) !== 1;
+        }
+
+        return false;
+    }
+
+    /**
+     * The statement with every text ('…') and quoted name (`…`) emptied – a scan, not a regular expression, so that texts
+     * of megabytes do not hit the limits of PCRE. Null if a text or name does not end.
+     */
+    private static function bare(string $sql): ?string
+    {
+        $out = '';
+        $i = 0;
+        $n = strlen($sql);
+        while ($i < $n) {
+            $plain = strcspn($sql, "'`", $i);
+            $out .= substr($sql, $i, $plain);
+            $i += $plain;
+            if ($i >= $n) {
+                break;
+            }
+            $quote = $sql[$i++];
+            while (true) {
+                $i += strcspn($sql, $quote === "'" ? "'\\" : '`', $i);
+                if ($i >= $n) {
+                    return null;
+                }
+                if ($sql[$i] === '\\') {
+                    $i += 2; // an escaped character
+
+                    continue;
+                }
+                if ($i + 1 < $n && $sql[$i + 1] === $quote) {
+                    $i += 2; // a doubled quote
+
+                    continue;
+                }
+                $i++;
+
+                break;
+            }
+            $out .= $quote.$quote;
+        }
+
+        return $out;
     }
 
     /**

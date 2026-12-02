@@ -511,25 +511,38 @@ needs MariaDB 10.11 or MySQL 8.4 or newer …*; with MariaDB 10.11.9 or MySQL 8.
 
 Kasmin consists of the folder `public/` – the only one the web server may deliver from – and everything next to it:
 the configuration `.env` (the key of the installation and the password of the database), `storage/` (logs, backups,
-uploaded receipts, imports), `vendor/` and the code. **The domain must point to `public/`**:
+uploaded receipts, imports), `vendor/` and the code. Since package 02f the **domain points to the folder of Kasmin**, and
+its `.htaccess` passes every request **internally** to `public/` – never with a redirect, so no address contains `/public`:
 
 ```
-kasmin/                     ← the folder of Kasmin (target directory of the set-up script)
+kasmin/                     ← the domain points HERE (the set-up script was uploaded here)
+├── .htaccess               passes /install, /admin … internally to public/, refuses everything else
 ├── .env                    never public: key of the installation, database password
 ├── storage/                never public: logs, backups, uploads
 ├── vendor/, app/, config/ …
-└── public/                 ← the domain points HERE (document root)
+└── public/                 what the web server delivers
     └── index.php
+
+https://kasmin.example.org/install   →   kasmin/public/index.php   (the address stays /install)
+https://kasmin.example.org/.env      →   403 Forbidden
+https://kasmin.example.org/storage/… →   passed to public/storage/… – not the folder kasmin/storage/
 ```
 
-On shared hosting this is easy to get wrong, and some hosters cannot point a domain to a subfolder. Since 0.46.2 Kasmin
-has a **second line of defence** for Apache (the web server of most shared hosting):
+**Experts: the domain on `public/`.** Pointing the domain to `kasmin/public/` instead works just as well and is the way for
+web servers that ignore `.htaccess` files (nginx): then the web server cannot reach anything else at all. The addresses are
+the same, `APP_URL` stays without `/public`. Install as usual (the script into the empty folder `kasmin/`), then change the
+folder of the domain to `kasmin/public/`.
 
-- `kasmin/.htaccess` passes every request to `public/` and refuses hidden files such as `.env` – if the domain points to
-  `kasmin/`, Kasmin still works and nothing outside `public/` is delivered. Files that exist in `kasmin/.well-known/`
+Since 0.46.2 Kasmin protects the folder for Apache (the web server of most shared hosting):
+
+- `kasmin/.htaccess` passes every request to `public/` and refuses hidden files such as `.env` – nothing outside
+  `public/` is delivered. Files that exist in `kasmin/.well-known/`
   (hosters put the challenge for renewing the HTTPS certificate there) are delivered as they are. Without the Apache module
   `mod_rewrite` (which Kasmin needs anyway) the file refuses everything (Apache 2.4, and since 0.46.3 also the old Apache
   2.2) – also when the domain points to `public/` and the hoster reads the `.htaccess` files of the folders above it.
+  If the folder held a `.htaccess` of the hoster before (e.g. `AddHandler php83-cgi .php` for the PHP version), the set-up
+  script keeps its lines on top of Kasmin's rules and leaves out the line `kasmin-managed` (since 02f), so that no update
+  replaces the file.
 - `.htaccess` files with *deny everything* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` and `vendor/` – with `Require all denied` (Apache 2.4),
   `Deny from all` (Apache 2.2) and, since 0.46.3, a rewrite rule that refuses everything (for OpenLiteSpeed, see below).
@@ -543,14 +556,17 @@ has a **second line of defence** for Apache (the web server of most shared hosti
   on for the site (CyberPanel switches it on). Then `kasmin/.htaccess` works as described, and the files in the other
   folders refuse everything with their rewrite rule. Tested with OpenLiteSpeed 1.9: with the option switched off, `.env`
   and `storage/` were delivered – then the domain must point to `public/`.
-- **nginx ignores `.htaccess` files.** There the domain must point to `public/`, or the configuration must refuse the
-  rest, for example `location ~ ^/(?!public/) { deny all; }` when the root is the folder of Kasmin.
+- **nginx ignores `.htaccess` files** (and Apache with `AllowOverride None`). There the domain must point to `public/`; the
+  configuration for nginx and what the set-up script says on such a server are in
+  [Common installation problems](installation-problems.md#servers-that-ignore-htaccess-nginx).
 
 **The system status checks it** (*Files outside public/*): about once an hour Kasmin asks its own address for
 `/.env`, `/composer.json`, `/vendor/composer/installed.json` and a test file it puts into `storage/` for the moment. If one
 of them comes back – also after a redirect of the server itself, e.g. from `http://` to `https://` or to `www.` (since
 0.46.3; a redirect to another host is not followed) – the status shows an **error** and the administrators get a notification: *The web server delivers
-files that must never be public: /.env, /storage/…*. Then point the domain to `public/` at once and, because the key and
+files that must never be public: /.env, /storage/… It ignores the .htaccess files of Kasmin (for example nginx …)* – since
+02f with what to do and a link to [Common installation problems](installation-problems.md#servers-that-ignore-htaccess-nginx).
+Then point the domain to `public/` at once (or add the rules for nginx) and, because the key and
 the database password may have been read, create a new database password at your hoster (and put it into `.env`). The
 check is skipped in the official Docker image (it serves `public/` only) and for an address on the server itself
 (`localhost`); if the address cannot be reached from the server, nothing is shown.

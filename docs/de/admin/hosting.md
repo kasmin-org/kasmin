@@ -529,27 +529,40 @@ braucht MariaDB 10.11 oder MySQL 8.4 oder neuer …*; mit MariaDB 10.11.9 oder M
 
 Kasmin besteht aus dem Ordner `public/` – dem einzigen, aus dem der Webserver ausliefern darf – und allem daneben: der
 Konfiguration `.env` (der Schlüssel der Installation und das Passwort der Datenbank), `storage/` (Protokolle,
-Sicherungen, hochgeladene Belege, Importe), `vendor/` und dem Code. **Die Domain muss auf `public/` zeigen**:
+Sicherungen, hochgeladene Belege, Importe), `vendor/` und dem Code. Seit Paket 02f **zeigt die Domain auf den Ordner von
+Kasmin**, und seine `.htaccess` gibt jede Anfrage **intern** an `public/` weiter – nie mit einer Weiterleitung, in keiner
+Adresse steht also `/public`:
 
 ```
-kasmin/                     ← der Ordner von Kasmin (Zielverzeichnis des Setup-Skripts)
+kasmin/                     ← HIERHER zeigt die Domain (hier wurde das Setup-Skript hochgeladen)
+├── .htaccess               gibt /install, /admin … intern an public/ weiter, verweigert alles andere
 ├── .env                    nie öffentlich: Schlüssel der Installation, Datenbankpasswort
 ├── storage/                nie öffentlich: Protokolle, Sicherungen, Uploads
 ├── vendor/, app/, config/ …
-└── public/                 ← HIERHER zeigt die Domain (Wurzelverzeichnis)
+└── public/                 was der Webserver ausliefert
     └── index.php
+
+https://kasmin.example.org/install   →   kasmin/public/index.php   (die Adresse bleibt /install)
+https://kasmin.example.org/.env      →   403 Forbidden
+https://kasmin.example.org/storage/… →   an public/storage/… weitergegeben – nicht der Ordner kasmin/storage/
 ```
 
-Auf Webhosting ist das leicht falsch eingestellt, und manche Hostings können eine Domain nicht auf einen Unterordner
-richten. Seit 0.46.2 hat Kasmin dafür eine **zweite Verteidigungslinie** für Apache (den Webserver der meisten
-Webhostings):
+**Für Fachleute: die Domain auf `public/`.** Die Domain stattdessen auf `kasmin/public/` zu richten, funktioniert genauso und
+ist der Weg für Webserver, die `.htaccess`-Dateien nicht beachten (nginx): Dann erreicht der Webserver gar nichts anderes. Die
+Adressen sind dieselben, `APP_URL` bleibt ohne `/public`. Installieren Sie wie üblich (das Skript in den leeren Ordner
+`kasmin/`) und stellen Sie danach den Ordner der Domain auf `kasmin/public/`.
 
-- `kasmin/.htaccess` reicht jede Anfrage an `public/` weiter und verweigert versteckte Dateien wie `.env` – zeigt die Domain
-  auf `kasmin/`, funktioniert Kasmin trotzdem und nichts außerhalb von `public/` wird ausgeliefert. Dateien, die in
+Seit 0.46.2 schützt Kasmin den Ordner für Apache (den Webserver der meisten Webhostings):
+
+- `kasmin/.htaccess` reicht jede Anfrage an `public/` weiter und verweigert versteckte Dateien wie `.env` – nichts außerhalb
+  von `public/` wird ausgeliefert. Dateien, die in
   `kasmin/.well-known/` liegen (dort legt das Hosting die Prüfdatei für die Verlängerung des HTTPS-Zertifikats ab), werden
   so ausgeliefert, wie sie sind. Ohne das Apache-Modul `mod_rewrite` (das Kasmin ohnehin braucht) verweigert die Datei
   alles (Apache 2.4 und seit 0.46.3 auch das alte Apache 2.2) – auch wenn die Domain auf `public/` zeigt und das Hosting
   die `.htaccess`-Dateien der Ordner darüber liest.
+  Lag im Ordner vorher eine `.htaccess` des Hostings (z. B. `AddHandler php83-cgi .php` für die PHP-Version), behält das
+  Setup-Skript ihre Zeilen über den Regeln von Kasmin und lässt die Zeile `kasmin-managed` weg (seit 02f), damit kein Update
+  die Datei ersetzt.
 - `.htaccess`-Dateien mit *alles verweigern* in `app/`, `bootstrap/`, `config/`, `database/`, `docker/`, `docs/`,
   `installer/`, `lang/`, `resources/`, `routes/`, `storage/` und `vendor/` – mit `Require all denied` (Apache 2.4),
   `Deny from all` (Apache 2.2) und seit 0.46.3 einer Rewrite-Regel, die alles verweigert (für OpenLiteSpeed, siehe unten).
@@ -563,15 +576,18 @@ Webhostings):
   .htaccess* eingeschaltet ist (CyberPanel schaltet es ein). Dann wirkt `kasmin/.htaccess` wie beschrieben, und die Dateien
   in den anderen Ordnern verweigern mit ihrer Rewrite-Regel alles. Mit OpenLiteSpeed 1.9 getestet: Bei ausgeschalteter
   Option wurden `.env` und `storage/` ausgeliefert – dann muss die Domain auf `public/` zeigen.
-- **nginx beachtet keine `.htaccess`-Dateien.** Dort muss die Domain auf `public/` zeigen, oder die Konfiguration muss den
-  Rest verweigern, zum Beispiel `location ~ ^/(?!public/) { deny all; }`, wenn die Wurzel der Ordner von Kasmin ist.
+- **nginx beachtet keine `.htaccess`-Dateien** (ebenso Apache mit `AllowOverride None`). Dort muss die Domain auf `public/`
+  zeigen; die Konfiguration für nginx und was das Setup-Skript auf so einem Server sagt, stehen in
+  [Typische Probleme bei der Installation](installation-problems.md#server-die-htaccess-nicht-beachten-nginx).
 
 **Der Systemstatus prüft es** (*Dateien außerhalb von public/*): etwa einmal pro Stunde fragt Kasmin seine eigene Adresse
 nach `/.env`, `/composer.json`, `/vendor/composer/installed.json` und einer Testdatei, die es kurz in `storage/` legt. Kommt
 eine davon zurück – auch nach einer Weiterleitung des Servers selbst, z. B. von `http://` auf `https://` oder auf `www.`
 (seit 0.46.3; einer Weiterleitung auf einen anderen Host folgt Kasmin nicht) –, zeigt der Status einen **Fehler**, und die Administrator:innen bekommen eine Benachrichtigung: *Der
-Webserver liefert Dateien aus, die nie öffentlich sein dürfen: /.env, /storage/…*. Richten Sie die Domain dann sofort auf
-`public/` und legen Sie, weil Schlüssel und Datenbankpasswort gelesen worden sein können, bei Ihrem Hosting ein neues
+Webserver liefert Dateien aus, die nie öffentlich sein dürfen: /.env, /storage/… Er beachtet die .htaccess-Dateien von Kasmin
+nicht (zum Beispiel nginx …)* – seit 02f mit dem, was zu tun ist, und einem Link auf
+[Typische Probleme bei der Installation](installation-problems.md#server-die-htaccess-nicht-beachten-nginx). Richten Sie die
+Domain dann sofort auf `public/` (oder übernehmen Sie die Regeln für nginx) und legen Sie, weil Schlüssel und Datenbankpasswort gelesen worden sein können, bei Ihrem Hosting ein neues
 Datenbankpasswort an (und tragen Sie es in `.env` ein). Im offiziellen Docker-Image (es liefert nur `public/` aus) und für
 eine Adresse auf dem Server selbst (`localhost`) entfällt die Prüfung; ist die Adresse vom Server aus nicht erreichbar,
 wird nichts angezeigt.

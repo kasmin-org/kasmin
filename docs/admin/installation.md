@@ -27,19 +27,48 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 
 ## On ordinary web hosting (recommended way)
 
-1. Create an empty MariaDB/MySQL database in your hosting control panel.
-2. Download `installer/kasmin-setup.php` from the repository and upload it to your web space.
-3. Open it in the browser. It asks for an **access code**, which it has written into the file `kasmin-setup-code.php`
-   next to the script: read it via FTP or the file manager of your hoster. This makes sure only someone with access to
-   the web space can install. See [The access code](#the-access-code-of-the-set-up-script) below. Only after the right
-   code does the page load the versions from GitHub (since 0.47.2); the code opens the page in your browser for 30 minutes.
-4. Choose a version (the latest 10 releases are listed with date and changelog) – or, for testing only, tick
+Since package 02f the set-up script needs nothing but an empty folder: **upload it into the empty folder of your domain, open
+it within 60 minutes, done.** No FTP access code, no second folder, no change of the document root.
+
+```text
+your web space (FTP)                         browser
+─────────────────────────────────────        ──────────────────────────────────────────────────────
+kasmin/        ← empty, the domain
+│                kasmin.example.org
+│                points here
+└─ kasmin-setup.php   ← 1. upload
+                                             2. within 60 minutes:
+                                                https://kasmin.example.org/kasmin-setup.php
+                                                version, database (localhost), mail server
+                                                → "Download, verify and unpack"
+kasmin/        ← 3. Kasmin is in the same folder
+├─ .htaccess        passes every request to public/
+├─ .env             configuration – never delivered
+├─ app/ config/ storage/ vendor/ …
+└─ public/          index.php, styles, scripts
+   (kasmin-setup.php and kasmin-setup-code.php are deleted)
+                                             4. /install opens by itself:
+                                                organisation, first administrator
+                                                → login link by mail
+```
+
+1. Create an empty MariaDB/MySQL database in the control panel of your hosting and note its host (on web hosting almost
+   always `localhost`), name, user and password.
+2. Let the domain or subdomain for Kasmin (e.g. `kasmin.example.org`) point to a **new, empty folder** (e.g. `kasmin/`).
+   Kasmin needs a domain or subdomain of its own; it does not run in a subfolder of another website.
+3. Download `installer/kasmin-setup.php` from the repository and upload it into this folder (FTP, FTPS or the file manager
+   of your hoster).
+4. Open `https://kasmin.example.org/kasmin-setup.php` in the browser **within 60 minutes after the upload**. With a
+   database on the web server itself or in the internal network of your hoster (`localhost` and the like) no access code is
+   needed. Later, or with a database somewhere else, the script asks for an access code from a file on your web space and
+   says why – see [Common installation problems](installation-problems.md#the-access-code-when-the-script-asks-for-it).
+5. Choose a version (the latest 10 releases are listed with date and changelog) – or, for testing only, tick
    *development mode* and choose the development release of a branch (since 0.47 only `develop` has one).
-5. Enter the target directory and the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL
-   8.4** or newer), downloads the package **over HTTPS only and only from the releases of Kasmin on GitHub**, **verifies
-   its SHA-256 checksum** (a package without a checksum is never installed), unpacks it and writes the configuration
-   file `.env`. At the end it shows an address like `https://camp.example.org/install?token=3f9c…` – **write it down**:
-   it contains the [one-time token](#the-one-time-token-of-install) of the next step.
+6. Enter the database data. The script checks the database (InnoDB, **MariaDB 10.11 or MySQL 8.4** or newer), downloads
+   the package **over HTTPS only and only from the releases of Kasmin on GitHub**, **verifies its SHA-256 checksum** (a
+   package without a checksum is never installed), unpacks it **into the same folder** and writes the configuration file
+   `.env`. The folder's `.htaccess` passes every request to the subfolder `public/` inside – no address of Kasmin
+   contains `/public`. Then the script **deletes itself** and its code file `kasmin-setup-code.php`.
    Every character is allowed in the database data (a password like `a\b$c"d#e` is written so that Kasmin reads it back
    exactly) – except what Kasmin would read differently from `.env`: line breaks and other control characters, the words
    `true`, `false`, `empty` and `null` (also in brackets, in any case) and a value in matching quotes (`'secret'`). The
@@ -56,26 +85,35 @@ accounting and mailings. Clubs without children's camps use it as well – the c
    Optionally enter the **mail server (SMTP)** here already: the script tests it (a login and a test mail to your address)
    before it downloads anything and writes it to `.env` for the next step – see [Mail server](#mail-server). Left empty,
    `/install` asks for it.
-6. Point the document root of your domain to the `public` folder of the target directory (see
-   [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public) if your hoster cannot do that) and
-   open the address with the token:
+7. The **installation wizard `/install` opens by itself**: the script hands its [one-time token](#the-one-time-token-of-install)
+   over in the background – you never see or copy it. Enter the
    organisation name, **language** (German or English – the one language of the installation, see
    [System](system.md#language)), the [**template**](#templates) (*Children's and youth camp* or *Club without
    children*), **standard content** in this language (or none – not recommended), whether the [**accounting**](#accounting)
    is used – with it the boxes *Budgets*, *Cost centres* and *Funds* –, the first administrator and the
-   [**mail server**](#mail-server), which it tests before it installs anything: you log in with a link or code by mail.
+   [**mail server**](#mail-server) (filled in with what you entered in the script), which it tests before it installs
+   anything: you log in with a link or code by mail.
    Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
    The installer also checks that the database offers InnoDB and stops with a clear message if it does not.
-7. **Set up the cron job** (mandatory): without it no mail of the queue goes out (reminders, invoices, mailings); only the
+8. **Set up the cron job** (mandatory): without it no mail of the queue goes out (reminders, invoices, mailings); only the
    mails with login links and codes go at once. Without SSH: put
    `KASMIN_HOOK_TOKEN` (at least 32 random characters) into `.env` and let the cron job of your hosting call
    `https://<your domain>/system/cron?token=<token>` every 5 minutes (or every minute) – see
    [Hosting → The cron job](hosting.md#the-cron-job-required), with the typical errors.
-8. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
+9. After the first login: **save the key of the installation** (*Administration → System → System status → Save the
    key*). It is not part of any backup; without it, safety sheets and IBANs cannot be read after a loss of the server –
    see [System → Saving the key](system.md#saving-the-key). Kasmin reminds the administrators until it is done.
 
+**Experts: the document root on `public/`.** Pointing the domain to the subfolder `public/` instead (as before 02f, and the
+way for nginx) keeps working: install as above, then change the folder of the domain to `kasmin/public` – nothing else
+changes, the addresses stay the same. See [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public).
+
 ### The access code of the set-up script
+
+Since 02f the script asks for the code only in two cases: **more than 60 minutes after the upload**, or with a **database that
+is not local** – the rules and what the page then says are in
+[Common installation problems](installation-problems.md#the-access-code-when-the-script-asks-for-it). Without the code a
+stranger who finds the page could unpack Kasmin into your folder with a database of their own.
 
 Since 0.46.2 the code is in a **PHP file** (`kasmin-setup-code.php`) that ends right at its start: when someone calls it
 in the browser, the web server runs it and shows **nothing**. Read via FTP, it looks like this:
@@ -114,13 +152,15 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   you lock out a code that somebody else has seen.
 - Older versions wrote the code into `kasmin-setup-code.txt`, a file the web server delivered to anybody who asked for
   it. The script deletes such a file when it starts.
-- *Delete this setup script afterwards* (ticked by default) deletes the script and the code file once Kasmin is unpacked.
+- Once Kasmin is unpacked, the script **always deletes itself and the code file** (since 02f; before, a box that was ticked by
+  default). In the folder of Kasmin its `.htaccess` passes every request to `public/` anyway, so neither could be called any
+  more; if the web space does not allow deleting them, the page names them and asks to delete them via FTP.
 
 **The release list and the limit of GitHub (since 0.47.1).** The script reads the list of releases from GitHub. GitHub
 answers at most **60 requests per hour from one IP address** without a login – and on shared hosting many customers
 leave through the same address, so the limit can be used up by others. The script therefore asks GitHub **only after
 the right access code** (since 0.47.2 – before, every call of the page asked, also one by a stranger who only knew its
-address), **once per call** of the page at most and keeps the list for **10 minutes** in the PHP session of your browser (not in a file:
+address) or in the first 60 minutes after the upload (since 02f, when the page works without the code), **once per call** of the page at most and keeps the list for **10 minutes** in the PHP session of your browser (not in a file:
 nobody else can change it there); reloading, switching the language or installing in that time asks nobody. If the
 limit is reached, the page says so with the time it ends, e.g. *GitHub allows requests again at 14:37 (13:37 UTC), in
 about 23 minutes; then reload this page* – and it does not ask again before that time. The command line asks once per
@@ -149,12 +189,13 @@ themselves the first administrator. Since 0.46.2 `/install` therefore needs a **
 
 | How Kasmin was unpacked | Where the token is |
 |---|---|
-| set-up script in the browser | the address shown at the end (`…/install?token=…`); also `KASMIN_INSTALL_TOKEN` in the file `.env` of the target directory (FTP) |
+| set-up script in the browser | handed over to `/install` by the script itself (since 02f: in a POST request to `/install/handover`, never in an address – so not in the access log of the web server, the history of the browser or a Referer); also `KASMIN_INSTALL_TOKEN` in the file `.env` of the folder of Kasmin (FTP) |
 | set-up script on the command line | the last line of its output; also in `.env` |
 | ZIP uploaded by hand, without the script | Kasmin writes one into `storage/app/private/install-token.txt` the first time `/install` is opened – read it via FTP or the file manager of your hoster |
 | Docker | the log of the container: `docker logs kasmin` shows `Not installed yet: open https://…/install?token=…`; or set the variable `KASMIN_INSTALL_TOKEN` yourself |
 
-Without the token, `/install` shows a page that explains where to find it, with a field to type it (answer `403`). With
+Without the token, `/install` shows a page that explains where to find it, with a field to type it (answer `403`; since 02f
+the field is sent with POST as well). With
 the right token the form opens; the token stays valid until the installation is done, then `/install` is closed for good
 (it only redirects to the start page), the file `install-token.txt` is deleted and, since 0.47.1, the line
 `KASMIN_INSTALL_TOKEN` is removed from `.env` (every other line of the file stays as it is; an installation of 0.46.2 to
@@ -251,6 +292,11 @@ feature branches from their pull request) and `sha-<commit>` (commits of `develo
 php kasmin-setup.php --target=/srv/kasmin --db-host=localhost --db-name=kasmin --db-user=kasmin --db-password=…
 cd /srv/kasmin && php artisan kasmin:install
 ```
+
+The target folder must be empty or not exist yet. Point the domain to it (its `.htaccess` passes every request to `public/`)
+or, on nginx, to its subfolder `public/` ([why](installation-problems.md#servers-that-ignore-htaccess-nginx)). On the command
+line no access code is needed: whoever can run it has the web space anyway. `--db-host` also takes a Unix socket as a path
+(`--db-host=/run/mysqld/mysqld.sock`; written to `.env` as `DB_SOCKET`).
 
 `kasmin:install` asks for the [template](#templates) (`--template=camp` or `--template=club` without the question; a
 script without a terminal gets the camp), for the [accounting](#accounting) (`--accounting`, `--budgets`, `--cost-centers`,

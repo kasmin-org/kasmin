@@ -70,7 +70,7 @@ class RestoreAllowListTest extends TestCase
             "SET SQL_MODE='NO_BACKSLASH_ESCAPES';",
             "SET SQL_MODE='ANSI_QUOTES';",
             "SET SQL_MODE='';",
-            "INSERT INTO `people` (`first_name`) VALUES (\"x\");",
+            'INSERT INTO `people` (`first_name`) VALUES ("x");',
             'CREATE TABLE `files` (`id` int) ENGINE=InnoDB ENGINE=CONNECT;',
             "CREATE TABLE `files` (`a` text DEFAULT (LOAD_FILE('/etc/passwd'))) ENGINE=InnoDB;",
         ] as $statement) {

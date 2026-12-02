@@ -8,6 +8,12 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 Decisions of the reviews of 0.46 and 0.46.2.
 
+### Dependencies
+
+- Updated through Dependabot (#184): Composer minor and patch updates (3 packages), vite 8.4.0, and the GitHub Actions
+  `actions/checkout` 7, `actions/setup-node` 6, `actions/upload-artifact` 7, `docker/build-push-action` 7.4.0 and
+  `docker/metadata-action` 6.2.0 (Node.js 24).
+
 ### Security
 
 - **Error details in production are an error with a notification.** `APP_DEBUG` switched on in production (or on any

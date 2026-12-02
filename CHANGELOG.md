@@ -6,42 +6,6 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
-Camp folder in the background (review 0.48 / 1A).
-
-### Added
-
-- **Camp folder in the background, in blocks.** The camp folder of more than 30 participants is made like the letters PDF
-  (0.46): blocks of 30 children, each a PDF of its own in the private storage, joined into one file at the end (`PdfJoin`).
-  The blocks are made by the lists page (it asks every 5 seconds while it is open), the cron job (`kasmin:continue`) or
-  `POST /camp-folder/jobs/{id}/continue`, each within the time budget of its request and with the rights of who started it
-  (safety data of the event; for a token `events:read` + `health:read` with the switch for health data). One camp folder per
-  event at a time (a double click, a second person or the API get the running one); the people are taken when it starts (ids
-  only). The file is private, downloaded only by who may see the safety data of the event, deleted after 24 hours (the job
-  after 30 days); a block stopped three times without an end fails the job and its files are deleted; anonymising a child ends
-  the camp folders with their page at once. The bell tells the starter and who asked as well: "Camp folder ready: Summer camp 2027,
-  300 pages – download" or that it failed. Every download is in the audit log (`camp_folder.exported` with event, job and
-  pages, no values). Measured with 128 MB: about 3 s and 49 MB per block of 30 children; 300 children = 10 blocks.
-- **REST:** `POST /events/{event}/camp-folder/jobs` (`201` done, `202` running, `422` nobody takes part),
-  `GET /camp-folder/jobs/{job}`, `POST /camp-folder/jobs/{job}/continue`, `GET /camp-folder/jobs/{job}/download` (`409` while
-  it is made or failed, `410` after it was deleted). **MCP:** `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`
-  (only with `health:read` and the AI processing of all data); the file itself is not handed over MCP until 0.53 (268 tools).
-- Webhoster suite: the camp folder of 300 children in 10 blocks – start, every block by the cron job, joining, download, and
-  the same with the time budget of a request (17 s for six blocks) – every request within 128 MB and 30 s; the page of one
-  child.
-
-### Changed
-
-- **The camp folder no longer needs 256 MB.** With blocks of 30 it works with 128 MB like every other function: the greyed-out
-  button and the line *Camp folder* of the system status (0.48) are gone; a server that does not let Kasmin take more memory
-  is no warning any more ("every function works with 128 MB"). `public/.user.ini` stays in the package as room for large
-  exports and reports (it is only an upper limit, and an update would not remove it anyway).
-- **BREAKING:** `GET /events/{event}/camp-folder` and `/admin/events/{event}/camp-folder` give a whole camp at once only up to
-  30 participants (one block); for more `422` with `"error": "too_large"`, `"participants"` and `"limit"` – start it in the
-  background instead. The page of one participant (`?person=`) always comes at once. The `503` `"memory_limit"` of 0.48 is gone.
-- Print jobs are one engine for every kind of PDF in the background (`PrintJobKind`): the camp folder says only what is its
-  own (rights, blocks, file name, notification). The letters endpoints, the page *To print* and its download never show a
-  camp folder (`404`/`403`).
-
 <!-- package 01 mysql-schema -->
 
 Faster test runs on MariaDB/MySQL (review 0.47 / 2B).
@@ -108,6 +72,53 @@ Set-up of the mail server at the installation (review 0.50 / 1A) and one members
   registrations again (a member on the new first day needs none).
 - `kasmin:install` asks for the mail server in a terminal: scripts that run it with a terminal and without the new options
   get one question more (`--no-mail` skips it).
+
+## [0.49.0] - 2026-12-02
+
+Camp folder in the background (review 0.48 / 1A).
+
+### Added
+
+- **Camp folder in the background, in blocks.** The camp folder of more than 30 participants is made like the letters PDF
+  (0.46): blocks of 30 children, each a PDF of its own in the private storage, joined into one file at the end (`PdfJoin`).
+  The blocks are made by the lists page (it asks every 5 seconds while it is open), the cron job (`kasmin:continue`) or
+  `POST /camp-folder/jobs/{id}/continue`, each within the time budget of its request and with the rights of who started it
+  (safety data of the event; for a token `events:read` + `health:read` with the switch for health data). One camp folder per
+  event at a time (a double click, a second person or the API get the running one); the people are taken when it starts (ids
+  only). The file is private, downloaded only by who may see the safety data of the event, deleted after 24 hours (the job
+  after 30 days); a block stopped three times without an end fails the job and its files are deleted; anonymising a child ends
+  the camp folders with their page at once. The bell tells the starter and who asked as well: "Camp folder ready: Summer camp 2027,
+  300 pages – download" or that it failed. Every download is in the audit log (`camp_folder.exported` with event, job and
+  pages, no values). Measured with 128 MB: about 3 s and 49 MB per block of 30 children; 300 children = 10 blocks.
+- **REST:** `POST /events/{event}/camp-folder/jobs` (`201` done, `202` running, `422` nobody takes part),
+  `GET /camp-folder/jobs/{job}`, `POST /camp-folder/jobs/{job}/continue`, `GET /camp-folder/jobs/{job}/download` (`409` while
+  it is made or failed, `410` after it was deleted). **MCP:** `start_camp_folder`, `get_camp_folder`, `continue_camp_folder`
+  (only with `health:read` and the AI processing of all data); the file itself is not handed over MCP until 0.53 (268 tools).
+- Webhoster suite: the camp folder of 300 children in 10 blocks – start, every block by the cron job, joining, download, and
+  the same with the time budget of a request (17 s for six blocks) – every request within 128 MB and 30 s; the page of one
+  child.
+
+### Changed
+
+- **The camp folder no longer needs 256 MB.** With blocks of 30 it works with 128 MB like every other function: the greyed-out
+  button and the line *Camp folder* of the system status (0.48) are gone; a server that does not let Kasmin take more memory
+  is no warning any more ("every function works with 128 MB"). `public/.user.ini` stays in the package as room for large
+  exports and reports (it is only an upper limit, and an update would not remove it anyway).
+- **BREAKING:** `GET /events/{event}/camp-folder` and `/admin/events/{event}/camp-folder` give a whole camp at once only up to
+  30 participants (one block); for more `422` with `"error": "too_large"`, `"participants"` and `"limit"` – start it in the
+  background instead. The page of one participant (`?person=`) always comes at once. The `503` `"memory_limit"` of 0.48 is gone.
+- Print jobs are one engine for every kind of PDF in the background (`PrintJobKind`): the camp folder says only what is its
+  own (rights, blocks, file name, notification). The letters endpoints, the page *To print* and its download never show a
+  camp folder (`404`/`403`).
+
+### Fixed (review before the release)
+
+- Anonymising a **legal guardian** now ends the camp folders with the pages of their children at once, as for the child
+  itself: every page names the legal guardian with phone and e-mail (and their emergency contacts), which stayed in the
+  finished file for a day and on the blocks of a running one.
+- A database error that comes **wrapped** (e.g. from the template of a block as a `ViewException`) no longer puts the SQL with
+  its values into the error of a print job (lists page, *To print*, REST, MCP): only the SQLSTATE, as for any other database
+  error of a block (letters PDF and camp folder).
 
 ## [0.48.0] - 2026-12-02
 
@@ -2658,7 +2669,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.48.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.49.0...develop
+[0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0
 [0.47.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.2
 [0.47.1]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.1

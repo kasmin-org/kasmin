@@ -177,8 +177,9 @@ entzogen, Anmeldung gesperrt, Token widerrufen oder sein Schalter ausgeschaltet)
 **Wo die Datei liegt, und wie lange:** im **privaten Speicher** von Kasmin (`storage/app/private/print-jobs/`), nicht aus dem
 Web erreichbar. Die Blöcke werden gelöscht, sobald sie zusammengefügt sind; die Datei **24 Stunden** nach dem Fertigstellen
 (sie enthält Gesundheitsdaten); dann verschwindet die Zeile von der Seite, und die API antwortet *gelöscht* (`410`); nach 30
-Tagen vergisst Kasmin den Auftrag. Wird ein Kind der Datei **anonymisiert**, enden die Lagermappen mit seiner Seite sofort: Eine
-fertige Datei wird gelöscht, eine entstehende scheitert. **Jeder Download** steht im Audit-Protokoll (`camp_folder.exported`,
+Tagen vergisst Kasmin den Auftrag. Wird ein Kind der Datei **anonymisiert** – oder seine **erziehungsberechtigte Person**, deren
+Name, Telefon und E-Mail auf der Seite des Kindes stehen –, enden die Lagermappen mit dieser Seite sofort: Eine fertige Datei wird
+gelöscht, eine entstehende scheitert. **Jeder Download** steht im Audit-Protokoll (`camp_folder.exported`,
 Bereich *Sicherheit*: wer, welche Veranstaltung, welche Datei und wie viele Seiten – keine Namen, keine Werte).
 
 **Wenn es scheitert:** Ein Block, den der Server dreimal ohne Ende abbricht (seine Zeit- oder Speichergrenze), beendet die

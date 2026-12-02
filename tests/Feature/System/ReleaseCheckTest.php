@@ -94,6 +94,7 @@ class ReleaseCheckTest extends TestCase
     private function cronUntil(Carbon $until): void
     {
         $event = collect(app(Schedule::class)->events())->first(fn ($e) => $e->description === 'kasmin-release-check');
+        $this->assertNotNull($event);
         while (now()->lt($until)) {
             $event->run($this->app);
             app(AutoUpdate::class)->tick();

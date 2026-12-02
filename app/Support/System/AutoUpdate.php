@@ -190,12 +190,12 @@ class AutoUpdate
      */
     public static function timeOfDay(): array
     {
-        $time = (string) Settings::get('auto_update_time');
-        if (preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $time, $m) !== 1) {
-            preg_match('/^(\d\d):(\d\d)$/', Settings::DEFAULTS['auto_update_time'], $m);
+        $pattern = '/^([01]\d|2[0-3]):([0-5]\d)$/';
+        if (preg_match($pattern, (string) Settings::get('auto_update_time'), $m) === 1 || preg_match($pattern, (string) Settings::DEFAULTS['auto_update_time'], $m) === 1) {
+            return [(int) $m[1], (int) $m[2]];
         }
 
-        return [(int) $m[1], (int) $m[2]];
+        return [5, 0];
     }
 
     /** @param  array<string, string>  $values */

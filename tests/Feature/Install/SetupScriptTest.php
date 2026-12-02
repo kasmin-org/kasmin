@@ -253,7 +253,7 @@ class SetupScriptTest extends TestCase
         $this->assertSame(1, substr_count($web, 'ks_check_access_code('));
         $this->assertLessThan(strpos($web, 'ks_web_releases('), strpos($web, 'ks_check_access_code('), 'the code before the list');
         $this->assertMatchesRegularExpression('/ks_check_access_code\(.*?session_regenerate_id\(true\);\s*\$_SESSION\[\'kasmin_unlocked\'\] = time\(\);/s', $web);
-        $this->assertStringContainsString("elseif (! ks_unlocked(\$_SESSION)) {", $web);
+        $this->assertStringContainsString('elseif (! ks_unlocked($_SESSION)) {', $web);
     }
 
     public function test_the_release_list_is_not_cached_in_the_temporary_folder_and_takes_only_kasmin_downloads(): void

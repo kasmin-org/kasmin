@@ -191,13 +191,16 @@ class Releases
         $zone = (string) config('app.timezone');
         $offset = self::LEAD_MINUTES - self::offsetMinutes();
         $day = Carbon::createFromTimestamp($now, $zone)->startOfDay();
-        $slots = [];
-        foreach ([-1, 0, 1, 2] as $days) {
-            $slots[] = $day->copy()->addDays($days)->setTime($hour, $minute)->subMinutes($offset)->getTimestamp();
+        $last = null;
+        foreach ([-1, 0, 1, 2] as $days) { // yesterday's slot is always before $now, the one in two days always after it
+            $slot = $day->copy()->addDays($days)->setTime($hour, $minute)->subMinutes($offset)->getTimestamp();
+            if ($slot > $now) {
+                return $after ? $slot : (int) $last;
+            }
+            $last = $slot;
         }
-        $found = $after ? array_values(array_filter($slots, fn (int $slot) => $slot > $now)) : array_values(array_filter($slots, fn (int $slot) => $slot <= $now));
 
-        return $after ? $found[0] : $found[count($found) - 1];
+        return (int) $last;
     }
 
     /** The offset of this installation (minutes): the same on every call, different for another key. */

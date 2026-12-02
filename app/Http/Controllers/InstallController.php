@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Support\Install\Defaults;
 use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
+use App\Support\Install\InstallMail;
 use App\Support\Install\InstallToken;
 use App\Support\Install\Requirements;
+use App\Support\Mail\SmtpCheckFailed;
 use App\Support\System\DatabaseEngine;
 use App\Support\System\DatabaseServer;
 use App\Support\System\Disclaimer;
@@ -42,7 +44,8 @@ class InstallController extends Controller
             'passes' => $this->requirements->passes(),
             'innodb' => app(DatabaseEngine::class)->innoDbAvailable() !== false,
             'databaseTooOld' => app(DatabaseServer::class)->supported() === false ? $this->databaseTooOld() : null,
-            'given' => EnvConfig::form(), // in a container: the KASMIN_* variables fill the form (0.39)
+            // In a container the KASMIN_* variables fill the form (0.39); the mail server also from the set-up script (02b).
+            'given' => EnvConfig::form() + InstallMail::given(),
         ]);
     }
 
@@ -72,7 +75,9 @@ class InstallController extends Controller
             }],
             // N4: the disclaimer is confirmed before anything is installed.
             'disclaimer' => ['accepted'],
-        ], ['disclaimer.accepted' => __('install.disclaimer_required')]);
+            // 02b: the mail server for the mail with the login link (tested below).
+            ...InstallMail::rules(),
+        ], ['disclaimer.accepted' => __('install.disclaimer_required'), 'smtp_host.regex' => __('install.mail.host_invalid')]);
         app()->setLocale($data['locale']);
 
         // R26: without InnoDB nothing is installed – with a message that says why.
@@ -87,13 +92,30 @@ class InstallController extends Controller
             return back()->withErrors(['requirements' => __('install.requirements_failed')]);
         }
 
+        // 02b: the mail server is tested last – a login at the server and a test mail to the first administrator. On failure the
+        // form comes back with the answer of the server (without the password); the test can be skipped knowingly.
+        $mail = null;
+        $test = 'none';
+        if (($data['mail'] ?? 'later') === 'smtp') {
+            $mail = InstallMail::settings($data, $data['organisation']);
+            $test = $request->boolean('mail_skip_test') ? 'skipped' : 'passed';
+            if ($test === 'passed') {
+                try {
+                    app(InstallMail::class)->test($mail, mb_strtolower($data['admin_email']), $data['locale']);
+                } catch (SmtpCheckFailed $e) {
+                    return back()->withInput($request->except('smtp_password'))->withErrors(['mail' => InstallMail::failure($e, mb_strtolower($data['admin_email']))]);
+                }
+            }
+        }
+
         $accounting = ['accounting' => ($data['accounting'] ?? 'yes') === 'yes', 'budgets' => $request->boolean('budgets'), 'cost_centers' => $request->boolean('cost_centers'), 'funds' => $request->boolean('funds')];
-        $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email'], $data['template'] ?? 'camp', $accounting);
+        $this->installer->install($data['organisation'], $data['locale'], $data['defaults'] === 'none' ? 'none' : $data['locale'], $data['admin_name'], $data['admin_email'], $data['template'] ?? 'camp', $accounting, $mail);
         app(Disclaimer::class)->accept('web', $data['admin_name'].' <'.mb_strtolower($data['admin_email']).'>');
         app(InstallToken::class)->forget();
+        InstallMail::forgetEnv(); // the data of the set-up script are in the database now
         $request->session()->forget(InstallToken::SESSION_KEY);
 
-        return view('install.done', ['version' => config('kasmin.version')]);
+        return view('install.done', ['version' => config('kasmin.version'), 'mailTest' => $test, 'adminEmail' => mb_strtolower($data['admin_email'])]);
     }
 
     private function databaseTooOld(): string

@@ -37,8 +37,9 @@ class Installer
      * @param  string  $template  'camp' (children's and youth camp) or 'club' (club without children), see Defaults
      * @param  array<string, bool>  $accounting  "use accounting" and, only with it, "use budgets", "use cost centres" and
      *                                           "use funds" (keys of ACCOUNTING; what is left out has its default)
+     * @param  array{host: string, port: int, encryption: string, username: ?string, password: ?string, from_address: string, from_name: ?string}|null  $mail  the mail server the installer tested (InstallMail), stored as the mail account of the installation; null: none yet (02b)
      */
-    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = []): Person
+    public function install(string $organisation, string $locale, string $defaults, string $adminName, string $adminEmail, string $template = 'camp', array $accounting = [], ?array $mail = null): Person
     {
         if ($this->isInstalled()) {
             throw new RuntimeException('Kasmin is already installed.');
@@ -73,6 +74,11 @@ class Installer
         $person = Person::query()->create(['first_name' => $first, 'last_name' => $last, 'locale' => $locale]);
         $person->contactPoints()->create(['type' => 'email', 'value' => $email, 'purposes' => ['login', 'information'], 'is_primary' => true]);
         $person->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id'), 'starts_on' => now()->toDateString()]);
+
+        // 02b: the mail server, so that the mail with the login link reaches the first administrator.
+        if ($mail !== null) {
+            app(InstallMail::class)->store($mail);
+        }
 
         // In a container: the remaining environment variables, once (DK02).
         if (config('kasmin.runtime') === 'docker') {

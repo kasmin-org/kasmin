@@ -49,6 +49,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->validateCsrfTokens(except: ['f/*', 'mail/preferences/*', 'newsletter/unsubscribe/*']);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // A wrong field of the installer brings the form back with what was entered – never with the password of the mail server (02b).
+        $exceptions->dontFlash(['smtp_password']);
         $exceptions->shouldRenderJsonWhen(
             fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );

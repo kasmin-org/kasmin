@@ -32,7 +32,7 @@ class AccountingChoiceTest extends TestCase
     ];
 
     private const OPTIONS = ['--organisation' => 'Example Camp', '--locale' => 'en', '--defaults' => 'none', '--admin-name' => 'Alex Example',
-        '--admin-email' => 'admin@example.org', '--template' => 'camp', '--accept-disclaimer' => true];
+        '--admin-email' => 'admin@example.org', '--template' => 'camp', '--accept-disclaimer' => true, '--no-mail' => true];
 
     protected function setUp(): void
     {

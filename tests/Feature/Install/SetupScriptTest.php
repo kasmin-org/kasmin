@@ -61,8 +61,9 @@ class SetupScriptTest extends TestCase
         $code = \ks_access_code($this->dir)['code'];
         $this->assertTrue(\ks_check_access_code($this->dir, strtolower(str_replace('-', ' ', $code)), '198.51.100.7', $sleep), 'case and dashes do not matter');
         $this->assertSame([], $slept, 'the right code is answered at once');
-        for ($i = 1; $i <= 12; $i++) {
-            $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG-CODE-'.$i, '203.0.113.9', $sleep));
+        $start = time() - 200;
+        for ($i = 1; $i <= 12; $i++) { // one after the other: each one after the answer to the one before
+            $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG-CODE-'.$i, '203.0.113.9', $sleep, $start + 11 * $i));
         }
         $this->assertSame([2, 3, 4, 5, 6, 7, 8, 9, 10, 10, 10, 10], $slept, '2 seconds, a little more for every further wrong code, at most 10');
         $file = (string) file_get_contents($this->dir.'/kasmin-setup-code.php');
@@ -91,6 +92,34 @@ class SetupScriptTest extends TestCase
         $new = \ks_access_code($this->dir)['code'];
         $this->assertNotSame($code, $new);
         $this->assertTrue(\ks_check_access_code($this->dir, $new, '198.51.100.7', $sleep));
+    }
+
+    public function test_many_wrong_codes_at_once_hold_only_a_few_php_workers(): void
+    {
+        // Review before 0.47.1: every waiting answer holds a PHP worker; 100 wrong codes at once held 100 of them.
+        $slept = [];
+        $sleep = function (int $seconds) use (&$slept): void {
+            $slept[] = $seconds;
+        };
+        $code = \ks_access_code($this->dir)['code'];
+        $now = time();
+        for ($i = 1; $i <= 20; $i++) {
+            $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG-'.$i, '203.0.113.9', $sleep, $now));
+        }
+        $this->assertSame([2], $slept, 'one address waits once at a time; the other requests are answered at once');
+        $this->assertSame([20], array_column(\ks_access_code($this->dir)['wrong'], 0), 'all are counted');
+
+        $slept = [];
+        foreach (['198.51.100.1', '198.51.100.2', '198.51.100.3', '198.51.100.4'] as $address) {
+            $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG', $address, $sleep, $now));
+        }
+        $this->assertSame([2, 2], $slept, 'at most '.KASMIN_CODE_MAX_WAITING.' wait at the same time');
+        $this->assertTrue(\ks_check_access_code($this->dir, $code, '198.51.100.5', $sleep, $now), 'the right code works meanwhile');
+
+        // Once the answers are sent, the next wrong code of the address waits again, a little longer.
+        $slept = [];
+        $this->assertFalse(\ks_check_access_code($this->dir, 'WRONG', '203.0.113.9', $sleep, $now + 11));
+        $this->assertSame([10], $slept);
     }
 
     public function test_the_release_list_is_kept_ten_minutes_in_the_session_and_fetched_once(): void

@@ -26,7 +26,9 @@ Decisions of the reviews of 0.46 and 0.46.2.
 - **The set-up script can no longer be locked by others.** Until now 5 wrong access codes of anybody locked the script for
   everybody until the code file was deleted via FTP. Every wrong code is now answered after a delay – 2 seconds, one more
   for every further wrong code of the same address within an hour, at most 10 – counted per address as a short hash; the
-  right code is answered at once.
+  right code is answered at once. Waiting holds a PHP worker, so an address waits only once at a time and at most 3 wrong
+  codes wait at the same time; the others are answered at once – many wrong codes at once cannot hold all PHP workers of
+  the web space (review before the release).
 - **"A booking failed" names no person.** The system notification, which is also part of the mail digest, names the
   document only by its kind and number or date (*the payment of 01.03.2027*, *the expense claim no. 42 of 01.03.2027*) – no
   payer, no person of an expense claim and not its purpose. The page *Periods* (*Book missing documents*) still shows the

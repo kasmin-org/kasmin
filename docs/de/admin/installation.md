@@ -78,8 +78,12 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
 - **Niemand kann das Skript für andere sperren.** Bis 0.47.0 sperrten 5 falsche Codes von irgendwem das Skript für alle,
   auch mit dem richtigen Code, bis die Datei gelöscht wurde: Wer die Adresse des Skripts kannte, konnte die Einrichtung
   stoppen. Der Code hat 12 Zeichen aus 32 (60 Bit); bei einem Versuch alle paar Sekunden dauerte das Erraten selbst von
-  tausend Adressen gleichzeitig zig Millionen Jahre, deshalb reicht die Wartezeit. Mehrere gleichzeitige Anfragen werden alle gezählt, jede
-  wartet länger.
+  tausend Adressen gleichzeitig zig Millionen Jahre, deshalb reicht die Wartezeit. Mehrere gleichzeitige Anfragen werden alle gezählt.
+- **Warten belegt einen PHP-Prozess** – und ein Webhoster gibt einer Website nur wenige (oft 5 bis 20). Damit viele falsche
+  Codes auf einmal die Website und die anderen Websites des Webspace nicht lahmlegen, wartet eine Adresse immer nur einmal
+  gleichzeitig, und höchstens 3 falsche Codes warten zur selben Zeit; die anderen werden sofort beantwortet (sie werden
+  trotzdem gezählt, und der Code ist trotzdem nicht zu erraten: selbst 1.000 Versuche pro Sekunde bräuchten mehr als
+  30 Millionen Jahre). Wer sich vertippt und nach der Antwort erneut versucht, wartet wie in der Tabelle.
 
   ```text
   falscher Code von 203.0.113.9   1.    2.    3.    4.   …  ab 9.     richtiger Code

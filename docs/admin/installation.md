@@ -74,7 +74,12 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
 - **Nobody can lock the script for others.** Until 0.47.0, 5 wrong codes of anybody locked it for everybody, also with
   the right code, until the file was deleted: whoever knew the address of the script could stop the set-up. The code has
   12 characters from 32 (60 bits); at one guess every few seconds, guessing it would take tens of millions of years even
-  from a thousand addresses at once, so the delay is enough. Several requests at the same time are all counted, each one waits longer.
+  from a thousand addresses at once, so the delay is enough. Several requests at the same time are all counted.
+- **Waiting holds a PHP worker** – and a web host gives a site only a few (often 5 to 20). So that many wrong codes at once
+  cannot stop the site and the other sites of the web space, an address waits only once at a time, and at most 3 wrong
+  codes wait at the same time; the others are answered at once (they are still counted, and the code still cannot be
+  guessed: even 1,000 guesses per second would need more than 30 million years). Who mistypes and tries again after the
+  answer waits as in the table.
 
   ```text
   wrong code from 203.0.113.9   1st   2nd   3rd   4th  …  9th and more      right code

@@ -34,6 +34,9 @@ const KASMIN_CODE_FILE = 'kasmin-setup-code.php';
 const KASMIN_CODE_DELAY = 2;
 const KASMIN_CODE_MAX_DELAY = 10;
 const KASMIN_CODE_WINDOW = 3600;
+// The delay holds a PHP worker while it waits; a web host gives a site only a few. So at most this many wrong codes wait at
+// the same time, and each address waits only once at a time (review before 0.47.1) – the others are answered at once.
+const KASMIN_CODE_MAX_WAITING = 3;
 // The release list is kept this long in the PHP session of the browser (0.47.1): GitHub allows 60 requests an hour per IP
 // address, and on shared hosting many customers share one.
 const KASMIN_RELEASES_TTL = 600;
@@ -484,9 +487,14 @@ function ks_code_delay(int $count): int
 /**
  * Checks a code typed in the browser (upper/lower case and dashes do not matter). A wrong code is counted for the address
  * that sent it (under a lock, so parallel requests all count) and answered after ks_code_delay() seconds – outside the
- * lock, so that nobody waits for somebody else's wrong codes. The code has 60 bits: at one guess per few seconds it
- * cannot be guessed, and since 0.47.1 nobody can lock the script for the others any more (before, 5 wrong codes of anybody
- * locked it until the file was deleted). The right code clears the count of its address.
+ * lock, so that nobody waits for somebody else's wrong codes. The code has 60 bits: it cannot be guessed, also not with
+ * many requests at once, and since 0.47.1 nobody can lock the script for the others any more (before, 5 wrong codes of
+ * anybody locked it until the file was deleted). The right code clears the count of its address.
+ *
+ * Waiting holds a PHP worker, and a web host gives a site only a few: many wrong codes at once would have held all of them
+ * (the site and the other sites of the web space stopped answering). So a wrong code waits only while its address has no
+ * other wrong code waiting and fewer than KASMIN_CODE_MAX_WAITING wrong codes wait in all; any other is answered at once
+ * (review before 0.47.1). Who types a wrong code and tries again still waits a little longer each time.
  *
  * @param  (callable(int): mixed)|null  $sleep  for tests
  */
@@ -507,11 +515,17 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
         $ok = hash_equals($normal($code), $normal($input));
         $key = substr(hash('sha256', $code.'|'.$client), 0, 16);
         $wrong = array_filter($wrong, static fn (array $entry): bool => $entry[1] > $now - KASMIN_CODE_WINDOW);
-        $count = 0;
+        $delay = 0;
         if ($ok) {
             unset($wrong[$key]);
         } else {
-            $count = ($wrong[$key][0] ?? 0) + 1;
+            // Still waiting: the answer to the last wrong code of an address is not sent before its time plus its delay.
+            $waiting = static fn (array $entry): bool => $entry[1] + ks_code_delay($entry[0]) > $now;
+            $previous = $wrong[$key] ?? null;
+            $count = ($previous[0] ?? 0) + 1;
+            if (($previous === null || ! $waiting($previous)) && count(array_filter($wrong, $waiting)) < KASMIN_CODE_MAX_WAITING) {
+                $delay = ks_code_delay($count);
+            }
             $wrong[$key] = [$count, $now];
             uasort($wrong, static fn (array $a, array $b): int => $b[1] <=> $a[1]);
             $wrong = array_slice($wrong, 0, 500, true); // many addresses: the file stays small
@@ -524,8 +538,8 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
         flock($handle, LOCK_UN);
         fclose($handle);
     }
-    if (! $ok) {
-        ($sleep ?? 'sleep')(ks_code_delay($count));
+    if ($delay > 0) {
+        ($sleep ?? 'sleep')($delay);
     }
 
     return $ok;

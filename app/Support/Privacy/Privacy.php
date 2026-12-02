@@ -21,6 +21,7 @@ use App\Models\RegistrationAnswer;
 use App\Support\Audit\Audit;
 use App\Support\Auth\LoginLock;
 use App\Support\Auth\Permissions;
+use App\Support\Lists\CampFolderJobs;
 use App\Support\Mail\Notifier;
 use App\Support\Mail\PrintJobs;
 use App\Support\People\Families;
@@ -89,7 +90,8 @@ class Privacy
             throw new \RuntimeException(__('privacy.has_roles'));
         }
         $letters = [];
-        DB::transaction(function () use ($person, $reason, &$letters) {
+        $children = [];
+        DB::transaction(function () use ($person, $reason, &$letters, &$children) {
             $plan = $this->plan($person);
             $this->redact($person);
             $person->contactPoints()->delete();
@@ -104,6 +106,7 @@ class Privacy
             DB::table('group_waitlist_entries')->where('person_id', $person->id)->delete();
             PublicSubmission::query()->where('person_id', $person->id)->delete();
             // Also ended ones. Its children have no legal guardian any more (P38) until the administration gives them one.
+            $children = DB::table('guardianships')->where('guardian_id', $person->id)->pluck('child_id')->map(fn ($id) => (int) $id)->all();
             DB::table('guardianships')->where('child_id', $person->id)->orWhere('guardian_id', $person->id)->delete();
             $person->emergencyContacts()->delete();
             DB::table('group_memberships')->where('person_id', $person->id)->delete(); // also ended ones
@@ -121,6 +124,9 @@ class Privacy
         });
         // Letters PDFs in the background (0.46, review) with letters of the person: their files go now, not after a day.
         app(PrintJobs::class)->forgetLetters($letters);
+        // The same for camp folders in the background with the page of the person (0.49): name and health data – and with the
+        // pages of their children, which name the legal guardian with phone and e-mail (review before 0.49).
+        app(CampFolderJobs::class)->forgetPeople([(int) $person->id, ...$children]);
     }
 
     /** Removes the name and other personal data from records that do not belong to the person directly. */

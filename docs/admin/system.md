@@ -36,9 +36,9 @@ to two hours earlier or later.
 - PHP extensions, functions and write permissions: *Show every item* lists each one with what it is needed for and
   whether it is there (the full list: [Hosting](hosting.md#what-the-server-must-offer))
 - the memory PHP may use: a **warning below 128 MB**; from 128 MB fine, with **256 MB recommended** until they are reached,
-  and whether the server lets Kasmin take 256 MB for large PDFs (see [Hosting](hosting.md#why-128-mb-and-30-seconds-are-enough))
-- **camp folder** (since 0.48): available, or a **warning** when PHP's memory stays below the 256 MB it needs – then its
-  button is greyed out (see [Hosting → The camp folder needs 256 MB](hosting.md#the-camp-folder-needs-256-mb))
+  and whether the server lets Kasmin take 256 MB for large PDFs – only room, every function works with 128 MB (see
+  [Hosting](hosting.md#why-128-mb-and-30-seconds-are-enough)). The line *Camp folder* of 0.48 is gone with 0.49: the camp
+  folder is made in blocks and needs no more memory ([Lists](lists.md#up-to-30-children-at-once-more-in-the-background-since-049))
 - whether the cron job runs (last run of the scheduler; an **error after 15 minutes** without a run, see
   [Hosting → The cron job](hosting.md#the-cron-job-required))
 - **the time budget of the cron job** (since 0.48), as a line of the checks and as the section **Cron job: time budget per

@@ -68,7 +68,8 @@ class McpParityTest extends TestCase
         'GET /event-documents/{document}/download' => 'binary file download',
         'GET /invoices/{invoice}/pdf' => 'binary PDF; the data of the invoice is in get_invoice',
         'GET /events/{event}/lists/{key}/export' => 'binary file (PDF, XLSX, CSV); the rows of the list are in get_event_list',
-        'GET /events/{event}/camp-folder' => 'binary PDF with health data: not over MCP until 0.52 (then every file is offered to AI assistants, decided by the product owner); until then the rows are in get_event_list (emergency, medical lists)',
+        'GET /events/{event}/camp-folder' => 'binary PDF with health data: not over MCP until 0.53 (then every file is offered to AI assistants, decided by the product owner); until then the rows are in get_event_list (emergency, medical lists)',
+        'GET /camp-folder/jobs/{job}/download' => 'the camp folder made in the background (0.49): binary PDF with health data, not over MCP until 0.53 like GET /events/{event}/camp-folder; start, status and continue are tools',
         'GET /accounting/bookings/{booking}/receipt' => 'binary file (photo or PDF of the receipt); the booking is in get_booking',
         'GET /letters/pdf' => 'binary PDF of the letters to print; the letters are in list_letters',
         'GET /labels' => 'binary PDF of address labels',
@@ -370,7 +371,7 @@ class McpParityTest extends TestCase
         $new = array_merge(...array_values(self::NEW_TOOLS));
         $this->assertSame([], array_values(array_diff($new, $names)));
         $this->assertCount(87, $new);
-        $this->assertCount(265, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed
+        $this->assertCount(268, $names); // 0.43: four tools of the sections of custom fields; 0.45: continue_import; 0.46: four of the letters PDF; 0.46.1: mark_letters_pdf_printed; 0.49: three of the camp folder
     }
 
     public function test_new_tools_are_listed_by_scope_and_refused_without_it(): void

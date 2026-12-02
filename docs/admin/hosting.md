@@ -5,11 +5,10 @@
 > | | Minimum | Recommended |
 > |---|---|---|
 > | **PHP** | 8.3 – also 8.4, 8.5 and 8.6 (8.6 is tested, still marked experimental) | the newest of these the hoster offers |
-> | **Memory** (`memory_limit`) | **128 MB** | **256 MB** |
+> | **Memory** (`memory_limit`) | **128 MB** – for every function (since 0.49 also the camp folder) | **256 MB** as room, asked for by the shipped `public/.user.ini` ([details](#256-mb-as-room-publicuserini)) |
 > | **Time per request** (`max_execution_time`) | **30 seconds** | 60 seconds or more |
 > | **Database** | **MariaDB 10.11** or **MySQL 8.4** or newer (since 0.46.2), with the storage engine **InnoDB** (tested automatically: MariaDB 11 and MySQL 8.4, every week also MariaDB 10.11) | the newest version the hoster offers |
 > | **Cron job** | **mandatory**: every 5 minutes, as a command or as a web address | every minute |
-> | **Memory for the camp folder** | **256 MB** – the one exception, set by the shipped `public/.user.ini` ([details](#the-camp-folder-needs-256-mb)) | |
 > | **Browser** | **JavaScript** for the administration; in the portal and public forms for self-registration, e-mail fields and some field types ([details](#javascript)) | everything else in the portal and the public forms works without |
 >
 > The details, the PHP extensions and what each item is for: below. *Administration → System → System status* checks
@@ -29,6 +28,9 @@ which also holds the framework and the test data – a real request needs less):
 | letters PDF: 40 letters with their invoices (the most at once) | 9 s | 61 MB |
 | letters PDF in the background: one block of 40 letters with invoices (120 letters: 3 blocks, then joined) | 8 s per block | 62 MB |
 | letters PDF in the background: one request with the time budget (two blocks of 40) | 17 s | 63 MB |
+| camp folder: the page of one child | 0.6 s | 32 MB |
+| camp folder in the background: one block of 30 children with safety sheets (300 children: 10 blocks, then joined) | 3 s per block | 49 MB |
+| camp folder in the background: one request with the time budget (six blocks of 30) | 17 s | 49 MB |
 | labels: 200 people | 1 s | 43 MB |
 | attendance list of 400 children as PDF | 4 s | 51 MB |
 | participant list of 400 children as PDF | 7 s | 79 MB |
@@ -43,44 +45,34 @@ which also holds the framework and the test data – a real request needs less):
 | groups with rules, 4,000 people (hourly run) | 4 s | 24 MB |
 | daily backup (10,000 bookings) | 1 s | 24 MB |
 
-**Why 256 MB are recommended anyway:** room for what grows with your organisation and is not split into parts – above all
-the **camp folder** ([below](#the-camp-folder-needs-256-mb)). Below 128 MB the system status warns; from 128 MB it is fine and
-recommends 256 MB until they are reached.
+**Why 256 MB are recommended anyway:** room for what grows with your organisation – large exports and reports of the
+accounting ask PHP for 256 MB for their request where the hoster allows it – and for the next versions. **No function needs
+them** (since 0.49; 0.48 needed them for the camp folder, which is now made in blocks of 30 children – see
+[Lists → Camp folder](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)). Below 128 MB the system status
+warns; from 128 MB it is fine and recommends 256 MB until they are reached.
 
-### The camp folder needs 256 MB
+### 256 MB as room: public/.user.ini
 
-The **camp folder** (*Events → Lists → Camp folder*, `GET /events/{event}/camp-folder`) is one PDF with a page per participant:
-emergency contacts and the safety sheet. The PDF library builds it in memory as a whole, so it grows with the camp. It is the
-**only function of Kasmin that needs more than 128 MB: 256 MB** (since 0.48 fixed as its requirement; every other function works
-with 128 MB, and nothing may need more than 256 MB).
+**`public/.user.ini`** (part of every package since 0.48, in the folder of the entry script `index.php`) holds
+`memory_limit = 256M`. Hosters that run PHP as **FastCGI / PHP-FPM** – almost all shared hosters, e.g. all-inkl.com – read
+this file and use the value for every request of Kasmin. PHP keeps it for up to **5 minutes** (`user_ini.cache_ttl`): after
+an installation or an update the limit may change only then. Where the file has no effect – with **`mod_php`** (PHP as a
+module of Apache), when the hoster **fixes the value** (`php_admin_value`, a limit of the package, `ini_set()` switched off) or
+when the package itself has less – **nothing is missing**: every function works with 128 MB, the system status only notes
+*the server does not let Kasmin take more for large PDFs; that is fine*.
 
-How Kasmin gets the 256 MB:
+**Why the file stays (decided in 0.49):** since the camp folder is made in blocks, no function needs it any more. It stays
+because it is harmless and still useful: it is only an upper limit (PHP takes memory as it needs it, not the 256 MB at once),
+it gives room to the large exports and reports that ask for more where they may, and an update would not remove it anyway
+(an update replaces the files of the package; a file that is no longer in it would stay as it is on the server). Every
+**update replaces** the file: a change of your own is lost (it holds only this one value). If your server gives PHP more than
+256 MB, the file lowers it to 256 MB – which is plenty for Kasmin; to keep more, set it in the panel of the hoster and remove
+the line.
 
-1. **`public/.user.ini`** (since 0.48 part of every package, in the folder of the entry script `index.php`) holds
-   `memory_limit = 256M`. Hosters that run PHP as **FastCGI / PHP-FPM** – almost all shared hosters, e.g. all-inkl.com – read
-   this file and use the value for every request of Kasmin. PHP keeps it for up to **5 minutes** (`user_ini.cache_ttl`): after
-   an installation or an update the limit may change only then.
-2. If the file has no effect, the camp folder asks PHP for 256 MB for its one request (`ini_set()`), which many hosters allow up
-   to the limit of the package.
-
-When it does not work: with **`mod_php`** (PHP as a module of Apache; then `.user.ini` is ignored – use `php_value memory_limit
-256M` in `public/.htaccess` if the hoster allows it), when the hoster **fixes the value** (`php_admin_value`, a limit of the
-package below 256 MB, `ini_set()` switched off), or when the package itself has less. Every **update replaces** the file: a
-change of your own is lost (it holds only this one value). If your server gives PHP more than 256 MB, the file lowers it to
-256 MB – which is all Kasmin needs; to keep more, set it in the panel of the hoster and remove the line.
-
-If the limit stays below 256 MB, Kasmin does not start the PDF and break off in the middle:
-
-- the button **Camp folder** is greyed out, with the tooltip "Not available: the PHP memory limit (memory_limit) is 128 MB,
-  256 MB are needed" and a link to this section;
-- the system status shows the same as a warning (line *Camp folder*);
-- REST answers `503` with `"error": "memory_limit"`, `"memory_limit_mb": 128`, `"needed_mb": 256` and a link to this section
-  (the camp folder is not offered over MCP: a PDF with health data);
-- the page of **one person** (`?person=…`) still works: one page fits into 128 MB.
-
-Measured in the CI job *Webhoster limits* with 256 MB: 100 children with safety sheets in 11 s and 80 MB, 150 children in 20 s
-and 108 MB. Note the time: from about 200 children the PDF takes longer than 30 seconds – on a hoster that stops requests after
-30 s, ask the hoster for a longer time limit (the page of one person always works).
+**Until 0.48** the camp folder was made in one piece and needed these 256 MB (from about 200 children also more than 30
+seconds); without them its button was greyed out and REST answered `503`. Since 0.49 a camp folder of more than 30 children is
+made in the background in blocks of 30, each block about 3 seconds and 50 MB of 128 on the test server: 300 children are
+10 blocks, all within 128 MB and 30 seconds per request.
 
 ## Long tasks work in blocks
 
@@ -97,6 +89,7 @@ request or the next run of the cron job. In a call of the cron job, all tasks sh
 | bank import | stops after a line when the time is used up | the same file uploaded again (see [Bank reconciliation](bank-reconciliation.md)) |
 | journal as PDF | a part has at most about 12,000 printed lines (about 3,000 bookings) | the next part, chosen on the reports page (*Part*) or with `?part=` |
 | letters PDF and labels of letters (since 0.46) | 40 letters (labels: whole sheets of at most 200); another block only if it fits into the time and the memory left; joined into one file at the end | the page *To print* (it asks by itself every 5 seconds), `POST /letters/jobs/{number}/continue`, the cron job |
+| camp folder of more than 30 children (since 0.49) | 30 children (pages); another block only if it fits into the time and the memory left; joined into one file at the end | the page *Lists* (it asks by itself every 5 seconds), `POST /camp-folder/jobs/{number}/continue`, the cron job |
 
 **Example – import of 2,000 people:** about 47 ms per row → 5 requests of 20 s. With the import page open: done after about
 two minutes. Page closed: the cron job imports for as long as the budget of a call lasts (25 s until it is measured) – with a
@@ -121,6 +114,11 @@ per run, then 120 letters take two runs: about **10 minutes** with a cron job ev
 administration tells who started the PDF when it is ready. Each block stays far below the limits (8 s, 62 MB of 128). Until
 0.45 you printed them yourself in parts of 40.
 
+**Example – camp folder:** 300 children with safety sheets = **10 blocks of 30**, about 3 seconds each on the test server. The
+click on *Make camp folder* makes six of them within its 20 seconds, the open lists page the other four with its next
+question – ready after about 30 seconds; with the page closed the next run of the cron job finishes it. Each block stays far
+below the limits (3 s, 49 MB of 128); see [Lists → Camp folder](lists.md#up-to-30-children-at-once-more-in-the-background-since-049).
+
 ## The cron job (required)
 
 Kasmin needs **one cron job that runs every 5 minutes** (every minute also works and is faster). It is **mandatory** – see
@@ -133,8 +131,8 @@ by the cron job. Without it:
 
 - **no mail leaves Kasmin** – not the login codes of the portal (nobody can log in who is not logged in already), not the
   confirmations of registrations, invoices, reminders, newsletters or the mails of automations; they all wait in the queue;
-- **long work stops half way:** an import of people whose page was closed, letters PDFs of more than 40 letters, numbers of an
-  automatic field for many people;
+- **long work stops half way:** an import of people whose page was closed, letters PDFs of more than 40 letters, camp folders
+  of more than 30 children, numbers of an automatic field for many people;
 - **nothing happens on time:** registrations do not open or close by themselves (status of events), groups with rules stay as
   they are, automations and reminders do not run, replies and bounces are not fetched, webhooks are not delivered;
 - **no daily backup**, no deletion of data whose time is up (retention), no booking of documents;
@@ -161,7 +159,7 @@ Every call runs Kasmin's own runner once. It looks at the clock and starts what 
 | `kasmin:book-documents` | books documents that are due (accounting) | daily from 3:15 |
 | `kasmin:automations:run` | automations whose time has come (reminders before an event, …) | hourly |
 | `kasmin:webhooks:deliver` | delivers the webhooks that wait | every call |
-| `kasmin:continue` | long work in blocks: imports of people, numbers of automatic fields, letters PDFs; deletes letters PDFs after 24 hours | every call, within the budget (at least one block) |
+| `kasmin:continue` | long work in blocks: imports of people, numbers of automatic fields, letters PDFs and camp folders (0.49); deletes their files after 24 hours | every call, within the budget (at least one block) |
 | `kasmin:privacy:retention` | deletes or anonymises data whose time of retention is up | daily from 3:30 |
 | `kasmin:accounting:retention` | retention of accounting data and receipts | daily from 3:40 |
 | `kasmin:person-fields:remind` | reminders of dates of custom fields (e.g. a certificate that expires) | daily from 6:45 |
@@ -201,7 +199,7 @@ call of the cron job (every 5 minutes)
   waits for ever. The check of GitHub and the automatic update always come first (an update that still has to be finished must
   not meet tasks that need the new database); when the automatic update has just replaced the files, the other tasks run in the
   next call, with the new code.
-- **Within the budget:** the mail queue, the imports, the numbers and the letters PDFs work as long as the budget lasts and stop
+- **Within the budget:** the mail queue, the imports, the numbers and the PDFs in the background (letters, camp folders) work as long as the budget lasts and stop
   after the mail or the block in which it ran out; a block that has started is finished (an import block takes 1–2 s, a block
   of 40 letters about 8 s). That is what the 10 % of the measurement are for.
 
@@ -214,7 +212,7 @@ next call. With the old 20 s per task the call took 40 s and the hoster stopped 
 How long a hoster lets a request run is nowhere to read: `max_execution_time` counts on Linux only the time PHP computes, and
 the web server or PHP-FPM stop a request by the clock. So Kasmin measures it:
 
-1. Once a day, in the first **quiet** call (no mails, imports, numbers or letters PDFs waiting – otherwise the next day), the call
+1. Once a day, in the first **quiet** call (no mails, imports, numbers or PDFs in the background waiting – otherwise the next day), the call
    goes on after its tasks and **only waits**, without any load on the server, noting the time **every second**.
 2. If the hoster stops it, the next call reads the last time noted: **that is how long a call may run**. The budget is that time
    **minus 10 %, rounded down** to whole seconds – but never less than **10 seconds**: a probe that something else ended just
@@ -295,7 +293,7 @@ and what the call did: `mode` (`processes` or `in_process`), `budget` and `sourc
 
 Every 5 minutes is enough for everything Kasmin does on its own. Every minute is faster where you wait for something:
 mails (a login code arrives within a minute instead of up to five), long imports with the page closed (one block per
-minute instead of per five minutes), and letters PDFs of more than 40 letters with the page closed. If your package allows it, choose
+minute instead of per five minutes), and letters PDFs of more than 40 letters or camp folders of more than 30 children with the page closed. If your package allows it, choose
 every minute; nothing runs twice.
 
 ### Typical errors
@@ -340,7 +338,7 @@ Everything else – logging in with a code, the overview, invoices, the other fo
 | PHP 8.3 or newer (8.3–8.6) | see the README for the versions that are supported |
 | **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions-since-0462)) | the data. The installers refuse an older server; an existing installation gets a red error and a notification in the system status |
 | MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](system.md#innodb-the-storage-engine-of-the-tables)) |
-| **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)). The one exception is the **camp folder: 256 MB**; the shipped `public/.user.ini` asks for them, and without them only the camp folder is greyed out ([details](#the-camp-folder-needs-256-mb)). |
+| **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)); since 0.49 without exception – the camp folder is made in blocks. The shipped `public/.user.ini` asks for 256 MB as room ([details](#256-mb-as-room-publicuserini)). |
 | **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds; the cron job measures how long a call may run ([above](#how-kasmin-measures-the-budget)) |
 | a cron job, every minute or every 5 minutes (**mandatory**) | mail queue, reminders, automations, backups, automatic updates, long tasks in blocks ([above](#the-cron-job-required)) |
 | JavaScript in the browser of administrators | the administration ([above](#javascript)) |

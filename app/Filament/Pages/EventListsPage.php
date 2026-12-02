@@ -10,6 +10,8 @@ use App\Models\PersonField;
 use App\Support\Audit\Audit;
 use App\Support\Auth\Permissions;
 use App\Support\Lists\AttendanceList;
+use App\Support\Lists\CampFolder;
+use App\Support\Lists\CampFolderJobs;
 use App\Support\Lists\EventLists;
 use App\Support\Lists\MissingSheets;
 use App\Support\People\PersonFields;
@@ -21,7 +23,8 @@ use Illuminate\Database\Eloquent\Builder;
 use Livewire\Attributes\Url;
 
 /**
- * Lists and printouts of an event in one place (AD33, EC03, SF25, SF26).
+ * Lists and printouts of an event in one place (AD33, EC03, SF25, SF26). The camp folder of a larger camp is made in the
+ * background (0.49, the component CampFolderJob on this page).
  */
 class EventListsPage extends Page
 {
@@ -114,6 +117,22 @@ class EventListsPage extends Page
         Notification::make()->title(__('lists.reminded', $result))->success()->send();
     }
 
+    /**
+     * The camp folder of the event for the page (0.49): made at once – a link – up to one block, otherwise in the
+     * background (the component CampFolderJob).
+     *
+     * @return array{people: int, background: bool}|null
+     */
+    private function folder(?Event $event, bool $safety): ?array
+    {
+        if ($event === null || ! $safety) {
+            return null;
+        }
+        $people = count(app(CampFolder::class)->people($event));
+
+        return ['people' => $people, 'background' => CampFolderJobs::inBackground($people)];
+    }
+
     /** @return array<string, mixed> */
     protected function getViewData(): array
     {
@@ -122,6 +141,7 @@ class EventListsPage extends Page
         $event = $this->event !== null ? $this->events()->with('roles')->find($this->event) : null;
         $keys = $event !== null ? EventLists::keysFor($person, $event->id) : [];
         $key = in_array($this->list, $keys, true) ? $this->list : 'participants';
+        $safety = $event !== null && EventLists::mayViewSafety($person, $event->id);
 
         return [
             'events' => $this->events()->orderByDesc('starts_at')->limit(100)->pluck('title', 'id')->all(),
@@ -132,7 +152,8 @@ class EventListsPage extends Page
                 'groups' => Permissions::current('people') ? Group::query()->orderBy('name')->pluck('name', 'id')->all() : [], 'query' => $this->attendanceQuery()] : null,
             'fieldOptions' => $key === 'participants' ? app(PersonFields::class)->fields()->filter(fn (PersonField $f) => PersonFields::mayView($person, $f, $event?->id))->mapWithKeys(fn (PersonField $f) => [$f->id => $f->name])->all() : [],
             'chosenFields' => $key === 'participants' ? $this->chosenFields() : [],
-            'safety' => $event !== null && EventLists::mayViewSafety($person, $event->id),
+            'safety' => $safety,
+            'folder' => $this->folder($event, $safety),
             'families' => $event !== null && $key === 'missing' && $this->mayRemind($event) ? app(MissingSheets::class)->labels($event, $this->role ?: null) : [],
         ];
     }

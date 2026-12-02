@@ -7,7 +7,6 @@ use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Forms\FieldLabels;
 use App\Support\Install\Requirements;
-use App\Support\Lists\CampFolder;
 use App\Support\Mail\Sender;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
@@ -98,13 +97,8 @@ class SystemStatus
         $checks[] = [
             'key' => 'memory', 'label' => __('system.requirements.memory'), 'url' => self::docsUrl('admin/hosting'), 'status' => $memoryStatus,
             'detail' => __($memoryText, ['mb' => $memory, 'needed' => Requirements::MEMORY_MB, 'recommended' => Requirements::RECOMMENDED_MEMORY_MB])
-                .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.camp_folder.memory_fixed'),
-        ];
-        // 0.48 (review 0.45 / 5): the camp folder is the one function that needs 256 MB; without them its button is greyed out.
-        $folder = CampFolder::unavailableReason();
-        $checks[] = [
-            'key' => 'camp_folder', 'label' => __('lists.folder'), 'url' => CampFolder::docsUrl(), 'status' => $folder === null ? 'ok' : 'warning',
-            'detail' => $folder ?? __('system.camp_folder.ok', ['needed' => CampFolder::MEMORY_MB]),
+                // 0.49: no function needs more than 128 MB any more (the camp folder is made in blocks); more is room only.
+                .' '.__(Requirements::moreMemory() ? 'system.requirements.memory_more' : 'system.requirements.memory_kept'),
         ];
         // P02 (0.46.2): files outside public/ must never be delivered (the domain points to the wrong folder).
         $exposed = app(WebProtection::class)->exposed();

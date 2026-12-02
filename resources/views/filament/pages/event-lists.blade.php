@@ -51,19 +51,15 @@
                     <x-filament::button tag="a" target="_blank" size="sm" color="gray" icon="heroicon-o-arrow-down-tray"
                         :href="route('admin.lists.export', ['event' => $model->id, 'key' => $key, 'format' => $format, 'role' => $role ?: null, 'fields' => $chosenFields ?: null, ...($attendance['query'] ?? [])])">{{ strtoupper($format) }}</x-filament::button>
                 @endforeach
-                @if ($safety)
-                    @if (($folderUnavailable = \App\Support\Lists\CampFolder::unavailableReason()) === null)
-                        <x-filament::button tag="a" target="_blank" size="sm" color="warning" icon="heroicon-o-folder"
-                            :href="route('admin.lists.folder', ['event' => $model->id])">{{ __('lists.folder') }}</x-filament::button>
-                    @else
-                        {{-- 0.48: the camp folder needs 256 MB; where the server cannot give them, greyed out with the reason. --}}
-                        <span class="inline-flex items-center gap-2" data-camp-folder-unavailable>
-                            <x-filament::button size="sm" color="gray" icon="heroicon-o-folder" disabled :tooltip="$folderUnavailable" title="{{ $folderUnavailable }}" aria-describedby="camp-folder-why">{{ __('lists.folder') }}</x-filament::button>
-                            <a id="camp-folder-why" class="text-sm underline" href="{{ \App\Support\Lists\CampFolder::docsUrl() }}" target="_blank" rel="noopener" title="{{ $folderUnavailable }}">{{ __('lists.folder_docs') }}</a>
-                        </span>
-                    @endif
+                @if ($folder !== null && ! $folder['background'])
+                    <x-filament::button tag="a" target="_blank" size="sm" color="warning" icon="heroicon-o-folder"
+                        :href="route('admin.lists.folder', ['event' => $model->id])">{{ __('lists.folder') }}</x-filament::button>
                 @endif
             </div>
+            @if ($folder !== null && $folder['background'])
+                {{-- 0.49: a larger camp is made in the background in blocks: start, how far it is, download --}}
+                @livewire(\App\Livewire\CampFolderJob::class, ['event' => $model->id], key('camp-folder-'.$model->id))
+            @endif
             @if ($families !== [])
                 <fieldset style="margin-bottom:1rem">
                     <legend class="text-sm font-medium">{{ __('lists.remind_families') }}</legend>

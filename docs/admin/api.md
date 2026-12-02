@@ -353,10 +353,30 @@ Scopes `events:read` / `events:write`.
 - `GET /events/{id}/lists/{key}/export?format=pdf` (or `xlsx`, `csv`) – the list as a file, with the same choices (also `role`
   as id or name); logged as `list.exported`.
 - `GET /events/{id}/camp-folder` (since 0.48; `events:read` and `health:read`) – the camp folder as PDF, one page per
-  participant; `?person=<id>` only that participant's page. Logged as `camp_folder.exported`. The whole camp needs 256 MB of PHP
-  memory: where the server cannot give them, `503` with `"error": "memory_limit"`, `"memory_limit_mb"`, `"needed_mb": 256` and
-  `"docs"` ([why](hosting.md#the-camp-folder-needs-256-mb)). Not offered over MCP until 0.52 (a PDF with health data; from 0.52
-  every file is offered over MCP); until then the rows are in the confidential lists.
+  participant; `?person=<id>` only that participant's page. Logged as `camp_folder.exported`. **Since 0.49** at once only up to
+  30 participants (one block); for more `422` with `"error": "too_large"`, `"participants"` and `"limit": 30` – such a camp is
+  made in the background (below). The page of one participant always comes at once. (0.48 answered `503` with
+  `"error": "memory_limit"` where PHP could not have 256 MB; since 0.49 nothing needs them – **BREAKING** for scripts that
+  fetched the whole camp at once.)
+- **Camp folder in the background (since 0.49;** `events:read` and `health:read`, [how it works](lists.md#up-to-30-children-at-once-more-in-the-background-since-049)**):**
+  - `POST /events/{id}/camp-folder/jobs` – starts the camp folder of the whole event (any size) or gives the one that is being
+    made for the event. Works within the time limit of the request: `201` when the file is done, `202` with `"status":
+    "running"` otherwise; `422` when nobody takes part.
+  - `GET /camp-folder/jobs/{number}` – how far it is: `status` (`running`, `done`, `failed`, `expired`), `block` of `blocks`,
+    `people` (participants when it started), `children` (pages made), `without_sheet`, `pages`, `size`, `error`,
+    `expires_at`, `file_available`. Counts only – no names, no health data.
+  - `POST /camp-folder/jobs/{number}/continue` – makes the next blocks within the time limit of the request (`202` while it
+    is still running, `200` when done); the cron job goes on by itself as well. Every block uses the rights of the token or
+    person that started it.
+  - `GET /camp-folder/jobs/{number}/download` – the file (`409` while it is being made or when it failed, `410` after it was
+    deleted – 24 hours after it was finished). Every download is logged as `camp_folder.exported`.
+  - Example: `POST /events/ev_7Kq2/camp-folder/jobs` → `202 {"data": {"id": 17, "kind": "camp_folder", "status": "running",
+    "block": 7, "blocks": 10, "people": 300, "children": 180, …}}`; `POST /camp-folder/jobs/17/continue` → `200 {"data":
+    {"status": "done", "pages": 300, "file_available": true, …}}`; `GET /camp-folder/jobs/17/download` → the PDF.
+- **MCP:** `start_camp_folder`, `get_camp_folder` and `continue_camp_folder` pass these calls through (also only with
+  `health:read`, the switch *Health and safety data* and the AI processing of all data). The PDF itself – at once or from
+  the background – is not offered over MCP until 0.53 (a PDF with health data; from 0.53 every file is offered over MCP);
+  until then the rows are in the confidential lists.
 
 ### Groups
 
@@ -912,6 +932,7 @@ automations by their id or exact name, as the REST API does (`automation`, `temp
 | Participants and places | `list_participants` / `register_participant`, `update_participation_status`, `set_participation_travel`, `offer_place`, `assign_reserve_place`, `release_reserve_places` | `events:read` / `events:write` |
 | Groups, rooms, duties of an event | `list_divisions` / `create_division`, `delete_division`, `propose_division`, `move_division_member`, `add_division_unit`, `update_division_unit`, `delete_division_unit` | `events:read` / `events:write` |
 | Lists and reports | `list_event_lists`, `get_event_list`, `get_statistics`, `get_age_group_members`, `get_dashboard` | `events:read` (confidential lists: `health:read`; money: `finance:read`; members of age groups: `people:read`) |
+| Camp folder in the background (0.49) | `start_camp_folder`, `get_camp_folder`, `continue_camp_folder` (the file itself not over MCP until 0.53) | `events:read` and `health:read` |
 | Invoices | `list_invoices`, `get_invoice` / `create_invoice`, `record_payment`, `issue_invoice`, `send_invoice`, `cancel_invoice` | `finance:read` / `finance:write` |
 | Payments, refunds, archive | `list_payments`, `list_refunds`, `list_archived_invoices` / `assign_payment`, `book_payment_elsewhere`, `ignore_payment`, `mark_refund_done`, `keep_refund_as_credit` | `finance:read` / `finance:write` |
 | Accounting: chart of accounts, cost centres, funds | `list_accounts`, `list_cost_centers`, `list_funds` / `create_account`, `update_account`, `delete_account`, `create_cost_center`, `update_cost_center`, `change_cost_center_kind`, `set_cost_center_active`, `make_default_cost_center`, `delete_cost_center`, `create_fund`, `update_fund`, `transfer_between_funds`, `delete_fund` | `finance:read` / `finance:write` |
@@ -1007,6 +1028,8 @@ count only with the switch *Health and safety data* of the token, and for a toke
 - `get_event_list` refuses the confidential lists (emergency, kitchen, medical, medication, insurance, swimmers,
   consents, changes), and `list_event_lists` does not name them;
 - `get_emergency_contacts` and `save_emergency_contacts` are refused;
+- `start_camp_folder`, `get_camp_folder` and `continue_camp_folder` are not offered, and a camp folder an assistant started
+  fails at its next block (0.49);
 - `get_person_form` leaves out the answers to confidential questions (their fields are named in `hidden`), and
   `update_person_form` refuses to write them;
 - `export_person_data` is refused when the export holds answers to confidential questions or emergency contacts

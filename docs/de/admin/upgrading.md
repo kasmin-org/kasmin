@@ -34,11 +34,18 @@ für **neue Installationen jetzt 05:00**; eine bestehende Installation behält i
 gewählt) – ändern lässt sie sich unter *Globale Einstellungen → Automatische Updates*. Ein alter Datenbankserver ist jetzt ein
 roter Fehler mit Benachrichtigung ([Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)).
 
+**Upgrade auf 0.49.** Nichts zu tun. Die Lagermappe von mehr als 30 Teilnehmenden entsteht jetzt im Hintergrund in Blöcken
+([Listen → Lagermappe](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)) und braucht keine 256 MB mehr: Ihr Knopf ist
+nie mehr ausgegraut, und die Zeile *Lagermappe* im Systemstatus entfällt. `public/.user.ini` bleibt als Reserve für große
+Exporte ([warum](hosting.md#256-mb-als-reserve-publicuserini)). **BREAKING** für Skripte: `GET /events/{id}/camp-folder` einer
+Veranstaltung mit mehr als 30 Teilnehmenden antwortet `422` (`"error": "too_large"`) – starten Sie sie mit
+`POST /events/{id}/camp-folder/jobs` ([API](api.md#listen-einer-veranstaltung)).
+
 **Upgrade auf 0.48.** Nichts zu tun – der Cronjob bleibt, wie er ist (`php artisan schedule:run` oder die Webadresse). Seine
 Aufgaben teilen sich jetzt ein Zeitbudget je Aufruf, das Kasmin einmal täglich bei Ihrem Hoster misst; bis zur ersten Messung
 (nach einigen Aufrufen) ist das Budget 25 Sekunden ([Hosting → Der Cronjob](hosting.md#ein-aufruf-ein-zeitbudget-für-alle-aufgaben-seit-048)).
 Ohne `proc_open()` laufen die Aufgaben jetzt im Aufruf selbst statt gar nicht. Das Paket bringt `public/.user.ini` mit
-(`memory_limit = 256M`, für die Lagermappe; [warum](hosting.md#die-lagermappe-braucht-256-mb)) – PHP bemerkt sie unter Umständen
+(`memory_limit = 256M`, bis 0.49 für die Lagermappe, seitdem als Reserve; [warum](hosting.md#256-mb-als-reserve-publicuserini)) – PHP bemerkt sie unter Umständen
 erst nach bis zu 5 Minuten. Eine Installation, die nie eine Uhrzeit für das automatische Update gewählt hat, wechselt von 04:00
 auf **05:00** (eine gewählte Uhrzeit bleibt).
 

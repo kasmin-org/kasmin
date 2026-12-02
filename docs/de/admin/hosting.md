@@ -5,11 +5,10 @@
 > | | Mindestens | Empfohlen |
 > |---|---|---|
 > | **PHP** | 8.3 – auch 8.4, 8.5 und 8.6 (8.6 wird getestet, ist aber noch als experimentell markiert) | die neueste davon, die der Hoster anbietet |
-> | **Speicher** (`memory_limit`) | **128 MB** | **256 MB** |
+> | **Speicher** (`memory_limit`) | **128 MB** – für jede Funktion (seit 0.49 auch die Lagermappe) | **256 MB** als Reserve, verlangt von der mitgelieferten `public/.user.ini` ([Einzelheiten](#256-mb-als-reserve-publicuserini)) |
 > | **Zeit je Anfrage** (`max_execution_time`) | **30 Sekunden** | 60 Sekunden oder mehr |
 > | **Datenbank** | **MariaDB 10.11** oder **MySQL 8.4** oder neuer (seit 0.46.2), mit der Speicher-Engine **InnoDB** (automatisch getestet: MariaDB 11 und MySQL 8.4, jede Woche auch MariaDB 10.11) | die neueste Version, die das Hosting anbietet |
 > | **Cronjob** | **Pflicht**: alle 5 Minuten, als Befehl oder als Webadresse | jede Minute |
-> | **Speicher für die Lagermappe** | **256 MB** – die einzige Ausnahme, gesetzt von der mitgelieferten `public/.user.ini` ([Einzelheiten](#die-lagermappe-braucht-256-mb)) | |
 > | **Browser** | **JavaScript** für die Verwaltung; im Portal und in öffentlichen Formularen für Selbstregistrierung, E-Mail-Felder und einige Feldarten ([Einzelheiten](#javascript)) | alles andere im Portal und in den öffentlichen Formularen geht ohne |
 >
 > Die Einzelheiten, die PHP-Erweiterungen und wofür jeder Punkt da ist: unten. *Administration → System → Systemstatus*
@@ -29,6 +28,9 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | Briefe-PDF: 40 Briefe mit ihren Rechnungen (das meiste auf einmal) | 9 s | 61 MB |
 | Briefe-PDF im Hintergrund: ein Block zu 40 Briefen mit Rechnung (120 Briefe: 3 Blöcke, dann zusammengefügt) | 8 s je Block | 62 MB |
 | Briefe-PDF im Hintergrund: eine Anfrage mit dem Zeitbudget (zwei Blöcke zu 40) | 17 s | 63 MB |
+| Lagermappe: die Seite eines Kindes | 0,6 s | 32 MB |
+| Lagermappe im Hintergrund: ein Block zu 30 Kindern mit Sicherheitsblatt (300 Kinder: 10 Blöcke, dann zusammengefügt) | 3 s je Block | 49 MB |
+| Lagermappe im Hintergrund: eine Anfrage mit dem Zeitbudget (sechs Blöcke zu 30) | 17 s | 49 MB |
 | Etiketten: 200 Personen | 1 s | 43 MB |
 | Anwesenheitsliste von 400 Kindern als PDF | 4 s | 51 MB |
 | Teilnehmendenliste von 400 Kindern als PDF | 7 s | 79 MB |
@@ -43,45 +45,34 @@ Testprozesses, der auch das Framework und die Testdaten hält – eine echte Anf
 | Gruppen mit Regeln, 4.000 Personen (stündlicher Lauf) | 4 s | 24 MB |
 | tägliche Datensicherung (10.000 Buchungen) | 1 s | 24 MB |
 
-**Warum trotzdem 256 MB empfohlen sind:** Platz für das, was mit Ihrem Verein wächst und nicht in Teile geteilt wird – vor
-allem die **Lagermappe** ([unten](#die-lagermappe-braucht-256-mb)). Unter 128 MB warnt der Systemstatus; ab 128 MB ist alles in
-Ordnung, und er empfiehlt 256 MB, bis sie erreicht sind.
+**Warum trotzdem 256 MB empfohlen sind:** Platz für das, was mit Ihrem Verein wächst – große Exporte und Berichte der
+Buchhaltung verlangen für ihre Anfrage 256 MB von PHP, wo der Hoster es erlaubt – und für die nächsten Versionen. **Keine
+Funktion braucht sie** (seit 0.49; 0.48 brauchte sie für die Lagermappe, die jetzt in Blöcken zu 30 Kindern entsteht – siehe
+[Listen → Lagermappe](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049)). Unter 128 MB warnt der Systemstatus; ab
+128 MB ist alles in Ordnung, und er empfiehlt 256 MB, bis sie erreicht sind.
 
-### Die Lagermappe braucht 256 MB
+### 256 MB als Reserve: public/.user.ini
 
-Die **Lagermappe** (*Veranstaltungen → Listen → Lagermappe*, `GET /events/{event}/camp-folder`) ist ein PDF mit einer Seite je
-Teilnehmer:in: Notfallkontakte und das Sicherheitsblatt. Die PDF-Bibliothek baut es als Ganzes im Speicher, es wächst also mit dem
-Lager. Sie ist die **einzige Funktion von Kasmin, die mehr als 128 MB braucht: 256 MB** (seit 0.48 als ihre Anforderung
-festgelegt; jede andere Funktion kommt mit 128 MB aus, und nichts darf mehr als 256 MB brauchen).
+**`public/.user.ini`** (seit 0.48 in jedem Paket, im Ordner des Einstiegsskripts `index.php`) enthält `memory_limit = 256M`.
+Hoster, die PHP als **FastCGI / PHP-FPM** betreiben – fast alle Webhoster, z. B. all-inkl.com –, lesen diese Datei und nehmen
+den Wert für jede Anfrage von Kasmin. PHP merkt sie sich bis zu **5 Minuten** (`user_ini.cache_ttl`): Nach einer Installation
+oder einem Update ändert sich die Grenze womöglich erst dann. Wo die Datei nicht wirkt – mit **`mod_php`** (PHP als Modul von
+Apache), wenn der Hoster **den Wert festlegt** (`php_admin_value`, eine Grenze des Pakets, `ini_set()` abgeschaltet) oder wenn
+das Paket selbst weniger hat –, **fehlt nichts**: Jede Funktion arbeitet mit 128 MB, der Systemstatus vermerkt nur *der Server
+lässt Kasmin für große PDFs nicht mehr belegen; das ist in Ordnung*.
 
-Wie Kasmin die 256 MB bekommt:
+**Warum die Datei bleibt (entschieden in 0.49):** Seit die Lagermappe in Blöcken entsteht, braucht keine Funktion sie mehr. Sie
+bleibt, weil sie harmlos und weiter nützlich ist: Sie ist nur eine Obergrenze (PHP nimmt Speicher, wie es ihn braucht, nicht die
+256 MB auf einmal), sie gibt den großen Exporten und Berichten Platz, die mehr verlangen, wo sie dürfen, und ein Update würde sie
+ohnehin nicht entfernen (ein Update ersetzt die Dateien des Pakets; eine Datei, die nicht mehr darin ist, bliebe auf dem Server
+liegen). Jedes **Update ersetzt** die Datei: Eine eigene Änderung geht verloren (sie enthält nur diesen einen Wert). Gibt Ihr
+Server PHP mehr als 256 MB, senkt die Datei das auf 256 MB – das ist für Kasmin reichlich; wer mehr behalten will, stellt es im
+Kundenmenü des Hosters ein und entfernt die Zeile.
 
-1. **`public/.user.ini`** (seit 0.48 in jedem Paket, im Ordner des Einstiegsskripts `index.php`) enthält `memory_limit = 256M`.
-   Hoster, die PHP als **FastCGI / PHP-FPM** betreiben – fast alle Webhoster, z. B. all-inkl.com –, lesen diese Datei und nehmen
-   den Wert für jede Anfrage von Kasmin. PHP hält sie bis zu **5 Minuten** im Speicher (`user_ini.cache_ttl`): Nach einer
-   Installation oder einem Update kann sich die Grenze erst dann ändern.
-2. Wirkt die Datei nicht, verlangt die Lagermappe für ihre eine Anfrage 256 MB von PHP (`ini_set()`), was viele Hoster bis zur
-   Grenze des Pakets erlauben.
-
-Wann es nicht wirkt: mit **`mod_php`** (PHP als Modul des Apache; dann wird `.user.ini` nicht gelesen – nehmen Sie
-`php_value memory_limit 256M` in `public/.htaccess`, wenn der Hoster das erlaubt), wenn der Hoster **den Wert festlegt**
-(`php_admin_value`, eine Grenze des Pakets unter 256 MB, `ini_set()` abgeschaltet), oder wenn das Paket selbst weniger hat. Jedes
-**Update ersetzt** die Datei: Eine eigene Änderung geht verloren (sie enthält nur diesen einen Wert). Gibt Ihr Server PHP mehr als
-256 MB, senkt die Datei das auf 256 MB – mehr braucht Kasmin nicht; wer mehr behalten will, stellt es im Kundenmenü des Hosters
-ein und entfernt die Zeile.
-
-Bleibt die Grenze unter 256 MB, startet Kasmin das PDF nicht erst, um mittendrin abzubrechen:
-
-- der Knopf **Lagermappe** ist ausgegraut, mit dem Hinweis „Nicht verfügbar: das PHP-Speicherlimit (memory_limit) ist 128 MB,
-  nötig sind 256 MB“ und einem Link auf diesen Abschnitt;
-- der Systemstatus zeigt dasselbe als Warnung (Zeile *Lagermappe*);
-- REST antwortet `503` mit `"error": "memory_limit"`, `"memory_limit_mb": 128`, `"needed_mb": 256` und einem Link auf diesen
-  Abschnitt (über MCP gibt es die Lagermappe nicht: ein PDF mit Gesundheitsdaten);
-- die Seite **einer Person** (`?person=…`) geht weiterhin: Eine Seite passt in 128 MB.
-
-Gemessen im CI-Job *Grenzen eines Webhosters* mit 256 MB: 100 Kinder mit Sicherheitsblättern in 11 s und 80 MB, 150 Kinder in
-20 s und 108 MB. Achten Sie auf die Zeit: Ab etwa 200 Kindern dauert das PDF länger als 30 Sekunden – bei einem Hoster, der
-Anfragen nach 30 s abbricht, bitten Sie um eine längere Zeitgrenze (die Seite einer Person geht immer).
+**Bis 0.48** entstand die Lagermappe in einem Stück und brauchte diese 256 MB (ab etwa 200 Kindern auch mehr als 30 Sekunden);
+ohne sie war ihr Knopf ausgegraut, und REST antwortete `503`. Seit 0.49 entsteht eine Lagermappe von mehr als 30 Kindern im
+Hintergrund in Blöcken zu 30, jeder Block etwa 3 Sekunden und 50 MB von 128 auf dem Testserver: 300 Kinder sind 10 Blöcke,
+alle innerhalb von 128 MB und 30 Sekunden je Anfrage.
 
 ## Lange Aufgaben arbeiten in Blöcken
 
@@ -98,6 +89,7 @@ stattdessen das **Budget des Aufrufs** (seit 0.48, beim Hoster gemessen; [unten]
 | Bankimport | hört nach einer Zeile auf, wenn die Zeit um ist | derselben Datei, noch einmal hochgeladen (siehe [Bankabgleich](bank-reconciliation.md)) |
 | Journal als PDF | ein Teil hat höchstens etwa 12.000 gedruckte Zeilen (etwa 3.000 Buchungen) | dem nächsten Teil, auf der Berichtsseite gewählt (*Teil*) oder mit `?part=` |
 | Briefe-PDF und Etiketten von Briefen (seit 0.46) | 40 Briefe (Etiketten: ganze Bögen mit höchstens 200); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Zu drucken* (sie fragt selbst alle 5 Sekunden nach), `POST /letters/jobs/{nummer}/continue`, dem Cronjob |
+| Lagermappe von mehr als 30 Kindern (seit 0.49) | 30 Kinder (Seiten); ein weiterer Block nur, wenn er in die restliche Zeit und den Speicher passt; am Ende zu einer Datei zusammengefügt | der Seite *Listen* (sie fragt selbst alle 5 Sekunden nach), `POST /camp-folder/jobs/{nummer}/continue`, dem Cronjob |
 
 **Beispiel – Import von 2.000 Personen:** etwa 47 ms je Zeile → 5 Anfragen zu 20 s. Mit offener Importseite: nach etwa zwei
 Minuten fertig. Seite geschlossen: Der Cronjob importiert, solange das Budget eines Aufrufs reicht (25 s, bis es gemessen ist) –
@@ -123,6 +115,11 @@ Testserver zwei; auf einem langsameren Server (etwa
 Glocke oben in der Verwaltung meldet der Person, die das PDF gestartet hat, wenn es fertig ist. Jeder Block bleibt weit unter den
 Grenzen (8 s, 62 MB von 128). Bis 0.45 druckten Sie sie selbst in Teilen zu 40.
 
+**Beispiel – Lagermappe:** 300 Kinder mit Sicherheitsblatt = **10 Blöcke zu 30**, je etwa 3 Sekunden auf dem Testserver. Der
+Klick auf *Lagermappe erstellen* macht sechs davon in seinen 20 Sekunden, die offene Seite *Listen* die anderen vier mit ihrer
+nächsten Nachfrage – fertig nach etwa 30 Sekunden; bei geschlossener Seite macht der nächste Lauf des Cronjobs sie fertig. Jeder
+Block bleibt weit unter den Grenzen (3 s, 49 MB von 128); siehe [Listen → Lagermappe](lists.md#bis-30-kinder-sofort-mehr-im-hintergrund-seit-049).
+
 ## Der Cronjob (erforderlich)
 
 Kasmin braucht **einen Cronjob, der alle 5 Minuten läuft** (jede Minute geht auch und ist schneller). Er ist **Pflicht** –
@@ -137,7 +134,7 @@ der Cronjob. Ohne ihn:
   anmelden), nicht die Bestätigungen von Anmeldungen, Rechnungen, Mahnungen, Newsletter oder die Mails von
   Automatisierungen; sie warten alle in der Warteschlange;
 - **bleibt lange Arbeit auf halbem Weg stehen:** ein Import von Personen, dessen Seite geschlossen wurde, Briefe-PDFs mit mehr
-  als 40 Briefen, Nummern eines automatischen Feldes für viele Personen;
+  als 40 Briefen, Lagermappen mit mehr als 30 Kindern, Nummern eines automatischen Feldes für viele Personen;
 - **geschieht nichts rechtzeitig:** Anmeldungen öffnen und schließen nicht von selbst (Status der Veranstaltungen), Gruppen mit
   Regeln bleiben, wie sie sind, Automatisierungen und Erinnerungen laufen nicht, Antworten und Rückläufer werden nicht abgeholt,
   Webhooks nicht zugestellt;
@@ -165,7 +162,7 @@ Jeder Aufruf führt Kasmins eigene Ablaufsteuerung einmal aus. Sie sieht auf die
 | `kasmin:book-documents` | bucht fällige Belege (Buchhaltung) | täglich ab 3:15 |
 | `kasmin:automations:run` | Automatisierungen, deren Zeit gekommen ist (Erinnerungen vor einer Veranstaltung …) | stündlich |
 | `kasmin:webhooks:deliver` | stellt wartende Webhooks zu | bei jedem Aufruf |
-| `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs; löscht Briefe-PDFs nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
+| `kasmin:continue` | lange Arbeit in Blöcken: Importe von Personen, Nummern automatischer Felder, Briefe-PDFs und Lagermappen (0.49); löscht ihre Dateien nach 24 Stunden | bei jedem Aufruf, im Budget (mindestens ein Block) |
 | `kasmin:privacy:retention` | löscht oder anonymisiert Daten, deren Aufbewahrungsfrist um ist | täglich ab 3:30 |
 | `kasmin:accounting:retention` | Aufbewahrung der Buchhaltungsdaten und Belege | täglich ab 3:40 |
 | `kasmin:person-fields:remind` | Erinnerungen an Daten von Stammdatenfeldern (z. B. ein Nachweis, der abläuft) | täglich ab 6:45 |
@@ -207,7 +204,7 @@ Aufruf des Cronjobs (alle 5 Minuten)
   keine Aufgabe wartet für immer. Die Prüfung bei GitHub und das automatische Update kommen immer zuerst (ein Update, das noch
   fertigzustellen ist, darf nicht auf Aufgaben treffen, die die neue Datenbank brauchen); hat das automatische Update gerade die
   Dateien ersetzt, laufen die anderen Aufgaben im nächsten Aufruf, mit dem neuen Code.
-- **Im Budget:** Die Mail-Warteschlange, die Importe, die Nummern und die Briefe-PDFs arbeiten, solange das Budget reicht, und
+- **Im Budget:** Die Mail-Warteschlange, die Importe, die Nummern und die PDFs im Hintergrund (Briefe, Lagermappen) arbeiten, solange das Budget reicht, und
   hören nach der Mail bzw. dem Block auf, in dem es aufgebraucht wurde; ein begonnener Block wird fertig (ein Importblock dauert
   1–2 s, ein Block von 40 Briefen etwa 8 s). Dafür sind die 10 % der Messung da.
 
@@ -221,7 +218,7 @@ ab.
 Wie lange ein Hoster eine Anfrage laufen lässt, steht nirgends: `max_execution_time` zählt auf Linux nur die Rechenzeit von PHP,
 und der Webserver oder PHP-FPM brechen eine Anfrage nach der Uhr ab. Deshalb misst Kasmin es:
 
-1. Einmal täglich, im ersten **ruhigen** Aufruf (keine Mails, Importe, Nummern oder Briefe-PDFs warten – sonst am nächsten Tag),
+1. Einmal täglich, im ersten **ruhigen** Aufruf (keine Mails, Importe, Nummern oder PDFs im Hintergrund warten – sonst am nächsten Tag),
    macht der Aufruf nach seinen Aufgaben weiter und **wartet nur**, ohne den Server zu belasten, und notiert **jede Sekunde** die
    Uhrzeit.
 2. Bricht der Hoster ihn ab, liest der nächste Aufruf die zuletzt notierte Zeit: **So lange darf ein Aufruf laufen.** Das Budget
@@ -308,7 +305,7 @@ wartet.
 
 Alle 5 Minuten reichen für alles, was Kasmin von selbst tut. Jede Minute ist schneller, wo Sie auf etwas warten: Mails (ein
 Anmeldecode kommt innerhalb einer Minute statt bis zu fünf), lange Importe bei geschlossener Seite (ein Block je Minute statt
-je fünf Minuten) und Briefe-PDFs mit mehr als 40 Briefen bei geschlossener Seite. Wenn Ihr Paket es erlaubt, wählen Sie jede Minute; nichts
+je fünf Minuten) und Briefe-PDFs mit mehr als 40 Briefen oder Lagermappen mit mehr als 30 Kindern bei geschlossener Seite. Wenn Ihr Paket es erlaubt, wählen Sie jede Minute; nichts
 läuft doppelt.
 
 ### Typische Fehler
@@ -354,7 +351,7 @@ Alles andere – Anmelden mit Code, die Übersicht, Rechnungen, die anderen Form
 | PHP 8.3 oder neuer (8.3–8.6) | die unterstützten Versionen stehen im README |
 | **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen-seit-0462)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt einen roten Fehler und eine Benachrichtigung im Systemstatus |
 | MariaDB oder MySQL mit der Speicher-Engine **InnoDB** | die Daten. InnoDB ist der Standard beider; Kasmin braucht seine Transaktionen, Zeilensperren und Fremdschlüssel. Die Installer lehnen einen Server ohne InnoDB ab, und der Systemstatus meldet Tabellen, die nicht InnoDB sind (siehe [System → InnoDB](system.md#innodb-die-speicher-engine-der-tabellen)) |
-| **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Die einzige Ausnahme ist die **Lagermappe: 256 MB**; die mitgelieferte `public/.user.ini` verlangt sie, und ohne sie ist nur die Lagermappe ausgegraut ([Einzelheiten](#die-lagermappe-braucht-256-mb)). |
+| **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Seit 0.49 ohne Ausnahme – die Lagermappe entsteht in Blöcken. Die mitgelieferte `public/.user.ini` verlangt 256 MB als Reserve ([Einzelheiten](#256-mb-als-reserve-publicuserini)). |
 | **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden; der Cronjob misst, wie lange ein Aufruf laufen darf ([oben](#wie-kasmin-das-budget-misst)) |
 | ein Cronjob, jede Minute oder alle 5 Minuten (**Pflicht**) | Mail-Warteschlange, Erinnerungen, Automatisierungen, Datensicherungen, automatische Updates, lange Aufgaben in Blöcken ([oben](#der-cronjob-erforderlich)) |
 | JavaScript im Browser der Administrator:innen | die Verwaltung ([oben](#javascript)) |

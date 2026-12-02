@@ -32,7 +32,9 @@ to two hours earlier or later.
 - whether the cron job runs (last run of the scheduler; an **error after 15 minutes** without a run, see
   [Hosting → The cron job](hosting.md#the-cron-job-required))
 - old mails waiting in the queue
-- database: product and version of the server (for example "MariaDB 11.4") and the schema version
+- database: product and version of the server (for example "MariaDB 11.4") and the schema version; a **warning** on a
+  server older than MariaDB 10.11 or MySQL 8.4 (Kasmin keeps working there, see
+  [Hosting → Database versions](hosting.md#database-versions-since-0462))
 - **storage engine of the tables** (MariaDB/MySQL only): an **error** if a table does not use InnoDB – see
   [InnoDB](#innodb-the-storage-engine-of-the-tables) below
 - **the key of the installation**: a warning while it has never been saved – see [Saving the key](#saving-the-key)

@@ -22,6 +22,9 @@
     @unless ($innodb)
         <p class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-innodb-missing>{{ __('install.innodb_missing') }}</p>
     @endunless
+    @if ($databaseTooOld)
+        <p class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert" data-database-too-old>{{ $databaseTooOld }}</p>
+    @endif
 
     @if ($errors->any())
         <div class="mb-4 rounded-lg bg-red-50 p-3 text-sm text-red-800" role="alert">

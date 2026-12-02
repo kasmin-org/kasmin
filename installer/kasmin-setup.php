@@ -21,6 +21,9 @@ const KASMIN_REPO = 'kasmin-org/kasmin';
 const KASMIN_MIN_PHP = '8.3.0';
 const KASMIN_MAX_RELEASES = 10;
 const KASMIN_CACHE_SECONDS = 600;
+// The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
+const KASMIN_MIN_MARIADB = '10.11';
+const KASMIN_MIN_MYSQL = '8.4';
 
 // ---------------------------------------------------------------------------------------------------------------
 // Shared functions
@@ -181,6 +184,26 @@ function ks_test_database(array $db): void
     if (! in_array($value, ['YES', 'DEFAULT'], true)) {
         throw new RuntimeException('The database server cannot store tables with InnoDB, which Kasmin needs. Ask your hoster for a database with InnoDB (the standard of MariaDB and MySQL). / Der Datenbankserver kann keine Tabellen mit InnoDB anlegen, die Kasmin braucht. Fragen Sie Ihr Hosting nach einer Datenbank mit InnoDB (Standard bei MariaDB und MySQL).');
     }
+    $version = $pdo->query('select version()');
+    [$kind, $number] = ks_database_version($version !== false ? (string) $version->fetchColumn() : '');
+    $minimum = $kind === 'MariaDB' ? KASMIN_MIN_MARIADB : KASMIN_MIN_MYSQL;
+    if (version_compare($number, $minimum, '<')) {
+        throw new RuntimeException("The database server is {$kind} {$number}. Kasmin needs MariaDB ".KASMIN_MIN_MARIADB.' or MySQL '.KASMIN_MIN_MYSQL." or newer (older versions no longer receive security updates). Ask your hoster for a newer database server. / Der Datenbankserver ist {$kind} {$number}. Kasmin braucht MariaDB ".KASMIN_MIN_MARIADB.' oder MySQL '.KASMIN_MIN_MYSQL.' oder neuer (ältere Versionen erhalten keine Sicherheitsupdates mehr). Fragen Sie Ihr Hosting nach einem neueren Datenbankserver.');
+    }
+}
+
+/**
+ * "10.11.6-MariaDB-1:10.11.6+maria~ubu2204" is MariaDB 10.11.6, "5.5.5-10.6.12-MariaDB" MariaDB 10.6.12, "8.4.3" MySQL.
+ *
+ * @return array{0: string, 1: string} kind and version
+ */
+function ks_database_version(string $version): array
+{
+    if (preg_match('/(?:^|-)(\d+\.\d+\.\d+)-MariaDB/i', $version, $m) === 1 || (stripos($version, 'mariadb') !== false && preg_match('/(\d+\.\d+\.\d+)/', $version, $m) === 1)) {
+        return ['MariaDB', $m[1]];
+    }
+
+    return ['MySQL', preg_match('/(\d+\.\d+(?:\.\d+)?)/', $version, $m) === 1 ? $m[1] : '0'];
 }
 
 /** @param array<string, string> $db */

@@ -20,6 +20,8 @@ return [
     'to_start' => 'Go to the start page',
     'innodb' => 'Database: storage engine InnoDB (MariaDB/MySQL)',
     'innodb_missing' => 'The database server cannot store tables with InnoDB. Kasmin needs InnoDB (transactions, row locks, foreign keys) and is not installed. Ask your hoster for a database with InnoDB – it is the standard of MariaDB and MySQL.',
+    'database_version' => 'Database: :server (needed: MariaDB :mariadb or MySQL :mysql or newer)',
+    'database_too_old' => 'The database server is :server. Kasmin needs MariaDB :mariadb or MySQL :mysql or newer (older versions no longer receive security updates and store times differently) and was not installed. Ask your hoster for a newer database server.',
     'disclaimer_hint' => 'Please read the disclaimer and confirm it. The confirmation is stored with the installation.',
     'disclaimer_required' => 'Please confirm the disclaimer.',
     'template' => 'Template', 'template_hint' => 'What the standard content is made for. Both can be changed later: everything is an ordinary setting or record.',

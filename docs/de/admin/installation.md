@@ -17,8 +17,8 @@ keine Bedingung.
 >   passt in 128 MB, automatisch getestet)
 > - **`max_execution_time` 30 Sekunden** – lange Aufgaben (Importe, Nummern, die Mail-Warteschlange) arbeiten in Blöcken zu
 >   20 Sekunden
-> - **MariaDB 10.11 oder MySQL 8.0** oder neuer mit **InnoDB** (der Standard beider; die Installer lehnen einen Server ohne
->   InnoDB ab)
+> - **MariaDB 10.11 oder MySQL 8.4** oder neuer mit **InnoDB** (der Standard beider; die Installer lehnen einen älteren
+>   Server und einen Server ohne InnoDB ab – [warum](hosting.md#datenbank-versionen-seit-0462))
 > - ein **Cronjob – Pflicht**: alle 5 Minuten (jede Minute ist schneller), als Befehl oder als Webadresse
 > - **JavaScript** im Browser für die Verwaltung (das Portal und die öffentlichen Formulare funktionieren ohne)
 >

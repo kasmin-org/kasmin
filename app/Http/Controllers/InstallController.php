@@ -7,6 +7,7 @@ use App\Support\Install\EnvConfig;
 use App\Support\Install\Installer;
 use App\Support\Install\Requirements;
 use App\Support\System\DatabaseEngine;
+use App\Support\System\DatabaseServer;
 use App\Support\System\Disclaimer;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,6 +32,7 @@ class InstallController extends Controller
             'checks' => $this->requirements->check(),
             'passes' => $this->requirements->passes(),
             'innodb' => app(DatabaseEngine::class)->innoDbAvailable() !== false,
+            'databaseTooOld' => app(DatabaseServer::class)->supported() === false ? $this->databaseTooOld() : null,
             'given' => EnvConfig::form(), // in a container: the KASMIN_* variables fill the form (0.39)
         ]);
     }
@@ -65,6 +67,10 @@ class InstallController extends Controller
         if (app(DatabaseEngine::class)->innoDbAvailable() === false) {
             return back()->withInput()->withErrors(['database' => __('install.innodb_missing')]);
         }
+        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer.
+        if (app(DatabaseServer::class)->supported() === false) {
+            return back()->withInput()->withErrors(['database' => $this->databaseTooOld()]);
+        }
         if (! $this->requirements->passes()) {
             return back()->withErrors(['requirements' => __('install.requirements_failed')]);
         }
@@ -74,5 +80,12 @@ class InstallController extends Controller
         app(Disclaimer::class)->accept('web', $data['admin_name'].' <'.mb_strtolower($data['admin_email']).'>');
 
         return view('install.done', ['version' => config('kasmin.version')]);
+    }
+
+    private function databaseTooOld(): string
+    {
+        $server = app(DatabaseServer::class)->detect();
+
+        return (string) __('install.database_too_old', ['server' => $server === null ? '?' : $server['kind'].' '.$server['version'], 'mariadb' => DatabaseServer::MIN_MARIADB, 'mysql' => DatabaseServer::MIN_MYSQL]);
     }
 }

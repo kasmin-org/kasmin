@@ -70,7 +70,7 @@ class SystemStatus
             'status' => $this->php->isUnsupported() ? 'error' : ($this->php->isLowestSupported() ? 'warning' : 'ok'),
             'detail' => $eol ? __('system.status.php_eol', ['date' => $eol->isoFormat('LL')]) : __('system.status.php_unknown'),
         ];
-        foreach ($this->requirements->check() as $req) {
+        foreach ($this->requirements->check(databaseVersion: false) as $req) {
             if (! $req['ok']) {
                 $checks[] = ['key' => 'requirement', 'label' => $req['label'], 'status' => 'error', 'detail' => __('system.status.missing')];
             }
@@ -79,7 +79,7 @@ class SystemStatus
         $missing = collect($items)->where('ok', false);
         $checks[] = [
             'key' => 'requirements', 'label' => __('system.status.requirements'), 'items' => $items, 'url' => self::docsUrl('admin/hosting'),
-            'status' => $this->requirements->passes() ? ($missing->isNotEmpty() ? 'warning' : 'ok') : 'error',
+            'status' => $this->requirements->passes(databaseVersion: false) ? ($missing->isNotEmpty() ? 'warning' : 'ok') : 'error',
             'detail' => $missing->isEmpty() ? __('system.requirements.all', ['count' => count($items)]) : __('system.requirements.some', ['names' => $missing->pluck('name')->implode(', ')]),
         ];
         $memory = Requirements::memoryLimitMb();
@@ -98,6 +98,14 @@ class SystemStatus
         $queued = DB::table('outgoing_mails')->where('status', 'queued')->where('created_at', '<', now()->subMinutes(30))->count();
         $checks[] = ['key' => 'queue', 'label' => __('system.status.queue'), 'status' => $queued > 0 ? 'warning' : 'ok', 'detail' => __('system.status.queue_old', ['count' => $queued])];
         $checks[] = ['key' => 'database', 'label' => __('system.status.database'), 'status' => $this->schema->status(fresh: true) === SchemaStatus::Ok ? 'ok' : 'error', 'detail' => self::databaseVersion().' · '.__('system.schema.versions', ['code' => $this->schema->codeVersion(), 'database' => $this->schema->databaseVersion() ?? '–'])];
+        // 0.46.2: MariaDB 10.11 / MySQL 8.4 or newer; an older server keeps working, but is no longer supported.
+        $server = app(DatabaseServer::class)->detect();
+        if ($server !== null && ! DatabaseServer::isSupported($server)) {
+            $checks[] = [
+                'key' => 'database_version', 'label' => __('system.database_version.label'), 'status' => 'warning', 'url' => self::docsUrl('admin/hosting'),
+                'detail' => __('system.database_version.old', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => DatabaseServer::MIN_MARIADB, 'mysql' => DatabaseServer::MIN_MYSQL]),
+            ];
+        }
         // R26: every table InnoDB (MariaDB/MySQL only; SQLite has no engines).
         $other = app(DatabaseEngine::class)->tablesNotInnoDb();
         if ($other !== null) {

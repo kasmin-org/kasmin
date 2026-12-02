@@ -90,6 +90,10 @@ return [
         'memory_more' => 'Große PDFs dürfen kurz 256 MB belegen; der Server erlaubt das.', 'memory_fixed' => 'Der Server lässt Kasmin für große PDFs nicht mehr belegen: Eine Lagermappe für mehr als etwa 60 Personen kann scheitern – dann memory_limit auf 256M erhöhen.',
     ],
     'phpinfo' => ['title' => 'PHP-Konfiguration (phpinfo)', 'intro' => 'Was der Server bietet: Versionen, Erweiterungen, Grenzen. Hoster fragen danach. Schlüssel und Passwörter der Installation sind ausgelassen.', 'show' => 'Anzeigen / verbergen', 'new_tab' => 'in neuem Tab öffnen'],
+    'database_version' => [
+        'label' => 'Version des Datenbankservers',
+        'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
+    ],
     'engine' => [
         'label' => 'Speicher-Engine der Tabellen', 'ok' => 'alle :count Tabellen verwenden InnoDB', 'error' => ':count Tabellen verwenden nicht InnoDB: :tables',
         'hint' => 'Kasmin braucht InnoDB für Transaktionen, Zeilensperren und Fremdschlüssel. Mit einer anderen Engine (meist MyISAM, z. B. nach einem Umzug auf einen anderen Server) können Nummern doppelt vergeben werden und Daten verloren gehen.',

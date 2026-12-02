@@ -7,7 +7,7 @@
 > | **PHP** | 8.3 – auch 8.4, 8.5 und 8.6 (8.6 wird getestet, ist aber noch als experimentell markiert) | die neueste davon, die der Hoster anbietet |
 > | **Speicher** (`memory_limit`) | **128 MB** | **256 MB** |
 > | **Zeit je Anfrage** (`max_execution_time`) | **30 Sekunden** | 60 Sekunden oder mehr |
-> | **Datenbank** | MariaDB 10.11 oder MySQL 8.0 oder neuer, mit der Speicher-Engine **InnoDB** (automatisch getestet: MariaDB 11 und MySQL 8.4) | |
+> | **Datenbank** | **MariaDB 10.11** oder **MySQL 8.4** oder neuer (seit 0.46.2), mit der Speicher-Engine **InnoDB** (automatisch getestet: MariaDB 11 und MySQL 8.4, jede Woche auch MariaDB 10.11) | die neueste Version, die das Hosting anbietet |
 > | **Cronjob** | **Pflicht**: alle 5 Minuten, als Befehl oder als Webadresse | jede Minute |
 > | **Browser** | **JavaScript** für die Verwaltung | das Portal und die öffentlichen Formulare funktionieren auch ohne |
 >
@@ -190,6 +190,7 @@ absenden, solange das eingeschaltet ist.
 | Was | Wofür |
 |---|---|
 | PHP 8.3 oder neuer (8.3–8.6) | die unterstützten Versionen stehen im README |
+| **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen-seit-0462)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt eine Warnung im Systemstatus |
 | MariaDB oder MySQL mit der Speicher-Engine **InnoDB** | die Daten. InnoDB ist der Standard beider; Kasmin braucht seine Transaktionen, Zeilensperren und Fremdschlüssel. Die Installer lehnen einen Server ohne InnoDB ab, und der Systemstatus meldet Tabellen, die nicht InnoDB sind (siehe [System → InnoDB](system.md#innodb-die-speicher-engine-der-tabellen)) |
 | **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Nur große PDFs (eine Lagermappe für mehr als etwa 60 Personen) brauchen mehr; Kasmin verlangt dann für diese eine Anfrage 256 MB, was die meisten Hoster erlauben. Eine `.user.ini` ist nicht nötig. |
 | **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden ([oben](#lange-aufgaben-arbeiten-in-blöcken)) |
@@ -244,6 +245,43 @@ Zeichen). Das Token wird als `Authorization: Bearer <token>` gesendet; Dienste, 
 | `POST /system/hooks/demo` | Nur Demo-Instanzen (`APP_ENV=demo`): installiert Kasmin mit erfundenen Demodaten, wenn die Datenbank leer ist |
 
 Verwenden Sie nur HTTPS. Ein falsches oder fehlendes Token ergibt die Antwort „404 Not Found“. So lassen sich die Hooks nicht entdecken.
+
+
+### Datenbank-Versionen (seit 0.46.2)
+
+Kasmin unterstützt **MariaDB ab 10.11** und **MySQL ab 8.4**. Das sind die ältesten Versionen, die von ihren Herstellern
+noch Sicherheitsupdates bekommen (MariaDB 10.6 und MySQL 8.0 nicht mehr), und die ältesten, die die CI testet: jede Änderung
+läuft gegen MariaDB 11 und MySQL 8.4, der wöchentliche Lauf auch gegen MariaDB 10.11.
+
+Ältere Server bekommen nicht nur keine Sicherheitsupdates mehr, sie speichern Daten auch anders. Der Fall, der zum Minimum
+geführt hat: Vor **MariaDB 10.10** ist die Server-Option `explicit_defaults_for_timestamp` standardmäßig aus. Dann bekommt
+die erste Zeitspalte einer neuen Tabelle (Typ `TIMESTAMP`) stillschweigend die Regel *„bei jeder Änderung der Zeile auf
+jetzt setzen“*. In Kasmin waren acht Spalten betroffen – etwa der Anmeldezeitpunkt einer Teilnahme, der die Reihenfolge der
+Warteliste bestimmt: Sobald sich an einer Teilnahme etwas änderte (ein Status, eine Notiz), rutschte das Kind ans Ende der
+Liste. Ein Login-Link bekam mit jedem falschen Code eine neue Ablaufzeit.
+
+Was Kasmin dagegen tut:
+
+- **Jede Verbindung** zu MariaDB oder MySQL setzt für sich `explicit_defaults_for_timestamp = 1`, damit Tabellen auf jedem
+  Server gleich angelegt werden – auch wo ein Hosting die Option ausgeschaltet hat.
+- **Das Update auf 0.46.2 repariert** die acht Spalten, wo sie mit dem alten Verhalten angelegt wurden (es liest zuerst die
+  Definition jeder Spalte und ändert nur die, die es brauchen; auf einem gesunden Server ändert es nichts).
+- **Eine neue Installation** auf einem älteren Server wird mit einer klaren Meldung abgelehnt: vom Setup-Skript
+  `kasmin-setup.php`, von `/install` und von `php artisan kasmin:install`; `php artisan kasmin:requirements` scheitert.
+- **Eine bestehende Installation** auf einem älteren Server läuft weiter. Der Systemstatus zeigt eine **Warnung**
+  *Version des Datenbankservers – MariaDB 10.6.28 wird nicht mehr unterstützt …*. Bitten Sie Ihr Hosting, die Datenbank auf
+  einen neueren Server zu verschieben (die meisten bieten MariaDB 10.11 oder 11.x); eine Sicherung von Kasmin lässt sich
+  dort wiederherstellen ([Aktualisieren → Sicherung wiederherstellen](upgrading.md)).
+
+Beispiel: Ein Hosting mit MariaDB 10.6.28 → das Setup-Skript bricht ab mit *Der Datenbankserver ist MariaDB 10.6.28. Kasmin
+braucht MariaDB 10.11 oder MySQL 8.4 oder neuer …*; mit MariaDB 10.11.9 oder MySQL 8.4.3 geht die Installation weiter.
+
+| Server | Unterstützt | Hinweis |
+|---|---|---|
+| MariaDB 10.6, 10.10 und älter | nein | keine Sicherheitsupdates (10.6: seit 2026); Zeitspalten wie oben beschrieben |
+| MariaDB 10.11, 11.4, 11.8 und neuer | ja | 10.11 ist die älteste noch gepflegte Langzeitversion |
+| MySQL 8.0 und älter | nein | keine Sicherheitsupdates seit April 2026 |
+| MySQL 8.4 und neuer | ja | 8.4 ist die aktuelle Langzeitversion |
 
 ## Demo-Instanzen
 

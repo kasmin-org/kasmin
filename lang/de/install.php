@@ -20,6 +20,8 @@ return [
     'to_start' => 'Zur Startseite',
     'innodb' => 'Datenbank: Speicher-Engine InnoDB (MariaDB/MySQL)',
     'innodb_missing' => 'Der Datenbankserver kann keine Tabellen mit InnoDB anlegen. Kasmin braucht InnoDB (Transaktionen, Zeilensperren, Fremdschlüssel) und wurde nicht installiert. Fragen Sie Ihr Hosting nach einer Datenbank mit InnoDB – bei MariaDB und MySQL ist es der Standard.',
+    'database_version' => 'Datenbank: :server (nötig: MariaDB :mariadb oder MySQL :mysql oder neuer)',
+    'database_too_old' => 'Der Datenbankserver ist :server. Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer (ältere Versionen erhalten keine Sicherheitsupdates mehr und speichern Zeiten anders) und wurde nicht installiert. Fragen Sie Ihr Hosting nach einem neueren Datenbankserver.',
     'disclaimer_hint' => 'Bitte lesen Sie den Haftungsausschluss und bestätigen Sie ihn. Die Bestätigung wird mit der Installation gespeichert.',
     'disclaimer_required' => 'Bitte bestätigen Sie den Haftungsausschluss.',
     'template' => 'Vorlage', 'template_hint' => 'Wofür die Standardinhalte gemacht sind. Beides lässt sich später ändern: alles sind normale Einstellungen und Datensätze.',

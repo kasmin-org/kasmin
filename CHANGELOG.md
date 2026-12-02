@@ -6,6 +6,16 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+### Changed
+
+- **BREAKING: MariaDB 10.11 or MySQL 8.4 or newer.** These are the oldest versions that still receive security updates
+  (MariaDB 10.6 and MySQL 8.0 no longer do), and the oldest the CI tests (every week now also MariaDB 10.11 with PHP 8.3).
+  A new installation on an older server is refused with a clear message by the set-up script `kasmin-setup.php`, `/install`
+  and `kasmin:install`; `kasmin:requirements` fails there and names the minimum in its JSON (`database`), and the
+  self-update of later versions checks it before it starts. **An existing installation on an older server keeps working**
+  and shows a warning *Version of the database server* in the system status – ask your hoster to move the database to a
+  newer server. Docs *Hosting* (new section *Database versions*), *Installation* and *System* (de/en).
+
 ### Security
 
 ### Fixed

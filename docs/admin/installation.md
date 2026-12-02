@@ -15,7 +15,8 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 > - **`memory_limit` 128 MB** – **256 MB recommended** (room for large PDFs such as the camp folder; every other heavy
 >   operation fits into 128 MB, tested automatically)
 > - **`max_execution_time` 30 seconds** – long tasks (imports, numbers, the mail queue) work in blocks of 20 seconds
-> - **MariaDB 10.11 or MySQL 8.0** or newer with **InnoDB** (the standard of both; the installers refuse a server without it)
+> - **MariaDB 10.11 or MySQL 8.4** or newer with **InnoDB** (the standard of both; the installers refuse an older server and
+>   a server without InnoDB – [why](hosting.md#database-versions-since-0462))
 > - a **cron job – mandatory**: every 5 minutes (every minute is faster), as a command or as a web address
 > - **JavaScript** in the browser for the administration (the portal and the public forms work without)
 >

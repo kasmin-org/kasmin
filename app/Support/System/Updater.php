@@ -58,6 +58,12 @@ class Updater
         }
         $free = @disk_free_space(base_path());
         $checks[] = ['label' => 'free disk space >= 400 MB', 'ok' => $free === false || $free >= self::MIN_FREE_BYTES];
+        // 0.46.2: the database server the target version needs (requirements.json of newer releases names it).
+        $server = app(DatabaseServer::class)->detect();
+        if ($server !== null && $target['database'] !== []) {
+            $minimum = $target['database'][strtolower($server['kind'])] ?? null;
+            $checks[] = ['label' => $server['kind'].' '.$server['version'].' >= '.($minimum ?? '?'), 'ok' => $minimum === null || version_compare($server['version'], $minimum, '>=')];
+        }
         $checks[] = ['label' => 'not running in Docker', 'ok' => $this->available()];
         $checks[] = ['label' => 'release package available', 'ok' => ($release['zip'] ?? null) !== null && ($release['sha256'] ?? null) !== null];
 
@@ -163,18 +169,19 @@ class Updater
 
     /**
      * @param  array<string, mixed>|null  $release
-     * @return array{php: string, extensions: list<string>}
+     * @return array{php: string, extensions: list<string>, database: array<string, string>}
      */
     private function targetRequirements(?array $release): array
     {
-        $fallback = ['php' => Requirements::MIN_PHP, 'extensions' => Requirements::EXTENSIONS];
+        $fallback = ['php' => Requirements::MIN_PHP, 'extensions' => Requirements::EXTENSIONS, 'database' => []];
         if (empty($release['requirements'])) {
             return $fallback;
         }
         try {
             $data = Http::timeout(15)->withHeaders(['User-Agent' => 'kasmin'])->get((string) $release['requirements'])->throw()->json();
 
-            return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map('strval', (array) ($data['extensions'] ?? $fallback['extensions'])))];
+            return ['php' => (string) ($data['php'] ?? $fallback['php']), 'extensions' => array_values(array_map('strval', (array) ($data['extensions'] ?? $fallback['extensions']))),
+                'database' => array_map('strval', array_filter((array) ($data['database'] ?? []), 'is_scalar'))];
         } catch (Throwable) {
             return $fallback;
         }

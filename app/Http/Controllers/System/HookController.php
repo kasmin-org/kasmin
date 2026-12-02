@@ -147,13 +147,23 @@ class HookController extends Controller
         // shared budget, as own PHP commands or – without proc_open() – in this request (review 0.45 / 1A, 13B).
         $cron = app(Cron::class);
         $result = $cron->run(probeNow: false);
+        $response = response()->json(['ok' => true] + $result);
         if ($result['probe']) {
             // The daily measurement only waits: after the answer (PHP-FPM sends it and goes on), so that the cron service gets
             // its "ok" at once and does not report a timeout; the hoster's limit still counts for the process.
             app()->terminating(fn () => $cron->probe());
+            // Apache with mod_php (and any server without fastcgi_finish_request()) only flushes the answer: without its length
+            // the cron service would wait for the end of the probe – minutes – and report a timeout every day (review before
+            // 0.48). With Content-Length and "Connection: close" it knows the answer is complete; mod_deflate would hold it
+            // back, so it is switched off for this answer.
+            $response->headers->set('Content-Length', (string) strlen((string) $response->getContent()));
+            $response->headers->set('Connection', 'close');
+            if (function_exists('apache_setenv')) {
+                @apache_setenv('no-gzip', '1');
+            }
         }
 
-        return response()->json(['ok' => true] + $result);
+        return $response;
     }
 
     public function finishUpdate(Request $request): Response

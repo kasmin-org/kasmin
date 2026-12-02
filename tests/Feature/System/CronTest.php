@@ -293,8 +293,17 @@ class CronTest extends TestCase
     {
         $this->calls(5);
         app()->instance(Cron::class, new Cron([$this->task('a', 1)]));
-        $this->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['ok' => true, 'probe' => true]);
+        $answer = $this->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['ok' => true, 'probe' => true]);
         $this->assertSame(240, CronBudget::state()['reached'] ?? null, 'measured after the answer was sent');
+        // Review before 0.48: Apache with mod_php has no fastcgi_finish_request() – the length of the answer and "Connection:
+        // close" tell the cron service that the answer is complete, while the probe goes on.
+        $this->assertSame((string) strlen((string) $answer->getContent()), $answer->headers->get('Content-Length'));
+        $this->assertSame('close', $answer->headers->get('Connection'));
+
+        // A call without a measurement answers as usual.
+        $this->travel(5)->minutes();
+        $answer = $this->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['probe' => false]);
+        $this->assertNotSame('close', $answer->headers->get('Connection'));
     }
 
     /** Review before 0.48: a probe ended by something else (a restart of PHP-FPM) right after it began. */

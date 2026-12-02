@@ -55,16 +55,23 @@ keine Bedingung.
      oder mehr zufällige Buchstaben und Ziffern aus einem Passwort-Manager.
    - **Benutzername oder Name der Datenbank:** Legen Sie dort eine Datenbank (oder einen Benutzer) mit einem anderen Namen an
      und starten Sie die Einrichtung damit erneut.
+
+   Optional tragen Sie hier schon den **Mailserver (SMTP)** ein: Das Skript prüft ihn (Anmeldung und eine Testmail an Ihre
+   Adresse), bevor es etwas herunterlädt, und schreibt ihn für den nächsten Schritt in `.env` – siehe
+   [Mailserver](#mailserver). Leer gelassen fragt `/install` danach.
 6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis (siehe
    [Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public), falls Ihr Hosting das nicht kann) und
    öffnen Sie die Adresse mit dem Token:
    Name der Organisation, **Sprache** (Deutsch oder Englisch – die eine Sprache der Installation, siehe
    [System](system.md#sprache)), die [**Vorlage**](#vorlagen) (*Kinder- und Jugendlager* oder *Verein ohne Kinder*),
    **Standardinhalte** in dieser Sprache (oder keine – nicht empfohlen), ob die [**Buchhaltung**](#buchhaltung) verwendet wird –
-   dann die Häkchen *Budgets*, *Kostenstellen* und *Fonds* – und die erste Person mit Administrationsrechten. Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
+   dann die Häkchen *Budgets*, *Kostenstellen* und *Fonds* –, die erste Person mit Administrationsrechten und den
+   [**Mailserver**](#mailserver), den er prüft, bevor er etwas installiert: Angemeldet wird mit Link oder Code per Mail.
+   Bestätigen Sie unter dem Formular den [Haftungsausschluss](#haftungsausschluss);
    ohne Bestätigung wird nichts installiert. Der Installer prüft auch, dass die Datenbank InnoDB kann, und bricht sonst
    mit einer klaren Meldung ab.
-7. **Den Cronjob einrichten** (Pflicht): Ohne ihn geht keine Mail hinaus, auch kein Anmeldecode. Ohne SSH: `KASMIN_HOOK_TOKEN`
+7. **Den Cronjob einrichten** (Pflicht): Ohne ihn geht keine Mail der Warteschlange hinaus (Erinnerungen, Rechnungen,
+   Aussendungen); nur die Mails mit Anmeldelinks und -codes gehen sofort. Ohne SSH: `KASMIN_HOOK_TOKEN`
    (mindestens 32 zufällige Zeichen) in `.env` eintragen und den Cronjob des Hostings alle 5 Minuten (oder jede Minute)
    `https://<Ihre Domain>/system/cron?token=<Token>` aufrufen lassen – siehe
    [Hosting → Der Cronjob](hosting.md#der-cronjob-erforderlich), mit den typischen Fehlern.
@@ -161,6 +168,83 @@ geschlossen (es leitet nur noch auf die Startseite um), die Datei `install-token
 `KASMIN_INSTALL_TOKEN` aus der `.env` entfernt (jede andere Zeile der Datei bleibt, wie sie ist; eine Installation von 0.46.2
 bis 0.47.0 verliert sie mit ihrem nächsten Update). Für all das ist keine Shell nötig.
 
+### Mailserver
+
+Bei Kasmin melden Sie sich mit einem Link oder Code per Mail an – auch die erste Person mit Administrationsrechten, gleich nach
+der Installation. Auf Webhosting braucht diese Mail den **Postausgangsserver (SMTP)** eines Postfachs; die Daten nennt Ihr
+Hosting oder Mail-Anbieter (oft in der Hilfe für Mailprogramme). Deshalb fragt `/install` danach (optional
+auch schon das Setup-Skript), **prüft ihn, bevor etwas installiert wird**, und speichert ihn als Mailkonto der
+Installation – dasselbe wie unter *Verwaltung → E-Mail-Versand* ([Mail](mail.md#versand-mailkonto-und-absender)), das
+Passwort verschlüsselt mit dem Schlüssel der Installation.
+
+| Feld | Beispiel | Hinweis |
+|---|---|---|
+| Server (Host) | `smtp.example.org` | ein Hostname, ohne `https://` und ohne Port |
+| Verschlüsselung | *TLS (SSL), meist Port 465* oder *STARTTLS, meist Port 587* | Kasmin sendet **nur verschlüsselt** und prüft das Zertifikat; eine unverschlüsselte Wahl gibt es nicht |
+| Port | `465` | leer: 465 bei TLS, 587 bei STARTTLS |
+| Benutzername | `lager@example.org` | oft die Mailadresse; leer, wenn der Server keine Anmeldung braucht |
+| Passwort | | wird verschlüsselt gespeichert; nach einem Fehler erneut eingeben (das Formular behält es nie) |
+| Absenderadresse | `lager@example.org` | viele Server senden nur mit der Adresse des Postfachs |
+| Absendername | `Beispiel-Lager` | leer: der Name der Organisation |
+
+**Die Prüfung.** Bei *Installieren* verbindet sich Kasmin mit dem Server (höchstens 10 Sekunden), meldet sich an und schickt
+eine **Testmail an die Adresse der ersten Person mit Administrationsrechten**. Erst dann wird etwas installiert:
+
+```text
+/install ── Installieren ──▶ verbinden + verschlüsseln ──▶ anmelden ──▶ Testmail an die erste Admin-Person ──▶ installieren
+                                    │                          │                 │                             „Die Testmail an
+                                    ▼                          ▼                 ▼                              admin@… wurde verschickt."
+                     „hat die Verbindung oder die Anmeldung    „hat die Testmail an admin@… abgelehnt:
+                      nicht angenommen: 535 5.7.8 …"            550 5.7.1 Sender address rejected"
+                                    └────────── das Formular kommt zurück: korrigieren und erneut versuchen ──────────┘
+```
+
+- Eine fehlgeschlagene Prüfung nennt den Schritt und die Antwort des Servers (z. B. *535 5.7.8 Authentication failed*:
+  Benutzer oder Passwort falsch; *Connection could not be established*: Server, Port oder Verschlüsselung falsch, oder das
+  Hosting sperrt den Port; *Sender address rejected*: die Adresse des Postfachs als Absender verwenden). Es wird nichts
+  installiert, das Formular behält die Eingaben – außer dem Passwort.
+- **Ohne Prüfung installieren** (ein Häkchen unter den Feldern): nur, wenn Sie sicher sind, dass die Daten stimmen, z. B. wenn
+  der Server den Webserver nicht hereinlässt, für andere aber funktioniert. Die Seite nach der Installation warnt dann, dass
+  die Anmeldemail womöglich nicht ankommt.
+- **Jetzt keinen Mailserver:** Die zweite Wahl installiert ohne. Auf Webhosting geht die Anmeldemail dann nirgendwohin – die
+  Seite nach der Installation sagt das; siehe *Danach* unten.
+- **Direkter Versand** (ohne SMTP, an den Mailserver jeder Empfängerin und jedes Empfängers) ist eine Einstellung unter
+  *E-Mail-Versand*, nicht des Installers: Er lässt sich nicht verlässlich prüfen – ob solche Mails ankommen oder im Spam landen,
+  entscheiden die empfangenden Server, und viele Hoster sperren den Port –, und die Mails mit Anmeldelinks brauchen immer SMTP.
+
+**Aus dem Setup-Skript.** Haben Sie den Mailserver in `kasmin-setup.php` eingetragen, hat es ihn schon geprüft (Anmeldung und
+Testmail, vor dem Herunterladen) und als `KASMIN_MAIL_HOST`, `KASMIN_MAIL_PORT`, `KASMIN_MAIL_ENCRYPTION`,
+`KASMIN_MAIL_USERNAME`, `KASMIN_MAIL_PASSWORD`, `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME` und `KASMIN_ADMIN_EMAIL`
+in `.env` geschrieben. `/install` füllt seine Felder damit (das Passwort nur als *vorhanden*: Feld leer lassen, um es zu
+verwenden), prüft noch einmal und entfernt die Zeilen nach der Installation aus `.env` – ab dann zählt nur die Datenbank. Ein
+Passwort, das `.env` nicht halten kann (Zeilenumbrüche, `true`, `false`, `empty`, `null`, ein Wert in Anführungszeichen),
+lehnt das Skript ab, mit dem Hinweis, den Mailserver stattdessen in `/install` einzutragen, wo jedes Zeichen möglich ist.
+
+**Danach.** Nach der ersten Anmeldung ändert *Verwaltung → E-Mail-Versand* alles (auch IMAP, Grenzen, DKIM). Kann sich noch
+niemand anmelden:
+
+- *Kein Mailserver* wurde gewählt: Tragen Sie ihn per FTP in die Datei `.env` im Ordner von Kasmin ein – er gilt, solange in
+  der Datenbank kein Mailkonto gespeichert ist:
+
+  ```ini
+  MAIL_MAILER=smtp
+  MAIL_SCHEME=smtps
+  MAIL_HOST=smtp.example.org
+  MAIL_PORT=465
+  MAIL_USERNAME=lager@example.org
+  MAIL_PASSWORD="das Passwort"
+  MAIL_FROM_ADDRESS=lager@example.org
+  MAIL_FROM_NAME="Beispiel-Lager"
+  ```
+
+  Für STARTTLS auf Port 587: `MAIL_SCHEME=smtp` und `MAIL_PORT=587`. Fordern Sie dann den Anmeldelink erneut an und tragen Sie
+  den Mailserver nach der Anmeldung unter *E-Mail-Versand* ein (die Zeilen in `.env` braucht es dann nicht mehr).
+- Der Mailserver wurde *ohne Prüfung* gespeichert und ist falsch: Das gespeicherte Mailkonto zählt vor `.env`. Korrigieren Sie
+  in der Datenbank-Verwaltung Ihres Hostings (z. B. phpMyAdmin) die Spalten `smtp_host`, `smtp_port`, `smtp_encryption`
+  (`ssl` oder `tls`) und `smtp_username` der Tabelle `mail_accounts`. Das Passwort ist verschlüsselt gespeichert und lässt
+  sich dort nicht eintippen: Ist es falsch, löschen Sie die Zeilen von `sender_profiles` und danach von `mail_accounts` (nach
+  der Installation gibt es je eine) und verwenden Sie die Zeilen in `.env` wie oben.
+
 ## Mit Docker
 
 Das Image beruht auf Alpine Linux (derzeit 3.24) mit Apache und PHP 8.5 und ist so klein wie möglich; jeder Build
@@ -178,9 +262,16 @@ cd /srv/kasmin && php artisan kasmin:install
 
 `kasmin:install` fragt nach der [Vorlage](#vorlagen) (`--template=camp` oder `--template=club` ohne Frage; ein Skript ohne
 Terminal bekommt das Lager), nach der [Buchhaltung](#buchhaltung) (`--accounting`, `--budgets`, `--cost-centers`, `--funds` mit
-`yes` oder `no` ohne Fragen), zeigt den Haftungsausschluss und fragt nach der Bestätigung; `--accept-disclaimer` bestätigt
+`yes` oder `no` ohne Fragen), nach dem [Mailserver](#mailserver) (`--smtp-host`, `--smtp-port`, `--smtp-encryption=ssl|tls`,
+`--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; geprüft wie in `/install` – eine fehlgeschlagene
+Prüfung hält ein Skript an und bietet im Terminal an, die Daten zu korrigieren, sie ohne Prüfung zu speichern oder ohne
+weiterzumachen; `--skip-mail-test` speichert sie ungeprüft, `--no-mail` installiert ohne Mailserver; ein Skript ohne Terminal
+und ohne `--smtp-host` installiert ohne, mit einer Warnung), zeigt den Haftungsausschluss und fragt nach der Bestätigung; `--accept-disclaimer` bestätigt
 ihn ohne Frage (für Skripte). Ein Skript ohne Terminal, das die Option nicht mitgibt, installiert trotzdem, und eine
 Administratorin oder ein Administrator bestätigt den Haftungsausschluss auf der Systemseite (*Über Kasmin*).
+
+Das Setup-Skript nimmt den Mailserver mit denselben Optionen und `--admin-email` (die Adresse der Testmail) und schreibt ihn
+für `/install` und `kasmin:install` in `.env` (beide übernehmen ihn von dort).
 
 `php kasmin-setup.php --list` zeigt die Versionen, `--list-branches` die Entwicklungs-Builds, `--release=v0.1.0` oder
 `--branch=develop` wählt eine aus, `--source=file.zip` installiert ein lokales Paket (das verwenden die CI-Tests). Ein

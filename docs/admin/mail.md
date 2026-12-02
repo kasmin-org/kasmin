@@ -12,6 +12,11 @@
   (per minute, hour, day) follow the limits of your provider – mails above the limit go out in the next run.
 - *Send test mail* checks the connection; *Generate DKIM key* is for direct delivery.
 
+The **installation** sets up the account and the sender already: `/install`, `kasmin:install` and optionally the set-up script
+ask for the SMTP data, log in to the server and send a test mail to the first administrator before anything is installed, so
+that the mail with the first login link arrives – see [Installation → Mail server](installation.md#mail-server). Whatever was
+entered there is shown and changed on this page like anything entered here.
+
 Why two parts on one page: the account is the technical connection (server, user, password), the sender is what
 recipients see. Up to version 0.27 there were lists of several accounts and several "sender profiles" to choose from
 per template. One of each is enough for an organisation and far easier to keep right, so the lists are gone; an

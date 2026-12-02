@@ -12,6 +12,11 @@
   (pro Minute, Stunde, Tag) richten sich nach den Grenzen Ihres Anbieters – Mails über der Grenze gehen beim nächsten Durchlauf hinaus.
 - *Testmail* prüft die Verbindung; *DKIM-Schlüssel erzeugen* ist für die direkte Zustellung.
 
+Die **Installation** richtet Konto und Absender schon ein: `/install`, `kasmin:install` und optional das Setup-Skript fragen nach
+den SMTP-Daten, melden sich am Server an und schicken eine Testmail an die erste Person mit Administrationsrechten, bevor etwas
+installiert wird – damit die Mail mit dem ersten Anmeldelink ankommt; siehe [Installation → Mailserver](installation.md#mailserver).
+Was dort eingetragen wurde, zeigt und ändert diese Seite wie alles, was hier eingetragen wird.
+
 Warum zwei Teile auf einer Seite: Das Konto ist die technische Verbindung (Server, Benutzername, Passwort), der Absender ist das, was
 die Empfängerinnen und Empfänger sehen. Bis Version 0.27 gab es Listen mit mehreren Konten und mehreren „Absenderprofilen“, aus denen
 pro Vorlage gewählt wurde. Eines von jedem genügt für eine Organisation und ist viel leichter richtig zu halten, deshalb gibt es die Listen nicht mehr; eine

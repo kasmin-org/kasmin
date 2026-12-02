@@ -95,7 +95,11 @@ first start (with a backup in the storage volume; `KASMIN_AUTO_UPGRADE=false` sw
 | `KASMIN_MAIL_RATE_PER_MINUTE`, `_PER_HOUR`, `_PER_DAY` | limits of the provider |
 | `KASMIN_IMAP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_SENT_FOLDER` | replies and copies of sent mails |
 
-The default mail account in the database is also used for login mails.
+The default mail account in the database is also used for login mails. When the installation is done in the browser
+(`/install`), its mail server fields show these variables (the password only as *given*), and the mail server is
+[tested](installation.md#mail-server) – a login and a test mail to the first administrator – before anything is installed; what
+the form does not ask for (IMAP, limits, reply-to) comes from the variables. An installation without the browser (the container
+installs itself) takes the variables as they are, untested.
 
 ### Container (always read from the environment)
 

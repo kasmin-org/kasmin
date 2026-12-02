@@ -95,7 +95,11 @@ ersten Start (mit einer Datensicherung im Volume `storage`; `KASMIN_AUTO_UPGRADE
 | `KASMIN_MAIL_RATE_PER_MINUTE`, `_PER_HOUR`, `_PER_DAY` | Grenzen des Anbieters |
 | `KASMIN_IMAP_HOST`, `_PORT`, `_USERNAME`, `_PASSWORD`, `_SENT_FOLDER` | Antworten und Kopien gesendeter Mails |
 
-Das Standardkonto für Mail in der Datenbank wird auch für die Mails zur Anmeldung verwendet.
+Das Standardkonto für Mail in der Datenbank wird auch für die Mails zur Anmeldung verwendet. Wird im Browser installiert
+(`/install`), zeigen seine Felder zum Mailserver diese Variablen (das Passwort nur als *vorhanden*), und der Mailserver wird
+[geprüft](installation.md#mailserver) – Anmeldung und Testmail an die erste Person mit Administrationsrechten –, bevor etwas
+installiert wird; was das Formular nicht fragt (IMAP, Grenzen, Antwortadresse), kommt aus den Variablen. Eine Installation ohne
+Browser (der Container installiert sich selbst) übernimmt die Variablen wie sie sind, ungeprüft.
 
 ### Container (immer aus der Umgebung gelesen)
 

@@ -52,15 +52,22 @@ accounting and mailings. Clubs without children's camps use it as well – the c
      and digits is a good choice.
    - **user name or name of the database:** create a database (or a user) with another name there, and run the setup again
      with it.
+
+   Optionally enter the **mail server (SMTP)** here already: the script tests it (a login and a test mail to your address)
+   before it downloads anything and writes it to `.env` for the next step – see [Mail server](#mail-server). Left empty,
+   `/install` asks for it.
 6. Point the document root of your domain to the `public` folder of the target directory (see
    [Hosting → The folder of the domain](hosting.md#the-folder-of-the-domain-public) if your hoster cannot do that) and
    open the address with the token:
    organisation name, **language** (German or English – the one language of the installation, see
    [System](system.md#language)), the [**template**](#templates) (*Children's and youth camp* or *Club without
    children*), **standard content** in this language (or none – not recommended), whether the [**accounting**](#accounting)
-   is used – with it the boxes *Budgets*, *Cost centres* and *Funds* – and the first administrator. Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
+   is used – with it the boxes *Budgets*, *Cost centres* and *Funds* –, the first administrator and the
+   [**mail server**](#mail-server), which it tests before it installs anything: you log in with a link or code by mail.
+   Confirm the [disclaimer](#disclaimer) below the form; without the confirmation nothing is installed.
    The installer also checks that the database offers InnoDB and stops with a clear message if it does not.
-7. **Set up the cron job** (mandatory): without it no mail goes out, not even login codes. Without SSH: put
+7. **Set up the cron job** (mandatory): without it no mail of the queue goes out (reminders, invoices, mailings); only the
+   mails with login links and codes go at once. Without SSH: put
    `KASMIN_HOOK_TOKEN` (at least 32 random characters) into `.env` and let the cron job of your hosting call
    `https://<your domain>/system/cron?token=<token>` every 5 minutes (or every minute) – see
    [Hosting → The cron job](hosting.md#the-cron-job-required), with the typical errors.
@@ -153,6 +160,83 @@ the right token the form opens; the token stays valid until the installation is 
 `KASMIN_INSTALL_TOKEN` is removed from `.env` (every other line of the file stays as it is; an installation of 0.46.2 to
 0.47.0 loses it with its next update). No shell is needed for any of this.
 
+### Mail server
+
+You log in to Kasmin with a link or a code by mail – the first administrator too, right after the installation. On web
+hosting this mail needs the **outgoing mail server (SMTP)** of a mailbox; your hoster or mail provider names its data (often
+in the help for mail programs). So `/install` asks for it (the set-up script optionally as well),
+**tests it before anything is installed** and stores it as the mail account of the installation – the same as
+*Administration → E-mail sending* ([Mail](mail.md#sending-mail-account-and-sender)), the password encrypted with the key of
+the installation.
+
+| Field | Example | Note |
+|---|---|---|
+| Server (host) | `smtp.example.org` | a host name, without `https://` and without a port |
+| Encryption | *TLS (SSL), usually port 465* or *STARTTLS, usually port 587* | Kasmin sends **only encrypted** and checks the certificate; there is no unencrypted choice |
+| Port | `465` | empty: 465 for TLS, 587 for STARTTLS |
+| User name | `camp@example.org` | often the mail address; empty if the server needs no login |
+| Password | | stored encrypted; after an error enter it again (it is never kept in the form) |
+| Sender address | `camp@example.org` | many servers send only from the address of the mailbox |
+| Sender name | `Example Camp` | empty: the name of the organisation |
+
+**The test.** On *Install* Kasmin connects to the server (at most 10 seconds), logs in and sends a **test mail to the address
+of the first administrator**. Only then is anything installed:
+
+```text
+/install ── Install ──▶ connect + encrypt ──▶ log in ──▶ test mail to the first administrator ──▶ install
+                              │                   │                  │                           "The test mail to
+                              ▼                   ▼                  ▼                            admin@… was sent."
+                        "did not accept the connection    "refused the test mail to admin@…:
+                         or the login: 535 5.7.8 …"        550 5.7.1 Sender address rejected"
+                              └──────────── the form comes back: correct and try again ────────────┘
+```
+
+- A failed test names the step and the answer of the server (e.g. *535 5.7.8 Authentication failed*: user or password
+  wrong; *Connection could not be established*: server, port or encryption wrong, or the hoster blocks the port; *Sender
+  address rejected*: use the address of the mailbox as sender). Nothing is installed, the form keeps what was entered –
+  except the password.
+- **Install without the test** (a box below the fields): only if you are sure the data are right, e.g. when the server does
+  not let the web server in but works for others. The page after the installation then warns that the login mail may not
+  arrive.
+- **No mail server now:** the second choice installs without one. On web hosting the login mail then goes nowhere – the page
+  after the installation says so; see *Afterwards* below.
+- **Direct delivery** (without SMTP, to the mail server of each recipient) is a setting of *E-mail sending*, not of the
+  installer: it cannot be checked reliably – whether such mails arrive or end up as spam depends on the receiving servers, and
+  many hosters block the port – and the mails with login links always need SMTP.
+
+**From the set-up script.** If you entered the mail server in `kasmin-setup.php`, it has tested it already (login and test
+mail, before downloading) and written it to `.env` as `KASMIN_MAIL_HOST`, `KASMIN_MAIL_PORT`, `KASMIN_MAIL_ENCRYPTION`,
+`KASMIN_MAIL_USERNAME`, `KASMIN_MAIL_PASSWORD`, `KASMIN_MAIL_FROM_ADDRESS`, `KASMIN_MAIL_FROM_NAME` and
+`KASMIN_ADMIN_EMAIL`. `/install` fills its fields with them (the password only as *given*: leave the field empty to use it),
+tests once more and removes the lines from `.env` after the installation – from then on only the database counts. A password
+that `.env` cannot keep (line breaks, `true`, `false`, `empty`, `null`, a value in quotes) is refused by the script with the
+hint to enter the mail server in `/install` instead, where every character works.
+
+**Afterwards.** After the first login, *Administration → E-mail sending* changes everything (also IMAP, limits, DKIM). If
+nobody can log in yet:
+
+- *No mail server* was chosen: enter it via FTP in the file `.env` of the folder of Kasmin – it is used as long as no mail
+  account is stored in the database:
+
+  ```ini
+  MAIL_MAILER=smtp
+  MAIL_SCHEME=smtps
+  MAIL_HOST=smtp.example.org
+  MAIL_PORT=465
+  MAIL_USERNAME=camp@example.org
+  MAIL_PASSWORD="the password"
+  MAIL_FROM_ADDRESS=camp@example.org
+  MAIL_FROM_NAME="Example Camp"
+  ```
+
+  For STARTTLS on port 587: `MAIL_SCHEME=smtp` and `MAIL_PORT=587`. Then request the login link again and, once logged in,
+  enter the mail server under *E-mail sending* (the lines of `.env` are not needed any more).
+- The mail server was stored *without the test* and is wrong: the stored mail account counts before `.env`. In the database
+  administration of your hoster (e.g. phpMyAdmin) correct the columns `smtp_host`, `smtp_port`, `smtp_encryption` (`ssl` or
+  `tls`) and `smtp_username` of the table `mail_accounts`. The password is stored encrypted and cannot be typed there: if it
+  is wrong, delete the rows of `sender_profiles` and then of `mail_accounts` (there is only one of each after the
+  installation) and use the lines of `.env` above.
+
 ## With Docker
 
 The image is based on Alpine Linux (currently 3.24) with Apache and PHP 8.5, as small as possible; every build
@@ -170,9 +254,16 @@ cd /srv/kasmin && php artisan kasmin:install
 
 `kasmin:install` asks for the [template](#templates) (`--template=camp` or `--template=club` without the question; a
 script without a terminal gets the camp), for the [accounting](#accounting) (`--accounting`, `--budgets`, `--cost-centers`,
-`--funds` with `yes` or `no` without the questions), shows the disclaimer and asks to confirm it; `--accept-disclaimer` confirms it
+`--funds` with `yes` or `no` without the questions), for the [mail server](#mail-server) (`--smtp-host`, `--smtp-port`,
+`--smtp-encryption=ssl|tls`, `--smtp-username`, `--smtp-password`, `--mail-from`, `--mail-from-name`; tested like in
+`/install` – a failed test stops a script, and in a terminal offers to correct the data, to store them without the test or to
+go on without; `--skip-mail-test` stores them untested, `--no-mail` installs without a mail server; a script without a
+terminal and without `--smtp-host` installs without one, with a warning), shows the disclaimer and asks to confirm it; `--accept-disclaimer` confirms it
 without the question (for scripts). A script without a terminal that does not pass it installs anyway, and an administrator confirms the
 disclaimer on the system page (*About Kasmin*).
+
+The set-up script takes the mail server with the same options plus `--admin-email` (the address of the test mail) and
+writes it to `.env` for `/install` and `kasmin:install` (both take it from there).
 
 `php kasmin-setup.php --list` shows the releases, `--list-branches` the development builds, `--release=v0.1.0` or
 `--branch=develop` chooses one, `--source=file.zip` installs a local package (used by the CI tests). A local package needs

@@ -394,7 +394,9 @@ function ks_write_env(string $target, array $db, string $appUrl): string
     foreach ($values as $key => $value) {
         $line = $key.'='.(preg_match('/[\s#"\'\\\\$]/', $value) ? '"'.addcslashes($value, '"\\$').'"' : $value);
         $pattern = '/^#?\s*'.preg_quote($key, '/').'=.*$/m';
-        $env = preg_match($pattern, $env) ? (string) preg_replace($pattern, $line, $env, 1) : $env."\n".$line;
+        // A callback, not a replacement string: there "\\" and "$1" are special, and a password with a backslash wrote a
+        // .env that Kasmin cannot read (review after 0.47.1).
+        $env = preg_match($pattern, $env) ? (string) preg_replace_callback($pattern, static fn (): string => $line, $env, 1) : $env."\n".$line;
     }
     file_put_contents($target.'/.env', $env);
     @chmod($target.'/.env', 0600);

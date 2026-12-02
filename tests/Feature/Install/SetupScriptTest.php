@@ -2,6 +2,7 @@
 
 namespace Tests\Feature\Install;
 
+use Dotenv\Dotenv;
 use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use RuntimeException;
@@ -327,6 +328,19 @@ class SetupScriptTest extends TestCase
         $this->assertStringContainsString("\nLOG_LEVEL=warning\n", $env);
         $this->assertStringContainsString("\nAPP_DEBUG=false\n", $env);
         $this->assertStringContainsString("\nAPP_ENV=production\n", $env);
+    }
+
+    public function test_a_password_with_backslashes_or_dollars_is_written_so_that_kasmin_reads_it(): void
+    {
+        // Review after 0.47.1: the line replaced the one of .env.example as a preg_replace() replacement string, where "\\"
+        // and "$1" mean something – "a\\b" became "a\b" in quotes, which phpdotenv refuses: Kasmin did not start.
+        file_put_contents($this->dir.'/.env.example', "APP_KEY=\nDB_PASSWORD=\nDB_USERNAME=\n");
+        foreach (['a\\b', 'x\\1y', 'p$1q\\', 'pw${HOME}', 'q"r # s', "tab\tend"] as $password) {
+            \ks_write_env($this->dir, ['driver' => 'mariadb', 'host' => 'localhost', 'port' => '3306', 'name' => 'kasmin', 'user' => 'u\\$0', 'password' => $password], 'https://camp.example.org');
+            $values = Dotenv::parse((string) file_get_contents($this->dir.'/.env'));
+            $this->assertSame($password, $values['DB_PASSWORD'] ?? null, $password);
+            $this->assertSame('u\\$0', $values['DB_USERNAME'] ?? null);
+        }
     }
 
     public function test_the_version_of_the_database_server_is_read(): void

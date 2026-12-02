@@ -8,6 +8,13 @@ name: Update develop after a release
 #                                         other workflow; this job starts the development release "dev-develop" itself)
 #   develop has commits of its own     -> a pull request main -> develop for a maintainer (or an existing one is
 #   (or the push is refused)              updated with a comment)
+#   develop already contains the tag   -> nothing to do
+#
+# Repository settings this needs (docs/development/ci.md, "Repository settings"): the rules of develop let the
+# GITHUB_TOKEN push (e.g. the GitHub Actions app on the bypass list; otherwise the push is refused and every release ends
+# in a pull request), and "Allow GitHub Actions to create and approve pull requests" is on (otherwise the pull request
+# cannot be opened and the job fails). A pull request opened with the GITHUB_TOKEN starts no CI run; close and reopen it
+# to get one.
 #
 # Runs after "Release packages" has built a stable release (not for pre-release tags such as v1.0.0-rc.1, not for the
 # development release of develop) and on demand for the latest release.
@@ -46,7 +53,7 @@ jobs:
         run: |
           tag="$RUN_TAG"
           [ -n "$tag" ] || tag=$(gh api "/repos/${GH_REPO}/releases/latest" --jq .tag_name)
-          case "$tag" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::'${tag}' is not a release tag vX.Y.Z"; exit 1;; esac
+          [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'${tag}' is not a release tag vX.Y.Z"; exit 1; }
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
       - uses: actions/checkout@v4
         with: { ref: "${{ steps.release.outputs.tag }}", fetch-depth: 0 }
@@ -60,6 +67,10 @@ jobs:
           develop=$(git rev-parse origin/develop)
           if [ "$develop" = "$sha" ]; then
             echo "develop is already at ${TAG}." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git merge-base --is-ancestor "$sha" "$develop"; then
+            echo "develop already contains ${TAG}." | tee -a "$GITHUB_STEP_SUMMARY"
             exit 0
           fi
           if git merge-base --is-ancestor "$develop" "$sha"; then
@@ -78,7 +89,10 @@ jobs:
           if [ -n "$number" ]; then
             gh pr comment "$number" --body "$body"
           else
-            gh pr create --base develop --head main --title "Bring develop up to ${TAG}" --body "$body"
+            gh pr create --base develop --head main --title "Bring develop up to ${TAG}" --body "$body" || {
+              echo "::error::The pull request main -> develop could not be opened. Is \"Allow GitHub Actions to create and approve pull requests\" on (Settings -> Actions -> General)? Merge main into develop by hand."
+              exit 1
+            }
           fi
       # The push above starts no workflow (GITHUB_TOKEN), so the development release of develop is started here.
       - name: Development release of develop

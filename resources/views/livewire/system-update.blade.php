@@ -1,6 +1,7 @@
 <div class="space-y-3 text-sm">
     <p>{{ __('system.update.installed', ['version' => $current]) }}</p>
     @if ($error)<p class="rounded-lg p-3" style="background:#fde2e2;color:#8a1c1c" role="alert">{{ $error }}</p>@endif
+    @if ($notice)<p class="rounded-lg p-3" style="background:#fef3c7;color:#78350f" role="status" data-update-github-limit>{{ $notice }}</p>@endif
     @if ($precheck === null)
         <x-filament::button wire:click="check">{{ __('system.update.check') }}</x-filament::button>
     @elseif ($versions === [])

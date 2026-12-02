@@ -93,6 +93,8 @@ class ChooseUpdateTest extends TestCase
     public function test_all_newer_versions_are_offered_newest_first_without_pre_releases(): void
     {
         $releases = app(Releases::class);
+        $this->assertSame([], $releases->newer(), 'nothing known before GitHub was asked');
+        $this->assertTrue($releases->check());
         $this->assertSame(['1.2.0', '1.1.1', '1.1.0'], array_column($releases->newer(), 'version'));
         $this->assertSame('https://github.com/kasmin-org/kasmin/releases/download/v1.1.1/kasmin-v1.1.1.zip', $releases->find('v1.1.1')['zip'] ?? null);
         $this->assertNull($releases->find('0.9.0'), 'Kasmin only goes forward');

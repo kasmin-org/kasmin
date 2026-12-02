@@ -29,12 +29,21 @@ class SystemUpdate extends Component
 
     public ?string $error = null;
 
+    /** 0.47.1: why GitHub was not asked (its limit is reached), with the time of the next check. */
+    public ?string $notice = null;
+
     public function check(): void
     {
         $this->authorizeAdmin();
         $this->error = null;
         $this->versions = [];
-        foreach (app(Releases::class)->newer() as $i => $release) {
+        // "Check for updates": one request to GitHub (counted, at most once a minute), never while its limit is reached –
+        // then the list of the last check (0.47.1).
+        $releases = app(Releases::class);
+        $releases->check(manual: true);
+        $state = $releases->checks();
+        $this->notice = $state['limited_until'] !== null ? (string) __('system.github.limited', ['time' => self::time($state['limited_until'])]) : null;
+        foreach ($releases->newer() as $i => $release) {
             $date = $release['published_at'] !== null ? ' – '.Carbon::parse($release['published_at'])->isoFormat('LL') : '';
             $this->versions[$release['version']] = $release['version'].$date.($i === 0 ? ' ('.__('system.update.newest').')' : '');
         }
@@ -74,6 +83,14 @@ class SystemUpdate extends Component
             // Everything between the installed and the chosen version, read from the changelog of the chosen one.
             'changes' => $this->precheck !== null && $this->target !== null ? app(Releases::class)->changes($this->target) : '',
         ]);
+    }
+
+    /** A time of today as "14:37", another day with its date. */
+    public static function time(Carbon $at): string
+    {
+        $local = $at->copy()->setTimezone((string) config('app.timezone'));
+
+        return $local->isSameDay(now()->setTimezone((string) config('app.timezone'))) ? $local->isoFormat('LT') : $local->isoFormat('L LT');
     }
 
     private function authorizeAdmin(): void

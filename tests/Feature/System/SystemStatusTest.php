@@ -39,9 +39,10 @@ class SystemStatusTest extends TestCase
                 ['cycle' => PHP_MAJOR_VERSION.'.'.PHP_MINOR_VERSION, 'eol' => now()->addMonths(10)->toDateString()],
                 ['cycle' => '9.9', 'eol' => now()->addYears(3)->toDateString()],
             ]),
-            'api.github.com/*' => Http::response(['tag_name' => 'v99.0.0', 'html_url' => 'https://github.com/kasmin-org/kasmin/releases/tag/v99.0.0', 'assets' => []]),
+            'api.github.com/*' => Http::response([['tag_name' => 'v99.0.0', 'html_url' => 'https://github.com/kasmin-org/kasmin/releases/tag/v99.0.0', 'assets' => []]]),
         ]);
         Cache::flush();
+        app(Releases::class)->check(); // what the cron job does once per hour (0.47.1)
     }
 
     private function user(string $role, string $email): Person

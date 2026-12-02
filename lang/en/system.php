@@ -115,6 +115,18 @@ return [
         'level' => 'The log also records information and debug messages (LOG_LEVEL). Set LOG_LEVEL=warning in the file .env: only warnings and errors.',
     ],
     // 0.47.1 (review 0.46.2 / 1B, 3B): what an update changes in .env by itself – in the report of the update.
+    // 0.47.1: the requests to GitHub for new releases (at most one per hour by the cron job).
+    'github' => [
+        'label' => 'Update check (GitHub)',
+        'limited' => 'GitHub limit reached (IP address shared with other customers of the hoster), next check at :time.',
+        'never' => 'Not asked yet – the cron job asks within the next minutes.',
+        'last_ok' => 'Last asked :time.',
+        'last_failed' => 'Last asked :time, without an answer (:error).',
+        'requests' => '{0} No request in the last 24 hours.|{1} 1 request in the last 24 hours.|[2,*] :count requests in the last 24 hours.',
+        'remaining' => 'GitHub allows :count more this hour from this address.',
+        'next' => 'Next check at :time.',
+        'limit_short' => 'limit of GitHub reached',
+    ],
     'env_upgrade' => [
         'changed' => 'File .env: :name changed from :from to :to (the old default; any other value would have stayed).',
         'token_removed' => 'File .env: KASMIN_INSTALL_TOKEN removed (the one-time token of the installation is no longer needed).',

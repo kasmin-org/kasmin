@@ -2,6 +2,7 @@
 
 namespace App\Support\System;
 
+use App\Livewire\SystemUpdate;
 use App\Support\Backup\Backups;
 use App\Support\Backup\RemoteBackup;
 use App\Support\Forms\FieldLabels;
@@ -167,6 +168,19 @@ class SystemStatus
             'status' => $this->releases->updateAvailable() ? 'warning' : ($latest ? 'ok' : 'info'),
             'detail' => $latest ? __('system.status.latest', ['version' => $latest['version']]) : __('system.status.latest_unknown'),
             'url' => $latest['url'] ?? null,
+        ];
+        // 0.47.1: how often GitHub was asked; its limit is shared by every customer of the hoster behind the same address.
+        $github = $this->releases->checks();
+        $checks[] = [
+            'key' => 'github', 'label' => __('system.github.label'), 'url' => self::docsUrl('admin/upgrading'),
+            'status' => $github['limited_until'] !== null ? 'warning' : ($github['at'] !== null && ! $github['ok'] ? 'info' : 'ok'),
+            'detail' => implode(' ', array_filter([
+                $github['limited_until'] !== null ? __('system.github.limited', ['time' => SystemUpdate::time($github['limited_until'])]) : null,
+                $github['at'] === null ? __('system.github.never') : __($github['ok'] ? 'system.github.last_ok' : 'system.github.last_failed', ['time' => $github['at']->diffForHumans(), 'error' => $github['error'] === 'rate_limit' ? __('system.github.limit_short') : (string) $github['error']]),
+                trans_choice('system.github.requests', $github['requests'], ['count' => $github['requests']]),
+                $github['remaining'] !== null ? __('system.github.remaining', ['count' => $github['remaining']]) : null,
+                $github['limited_until'] === null ? __('system.github.next', ['time' => SystemUpdate::time($github['next'])]) : null,
+            ])),
         ];
 
         $checks = [...$checks, ...FieldLabels::checks()]; // R14: forms with a label twice from before 0.34

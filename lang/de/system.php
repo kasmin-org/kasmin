@@ -115,6 +115,18 @@ return [
         'level' => 'Das Protokoll schreibt auch Informationen und Debug-Meldungen (LOG_LEVEL). Setzen Sie LOG_LEVEL=warning in der Datei .env: nur Warnungen und Fehler.',
     ],
     // 0.47.1 (Review 0.46.2 / 1B, 3B): was ein Update selbst in der .env ändert – im Bericht des Updates.
+    // 0.47.1: die Abfragen neuer Versionen bei GitHub (höchstens eine pro Stunde durch den Cronjob).
+    'github' => [
+        'label' => 'Update-Prüfung (GitHub)',
+        'limited' => 'GitHub-Limit erreicht (gemeinsame IP-Adresse des Hosters), nächste Prüfung um :time.',
+        'never' => 'Noch nicht gefragt – der Cronjob fragt in den nächsten Minuten.',
+        'last_ok' => 'Zuletzt gefragt :time.',
+        'last_failed' => 'Zuletzt gefragt :time, ohne Antwort (:error).',
+        'requests' => '{0} Keine Abfrage in den letzten 24 Stunden.|{1} 1 Abfrage in den letzten 24 Stunden.|[2,*] :count Abfragen in den letzten 24 Stunden.',
+        'remaining' => 'GitHub erlaubt von dieser Adresse in dieser Stunde noch :count.',
+        'next' => 'Nächste Prüfung um :time.',
+        'limit_short' => 'GitHub-Limit erreicht',
+    ],
     'env_upgrade' => [
         'changed' => 'Datei .env: :name von :from auf :to geändert (der alte Vorgabewert; jeder andere Wert wäre geblieben).',
         'token_removed' => 'Datei .env: KASMIN_INSTALL_TOKEN entfernt (das Einmal-Token der Installation wird nicht mehr gebraucht).',

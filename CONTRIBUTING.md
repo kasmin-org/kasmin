@@ -37,8 +37,9 @@ developed with heavy use of AI (see the README).
 - Update the documentation in `docs/`, the `CHANGELOG.md` (section "Unreleased") and translations (German and
   English) in the same pull request.
 - The CI runs for the pull request, not for pushes to your branch: open a pull request (a draft is enough) to get it.
-  Pull requests are tested with PHP 8.3 and 8.6 (MariaDB and MySQL); `develop` and the weekly run test every supported
-  version ([docs/development/ci.md](docs/development/ci.md)).
+  Pull requests are tested with PHP 8.3 and 8.5 (the oldest supported version and the one of the Docker image; MariaDB
+  and MySQL); `develop` and the weekly run test every supported version and the experimental PHP 8.6
+  ([docs/development/ci.md](docs/development/ci.md)).
 
 ## Product rules
 

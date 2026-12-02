@@ -112,8 +112,8 @@ Tools marked *planned* are decided but not yet part of the CI; until then the ru
 
 - **Every rule has a test**; every bug fix has a test that fails without the fix.
 - The whole suite runs in parallel (`php artisan test --parallel`); the CI tests with MariaDB and MySQL as well as
-  SQLite – pull requests with the oldest and the newest supported PHP version, `develop` and the weekly run with all of
-  them (see [`ci.md`](ci.md)).
+  SQLite – pull requests with the oldest supported PHP version and the PHP version of the Docker image (8.3 and 8.5),
+  `develop` and the weekly run with all of them and the experimental next one (see [`ci.md`](ci.md)).
 - **Webhoster limits:** a test suite of its own checks heavy operations with 128 MB and 30 seconds.
 - **Browser tests** at phone and desktop size, with **axe-core** for accessibility (*planned*).
 - Before every push: Pint, PHPStan, the affected tests. Before every release: the whole suite.

@@ -1,8 +1,9 @@
 name: CI
 
 # Every commit is tested once (0.47, see docs/development/ci.md):
-# - pull_request to main or develop: all checks and tests, the small test matrix (PHP 8.3 and 8.6). Until 1.0 the
-#   maintainers release through a pull request to main, so this run is the test of a release.
+# - pull_request to main or develop: all checks and tests, the small test matrix (PHP 8.3, the oldest supported, and
+#   8.5, the PHP of the Docker image). Until 1.0 the maintainers release through a pull request to main, so this run is
+#   the test of a release.
 # - push to develop: all checks and tests, the full matrix (develop collects contributions and, from 1.0, is the
 #   branch of the development releases).
 # - push to main and release tags vX.Y.Z: the commit was tested by its pull request, so only what publishes runs –
@@ -72,10 +73,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        # Pull requests (to main or develop): the oldest and the newest PHP, each with MariaDB and MySQL (4 jobs). The full
-        # matrix (8.3-8.6 x MariaDB, MySQL; 8 jobs) for pushes to develop, the weekly run and a manual run.
+        # Pull requests (to main or develop): the oldest supported PHP and the PHP of the Docker image, each with MariaDB
+        # and MySQL (4 jobs). The full matrix (8.3-8.6 x MariaDB, MySQL; 8 jobs) for pushes to develop, the weekly run and
+        # a manual run; only there PHP 8.6 (experimental).
         php: >-
-          ${{ fromJSON(github.event_name == 'pull_request' && '["8.3", "8.6"]' || '["8.3", "8.4", "8.5", "8.6"]') }}
+          ${{ fromJSON(github.event_name == 'pull_request' && '["8.3", "8.5"]' || '["8.3", "8.4", "8.5", "8.6"]') }}
         db: ["mariadb:11", "mysql:8.4"]
         # The weekly run also tests the oldest supported MariaDB (0.46.2: MariaDB 10.11, MySQL 8.4) with the oldest PHP.
         include: >-

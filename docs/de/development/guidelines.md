@@ -110,8 +110,8 @@ automatische Prüfung.
 
 - **Jede Regel hat einen Test**; jeder Fehler-Fix hat einen Test, der ohne den Fix scheitert.
 - Die ganze Suite läuft parallel (`php artisan test --parallel`); die CI prüft mit MariaDB und MySQL sowie SQLite – Pull
-  Requests mit der ältesten und der neuesten unterstützten PHP-Version, `develop` und der wöchentliche Lauf mit allen
-  (siehe [`ci.md`](../../development/ci.md)).
+  Requests mit der ältesten unterstützten PHP-Version und der PHP-Version des Docker-Images (8.3 und 8.5), `develop` und
+  der wöchentliche Lauf mit allen und der experimentellen nächsten (siehe [`ci.md`](../../development/ci.md)).
 - **Webhoster-Grenzen:** eine eigene Test-Suite prüft schwere Vorgänge mit 128 MB und 30 Sekunden.
 - **Browser-Tests** auf Handy- und Desktop-Größe, mit **axe-core** für die Barrierefreiheit (*geplant*).
 - Vor jedem Push: Pint, PHPStan, die betroffenen Tests. Vor jedem Release: die ganze Suite.

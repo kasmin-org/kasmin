@@ -84,8 +84,9 @@ The workflows can skip the tests of `main` and of tags only because the reposito
 request. A maintainer sets once (*Settings* → *Rules* and *Settings* → *Actions* → *General*):
 
 - **Rule set of `main`:** pull request required, and **required status checks**: the jobs that verify, by the names a
-  pull request shows (`Tests (PHP 8.3, mariadb:11)`, `Tests (PHP 8.3, mysql:8.4)`, code style, replay, webhoster limits,
-  installer, upgrade, Semgrep, OWASP ZAP, container, GUI tests; not PHP 8.6, which is experimental), with *Require
+  pull request shows (`Tests (PHP 8.3, mariadb:11)`, `Tests (PHP 8.3, mysql:8.4)`, `Tests (PHP 8.5, mariadb:11)`,
+  `Tests (PHP 8.5, mysql:8.4)`, code style, replay, webhoster limits, installer, upgrade, Semgrep, OWASP ZAP, container,
+  GUI tests; never PHP 8.6, which pull requests do not run), with *Require
   branches to be up to date before merging*, so that the pull request tested the merge result. Whoever may bypass the
   rule set can push to `main` directly – such a commit is not tested before its tag, so a bypass is for emergencies only.
 - **Tags `v*`:** a tag rule set that lets only maintainers create, move or delete release tags.
@@ -99,13 +100,13 @@ request. A maintainer sets once (*Settings* → *Rules* and *Settings* → *Acti
 ## Test matrix
 
 The unit and feature tests run against MariaDB and MySQL, because they compare text and JSON differently from SQLite
-(lower and upper case, order of JSON keys). Pull requests get the oldest and the newest supported PHP version;
-`develop`, the weekly and the manual run get every version:
+(lower and upper case, order of JSON keys). Pull requests get the oldest supported PHP version and the PHP version of
+the Docker image (8.5); `develop`, the weekly and the manual run get every version, including the experimental one:
 
 ```
                       MariaDB 11   MySQL 8.4
   small   PHP 8.3     ✓ coverage      ✓          4 jobs: pull requests (to main and to develop)
-          PHP 8.6        ✓            ✓
+          PHP 8.5        ✓            ✓
 
   full    PHP 8.3     ✓ coverage      ✓          8 jobs: pushes to develop, weekly and manual runs
           PHP 8.4        ✓            ✓
@@ -114,6 +115,12 @@ The unit and feature tests run against MariaDB and MySQL, because they compare t
 
   weekly  PHP 8.3     MariaDB 10.11                1 more job: the oldest supported database (0.46.2)
 ```
+
+**Why PHP 8.5 and not 8.6 in a pull request (0.47).** Until 1.0 the pull request to `main` is the test of a release,
+and the Docker image runs PHP 8.5: the release must pass the suite on the PHP it ships with, and on the oldest PHP a
+web hoster may still run. PHP 8.6 is not yet supported by Kasmin (experimental); it runs in the full matrix only, so
+that a problem shows up early without blocking a pull request. PHP 8.4 lies between two tested versions and runs in the
+full matrix as well.
 
 PHP 8.6 is *experimental*: a failure there is shown in the run but does not make it fail. The coverage (and the
 coverage badge) comes from PHP 8.3 with MariaDB 11 (up to 0.46: PHP 8.5, only in full runs), so every pull request has
@@ -261,8 +268,9 @@ Since 0.47:
 - The **test databases** run in memory and without durability (below), and three of the slowest tests do less work
   (below).
 - **After** (expected from the measurements below; the run of the pull request of 0.47 shows the real number): the slowest
-  test job alone decides – MySQL with PHP 8.6, 17.9 minutes before, minus what the database in memory saves (a third
-  locally; less on the faster disks of GitHub). That is about 12–16 minutes for the whole run instead of 21.7.
+  test job alone decides – MySQL with PHP 8.6, 17.9 minutes before (since 0.47 a pull request runs PHP 8.5 instead of
+  8.6; the slowest job is then MySQL with PHP 8.3 or 8.5), minus what the database in memory saves (a third locally; less
+  on the faster disks of GitHub). That is about 12–16 minutes for the whole run instead of 21.7.
 
 A release now needs one full run (its pull request); the push to `main` (image, Trivy, badges) and the tag (image) take a
 few minutes each.

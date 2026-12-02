@@ -18,8 +18,9 @@ Technical release: release flow, CI and development guidelines. Nothing changes 
   stays the branch for contributions from outside (pull requests to `develop`) and, from 1.0, the way of every change:
   feature → `develop` → development releases → release to `main`. Described in `docs/development/versioning.md`,
   `CONTRIBUTING.md` and `CLAUDE.md`.
-- **CI once per commit.** Pull requests to `main` and to `develop` run every check with the small test matrix (PHP 8.3
-  and 8.6 × MariaDB, MySQL); a push to `develop` runs everything with the full matrix. A push to `main` and a tag no
+- **CI once per commit.** Pull requests to `main` and to `develop` run every check with the small test matrix (PHP 8.3,
+  the oldest supported, and 8.5, the PHP of the Docker image, × MariaDB, MySQL; PHP 8.6 stays experimental and runs only
+  in the full matrix); a push to `develop` runs everything with the full matrix. A push to `main` and a tag no
   longer repeat the tests their pull request ran: they build and publish the Docker image, scan it (Trivy) and write the
   badges – the coverage of `main` comes from the run of its pull request. The weekly run keeps the full matrix with
   MariaDB 10.11 and now also runs `npm audit --audit-level=high`. Coverage is measured with PHP 8.3 and MariaDB 11, so

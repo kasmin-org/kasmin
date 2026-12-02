@@ -29,7 +29,7 @@ jobs:
     if: github.event_name == 'push' || github.ref == 'refs/heads/develop'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       # A stable release is the merge commit of its pull request on main: pushes to main and tags skip the tests
       # (ci.yml), so a tag on any other commit would publish code that no pull request tested. That commit also carries
       # the version (VERSION) and the date of the release in CHANGELOG.md. A pre-release (vX.Y.Z-suffix) may come from

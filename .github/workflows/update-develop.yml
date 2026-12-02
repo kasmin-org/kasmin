@@ -55,7 +55,7 @@ jobs:
           [ -n "$tag" ] || tag=$(gh api "/repos/${GH_REPO}/releases/latest" --jq .tag_name)
           [[ "$tag" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]] || { echo "::error::'${tag}' is not a release tag vX.Y.Z"; exit 1; }
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with: { ref: "${{ steps.release.outputs.tag }}", fetch-depth: 0 }
       - name: Fast-forward develop, or open a pull request
         id: sync

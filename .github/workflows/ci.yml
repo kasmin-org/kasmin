@@ -176,10 +176,14 @@ jobs:
           php -S 127.0.0.1:8090 -t public >/tmp/server.log 2>&1 &
           sleep 2
           curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8090/ | grep -q 302
-          curl -s -c /tmp/c -b /tmp/c http://127.0.0.1:8090/install -o /tmp/form.html
+          # /install needs the one-time token the set-up script wrote to .env and printed (0.46.2).
+          curl -s -o /dev/null -w "%{http_code}" http://127.0.0.1:8090/install | grep -q 403
+          install=$(grep -o '^KASMIN_INSTALL_TOKEN=[0-9a-f]*' .env | cut -d= -f2)
+          test -n "$install"
+          curl -s -c /tmp/c -b /tmp/c "http://127.0.0.1:8090/install?token=$install" -o /tmp/form.html
           token=$(grep -o 'name="_token" value="[^"]*"' /tmp/form.html | sed 's/.*value="//;s/"//')
           curl -s -c /tmp/c -b /tmp/c -X POST http://127.0.0.1:8090/install \
-            --data-urlencode "_token=$token" --data-urlencode "organisation=Example Camp" \
+            --data-urlencode "_token=$token" --data-urlencode "token=$install" --data-urlencode "organisation=Example Camp" \
             -d locale=en -d defaults=en --data-urlencode "admin_name=Alex Example" -d admin_email=admin@example.org \
             -d template=camp -d disclaimer=1 \
             | grep -q "Kasmin is installed"
@@ -189,11 +193,25 @@ jobs:
           php artisan kasmin:status
       - name: Show logs on failure
         if: ${{ failure() }}
-        run: tail -n 60 /tmp/kasmin/storage/logs/laravel.log /tmp/server.log 2>/dev/null || true
-      - name: Tampered package is rejected
+        run: tail -n 60 /tmp/kasmin/storage/logs/*.log /tmp/server.log 2>/dev/null || true
+      - name: Package without checksum or tampered package is rejected
         run: |
+          mkdir -p /tmp/pkg2 && cp /tmp/pkg/kasmin.zip /tmp/pkg2/kasmin.zip
+          ! php installer/kasmin-setup.php --source=/tmp/pkg2/kasmin.zip --target=/tmp/kasmin3 --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin 2>/tmp/err.txt
+          grep -q "no SHA-256 checksum" /tmp/err.txt
           echo x >> /tmp/pkg/kasmin.zip
           ! php installer/kasmin-setup.php --source=/tmp/pkg/kasmin.zip --target=/tmp/kasmin2 --db-host=127.0.0.1 --db-name=kasmin --db-user=kasmin --db-password=kasmin
+      # P01 (0.46.2): the access code of the set-up script is never delivered over HTTP.
+      - name: The access code of the set-up script cannot be downloaded
+        run: |
+          mkdir -p /tmp/setup && cp installer/kasmin-setup.php /tmp/setup/ && echo OLDCODE > /tmp/setup/kasmin-setup-code.txt
+          (cd /tmp/setup && php -S 127.0.0.1:8091 >/tmp/setup.log 2>&1 &)
+          sleep 2
+          curl -s -o /dev/null http://127.0.0.1:8091/kasmin-setup.php
+          code=$(grep -o 'Access code: [A-Z0-9-]*' /tmp/setup/kasmin-setup-code.php | cut -d' ' -f3)
+          test -n "$code"
+          ! curl -s http://127.0.0.1:8091/kasmin-setup-code.php | grep -q "$code"
+          test ! -e /tmp/setup/kasmin-setup-code.txt
 
   upgrade:
     name: Upgrade (${{ matrix.from }}, ${{ matrix.db }})
@@ -216,6 +234,9 @@ jobs:
       SESSION_DRIVER: file
       MAIL_MAILER: log
       APP_URL: http://127.0.0.1:8000
+      # tests/upgrade-web.sh reads the login link from the mail in the log (production would log only warnings, per day).
+      LOG_STACK: single
+      LOG_LEVEL: debug
       DB_HOST: 127.0.0.1
       DB_PORT: "3306"
       DB_USERNAME: root
@@ -295,7 +316,7 @@ jobs:
         with: { name: zap-report, path: zap-report, retention-days: 30, if-no-files-found: ignore }
       - name: Show logs on failure
         if: ${{ failure() }}
-        run: tail -n 60 storage/logs/laravel.log /tmp/kasmin-serve.log 2>/dev/null || true
+        run: tail -n 60 storage/logs/*.log /tmp/kasmin-serve.log 2>/dev/null || true
 
   docker:
     name: Docker image

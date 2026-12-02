@@ -161,9 +161,8 @@ class ErrorsAndLogTest extends TestCase
         $dir = storage_path('framework/testing-views');
         @mkdir($dir, 0777, true);
         file_put_contents($dir.'/'.$view.'.blade.php', "{{ count(\\Illuminate\\Support\\Facades\\DB::select('select * from table_that_does_not_exist where email = ?', ['".self::SECRET."'])) }}");
-        view()->addLocation($dir);
         try {
-            $this->app['router']->get('/test-view-query-error', fn () => view($view)->render());
+            $this->app['router']->get('/test-view-query-error', fn () => view()->file($dir.'/'.$view.'.blade.php')->render());
             $messages = $this->logged(fn () => $this->get('/test-view-query-error')->assertStatus(500));
             $wrapped = new \RuntimeException('Import failed', 0, $this->failingQuery());
             $messages = [...$messages, ...$this->logged(fn () => report($wrapped))];

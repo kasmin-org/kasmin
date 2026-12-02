@@ -6,6 +6,33 @@ All notable changes to Kasmin are documented in this file. The format is based o
 
 ## [Unreleased]
 
+## [0.50.0] - 2026-12-02
+
+### Added
+
+- **Help links in the portal.** Every page of the portal shows a small link *Help for this page* next to the logo that
+  opens its page of the new portal handbook in the documentation of the installed version, like the admin pages
+  (`Docs::PORTAL_PAGES`, `Docs::forPortalRoute()`); a test makes sure every portal route has a page in English and German.
+- **`compose.yaml`** in the repository: Kasmin with MariaDB 11, a certificate from Let's Encrypt and the passwords of the
+  database and the mailbox as Docker secrets – `docker compose up -d`, then `/install` with the token from the log.
+
+### Documentation
+
+- **Getting started** (`docs/getting-started`, German `docs/de/getting-started`), the first section of the documentation:
+  what Kasmin is and what it needs; the installation on web hosting with the set-up script step by step (upload, access
+  code, unpack, domain, mail server for the first login, `/install` with its token, cron job); the installation with
+  Docker with every line of `compose.yaml` explained; the first login (`/admin` and `/portal`, checking the mails, the
+  system status, saving the key); the first setup with text diagrams – the difference between a membership type and a
+  group, the first member, an event series and an event with price and places, a registration form with the consent to the
+  cancellation conditions, a public form and sending its link.
+- **Portal handbook** (`docs/portal`, German `docs/de/portal`) for legal guardians, participants, members and the team, in
+  simple language: logging in, my data, children, registrations, forms and safety sheet, emergency contacts, invoices and
+  payments, expenses, the team page, messages, copy and deletion of the own data, public forms (and which need
+  JavaScript).
+- The admin pages that describe the portal link to the handbook; *Docker* points to `compose.yaml`; *Events* names the
+  sign-up form instead of `/register`. The documentation check and `DocsGermanTest` require the German counterpart for
+  `getting-started` and `portal` as for `admin`.
+
 ## [0.49.0] - 2026-12-02
 
 Camp folder in the background (review 0.48 / 1A).
@@ -2602,7 +2629,8 @@ First public pre-release for testing. Not ready for production use.
 - Docker image: system packages updated and build packages removed after compiling the PHP extensions – the
   container scan reports no high or critical findings any more (previously 75 in Debian packages).
 
-[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.49.0...develop
+[Unreleased]: https://github.com/kasmin-org/kasmin/compare/v0.50.0...develop
+[0.50.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.50.0
 [0.49.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.49.0
 [0.48.0]: https://github.com/kasmin-org/kasmin/releases/tag/v0.48.0
 [0.47.2]: https://github.com/kasmin-org/kasmin/releases/tag/v0.47.2

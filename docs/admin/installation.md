@@ -27,6 +27,8 @@ accounting and mailings. Clubs without children's camps use it as well – the c
 
 ## On ordinary web hosting (recommended way)
 
+> Step by step, with the first login and the first setup: [Getting started](../getting-started/overview.md).
+
 1. Create an empty MariaDB/MySQL database in your hosting control panel.
 2. Download `installer/kasmin-setup.php` from the repository and upload it to your web space.
 3. Open it in the browser. It asks for an **access code**, which it has written into the file `kasmin-setup-code.php`

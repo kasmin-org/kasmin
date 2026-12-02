@@ -29,6 +29,8 @@ keine Bedingung.
 
 ## Auf gewöhnlichem Webhosting (empfohlener Weg)
 
+> Schritt für Schritt, mit der ersten Anmeldung und der Ersteinrichtung: [Erste Schritte](../getting-started/overview.md).
+
 1. Legen Sie in der Verwaltungsoberfläche Ihres Hostings eine leere MariaDB-/MySQL-Datenbank an.
 2. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter und laden Sie die Datei auf Ihren Webspace hoch.
 3. Öffnen Sie sie im Browser. Sie fragt nach einem **Zugangscode**, den sie in die Datei `kasmin-setup-code.php` neben dem

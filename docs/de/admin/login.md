@@ -138,7 +138,7 @@ erziehungsberechtigten Person, die Rechnungen eines Mitglieds, die Verwaltung ü
  Verwaltungsrolle? ── ja ──► zweiter Faktor (wo eingeschaltet), Mail an alle Administrator:innen, nie gemerkt
           │ nein
           ▼
- Portal (auf dem Gerät gemerkt, wenn die Person das möchte)
+ Portal (das Gerät wird gemerkt, bis sich die Person abmeldet)
 ```
 
 **Beispiele** (Mindestalter 14, *Kinder und Erziehungsberechtigte verwenden* an):
@@ -406,6 +406,8 @@ REST `GET /people/{id}/login` (Scope `people:read`), MCP `get_login`:
 letzte Anmeldung, zweiter Faktor, Sperre mit Begründung, frühe Anmeldung).
 
 ## Das Portal für alle, die sich anmelden dürfen
+
+> Wie das Portal für die Menschen aussieht, die es verwenden, Seite für Seite: das [Portal-Handbuch](../portal/overview.md) (Anmeldung: [Anmelden](../portal/login.md)).
 
 Wer sich anmelden darf, sieht im Portal:
 

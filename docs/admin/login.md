@@ -133,7 +133,7 @@ guardian, the invoices of a member, the admin interface of a role (see [The port
  administrative role? ── yes ──► second factor (where switched on), mail to all administrators, never remembered
           │ no
           ▼
- portal (remembered on the device if the person wants)
+ portal (the device is remembered until the person logs out)
 ```
 
 **Examples** (minimum age 14, *Use children and legal guardians* on):
@@ -387,6 +387,8 @@ The copy of the data of a person has a section `login` with the same facts (addr
 login, second factor, lock with its reason, early login).
 
 ## The portal for everybody who may log in
+
+> How the portal looks for the people who use it, page by page: the [portal handbook](../portal/overview.md) (login: [Logging in](../portal/login.md)).
 
 Whoever may log in sees in the portal:
 

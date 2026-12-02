@@ -10,7 +10,9 @@ name: Deploy demo instances
 # an instance or to change its .env.
 #
 # If this job fails, the demos still follow by themselves: their automatic update is set to one day after a release.
-# Runs after every release build and on demand. Requires valid HTTPS on the target – no unencrypted fallback.
+# Runs on demand and when "Release packages" has finished successfully for a tag (0.47: that workflow runs for tags
+# vX.Y.Z and for develop; a run for develop, the development release "dev-develop", is skipped by the condition of the
+# first job, since its head_branch does not start with "v"). Requires valid HTTPS on the target – no unencrypted fallback.
 
 on:
   workflow_run:
@@ -171,7 +173,7 @@ jobs:
             quit"
       - name: Wait for valid HTTPS
         run: |
-          for i in $(seq 1 20); do
+          for _ in $(seq 1 20); do
             if curl -sf -o /dev/null "https://${HOST}/up"; then echo "HTTPS ok"; exit 0; fi
             sleep 15
           done

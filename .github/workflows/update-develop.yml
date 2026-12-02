@@ -1,0 +1,86 @@
+name: Update develop after a release
+
+# Until 1.0 the maintainers release from main (feature branch -> pull request to main -> tag vX.Y.Z), while develop
+# takes the pull requests of contributors (see docs/development/versioning.md). After every stable release develop is
+# brought up to the release, so that it carries the same VERSION as main and contributions start from the newest code:
+#
+#   develop is an ancestor of the tag  -> fast-forward develop to the tag (push with the GITHUB_TOKEN, which starts no
+#                                         other workflow; this job starts the development release "dev-develop" itself)
+#   develop has commits of its own     -> a pull request main -> develop for a maintainer (or an existing one is
+#   (or the push is refused)              updated with a comment)
+#
+# Runs after "Release packages" has built a stable release (not for pre-release tags such as v1.0.0-rc.1, not for the
+# development release of develop) and on demand for the latest release.
+
+on:
+  workflow_run:
+    workflows: ["Release packages"]
+    types: [completed]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  actions: write
+
+concurrency:
+  group: update-develop
+  cancel-in-progress: false
+
+jobs:
+  develop:
+    name: Bring develop up to the release
+    runs-on: ubuntu-latest
+    if: >-
+      ${{ github.event_name == 'workflow_dispatch' || (github.event.workflow_run.conclusion == 'success'
+      && github.event.workflow_run.event == 'push' && startsWith(github.event.workflow_run.head_branch, 'v')
+      && !contains(github.event.workflow_run.head_branch, '-')) }}
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - name: Which release
+        id: release
+        env:
+          RUN_TAG: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          tag="$RUN_TAG"
+          [ -n "$tag" ] || tag=$(gh api "/repos/${GH_REPO}/releases/latest" --jq .tag_name)
+          case "$tag" in v[0-9]*.[0-9]*.[0-9]*) ;; *) echo "::error::'${tag}' is not a release tag vX.Y.Z"; exit 1;; esac
+          echo "tag=${tag}" >> "$GITHUB_OUTPUT"
+      - uses: actions/checkout@v4
+        with: { ref: "${{ steps.release.outputs.tag }}", fetch-depth: 0 }
+      - name: Fast-forward develop, or open a pull request
+        id: sync
+        env:
+          TAG: ${{ steps.release.outputs.tag }}
+        run: |
+          sha=$(git rev-parse "refs/tags/${TAG}^{commit}")
+          git fetch -q origin develop
+          develop=$(git rev-parse origin/develop)
+          if [ "$develop" = "$sha" ]; then
+            echo "develop is already at ${TAG}." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          if git merge-base --is-ancestor "$develop" "$sha"; then
+            # A plain push (no --force): GitHub refuses it if develop moved in the meantime.
+            if git push origin "${sha}:refs/heads/develop"; then
+              echo "develop fast-forwarded to ${TAG} (${sha::7})." | tee -a "$GITHUB_STEP_SUMMARY"
+              echo "moved=true" >> "$GITHUB_OUTPUT"
+              exit 0
+            fi
+            echo "::warning::The fast-forward of develop to ${TAG} was refused (branch rules?). Opening a pull request instead."
+          else
+            echo "develop has commits that are not in ${TAG}: a maintainer merges main into develop." | tee -a "$GITHUB_STEP_SUMMARY"
+          fi
+          body="Release ${TAG} is on main. develop has commits that are not in the release (or could not be fast-forwarded), so main is merged into develop by a maintainer. Opened by the workflow *Update develop after a release*."
+          number=$(gh pr list --base develop --head main --state open --json number --jq '.[0].number // empty')
+          if [ -n "$number" ]; then
+            gh pr comment "$number" --body "$body"
+          else
+            gh pr create --base develop --head main --title "Bring develop up to ${TAG}" --body "$body"
+          fi
+      # The push above starts no workflow (GITHUB_TOKEN), so the development release of develop is started here.
+      - name: Development release of develop
+        if: ${{ steps.sync.outputs.moved == 'true' }}
+        run: gh workflow run release.yml --ref develop

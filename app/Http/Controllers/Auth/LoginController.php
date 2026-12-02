@@ -11,6 +11,7 @@ use App\Support\Auth\AdminLoginNotice;
 use App\Support\Auth\LegacyLogins;
 use App\Support\Auth\LoginLinks;
 use App\Support\Auth\Logins;
+use App\Support\People\SignUps;
 use App\Support\Schema\SchemaGuard;
 use App\Support\Schema\SchemaStatus;
 use Illuminate\Http\RedirectResponse;
@@ -30,7 +31,7 @@ use Illuminate\View\View;
  */
 class LoginController extends Controller
 {
-    public function __construct(private readonly LoginLinks $links, private readonly SchemaGuard $schema) {}
+    public function __construct(private readonly LoginLinks $links, private readonly SchemaGuard $schema, private readonly SignUps $signUps) {}
 
     /** While an upgrade of the database is pending, only administrators log in (they run it). */
     private function upgradePending(): bool
@@ -147,6 +148,34 @@ class LoginController extends Controller
             ->with('status', __('auth_link.switched', ['current' => $current->fullName(), 'owner' => $owner?->fullName() ?? '']));
     }
 
+    /**
+     * After a sign-up was confirmed (link or code, 02b): the new person is logged in and goes to the portal. Where somebody
+     * else is logged in in this browser, the address stays confirmed and the page of a link elsewhere offers the code for the
+     * browser that signed up and "log in here instead".
+     *
+     * @param  array{token: string, code: string|null, model: LoginToken}  $issued
+     */
+    public function confirmed(Request $request, array $issued, string $method): View|RedirectResponse
+    {
+        $model = $issued['model'];
+        $owner = $model->owner();
+        $current = $request->user();
+        if ($current instanceof Person && $owner !== null) {
+            if ($current->is($owner)) {
+                return $this->home($request, $current); // signed up again while logged in: nothing to do
+            }
+            Audit::record('login.link_other_person_shown', $owner, null, ['token_id' => $model->id, 'purpose' => 'sign_up', 'logged_in' => $current->id], 'system');
+
+            return view('auth.link-other', [
+                'token' => $issued['token'], 'owner' => $owner->fullName(), 'current' => $current->fullName(),
+                'code' => $issued['code'], 'intro' => 'auth_link.other_intro_sign_up',
+            ]);
+        }
+        $used = $this->links->consume($model);
+
+        return $used !== null ? $this->login($request, $used, $method) : redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
+    }
+
     private function method(LoginToken $token): string
     {
         return match ($token->purpose) {
@@ -169,15 +198,32 @@ class LoginController extends Controller
 
     public function showCode(): View
     {
-        return view('auth.code', ['email' => session('email')]);
+        return view('auth.code', ['email' => session('email'), 'signUp' => is_array(session(SignUps::SESSION_KEY))]);
     }
 
-    public function consumeCode(Request $request): RedirectResponse
+    public function consumeCode(Request $request): RedirectResponse|View
     {
         $data = $request->validate(['email' => ['required', 'email'], 'code' => ['required', 'string', 'max:20']]);
-        $person = Logins::find((string) $data['email']);
         $browser = $request->session()->get(LoginLinks::BROWSER_KEY);
-        $model = $person !== null ? $this->links->redeemCode($person, $data['code'], is_string($browser) ? $browser : null) : null;
+        $browser = is_string($browser) ? $browser : null;
+        // The code of a confirmation mail of a sign-up in this browser (02b); once confirmed, codes are login codes again.
+        $pending = $request->session()->get(SignUps::SESSION_KEY);
+        $signUp = is_array($pending) && is_int($pending['id'] ?? null) && ($pending['email'] ?? null) === mb_strtolower(trim((string) $data['email']))
+            ? $this->signUps->pending($pending['id']) : null;
+        if ($signUp !== null) {
+            if (! $this->signUps->redeemCode($signUp, (string) $data['code'], $browser)) {
+                $other = $this->signUps->refusal === 'other_browser';
+                Audit::record('login.failed', null, null, ['method' => 'sign_up_code', 'reason' => $other ? 'other_browser' : 'wrong_code'], 'system');
+
+                return back()->withInput()->withErrors(['code' => __($other ? 'auth_link.code_other_browser' : 'auth_link.code_refused')]);
+            }
+            $issued = $this->signUps->confirm($signUp);
+            $request->session()->forget(SignUps::SESSION_KEY);
+
+            return $issued !== null ? $this->confirmed($request, $issued, 'sign_up_code') : redirect()->route('login')->withErrors(['email' => __('auth_link.invalid')]);
+        }
+        $person = Logins::find((string) $data['email']);
+        $model = $person !== null ? $this->links->redeemCode($person, $data['code'], $browser) : null;
 
         if ($model === null) {
             $other = $this->links->refusal === 'other_browser';
@@ -218,6 +264,7 @@ class LoginController extends Controller
         Auth::login($person, remember: ! $limited && ! $legacy && ! $person->isAdministrative());
         $request->session()->regenerate();
         $request->session()->put('login_scope', $token->scope);
+        $request->session()->forget(SignUps::SESSION_KEY); // the page of the code asks for a sign-up no longer
         if (! $legacy) {
             $this->remember($person, ['last_login_at' => now()]);
             // A code or the link of a login mail proves the address it went to (Logins); links in other mails do not.

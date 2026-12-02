@@ -457,8 +457,7 @@ class CampYearTest extends TestCase
             return true;
         });
         $this->assertNotSame('', $token);
-        $login = (string) $this->post('/register/confirm/'.$token)->assertRedirect()->headers->get('Location');
-        $this->post($login)->assertRedirect(route('portal'));
+        $this->post('/register/confirm/'.$token)->assertRedirect(route('portal')); // confirmed and logged in (02b)
         $this->get('/portal')->assertOk()->assertSee($first);
     }
 

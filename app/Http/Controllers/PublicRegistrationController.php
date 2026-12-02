@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Http\Controllers\Auth\LoginController;
 use App\Models\PublicForm;
 use App\Support\People\SignUps;
 use Illuminate\Http\RedirectResponse;
@@ -45,15 +46,20 @@ class PublicRegistrationController extends Controller
             : view('public.confirm-simple', ['title' => __('portal.register_title'), 'action' => route('register.confirm.store', $token), 'text' => null]);
     }
 
-    public function confirm(string $token): View|RedirectResponse
+    /**
+     * Confirms the address and logs the new person in (02b): the button on the page of the link is the click a login link
+     * needs too. Somebody else logged in in this browser: confirmed anyway, then the choice of a link elsewhere.
+     */
+    public function confirm(Request $request, string $token, LoginController $login): View|RedirectResponse
     {
         $signUp = $this->signUps->find($token);
         if ($signUp === null || ! $this->signUps->stillOpen($signUp)) {
             return $this->confirmation($token);
         }
 
-        $token = $this->signUps->confirm($signUp);
+        $issued = $this->signUps->confirm($signUp);
+        $request->session()->forget(SignUps::SESSION_KEY);
 
-        return $token !== null ? redirect()->route('login.link', $token) : redirect()->route('login');
+        return $issued !== null ? $login->confirmed($request, $issued, 'sign_up_link') : redirect()->route('login');
     }
 }

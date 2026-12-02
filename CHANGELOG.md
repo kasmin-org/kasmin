@@ -49,8 +49,9 @@ installation, hosting, logs and backups) and the test of older database servers.
 - **Restoring a backup runs only what a backup of Kasmin contains (P10).** The restore executed every statement of the
   uploaded file; a prepared file could run `GRANT`, `CREATE TRIGGER`, `SELECT … INTO OUTFILE` or create a table that reads
   files of the server. Now the whole file is checked first against the statements Kasmin writes (`SET NAMES`, `SET
-  FOREIGN_KEY_CHECKS`, `SET SQL_MODE`, `DROP TABLE IF EXISTS`, `CREATE TABLE` with InnoDB/MyISAM/Aria and without `SELECT`,
-  folders or connections, `INSERT INTO` with quoted values or `NULL`); anything else stops it before anything is changed.
+  FOREIGN_KEY_CHECKS`, `SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO'`, `DROP TABLE IF EXISTS`, `CREATE TABLE` with InnoDB/MyISAM/Aria and
+  without `SELECT`, folders or connections, `INSERT INTO` with quoted values or `NULL`), read the way the server reads them
+  (no comments, no texts in double quotes, no other SQL mode); anything else stops it before anything is changed.
   **Encrypted backups** get an HMAC-SHA256 over the file (a changed file is refused before it is decrypted) and a key by
   PBKDF2-SHA256 with 600,000 instead of 100,000 rounds; the file starts with `KASMIN-BACKUP-2`, the rest is still an
   OpenSSL file (`tail -c +82 … | openssl enc -d … -iter 600000`). Backups of older versions are still opened.

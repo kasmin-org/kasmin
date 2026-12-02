@@ -115,12 +115,14 @@ administrator starts the upgrade as usual. Uploaded files and the `.env` file wi
 another server needs the same key, otherwise encrypted data such as safety sheets cannot be read.
 
 **Only what a backup of Kasmin contains (since 0.46.2).** Before anything is changed, Kasmin reads the whole file and checks
-every statement against the list of what its backups consist of: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`, `SET SQL_MODE`,
+every statement against the list of what its backups consist of: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`, `SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO'`,
 `DROP TABLE IF EXISTS`, `CREATE TABLE` (InnoDB, MyISAM or Aria – without `SELECT`, folders or connections to other servers) and
 `INSERT INTO` with plain values. Anything else – `GRANT`, `CREATE TRIGGER`, `SELECT … INTO OUTFILE`, a table that reads files
 of the server – stops the restore with *This is not a backup of Kasmin: statement 7 ("GRANT ALL …") is not one Kasmin writes.
 Nothing was changed.* A file that was prepared or slipped to an administrator can therefore not do more than a backup can.
-A backup edited by hand (e.g. with phpMyAdmin) may be refused for the same reason; restore it with the database tools then.
+The check reads every statement the way the database server does: a comment, a text in double quotes or another SQL mode
+(they could hide SQL from the check) is refused, too – Kasmin never writes them. A backup edited by hand (e.g. with
+phpMyAdmin) may be refused for the same reason; restore it with the database tools then.
 
 **Without Kasmin** (e.g. when the installation does not start):
 

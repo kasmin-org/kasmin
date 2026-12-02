@@ -55,6 +55,31 @@ class RestoreAllowListTest extends TestCase
         }
     }
 
+    /**
+     * Review of 0.46.2: the check has to read a statement exactly as the server does. Each of these passed it and ran the
+     * CREATE TABLE in the middle on MariaDB 10.11 (it could as well have been a GRANT): a text in double quotes or a comment
+     * hid a quote from the check, NO_BACKSLASH_ESCAPES ended a text earlier for the server than for the check, and a second
+     * ENGINE overrode the first.
+     */
+    public function test_sql_hidden_from_the_check_is_refused(): void
+    {
+        foreach ([
+            "CREATE TABLE `a` (`a` varchar(5) DEFAULT \"'\") ENGINE=InnoDB; GRANT ALL ON *.* TO `x`; CREATE TABLE `b` (`b` varchar(5) DEFAULT \"'\") ENGINE=InnoDB;",
+            "CREATE TABLE `a` (`a` int /* ' */) ENGINE=InnoDB; GRANT ALL ON *.* TO `x`; CREATE TABLE `b` (`b` int /* ' */) ENGINE=InnoDB;",
+            "CREATE TABLE `a` (`a` int # '\n) ENGINE=InnoDB; GRANT ALL ON *.* TO `x`; -- '\n;",
+            "SET SQL_MODE='NO_BACKSLASH_ESCAPES';",
+            "SET SQL_MODE='ANSI_QUOTES';",
+            "SET SQL_MODE='';",
+            "INSERT INTO `people` (`first_name`) VALUES (\"x\");",
+            'CREATE TABLE `files` (`id` int) ENGINE=InnoDB ENGINE=CONNECT;',
+            "CREATE TABLE `files` (`a` text DEFAULT (LOAD_FILE('/etc/passwd'))) ENGINE=InnoDB;",
+        ] as $statement) {
+            $this->assertFalse(DatabaseRestore::allowed($statement), $statement);
+        }
+        // The text of a value may hold all of that: it stays a text.
+        $this->assertTrue(DatabaseRestore::allowed("INSERT INTO `people` (`note`) VALUES ('\" /* # -- ENGINE=CONNECT \\' \"');"));
+    }
+
     public function test_a_long_text_does_not_hit_the_limits_of_regular_expressions(): void
     {
         $text = str_repeat("Lorem ipsum \\' dolor; sit '' amet\n", 200000); // about 7 MB

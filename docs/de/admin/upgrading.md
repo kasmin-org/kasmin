@@ -118,11 +118,13 @@ einem anderen Server braucht denselben Schlüssel, sonst können verschlüsselte
 
 **Nur, was eine Sicherung von Kasmin enthält (seit 0.46.2).** Bevor irgendetwas geändert wird, liest Kasmin die ganze Datei
 und prüft jede Anweisung gegen die Liste dessen, woraus seine Sicherungen bestehen: `SET NAMES`, `SET FOREIGN_KEY_CHECKS`,
-`SET SQL_MODE`, `DROP TABLE IF EXISTS`, `CREATE TABLE` (InnoDB, MyISAM oder Aria – ohne `SELECT`, Ordner oder Verbindungen zu
+`SET SQL_MODE='NO_AUTO_VALUE_ON_ZERO'`, `DROP TABLE IF EXISTS`, `CREATE TABLE` (InnoDB, MyISAM oder Aria – ohne `SELECT`, Ordner oder Verbindungen zu
 anderen Servern) und `INSERT INTO` mit einfachen Werten. Alles andere – `GRANT`, `CREATE TRIGGER`, `SELECT … INTO OUTFILE`,
 eine Tabelle, die Dateien des Servers liest – bricht ab mit *Das ist keine Sicherung von Kasmin: Anweisung 7 („GRANT ALL …“)
 schreibt Kasmin nicht. Es wurde nichts geändert.* Eine präparierte oder einer Administratorin untergeschobene Datei kann
-deshalb nicht mehr als eine Sicherung. Eine von Hand bearbeitete Sicherung (z. B. mit phpMyAdmin) kann aus demselben Grund
+deshalb nicht mehr als eine Sicherung. Die Prüfung liest jede Anweisung so, wie der Datenbankserver sie liest: Ein Kommentar,
+ein Text in doppelten Anführungszeichen oder ein anderer SQL-Modus (damit ließe sich SQL vor der Prüfung verstecken) wird
+ebenfalls abgelehnt – Kasmin schreibt so etwas nie. Eine von Hand bearbeitete Sicherung (z. B. mit phpMyAdmin) kann aus demselben Grund
 abgelehnt werden; stellen Sie sie dann mit den Werkzeugen der Datenbank wieder her.
 
 **Ohne Kasmin** (z. B. wenn die Installation nicht startet):

@@ -104,18 +104,24 @@ class DatabaseRestore
      * FOREIGN_KEY_CHECKS, SET SQL_MODE, DROP TABLE IF EXISTS, CREATE TABLE (InnoDB, MyISAM or Aria, without SELECT,
      * folders or connections) and INSERT INTO with quoted values or NULL. Table names are plain names in the database of
      * the installation (no "other_database.table").
+     *
+     * The check must read a statement exactly as the server does, otherwise a text can hide SQL from it (0.46.2 review):
+     * only the SQL mode Kasmin writes is accepted (NO_BACKSLASH_ESCAPES or ANSI_QUOTES would change where a text ends),
+     * texts in double quotes are texts as on the server, and a double quote, a comment or a second ENGINE outside of
+     * texts is refused – a backup of Kasmin contains none of them.
      */
     public static function allowed(string $statement): bool
     {
         $statement = trim($statement);
         $name = '`[A-Za-z0-9_]{1,64}`';
-        if (preg_match('/^SET (NAMES utf8mb4|FOREIGN_KEY_CHECKS=[01]|SQL_MODE=\'[A-Z_,]*\');$/', $statement) === 1
+        if (preg_match('/^SET (NAMES utf8mb4|FOREIGN_KEY_CHECKS=[01]|SQL_MODE=\'NO_AUTO_VALUE_ON_ZERO\');$/', $statement) === 1
             || preg_match('/^DROP TABLE IF EXISTS '.$name.';$/', $statement) === 1) {
             return true;
         }
         // Texts and quoted names are taken out, so that only keywords, types and numbers are checked.
         $bare = self::bare($statement);
-        if ($bare === null) {
+        // A comment or a text in double quotes: never written by Kasmin, and the way to hide SQL from this check.
+        if ($bare === null || preg_match('/["#]|\/\*|--/', $bare) === 1) {
             return false;
         }
         if (preg_match('/^INSERT INTO '.$name.' \((?:`[^`]+`)(?:,`[^`]+`)*\) VALUES /', $statement) === 1) {
@@ -123,14 +129,15 @@ class DatabaseRestore
         }
         if (preg_match('/^CREATE TABLE '.$name.' \(/', $statement) === 1) {
             return preg_match('/\)\s*ENGINE=(InnoDB|MyISAM|Aria)\b[^;()]*;$/s', $bare) === 1
-                && preg_match('/\b(SELECT|DIRECTORY|CONNECTION|UNION|TABLESPACE|PARTITION|ENCRYPTION_KEY_ID|DEFINER|TRIGGER|PROCEDURE|FUNCTION|EVENT)\b|;.*;/is', $bare) !== 1;
+                && preg_match_all('/\bENGINE\s*=/i', $bare) === 1
+                && preg_match('/\b(SELECT|DIRECTORY|CONNECTION|UNION|TABLESPACE|PARTITION|ENCRYPTION_KEY_ID|DEFINER|TRIGGER|PROCEDURE|FUNCTION|EVENT|LOAD_FILE)\b|;.*;/is', $bare) !== 1;
         }
 
         return false;
     }
 
     /**
-     * The statement with every text ('…') and quoted name (`…`) emptied – a scan, not a regular expression, so that texts
+     * The statement with every text ('…' and "…", as MariaDB and MySQL read them) and quoted name (`…`) emptied – a scan, not a regular expression, so that texts
      * of megabytes do not hit the limits of PCRE. Null if a text or name does not end.
      */
     private static function bare(string $sql): ?string
@@ -139,7 +146,7 @@ class DatabaseRestore
         $i = 0;
         $n = strlen($sql);
         while ($i < $n) {
-            $plain = strcspn($sql, "'`", $i);
+            $plain = strcspn($sql, "'\"`", $i);
             $out .= substr($sql, $i, $plain);
             $i += $plain;
             if ($i >= $n) {
@@ -147,7 +154,7 @@ class DatabaseRestore
             }
             $quote = $sql[$i++];
             while (true) {
-                $i += strcspn($sql, $quote === "'" ? "'\\" : '`', $i);
+                $i += strcspn($sql, $quote === '`' ? '`' : $quote.'\\', $i);
                 if ($i >= $n) {
                     return null;
                 }

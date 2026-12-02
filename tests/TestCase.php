@@ -10,6 +10,7 @@ use App\Support\Api\ApiContext;
 use App\Support\Auth\Logins;
 use App\Support\Settings;
 use App\Support\Webhooks\Webhooks;
+use Illuminate\Database\Console\Migrations\FreshCommand;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Foundation\Application;
@@ -21,6 +22,7 @@ use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Testing\ParallelTesting;
+use Tests\Support\SnapshotFreshCommand;
 
 abstract class TestCase extends BaseTestCase
 {
@@ -40,8 +42,22 @@ abstract class TestCase extends BaseTestCase
         self::useOwnStorageInParallel();
         $app = parent::createApplication();
         $this->useOwnDatabaseInParallel($app);
+        if ($this->useSchemaSnapshot()) {
+            // extend, not bind: the deferred MigrationServiceProvider would replace a binding when it loads
+            $app->extend(FreshCommand::class, fn (FreshCommand $command, Application $app) => new SnapshotFreshCommand($app->make('migrator')));
+        }
 
         return $app;
+    }
+
+    /**
+     * Whether `migrate:fresh` (RefreshDatabase, DatabaseMigrations) may replay the snapshot of the schema this process
+     * built first instead of running every migration again (0.51, see SchemaSnapshot). A class that tests the migrations
+     * themselves answers false; the installer and upgrade tests run `migrate`, which never uses the snapshot.
+     */
+    protected function useSchemaSnapshot(): bool
+    {
+        return true;
     }
 
     /**

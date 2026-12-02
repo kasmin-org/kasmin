@@ -29,6 +29,9 @@ class TemplateEscapingTest extends TestCase
             $name = str_replace('\\', '/', $file->getRelativePathname());
             $content = $file->getContents();
             $this->assertDoesNotMatchRegularExpression('/confirm\(\s*[\'"]\s*\{\{/', $content, $name.': confirm() with {{ }} – use @js()');
+            // Review of 0.46.2: the same in any other JavaScript of an attribute (onsubmit, x-data, @click …) for a
+            // translation or an input – the browser turns &#039; back into ' before the script runs.
+            $this->assertDoesNotMatchRegularExpression('/\s(?:on[a-z]+|x-[a-z:.-]+|@[a-z.-]+)="[^"]*\'\{\{\s*(?:__|trans|trans_choice|old|request)\(/', $content, $name.': a text in JavaScript with {{ }} – use @js()');
             $this->assertDoesNotMatchRegularExpression('/\{!!\s*(__|trans|trans_choice|@lang)\(/', $content, $name.': a translation printed unescaped – use StrongTrans');
             preg_match_all('/\{!!\s*(.*?)\s*!!\}/s', $content, $m);
             foreach ($m[1] as $output) {

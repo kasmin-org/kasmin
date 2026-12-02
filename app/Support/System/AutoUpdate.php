@@ -15,7 +15,8 @@ use Throwable;
 
 /**
  * Automatic updates (UP03): a release is installed by the scheduler once it has been out for the configured number of
- * days (default 10), in the night (default 04:00, local time). Administrators get a notice two days before and one
+ * days (default 10), in the night (default 05:00 since 0.47.2, 04:00 before; local time). Right before it, the cron job asks
+ * GitHub for new releases (Releases::nightlySlot()). Administrators get a notice two days before and one
  * afterwards with the changes. If a newer release appears in between, the planned update is cancelled (with a notice)
  * and the waiting time starts again for the newer one – so a release that is corrected shortly after is skipped.
  */
@@ -121,7 +122,9 @@ class AutoUpdate
     /** @param  array<string, mixed>  $state */
     private function finish(array $state): string
     {
-        $env = app(EnvUpgrade::class)->apply(); // 0.47.1: also when the release has no migrations
+        // 0.47.1: also when the release has no migrations. Review after 0.47.1: the finish step that install() calls has
+        // changed .env already (keepReport()) – this run then finds nothing more, and the mail lacked what was changed.
+        $env = [...array_map('strval', (array) ($state['env_report'] ?? [])), ...app(EnvUpgrade::class)->apply()];
         if ($this->schema->status(fresh: true) === SchemaStatus::UpgradeRequired) {
             Artisan::call('kasmin:upgrade', ['--no-backup' => true]); // the backup was made before the files were replaced
         }
@@ -142,6 +145,23 @@ class AutoUpdate
         return 'done';
     }
 
+    /**
+     * What the finish step of an automatic update changed in .env (Updater::finish(), in the request that install() calls),
+     * kept for the mail of finish() in the next run of the cron job. Nothing while no automatic update is being installed.
+     *
+     * @param  list<string>  $lines
+     */
+    public static function keepReport(array $lines): void
+    {
+        Settings::flush();
+        $state = (array) json_decode((string) Settings::get(self::STATE), true);
+        if ($lines === [] || ($state['installing'] ?? null) === null) {
+            return;
+        }
+        $state['env_report'] = [...array_map('strval', (array) ($state['env_report'] ?? [])), ...$lines];
+        Settings::set(self::STATE, (string) json_encode($state));
+    }
+
     /** Section of the version in CHANGELOG.md, as simple HTML. */
     public static function changes(string $version): string
     {
@@ -159,10 +179,23 @@ class AutoUpdate
     /** @return array{0: int, 1: int} */
     private function time(): array
     {
-        $time = (string) Settings::get('auto_update_time');
-        [$hour, $minute] = preg_match('/^([01]\d|2[0-3]):([0-5]\d)$/', $time, $m) === 1 ? [(int) $m[1], (int) $m[2]] : [4, 0];
+        return self::timeOfDay();
+    }
 
-        return [$hour, $minute];
+    /**
+     * The time of the automatic update (settings, local time): hour and minute. The nightly check of GitHub runs a few
+     * minutes before it (Releases::nightlySlot(), 0.47.2). An invalid value counts as the default.
+     *
+     * @return array{0: int, 1: int}
+     */
+    public static function timeOfDay(): array
+    {
+        $pattern = '/^([01]\d|2[0-3]):([0-5]\d)$/';
+        if (preg_match($pattern, (string) Settings::get('auto_update_time'), $m) === 1 || preg_match($pattern, (string) Settings::DEFAULTS['auto_update_time'], $m) === 1) {
+            return [(int) $m[1], (int) $m[2]];
+        }
+
+        return [5, 0];
     }
 
     /** @param  array<string, string>  $values */

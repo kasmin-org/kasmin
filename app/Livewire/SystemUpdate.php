@@ -40,7 +40,7 @@ class SystemUpdate extends Component
         // "Check for updates": one request to GitHub (counted, at most once a minute), never while its limit is reached –
         // then the list of the last check (0.47.1).
         $releases = app(Releases::class);
-        $releases->check(manual: true);
+        $releases->check(Releases::BY_HAND);
         $state = $releases->checks();
         $this->notice = $state['limited_until'] !== null ? (string) __('system.github.limited', ['time' => self::time($state['limited_until'])]) : null;
         foreach ($releases->newer() as $i => $release) {

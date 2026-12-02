@@ -3,6 +3,7 @@
 namespace App\Support\System;
 
 use App\Support\Settings;
+use Illuminate\Contracts\Cache\LockTimeoutException;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Http;
@@ -11,12 +12,16 @@ use Throwable;
 /**
  * Kasmin releases from GitHub (SN03, UP01): the latest one, all newer ones to choose from, and what changes.
  *
- * Asking GitHub (0.47.1, confirmed design): GitHub answers at most 60 requests per hour from one IP address without a
- * login – and on shared hosting many installations of many customers leave through the same address. So only check()
- * asks GitHub, with one request for the whole list:
- * - the cron job at most once per hour (INTERVAL_MINUTES) – also after a failure, which before was asked again every
- *   minute by the automatic update;
- * - "Check for updates" on the update page and the update hook of a pipeline once more (manual), at most once a minute;
+ * Asking GitHub: GitHub answers at most 60 requests per hour from one IP address without a login – and on shared hosting
+ * many installations of many customers leave through the same address. So only check() asks GitHub, with one request for
+ * the whole list:
+ * - the cron job once a day (0.47.2, before once per hour): a few minutes before the time of the automatic update
+ *   (setting auto_update_time, 05:00 for new installations), with an offset of its own per installation (nightlySlot()),
+ *   so that the installations behind one address do not all ask in the same minute; right after it the automatic update
+ *   runs, if one is due. A check that failed is tried once more that day (RETRY_MINUTES later), then the next day. An
+ *   installation that never asked asks at the next run of the cron job;
+ * - "Check for updates" on the update page once more (BY_HAND), at most once a minute;
+ * - the update hook of a pipeline (BY_HOOK) always (0.47.2, review 0.47.1 / 8B): a release published a minute ago is found;
  * - never while the limit of GitHub is reached: its headers (X-RateLimit-Remaining, X-RateLimit-Reset) say until when.
  * Everything else – the system status, the automatic update, the update page, the notifications – reads the list of the
  * last successful check, stored in the database. Every request is counted (24 hours) for the system status.
@@ -34,10 +39,25 @@ class Releases
     /** Guzzle options for downloads: redirects (GitHub sends the files from another host) only to HTTPS addresses. */
     public const HTTPS_ONLY = ['allow_redirects' => ['max' => 5, 'protocols' => ['https'], 'strict' => true, 'referer' => false]];
 
-    /** How often the cron job asks GitHub (minutes) – also after a failure. */
-    public const INTERVAL_MINUTES = 60;
+    /** Who asks: the cron job (once a day), "Check for updates" (at most once a minute), the update hook (always). */
+    public const BY_CRON = 'cron';
 
-    /** A check by hand (update page, hook) asks at most this often (seconds). */
+    public const BY_HAND = 'hand';
+
+    public const BY_HOOK = 'hook';
+
+    /**
+     * The nightly check of the cron job starts this many minutes before the time of the automatic update, plus the offset
+     * of the installation (0 to SPREAD_MINUTES - 1): with 05:00 between 04:40 and 04:54.
+     */
+    public const LEAD_MINUTES = 20;
+
+    public const SPREAD_MINUTES = 15;
+
+    /** A nightly check that failed is tried once more this many minutes later (and not before a reached limit ends). */
+    public const RETRY_MINUTES = 60;
+
+    /** A check by hand (update page) asks at most this often (seconds). */
     public const MANUAL_SECONDS = 60;
 
     /** GitHub counts the requests of one hour: a reached limit never lasts longer (seconds). */
@@ -53,26 +73,46 @@ class Releases
     private const LISTED = 40;
 
     /**
-     * Asks GitHub for the releases, if it is time to: the cron job once per INTERVAL_MINUTES, by hand ($manual) once per
-     * MANUAL_SECONDS – and never before a reached limit ends. Returns whether GitHub was asked and answered.
+     * Asks GitHub for the releases, if it is time to: the cron job ($by BY_CRON) once a day before the automatic update
+     * (nextCheck()), by hand once per MANUAL_SECONDS, the update hook always – and never before a reached limit ends.
+     * Returns whether GitHub was asked and answered.
      */
-    public function check(bool $manual = false): bool
+    public function check(string $by = self::BY_CRON): bool
     {
         $lock = Cache::lock('kasmin.github_check', 30);
         if (! $lock->get()) {
-            return false; // another request asks right now
+            if ($by !== self::BY_HOOK) {
+                return false; // another request asks right now
+            }
+            try {
+                $lock->block(15); // a pipeline waits for the other request, then asks itself
+            } catch (LockTimeoutException) {
+                return false;
+            }
         }
         try {
             $state = $this->state();
             $now = now()->getTimestamp();
             $last = (int) ($state['at'] ?? 0);
             // A check stored in the future – the clock of the server was set back – is not waited for (review before 0.47.1).
-            if ($last <= $now && ((int) ($state['limited_until'] ?? 0) > $now || $last > $now - ($manual ? self::MANUAL_SECONDS : self::INTERVAL_MINUTES * 60))) {
+            $fromThePast = $last <= $now;
+            if ($fromThePast && (int) ($state['limited_until'] ?? 0) > $now) {
+                return false;
+            }
+            if ($fromThePast && match ($by) {
+                self::BY_HOOK => false,
+                self::BY_HAND => $last > $now - self::MANUAL_SECONDS,
+                default => $this->nextCheck($state, $now) > $now,
+            }) {
                 return false;
             }
             $requests = array_values(array_filter(array_map('intval', (array) ($state['requests'] ?? [])), fn (int $at) => $at > $now - 86400));
             $requests = array_slice([...$requests, $now], -500);
-            $state = ['at' => $now, 'ok' => false, 'error' => null, 'limited_until' => null, 'remaining' => null, 'requests' => $requests];
+            // The tries of the cron job for this night (nextCheck()); a check by hand or by the hook does not count as one.
+            $slot = $this->nightlySlot($now);
+            $tries = $by === self::BY_CRON ? ['slot' => $slot, 'tries' => ((int) ($state['slot'] ?? 0) === $slot ? (int) ($state['tries'] ?? 0) : 0) + 1]
+                : ['slot' => $state['slot'] ?? null, 'tries' => $state['tries'] ?? null];
+            $state = ['at' => $now, 'ok' => false, 'error' => null, 'limited_until' => null, 'remaining' => null, 'requests' => $requests] + $tries;
             $this->save($state); // counted before it is sent: a request that hangs or fails counts as well
             try {
                 $response = Http::timeout(10)->withHeaders(['User-Agent' => 'kasmin'])->acceptJson()
@@ -95,7 +135,15 @@ class Releases
 
                 return false;
             }
-            $list = collect((array) $response->json())->filter(fn ($r) => is_array($r) && ! ($r['draft'] ?? false) && ! ($r['prerelease'] ?? false) && preg_match('/^v\d+\.\d+\.\d+$/', (string) ($r['tag_name'] ?? '')) === 1)
+            // Review after 0.47.1: a 200 that is no list (a proxy of the hoster, a captive portal, "{}") would have stored an
+            // empty list as a good answer – no versions offered, no automatic update. The last list stays.
+            $json = $response->json();
+            if (! is_array(json_decode($response->body())) || ! is_array($json)) { // a JSON array; "{}" is an object
+                $this->save(['error' => 'invalid answer'] + $state);
+
+                return false;
+            }
+            $list = collect($json)->filter(fn ($r) => is_array($r) && ! ($r['draft'] ?? false) && ! ($r['prerelease'] ?? false) && preg_match('/^v\d+\.\d+\.\d+$/', (string) ($r['tag_name'] ?? '')) === 1)
                 ->map(fn (array $r) => self::present($r))->values()->all();
             Settings::set(self::LIST, (string) json_encode($list));
             $this->save(['ok' => true] + $state);
@@ -104,6 +152,61 @@ class Releases
         } finally {
             $lock->release();
         }
+    }
+
+    /**
+     * When the cron job asks next (0.47.2): at once when it never asked (or the last check lies in the future: the clock was
+     * set back); otherwise once per night at nightlySlot() – unless a check since then was answered –, a failed nightly
+     * check once more RETRY_MINUTES later, and never before a reached limit ends.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    private function nextCheck(array $state, int $now): int
+    {
+        $last = isset($state['at']) ? (int) $state['at'] : null;
+        if ($last === null || $last > $now) {
+            return $now;
+        }
+        $slot = $this->nightlySlot($now);
+        $tries = (int) ($state['slot'] ?? 0) === $slot ? (int) ($state['tries'] ?? 0) : 0;
+        $answered = (bool) ($state['ok'] ?? false) && $last >= $slot;
+        $next = match (true) {
+            ! $answered && $tries === 0 => $now,
+            ! $answered && $tries === 1 => $last + self::RETRY_MINUTES * 60,
+            default => $this->nightlySlot($now, after: true),
+        };
+
+        return max($next, (int) ($state['limited_until'] ?? 0), $now);
+    }
+
+    /**
+     * The time of the nightly check (a timestamp): the time of the automatic update (AutoUpdate::timeOfDay(), local time)
+     * minus LEAD_MINUTES plus the offset of this installation – the last one up to $now, or with $after the first one after
+     * it. The offset (0 to SPREAD_MINUTES - 1 minutes) comes from the key of the installation, so it stays the same and
+     * differs between installations: those behind one IP address do not all ask GitHub in the same minute.
+     */
+    public function nightlySlot(int $now, bool $after = false): int
+    {
+        [$hour, $minute] = AutoUpdate::timeOfDay();
+        $zone = (string) config('app.timezone');
+        $offset = self::LEAD_MINUTES - self::offsetMinutes();
+        $day = Carbon::createFromTimestamp($now, $zone)->startOfDay();
+        $last = null;
+        foreach ([-1, 0, 1, 2] as $days) { // yesterday's slot is always before $now, the one in two days always after it
+            $slot = $day->copy()->addDays($days)->setTime($hour, $minute)->subMinutes($offset)->getTimestamp();
+            if ($slot > $now) {
+                return $after ? $slot : (int) $last;
+            }
+            $last = $slot;
+        }
+
+        return (int) $last;
+    }
+
+    /** The offset of this installation (minutes): the same on every call, different for another key. */
+    public static function offsetMinutes(): int
+    {
+        return (int) (hexdec(substr(hash_hmac('sha256', 'kasmin-release-check', (string) config('app.key').'|'.config('app.url')), 0, 8)) % self::SPREAD_MINUTES);
     }
 
     /**
@@ -117,13 +220,12 @@ class Releases
         $now = now()->getTimestamp();
         $at = isset($state['at']) ? (int) $state['at'] : null;
         $limited = (int) ($state['limited_until'] ?? 0) > $now ? (int) $state['limited_until'] : null;
-        $next = max($limited ?? 0, $at === null ? $now : $at + self::INTERVAL_MINUTES * 60);
 
         return [
             'at' => $at === null ? null : Carbon::createFromTimestamp($at), 'ok' => (bool) ($state['ok'] ?? false), 'error' => isset($state['error']) ? (string) $state['error'] : null,
             'limited_until' => $limited === null ? null : Carbon::createFromTimestamp($limited), 'remaining' => isset($state['remaining']) ? (int) $state['remaining'] : null,
             'requests' => count(array_filter(array_map('intval', (array) ($state['requests'] ?? [])), fn (int $t) => $t > $now - 86400)),
-            'next' => Carbon::createFromTimestamp(max($next, $now)),
+            'next' => Carbon::createFromTimestamp($this->nextCheck($state, $now)),
         ];
     }
 

@@ -100,8 +100,8 @@ Jeder Aufruf führt den Scheduler einmal aus. Er sieht auf die Uhr und startet, 
 | lange Aufgaben in Blöcken (`kasmin:continue`: Importe, Nummern, Briefe-PDFs; löscht Briefe-PDFs nach 24 Stunden) | bei jedem Aufruf, höchstens 20 Sekunden (mindestens ein Block) |
 | Veranstaltungen: Status (Anmeldung öffnet, schließt, endet) | bei jedem Aufruf |
 | Webhooks | bei jedem Aufruf |
-| GitHub nach neuen Versionen fragen (eine Abfrage; nie, solange das Limit von GitHub erreicht ist, [warum](upgrading.md#nach-neuen-versionen-fragen-seit-0471)) | höchstens stündlich, auch nach einem Fehlschlag (seit 0.47.1) |
-| automatisches Update (wenn eingeschaltet) | bei jedem Aufruf, wenn eines fällig ist |
+| GitHub nach neuen Versionen fragen (eine Abfrage; nie, solange das Limit von GitHub erreicht ist, [warum](upgrading.md#nach-neuen-versionen-fragen-seit-0471)) | täglich, wenige Minuten vor der Uhrzeit des automatischen Updates (bei neuen Installationen 05:00: zwischen 4:40 und 4:54, je Installation fest); ein Fehlschlag eine Stunde später noch einmal (seit 0.47.2; in 0.47.1 stündlich) |
+| automatisches Update (wenn eingeschaltet) | bei jedem Aufruf, wenn eines fällig ist (ab seiner Uhrzeit – gleich nach der Prüfung bei GitHub) |
 | Mails abholen (Antworten, Rückläufer) | alle 5 Minuten |
 | Systemprüfung (PHP, die gespeicherte Versionsliste, Cronjob) | stündlich |
 | Gruppen mit Regeln, Automatisierungen | stündlich |
@@ -191,7 +191,7 @@ absenden, solange das eingeschaltet ist.
 | Was | Wofür |
 |---|---|
 | PHP 8.3 oder neuer (8.3–8.6) | die unterstützten Versionen stehen im README |
-| **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen-seit-0462)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt eine Warnung im Systemstatus |
+| **MariaDB 10.11** oder **MySQL 8.4** oder neuer ([warum](#datenbank-versionen-seit-0462)) | die Daten. Die Installer lehnen einen älteren Server ab; eine bestehende Installation bekommt einen roten Fehler und eine Benachrichtigung im Systemstatus |
 | MariaDB oder MySQL mit der Speicher-Engine **InnoDB** | die Daten. InnoDB ist der Standard beider; Kasmin braucht seine Transaktionen, Zeilensperren und Fremdschlüssel. Die Installer lehnen einen Server ohne InnoDB ab, und der Systemstatus meldet Tabellen, die nicht InnoDB sind (siehe [System → InnoDB](system.md#innodb-die-speicher-engine-der-tabellen)) |
 | **128 MB** Speicher für PHP (`memory_limit`), **256 MB empfohlen** | genug für alle Seiten und jeden schweren Vorgang (siehe [oben](#warum-128-mb-und-30-sekunden-reichen)). Nur große PDFs (eine Lagermappe für mehr als etwa 60 Personen) brauchen mehr; Kasmin verlangt dann für diese eine Anfrage 256 MB, was die meisten Hoster erlauben. Eine `.user.ini` ist nicht nötig. |
 | **30 Sekunden** je Anfrage (`max_execution_time`) | lange Aufgaben arbeiten in Blöcken zu 20 Sekunden ([oben](#lange-aufgaben-arbeiten-in-blöcken)) |
@@ -242,7 +242,7 @@ Zeichen). Das Token wird als `Authorization: Bearer <token>` gesendet; Dienste, 
 |---|---|
 | `POST /system/hooks/upgrade` | Führt das Upgrade aus (`kasmin:upgrade`, mit Datensicherung) – rufen Sie ihn auf, nachdem Sie eine neue Version hochgeladen haben |
 | `GET or POST /system/cron` | Führt den Scheduler einmal aus (Mail-Warteschlange, Automatisierungen, Erinnerungen, lange Aufgaben in Blöcken) – rufen Sie ihn alle 5 Minuten oder jede Minute über die Cronjob-Funktion des Hostings auf ([Der Cronjob](#der-cronjob-erforderlich)) |
-| `POST /system/hooks/update` | Die Installation aktualisiert sich selbst, wie *Aktualisieren* auf der Systemseite: lädt die Version herunter und prüft sie, sichert, ersetzt die Dateien. `version=1.2.3` nennt die Version, ohne Angabe die neueste; dafür fragt er GitHub einmal mehr nach der Liste (gezählt, höchstens einmal pro Minute, nicht solange das Limit von GitHub erreicht ist). Die Antwort (JSON) enthält `finish`: Rufen Sie diese Adresse als Nächstes auf, sie aktualisiert die Datenbank mit den neuen Dateien. `updated: false` heißt, es gab nichts Neueres. Nicht in Docker. |
+| `POST /system/hooks/update` | Die Installation aktualisiert sich selbst, wie *Aktualisieren* auf der Systemseite: lädt die Version herunter und prüft sie, sichert, ersetzt die Dateien. `version=1.2.3` nennt die Version, ohne Angabe die neueste; dafür fragt er GitHub immer nach der Liste (gezählt; seit 0.47.2 bei jedem Aufruf, vorher höchstens einmal pro Minute – eine vor einer Minute veröffentlichte Version wird gefunden), nicht solange das Limit von GitHub erreicht ist: dann gilt die Liste der letzten Prüfung, und die Antwort sagt das in `github`. Die Antwort (JSON) enthält `finish`: Rufen Sie diese Adresse als Nächstes auf, sie aktualisiert die Datenbank mit den neuen Dateien. `updated: false` heißt, es gab nichts Neueres. Nicht in Docker. |
 | `POST /system/hooks/demo` | Nur Demo-Instanzen (`APP_ENV=demo`): installiert Kasmin mit erfundenen Demodaten, wenn die Datenbank leer ist |
 
 Verwenden Sie nur HTTPS. Ein falsches oder fehlendes Token ergibt die Antwort „404 Not Found“. So lassen sich die Hooks nicht entdecken.
@@ -269,8 +269,11 @@ Was Kasmin dagegen tut:
   Definition jeder Spalte und ändert nur die, die es brauchen; auf einem gesunden Server ändert es nichts).
 - **Eine neue Installation** auf einem älteren Server wird mit einer klaren Meldung abgelehnt: vom Setup-Skript
   `kasmin-setup.php`, von `/install` und von `php artisan kasmin:install`; `php artisan kasmin:requirements` scheitert.
-- **Eine bestehende Installation** auf einem älteren Server läuft weiter. Der Systemstatus zeigt eine **Warnung**
-  *Version des Datenbankservers* mit der Meldung unten. Bitten Sie Ihr Hosting, die Datenbank auf
+- **Eine bestehende Installation** auf einem älteren Server läuft weiter. Der Systemstatus zeigt einen roten **Fehler**
+  *Version des Datenbankservers* mit der Meldung unten (seit 0.47.2; vorher eine gelbe Warnung – aber ein solcher Server
+  bekommt keine Sicherheitsupdates, und Kasmin dort auch nicht mehr, siehe unten), und die Administrator:innen bekommen eine
+  **Systembenachrichtigung** mit demselben Text: an der Glocke und einmal per Mail. Sie erledigt sich von selbst bei der
+  nächsten stündlichen Prüfung, nachdem die Datenbank auf einen neueren Server umgezogen ist. Bitten Sie Ihr Hosting, die Datenbank auf
   einen neueren Server zu verschieben (die meisten bieten MariaDB 10.11 oder 11.x); eine Sicherung von Kasmin lässt sich
   dort wiederherstellen ([Aktualisieren → Sicherung wiederherstellen](upgrading.md)).
   **Updates halten dort an:** Das Selbst-Update prüft den Datenbankserver, den eine neuere Version braucht (ihre
@@ -281,7 +284,7 @@ Was Kasmin dagegen tut:
 
 **Die Meldung für das Hosting (seit 0.47.1).** Lösen kann das nur das Hosting, deshalb sagt Kasmin es so, dass Sie es
 unverändert weiterleiten können – die Update-Seite zeigt es in einem roten Kasten statt des Knopfs *Jetzt auf … aktualisieren*
-(gut für einen Screenshot), der Systemstatus zeigt denselben Text, und ein abgelehntes automatisches Update mailt ihn an die
+(gut für einen Screenshot), der Systemstatus und die Systembenachrichtigung (seit 0.47.2) zeigen denselben Text, und ein abgelehntes automatisches Update mailt ihn an die
 Administrator:innen:
 
 ```text

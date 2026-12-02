@@ -54,6 +54,7 @@ return [
     ],
     'auto_update' => [
         'title' => 'Automatische Updates', 'enabled' => 'Neue Versionen automatisch installieren', 'days' => 'Tage nach der Veröffentlichung', 'time' => 'Uhrzeit',
+        'time_hint' => 'Wenige Minuten davor fragt Kasmin einmal täglich bei GitHub nach neuen Versionen – auch wenn automatische Updates ausgeschaltet sind.',
         'hint' => 'Eine neue Version wird in der Nacht installiert, sobald sie so viele Tage veröffentlicht ist. Administratorinnen und Administratoren werden zwei Tage vorher und danach informiert. Erscheint dazwischen eine neuere Version, beginnt die Wartezeit von vorne; eine Version, die kurz darauf korrigiert wird, wird so übersprungen. Braucht den Cronjob.',
         'notice_subject' => 'Update auf :version am :date', 'notice' => 'Kasmin :version wird am :date automatisch installiert. Vorher wird eine Sicherung erstellt. Sie müssen nichts tun; Sie können auch früher aktualisieren oder automatische Updates in den Einstellungen ausschalten. Änderungen: :url',
         'cancelled_subject' => 'Update auf :old abgesagt', 'cancelled' => 'Das angekündigte Update auf Kasmin :old ist abgesagt, weil die neuere Version :new veröffentlicht wurde. Die Wartezeit beginnt von vorne: :new ist für :date geplant.',
@@ -115,7 +116,8 @@ return [
         'level' => 'Das Protokoll schreibt auch Informationen und Debug-Meldungen (LOG_LEVEL). Setzen Sie LOG_LEVEL=warning in der Datei .env: nur Warnungen und Fehler.',
     ],
     // 0.47.1 (Review 0.46.2 / 1B, 3B): was ein Update selbst in der .env ändert – im Bericht des Updates.
-    // 0.47.1: die Abfragen neuer Versionen bei GitHub (höchstens eine pro Stunde durch den Cronjob).
+    // 0.47.1: die Abfragen neuer Versionen bei GitHub; 0.47.2: durch den Cronjob einmal täglich, kurz vor der Uhrzeit der
+    // automatischen Updates.
     'github' => [
         'label' => 'Update-Prüfung (GitHub)',
         'limited' => 'GitHub-Limit erreicht (gemeinsame IP-Adresse des Hosters), nächste Prüfung um :time.',
@@ -125,6 +127,7 @@ return [
         'requests' => '{0} Keine Abfrage in den letzten 24 Stunden.|{1} 1 Abfrage in den letzten 24 Stunden.|[2,*] :count Abfragen in den letzten 24 Stunden.',
         'remaining' => 'GitHub erlaubt von dieser Adresse in dieser Stunde noch :count.',
         'next' => 'Nächste Prüfung um :time.',
+        'next_daily' => 'Nächste Prüfung um :time (einmal täglich, kurz vor der Uhrzeit der automatischen Updates :update).',
         'limit_short' => 'GitHub-Limit erreicht',
     ],
     'env_upgrade' => [
@@ -134,6 +137,7 @@ return [
     ],
     'database_version' => [
         'label' => 'Version des Datenbankservers',
+        'notification_title' => 'Der Datenbankserver ist zu alt',
         'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet; das Selbst-Update installiert eine neuere Version erst, wenn der Server neu genug ist. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
         'update_title' => 'Das Update ist nicht möglich: Der Datenbankserver ist zu alt',
         'too_old' => 'Der Datenbankserver ist für neue Versionen von Kasmin zu alt. Datenbankserver: :server. Nötig: mindestens MariaDB :mariadb oder MySQL :mysql.',

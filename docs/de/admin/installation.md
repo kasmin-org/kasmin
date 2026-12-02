@@ -31,7 +31,8 @@ keine Bedingung.
 2. Laden Sie `installer/kasmin-setup.php` aus dem Repository herunter und laden Sie die Datei auf Ihren Webspace hoch.
 3. Öffnen Sie sie im Browser. Sie fragt nach einem **Zugangscode**, den sie in die Datei `kasmin-setup-code.php` neben dem
    Skript geschrieben hat: Lesen Sie ihn über FTP oder den Dateimanager Ihres Hostings. So kann nur installieren, wer
-   Zugriff auf den Webspace hat. Siehe [Der Zugangscode](#der-zugangscode-des-setup-skripts) unten.
+   Zugriff auf den Webspace hat. Siehe [Der Zugangscode](#der-zugangscode-des-setup-skripts) unten. Erst nach dem richtigen
+   Code lädt die Seite die Versionen von GitHub (seit 0.47.2); der Code öffnet die Seite in Ihrem Browser für 30 Minuten.
 4. Wählen Sie eine Version (die letzten 10 Versionen werden mit Datum und Änderungen angeführt) – oder, nur zum Testen, haken Sie den
    *Entwicklungsmodus* an und wählen Sie die Entwicklungsversion eines Branches (seit 0.47 hat nur `develop` eine).
 5. Geben Sie das Zielverzeichnis und die Daten der Datenbank ein. Das Skript prüft die Datenbank (InnoDB, **MariaDB 10.11
@@ -39,6 +40,12 @@ keine Bedingung.
    herunter, **prüft seine SHA-256-Prüfsumme** (ein Paket ohne Prüfsumme wird nie installiert), entpackt es und schreibt
    die Konfigurationsdatei `.env`. Am Ende zeigt es eine Adresse wie `https://lager.example.org/install?token=3f9c…` –
    **notieren Sie sie**: Sie enthält das [Einmal-Token](#das-einmal-token-von-install) des nächsten Schritts.
+   In den Daten der Datenbank ist jedes Zeichen erlaubt (ein Passwort wie `a\b$c"d#e` wird so geschrieben, dass Kasmin es
+   genau so zurückliest) – außer dem, was Kasmin aus `.env` anders lesen würde: Zeilenumbrüche und andere Steuerzeichen,
+   die Wörter `true`, `false`, `empty` und `null` (auch in Klammern, in beliebiger Schreibung) und ein Wert in passenden
+   Anführungszeichen (`'geheim'`). Das Skript lehnt sie ab, bevor es sich mit der Datenbank verbindet (seit 0.47.2; vorher
+   bestand die Datenbankprüfung, und Kasmin konnte sich danach nicht verbinden – Fehler 500): Wählen Sie ein anderes
+   Passwort bzw. einen anderen Benutzernamen.
 6. Richten Sie das Wurzelverzeichnis Ihrer Domain auf den Ordner `public` im Zielverzeichnis (siehe
    [Hosting → Der Ordner der Domain](hosting.md#der-ordner-der-domain-public), falls Ihr Hosting das nicht kann) und
    öffnen Sie die Adresse mit dem Token:
@@ -91,7 +98,9 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   andere Adresse                  nicht gebremst durch die falschen Codes von 203.0.113.9
   ```
 
-- Ein neuer Code: Löschen Sie `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen.
+- Ein neuer Code: Löschen Sie `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen. Seiten,
+  die mit dem alten Code geöffnet wurden, fragen dann ebenfalls wieder nach dem Code (seit 0.47.2; vorher blieben sie bis zu
+  30 Minuten offen) – so sperren Sie einen Code aus, den jemand anderer gesehen hat.
 - Ältere Versionen schrieben den Code in `kasmin-setup-code.txt`, eine Datei, die der Webserver jeder Person auslieferte,
   die danach fragte. Das Skript löscht eine solche Datei, wenn es startet.
 - *Dieses Setup-Skript danach löschen* (standardmäßig angehakt) löscht das Skript und die Code-Datei, sobald Kasmin
@@ -100,11 +109,24 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
 **Die Release-Liste und das Limit von GitHub (seit 0.47.1).** Das Skript liest die Liste der Versionen von GitHub. GitHub
 beantwortet ohne Anmeldung höchstens **60 Abfragen pro Stunde von einer IP-Adresse** – und bei Shared Hosting gehen viele
 Kundinnen und Kunden über dieselbe Adresse hinaus, das Limit können also andere aufbrauchen. Das Skript fragt GitHub deshalb
-höchstens **einmal je Aufruf** der Seite und merkt sich die Liste **10 Minuten** in der PHP-Sitzung Ihres Browsers (nicht in
+**erst nach dem richtigen Zugangscode** (seit 0.47.2 – vorher fragte jeder Aufruf der Seite, auch der einer fremden Person,
+die nur ihre Adresse kannte), höchstens **einmal je Aufruf** der Seite und merkt sich die Liste **10 Minuten** in der PHP-Sitzung Ihres Browsers (nicht in
 einer Datei: dort kann sie niemand sonst ändern); Neuladen, Sprachwechsel oder Installieren in dieser Zeit fragen niemanden.
 Ist das Limit erreicht, sagt die Seite das mit der Uhrzeit, zu der es endet, z. B. *GitHub erlaubt wieder Abfragen um 14:37
 (13:37 UTC), in etwa 23 Minuten; laden Sie die Seite dann neu* – und sie fragt vorher nicht noch einmal. Die Kommandozeile
 fragt einmal je Lauf.
+
+```text
+Aufruf der Seite                    Zugangscode              GitHub
+────────────────────────────────    ─────────────────────    ─────────────────────────────────────
+jemand öffnet die Seite         →   Formular für den Code →  nicht gefragt
+falscher Code                   →   Antwort nach 2 s      →  nicht gefragt (Wartezeit wächst, s. o.)
+richtiger Code                  →   Seite 30 Min. offen   →  einmal gefragt, Liste 10 Min. gemerkt
+Neuladen / Sprache / Installieren → noch offen            →  Liste der Sitzung (oder nach 10 Min.
+                                                             erneut gefragt)
+nach 30 Minuten                 →   Code erneut           →  –
+neuer Code (Datei gelöscht)     →   Code erneut           →  –
+```
 
 Warum: Der Code ist der einzige Schutz des Skripts. Mit ihm könnte eine fremde Person Kasmin in einen Ordner Ihres
 Webspace entpacken, mit **ihrer eigenen** Datenbank – eine Installation, die sie steuert, unter der Adresse Ihrer

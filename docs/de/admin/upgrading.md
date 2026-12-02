@@ -28,6 +28,12 @@ Jede andere Zeile bleibt, wie sie ist. Ab dann wird GitHub höchstens einmal pro
 ([unten](#nach-neuen-versionen-fragen-seit-0471)); direkt nach dem Update ist die Versionsliste leer, bis der Cronjob einmal
 gefragt hat (innerhalb einer Minute).
 
+**Upgrade auf 0.47.2.** Nichts zu tun. Der Cronjob fragt GitHub **einmal täglich** statt stündlich nach neuen Versionen,
+wenige Minuten vor der Uhrzeit des automatischen Updates ([unten](#nach-neuen-versionen-fragen-seit-0471)). Diese Uhrzeit ist
+für **neue Installationen jetzt 05:00**; eine bestehende Installation behält ihre Uhrzeit (04:00, außer Sie haben eine andere
+gewählt) – ändern lässt sie sich unter *Globale Einstellungen → Automatische Updates*. Ein alter Datenbankserver ist jetzt ein
+roter Fehler mit Benachrichtigung ([Hosting → Datenbank-Versionen](hosting.md#datenbank-versionen-seit-0462)).
+
 **Upgrade auf 0.46.2: Sicherheits-Patch.** Im Browser ist außer *Jetzt aktualisieren* nichts zu tun. Was sich für eine
 bestehende Installation ändert:
 
@@ -57,8 +63,10 @@ einem Update neu zu starten, falls Fehler auftreten.
 ## Automatische Updates
 
 *Administration → Globale Einstellungen → Automatische Updates* (Administratorinnen und Administratoren, nicht in Docker; **standardmäßig ein**, kann abgeschaltet werden): Eine neue Version wird vom
-Cronjob installiert, sobald sie die eingestellte Zahl von Tagen veröffentlicht ist (Voreinstellung 10), zur eingestellten Uhrzeit (Voreinstellung 04:00, in der Zeitzone
-der Einstellungen). Zuerst wird eine Sicherung der Datenbank und der Programmdateien erstellt.
+Cronjob installiert, sobald sie die eingestellte Zahl von Tagen veröffentlicht ist (Voreinstellung 10), zur eingestellten Uhrzeit (Voreinstellung **05:00** für
+Installationen seit 0.47.2, vorher 04:00; in der Zeitzone der Einstellungen). Wenige Minuten vor dieser Uhrzeit fragt der
+Cronjob GitHub nach neuen Versionen (einmal täglich, auch wenn automatische Updates ausgeschaltet sind – die Benachrichtigung
+über eine neue Version braucht das ebenso). Zuerst wird eine Sicherung der Datenbank und der Programmdateien erstellt.
 
 - Zwei Tage davor bekommen alle Administratorinnen und Administratoren einen Hinweis mit dem Datum.
 - Erscheint dazwischen eine neuere Version, wird das geplante Update abgesagt, die Administratorinnen und Administratoren werden informiert, und die Wartezeit beginnt
@@ -73,8 +81,13 @@ Abfragen pro Stunde von einer IP-Adresse** – und bei Shared Hosting gehen die 
 dieselbe Adresse hinaus, die anderen verbrauchen also dieselben 60. Bis 0.47.0 wurde eine fehlgeschlagene Abfrage nicht
 gemerkt: War das Limit erreicht, fragte jeder Lauf des Cronjobs wieder, jede Minute, und das Limit erholte sich nie. Jetzt:
 
-- **Der Cronjob fragt höchstens einmal pro Stunde** – eine Abfrage für die ganze Liste, auch nach einem Fehlschlag (keine
-  Antwort, ein Fehler von GitHub). Systemstatus, Update-Seite, automatisches Update und Benachrichtigungen lesen nur die Liste
+- **Der Cronjob fragt einmal täglich** (seit 0.47.2; in 0.47.1 höchstens einmal pro Stunde) – eine Abfrage für die ganze
+  Liste, **wenige Minuten vor der Uhrzeit des automatischen Updates** (siehe unten), damit das automatische Update gleich
+  danach mit einer frischen Liste arbeitet. Ein Fehlschlag (keine Antwort, ein Fehler von GitHub, ein erreichtes Limit, eine Antwort, die keine
+  Liste von Versionen ist – z. B. die Anmeldeseite eines Proxys; die letzte Liste bleibt dann) wird
+  **am selben Tag noch einmal** versucht, eine Stunde später (oder wenn das Limit von GitHub endet, falls das später ist);
+  danach erst wieder in der nächsten Nacht. Eine Installation, die noch nie gefragt hat (gerade installiert oder gerade von
+  vor 0.47.1 aktualisiert), fragt beim nächsten Lauf des Cronjobs. Systemstatus, Update-Seite, automatisches Update und Benachrichtigungen lesen nur die Liste
   der letzten erfolgreichen Prüfung, die in der Datenbank steht; das Öffnen einer Seite fragt GitHub nie.
 - **Die Limit-Angaben von GitHub werden gelesen** (`X-RateLimit-Remaining`, `X-RateLimit-Reset`). Ist keine Abfrage mehr
   übrig, fragt niemand vor der Uhrzeit, die GitHub nennt – nicht der Cronjob, nicht *Auf Aktualisierung prüfen*, nicht der
@@ -84,22 +97,42 @@ gemerkt: War das Limit erreicht, fragte jeder Lauf des Cronjobs wieder, jede Min
 - **Jede Abfrage wird gezählt**, 24 Stunden lang. Der Systemstatus zeigt die Zahl, wie viele Abfragen GitHub noch erlaubt und
   wann die nächste Prüfung ist; ist das Limit erreicht, eine **Warnung** *GitHub-Limit erreicht (gemeinsame IP-Adresse des
   Hosters), nächste Prüfung um 15:10*.
-- ***Auf Aktualisierung prüfen*** auf der Update-Seite und der Update-Hook (`POST /system/hooks/update`) fragen einmal mehr –
-  eine Abfrage, gezählt, höchstens einmal pro Minute (ein Doppelklick fragt einmal), nie, solange das Limit erreicht ist; die
-  Seite sagt das dann und zeigt die Versionen der letzten Prüfung.
+- ***Auf Aktualisierung prüfen*** auf der Update-Seite fragt einmal mehr – eine Abfrage, gezählt, höchstens einmal pro Minute
+  (ein Doppelklick fragt einmal), nie, solange das Limit erreicht ist; die Seite sagt das dann und zeigt die Versionen der
+  letzten Prüfung. Eine beantwortete Prüfung von Hand **nach** der Zeit der nächtlichen Prüfung zählt als Prüfung dieser
+  Nacht (eine fehlgeschlagene nächtliche Prüfung wird dann nicht wiederholt); eine **davor** nicht: Der Cronjob fragt
+  trotzdem zu seiner Zeit, z. B. um 04:47 nach einer Prüfung von Hand um 23:00 – das automatische Update bekommt die
+  frischeste Liste.
+- **Der Update-Hook** (`POST /system/hooks/update`, für Pipelines) **fragt immer** (seit 0.47.2; vorher höchstens einmal pro
+  Minute) – eine Abfrage, gezählt –, damit eine vor einer Minute veröffentlichte Version gefunden wird, auch wenn der Cronjob
+  kurz davor gefragt hat. Nur ein erreichtes Limit von GitHub hält ihn auf; dann nimmt er die Liste der letzten Prüfung, und
+  seine Antwort sagt das (`"github": "GitHub rate limit reached until …"`).
+
+**Wann genau (seit 0.47.2).** Die nächtliche Prüfung beginnt **20 Minuten vor der Uhrzeit des automatischen Updates, plus
+einem Versatz von 0 bis 14 Minuten**, der für jede Installation fest ist (er wird aus dem Schlüssel der Installation
+berechnet, ändert sich also nie und ist von Installation zu Installation verschieden). Mit der Voreinstellung 05:00 fragt
+eine Installation zwischen 04:40 und 04:54 – immer in derselben Minute, z. B. 04:47 –, und der Cronjob (alle 5 Minuten) tut es
+bei seinem ersten Lauf ab dieser Minute. So fragen die Installationen vieler Kundinnen und Kunden hinter derselben Adresse
+eines Hostings GitHub nicht alle in derselben Minute. Ändern Sie die Uhrzeit des automatischen Updates, wandert die Prüfung
+mit (22:30 → zwischen 22:10 und 22:24). Sie läuft auch, wenn automatische Updates ausgeschaltet sind: Systemstatus und
+Benachrichtigung über eine neue Version brauchen die Liste ebenso.
 
 ```text
-          12:00        13:00        14:00  14:10        15:10        16:10
-Cronjob     fragt ─ 1 h ─► fragt ─ 1 h ─► fragt    ✗ Limit 0 ───────► fragt ─ 1 h ─► …
-            200          500 (gemerkt) 200     (403, Reset 14:52)
-Seite       liest die gespeicherte Liste – fragt nie
-„Prüfen“                                 fragt (gezählt, ≥ 1 Min. Abstand; nicht während des Limits)
+               04:47               05:00                          nächster Tag 04:47
+Cronjob        fragt GitHub ──────► automatisches Update (wenn fällig) ── … ──► fragt GitHub …
+               │ fehlgeschlagen?
+               └──► 05:47 noch einmal ──► (wieder nicht: nächste Nacht)
+Seite          liest die gespeicherte Liste – fragt nie
+„Prüfen“       fragt (gezählt, ≥ 1 Min. Abstand; nicht während des Limits)
+Update-Hook    fragt (gezählt, bei jedem Aufruf; nicht während des Limits)
 ```
 
-Beispiel: Ein Hosting, dessen Adresse sich 200 Websites teilen, 30 davon mit Kasmin – jede fragt 24-mal am Tag, 720 Abfragen
-in 24 Stunden, etwa 30 pro Stunde: deutlich unter den 60. Vor 0.47.1 fragte eine einzige Installation nach dem ersten
-Fehlschlag bis zu 60-mal pro Stunde. Das automatische Update wartet nicht auf eine Prüfung: Es installiert die neueste Version
-der letzten erfolgreichen Prüfung, sobald ihre Tage um sind.
+Beispiel: Ein Hosting, dessen Adresse sich 200 Websites teilen, 30 davon mit Kasmin – jede fragt einmal am Tag, 30 Abfragen in
+24 Stunden (höchstens 60 mit je einer Wiederholung), verteilt auf 15 Minuten: weit unter den 60 pro Stunde. Mit 0.47.1 waren es
+720 Abfragen am Tag, vor 0.47.1 fragte eine einzige Installation nach dem ersten Fehlschlag bis zu 60-mal pro Stunde. Das
+automatische Update wartet nicht auf eine Prüfung: Es installiert die neueste Version der letzten erfolgreichen Prüfung, sobald
+ihre Tage um sind. Eine neue Version ist deshalb spätestens in der Nacht nach ihrer Veröffentlichung bekannt (oder sofort mit
+*Auf Aktualisierung prüfen*).
 
 ## Warum Kasmin nach einem Zurück auf eine ältere Version nicht startet
 

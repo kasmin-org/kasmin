@@ -122,6 +122,36 @@ class EnvUpgradeTest extends TestCase
         $this->assertStringContainsString('File .env: LOG_STACK changed from single to daily', (string) $mail->text);
     }
 
+    public function test_the_mail_of_the_automatic_update_names_what_its_finish_step_changed(): void
+    {
+        // Review after 0.47.1: the automatic update calls the finish step itself (a request nobody sees), which changes .env;
+        // the next run of the cron job found nothing more to change, so the mail never said what was changed.
+        app(Defaults::class)->install('en');
+        $admin = Person::factory()->create(['locale' => 'en']);
+        $admin->roleAssignments()->create(['role_id' => Role::query()->where('key', 'administrator')->value('id')]);
+        self::loginAddress($admin->id, 'admin@example.org');
+        file_put_contents($this->dir.'/.env', "LOG_STACK=single\nLOG_LEVEL=debug\nKASMIN_INSTALL_TOKEN=abc\n");
+        Settings::set(AutoUpdate::STATE, (string) json_encode(['installing' => (string) config('kasmin.version'), 'from' => '0.0.1']));
+        $token = Str::random(48);
+        File::put(storage_path('framework/kasmin-update.json'), (string) json_encode(['token' => hash('sha256', $token), 'expires' => now()->addMinutes(5)->timestamp, 'version' => '9.9.9']));
+        Opcache::$resetUsing = fn () => true;
+        $this->get('/system/update/finish?token='.$token)->assertOk()->assertSee('LOG_STACK changed from single to daily');
+        $this->assertSame("LOG_STACK=daily\nLOG_LEVEL=warning\n", $this->env());
+
+        $this->assertSame('done', app(AutoUpdate::class)->tick());
+        $mail = OutgoingMail::query()->latest('id')->firstOrFail();
+        foreach (['File .env: LOG_STACK changed from single to daily', 'LOG_LEVEL changed from debug to warning', 'KASMIN_INSTALL_TOKEN removed'] as $line) {
+            $this->assertStringContainsString($line, (string) $mail->text);
+        }
+        $this->assertSame([], app(AutoUpdate::class)->state(), 'the report goes with the state');
+
+        // An update by hand (no automatic update being installed) keeps nothing for a later mail.
+        file_put_contents($this->dir.'/.env', "LOG_STACK=single\n");
+        File::put(storage_path('framework/kasmin-update.json'), (string) json_encode(['token' => hash('sha256', $token), 'expires' => now()->addMinutes(5)->timestamp, 'version' => '9.9.9']));
+        $this->get('/system/update/finish?token='.$token)->assertOk();
+        $this->assertSame([], app(AutoUpdate::class)->state());
+    }
+
     public function test_a_file_that_cannot_be_written_is_reported_and_left_alone(): void
     {
         if (function_exists('posix_geteuid') && posix_geteuid() === 0) {

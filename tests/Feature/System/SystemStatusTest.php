@@ -53,20 +53,28 @@ class SystemStatusTest extends TestCase
         return self::loginAddress($person->id, $email);
     }
 
-    public function test_an_old_database_server_is_a_warning_on_an_existing_installation(): void
+    private function databaseServer(string $kind, string $version): void
     {
-        $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'database_version'));
-        $this->app->instance(DatabaseServer::class, new class extends DatabaseServer
+        $this->app->instance(DatabaseServer::class, new class($kind, $version) extends DatabaseServer
         {
+            public function __construct(private readonly string $kind, private readonly string $version) {}
+
             /** @return array{kind: string, version: string} */
             public function detect(): array
             {
-                return ['kind' => 'MariaDB', 'version' => '10.6.28'];
+                return ['kind' => $this->kind, 'version' => $this->version];
             }
         });
+    }
+
+    public function test_an_old_database_server_is_a_red_error_on_an_existing_installation(): void
+    {
+        $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'database_version'));
+        $this->databaseServer('MariaDB', '10.6.28');
         $checks = app(SystemStatus::class)->checks();
         $check = collect($checks)->firstWhere('key', 'database_version');
-        $this->assertSame('warning', $check['status'] ?? null);
+        // 0.47.2 (review 0.47.1 / 4B): red, not yellow – no security updates, and the self-update installs nothing newer.
+        $this->assertSame('error', $check['status'] ?? null);
         $this->assertStringContainsString('Database server: MariaDB 10.6.28. Needed: at least MariaDB 10.11 or MySQL 8.4.', (string) $check['detail']);
         $this->assertStringContainsString('The hoster (the operator of the web space) has to upgrade the database server', (string) $check['detail'], 'the text of the update page (0.47.1)');
         $this->assertStringEndsWith('/admin/hosting/', (string) $check['url']);
@@ -74,6 +82,46 @@ class SystemStatusTest extends TestCase
         $this->assertNull(collect($checks)->firstWhere('key', 'requirement'));
         $this->assertTrue(app(Requirements::class)->passes(databaseVersion: false));
         $this->assertFalse(app(Requirements::class)->passes());
+    }
+
+    public function test_an_old_database_server_raises_a_system_notification_mailed_once_and_resolved_after_the_upgrade(): void
+    {
+        // 0.47.2 (review 0.47.1 / 4B).
+        $this->user('administrator', 'admin@example.org');
+        $check = fn () => $this->artisan('kasmin:system:check')->run(); // @phpstan-ignore method.nonObject
+        $this->databaseServer('MySQL', '8.0.40');
+        $check();
+        $notification = SystemNotification::query()->where('key', 'database_version')->sole();
+        $this->assertSame(['danger', null], [$notification->level, $notification->resolved_at]);
+        $this->assertStringContainsString('Database server: MySQL 8.0.40. Needed: at least MariaDB 10.11 or MySQL 8.4.', $notification->text('message', 'en'));
+        $this->assertStringContainsString('Please forward this message or a screenshot of it to your hoster.', $notification->text('message', 'en'));
+        $this->assertStringContainsString('Datenbankserver: MySQL 8.0.40.', $notification->text('message', 'de'));
+        $this->assertSame('Der Datenbankserver ist zu alt', $notification->text('title', 'de'));
+        $mails = fn () => OutgoingMail::query()->where('subject', 'Kasmin: The database server is too old')->count();
+        $this->assertSame(1, $mails());
+
+        // The check runs every hour: one notification, one mail.
+        $this->travel(1)->hours();
+        $check();
+        $this->assertSame(1, SystemNotification::query()->where('key', 'database_version')->count());
+        $this->assertSame(1, $mails());
+
+        // A server that cannot be asked changes nothing; the upgraded one resolves it.
+        $this->app->instance(DatabaseServer::class, new class extends DatabaseServer
+        {
+            public function detect(): ?array
+            {
+                return null;
+            }
+        });
+        $this->travel(1)->hours();
+        $check();
+        $this->assertNull($notification->refresh()->resolved_at);
+        $this->databaseServer('MySQL', '8.4.3');
+        $this->travel(1)->hours();
+        $check();
+        $this->assertNotNull($notification->refresh()->resolved_at);
+        $this->assertNull(collect(app(SystemStatus::class)->checks())->firstWhere('key', 'database_version'));
     }
 
     public function test_lowest_php_version_and_new_release_are_detected(): void

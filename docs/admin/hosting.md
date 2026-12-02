@@ -100,8 +100,8 @@ Every call runs the scheduler once. It looks at the clock and starts what is due
 | long tasks in blocks (`kasmin:continue`: imports, numbers, letters PDFs; deletes letters PDFs after 24 hours) | every call, at most 20 seconds (at least one block) |
 | events: status (registration opens, closes, ends) | every call |
 | webhooks | every call |
-| asking GitHub for new versions (one request; never while GitHub's limit is reached, [why](upgrading.md#checking-for-new-versions-since-0471)) | at most hourly, also after a failure (since 0.47.1) |
-| automatic update (when switched on) | every call, when one is due |
+| asking GitHub for new versions (one request; never while GitHub's limit is reached, [why](upgrading.md#checking-for-new-versions-since-0471)) | daily, a few minutes before the time of the automatic update (05:00 for new installations: between 4:40 and 4:54, fixed per installation); a failure once more an hour later (since 0.47.2; hourly in 0.47.1) |
+| automatic update (when switched on) | every call, when one is due (from its time of day – right after the check of GitHub) |
 | fetching mail (replies, bounces) | every 5 minutes |
 | system check (PHP, the stored list of versions, cron) | hourly |
 | groups with rules, automations | hourly |
@@ -188,7 +188,7 @@ calculation in the browser against spam (proof of work) and cannot be sent witho
 | What | Needed for |
 |---|---|
 | PHP 8.3 or newer (8.3–8.6) | see the README for the versions that are supported |
-| **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions-since-0462)) | the data. The installers refuse an older server; an existing installation gets a warning in the system status |
+| **MariaDB 10.11** or **MySQL 8.4** or newer ([why](#database-versions-since-0462)) | the data. The installers refuse an older server; an existing installation gets a red error and a notification in the system status |
 | MariaDB or MySQL with the storage engine **InnoDB** | the data. InnoDB is the standard of both; Kasmin needs its transactions, row locks and foreign keys. The installers refuse a server without InnoDB, and the system status reports tables that are not InnoDB (see [System → InnoDB](system.md#innodb-the-storage-engine-of-the-tables)) |
 | **128 MB** memory for PHP (`memory_limit`), **256 MB recommended** | enough for every page and every heavy operation (see [above](#why-128-mb-and-30-seconds-are-enough)). Only large PDFs (a camp folder for more than about 60 people) need more; Kasmin then asks for 256 MB for this one request, which most hosters allow. No `.user.ini` is needed. |
 | **30 seconds** per request (`max_execution_time`) | long tasks work in blocks of 20 seconds ([above](#long-tasks-work-in-blocks)) |
@@ -238,7 +238,7 @@ characters). The token is sent as `Authorization: Bearer <token>`; services that
 | Hook | Purpose |
 |---|---|
 | `POST /system/hooks/upgrade` | Runs the upgrade (`kasmin:upgrade`, with backup) – call it after uploading a new release |
-| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one; it asks GitHub once more for the list (counted, at most once a minute, not while GitHub's limit is reached). The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
+| `POST /system/hooks/update` | The installation updates itself, like *Update* on the system page: downloads and verifies the release, backs up, replaces the files. `version=1.2.3` names the version, without it the latest one; it always asks GitHub for the list (counted; since 0.47.2 every call, before at most once a minute – a release published a minute ago is found), not while GitHub's limit is reached: then the list of the last check is used and the answer says so in `github`. The answer (JSON) holds `finish`: call this address next, it updates the database with the new files. `updated: false` means there was nothing newer. Not in Docker. |
 | `GET or POST /system/cron` | Runs the scheduler once (mail queue, automations, reminders, long tasks in blocks) – call it every 5 minutes or every minute from the hosting's cron job function ([The cron job](#the-cron-job-required)) |
 | `POST /system/hooks/demo` | Demo instances only (`APP_ENV=demo`): installs Kasmin with fictitious demo data if the database is empty |
 
@@ -266,8 +266,11 @@ What Kasmin does about it:
   definition of each column first and changes only those that need it; on a healthy server it changes nothing).
 - **A new installation** on an older server is refused with a clear message: by the set-up script `kasmin-setup.php`,
   by `/install`, by `php artisan kasmin:install`, and `php artisan kasmin:requirements` fails.
-- **An existing installation** on an older server keeps working. The system status shows a **warning**
-  *Version of the database server* with the message below. Ask your hoster to move the database to a
+- **An existing installation** on an older server keeps working. The system status shows a red **error** *Version of the
+  database server* with the message below (since 0.47.2; a yellow warning before – but such a server gets no security
+  updates, and neither does Kasmin there, see below), and the administrators get a **system notification** with the same
+  text: at the bell, and by mail once. It is resolved by itself at the next hourly check after the database has moved to a
+  newer server. Ask your hoster to move the database to a
   newer server (most offer MariaDB 10.11 or 11.x); a backup made by Kasmin can be restored there
   ([Upgrading → Restoring a backup](upgrading.md)).
   **Updates stop there:** the self-update checks the database server a newer version needs (its `requirements.json`;
@@ -277,7 +280,7 @@ What Kasmin does about it:
 
 **The message for the hoster (since 0.47.1).** Only the hoster can solve this, so Kasmin says it in a way you can forward
 as it is – the update page shows it in a red box instead of the button *Update to … now* (good for a screenshot), the system
-status shows the same text, and an automatic update that is refused mails it to the administrators:
+status and the system notification (since 0.47.2) show the same text, and an automatic update that is refused mails it to the administrators:
 
 ```text
 The update is not possible: the database server is too old

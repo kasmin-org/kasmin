@@ -49,7 +49,7 @@ class Settings
         'retention_mail_years' => '0',   // ML05; 0 = as long as the person exists
         'auto_update' => '1',            // UP03
         'auto_update_days' => '10',
-        'auto_update_time' => '04:00',
+        'auto_update_time' => '05:00',  // 0.47.2: new installations (before 04:00, kept by 2027_12_10_000100); the check of GitHub runs a few minutes before
         'mail_test_address' => '',       // MS08: all mails go here
         'mailing_approval_above' => '50', // MM07; 0 = never
         'embed_origins' => '', // websites that may show public pages in a frame

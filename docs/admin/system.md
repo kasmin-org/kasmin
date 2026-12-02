@@ -40,9 +40,10 @@ to two hours earlier or later.
 - whether the cron job runs (last run of the scheduler; an **error after 15 minutes** without a run, see
   [Hosting → The cron job](hosting.md#the-cron-job-required))
 - old mails waiting in the queue
-- database: product and version of the server (for example "MariaDB 11.4") and the schema version; a **warning** on a
-  server older than MariaDB 10.11 or MySQL 8.4 (Kasmin keeps working there, see
-  [Hosting → Database versions](hosting.md#database-versions-since-0462))
+- database: product and version of the server (for example "MariaDB 11.4") and the schema version; an **error** (red,
+  since 0.47.2; a warning before) on a server older than MariaDB 10.11 or MySQL 8.4, with a system notification for the
+  administrators – Kasmin keeps working there, but gets no updates any more, see
+  [Hosting → Database versions](hosting.md#database-versions-since-0462)
 - **storage engine of the tables** (MariaDB/MySQL only): an **error** if a table does not use InnoDB – see
   [InnoDB](#innodb-the-storage-engine-of-the-tables) below
 - **the key of the installation**: a warning while it has never been saved – see [Saving the key](#saving-the-key)
@@ -362,9 +363,11 @@ empties OPcache ([why](upgrading.md#opcache-after-an-update)) and then updates t
 
 **Asking GitHub for new versions (since 0.47.1).** GitHub answers at most **60 requests per hour from one IP address**
 (without a login), and on shared hosting the installations of many customers leave through the same address. So Kasmin
-asks carefully – details in [Upgrading → Checking for new versions](upgrading.md#checking-for-new-versions-since-0471).
-The system status shows it as *Update check (GitHub)*: *Last asked 12 minutes ago. 3 requests in the last 24 hours.
-GitHub allows 41 more this hour from this address. Next check at 15:00.* – or, as a warning, *GitHub limit reached (IP
+asks carefully: since 0.47.2 the cron job asks **once a day, a few minutes before the time of the automatic update**
+(05:00 for new installations) – details in [Upgrading → Checking for new versions](upgrading.md#checking-for-new-versions-since-0471).
+The system status shows it as *Update check (GitHub)*: *Last asked 9 hours ago. 1 request in the last 24 hours. GitHub
+allows 59 more this hour from this address. Next check at 03/04/2027 04:47 (once a day, shortly before the time of the
+automatic update, 05:00).* – after a failure the next check is an hour later (once more that day) –, or, as a warning, *GitHub limit reached (IP
 address shared with other customers of the hoster), next check at 15:10.*
 
 **Docker:** the in-place update is disabled. Pull the new image (e.g. `ghcr.io/kasmin-org/kasmin:latest`) and

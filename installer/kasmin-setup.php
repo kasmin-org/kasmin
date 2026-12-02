@@ -16,7 +16,9 @@
  * In the browser the script asks for an access code that only someone with access to the web space can read: it is in
  * the file kasmin-setup-code.php next to the script (a PHP file that shows nothing when it is called over HTTP). Every
  * wrong code is answered only after a delay (2 seconds, a little longer for every further wrong code from the same
- * address); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code.
+ * address); nobody can lock the script for others. Deleting kasmin-setup-code.php via FTP creates a new code. Only after
+ * the right code does the script ask GitHub for the releases (0.47.2): a stranger who calls the page uses up none of the
+ * 60 requests per hour that GitHub allows the IP address of the server, which other customers of the hoster share.
  *
  * Licence: AGPL-3.0 – https://github.com/kasmin-org/kasmin
  */
@@ -40,6 +42,10 @@ const KASMIN_CODE_MAX_WAITING = 3;
 // The release list is kept this long in the PHP session of the browser (0.47.1): GitHub allows 60 requests an hour per IP
 // address, and on shared hosting many customers share one.
 const KASMIN_RELEASES_TTL = 600;
+// The right access code opens the session of the browser for this long (0.47.2): only then is the release list loaded.
+const KASMIN_UNLOCK_TTL = 1800;
+// The values of .env that come from the form or the command line (ks_check_env_values()).
+const KASMIN_ENTERED_ENV = ['APP_URL', 'DB_CONNECTION', 'DB_HOST', 'DB_PORT', 'DB_DATABASE', 'DB_USERNAME', 'DB_PASSWORD'];
 // The oldest database servers Kasmin supports (0.46.2): the oldest versions that still receive security updates.
 const KASMIN_MIN_MARIADB = '10.11';
 const KASMIN_MIN_MYSQL = '8.4';
@@ -360,6 +366,27 @@ function ks_database_version(string $version): array
 }
 
 /**
+ * Refuses a value that Kasmin would not read back from .env exactly as it was entered (review before 0.47.2): a control
+ * character (phpdotenv turns a carriage return into a line break and drops a NUL byte; a line break lets the line of a later
+ * key match inside the value), and what Laravel's env() changes after phpdotenv – "true", "false", "empty", "null" (also in
+ * brackets, any case) become true, false, "" and null, and a value in matching quotes loses them. The database check would
+ * pass with the real value, and Kasmin could then not connect. The message names the key, never the value.
+ *
+ * @param  array<string, string>  $values  name in .env => value
+ */
+function ks_check_env_values(array $values): void
+{
+    foreach ($values as $key => $value) {
+        if (preg_match('/[\x00-\x08\x0A-\x1F\x7F]/', $value) === 1) {
+            throw new RuntimeException("{$key}: line breaks and other control characters cannot be stored in the file .env. / Zeilenumbrüche und andere Steuerzeichen können nicht in der Datei .env gespeichert werden.");
+        }
+        if (in_array(strtolower($value), ['true', '(true)', 'false', '(false)', 'empty', '(empty)', 'null', '(null)'], true) || preg_match('/\A([\'"]).*\1\z/s', $value) === 1) {
+            throw new RuntimeException("{$key}: this value is read differently by Kasmin (true, false, empty, null, or a value in quotes). Please choose another one. / Diesen Wert liest Kasmin anders (true, false, empty, null oder ein Wert in Anführungszeichen). Bitte wählen Sie einen anderen.");
+        }
+    }
+}
+
+/**
  * Writes the configuration, with a one-time token for the web installer /install (0.46.2): only who ran this script
  * knows it. Returns the token.
  *
@@ -387,10 +414,13 @@ function ks_write_env(string $target, array $db, string $appUrl): string
         'LOG_DAILY_DAYS' => '14',
         'LOG_LEVEL' => 'warning',
     ];
+    ks_check_env_values(array_intersect_key($values, array_flip(KASMIN_ENTERED_ENV))); // what was entered, not "false" of APP_DEBUG
     foreach ($values as $key => $value) {
         $line = $key.'='.(preg_match('/[\s#"\'\\\\$]/', $value) ? '"'.addcslashes($value, '"\\$').'"' : $value);
         $pattern = '/^#?\s*'.preg_quote($key, '/').'=.*$/m';
-        $env = preg_match($pattern, $env) ? (string) preg_replace($pattern, $line, $env, 1) : $env."\n".$line;
+        // A callback, not a replacement string: there "\\" and "$1" are special, and a password with a backslash wrote a
+        // .env that Kasmin cannot read (review after 0.47.1).
+        $env = preg_match($pattern, $env) ? (string) preg_replace_callback($pattern, static fn (): string => $line, $env, 1) : $env."\n".$line;
     }
     file_put_contents($target.'/.env', $env);
     @chmod($target.'/.env', 0600);
@@ -405,6 +435,8 @@ function ks_write_env(string $target, array $db, string $appUrl): string
  */
 function ks_install(string $source, ?string $sha, string $target, array $db, string $appUrl): string
 {
+    // Before the database is asked or anything downloaded (ks_write_env() checks all values again).
+    ks_check_env_values(array_combine(KASMIN_ENTERED_ENV, [$appUrl, $db['driver'], $db['host'], $db['port'], $db['name'], $db['user'], $db['password']]));
     $tmp = sys_get_temp_dir().'/kasmin-setup-'.bin2hex(random_bytes(4));
     @mkdir($tmp, 0700, true);
     try {
@@ -546,6 +578,57 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
     return $ok;
 }
 
+/**
+ * Opens the session of the browser after the right access code (0.47.2, review 0.47.1 / 9B): for KASMIN_UNLOCK_TTL seconds,
+ * and only for this code – a hash of it, not the code itself. A new code (kasmin-setup-code.php deleted via FTP) closes the
+ * pages opened with the old one (review before 0.47.2).
+ *
+ * @param  array<string, mixed>  $session
+ */
+function ks_unlock(array &$session, string $code, ?int $now = null): void
+{
+    $session['kasmin_unlocked'] = ['at' => $now ?? time(), 'code' => hash('sha256', $code)];
+}
+
+/**
+ * Whether the access code $code (the current one of kasmin-setup-code.php) was entered in this session of the browser,
+ * less than KASMIN_UNLOCK_TTL seconds ago (ks_unlock()).
+ *
+ * @param  array<string, mixed>  $session
+ */
+function ks_unlocked(array $session, string $code, ?int $now = null): bool
+{
+    $unlocked = $session['kasmin_unlocked'] ?? null;
+    $at = is_array($unlocked) ? ($unlocked['at'] ?? null) : null;
+    $now ??= time();
+
+    return $code !== '' && is_int($at) && $at <= $now && $at > $now - KASMIN_UNLOCK_TTL
+        && is_string($unlocked['code'] ?? null) && hash_equals($unlocked['code'], hash('sha256', $code));
+}
+
+/**
+ * The release list for the page: only for a session opened with the access code $code (ks_unlocked()) – before, every call
+ * of the page asked GitHub, also one by a stranger, and used up one of the 60 requests per hour of the shared IP address.
+ * Returns the list or null with the message why it is missing.
+ *
+ * @param  array<string, mixed>  $session
+ * @param  (callable(string): string)|null  $get  for tests
+ * @return array{0: list<array<string, mixed>>|null, 1: ?string}
+ */
+function ks_web_releases(array &$session, string $lang, string $code, ?callable $get = null, ?int $now = null): array
+{
+    if (! ks_unlocked($session, $code, $now)) {
+        return [null, null];
+    }
+    try {
+        return [ks_github_releases($get, $session, $now), null];
+    } catch (KasminRateLimited $e) {
+        return [null, ks_rate_limit_message($e, $lang, $now)];
+    } catch (Throwable $e) {
+        return [null, ($lang === 'en' ? 'GitHub is not reachable: ' : 'GitHub ist nicht erreichbar: ').$e->getMessage()];
+    }
+}
+
 // Tests load only the functions above (tests/Feature/Install/SetupScriptTest.php).
 if (defined('KASMIN_SETUP_FUNCTIONS_ONLY')) {
     return;
@@ -620,8 +703,9 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
 // Access code: only someone with access to the web space (FTP) can read it (see ks_access_code()).
 $codeFile = __DIR__.'/'.KASMIN_CODE_FILE;
 $error = $message = $installLink = null;
+$accessCode = ''; // the current code: a session opened with another one is closed (ks_unlocked())
 try {
-    ks_access_code(__DIR__);
+    $accessCode = ks_access_code(__DIR__)['code'];
 } catch (Throwable $e) {
     $error = $e->getMessage();
 }
@@ -630,25 +714,33 @@ $_SESSION['csrf'] ??= bin2hex(random_bytes(16));
 $target = dirname(__DIR__).'/kasmin';
 $development = ! empty($_REQUEST['development']);
 
-// The release list: at most one request to GitHub per call, kept for 10 minutes in the session (0.47.1) – reloading the
-// page, switching the language or installing does not ask again. A reached limit of GitHub says when it ends.
-$githubReleases = $githubError = null;
-try {
-    $githubReleases = ks_github_releases(null, $_SESSION);
-} catch (KasminRateLimited $e) {
-    $githubError = ks_rate_limit_message($e, $lang);
-} catch (Throwable $e) {
-    $githubError = ($lang === 'en' ? 'GitHub is not reachable: ' : 'GitHub ist nicht erreichbar: ').$e->getMessage();
-}
-
 if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     try {
         if (! hash_equals($_SESSION['csrf'], (string) ($_POST['csrf'] ?? ''))) {
             throw new RuntimeException('Session expired, please reload the page.');
         }
-        if (! ks_check_access_code(__DIR__, (string) ($_POST['code'] ?? ''), (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
-            throw new RuntimeException($lang === 'en' ? 'Wrong access code.' : 'Falscher Zugangscode.');
+        if (($_POST['step'] ?? '') === 'code') {
+            // Step 1 (0.47.2): the access code opens the session; a new session id, so that one known before does not count.
+            if (! ks_check_access_code(__DIR__, (string) ($_POST['code'] ?? ''), (string) ($_SERVER['REMOTE_ADDR'] ?? ''))) {
+                throw new RuntimeException($lang === 'en' ? 'Wrong access code.' : 'Falscher Zugangscode.');
+            }
+            session_regenerate_id(true);
+            ks_unlock($_SESSION, $accessCode);
+        } elseif (! ks_unlocked($_SESSION, $accessCode)) {
+            throw new RuntimeException($lang === 'en' ? 'Please enter the access code (again).' : 'Bitte geben Sie den Zugangscode (erneut) ein.');
         }
+    } catch (Throwable $e) {
+        $error = $e->getMessage();
+    }
+}
+
+// The release list: only after the right access code (0.47.2), at most one request to GitHub per call, kept for 10 minutes in
+// the session (0.47.1) – reloading the page, switching the language or installing does not ask again. A reached limit of
+// GitHub says when it ends.
+[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode);
+
+if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] ?? '') === 'install') {
+    try {
         $target = rtrim((string) ($_POST['target'] ?? $target), '/');
         $tag = (string) ($_POST['release'] ?? '');
         if ($githubReleases === null) {
@@ -659,25 +751,27 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
             throw new RuntimeException('Release not found.');
         }
         $db = [
-            'driver' => ($_POST['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => (string) $_POST['db_host'],
-            'port' => (string) ($_POST['db_port'] ?: '3306'), 'name' => (string) $_POST['db_name'],
-            'user' => (string) $_POST['db_user'], 'password' => (string) $_POST['db_password'],
+            'driver' => ($_POST['db_driver'] ?? '') === 'mysql' ? 'mysql' : 'mariadb', 'host' => (string) ($_POST['db_host'] ?? ''),
+            'port' => (string) (($_POST['db_port'] ?? '') ?: '3306'), 'name' => (string) ($_POST['db_name'] ?? ''),
+            'user' => (string) ($_POST['db_user'] ?? ''), 'password' => (string) ($_POST['db_password'] ?? ''),
         ];
         $scheme = (! empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off') ? 'https' : 'http';
-        $appUrl = rtrim((string) ($_POST['app_url'] ?: $scheme.'://'.$_SERVER['HTTP_HOST']), '/');
+        $appUrl = rtrim((string) (($_POST['app_url'] ?? '') ?: $scheme.'://'.$_SERVER['HTTP_HOST']), '/');
         $installLink = $appUrl.'/install?token='.ks_install($release['zip'], $release['sha'], $target, $db, $appUrl);
         if (! empty($_POST['delete_self'])) {
             @unlink($codeFile);
             @unlink(__FILE__);
         }
+        unset($_SESSION['kasmin_unlocked']); // done: the session opens nothing any more
         $message = $target;
     } catch (Throwable $e) {
         $error = $e->getMessage();
     }
 }
 
+$unlocked = ks_unlocked($_SESSION, $accessCode);
 $releases = $githubReleases === null ? [] : ks_release_list($development, null, $githubReleases);
-if ($githubReleases === null) {
+if ($unlocked && $githubReleases === null) {
     $error ??= $githubError;
 }
 $checks = ks_requirements($target);
@@ -717,12 +811,19 @@ $checks = ks_requirements($target);
     <?php else: ?>
         <h2><?= $t('Voraussetzungen', 'Requirements') ?></h2>
         <ul><?php foreach ($checks as $c): ?><li><?= $c['ok'] ? '✓' : '✗' ?> <?= $h($c['label']) ?></li><?php endforeach; ?></ul>
+        <?php if (! $unlocked): ?>
         <form method="post">
             <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+            <input type="hidden" name="step" value="code">
             <label><?= $t('Zugangscode', 'Access code') ?></label>
             <input name="code" required autocomplete="off">
-            <small><?= $t('Steht in der Datei kasmin-setup-code.php neben diesem Skript (per FTP lesen; im Browser zeigt sie nichts). Ein falscher Code wird erst nach einigen Sekunden beantwortet.', 'Found in the file kasmin-setup-code.php next to this script (read it via FTP; in the browser it shows nothing). A wrong code is answered only after a few seconds.') ?></small>
-
+            <small><?= $t('Steht in der Datei kasmin-setup-code.php neben diesem Skript (per FTP lesen; im Browser zeigt sie nichts). Ein falscher Code wird erst nach einigen Sekunden beantwortet. Erst danach lädt die Seite die Versionen von GitHub.', 'Found in the file kasmin-setup-code.php next to this script (read it via FTP; in the browser it shows nothing). A wrong code is answered only after a few seconds. Only then does the page load the versions from GitHub.') ?></small>
+            <button type="submit"><?= $t('Weiter', 'Continue') ?></button>
+        </form>
+        <?php else: ?>
+        <form method="post">
+            <input type="hidden" name="csrf" value="<?= $h($_SESSION['csrf']) ?>">
+            <input type="hidden" name="step" value="install">
             <div class="row" style="margin-top:1rem">
                 <input type="checkbox" id="dev" name="development" value="1" <?= $development ? 'checked' : '' ?> onchange="location.search='?development='+(this.checked?1:'')">
                 <label for="dev" style="margin:0"><?= $t('Entwicklungsmodus (Branch statt Release – nicht für den Echtbetrieb)', 'Development mode (branch instead of release – not for production)') ?></label>
@@ -758,6 +859,7 @@ $checks = ks_requirements($target);
             <p style="margin-top:1rem"><small><?= $t('Kasmin ist freie Software unter der AGPL-3.0, ohne jede Gewährleistung und ohne Anspruch auf Support, Ersatz oder Schadenersatz; die Nutzung erfolgt auf eigene Gefahr, auch bei Datenverlust. Den vollständigen Haftungsausschluss bestätigen Sie im nächsten Schritt (/install).', 'Kasmin is free software under the AGPL-3.0, without any warranty and without a claim to support, replacement or damages; you use it at your own risk, also in case of data loss. You confirm the full disclaimer in the next step (/install).') ?></small></p>
             <button type="submit"><?= $t('Herunterladen, prüfen und entpacken', 'Download, verify and unpack') ?></button>
         </form>
+        <?php endif; ?>
     <?php endif; ?>
 </main>
 </body>

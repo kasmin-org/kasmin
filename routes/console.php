@@ -11,8 +11,8 @@ use Illuminate\Support\Facades\Schedule;
 // the task that was running – without a time it would skip the task for 24 hours (mails, imports). The tasks of every call
 // keep to 20 seconds (TimeBudget): their lock ends after 10 minutes; the others after an hour (review after 0.45).
 // First: an automatic update that still has to be finished must not meet commands that need the new database.
-// 0.47.1: GitHub is asked for new releases at most once per hour (also after a failure; never while its limit is reached).
-// Before the automatic update, which reads the list of this check.
+// 0.47.2: GitHub is asked for new releases once a day, a few minutes before the time of the automatic update (a failure once
+// more that day; never while its limit is reached; Releases::check()). Before the automatic update, which reads its list.
 Schedule::call(fn () => app(Releases::class)->check())->everyMinute()->name('kasmin-release-check');
 Schedule::call(fn () => app(AutoUpdate::class)->tick())->everyMinute()->name('kasmin-auto-update')->withoutOverlapping(60);
 Schedule::command('kasmin:mail:send')->everyMinute()->withoutOverlapping(10);

@@ -50,6 +50,21 @@ Technical release: release flow, CI and development guidelines. Nothing changes 
 - Third-party actions in the jobs that publish (Docker image, release packages) are pinned to a commit; Dependabot
   updates the pins. `docs/development/ci.md` lists the repository settings the flow relies on (required checks on
   `main`, tag rules, the right of the `GITHUB_TOKEN` to update `develop` and to open pull requests).
+- **Fast path for changes of documentation only.** The first CI job lists the changed files of a pull request (or of a
+  push to `main`); when all of them are documentation – Markdown and images under `docs/`, the Markdown files at the
+  root, the issue and pull request templates, `CODEOWNERS` – the jobs that test or build the code are skipped (a skipped
+  job counts as passed for the required checks; `paths-ignore` would have left them pending) and a run takes about 1–2
+  minutes instead of 12–16. The job `tests-docs-only` reports the four required checks `Tests (PHP …)`, which a skipped
+  matrix job cannot. `docs/.htaccess`, `LICENSE`, `VERSION`, the workflows and everything else get the full run; pushes
+  to `develop`, tags, the weekly and the manual run always run everything. The list and its reasons:
+  `docs/development/ci.md`.
+- **Documentation check** (new CI job *Documentation*, in every run that verifies): Markdown lint
+  (`.markdownlint-cli2.jsonc`, only rules that catch what renders wrong), relative links and anchors between the
+  Markdown files (offline), the German counterpart and the sections of every page in `docs/admin`, and the help pages
+  of the admin interface (`tests/ci/check-docs.php`). Its first run found Markdown that rendered wrong: German dates
+  that became nested lists (accounting, bank reconciliation, fixed assets), the placeholders `<event>` and
+  `<Veranstaltung>` that disappeared as HTML (event memberships), missing blank lines (calendar, changelog). No broken
+  relative link.
 - The workflows pass `actionlint` without findings. The check of the installer job that the access code of the set-up
   script is not delivered over HTTP could never fail (`! command` does not stop a script); it now fails if the code is
   delivered.

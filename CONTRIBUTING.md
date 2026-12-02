@@ -40,6 +40,11 @@ developed with heavy use of AI (see the README).
   Pull requests are tested with PHP 8.3 and 8.5 (the oldest supported version and the one of the Docker image; MariaDB
   and MySQL); `develop` and the weekly run test every supported version and the experimental PHP 8.6
   ([docs/development/ci.md](docs/development/ci.md)).
+- A pull request that changes only documentation (Markdown under `docs/` and at the root, images of the docs, issue and
+  pull request templates) skips the tests and gets a documentation check of about a minute instead: Markdown lint,
+  relative links and anchors, the German counterpart of every page in `docs/admin`. Run it before pushing:
+  `npx markdownlint-cli2@0.24.1` and `php tests/ci/check-docs.php`
+  ([fast path](docs/development/ci.md#fast-path-only-documentation-changed)).
 
 ## Product rules
 

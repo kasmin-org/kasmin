@@ -44,7 +44,8 @@ releases). How a change reaches a release depends on the phase of the project.
    The CI of the pull request is the test of the release.
 2. The last commit on the branch, before the merge, sets `VERSION` (e.g. `0.47.0`) and the date of the release in
    `CHANGELOG.md` (`## [0.47.0] - 2027-01-15`, the entries of `[Unreleased]` move there). So the merge commit on `main`
-   carries both.
+   carries both. Because it changes `VERSION`, the release pull request always gets the full CI run, never the fast
+   path for changes of documentation only ([ci.md](ci.md#fast-path-only-documentation-changed)).
 3. After the merge the maintainer tags the merge commit: `git tag v0.47.0 && git push origin v0.47.0`. *Release
    packages* refuses a stable tag that is not on `main` or whose `VERSION` or changelog section does not match it (the
    tag then builds no package; delete it, fix the cause and tag again).

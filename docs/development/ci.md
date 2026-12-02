@@ -13,8 +13,10 @@ request to `main` → tag, see [versioning.md](versioning.md)) the workflows rea
 | Event | `ci.yml` (CI) | Test matrix | `release.yml` (packages) | others |
 | --- | --- | --- | --- | --- |
 | Pull request to `main` or `develop` | all jobs; image `:<branch>` | small | – | – |
+| Pull request that changes only documentation ([fast path](#fast-path-only-documentation-changed)) | *Documentation* check; the other jobs skipped | – (passed by the check) | – | – |
 | Push to `develop` | all jobs; image `:develop` + `:sha-…`, badges | full | development release `dev-develop` | – |
 | Push to `main` (merge of a pull request) | Docker image `:main` + `:sha-…`, Trivy, badges | – | – | – |
+| Push to `main` that changes only documentation | nothing (the image would not change) | – | – | – |
 | Tag `vX.Y.Z` | Docker image `:X.Y.Z`, `:X.Y`, `latest`; Trivy | – | release `vX.Y.Z` with ZIP | demos, `develop` updated |
 | Weekly run (Monday about 4:00 Vienna, on `main`) | all jobs + `npm audit`, an issue if something fails | full + MariaDB 10.11 | – | – |
 | Manual run (*Run workflow*) | all jobs + `npm audit` | full | on `develop`: `dev-develop` | – |
@@ -51,9 +53,11 @@ brought the commit. This holds only if every commit on `main` comes from a pull 
 [Repository settings](#repository-settings) below.
 
 **Which jobs skip.** Every job that verifies carries
-`if: github.event_name != 'push' || github.ref == 'refs/heads/develop'`: code style and static analysis, tests,
-replay, webhoster limits, installer, upgrade, Semgrep, OWASP ZAP, container and GUI tests. They run for pull requests,
-for `develop`, weekly and manually. The Docker image and Trivy run for every event; `npm audit` only weekly and manually.
+`if: github.event_name != 'push' || github.ref == 'refs/heads/develop'` (since the fast path together with
+`needs.changes.outputs.docs_only != 'true'`): code style and static analysis, tests, replay, webhoster limits, installer,
+upgrade, Semgrep, OWASP ZAP, container and GUI tests, and the documentation check. They run for pull requests, for
+`develop`, weekly and manually. The Docker image and Trivy run for every event unless only documentation changed;
+`npm audit` only weekly and manually.
 
 **A branch without a pull request is not tested.** Open a pull request (a draft is enough) to get the CI. Pull requests
 to other branches than `main` and `develop` get no CI.
@@ -78,15 +82,133 @@ its own (a push with the `GITHUB_TOKEN`, which starts no other workflow; so the 
 refuse the push, it opens a pull request `main` → `develop` (or comments on the open one) for a maintainer. If
 `develop` already contains the tag, nothing happens.
 
+### Fast path: only documentation changed
+
+A pull request that fixes a typo in the documentation does not need 15 minutes of tests. Since 0.47 the first job of
+`ci.yml`, **Only documentation changed?** (`changes`), lists the changed files – for a pull request the difference
+between its merge commit and the target branch (the first parent of the merge commit), for a push to `main` the
+difference to the commit before the push – and sets `docs_only=true` when every file is documentation. Then:
+
+- every job that tests or builds the code is **skipped** by its `if:`; a skipped job counts as passed for a required
+  check;
+- the job **Documentation (Markdown lint, links, languages)** checks the change (it runs in every run that verifies,
+  also when code changed);
+- the job `tests-docs-only` reports the four required test checks (below).
+
+The run takes about **1–2 minutes** instead of 12–16.
+
+```
+  pull request, only docs ──► Only documentation changed? ── docs_only=true
+                                   │
+                                   ├──► Documentation (lint, links, languages)  ~1 min ──► Tests (PHP 8.3, mariadb:11) ✓
+                                   │                                                 ──► Tests (PHP 8.3, mysql:8.4)  ✓
+                                   │                                                 ──► Tests (PHP 8.5, mariadb:11) ✓
+                                   │                                                 ──► Tests (PHP 8.5, mysql:8.4)  ✓
+                                   └──► code style, replay, webhoster, installer, upgrade, Semgrep, ZAP, Docker image,
+                                        container, GUI, Trivy: skipped
+```
+
+**Never the fast path:** pushes to `develop`, tags (a release commit changes `VERSION` anyway), the weekly run and a
+manual run – they always run everything. When the job `changes` cannot decide (no merge commit, the commit before the
+push cannot be fetched, a new branch, an empty change) or fails, the full run follows: the jobs carry `!cancelled()`, so
+a missing answer means "test". Dependabot never changes documentation only.
+
+**Why no `paths-ignore`.** A workflow that `paths-ignore` skips does not run at all, so its required checks are never
+reported and the pull request waits for them for ever. A job that its `if:` skips is reported as *skipped*, which a rule
+set accepts like *passed*.
+
+#### What counts as documentation
+
+`docs_only` is true only if **every** changed file matches one of these patterns (the `case` in the job `changes`):
+
+| Pattern | Why it is documentation only |
+| --- | --- |
+| `docs/**/*.md` | The pages for administrators and developers. Kasmin reads none of them at runtime (the help links of the admin interface point to the website). Two tests of the suite read them – `DocsGermanTest` (same pages and sections in English and German) and `DocsTest` (every help page exists) – and the documentation check repeats both. |
+| `docs/**/*.png`, `.jpg`, `.jpeg`, `.gif`, `.svg`, `.webp` | Images of the documentation; nothing else uses `docs/`. |
+| `*.md` at the root (README, CHANGELOG, CONTRIBUTING, SECURITY, AGENTS, CLAUDE) | Text for people and AI assistants. No test reads them. The installation shows the section of its version from `CHANGELOG.md` on the update page; its form is checked by the Markdown lint, and *Release packages* checks the section of the version at the tag. |
+| `.github/ISSUE_TEMPLATE/**`, `.github/pull_request_template.md`, `.github/CODEOWNERS` | Forms and templates for issues and pull requests, and who reviews: GitHub uses them, the code and its tests do not. |
+
+**Not documentation**, even though some of it looks like text – a change here gets the full run:
+
+| Path | Why |
+| --- | --- |
+| `docs/.htaccess` (anything in `docs/` that is not Markdown or an image) | Part of the package: it stops the web server from delivering `docs/` and is managed by Kasmin (`WebProtection`). |
+| `LICENSE` | A test reads it (`ComposerMetadataTest`: the licence is AGPL); it ships in every package. |
+| `VERSION` | Decides the version, the update checks and the tag; a release commit changes it, so the release pull request always gets the full run. |
+| `.github/workflows/**`, `.github/dependabot.yml` | The CI itself and the updates of dependencies. |
+| `.markdownlint-cli2.jsonc`, `tests/ci/check-docs.php` | The documentation check itself (and `tests/` in general). |
+| `composer.*`, `package*.json`, `lang/`, `resources/`, `app/`, `config/`, `database/`, `routes/`, `tests/`, `public/`, `installer/`, `Dockerfile`, `docker/`, anything else | Code, translations, assets, configuration and the installer. |
+
+A pull request that changes documentation and code gets the full run.
+
+#### How the required checks report in the fast path
+
+| Required check | Job | In the fast path |
+| --- | --- | --- |
+| Code style, static analysis, audit | `quality` | skipped |
+| Tests (PHP 8.3, mariadb:11) | `tests-docs-only` | passed if *Documentation* passed |
+| Tests (PHP 8.3, mysql:8.4) | `tests-docs-only` | passed if *Documentation* passed |
+| Tests (PHP 8.5, mariadb:11) | `tests-docs-only` | passed if *Documentation* passed |
+| Tests (PHP 8.5, mysql:8.4) | `tests-docs-only` | passed if *Documentation* passed |
+| Replay of two camp years | `replay` | skipped |
+| Webhoster limits (128 MB, 30 s) | `webhoster` | skipped |
+| Installer (bootstrap script + web installer) | `installer` | skipped (follows `quality`) |
+| Security scan (Semgrep) | `semgrep` | skipped |
+| Docker image | `docker` | skipped |
+| Container (variables, TLS, Let's Encrypt) | `container` | skipped (follows `docker`) |
+| GUI tests (phone and desktop) | `gui` | skipped (follows `docker`) |
+
+**Why a second job for the tests.** A matrix job that its `if:` skips is not expanded: GitHub reports it once, under its
+name with the matrix expressions left in (`Tests (PHP ${{ matrix.php }}, ${{ matrix.db }})`), not under the four names
+the rule set requires – they would wait for ever. `tests-docs-only` has the same name and the same matrix as the pull
+request matrix of `tests` and runs only in the fast path, so it reports exactly these four names; in a full run it is
+the one that is skipped under the unexpanded name. It passes only if the documentation check passed, so a broken link
+blocks the merge even though *Documentation* itself is not a required check. **When the pull request matrix of `tests`
+changes, the matrix of `tests-docs-only` and the required checks change with it.** The other matrix job, *Upgrade*, has
+no stand-in: do not make its checks required.
+
+#### The documentation check
+
+The job **Documentation (Markdown lint, links, languages)** works offline (no link to the internet is followed):
+
+1. **Markdown lint** with [markdownlint-cli2](https://github.com/DavidAnson/markdownlint-cli2), configuration
+   `.markdownlint-cli2.jsonc`: the files at the root, under `docs/` and under `.github/`. The rules that stay on catch
+   what renders wrong – a German date after a list marker or at the start of a line (`1. 1. Juli`, which becomes a
+   nested list), a placeholder in angle brackets that disappears as an HTML tag (`<event>`), missing blank lines around
+   lists, headings and code blocks, inconsistent list numbers. Style-only rules are off (line length, code blocks
+   without a language, table alignment, a second title, skipped heading levels, two blank lines, bare addresses), so
+   the existing pages pass. The first run in 0.47 found 8 such places, which were corrected.
+2. **Links and anchors** (`tests/ci/check-docs.php`): every relative link and image in these files – Markdown, reference
+   definitions and HTML `src`/`href` – points to a file or folder of the repository, and a link to a heading
+   (`hosting.md#the-cron-job-required`, `#…` in the same page) to a heading that exists there, by GitHub's rule for
+   anchors (lower case, punctuation removed, spaces become hyphens, a repeated heading gets `-1`, `-2`, …). Links in code
+   are ignored. In 0.47: 84 files, 811 relative links (about 480 with an anchor), no broken one.
+3. **Languages:** every page of `docs/admin` has its German counterpart in `docs/de/admin` and the other way round, the
+   German page starts with its title and has the same number of `## ` sections (the rule of `DocsGermanTest`). Other
+   pages without a counterpart (`docs/development/ci.md`, `setup.md`, `versioning.md`) are only a **warning**: only the
+   guidelines of the developer documentation exist in German.
+4. **Help pages:** every page `app/Support/System/Docs.php` links to exists in both languages (the rule of `DocsTest`).
+
+Locally, from the root of the repository:
+
+```sh
+npx markdownlint-cli2@0.24.1
+php tests/ci/check-docs.php      # or: docker compose -f compose.dev.yaml run --rm --no-deps app php tests/ci/check-docs.php
+```
+
 ### Repository settings
 
 The workflows can skip the tests of `main` and of tags only because the repository enforces the way through a pull
 request. A maintainer sets once (*Settings* → *Rules* and *Settings* → *Actions* → *General*):
 
 - **Rule set of `main`:** pull request required, and **required status checks**: the jobs that verify, by the names a
-  pull request shows (`Tests (PHP 8.3, mariadb:11)`, `Tests (PHP 8.3, mysql:8.4)`, `Tests (PHP 8.5, mariadb:11)`,
-  `Tests (PHP 8.5, mysql:8.4)`, code style, replay, webhoster limits, installer, upgrade, Semgrep, OWASP ZAP, container,
-  GUI tests; never PHP 8.6, which pull requests do not run), with *Require
+  pull request shows – *Code style, static analysis, audit*, `Tests (PHP 8.3, mariadb:11)`, `Tests (PHP 8.3, mysql:8.4)`,
+  `Tests (PHP 8.5, mariadb:11)`, `Tests (PHP 8.5, mysql:8.4)`, *Replay of two camp years*, *Webhoster limits (128 MB,
+  30 s)*, *Installer (bootstrap script + web installer)*, *Security scan (Semgrep)*, *Docker image*, *Container
+  (variables, TLS, Let's Encrypt)*, *GUI tests (phone and desktop)*; never PHP 8.6, which pull requests do not run, and
+  never the matrix of *Upgrade*, which the [fast path](#fast-path-only-documentation-changed) cannot report. A check
+  that is not in a pull request run waits for ever (e.g. `npm audit`, weekly only). *Documentation (Markdown lint,
+  links, languages)* may be added: it runs in every pull request. With *Require
   branches to be up to date before merging*, so that the pull request tested the merge result. Whoever may bypass the
   rule set can push to `main` directly – such a commit is not tested before its tag, so a bypass is for emergencies only.
 - **Tags `v*`:** a tag rule set that lets only maintainers create, move or delete release tags.

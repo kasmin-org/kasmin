@@ -42,6 +42,15 @@ Camp folder in the background (review 0.48 / 1A).
   own (rights, blocks, file name, notification). The letters endpoints, the page *To print* and its download never show a
   camp folder (`404`/`403`).
 
+### Fixed (review before the release)
+
+- Anonymising a **legal guardian** now ends the camp folders with the pages of their children at once, as for the child
+  itself: every page names the legal guardian with phone and e-mail (and their emergency contacts), which stayed in the
+  finished file for a day and on the blocks of a running one.
+- A database error that comes **wrapped** (e.g. from the template of a block as a `ViewException`) no longer puts the SQL with
+  its values into the error of a print job (lists page, *To print*, REST, MCP): only the SQLSTATE, as for any other database
+  error of a block (letters PDF and camp folder).
+
 ## [0.48.0] - 2026-12-02
 
 Cron, import, memory: decisions of the review of 0.45 (1A, 2B, 5, 7A, 11B, 13B, 14B) and of 0.47.2 (1B, 5B, 6B).

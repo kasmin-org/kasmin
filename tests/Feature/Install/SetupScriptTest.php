@@ -228,23 +228,36 @@ class SetupScriptTest extends TestCase
             return (string) json_encode([['tag_name' => 'v1.0.0', 'assets' => []]]);
         };
         $now = 1_800_000_000;
+        $code = 'ABCD-EFGH-JKLM';
         $session = [];
-        $this->assertSame([null, null], \ks_web_releases($session, 'en', $get, $now));
+        $this->assertSame([null, null], \ks_web_releases($session, 'en', $code, $get, $now));
         $session['kasmin_unlocked'] = 'yes';
-        $this->assertSame([null, null], \ks_web_releases($session, 'en', $get, $now));
-        $session['kasmin_unlocked'] = $now - \KASMIN_UNLOCK_TTL;
-        $this->assertSame([null, null], \ks_web_releases($session, 'en', $get, $now), 'opened too long ago');
+        $this->assertSame([null, null], \ks_web_releases($session, 'en', $code, $get, $now));
+        $session['kasmin_unlocked'] = $now; // the form of a pre-release build: no code bound to it
+        $this->assertSame([null, null], \ks_web_releases($session, 'en', $code, $get, $now));
+        \ks_unlock($session, $code, $now - \KASMIN_UNLOCK_TTL);
+        $this->assertSame([null, null], \ks_web_releases($session, 'en', $code, $get, $now), 'opened too long ago');
         $this->assertSame(0, $calls, 'GitHub not asked without the code');
 
-        $session['kasmin_unlocked'] = $now - 60;
-        [$list, $error] = \ks_web_releases($session, 'en', $get, $now);
+        \ks_unlock($session, $code, $now - 60);
+        $this->assertStringNotContainsString($code, serialize($session), 'the code itself is not kept in the session');
+        [$list, $error] = \ks_web_releases($session, 'en', $code, $get, $now);
         $this->assertSame([1, 'v1.0.0', null], [$calls, $list[0]['tag_name'] ?? null, $error]);
-        \ks_web_releases($session, 'en', $get, $now + 5);
+        \ks_web_releases($session, 'en', $code, $get, $now + 5);
         $this->assertSame(1, $calls, 'then kept in the session');
 
+        // Review before 0.47.2: a new code (kasmin-setup-code.php deleted via FTP, e.g. because the old one was seen by
+        // somebody) also closes the pages opened with the old one – before, they stayed open for up to 30 minutes.
+        $this->assertTrue(\ks_unlocked($session, $code, $now));
+        $this->assertFalse(\ks_unlocked($session, 'NPQR-STUV-WXYZ', $now));
+        $this->assertFalse(\ks_unlocked($session, '', $now), 'no code (the file cannot be read): nothing is open');
+        $this->assertSame([null, null], \ks_web_releases($session, 'en', 'NPQR-STUV-WXYZ', $get, $now + 10));
+        $this->assertSame(1, $calls);
+
         // A reached limit of GitHub is a message, not an error of the page.
-        $limited = ['kasmin_unlocked' => $now, 'kasmin_github_limited' => $now + 600];
-        [$list, $error] = \ks_web_releases($limited, 'en', $get, $now);
+        $limited = ['kasmin_github_limited' => $now + 600];
+        \ks_unlock($limited, $code, $now);
+        [$list, $error] = \ks_web_releases($limited, 'en', $code, $get, $now);
         $this->assertNull($list);
         $this->assertStringContainsString('in about 10 minutes', (string) $error);
 
@@ -253,8 +266,10 @@ class SetupScriptTest extends TestCase
         $web = substr($script, (int) strpos($script, '// Web'));
         $this->assertSame(1, substr_count($web, 'ks_check_access_code('));
         $this->assertLessThan(strpos($web, 'ks_web_releases('), strpos($web, 'ks_check_access_code('), 'the code before the list');
-        $this->assertMatchesRegularExpression('/ks_check_access_code\(.*?session_regenerate_id\(true\);\s*\$_SESSION\[\'kasmin_unlocked\'\] = time\(\);/s', $web);
-        $this->assertStringContainsString('elseif (! ks_unlocked($_SESSION)) {', $web);
+        $this->assertMatchesRegularExpression('/ks_check_access_code\(.*?session_regenerate_id\(true\);\s*ks_unlock\(\$_SESSION, \$accessCode\);/s', $web);
+        $this->assertStringContainsString('elseif (! ks_unlocked($_SESSION, $accessCode)) {', $web);
+        $this->assertSame(substr_count($web, 'ks_unlocked($_SESSION'), substr_count($web, 'ks_unlocked($_SESSION, $accessCode)'), 'every check with the current code');
+        $this->assertStringContainsString('ks_web_releases($_SESSION, $lang, $accessCode)', $web);
     }
 
     public function test_the_release_list_is_not_cached_in_the_temporary_folder_and_takes_only_kasmin_downloads(): void

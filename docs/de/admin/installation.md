@@ -98,7 +98,9 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   andere Adresse                  nicht gebremst durch die falschen Codes von 203.0.113.9
   ```
 
-- Ein neuer Code: Löschen Sie `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen.
+- Ein neuer Code: Löschen Sie `kasmin-setup-code.php` über FTP; der nächste Aufruf des Skripts erzeugt einen neuen. Seiten,
+  die mit dem alten Code geöffnet wurden, fragen dann ebenfalls wieder nach dem Code (seit 0.47.2; vorher blieben sie bis zu
+  30 Minuten offen) – so sperren Sie einen Code aus, den jemand anderer gesehen hat.
 - Ältere Versionen schrieben den Code in `kasmin-setup-code.txt`, eine Datei, die der Webserver jeder Person auslieferte,
   die danach fragte. Das Skript löscht eine solche Datei, wenn es startet.
 - *Dieses Setup-Skript danach löschen* (standardmäßig angehakt) löscht das Skript und die Code-Datei, sobald Kasmin
@@ -123,6 +125,7 @@ richtiger Code                  →   Seite 30 Min. offen   →  einmal gefragt,
 Neuladen / Sprache / Installieren → noch offen            →  Liste der Sitzung (oder nach 10 Min.
                                                              erneut gefragt)
 nach 30 Minuten                 →   Code erneut           →  –
+neuer Code (Datei gelöscht)     →   Code erneut           →  –
 ```
 
 Warum: Der Code ist der einzige Schutz des Skripts. Mit ihm könnte eine fremde Person Kasmin in einen Ordner Ihres

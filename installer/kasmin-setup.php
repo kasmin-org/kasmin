@@ -579,31 +579,45 @@ function ks_check_access_code(string $dir, string $input, string $client = '', ?
 }
 
 /**
- * Whether the right access code was entered in this session of the browser, less than KASMIN_UNLOCK_TTL seconds ago
- * (0.47.2, review 0.47.1 / 9B).
+ * Opens the session of the browser after the right access code (0.47.2, review 0.47.1 / 9B): for KASMIN_UNLOCK_TTL seconds,
+ * and only for this code – a hash of it, not the code itself. A new code (kasmin-setup-code.php deleted via FTP) closes the
+ * pages opened with the old one (review before 0.47.2).
  *
  * @param  array<string, mixed>  $session
  */
-function ks_unlocked(array $session, ?int $now = null): bool
+function ks_unlock(array &$session, string $code, ?int $now = null): void
 {
-    $at = $session['kasmin_unlocked'] ?? null;
-    $now ??= time();
-
-    return is_int($at) && $at <= $now && $at > $now - KASMIN_UNLOCK_TTL;
+    $session['kasmin_unlocked'] = ['at' => $now ?? time(), 'code' => hash('sha256', $code)];
 }
 
 /**
- * The release list for the page: only for a session opened with the access code (ks_unlocked()) – before, every call of the
- * page asked GitHub, also one by a stranger, and used up one of the 60 requests per hour of the shared IP address. Returns
- * the list or null with the message why it is missing.
+ * Whether the access code $code (the current one of kasmin-setup-code.php) was entered in this session of the browser,
+ * less than KASMIN_UNLOCK_TTL seconds ago (ks_unlock()).
+ *
+ * @param  array<string, mixed>  $session
+ */
+function ks_unlocked(array $session, string $code, ?int $now = null): bool
+{
+    $unlocked = $session['kasmin_unlocked'] ?? null;
+    $at = is_array($unlocked) ? ($unlocked['at'] ?? null) : null;
+    $now ??= time();
+
+    return $code !== '' && is_int($at) && $at <= $now && $at > $now - KASMIN_UNLOCK_TTL
+        && is_string($unlocked['code'] ?? null) && hash_equals($unlocked['code'], hash('sha256', $code));
+}
+
+/**
+ * The release list for the page: only for a session opened with the access code $code (ks_unlocked()) – before, every call
+ * of the page asked GitHub, also one by a stranger, and used up one of the 60 requests per hour of the shared IP address.
+ * Returns the list or null with the message why it is missing.
  *
  * @param  array<string, mixed>  $session
  * @param  (callable(string): string)|null  $get  for tests
  * @return array{0: list<array<string, mixed>>|null, 1: ?string}
  */
-function ks_web_releases(array &$session, string $lang, ?callable $get = null, ?int $now = null): array
+function ks_web_releases(array &$session, string $lang, string $code, ?callable $get = null, ?int $now = null): array
 {
-    if (! ks_unlocked($session, $now)) {
+    if (! ks_unlocked($session, $code, $now)) {
         return [null, null];
     }
     try {
@@ -689,8 +703,9 @@ $h = static fn (string $s): string => htmlspecialchars($s, ENT_QUOTES);
 // Access code: only someone with access to the web space (FTP) can read it (see ks_access_code()).
 $codeFile = __DIR__.'/'.KASMIN_CODE_FILE;
 $error = $message = $installLink = null;
+$accessCode = ''; // the current code: a session opened with another one is closed (ks_unlocked())
 try {
-    ks_access_code(__DIR__);
+    $accessCode = ks_access_code(__DIR__)['code'];
 } catch (Throwable $e) {
     $error = $e->getMessage();
 }
@@ -710,8 +725,8 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
                 throw new RuntimeException($lang === 'en' ? 'Wrong access code.' : 'Falscher Zugangscode.');
             }
             session_regenerate_id(true);
-            $_SESSION['kasmin_unlocked'] = time();
-        } elseif (! ks_unlocked($_SESSION)) {
+            ks_unlock($_SESSION, $accessCode);
+        } elseif (! ks_unlocked($_SESSION, $accessCode)) {
             throw new RuntimeException($lang === 'en' ? 'Please enter the access code (again).' : 'Bitte geben Sie den Zugangscode (erneut) ein.');
         }
     } catch (Throwable $e) {
@@ -722,7 +737,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
 // The release list: only after the right access code (0.47.2), at most one request to GitHub per call, kept for 10 minutes in
 // the session (0.47.1) – reloading the page, switching the language or installing does not ask again. A reached limit of
 // GitHub says when it ends.
-[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang);
+[$githubReleases, $githubError] = ks_web_releases($_SESSION, $lang, $accessCode);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] ?? '') === 'install') {
     try {
@@ -754,7 +769,7 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && $error === null && ($_POST['step'] 
     }
 }
 
-$unlocked = ks_unlocked($_SESSION);
+$unlocked = ks_unlocked($_SESSION, $accessCode);
 $releases = $githubReleases === null ? [] : ks_release_list($development, null, $githubReleases);
 if ($unlocked && $githubReleases === null) {
     $error ??= $githubError;

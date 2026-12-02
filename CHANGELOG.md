@@ -31,7 +31,8 @@ Decisions of the review of 0.47.1 and fixes of the review after it.
 
 - **The set-up script asks GitHub only after the right access code.** Before, every call of the page loaded the release
   list – also a stranger's, using up one of the 60 requests per hour that GitHub allows the IP address the customers of a
-  hoster share. The code is now a step of its own; it opens the page in the browser (with a new session id) for 30 minutes.
+  hoster share. The code is now a step of its own; it opens the page in the browser (with a new session id) for 30 minutes,
+  and only as long as the code is the current one: a new code (the file of the code deleted) closes it.
 
 ### Fixed
 

@@ -93,7 +93,9 @@ Wrong: 368ad6c3d201d3b3 2 1796210400
   another address               not slowed down by the wrong codes of 203.0.113.9
   ```
 
-- A new code: delete `kasmin-setup-code.php` via FTP; the next call of the script creates a new one.
+- A new code: delete `kasmin-setup-code.php` via FTP; the next call of the script creates a new one. Pages opened with
+  the old code ask for the code again as well (since 0.47.2; before, they stayed open for up to 30 minutes) – this is how
+  you lock out a code that somebody else has seen.
 - Older versions wrote the code into `kasmin-setup-code.txt`, a file the web server delivered to anybody who asked for
   it. The script deletes such a file when it starts.
 - *Delete this setup script afterwards* (ticked by default) deletes the script and the code file once Kasmin is unpacked.
@@ -117,6 +119,7 @@ right code                      →   page opened 30 min →   asked once, list 
 reload / language / install     →   still opened       →   the list of the session (or asked
                                                            again after 10 min)
 after 30 min                    →   code again         →   –
+new code (file deleted)         →   code again         →   –
 ```
 
 Why: the code is the only protection of the script. With it, a stranger could unpack Kasmin into a folder of your web

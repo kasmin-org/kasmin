@@ -123,6 +123,12 @@ return [
     'database_version' => [
         'label' => 'Version des Datenbankservers',
         'old' => ':server wird nicht mehr unterstützt: Kasmin braucht MariaDB :mariadb oder MySQL :mysql oder neuer. Kasmin läuft weiter, aber ältere Server erhalten keine Sicherheitsupdates mehr und neuere Kasmin-Versionen werden nicht mit ihnen getestet; das Selbst-Update installiert eine neuere Version erst, wenn der Server neu genug ist. Bitten Sie Ihr Hosting, die Datenbank auf einen neueren Server zu verschieben.',
+        'update_title' => 'Das Update ist nicht möglich: Der Datenbankserver ist zu alt',
+        'too_old' => 'Der Datenbankserver ist für neue Versionen von Kasmin zu alt. Datenbankserver: :server. Nötig: mindestens MariaDB :mariadb oder MySQL :mysql.',
+        'why_security' => 'Warum: :product :branch erhält von seinen Herstellern keine Sicherheitsupdates mehr – gefundene Sicherheitslücken bleiben offen, und neuere Versionen von Kasmin werden damit nicht getestet.',
+        'why_timestamp' => 'Außerdem hat MariaDB vor 10.10 einen bekannten Fehler mit Zeitstempeln: Es setzt manche Zeitspalten bei jeder Änderung einer Zeile von selbst auf die aktuelle Zeit, was Wartelisten durcheinanderbringt und Login-Links ungültig macht.',
+        'who' => 'Was zu tun ist: Das lässt sich weder in Kasmin noch von seinen Administrator:innen lösen. Das Hosting (der Betreiber des Webspace) muss den Datenbankserver aktualisieren oder eine neuere Datenbank anbieten – MariaDB :mariadb oder neuer bzw. MySQL :mysql oder neuer; die Daten kommen dann mit einer Sicherung von Kasmin hinüber. Bitte leiten Sie diese Meldung oder einen Screenshot davon an Ihr Hosting weiter.',
+        'update_refused' => 'Bis dahin installiert das Selbst-Update keine neuere Version von Kasmin, auch keinen Sicherheits-Patch; diese Installation läuft so weiter, wie sie ist.',
     ],
     'engine' => [
         'label' => 'Speicher-Engine der Tabellen', 'ok' => 'alle :count Tabellen verwenden InnoDB', 'error' => ':count Tabellen verwenden nicht InnoDB: :tables',

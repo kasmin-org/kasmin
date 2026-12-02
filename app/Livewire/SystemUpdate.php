@@ -18,7 +18,7 @@ use Throwable;
  */
 class SystemUpdate extends Component
 {
-    /** @var array{release: ?array<string, mixed>, checks: list<array{label: string, ok: bool}>, passes: bool}|null */
+    /** @var array{release: ?array<string, mixed>, checks: list<array{label: string, ok: bool}>, passes: bool, problem: ?string}|null */
     public ?array $precheck = null;
 
     /** @var array<string, string> version => label, newest first */

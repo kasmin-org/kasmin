@@ -66,7 +66,8 @@ class SystemStatusTest extends TestCase
         $checks = app(SystemStatus::class)->checks();
         $check = collect($checks)->firstWhere('key', 'database_version');
         $this->assertSame('warning', $check['status'] ?? null);
-        $this->assertStringContainsString('MariaDB 10.6.28 is no longer supported: Kasmin needs MariaDB 10.11 or MySQL 8.4 or newer', (string) $check['detail']);
+        $this->assertStringContainsString('Database server: MariaDB 10.6.28. Needed: at least MariaDB 10.11 or MySQL 8.4.', (string) $check['detail']);
+        $this->assertStringContainsString('The hoster (the operator of the web space) has to upgrade the database server', (string) $check['detail'], 'the text of the update page (0.47.1)');
         $this->assertStringEndsWith('/admin/hosting/', (string) $check['url']);
         // Kasmin keeps working: the requirements of the installation are not failed for it.
         $this->assertNull(collect($checks)->firstWhere('key', 'requirement'));

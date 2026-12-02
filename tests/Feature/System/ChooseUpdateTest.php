@@ -8,6 +8,7 @@ use App\Models\Person;
 use App\Models\Role;
 use App\Support\Install\Defaults;
 use App\Support\System\Changelog;
+use App\Support\System\DatabaseServer;
 use App\Support\System\Releases;
 use App\Support\System\Updater;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -137,6 +138,24 @@ class ChooseUpdateTest extends TestCase
         auth()->forgetUser();
         $other = self::loginAddress(Person::factory()->create()->id, 'x@example.org');
         Livewire::actingAs($other)->test(SystemUpdate::class)->call('check')->assertForbidden();
+    }
+
+    public function test_an_old_database_server_shows_the_message_for_the_hoster_instead_of_the_update_button(): void
+    {
+        // 0.47.1 (review 0.46.2 / 6A): a red box to forward or to show as a screenshot.
+        $this->app->instance(DatabaseServer::class, new class extends DatabaseServer
+        {
+            /** @return array{kind: string, version: string} */
+            public function detect(): array
+            {
+                return ['kind' => 'MariaDB', 'version' => '10.6.28'];
+            }
+        });
+        $this->actingAs($this->admin());
+        Livewire::test(SystemUpdate::class)->call('check')->assertSeeHtml('data-update-database')
+            ->assertSee('The update is not possible: the database server is too old')
+            ->assertSee(DatabaseServer::tooOldMessage(['kind' => 'MariaDB', 'version' => '10.6.28']))
+            ->assertSee('✗ MariaDB 10.6.28 >= 10.11')->assertDontSee('Update to 1.2.0 now');
     }
 
     public function test_nothing_is_offered_when_kasmin_is_up_to_date_and_older_versions_are_refused(): void

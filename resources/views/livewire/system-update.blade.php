@@ -23,6 +23,13 @@
             @endif
         </div>
 
+        @if (! empty($precheck['problem']))
+            {{-- 0.47.1: an old database server – a text to forward to the hoster or to show as a screenshot --}}
+            <div class="rounded-lg p-3" style="background:#fde2e2;color:#8a1c1c;max-width:48rem" role="alert" data-update-database>
+                <p class="font-medium">{{ __('system.database_version.update_title') }}</p>
+                <p>{{ $precheck['problem'] }}</p>
+            </div>
+        @endif
         <details>
             <summary class="cursor-pointer underline">{{ __('system.update.requirements', ['version' => $target]) }} – {{ $precheck['passes'] ? __('system.update.requirements_ok') : __('system.update.requirements_failed') }}</summary>
             <ul class="mt-2 space-y-1">

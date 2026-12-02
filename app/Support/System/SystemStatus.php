@@ -128,7 +128,7 @@ class SystemStatus
         if ($server !== null && ! DatabaseServer::isSupported($server)) {
             $checks[] = [
                 'key' => 'database_version', 'label' => __('system.database_version.label'), 'status' => 'warning', 'url' => self::docsUrl('admin/hosting'),
-                'detail' => __('system.database_version.old', ['server' => $server['kind'].' '.$server['version'], 'mariadb' => DatabaseServer::MIN_MARIADB, 'mysql' => DatabaseServer::MIN_MYSQL]),
+                'detail' => DatabaseServer::tooOldMessage($server), // 0.47.1: the text of the update page, to forward to the hoster
             ];
         }
         // R26: every table InnoDB (MariaDB/MySQL only; SQLite has no engines).

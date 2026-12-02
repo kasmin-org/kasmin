@@ -12,7 +12,7 @@ use Laravel\Mcp\Server\Attributes\Name;
 use Laravel\Mcp\Server\Tools\Annotations\IsReadOnly;
 
 #[Name('get_letters_pdf')]
-#[Description('How far a letters PDF in the background is (start_letters_pdf): status running, done, failed or expired (the file is deleted a day after it was finished), block of blocks, letters in the file, letters without an address, when it expires.')]
+#[Description('How far a letters PDF in the background is (start_letters_pdf): status running, done, failed or expired (the file is deleted a day after it was finished), block of blocks, letters in the file, letters without an address, when it expires, file_available (the file can be downloaded) and awaits_marking (its letters still wait for mark_letters_pdf_printed – also after the file was deleted).')]
 #[IsReadOnly]
 class GetLettersPdf extends ApiTool
 {

@@ -38,7 +38,8 @@ use Throwable;
  * - One job per selection: the same letters (and the same sheet of labels) while a job runs give the running job – a double
  *   click, a second tab or a second person. The database makes sure of it (running_key is unique).
  * - The finished file lies in the private storage (not reachable from the web) and is downloaded through Kasmin by who may
- *   see all its letters; it is deleted KEEP_HOURS after it was finished (the job stays in the list as "expired").
+ *   see all its letters; it is deleted KEEP_HOURS after it was finished (the job stays in the list as "expired"; a letters
+ *   PDF whose letters were not marked yet keeps its button "Mark as printed" until it is pressed, 0.47.1).
  * - Who started the job on the page – and who asked for the same selection while it ran – gets a notification at the bell
  *   when it is done or failed, if it was not done in the request that started it.
  * - Nothing is marked by itself (0.46.1, decision of the product owner): the letters of the file are marked as printed with
@@ -570,14 +571,41 @@ class PrintJobs
     public static function forPerson(Person $person, bool $everything): Collection
     {
         // The jobs of the person first, then at most 20 (review 0.46: 20 jobs of others in a day hid the person's own one).
-        return PrintJob::query()->where(fn ($q) => $q->where('status', self::RUNNING)->orWhere('finished_at', '>=', now()->subHours(self::KEEP_HOURS)))
+        // A letters PDF whose letters are not marked yet stays after its file was deleted (0.47.1, review 0.46 / 13B): the
+        // button "Mark as printed" is still needed – until somebody presses it, or the job goes after KEEP_DAYS.
+        return PrintJob::query()->where(fn ($q) => $q->where('status', self::RUNNING)->orWhere('finished_at', '>=', now()->subHours(self::KEEP_HOURS))
+            ->orWhere(fn ($q) => $q->where('kind', 'letters')->whereIn('status', ['done', 'expired'])))
             ->where(fn ($q) => $q->where('created_by_id', $person->id)->orWhereNotNull('watchers'))
-            ->latest('id')->get(['id', 'created_by_id', 'watchers'])
+            ->latest('id')->get(['id', 'kind', 'status', 'stats', 'finished_at', 'created_by_id', 'watchers'])
+            ->filter(fn (PrintJob $job) => $job->status === self::RUNNING || ($job->finished_at !== null && $job->finished_at->gte(now()->subHours(self::KEEP_HOURS))) || self::awaitsMarking($job))
             ->filter(fn (PrintJob $job) => $job->created_by_id === $person->id || in_array($person->id, array_map('intval', (array) $job->watchers), true))
             ->take(20)
             ->pipe(fn (Collection $mine) => PrintJob::query()->whereIntegerInRaw('id', $mine->pluck('id')->map(fn ($id) => (int) $id)->all())->latest('id')->get())
             ->filter(fn (PrintJob $job) => self::maySee($job, $everything))
             ->values();
+    }
+
+    /**
+     * Whether the letters of a finished letters PDF still wait for the button "Mark as printed" (0.47.1, review 0.46 / 13B):
+     * not marked with it yet, and a letter of the file still waits to be printed. After the file was deleted (24 hours) the
+     * line stays on "To print" with the button but without the download, so that the letters printed from it can still be
+     * marked; letters marked or deleted since in the list need no button.
+     */
+    public static function awaitsMarking(PrintJob $job): bool
+    {
+        $stats = (array) $job->stats;
+        if ($job->kind !== 'letters' || ! in_array($job->status, ['done', 'expired'], true) || isset($stats['marked_at'])) {
+            return false;
+        }
+        $ids = array_values(array_unique(array_map('intval', (array) ($stats['printed'] ?? []))));
+
+        return $ids !== [] && Letters::waiting()->whereIntegerInRaw('id', $ids)->exists();
+    }
+
+    /** Whether the finished file can still be downloaded (it is deleted KEEP_HOURS after it was finished). */
+    public static function fileAvailable(PrintJob $job): bool
+    {
+        return $job->status === 'done' && $job->file !== null && $job->expires_at?->isFuture() === true;
     }
 
     /**
@@ -637,6 +665,8 @@ class PrintJobs
             'pages' => $stats['pages'] ?? null, 'size' => $job->size, 'options' => (array) $job->options, 'printed_ids' => array_map('intval', (array) ($stats['printed'] ?? [])),
             'marked_at' => $stats['marked_at'] ?? null, 'error' => $job->error, 'created_at' => $job->created_at?->toIso8601String(), 'finished_at' => $job->finished_at?->toIso8601String(),
             'expires_at' => $job->status === 'done' ? $job->expires_at?->toIso8601String() : null,
+            // 0.47.1 (13B): the page and the API say the same – the file can be downloaded, the letters still wait for the mark.
+            'file_available' => self::fileAvailable($job), 'awaits_marking' => self::awaitsMarking($job),
         ];
     }
 

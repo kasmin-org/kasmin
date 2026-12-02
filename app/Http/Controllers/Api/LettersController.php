@@ -182,7 +182,10 @@ class LettersController extends ApiController
     {
         $model = $this->printJob($job);
         if ($model->status === 'expired' || ($model->status === 'done' && $model->expires_at?->isPast())) {
-            return response()->json(['message' => 'The file was deleted after '.PrintJobs::KEEP_HOURS.' hours; start the PDF again.'], 410);
+            // 0.47.1 (13B): its letters may have been printed and still wait for the mark – the status says so as the page does.
+            return response()->json(['message' => 'The file was deleted after '.PrintJobs::KEEP_HOURS.' hours; start the PDF again.'
+                .(PrintJobs::awaitsMarking($model) ? ' Its letters are not marked as printed yet: if the file was printed, POST /letters/jobs/'.$model->id.'/printed.' : ''),
+                'data' => PrintJobs::data($model)], 410);
         }
         if ($model->status !== 'done' || $model->file === null || ! Storage::disk('local')->exists($model->file)) {
             return response()->json(['message' => $model->status === 'failed' ? 'The PDF failed: '.$model->error : 'The PDF is still being made.', 'data' => PrintJobs::data($model)], 409);

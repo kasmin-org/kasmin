@@ -712,7 +712,9 @@ Scopes `mail:read` / `mail:write`.
   and only once per file: called again it answers `changed` 0 and `already_marked` true (`marked_at` in the job says when). `409`
   while the PDF is made or when it failed, `422` for labels, `404` when the token does not see every letter of the file. The
   letters count as printed by the person of the token. Every block runs with the rights of the token that started the job; a
-  token that was revoked meanwhile ends it (`failed`).
+  token that was revoked meanwhile ends it (`failed`). Since 0.47.1 the status says `file_available` (the file can be
+  downloaded) and `awaits_marking` (its letters still wait for `/printed` – also after the file was deleted, as the button on
+  the page; the `410` of the download then names the call).
 - `GET /bad-addresses` – addresses that came back as not existing; `POST /bad-addresses/{number}/clear` when an
   address works again.
 - `GET /sender-profiles` – the one sender of the installation (name, from, reply-to, name of the mail account).

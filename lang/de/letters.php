@@ -57,6 +57,7 @@ return [
         'done' => 'Fertig: :count Briefe. Die Datei wird am :until gelöscht.',
         'failed' => 'Das PDF konnte nicht erstellt werden.',
         'expired' => 'Die Datei wurde nach einem Tag gelöscht – starten Sie das PDF neu.',
+        'expired_mark' => 'Die Datei wurde gelöscht (sie wird einen Tag aufbewahrt). Haben Sie sie gedruckt, markieren Sie ihre :count Briefe als gedruckt; sonst starten Sie das PDF neu.',
         'download' => 'Herunterladen',
         // 0.46.1: markieren per Knopf (POST) statt beim ersten Herunterladen (ein GET-Link).
         'mark_confirm' => 'Die :count Briefe dieser Datei als gedruckt markieren? Markiert werden nur die Briefe in der Datei – nicht die, die seither zu „Zu drucken“ dazugekommen sind.',

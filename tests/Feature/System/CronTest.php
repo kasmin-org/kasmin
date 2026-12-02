@@ -19,6 +19,7 @@ use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Storage;
@@ -110,16 +111,16 @@ class CronTest extends TestCase
     public function test_the_tasks_get_what_is_left_of_the_budget(): void
     {
         $this->travelBack(); // the budget of the tasks runs on the real clock
-        CronBudget::update(['measured' => 4]); // budget 3 s
+        CronBudget::update(['measured' => 12]); // budget 10 s
         $seen = [];
         $cron = new Cron([new CronTask('a', fn () => usleep(1_000_000)), new CronTask('b', function () use (&$seen) {
             $seen[] = TimeBudget::seconds();
             $seen[] = (new TimeBudget)->remaining();
         })]);
-        $this->assertSame(3, $cron->run(probeNow: false)['budget']);
+        $this->assertSame(10, $cron->run(probeNow: false)['budget']);
         $this->assertCount(2, $seen);
-        $this->assertEqualsWithDelta(2.0, $seen[0], 0.3, '3 s budget, 1 s used by a');
-        $this->assertEqualsWithDelta(2.0, $seen[1], 0.3);
+        $this->assertEqualsWithDelta(9.0, $seen[0], 0.3, '10 s budget, 1 s used by a');
+        $this->assertEqualsWithDelta(9.0, $seen[1], 0.3);
         $this->assertNull(TimeBudget::deadline(), 'only within the call');
         $this->assertSame(20.0, TimeBudget::seconds(), 'a request on the command line keeps its own 20 s');
     }
@@ -294,6 +295,47 @@ class CronTest extends TestCase
         app()->instance(Cron::class, new Cron([$this->task('a', 1)]));
         $this->getJson('/system/cron?token='.str_repeat('t', 40))->assertOk()->assertJson(['ok' => true, 'probe' => true]);
         $this->assertSame(240, CronBudget::state()['reached'] ?? null, 'measured after the answer was sent');
+    }
+
+    /** Review before 0.48: a probe ended by something else (a restart of PHP-FPM) right after it began. */
+    public function test_a_probe_stopped_after_a_second_does_not_leave_a_budget_of_a_second(): void
+    {
+        $this->calls(5);
+        DB::table('system_meta')->insert(['key' => CronBudget::PROBE_KEY, 'created_at' => now(), 'updated_at' => now(),
+            'value' => json_encode(['started' => now()->subMinutes(5)->getTimestamp(), 'tick' => now()->subMinutes(5)->getTimestamp() + 1, 'cap' => 240])]);
+        $result = (new Cron([$this->task('a', 1)]))->run(probeNow: false);
+        $this->assertSame(1, CronBudget::state()['measured'] ?? null, 'the measurement is kept as it was');
+        $this->assertSame([CronBudget::MIN_SECONDS, 'measured'], [$result['budget'], $result['source']], 'but the budget never goes below 10 s');
+        $this->assertSame(['a'], $result['ran']);
+    }
+
+    /** Review before 0.48: with a budget too small for every task, the daily measurement must still come (it set it right). */
+    public function test_the_daily_measurement_also_comes_when_tasks_wait_for_the_next_call(): void
+    {
+        $this->calls(5);
+        CronBudget::update(['measured' => 12, 'measured_at' => now()->subDay()->toIso8601String()]); // budget 10 s
+        $result = (new Cron([$this->task('a', 9), $this->task('b', 8)]))->run();
+        $this->assertSame(['b'], $result['deferred']);
+        $this->assertTrue($result['probe'], 'quiet: nothing waits but a task of the cron job itself');
+        $this->assertSame([240, 'cap'], [CronBudget::current()['seconds'], CronBudget::current()['source']]);
+    }
+
+    /** Review before 0.48: calls that overlap a probe (a second cron service, many calls with the token) start no second one. */
+    public function test_only_one_probe_runs_at_a_time(): void
+    {
+        $this->calls(5);
+        $other = Cache::lock(Cron::PROBE_LOCK, 330);
+        $this->assertTrue($other->get(), 'a probe of another call runs');
+        $this->assertFalse((new Cron([]))->run()['probe']);
+        $this->assertFalse(isset(CronBudget::state()['measured_at']));
+        CronBudget::requestMeasurement('Ada');
+        $this->assertFalse((new Cron([]))->run()['probe'], 'also not when asked for');
+        $other->release();
+        $this->assertTrue((new Cron([]))->run()['probe']);
+        // The probe gave its lock back.
+        CronBudget::requestMeasurement('Ada');
+        $this->travel(5)->minutes();
+        $this->assertTrue((new Cron([]))->run()['probe']);
     }
 
     public function test_administrators_see_the_budget_and_ask_for_a_measurement(): void

@@ -6,6 +6,7 @@ use App\Models\ImportBatch;
 use App\Models\PrintJob;
 use App\Support\Import\PeopleImporter;
 use App\Support\Mail\PrintJobs;
+use Illuminate\Contracts\Cache\Lock;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Cache;
@@ -42,6 +43,9 @@ class Cron
     /** Where the next call starts among the tasks that take turns. */
     public const NEXT_KEY = 'cron_next';
 
+    /** The lock of the probe that runs (one at a time). */
+    public const PROBE_LOCK = 'kasmin-cron-probe';
+
     /** Prefix of the mark of a call that runs (removed at its end). */
     public const RUN_PREFIX = 'cron_run:';
 
@@ -54,6 +58,8 @@ class Cron
     private ?Carbon $started = null;
 
     private string $id = '';
+
+    private ?Lock $probeLock = null;
 
     /** @param  list<CronTask>|null  $tasks  the tasks (tests); all of Kasmin by default */
     public function __construct(?array $tasks = null)
@@ -134,7 +140,10 @@ class Cron
         }
         $this->remember($result['deferred']);
 
-        $result['probe'] = CronBudget::measureNow($result['deferred'] === [] && self::quiet());
+        // The daily measurement needs a quiet call (nothing waits that the probe would hold up), not one in which every task
+        // ran: with a budget too small for all of them, it would never come again (review before 0.48). Never in a call that
+        // installed an update (its code is the old one), and only one at a time.
+        $result['probe'] = ! $stop && CronBudget::measureNow(self::quiet()) && $this->claimProbe();
         if (! $result['probe']) {
             $this->finish();
         } elseif ($probeNow) {
@@ -156,7 +165,26 @@ class Cron
             CronBudget::probe($started);
         } finally {
             $this->finish();
+            $this->probeLock?->release();
+            $this->probeLock = null;
         }
+    }
+
+    /**
+     * One probe at a time (review before 0.48): until a probe has stored its result, the request for it stays and the day
+     * has no measurement yet – every call that overlaps it (a second cron service, a cron service that asks again after its
+     * own timeout, many calls with the token) would start one more and hold one more PHP process for minutes. The lock ends
+     * by itself after the longest a probe can take, if the hoster stopped it.
+     */
+    private function claimProbe(): bool
+    {
+        $lock = Cache::lock(self::PROBE_LOCK, CronBudget::cap() + self::GRACE);
+        if (! $lock->get()) {
+            return false;
+        }
+        $this->probeLock = $lock;
+
+        return true;
     }
 
     /** Whether nothing waits: no mails to send, no import, letters PDF or numbers in blocks (the daily measurement waits for it). */

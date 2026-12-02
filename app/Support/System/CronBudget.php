@@ -31,6 +31,14 @@ final class CronBudget
     /** The budget until the first measurement (seconds). */
     public const START_SECONDS = 25;
 
+    /**
+     * A measured budget is never smaller (seconds; review before 0.48): a probe that something else than the limit of the
+     * hoster ended just after it began (a restart of PHP-FPM or of the server) would otherwise leave a budget of a second or
+     * two, in which hardly a task can start – until the next measurement. No hoster that meets the minimum requirements
+     * (30 s) stops a call that early.
+     */
+    public const MIN_SECONDS = 10;
+
     /** The budget is the measured time minus this share, rounded down. */
     public const MARGIN = 0.1;
 
@@ -160,7 +168,7 @@ final class CronBudget
         $state ??= self::state();
         $cap = self::cap();
         [$seconds, $source] = match (true) {
-            isset($state['measured']) => [(int) floor((int) $state['measured'] * (1 - self::MARGIN)), 'measured'],
+            isset($state['measured']) => [max(self::MIN_SECONDS, (int) floor((int) $state['measured'] * (1 - self::MARGIN))), 'measured'],
             isset($state['reached']) => [(int) $state['reached'], 'cap'],
             default => [self::START_SECONDS, 'start'],
         };
